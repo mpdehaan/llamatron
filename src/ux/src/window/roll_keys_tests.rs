@@ -5,15 +5,20 @@
 //! session's own act there does, as one undo step, and E asks the entry size.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::objects::pattern::note_edits::{
+    ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
+};
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
 
-use super::pattern_edits_tests::{melodic_pattern, on_pattern, pick, press, set, wizard_song};
+use super::pattern_edits_tests::{
+    melodic_pattern, on_pattern, operated, pick, press, set, wizard_song,
+};
 use super::*;
 use crate::description::grid::UiGridMark;
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
@@ -31,6 +36,7 @@ const DOWN_KEY: Key = Key::Down;
 const RIGHT_KEY: Key = Key::Right;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
+const SPLIT_KEY: Key = Key::Character('x');
 /// The characters that draw the roll's boxes, which part its labels from its cells.
 const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257f}';
 /// The step of the new set's second note, a beat on from its first.
@@ -38,14 +44,14 @@ const STEPS_A_BEAT: usize = 4;
 
 /// Each act of the piano roll, by the key that makes it, in an order that leaves a note to act on: put, lengthened,
 /// split inside it, shortened, made sharp or flat, grabbed, taken away.
-const ROLL_KEYS: [(Key, RollAct); 7] = [
-    (SPACE_KEY, RollAct::Place),
-    (Key::Character(']'), RollAct::Longer),
-    (Key::Character('['), RollAct::Shorter),
-    (Key::Character('.'), RollAct::SharpOrFlat),
-    (Key::Character('g'), RollAct::Grab),
-    (Key::Character('x'), RollAct::Split),
-    (BACKSPACE_KEY, RollAct::Erase),
+const ROLL_KEYS: [(Key, &Operation); 7] = [
+    (SPACE_KEY, &PLACE_NOTE),
+    (Key::Character(']'), &LENGTHEN_NOTE),
+    (Key::Character('['), &SHORTEN_NOTE),
+    (Key::Character('.'), &SHARP_OR_FLAT),
+    (Key::Character('g'), &GRAB_NOTE),
+    (SPLIT_KEY, &SPLIT_NOTE),
+    (BACKSPACE_KEY, &ERASE_NOTE),
 ];
 
 /// The window on a melodic pattern's Roll tab, the cursor put in the piano roll by Down from the tab, on a step with
@@ -60,33 +66,26 @@ pub(super) fn on_roll() -> UiWindow {
     window
 }
 
-/// The set as the session's own act of the piano roll leaves it where the window's cursor is.
-fn acted(window: &UiWindow, act: RollAct) -> llamatron_model::objects::setlist::Setlist {
-    let document = &window.session.document;
-    let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
-    let target = shown.page(document).roll_target();
-    let mut expected = Document::new(set(window), None);
-    let _ = expected.make_roll_edit(&shown.name, &target, act);
-    expected.setlist().clone()
-}
-
 #[test]
-fn each_key_of_the_piano_roll_makes_the_sessions_act_as_one_undo_step() {
+fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
     let mut window = on_roll();
     assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
-    for (key, act) in ROLL_KEYS {
-        if act == RollAct::Split {
+    for (key, operation) in ROLL_KEYS {
+        if key == SPLIT_KEY {
             press(&mut window, &[RIGHT_KEY]);
         }
         let before = set(&window);
-        let expected = acted(&window, act);
+        let document = &window.session.document;
+        let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
+        let expected =
+            operated(&window, operation, Target::Note(shown.page(document).note_place()));
         press(&mut window, &[key]);
-        assert_eq!(set(&window), expected, "{act:?} by {key:?}");
+        assert_eq!(set(&window), expected, "{key:?} makes the model's edit");
         let is_changed = set(&window) != before;
-        assert!(is_changed || act != RollAct::Place, "Space puts a note");
+        assert!(is_changed || key != SPACE_KEY, "Space puts a note");
         if is_changed {
             window.step_history(UiHistoryDirection::Undo);
-            assert_eq!(set(&window), before, "{act:?} is one undo step");
+            assert_eq!(set(&window), before, "{key:?} is one undo step");
             window.step_history(UiHistoryDirection::Redo);
         }
     }

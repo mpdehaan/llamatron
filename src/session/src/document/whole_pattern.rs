@@ -27,14 +27,4 @@ impl Document {
         });
         Ok(())
     }
-
-    /// Puts a blank step into a pattern before a step, the steps after it moving on one.
-    pub fn insert_pattern_step(&mut self, name: &str, step: usize) -> Result<(), Refused> {
-        self.change_pattern(name, |pattern| pattern.insert_step(step).map_err(Refused::from))
-    }
-
-    /// Takes a step out of a pattern, the steps after it moving back one.
-    pub fn remove_pattern_step(&mut self, name: &str, step: usize) -> Result<(), Refused> {
-        self.change_pattern(name, |pattern| pattern.remove_step(step).map_err(Refused::from))
-    }
 }

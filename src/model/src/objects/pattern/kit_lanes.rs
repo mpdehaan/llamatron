@@ -4,10 +4,11 @@
 //! The lanes under a kit pattern's grid, each a value of the hits of one voice.
 
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::kit_hits::KitHit;
-use llamatron_model::objects::pattern::rows::{row_label, MAX_PROBABILITY, MIN_PROBABILITY};
 use llamatron_strings::{labels, marks, messages, shown};
+
+use crate::file::constants::file_format::PatternRowWords;
+use crate::objects::pattern::kit_hits::KitHit;
+use crate::objects::pattern::rows::{row_label, MAX_PROBABILITY, MIN_PROBABILITY};
 
 const VELOCITY_STRIDE: i64 = 5;
 

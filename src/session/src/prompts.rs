@@ -135,24 +135,26 @@ impl SetSession {
 
     /// What the operation does of the request: its request of the program, which changes nothing of the set; or its
     /// change of the set, made whole on a copy of the set or not at all, so that a refusal partway through changes
-    /// nothing, and one undo step where it is made.
+    /// nothing, and one undo step where it changes the set; a change that leaves the set as it was leaves its unsaved
+    /// changes as they were, and only ends an undo step it was continuing.
     fn apply(&mut self, operation: &Operation, request: &Request) -> Result<Outcome, Refused> {
         if let Change::Request(requesting) = operation.change() {
             return Ok(requesting(request));
         }
-        let random = &mut self.random;
-        let applied = self.document.change_set_in(|scope| {
-            let mut changed = scope.setlist.clone();
-            let mut copy = EditScope { setlist: &mut changed, song: scope.song.clone() };
-            let outcome = operation.apply(&mut copy, request, random)?;
-            scope.song = copy.song;
-            *scope.setlist = changed;
-            Ok(outcome)
-        });
-        if applied.is_ok() {
-            self.document.record_edit();
+        let mut changed = self.document.setlist().clone();
+        let song = self.document.current_song_name().to_string();
+        let mut copy = EditScope { setlist: &mut changed, song: song.clone() };
+        let outcome = operation.apply(&mut copy, request, &mut self.random)?;
+        let changed_song = copy.song;
+        if changed != *self.document.setlist() || changed_song != song {
+            self.document.change_set_in(|scope| {
+                *scope.setlist = changed;
+                scope.song = changed_song;
+                Ok::<(), Refused>(())
+            })?;
         }
-        applied
+        self.document.record_edit();
+        Ok(outcome)
     }
 }
 

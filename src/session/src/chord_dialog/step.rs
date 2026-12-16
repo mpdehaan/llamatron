@@ -5,7 +5,6 @@
 //! it, and a choice written to the step's chord rows.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
@@ -15,6 +14,7 @@ use llamatron_model::objects::pattern::notes::{
     pattern_chord_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
 use llamatron_model::objects::pattern::rows::INVERSIONS;
+use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::{marks, messages};
 
@@ -22,24 +22,25 @@ use crate::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};
 use crate::document::Document;
 use crate::prelude::*;
 
-/// The rows a step's chord is written to.
-const CHORD_ROWS: usize = 5;
-
-/// The chord rows of a step, each with the part of a choice written to it.
-fn chord_rows(choice: &ChordChoice) -> [(&'static str, Option<Data>); CHORD_ROWS] {
-    let quality = choice.quality.as_ref();
-    let symbol = quality
-        .map(|symbol| symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole));
-    let tensions = quality
-        .and(choice.tensions.as_ref())
-        .map(|tensions| Data::List(tensions.iter().map(|tension| Data::text(tension)).collect()));
-    [
-        (PatternRowWords::CHORD, symbol),
-        (PatternRowWords::TENSION, tensions),
-        (PatternRowWords::INVERSION, quality.and(choice.inversion).map(Data::whole)),
-        (PatternRowWords::CHORD_SCALE, choice.kind.as_ref().map(|kind| Data::text(kind))),
-        (PatternRowWords::DOUBLE, choice.doubling.as_ref().map(|doubling| Data::text(doubling))),
-    ]
+impl ChordChoice {
+    /// The choice as written to a step's chord rows, each with its part of the choice.
+    pub fn step_rows(&self) -> StepRows {
+        let quality = self.quality.as_ref();
+        let symbol = quality
+            .map(|symbol| symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole));
+        let tensions = quality.and(self.tensions.as_ref()).map(|tensions| {
+            Data::List(tensions.iter().map(|tension| Data::text(tension)).collect())
+        });
+        let writes = [
+            (PatternRowWords::CHORD, symbol),
+            (PatternRowWords::TENSION, tensions),
+            (PatternRowWords::INVERSION, quality.and(self.inversion).map(Data::whole)),
+            (PatternRowWords::CHORD_SCALE, self.kind.as_ref().map(|kind| Data::text(kind))),
+            (PatternRowWords::DOUBLE, self.doubling.as_ref().map(|doubling| Data::text(doubling))),
+        ];
+        let writes = writes.into_iter().map(|(row, value)| (row.to_string(), value)).collect();
+        StepRows { writes, ..StepRows::default() }
+    }
 }
 
 /// What the dialog offers for a step of a pattern: every chord symbol after the single note, and every inversion and
@@ -157,21 +158,5 @@ impl Document {
             chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
         };
         Some(KeyboardView { rows: keyboard.rows() }.lines())
-    }
-
-    /// A choice written to a step's chord rows; refused, the pattern as it was, where a row refuses its part.
-    pub fn write_step_chord(
-        &mut self,
-        name: &str,
-        step: usize,
-        choice: &ChordChoice,
-    ) -> Result<(), Refused> {
-        self.change_pattern(name, |pattern| {
-            for (row, written) in chord_rows(choice) {
-                let stored = pattern.set_value(row, step, written);
-                stored?;
-            }
-            Ok(())
-        })
     }
 }

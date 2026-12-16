@@ -9,11 +9,13 @@
 //! on a cell puts the cursor there and does what Space does there, on a voice putting a hit (1545 A).
 
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
+use llamatron_model::commands::operation::Target;
+use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::document::GestureStart;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::roll_edits::{RollAct, RollDrag};
+use llamatron_session::pattern_page::roll_edits::RollDrag;
 use llamatron_session::pattern_page::PatternPage;
 
 use crate::description::page::UiPageDescription;
@@ -105,10 +107,10 @@ impl UiWindow {
         visit.cursor = Some(UiCursorPlace::Drawing);
         visit.typed = None;
         let shown = UiShownPattern { view: UiPatternTab::Roll.view(visit), ..shown };
-        let has_note = shown.page(&self.session.document).roll_target().note_under_cursor.is_some();
+        let has_note = shown.page(&self.session.document).note_place().note_under_cursor.is_some();
         match (press.clicks, has_note) {
             (UiClickCount::Double, true) => self.pick_chord_on_roll(),
-            (_, false) => self.act_on_roll(RollAct::Place),
+            (_, false) => self.place_note(),
             (UiClickCount::Single, true) => {}
         }
         if press.clicks == UiClickCount::Single {
@@ -121,7 +123,7 @@ impl UiWindow {
     /// there.
     fn begin_roll_press(&mut self, name: &str, spot: RollSpot) {
         let Some(shown) = self.shown_pattern() else { return };
-        let Some(start) = shown.page(&self.session.document).roll_target().note_under_cursor else {
+        let Some(start) = shown.page(&self.session.document).note_place().note_under_cursor else {
             return;
         };
         let setlist = self.session.document.setlist();
@@ -149,13 +151,13 @@ impl UiWindow {
         let drag = press.drag_to(spot);
         let document = &mut self.session.document;
         document.continue_gesture(press.gesture);
-        let made = document.make_roll_drag(&press.name, &press.before, drag);
-        if let (Ok(()), RollDrag::Move { to, pitch, .. }) = (&made, drag) {
+        let note_drag = drag.to_note_drag(document, &press.name, &press.before);
+        let is_changed = self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag)));
+        if let (true, RollDrag::Move { to, pitch, .. }) = (is_changed, drag) {
             let visit = self.trail.top_mut();
             visit.pattern.go_to_step(to + press.offset);
             visit.pattern.go_to_pitch(Some(pitch));
         }
-        self.finish_pattern_edit(made);
     }
 }
 

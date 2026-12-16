@@ -12,11 +12,11 @@ use llamatron_drawing::step_grid::{StepGrid, StepGridPart};
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::KitRow;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::marks;
 
-use super::lane::{KitLane, LANES};
 use super::{voice_line, KitFocus};
 use crate::pattern_page::{PatternPage, PatternView};
 use crate::prelude::*;

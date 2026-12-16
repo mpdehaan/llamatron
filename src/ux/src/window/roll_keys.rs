@@ -5,14 +5,17 @@
 //! of the entry size where the cursor is or take the note there away, `Bksp` takes it away, `[` and `]` shorten and
 //! lengthen it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G
 //! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.
-//! Each change is one step of the set's history; a refusal is lit in the status.
+//! Each change is the model's operation, one step of the set's history; a refusal is shown as every refusal is.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::objects::pattern::note_edits::{
+    NotePlace, ERASE_NOTE, PLACE_NOTE, SHARP_OR_FLAT,
+};
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
-use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
@@ -22,27 +25,30 @@ use crate::subwindows::keyswitch::UiKeyswitchDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::UiWindow;
 
-/// The act a key makes on the piano roll where no action of the page takes it.
-pub(crate) fn roll_act_of(key: Key) -> Option<RollAct> {
-    match key {
-        Key::Space | Key::Enter => Some(RollAct::Place),
-        Key::Backspace => Some(RollAct::Erase),
-        _ => None,
-    }
-}
-
 impl UiWindow {
+    /// A key on the piano roll where no action of the page takes it: Space and ENTER put a note or take it away, `Bksp`
+    /// takes it away; false for any other key.
+    pub(crate) fn press_on_roll(&mut self, key: Key) -> bool {
+        match key {
+            Key::Space | Key::Enter => self.place_note(),
+            Key::Backspace => {
+                self.act_on_roll(&ERASE_NOTE);
+            }
+            _ => return false,
+        }
+        true
+    }
+
     /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first, unheard,
     /// where there is none.
     pub(crate) fn pick_chord_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
-        let target = shown.page(&self.session.document).roll_target();
-        if target.covering.is_none() {
-            let made = self.session.document.make_roll_edit(&shown.name, &target, RollAct::Place);
-            self.finish_pattern_edit(made);
+        let place = shown.page(&self.session.document).note_place();
+        if place.covering.is_none() {
+            self.act_on_roll(&PLACE_NOTE);
         }
         let roll = Roll::of(&self.session.document, &shown.name);
-        if let Some(start) = roll.covering.get(&target.step).copied() {
+        if let Some(start) = roll.covering.get(&place.step).copied() {
             self.pick_chord(&shown.name, start, ChordList::Quality);
         }
     }
@@ -57,32 +63,35 @@ impl UiWindow {
     /// K on the Roll: the Keyswitch dialog on the note under the cursor; refused where there is none.
     pub(crate) fn pick_keyswitches_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
-        let Some(start) = shown.page(&self.session.document).roll_target().covering else {
+        let Some(start) = shown.page(&self.session.document).note_place().covering else {
             return self.show_refusal(Refused::said(ERR_NO_NOTE_ON_STEP.to_string()));
         };
         let keyswitch = UiKeyswitchDialog::of(&self.session.document, &shown.name, start);
         self.open_step_dialog(UiStepDialog::Keyswitch(keyswitch));
     }
 
-    /// An act of the piano roll where its cursor is, on the Roll tab, made as one undo step; Sharp or flat's cursor
-    /// follows the note to its new pitch.
-    pub(crate) fn act_on_roll(&mut self, act: RollAct) {
-        let Some(shown) = self.shown_pattern() else { return };
-        if shown.tab != UiPatternTab::Roll {
-            return;
+    /// An edit of the piano roll where its cursor is, on the Roll tab, run as the model's operation, one undo step; the
+    /// place it changed the pattern at, none where it changed nothing or the Roll is not shown.
+    pub(crate) fn act_on_roll(&mut self, operation: &'static Operation) -> Option<NotePlace> {
+        let shown = self.shown_pattern().filter(|shown| shown.tab == UiPatternTab::Roll)?;
+        let place = shown.page(&self.session.document).note_place();
+        self.run_on_cell(operation, Target::Note(place.clone())).then_some(place)
+    }
+
+    /// Space or ENTER: a note put where the cursor is and heard once, or the note there taken away.
+    pub(crate) fn place_note(&mut self) {
+        let put = self.act_on_roll(&PLACE_NOTE).filter(|place| place.note_under_cursor.is_none());
+        if let Some(place) = put {
+            self.hear_note(&place.name, place.step);
         }
-        let target = shown.page(&self.session.document).roll_target();
-        let made = self.session.document.make_roll_edit(&shown.name, &target, act);
-        if made.is_ok() && act == RollAct::SharpOrFlat {
-            let roll = Roll::of(&self.session.document, &shown.name);
-            let pitch = target.note_under_cursor.and_then(|start| roll.pitch_of(start));
-            self.trail.top_mut().pattern.go_to_pitch(pitch);
-        }
-        let is_put = made.is_ok() && act == RollAct::Place && target.note_under_cursor.is_none();
-        self.finish_pattern_edit(made);
-        if is_put {
-            self.hear_note(&shown.name, target.step);
-        }
+    }
+
+    /// Sharp or flat: the note under the cursor stepped sharp or flat, the cursor following it to its new pitch.
+    pub(crate) fn step_sharp_or_flat(&mut self) {
+        let Some(place) = self.act_on_roll(&SHARP_OR_FLAT) else { return };
+        let roll = Roll::of(&self.session.document, &place.name);
+        let pitch = place.note_under_cursor.and_then(|start| roll.pitch_of(start));
+        self.trail.top_mut().pattern.go_to_pitch(pitch);
     }
 
     /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A); one that cannot be heard,

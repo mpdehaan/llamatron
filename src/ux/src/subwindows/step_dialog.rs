@@ -4,10 +4,11 @@
 //! The dialogs of a pattern's step, the Chord dialog and the Keyswitch dialog, each drawn on the glass as the text UI
 //! draws it, its cursor marked, with OK and Cancel at its foot.
 
-use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::text::Text;
+use llamatron_model::objects::pattern::step_rows::StepWrite;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
+use llamatron_session::set_session::SetSession;
 
 use crate::description::details::{UiPageColor, UiPageStripe};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
@@ -70,9 +71,9 @@ impl UiStepDialog {
     }
 
     /// A key in the dialog; YES where it answers it.
-    pub fn press(&mut self, document: &mut Document, key: Key) -> Option<UiAnswer> {
+    pub fn press(&mut self, session: &mut SetSession, key: Key) -> Option<UiAnswer> {
         match self {
-            UiStepDialog::Chord(chord) => chord.press(document, key),
+            UiStepDialog::Chord(chord) => chord.press(session, key),
             UiStepDialog::Keyswitch(keyswitch) => keyswitch.press(key),
         }
     }
@@ -80,33 +81,33 @@ impl UiStepDialog {
     /// A click in the dialog; whether it was on its drawing.
     pub fn click(
         &mut self,
-        document: &mut Document,
+        session: &mut SetSession,
         target: UiTargetId,
         cell: Option<UiGridCell>,
     ) -> bool {
         match self {
-            UiStepDialog::Chord(chord) => chord.click(document, target, cell),
+            UiStepDialog::Chord(chord) => chord.click(session, target, cell),
             UiStepDialog::Keyswitch(keyswitch) => keyswitch.click(target, cell),
         }
     }
 
     /// ESC: closes the Chord dialog's fly-out alone, where it is open; whether it did.
-    pub fn close_flyout(&mut self, document: &mut Document) -> bool {
+    pub fn close_flyout(&mut self, session: &mut SetSession) -> bool {
         match self {
-            UiStepDialog::Chord(chord) => chord.close_flyout(document),
+            UiStepDialog::Chord(chord) => chord.close_flyout(session),
             UiStepDialog::Keyswitch(_) => false,
         }
     }
 
-    /// The dialog answered, OK or YES keeping its choice and Cancel or NO putting the step back; a refusal of what it
-    /// writes.
-    pub fn answer(&self, document: &mut Document, answer: UiAnswer) -> Result<(), Refused> {
+    /// The dialog answered, OK or YES keeping its choice and Cancel or NO putting the step back: the Chord dialog
+    /// writes its step as it goes; the Keyswitch dialog gives back what YES writes to its step.
+    pub fn answer(&self, session: &mut SetSession, answer: UiAnswer) -> Option<StepWrite> {
         match self {
             UiStepDialog::Chord(chord) => {
-                chord.answer(document, answer);
-                Ok(())
+                chord.answer(session, answer);
+                None
             }
-            UiStepDialog::Keyswitch(keyswitch) => keyswitch.answer(document, answer),
+            UiStepDialog::Keyswitch(keyswitch) => keyswitch.answer(answer),
         }
     }
 }

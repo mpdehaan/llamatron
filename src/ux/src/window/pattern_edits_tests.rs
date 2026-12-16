@@ -5,6 +5,7 @@
 //! Size and Load over, each read back from the set and undone as one step.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
@@ -63,6 +64,17 @@ pub(super) fn press(window: &mut UiWindow, keys: &[Key]) {
 
 pub(super) fn set(window: &UiWindow) -> Setlist {
     window.session.document.setlist().clone()
+}
+
+/// The set as the model's operation, run by a session of its own on a copy of the window's set, leaves it.
+pub(super) fn operated(
+    window: &UiWindow,
+    operation: &'static Operation,
+    target: Target,
+) -> Setlist {
+    let mut expected = SetSession::new(Document::new(set(window), None));
+    let _ = expected.run(operation, Request::new(target));
+    expected.document.setlist().clone()
 }
 
 /// Down the open picker until its cursor is on the row whose first cell is a text; whether it got there.

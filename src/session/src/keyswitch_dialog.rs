@@ -6,7 +6,6 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::toggle_mark;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
@@ -15,6 +14,7 @@ use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, note_text,
 };
 use llamatron_model::objects::pattern::notes::value;
+use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_strings::{marks, messages};
 
 use crate::document::Document;
@@ -33,6 +33,14 @@ pub struct KeyswitchPicker {
 }
 
 impl KeyswitchPicker {
+    /// The slots picked as written to a step's Keyswitch row, in order, none written where none is picked.
+    pub fn step_rows(&self) -> StepRows {
+        let slots = self.picked();
+        let written = (!slots.is_empty())
+            .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
+        StepRows::write(PatternRowWords::KEYSWITCH, written)
+    }
+
     pub fn title(&self) -> &str {
         &self.title
     }
@@ -95,7 +103,7 @@ impl KeyswitchPicker {
     }
 
     /// The slots picked, in their order.
-    pub fn picked(&self) -> Vec<usize> {
+    fn picked(&self) -> Vec<usize> {
         let mut picked = self.picked.clone();
         picked.sort_unstable();
         picked
@@ -134,20 +142,5 @@ impl Document {
             picked,
             cursor: 0,
         }
-    }
-
-    /// The slots a step of a pattern presses written, none written where none is picked.
-    pub fn write_step_keyswitches(
-        &mut self,
-        pattern: &str,
-        step: usize,
-        slots: Vec<usize>,
-    ) -> Result<(), Refused> {
-        let written = (!slots.is_empty())
-            .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
-        self.change_pattern(pattern, |held| {
-            let stored = held.set_value(PatternRowWords::KEYSWITCH, step, written);
-            stored.map_err(Refused::from)
-        })
     }
 }

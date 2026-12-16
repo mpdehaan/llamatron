@@ -1,0 +1,202 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The model's edits of a pattern's cells applied as a front end runs them: the piano roll's notes, a kit's hits, a
+//! write of a step's rows, and Insert step and Remove step, each with what it refuses.
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
+use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_midi::MAX_VELOCITY;
+use llamatron_model::addresses::addressed::SettingRows as _;
+use llamatron_model::addresses::scope::{EditScope, ReadScope};
+use llamatron_model::addresses::PatternRef;
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::outcome::Outcome;
+use llamatron_model::commands::prompt::Answer;
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::hit_edits::{
+    KitPlace, FLIP_ACCENT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
+};
+use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_lanes::KitLane;
+use llamatron_model::objects::pattern::note_edits::{
+    NotePlace, ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE,
+    SPLIT_NOTE,
+};
+use llamatron_model::objects::pattern::notes::{has_sound, StepNote};
+use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::objects::pattern::{INSERT_STEP, MIN_STEPS, REMOVE_STEP, TIME_SIGNATURE};
+use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_type::TrackType;
+
+const SONG: &str = "a song";
+const PATTERN: &str = "a riff";
+const STEPS: i64 = 8;
+const SEED: i128 = 7;
+const SOUND: i64 = 36;
+const VELOCITY: i64 = 90;
+const FIRST_DEGREE: i64 = 1;
+const OCTAVE: i64 = 4;
+const FIRST_STEP: usize = 0;
+/// What each test expects of an edit that is made.
+const PUT: &str = "the edit is made";
+const REFUSED: &str = "the edit is refused";
+
+/// A set of one song and one blank pattern of a kind and a count of steps.
+fn one_pattern(kind: TrackType, steps: i64) -> Option<Setlist> {
+    let mut set = Setlist::empty().ok()?;
+    set.add_starting_song(SONG).ok()?;
+    let blank = BlankPattern { name: PATTERN, steps, group: None, kind, scale_length: None };
+    set.add_blank_pattern(&blank).ok()?;
+    Some(set)
+}
+
+/// An operation applied to a set, on its song, with its answers.
+fn apply(
+    set: &mut Setlist,
+    operation: &Operation,
+    target: Target,
+    answers: Vec<Answer>,
+) -> Result<Outcome, Refused> {
+    let mut scope = EditScope { setlist: set, song: SONG.to_string() };
+    let mut random = MersenneTwister::new(Seed::Whole(SEED));
+    operation.apply(&mut scope, &Request { target, answers }, &mut random)
+}
+
+/// The piano roll's cursor on a step, on the note starting at a step or on none.
+fn note_at(step: usize, note_under_cursor: Option<usize>) -> Target {
+    let note = StepNote { degree: Data::whole(FIRST_DEGREE), octave: OCTAVE, accidental: None };
+    let place = NotePlace {
+        name: PATTERN.to_string(),
+        step,
+        note_under_cursor,
+        covering: note_under_cursor,
+        note,
+    };
+    Target::Note(place)
+}
+
+/// A kit's grid's cursor on the test's voice on the first step, stepping a lane.
+fn hit_at(lane: KitLane) -> Target {
+    let place = KitPlace {
+        name: PATTERN.to_string(),
+        sound: SOUND,
+        step: FIRST_STEP,
+        lane,
+        velocity: VELOCITY,
+    };
+    Target::Hit(place)
+}
+
+/// Whether the first step of the test's pattern sounds.
+fn sounds(set: &Setlist) -> bool {
+    set.pattern(PATTERN).is_some_and(|pattern| has_sound(pattern, FIRST_STEP))
+}
+
+/// The hit of the test's voice on the first step.
+fn first_hit(set: &Setlist) -> Option<KitHit> {
+    set.pattern(PATTERN)?.hits().at(SOUND, FIRST_STEP)
+}
+
+#[test]
+fn place_puts_a_note_where_none_is_and_takes_away_the_one_there() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    apply(&mut set, &PLACE_NOTE, note_at(FIRST_STEP, None), Vec::new()).expect(PUT);
+    assert!(sounds(&set), "the step sounds");
+    apply(&mut set, &PLACE_NOTE, note_at(FIRST_STEP, Some(FIRST_STEP)), Vec::new()).expect(PUT);
+    assert!(!sounds(&set), "the step is a rest");
+}
+
+#[test]
+fn every_edit_of_the_note_under_the_cursor_is_refused_off_a_note() {
+    let rest = 3;
+    for operation in [&ERASE_NOTE, &LENGTHEN_NOTE, &SHORTEN_NOTE, &SHARP_OR_FLAT, &GRAB_NOTE] {
+        let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+        let refused = apply(&mut set, operation, note_at(rest, None), Vec::new());
+        assert!(refused.is_err(), "{:?} is refused off a note", operation.title);
+    }
+}
+
+#[test]
+fn a_one_step_note_is_neither_shortened_nor_split_and_is_lengthened_into_a_rest() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    apply(&mut set, &PLACE_NOTE, note_at(FIRST_STEP, None), Vec::new()).expect(PUT);
+    let on_note = || note_at(FIRST_STEP, Some(FIRST_STEP));
+    assert!(apply(&mut set, &SHORTEN_NOTE, on_note(), Vec::new()).is_err(), "one step");
+    assert!(apply(&mut set, &SPLIT_NOTE, on_note(), Vec::new()).is_err(), "nothing to split");
+    apply(&mut set, &LENGTHEN_NOTE, on_note(), Vec::new()).expect(PUT);
+}
+
+#[test]
+fn a_hit_is_put_at_the_kits_velocity_stepped_and_accented() {
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    apply(&mut set, &PUT_OR_TAKE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set).map(|hit| hit.velocity), Some(VELOCITY));
+    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    assert!(first_hit(&set).is_some_and(|hit| hit.velocity > VELOCITY), "the velocity is higher");
+    apply(&mut set, &FLIP_ACCENT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
+    assert!(first_hit(&set).is_some_and(|hit| hit.accent), "the hit is accented");
+}
+
+#[test]
+fn a_lane_number_typed_outside_its_range_is_refused_and_one_inside_is_written() {
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    apply(&mut set, &PUT_OR_TAKE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    let typed = |number: i64| vec![Answer::Text(number.to_string())];
+    let too_loud = MAX_VELOCITY + 1;
+    let refused = apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(too_loud));
+    assert!(refused.is_err(), "{too_loud} is past the lane's range");
+    apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(MAX_VELOCITY)).expect(PUT);
+    assert_eq!(first_hit(&set).map(|hit| hit.velocity), Some(MAX_VELOCITY));
+}
+
+#[test]
+fn a_write_of_a_step_writes_its_rows_and_is_refused_past_the_last_step() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    let past_last = STEPS as usize;
+    let write = |step: usize| {
+        let rows = StepRows::write(PatternRowWords::DEGREE, Some(Data::whole(FIRST_DEGREE)));
+        Target::Step(StepWrite { name: PATTERN.to_string(), step, rows })
+    };
+    apply(&mut set, &WRITE_STEP, write(FIRST_STEP), Vec::new()).expect(PUT);
+    assert!(sounds(&set), "the step sounds");
+    assert!(apply(&mut set, &WRITE_STEP, write(past_last), Vec::new()).is_err(), "no such step");
+}
+
+#[test]
+fn insert_step_adds_a_step_and_remove_step_is_refused_on_a_patterns_only_step() {
+    let mut set = one_pattern(TrackType::Normal, MIN_STEPS).expect("a pattern");
+    let target = |set: &Setlist| {
+        let scope = ReadScope::new(set, SONG).expect("the song");
+        Target::Pattern(WholePattern::new(scope, PATTERN, FIRST_STEP).expect("the pattern"))
+    };
+    let steps = |set: &Setlist| set.pattern(PATTERN).map(|pattern| pattern.step_count());
+    let only_step = target(&set);
+    assert!(apply(&mut set, &REMOVE_STEP, only_step, Vec::new()).is_err(), "one step");
+    let before_first = target(&set);
+    apply(&mut set, &INSERT_STEP, before_first, Vec::new()).expect(PUT);
+    assert_eq!(steps(&set), Some(MIN_STEPS as i128 + 1));
+    let first_of_two = target(&set);
+    apply(&mut set, &REMOVE_STEP, first_of_two, Vec::new()).expect(PUT);
+    assert_eq!(steps(&set), Some(MIN_STEPS as i128));
+}
+
+/// A text that is no time signature, typed for a pattern's Time signature through its field, is refused in the
+/// setting's own words with the text in parentheses, and the pattern keeps none (1719).
+#[test]
+fn a_time_signature_typed_that_is_none_is_refused_with_the_text_in_parentheses() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    let not_one = "7/9";
+    let rows = PatternRef { name: PATTERN.to_string() };
+    let mut scope = EditScope { setlist: &mut set, song: SONG.to_string() };
+    let refused = rows.edit(&mut scope, TIME_SIGNATURE.id(), FieldEdit::Type(not_one));
+    let lines = refused.expect_err(REFUSED).lines.concat();
+    assert!(lines.contains(&format!("({not_one})")), "{lines}");
+    let own = set.pattern(PATTERN).and_then(|pattern| pattern.own(&TIME_SIGNATURE));
+    assert_eq!(own, None);
+}

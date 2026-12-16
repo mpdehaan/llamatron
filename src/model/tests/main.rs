@@ -7,5 +7,6 @@ mod defaults_left_out;
 mod generator_kinds;
 mod generator_saving;
 mod operations;
+mod pattern_edits;
 mod set_items;
 mod yaml_scalars;

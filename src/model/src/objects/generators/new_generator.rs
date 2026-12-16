@@ -4,7 +4,6 @@
 //! A new generator added to the set, and the operation that asks its kind and adds one named from it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::messages::MSG_NEW_GENERATOR_KIND_TITLE;
@@ -14,19 +13,14 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::commands::prompt::{Answer, Choice, ChoiceRow};
-use crate::objects::generators::arp::{self, ArpOrder};
-use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::{kinds_by_label, GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::setlist::{Item, Setlist};
 
 impl Setlist {
-    /// Adds a new generator of a kind at its defaults, a new Arp playing up; refused where one of its kind has the name.
+    /// Adds a new generator of a kind at its defaults; refused where one of its kind has the name.
     pub fn add_generator(&mut self, kind: &GeneratorEntry, name: &str) -> Result<(), Refused> {
-        let mut settings = GeneratorSettings::of_checked(kind.name, &Data::Map(Vec::new()));
-        if kind.section == generators::ARPS {
-            settings.set(&arp::ORDER, Some(ArpOrder::Up))?;
-        }
+        let settings = GeneratorSettings::of_checked(kind.name, &Data::Map(Vec::new()));
         Ok(self.add_item(kind.section, name, Item::Generator(settings))?)
     }
 }

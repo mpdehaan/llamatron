@@ -13,9 +13,12 @@ use llamatron_drawing::boxes::Weight;
 use llamatron_drawing::frame::{Frame, FrameEdge};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_session::chord_dialog::{ChordChoice, ChordList, ChordPicker};
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
+use llamatron_session::set_session::SetSession;
 
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::confirmation::UiAnswer;
@@ -87,7 +90,7 @@ impl UiChordDialog {
     }
 
     /// A key: what it does to the dialog, which the step follows; YES where it chooses the chord.
-    pub fn press(&mut self, document: &mut Document, key: Key) -> Option<UiAnswer> {
+    pub fn press(&mut self, session: &mut SetSession, key: Key) -> Option<UiAnswer> {
         let by = |key: Key| if key == Key::Up || key == Key::Left { -1 } else { 1 };
         let picker = &mut self.picker;
         match (picker.has_flyout(), picker.list(), key) {
@@ -103,7 +106,7 @@ impl UiChordDialog {
             (false, _, Key::Enter) => return Some(UiAnswer::Yes),
             _ => {}
         }
-        self.follow(document);
+        self.follow(session);
         None
     }
 
@@ -111,7 +114,7 @@ impl UiChordDialog {
     /// there, a tension flipping and a Borrow scale row opening. Whether it was on the dialog's drawing.
     pub fn click(
         &mut self,
-        document: &mut Document,
+        session: &mut SetSession,
         target: UiTargetId,
         cell: Option<UiGridCell>,
     ) -> bool {
@@ -134,42 +137,45 @@ impl UiChordDialog {
                 _ => {}
             }
         }
-        self.follow(document);
+        self.follow(session);
         true
     }
 
     /// ESC with the fly-out open closes it alone; whether it was open.
-    pub fn close_flyout(&mut self, document: &mut Document) -> bool {
+    pub fn close_flyout(&mut self, session: &mut SetSession) -> bool {
         let was_open = self.picker.has_flyout();
         self.picker.close_flyout();
-        self.follow(document);
+        self.follow(session);
         was_open
     }
 
     /// The step follows a change of the choice, every change after the first continuing its undo step.
-    fn follow(&mut self, document: &mut Document) {
+    fn follow(&mut self, session: &mut SetSession) {
         let continues = self.picker.has_shown_change();
         if let Some(now) = self.picker.shown_change() {
-            self.write(document, &now, continues);
+            self.write(session, &now, continues);
         }
     }
 
-    fn write(&self, document: &mut Document, choice: &ChordChoice, continues: bool) {
+    /// A choice written to the step's chord rows by the model's write of a step, joining the dialog's undo step where it
+    /// continues one.
+    fn write(&self, session: &mut SetSession, choice: &ChordChoice, continues: bool) {
         if continues {
-            document.continue_edit();
+            session.document.continue_edit();
         }
-        // A choice the lists offer is one the step's rows take.
-        document.write_step_chord(&self.pattern, self.step, choice).ok();
-        document.record_edit();
+        let write =
+            StepWrite { name: self.pattern.clone(), step: self.step, rows: choice.step_rows() };
+        // A choice the lists offer is one the step's rows take, so nothing is refused.
+        session.run(&WRITE_STEP, Request::new(Target::Step(write)));
     }
 
     /// The dialog answered: YES keeps the choice, written as the one undo step of its changes; NO puts the step back as
     /// it was, where it followed a change.
-    pub fn answer(&self, document: &mut Document, answer: UiAnswer) {
+    pub fn answer(&self, session: &mut SetSession, answer: UiAnswer) {
         let continues = self.picker.has_shown_change();
         match answer {
-            UiAnswer::Yes => self.write(document, &self.picker.choice(), continues),
-            UiAnswer::No if continues => self.write(document, self.picker.first(), continues),
+            UiAnswer::Yes => self.write(session, &self.picker.choice(), continues),
+            UiAnswer::No if continues => self.write(session, self.picker.first(), continues),
             UiAnswer::No => {}
         }
     }

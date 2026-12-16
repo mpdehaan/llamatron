@@ -19,6 +19,9 @@ use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::ExportOffer;
 use crate::file::set_file::SetFile;
 use crate::objects::ids::TrackId;
+use crate::objects::pattern::hit_edits::KitPlace;
+use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
+use crate::objects::pattern::step_rows::StepWrite;
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 
@@ -27,12 +30,18 @@ use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 /// came there; an item a list shows, with whether the song is playing; the place of a new track, after a track or last,
 /// with whether it goes among the drums; a part of a sound to put back; the set's file as the program holds it; a set
 /// file to open over it, by its path; a group of patterns by its name, none standing for the patterns in no group; the
-/// kinds of export the program offers; or the track, scene or clip whose generators a page lists.
+/// kinds of export the program offers; the track, scene or clip whose generators a page lists; the note the piano
+/// roll's cursor is on; a note dragged on the piano roll; the hit a kit's grid's cursor is on; or a step of a pattern
+/// with what is written to its rows.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
     Group(Option<String>),
     Pattern(WholePattern),
+    Note(NotePlace),
+    NoteDrag(Box<NoteDrag>),
+    Hit(KitPlace),
+    Step(StepWrite),
     Arranged { place: ArrangePlace, is_playing: bool },
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
     Listed { item: ListedItem, is_playing: bool },
@@ -84,9 +93,10 @@ enum Prompting {
     Each(NextPrompt),
 }
 
-/// An operation: the title of the command it is, what it asks and its change.
+/// An operation: the title of the command it is, none for an edit a key makes on a cell of a page's drawing, which is
+/// no command; what it asks and its change.
 pub struct Operation {
-    pub title: &'static str,
+    pub title: Option<&'static str>,
     prompting: Prompting,
     change: Change,
 }
@@ -109,7 +119,7 @@ impl Request {
 impl Operation {
     /// An operation applied at once, asking nothing.
     pub const fn immediate(title: &'static str, change: Change) -> Operation {
-        Operation { title, prompting: Prompting::Nothing, change }
+        Operation { title: Some(title), prompting: Prompting::Nothing, change }
     }
 
     /// An operation asking a question once, applied when answered YES.
@@ -118,7 +128,7 @@ impl Operation {
         question: Asking<Question>,
         change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::YesNo(question), change }
+        Operation { title: Some(title), prompting: Prompting::YesNo(question), change }
     }
 
     /// An operation asking once for a choice among rows, applied with the row's answer.
@@ -127,7 +137,7 @@ impl Operation {
         choice: Asking<Choice>,
         change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::Choice(choice), change }
+        Operation { title: Some(title), prompting: Prompting::Choice(choice), change }
     }
 
     /// An operation asking once for a text typed in a box, applied with the text checked.
@@ -136,7 +146,7 @@ impl Operation {
         text_box: Asking<TextBox>,
         change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::Text(text_box), change }
+        Operation { title: Some(title), prompting: Prompting::Text(text_box), change }
     }
 
     /// An operation asking its prompts one after another, each depending on the answers before.
@@ -145,13 +155,23 @@ impl Operation {
         next_prompt: NextPrompt,
         change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::Each(next_prompt), change }
+        Operation { title: Some(title), prompting: Prompting::Each(next_prompt), change }
     }
 
     /// An operation asking a setting of its target exactly as the setting's field asks it, and storing the answer as
     /// the field stores it.
     pub const fn asks_field(title: &'static str, setting: SettingId) -> Operation {
-        Operation { title, prompting: Prompting::Field, change: Change::Field(setting) }
+        Operation {
+            title: Some(title),
+            prompting: Prompting::Field,
+            change: Change::Field(setting),
+        }
+    }
+
+    /// An edit a page's own input makes, such as a key on a cell of its drawing or a step dialog's choice: no command,
+    /// so it has no title, and applied at once.
+    pub const fn on_cell(change: Applying) -> Operation {
+        Operation { title: None, prompting: Prompting::Nothing, change: Change::Edit(change) }
     }
 
     /// The prompt asked next of a request; none once the operation can be applied. An operation asking once asks

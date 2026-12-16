@@ -117,6 +117,7 @@ fn a_second_generator_of_a_kind_takes_the_next_free_name_and_a_new_arp_plays_up(
         panic!("the first arp is added");
     };
     assert_eq!(added.get(&arp::ORDER), ArpOrder::Up);
+    assert_eq!(added.own(&arp::ORDER), None, "Up is the default, which the file leaves out");
 }
 
 #[test]
@@ -246,7 +247,7 @@ fn save_and_new_are_refused_while_the_song_wizards_notes_are_open() {
     let set = one_song_set().expect("a set of one song");
     for operation in [&SAVE, &NEW_SET] {
         let asked = first_prompt(&set, operation, drafting_set());
-        assert!(asked.is_err(), "{} is refused", operation.title);
+        assert!(asked.is_err(), "{:?} is refused", operation.title);
     }
 }
 
@@ -275,7 +276,7 @@ fn quit_and_open_with_nothing_unsaved_ask_nothing() {
     let set = one_song_set().expect("a set of one song");
     for operation in [&QUIT, &OPEN] {
         let asked = first_prompt(&set, operation, saved_set());
-        assert_eq!(asked, Ok(None), "{} asks nothing", operation.title);
+        assert_eq!(asked, Ok(None), "{:?} asks nothing", operation.title);
     }
     let asked = first_prompt(&set, &OPEN, unsaved_set()).expect("not refused");
     assert!(matches!(asked, Some(Prompt::Confirm(_))), "Open asks over unsaved changes");

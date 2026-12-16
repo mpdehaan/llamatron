@@ -4,19 +4,24 @@
 //! A pattern as a set stores it: its count of steps, its settings, reached through their declarations
 //! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
 //! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short; and
-//! its operations but its munges: Size, Load over, and Entry size, asked as its field asks it.
+//! its operations of the whole pattern but its munges: Size, Load over, Entry size, asked as its field asks it, and
+//! Insert step and Remove step.
 
 pub mod chord_tones;
 pub mod gate_dots;
+pub mod hit_edits;
 pub mod keyswitches;
 pub mod kit_hits;
+pub mod kit_lanes;
 pub mod kit_rows;
 pub mod munge_table;
 mod munges;
+pub mod note_edits;
 pub mod notes;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
+pub mod step_rows;
 pub mod voice_leading;
 pub mod whole_pattern;
 
@@ -840,6 +845,28 @@ pub static LOAD_OVER: Operation =
 /// Entry size (E on the piano roll): asked exactly as the pattern's Entry size field asks it.
 pub static ASK_ENTRY_SIZE: Operation =
     Operation::asks_field(ActionTitle::ENTRY_SIZE, ENTRY_SIZE.id());
+
+/// Insert step: a blank step put before the cursor's step, the steps after it moving on one.
+pub static INSERT_STEP: Operation = Operation::immediate(
+    ActionTitle::INSERT_STEP,
+    Change::Edit(|scope, request, _| {
+        if let Some(target) = request.pattern() {
+            change_pattern(scope.setlist, target, |pattern| pattern.insert_step(target.step))?;
+        }
+        Ok(Outcome::default())
+    }),
+);
+
+/// Remove step: the cursor's step taken out, the steps after it moving back one; refused on a pattern's last step.
+pub static REMOVE_STEP: Operation = Operation::immediate(
+    ActionTitle::REMOVE_STEP,
+    Change::Edit(|scope, request, _| {
+        if let Some(target) = request.pattern() {
+            change_pattern(scope.setlist, target, |pattern| pattern.remove_step(target.step))?;
+        }
+        Ok(Outcome::default())
+    }),
+);
 
 /// The pattern's steps asked, then, where cutting to them loses steps that hold anything, whether to.
 fn size_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {

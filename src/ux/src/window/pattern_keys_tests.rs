@@ -5,15 +5,16 @@
 //! every row's kind's key making the session's own edit as one undo step, a number typed digit by digit and asked in a
 //! box, a step put in and taken out, the step playing lit, and ENTER on the Chord row opening the Chord dialog.
 
+use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_session::document::Document;
+use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::rows::RowName;
 
 use super::pattern_edits_tests::{
-    melodic_pattern, on_pattern, press, set, type_and_answer, wizard_song,
+    melodic_pattern, on_pattern, operated, press, set, type_and_answer, wizard_song,
 };
 use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
@@ -120,16 +121,14 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
             let kind = RowKind::of(row);
             let (key, act) = key_of(kind);
             let before = set(&window);
-            let mut expected = Document::new(before.clone(), None);
             let document = &window.session.document;
             let shown = shown_pattern(document, window.trail.top()).expect("a page");
             let edit = RowKeys { rows: shown.page(document).rows() }
                 .edit(RowCell { row, step }, &RowInput { act, key: Key::Enter, typed: "" });
-            if edit.changes() {
-                let _ = expected.make_row_edit(&name, step, &edit);
-            }
+            let write = StepWrite { name: name.clone(), step, rows: edit.rows };
+            let expected = operated(&window, &WRITE_STEP, Target::Step(write));
             press(&mut window, &[key]);
-            assert_eq!(set(&window), *expected.setlist(), "{key:?} on {row}");
+            assert_eq!(set(&window), expected, "{key:?} on {row}");
             if set(&window) != before {
                 window.step_history(UiHistoryDirection::Undo);
                 assert_eq!(set(&window), before, "{key:?} on {row} is one undo step");

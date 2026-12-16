@@ -1,11 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page's edits of the whole pattern by keys, each through the session and one undo step: Size (S), Munge
-//! (M) and Load over (O), each the model's operation run by the session on the pattern shown; and the Size field's `[`
-//! and `]`, Size with the steps given.
+//! A pattern's page's edits run by the session as the model's operations, each one undo step: of the whole pattern by
+//! keys, Size (S), Munge (M) and Load over (O), and the Size field's `[` and `]`, Size with the steps given; and of a
+//! cell of its drawing.
 
-use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
@@ -32,6 +31,23 @@ impl UiWindow {
         self.run_operation(operation, Request::new(Target::Pattern(target)));
     }
 
+    /// An edit of a cell of a pattern's drawing run by the session as the model's operation; whether it changed the set.
+    pub(crate) fn run_on_cell(&mut self, operation: &'static Operation, target: Target) -> bool {
+        self.answer_on_cell(operation, Request::new(target))
+    }
+
+    /// An edit of a cell run with the answer given it, such as a number typed into a kit's lane; whether it changed the
+    /// set.
+    pub(crate) fn answer_on_cell(
+        &mut self,
+        operation: &'static Operation,
+        request: Request,
+    ) -> bool {
+        let revision = self.session.document.revision();
+        self.run_operation(operation, request);
+        self.session.document.revision() != revision
+    }
+
     /// What a key does to the Size field on a pattern's Details: ENTER asks the steps as Size does, and `[` and `]` take
     /// a step away or add one, within the steps a pattern may have.
     pub(crate) fn edit_size(&mut self, input: UiFieldInput) {
@@ -51,14 +67,6 @@ impl UiWindow {
             | UiFieldInput::Digit(_)
             | UiFieldInput::Flip
             | UiFieldInput::Drag(_) => {}
-        }
-    }
-
-    /// One undo step of a pattern's edit, or its refusal in the status.
-    pub(crate) fn finish_pattern_edit(&mut self, edit: Result<(), Refused>) {
-        match edit {
-            Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.show_refusal(refusal),
         }
     }
 }

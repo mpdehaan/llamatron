@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key on a row of a pattern's steps changes or asks, for every front end: the kind of each row, the acts each
-//! kind offers and where, and the edit each act makes of the cursor's step, which the document then makes.
+//! kind offers and where, and the edit each act makes of the cursor's step, which the model's write of a step makes.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
@@ -17,6 +17,7 @@ use llamatron_model::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
 use llamatron_model::objects::pattern::keyswitches::slot_of_row;
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
+use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_strings::{errors, messages};
@@ -24,7 +25,6 @@ use llamatron_strings::{errors, messages};
 use super::statements::StatementQuestion;
 use super::{data_text, described, RowsViewInputs};
 use crate::chord_dialog::ChordList;
-use crate::document::Document;
 use crate::input::key::Key;
 use crate::prelude::*;
 
@@ -75,13 +75,11 @@ impl RowInput<'_> {
     }
 }
 
-/// What an act does to the cursor's step: the rows written, whether its sound is cleared, a statement written, the
-/// digits typed so far and whether they continue the last undo step, a refusal, or a question asked first.
+/// What an act does to the cursor's step: what is written to its rows, the digits typed so far and whether they
+/// continue the last undo step, a refusal, or a question asked first.
 #[derive(Default)]
 pub struct RowEdit {
-    pub writes: Vec<(String, Option<Data>)>,
-    pub clear_sound: bool,
-    pub statement: Option<(&'static str, Option<Data>)>,
+    pub rows: StepRows,
     pub typed: Option<String>,
     pub continues: bool,
     pub refusal: Option<Refused>,
@@ -125,7 +123,7 @@ impl RowQuestion {
 impl RowEdit {
     /// An edit writing one row of the step.
     pub fn write(row: &str, value: Option<Data>) -> RowEdit {
-        RowEdit { writes: vec![(row.to_string(), value)], ..RowEdit::default() }
+        RowEdit { rows: StepRows::write(row, value), ..RowEdit::default() }
     }
 
     pub(super) fn question(question: RowQuestion) -> RowEdit {
@@ -133,12 +131,8 @@ impl RowEdit {
     }
 
     fn clear_step_sound() -> RowEdit {
-        RowEdit { clear_sound: true, ..RowEdit::default() }
-    }
-
-    /// Whether the edit changes the pattern.
-    pub fn changes(&self) -> bool {
-        !self.writes.is_empty() || self.clear_sound || self.statement.is_some()
+        let rows = StepRows { clear_sound: true, ..StepRows::default() };
+        RowEdit { rows, ..RowEdit::default() }
     }
 }
 
@@ -371,10 +365,10 @@ impl RowKeys<'_> {
     /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
         if value(self.rows.pattern(), PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
-            edit.writes.push((PatternRowWords::TIE.to_string(), Some(Data::Bool(false))));
+            edit.rows.writes.push((PatternRowWords::TIE.to_string(), Some(Data::Bool(false))));
         }
         if value(self.rows.pattern(), PatternRowWords::OCTAVE, step).is_none() {
-            edit.writes.push((
+            edit.rows.writes.push((
                 PatternRowWords::OCTAVE.to_string(),
                 Some(Data::whole(self.rows.default_octave())),
             ));
@@ -393,7 +387,7 @@ impl RowKeys<'_> {
             };
             edit = self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(note)));
         }
-        edit.writes.push((row.to_string(), Some(Data::Bool(!on))));
+        edit.rows.writes.push((row.to_string(), Some(Data::Bool(!on))));
         edit
     }
 
@@ -491,13 +485,14 @@ impl RowKeys<'_> {
             let now = value(self.rows.pattern(), PatternRowWords::OCTAVE, step)
                 .and_then(Data::as_whole)
                 .map_or(self.rows.default_octave(), |whole| whole as i64);
-            edit.writes.push((PatternRowWords::OCTAVE.to_string(), Some(Data::whole(now + shift))));
+            let octave = Some(Data::whole(now + shift));
+            edit.rows.writes.push((PatternRowWords::OCTAVE.to_string(), octave));
         }
-        edit.writes.push((PatternRowWords::DEGREE.to_string(), Some(Data::whole(degree))));
+        edit.rows.writes.push((PatternRowWords::DEGREE.to_string(), Some(Data::whole(degree))));
         // The octave above must not be replaced with the default one.
         let mut filled = self.with_note(step, RowEdit::default());
-        filled.writes.retain(|(row, _)| !(row == PatternRowWords::OCTAVE && shift != 0));
-        edit.writes.extend(filled.writes);
+        filled.rows.writes.retain(|(row, _)| !(row == PatternRowWords::OCTAVE && shift != 0));
+        edit.rows.writes.extend(filled.rows.writes);
         edit
     }
 
@@ -592,30 +587,6 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
         }
     }
     TypedNumber { number: None, text: String::new(), continues: false }
-}
-
-impl Document {
-    /// Makes a row's edit of a pattern's step, as one change: its sound cleared, its rows written, its statement
-    /// written; refused, the pattern as it was, where the pattern refuses any part.
-    pub fn make_row_edit(
-        &mut self,
-        name: &str,
-        step: usize,
-        edit: &RowEdit,
-    ) -> Result<(), Refused> {
-        self.change_pattern(name, |pattern| {
-            if edit.clear_sound {
-                pattern.clear_sound(step)?;
-            }
-            for (row, value) in &edit.writes {
-                pattern.set_value(row, step, value.clone())?;
-            }
-            if let Some((kind, statement)) = &edit.statement {
-                pattern.set_statement(kind, step, statement.as_ref())?;
-            }
-            Ok(())
-        })
-    }
 }
 
 #[cfg(test)]

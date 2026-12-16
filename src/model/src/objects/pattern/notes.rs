@@ -302,7 +302,7 @@ pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, Refused> {
     Ok(true)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct StepNote {
     pub degree: Data,
     pub octave: i64,
@@ -431,6 +431,7 @@ pub fn shorten_note(
 }
 
 /// A note moved: the step it starts on, and the step and pitch it starts on after.
+#[derive(Clone, Debug, PartialEq)]
 pub struct NoteMove {
     pub start: usize,
     pub to: usize,

@@ -12,6 +12,7 @@ use llamatron_model::file::constants::file_format::{
     RESULT_COMPARISONS, VALUE_NAMES,
 };
 use llamatron_model::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
+use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_strings::text::marks;
 use llamatron_strings::{errors, messages};
 
@@ -181,7 +182,8 @@ impl StatementChange {
                 Some(with_part(&statement, part, value))
             }
         };
-        RowEdit { statement: Some((kind, stored)), ..RowEdit::default() }
+        let rows = StepRows { statement: Some((kind, stored)), ..StepRows::default() };
+        RowEdit { rows, ..RowEdit::default() }
     }
 }
 

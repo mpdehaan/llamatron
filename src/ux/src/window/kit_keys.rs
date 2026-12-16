@@ -5,12 +5,16 @@
 //! ENTER put a hit of the last velocity stepped to on the cursor's step or take it away, `Bksp` takes it away, and `[`
 //! and `]` step its velocity; on the lanes, `[` and `]` step the lane's number, ENTER asks it in a box, Space and ENTER
 //! flip Accent, and `Bksp` clears Chance. H plays the cursor's voice and I opens the instrument that plays the pattern on its
-//! Instrument side, both the pattern page's actions. Each change is one step of the set's history; a refusal is lit in the
-//! status.
+//! Instrument side, both the pattern page's actions. Each change is the model's operation, one step of the set's
+//! history; a refusal is shown as every refusal is.
 
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::prompt::Answer;
+use llamatron_model::objects::pattern::hit_edits::{
+    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
+};
+use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::kit::edits::KitAct;
-use llamatron_session::pattern_page::kit::lane::KitLane;
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::playback::realtime::preview::PatternToHear;
@@ -20,48 +24,54 @@ use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
-/// What a key does on a kit's grid where the cursor's part and lane are.
+/// What a key does on a kit's grid where the cursor's part and lane are: an edit of the hit, one stepping its number,
+/// whose velocity the next hit put in starts at, or the lane's number asked.
 enum UiKitKey {
-    Act(KitAct),
+    Edit(&'static Operation),
+    Step(&'static Operation),
     AskNumber,
 }
 
 /// What a key does on a kit's grid, by the part the cursor is in and its lane there; none for a key it takes no act from.
 fn kit_key_of(part: KitFocus, lane: KitLane, key: Key) -> Option<UiKitKey> {
     Some(match (part, lane, key) {
-        (_, _, Key::Character('[')) => UiKitKey::Act(KitAct::Less),
-        (_, _, Key::Character(']')) => UiKitKey::Act(KitAct::More),
-        (KitFocus::Voices, _, Key::Space | Key::Enter) => UiKitKey::Act(KitAct::Hit),
-        (KitFocus::Voices, _, Key::Backspace) => UiKitKey::Act(KitAct::Erase),
-        (KitFocus::Lanes, KitLane::Accent, Key::Space | Key::Enter) => {
-            UiKitKey::Act(KitAct::Accent)
-        }
-        (KitFocus::Lanes, KitLane::Chance, Key::Backspace) => UiKitKey::Act(KitAct::ClearChance),
+        (_, _, Key::Character('[')) => UiKitKey::Step(&LOWER_HIT),
+        (_, _, Key::Character(']')) => UiKitKey::Step(&RAISE_HIT),
+        (KitFocus::Voices, _, Key::Space | Key::Enter) => UiKitKey::Edit(&PUT_OR_TAKE_HIT),
+        (KitFocus::Voices, _, Key::Backspace) => UiKitKey::Edit(&ERASE_HIT),
+        (KitFocus::Lanes, KitLane::Accent, Key::Space | Key::Enter) => UiKitKey::Edit(&FLIP_ACCENT),
+        (KitFocus::Lanes, KitLane::Chance, Key::Backspace) => UiKitKey::Edit(&CLEAR_CHANCE),
         (KitFocus::Lanes, KitLane::Velocity | KitLane::Chance, Key::Enter) => UiKitKey::AskNumber,
         _ => return None,
     })
 }
 
 impl UiWindow {
-    /// A key on a kit's grid; false for a key the grid takes nothing from.
+    /// A key on a kit's grid, its edit the model's operation on the hit under the cursor, one undo step; false for a
+    /// key the grid takes nothing from.
     pub(crate) fn press_on_kit(&mut self, shown: &UiShownPattern, key: Key) -> bool {
         let kit = shown.view.kit();
         let Some(kit_key) = kit_key_of(kit.part(), kit.lane(), key) else { return false };
+        let target = Target::Hit(shown.page(&self.session.document).kit_place());
         match kit_key {
-            UiKitKey::Act(act) => self.act_on_kit(shown, act),
+            UiKitKey::Edit(operation) => {
+                self.run_on_cell(operation, target);
+            }
+            UiKitKey::Step(operation) => {
+                self.run_on_cell(operation, target);
+                self.keep_stepped_velocity();
+            }
             UiKitKey::AskNumber => self.ask_lane_number(shown),
         }
         true
     }
 
-    /// An act on the hit under the cursor, one undo step; a velocity stepped is the next hit's.
-    fn act_on_kit(&mut self, shown: &UiShownPattern, act: KitAct) {
-        let Some(edit) = shown.page(&self.session.document).kit_edit(act) else { return };
-        if let (KitAct::Less | KitAct::More, Some(hit)) = (act, edit.hit) {
+    /// The velocity of the hit under the cursor, just stepped, is the next hit's.
+    fn keep_stepped_velocity(&mut self) {
+        let Some(shown) = self.shown_pattern() else { return };
+        if let Some(hit) = shown.page(&self.session.document).hit() {
             self.trail.top_mut().pattern.kit_mut().keep_velocity(hit.velocity);
         }
-        let made = self.session.document.make_kit_edit(&shown.name, &edit);
-        self.finish_pattern_edit(made);
     }
 
     /// ENTER on a lane's number: the number asked in a box holding it.
@@ -74,12 +84,9 @@ impl UiWindow {
     /// The number typed into the cursor's lane, written to its hit.
     pub(crate) fn type_lane_number(&mut self, text: &str) {
         let Some(shown) = self.shown_pattern() else { return };
-        let made = match shown.page(&self.session.document).kit_edit_typed(text) {
-            Ok(Some(edit)) => self.session.document.make_kit_edit(&shown.name, &edit),
-            Ok(None) => return,
-            Err(refusal) => Err(refusal),
-        };
-        self.finish_pattern_edit(made);
+        let target = Target::Hit(shown.page(&self.session.document).kit_place());
+        let answers = vec![Answer::Text(text.to_string())];
+        self.answer_on_cell(&TYPE_HIT_NUMBER, Request { target, answers });
     }
 
     /// H: the cursor's voice played once at its hit's velocity, or the last stepped to.

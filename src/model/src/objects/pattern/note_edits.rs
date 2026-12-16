@@ -1,0 +1,190 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The piano roll's edits of a pattern's notes as operations: a note put where the cursor is or taken away, taken away,
+//! lengthened or shortened by a step, split at the cursor, stepped sharp or flat, grabbed, or dragged by the pointer.
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
+use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_math::Rational;
+use llamatron_strings::errors;
+use llamatron_strings::text::window::ActionTitle;
+
+use crate::addresses::scope::EditScope;
+use crate::commands::operation::{Change, Operation, Request, Target};
+use crate::commands::outcome::Outcome;
+use crate::file::constants::file_format::PatternRowWords;
+use crate::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
+use crate::objects::pattern::{Pattern, ENTRY_SIZE};
+
+/// Where the piano roll's cursor is on a pattern: its step, the start of the note it is on and of the note sounding on
+/// its step, and the note a note put there would be.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NotePlace {
+    pub name: String,
+    pub step: usize,
+    pub note_under_cursor: Option<usize>,
+    pub covering: Option<usize>,
+    pub note: StepNote,
+}
+
+/// A note of a pattern dragged by the pointer, made on the pattern as it stood when the drag began, so that each step
+/// of the drag takes the place of the one before and a note passed over is left as it was: moved by its body to start
+/// on another step at another pitch, or stretched by its right edge to end on another step.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NoteDrag {
+    pub name: String,
+    pub before: Pattern,
+    pub shape: DragShape,
+}
+
+/// How a dragged note changes: moved, or stretched from the step it starts on to its last.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DragShape {
+    Move(NoteMove),
+    Stretch { start: usize, last: usize },
+}
+
+/// Space or ENTER: a note of the entry size put on the cursor's step, or the note the cursor is on taken away.
+pub static PLACE_NOTE: Operation = Operation::on_cell(|scope, request, _| {
+    on_note(scope, request, |pattern, place, sizes| match place.note_under_cursor {
+        Some(start) => clear_sound(pattern, start),
+        None => {
+            let span = NoteSpan { step: place.step, length: sizes.entry, step_size: sizes.step };
+            notes::draw_note(pattern, place.note.clone(), &span)
+        }
+    })
+});
+
+/// `Bksp`: the note the cursor is on taken away.
+pub static ERASE_NOTE: Operation = Operation::on_cell(|scope, request, _| {
+    on_note(scope, request, |pattern, place, _| clear_sound(pattern, note_start(place)?))
+});
+
+/// `]`: the note the cursor is on lengthened by a step; refused where the step after holds a note.
+pub static LENGTHEN_NOTE: Operation = Operation::immediate(
+    ActionTitle::ADJUST,
+    Change::Edit(|scope, request, _| {
+        on_note(scope, request, |pattern, place, sizes| {
+            let changed = notes::lengthen_note(pattern, note_start(place)?, sizes.step);
+            reshape(changed, errors::ERR_NO_ROOM_AFTER)
+        })
+    }),
+);
+
+/// `[`: the note the cursor is on shortened by a step; refused where it is one step long.
+pub static SHORTEN_NOTE: Operation = Operation::immediate(
+    ActionTitle::ADJUST,
+    Change::Edit(|scope, request, _| {
+        on_note(scope, request, |pattern, place, sizes| {
+            let changed = notes::shorten_note(pattern, note_start(place)?, sizes.step);
+            reshape(changed, errors::ERR_NOTE_IS_ONE_STEP)
+        })
+    }),
+);
+
+/// Split: the note the cursor is inside split at the cursor's step; refused on a note's first step or off a note.
+pub static SPLIT_NOTE: Operation = Operation::immediate(
+    ActionTitle::SPLIT,
+    Change::Edit(|scope, request, _| {
+        on_note(scope, request, |pattern, place, _| {
+            if !place.note_under_cursor.is_some_and(|start| start != place.step) {
+                return Err(Refused::said(errors::ERR_NOTHING_TO_SPLIT.to_string()));
+            }
+            reshape(notes::split_note(pattern, place.step), errors::ERR_NOTHING_TO_SPLIT)
+        })
+    }),
+);
+
+/// Sharp or flat: the note the cursor is on stepped to its next accidental.
+pub static SHARP_OR_FLAT: Operation = Operation::immediate(
+    ActionTitle::SHARP_OR_FLAT,
+    Change::Edit(|scope, request, _| {
+        on_note(scope, request, |pattern, place, _| {
+            notes::cycle_accidental(pattern, note_start(place)?)
+        })
+    }),
+);
+
+/// Grab: the note the cursor is on grabbed, or let go where it is grabbed.
+pub static GRAB_NOTE: Operation = Operation::immediate(
+    ActionTitle::GRAB,
+    Change::Edit(|scope, request, _| {
+        on_note(scope, request, |pattern, place, _| {
+            let start = note_start(place)?;
+            let grabs = value(pattern, PatternRowWords::GRAB, start).is_some_and(Data::is_true);
+            let grabbed = Some(Data::Bool(!grabs));
+            pattern.set_value(PatternRowWords::GRAB, start, grabbed).map_err(Refused::from)
+        })
+    }),
+);
+
+/// A note dragged by the pointer; refused, the pattern as it was, where the note cannot go there.
+pub static DRAG_NOTE: Operation = Operation::on_cell(drag_note);
+
+/// The lengths a note of the roll is put and changed by: the pattern's step, and the entry size a new note lasts.
+struct NoteSizes {
+    step: Rational,
+    entry: Rational,
+}
+
+/// An edit of the pattern a request's note place names, through the pattern's own methods; nothing for a request of
+/// anything else or a pattern the set does not hold.
+fn on_note(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    edit: impl FnOnce(&mut Pattern, &NotePlace, NoteSizes) -> Result<(), Refused>,
+) -> Result<Outcome, Refused> {
+    let Target::Note(place) = &request.target else { return Ok(Outcome::default()) };
+    let song_entry = scope.song().and_then(|song| song.own(&ENTRY_SIZE));
+    let Some(held) = scope.setlist.pattern(&place.name) else { return Ok(Outcome::default()) };
+    let step = scope.setlist.pattern_step_size(held);
+    let entry = held.own(&ENTRY_SIZE).or(song_entry).unwrap_or(step);
+    let Some(pattern) = scope.setlist.pattern_mut(&place.name) else {
+        return Ok(Outcome::default());
+    };
+    edit(pattern, place, NoteSizes { step, entry })?;
+    Ok(Outcome::default())
+}
+
+/// A note dragged, made on the pattern as it stood when the drag began.
+fn drag_note(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::NoteDrag(drag) = &request.target else { return Ok(Outcome::default()) };
+    let step_size = scope.setlist.pattern_step_size(&drag.before);
+    let Some(pattern) = scope.setlist.pattern_mut(&drag.name) else {
+        return Ok(Outcome::default());
+    };
+    *pattern = drag.before.clone();
+    match &drag.shape {
+        DragShape::Move(moved) => notes::move_note(pattern, moved, step_size)?,
+        DragShape::Stretch { start, last } => {
+            notes::stretch_note(pattern, *start, *last, step_size)?;
+        }
+    }
+    Ok(Outcome::default())
+}
+
+/// The start of the note the cursor is on; refused where it is on none.
+fn note_start(place: &NotePlace) -> Result<usize, Refused> {
+    place.note_under_cursor.ok_or_else(|| Refused::said(errors::ERR_NO_NOTE_HERE.to_string()))
+}
+
+/// A change of a note's shape: refused in words where it cannot change.
+fn reshape(changed: Result<bool, Refused>, refusal: &str) -> Result<(), Refused> {
+    match changed {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(Refused::said(refusal.to_string())),
+        Err(problem) => Err(problem),
+    }
+}
+
+/// A step's sound taken away.
+fn clear_sound(pattern: &mut Pattern, start: usize) -> Result<(), Refused> {
+    pattern.clear_sound(start).map_err(Refused::from)
+}

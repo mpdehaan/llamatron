@@ -6,9 +6,9 @@
 //! and Cancel at its foot. Up and Down move the cursor, Space or a click on a slot flips it, a digit flips its slot,
 //! and ENTER or OK writes the slots picked to the step; Cancel, ESC or a click outside leaves the step as it was.
 
-use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, Styles};
+use llamatron_model::objects::pattern::step_rows::StepWrite;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_dialog::KeyswitchPicker;
@@ -106,11 +106,13 @@ impl UiKeyswitchDialog {
         true
     }
 
-    /// The dialog answered: YES writes the slots picked to the step; NO leaves it as it was.
-    pub fn answer(&self, document: &mut Document, answer: UiAnswer) -> Result<(), Refused> {
-        if answer == UiAnswer::No {
-            return Ok(());
-        }
-        document.write_step_keyswitches(&self.pattern, self.step, self.picker.picked())
+    /// The dialog answered: YES gives back the slots picked as written to the step; NO leaves it as it was.
+    pub fn answer(&self, answer: UiAnswer) -> Option<StepWrite> {
+        let rows = self.picker.step_rows();
+        (answer != UiAnswer::No).then(|| StepWrite {
+            name: self.pattern.clone(),
+            step: self.step,
+            rows,
+        })
     }
 }

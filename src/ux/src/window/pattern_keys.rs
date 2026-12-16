@@ -10,7 +10,10 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::pattern::notes::note_steps;
+use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::moves::PatternMove;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
@@ -29,7 +32,6 @@ use crate::window::constants::NOTE_LETTERS;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::UiTypedDigits;
 use crate::window::input::UiPointerPress;
-use crate::window::roll_keys::roll_act_of;
 use crate::window::UiWindow;
 
 /// The move a key makes of a pattern's cursor.
@@ -120,13 +122,7 @@ impl UiWindow {
             Some(UiCursorPlace::Drawing | UiCursorPlace::Section(_)) => match move_of(key) {
                 Some(way) => self.move_on_pattern(&shown, way),
                 None if shown.tab == UiPatternTab::Kit => self.press_on_kit(&shown, key),
-                None if shown.tab == UiPatternTab::Roll => match roll_act_of(key) {
-                    Some(act) => {
-                        self.act_on_roll(act);
-                        true
-                    }
-                    None => false,
-                },
+                None if shown.tab == UiPatternTab::Roll => self.press_on_roll(key),
                 None => self.press_on_row(&shown, key),
             },
             _ => false,
@@ -193,9 +189,9 @@ impl UiWindow {
         if let Some(question) = edit.question {
             return self.ask_on_row(at, question);
         }
-        if edit.changes() {
-            let made = self.session.document.make_row_edit(&at.name, at.step, &edit);
-            self.finish_pattern_edit(made);
+        if edit.rows.changes() {
+            let write = StepWrite { name: at.name.clone(), step: at.step, rows: edit.rows };
+            self.run_on_cell(&WRITE_STEP, Target::Step(write));
         }
         if let Some(refusal) = edit.refusal {
             self.show_refusal(refusal);
@@ -221,19 +217,11 @@ impl UiWindow {
         })
     }
 
-    /// I: a blank step put before the cursor's step, one undo step.
-    pub(crate) fn insert_step(&mut self) {
-        if let Some((name, step)) = self.cursor_step() {
-            let made = self.session.document.insert_pattern_step(&name, step);
-            self.finish_pattern_edit(made);
-        }
-    }
-
-    /// D: the cursor's step taken out, one undo step.
-    pub(crate) fn remove_step(&mut self) {
-        if let Some((name, step)) = self.cursor_step() {
-            let made = self.session.document.remove_pattern_step(&name, step);
-            self.finish_pattern_edit(made);
+    /// I or D: the model's Insert step or Remove step run on the cursor's step.
+    pub(crate) fn run_on_step(&mut self, operation: &'static Operation) {
+        let Some((name, step)) = self.cursor_step() else { return };
+        if let Some(target) = WholePattern::new(self.session.document.scope(), &name, step) {
+            self.run_operation(operation, Request::new(Target::Pattern(target)));
         }
     }
 

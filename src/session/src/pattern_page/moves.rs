@@ -4,7 +4,8 @@
 //! A pattern page's cursor moved in the view it shows, for every front end: the arrows along the steps and up and down
 //! its rows, pitches or a kit's voices and lanes, to the first or last step, and to the steps' section before or after.
 
-use crate::pattern_page::kit::lane::LANES;
+use llamatron_model::objects::pattern::kit_lanes::LANES;
+
 use crate::pattern_page::kit::{voice_line, KitFocus};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::rows::RowName;

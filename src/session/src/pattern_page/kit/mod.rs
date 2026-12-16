@@ -5,14 +5,13 @@
 
 mod drawing;
 pub mod edits;
-pub mod lane;
 
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::viewport::ScrollingList;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
 
-use self::lane::KitLane;
 use crate::pattern_page::{PatternPage, PatternView};
 
 /// The velocity of the first hit that a person puts in.

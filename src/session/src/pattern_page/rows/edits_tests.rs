@@ -67,7 +67,7 @@ fn enter_on_the_draw_tested_picks_among_the_draws() {
     assert_eq!(question.shown_choices()[question.current_place()], held);
     let chosen = DRAW_NAMES[0];
     let edit = question.change.with_value(Some(Data::text(chosen)));
-    let Some((_, Some(statement))) = edit.statement else {
+    let Some((_, Some(statement))) = edit.rows.statement else {
         panic!("the choice gives no statement");
     };
     let part = |name: &str| statement.get(name).cloned();
@@ -87,7 +87,7 @@ fn enter_on_a_number_part_asks_for_the_number() {
     assert_eq!(question.current_text(), held.to_string());
     let typed = 5;
     let edit = question.change.with_value(Some(Data::whole(typed)));
-    let Some((_, Some(statement))) = edit.statement else {
+    let Some((_, Some(statement))) = edit.rows.statement else {
         panic!("the number gives no statement");
     };
     let value = statement.get(file_format::StatementPart::VALUE).cloned();
@@ -105,8 +105,8 @@ fn a_statements_part_is_asked_as_a_choice_or_in_a_box_and_answered_back() {
     assert_eq!(choice.current, statement.current_place());
     let first = choice.rows[0].answer.clone();
     assert_eq!(
-        chosen.answered(&first).ok().map(|edit| edit.statement),
-        Some(statement.chosen(0).statement)
+        chosen.answered(&first).ok().map(|edit| edit.rows.statement),
+        Some(statement.chosen(0).rows.statement)
     );
     let typed = RowQuestion::Statement(asked_on(&document, PatternRowWords::MUTE_C3));
     let Some(Prompt::Type(text_box)) = typed.prompt() else { panic!("the number is typed") };

@@ -2,20 +2,20 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit pattern's grid by keys on its Kit tab, on a new set: a hit put, its velocity stepped and taken away,
-//! each as the session's own change and one undo step; H plays the voice; I opens the instrument's page.
+//! each as the model's own edit and one undo step; H plays the voice; I opens the instrument's page.
 
+use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
 use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::kit::edits::KitAct;
-use llamatron_session::pattern_page::kit::lane::{KitLane, LANES};
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use super::arrange_edits_tests::type_and_answer;
-use super::pattern_edits_tests::{press, set};
+use super::pattern_edits_tests::{operated, press, set};
 use super::tests::choose;
 use super::*;
 use crate::actions::UiActionId;
@@ -36,9 +36,9 @@ const MOST_VOICES: usize = 128;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
 
-/// Each act on a kit's voices, by its key, in an order that leaves a hit to act on.
-const KIT_KEYS: [(Key, KitAct); 3] =
-    [(SPACE_KEY, KitAct::Hit), (Key::Character(']'), KitAct::More), (BACKSPACE_KEY, KitAct::Erase)];
+/// Each edit of a kit's voices, by its key, in an order that leaves a hit to act on.
+const KIT_KEYS: [(Key, &Operation); 3] =
+    [(SPACE_KEY, &PUT_OR_TAKE_HIT), (Key::Character(']'), &RAISE_HIT), (BACKSPACE_KEY, &ERASE_HIT)];
 
 /// The window on a new set, a blank pattern made by B on its kit track's first cell and opened on its Kit tab, the
 /// cursor put in its grid by Down from the tab.
@@ -60,21 +60,20 @@ pub(super) fn on_kit() -> UiWindow {
 }
 
 #[test]
-fn each_key_of_a_kits_voices_makes_the_sessions_change_as_one_undo_step() {
+fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
     let mut window = on_kit();
     assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
-    for (key, act) in KIT_KEYS {
+    for (key, operation) in KIT_KEYS {
         let before = set(&window);
         let document = &window.session.document;
         let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
-        let edit = shown.page(document).kit_edit(act).expect("the act changes the hit");
-        let mut expected = Document::new(before.clone(), None);
-        expected.make_kit_edit(&shown.name, &edit).expect("the session makes it");
+        let target = Target::Hit(shown.page(document).kit_place());
+        let expected = operated(&window, operation, target);
         press(&mut window, &[key]);
-        assert_eq!(set(&window), *expected.setlist(), "{act:?} by {key:?}");
-        assert_ne!(set(&window), before, "{act:?} changes the hit");
+        assert_eq!(set(&window), expected, "{key:?} makes the model's edit");
+        assert_ne!(set(&window), before, "{key:?} changes the hit");
         window.step_history(UiHistoryDirection::Undo);
-        assert_eq!(set(&window), before, "{act:?} is one undo step");
+        assert_eq!(set(&window), before, "{key:?} is one undo step");
         window.step_history(UiHistoryDirection::Redo);
     }
 }

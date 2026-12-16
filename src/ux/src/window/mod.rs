@@ -60,6 +60,7 @@ use std::sync::Arc;
 
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::exports::EXPORT;
+use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_session::document::LoadedDocument;
 use llamatron_session::input::key::Key;
 use llamatron_session::playback::exporting::export_offers;
@@ -653,7 +654,7 @@ impl UiWindow {
     /// Close the topmost thing, one layer at a time: a subwindow, then the page on top, never Arrange.
     pub(crate) fn go_back(&mut self) {
         if let Some(dialog) = self.step_dialog.as_mut() {
-            if dialog.close_flyout(&mut self.session.document) {
+            if dialog.close_flyout(&mut self.session) {
                 self.subwindow = dialog.subwindow(&self.session.document);
                 return;
             }
@@ -789,7 +790,7 @@ impl UiWindow {
             return;
         }
         if let Some(dialog) = self.step_dialog.as_mut() {
-            if dialog.click(&mut self.session.document, press.target, press.cell) {
+            if dialog.click(&mut self.session, press.target, press.cell) {
                 self.subwindow = dialog.subwindow(&self.session.document);
             }
             return;
@@ -913,9 +914,8 @@ impl UiWindow {
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         if let Some(dialog) = self.step_dialog.take() {
             self.subwindow = UiSubwindowDescription::Closed;
-            match dialog.answer(&mut self.session.document, answer) {
-                Ok(()) => self.record_edit(),
-                Err(refusal) => self.show_refusal(refusal),
+            if let Some(write) = dialog.answer(&mut self.session, answer) {
+                self.run_on_cell(&WRITE_STEP, Target::Step(write));
             }
             return;
         }
@@ -1180,7 +1180,7 @@ impl UiWindow {
     /// ENTER chooses the row under it; nothing in any other.
     fn press_in_subwindow(&mut self, key: Key) {
         if let Some(dialog) = self.step_dialog.as_mut() {
-            match dialog.press(&mut self.session.document, key) {
+            match dialog.press(&mut self.session, key) {
                 Some(answer) => self.answer(answer),
                 None => self.subwindow = dialog.subwindow(&self.session.document),
             }
