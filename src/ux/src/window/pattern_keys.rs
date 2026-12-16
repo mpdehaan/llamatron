@@ -13,6 +13,7 @@
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::moves::PatternMove;
+use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::rows::edits::{
     RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,
 };
@@ -24,13 +25,10 @@ use crate::actions::{taking_keys, UiActionOwner};
 use crate::description::details::UiLegendKey;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, UiPatternTab, UiShownPattern};
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::constants::NOTE_LETTERS;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::UiTypedDigits;
 use crate::window::input::UiPointerPress;
-use crate::window::picker::{UiPicker, UiPickerSubject};
-use crate::window::questions::{UiQuestion, UiReply, UiStepRow};
 use crate::window::roll_keys::roll_act_of;
 use crate::window::UiWindow;
 
@@ -177,14 +175,14 @@ impl UiWindow {
         let typed = typed.unwrap_or_default().to_string();
         let place = RowCell { row, step: page.cursor_step() };
         let edit = RowKeys { rows }.edit(place, &RowInput { act, key, typed: &typed });
-        let at = UiStepRow { name: shown.name.clone(), step: place.step, row: row.to_string() };
+        let at = StepRowPlace { name: shown.name.clone(), step: place.step, row: row.to_string() };
         self.make_row_edit(&at, edit);
         true
     }
 
     /// Make a row's edit of a step: the digits typed so far noted, a question asked first, else the change made as one
     /// undo step (a number's later digits joining its first's), and then a refusal lit in the status.
-    pub(crate) fn make_row_edit(&mut self, at: &UiStepRow, edit: RowEdit) {
+    pub(crate) fn make_row_edit(&mut self, at: &StepRowPlace, edit: RowEdit) {
         let gesture = self.session.document.gesture_start();
         if edit.continues {
             self.session.document.continue_edit();
@@ -204,47 +202,13 @@ impl UiWindow {
         }
     }
 
-    /// Ask what a row asks before it changes: a number or a length in a box holding its value, or a statement's part in
-    /// a picker on its choice or in a box; the Chord dialog is not built yet.
-    fn ask_on_row(&mut self, at: &UiStepRow, question: RowQuestion) {
-        let (title, text) = match &question {
-            RowQuestion::Number { title, value, .. } => (title.clone(), value.to_string()),
-            RowQuestion::Length { title, value, .. } => (title.clone(), value.clone()),
-            RowQuestion::Statement(statement) if statement.choices.is_some() => {
-                let rows = statement.shown_choices().into_iter().map(|choice| vec![choice]);
-                let (title, cursor) = (statement.title.clone(), statement.current_place());
-                let asked =
-                    UiQuestion::Row { at: at.clone(), question: Box::new(question.clone()) };
-                let subject = UiPickerSubject::Question(asked);
-                return self.open_picker(UiPicker::asking(subject, &title, rows.collect(), cursor));
-            }
-            RowQuestion::Statement(statement) => {
-                (statement.title.clone(), statement.current_text())
-            }
-            RowQuestion::Chord { opens_on } => {
-                return self.pick_chord(&at.name, at.step, *opens_on)
-            }
-        };
-        let asked = UiQuestion::Row { at: at.clone(), question: Box::new(question) };
-        self.confirm(UiConfirmation::of_question(asked, &title, Vec::new()).with_text(text));
-    }
-
-    /// The answer to a row's question, written to the step's row: the statement's part chosen in its picker, or the
-    /// number, length or part typed in its box.
-    pub(crate) fn answer_row(
-        &mut self,
-        at: &UiStepRow,
-        question: &RowQuestion,
-        reply: &UiReply<'_>,
-    ) {
-        let answered = match (question, reply) {
-            (RowQuestion::Statement(statement), UiReply::Row(row)) => Ok(statement.chosen(*row)),
-            (_, UiReply::Yes(text)) => question.answer(text),
-            (_, UiReply::Row(_)) => return,
-        };
-        match answered {
-            Ok(edit) => self.make_row_edit(at, edit),
-            Err(refusal) => self.show_refusal(refusal),
+    /// Ask what a row asks before it changes, by the prompt it asks; a chord in the Chord dialog.
+    fn ask_on_row(&mut self, at: &StepRowPlace, question: RowQuestion) {
+        if let RowQuestion::Chord { opens_on } = question {
+            return self.pick_chord(&at.name, at.step, opens_on);
+        }
+        if let Some(prompt) = question.prompt() {
+            self.ask_on_page(PageQuestion::Row { at: at.clone(), question }, prompt);
         }
     }
 

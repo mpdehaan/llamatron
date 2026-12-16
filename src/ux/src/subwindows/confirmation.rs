@@ -1,12 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A dialog asking before an action, in the tracker's words, on the glass: the song page's Save (naming the set's
-//! file) and Save As (asking the file's name in a box, the set's file name in it first), and the lists' edits.
-//! Left and Right move the keys' cursor between YES and NO, ENTER answers with the one under it, ESC refuses. YES does
-//! the list's edit it asks before, such as a deletion or a rename by the name in its box; where the dialog types a
-//! field's value in its box, stores it; where it asks an edit's question, answers it with the text of its box; any
-//! other action is not built yet. A dialog may also only tell something.
+//! A dialog on the glass asking the prompt the session waits on, a question answered YES or a text typed in its box,
+//! or a field's value typed in its box. Left and Right move the keys' cursor between YES and NO, ENTER answers with the
+//! one under it, ESC refuses. YES answers the prompt with the text of its box, or stores the field's value typed. A
+//! dialog may also only tell something.
 
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
@@ -19,7 +17,6 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::window::cursor_place::UiFieldName;
-use crate::window::questions::UiQuestion;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// An answer to a dialog asking to confirm.
@@ -39,18 +36,23 @@ impl UiAnswer {
     }
 }
 
-/// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
-/// asks before, the answer the keys' cursor is on, and the field its box types a value into, where YES stores it.
+/// What YES on a confirmation answers: the prompt the session waits on, or a field's value typed in its box.
+#[derive(Clone, Debug, PartialEq)]
+pub enum UiConfirmed {
+    Prompt,
+    Field(UiFieldName),
+}
+
+/// A confirmation open: its title, its lines, the text of its box where it asks for one, the answer the keys' cursor is
+/// on, the area its box takes where it has several lines, and what YES answers.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
     lines: Vec<String>,
     text: Option<String>,
-    pub action: &'static str,
     cursor: UiAnswer,
-    field: Option<UiFieldName>,
     area: Option<UiTextArea>,
-    question: Option<UiQuestion>,
+    confirmed: UiConfirmed,
 }
 
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
@@ -58,10 +60,23 @@ pub struct UiConfirmation {
 const TYPING_ANSWERS: [&str; 2] = [ActionTitle::OK, ActionTitle::CANCEL];
 
 impl UiConfirmation {
+    /// A prompt the session waits on asked in a dialog: its title, the lines under it, and the text of its box where
+    /// it asks one typed.
+    pub fn of_prompt(title: &str, lines: Vec<String>, text: Option<String>) -> UiConfirmation {
+        UiConfirmation {
+            title: title.to_string(),
+            lines,
+            text,
+            cursor: UiAnswer::Yes,
+            area: None,
+            confirmed: UiConfirmed::Prompt,
+        }
+    }
+
     /// A field's value typed in a box, as the text UI's prompt types it: titled as the field's prompt, its value first.
     pub fn typing(title: &str, text: String, field: UiFieldName) -> UiConfirmation {
-        let asked = UiConfirmation::asking(title, Vec::new(), Some(text), ActionTitle::OK);
-        UiConfirmation { field: Some(field), ..asked }
+        let asked = UiConfirmation::of_prompt(title, Vec::new(), Some(text));
+        UiConfirmation { confirmed: UiConfirmed::Field(field), ..asked }
     }
 
     /// The confirmation, its box an area of several lines of a size, where it has one.
@@ -69,48 +84,14 @@ impl UiConfirmation {
         UiConfirmation { area, ..self }
     }
 
-    /// The field the box types into and the text typed, where the confirmation types a field's value.
-    pub fn typed(&self) -> Option<(UiFieldName, String)> {
-        Some((self.field.clone()?, self.text.clone()?))
+    /// The text of its box, empty where it has none.
+    pub fn text(&self) -> &str {
+        self.text.as_deref().unwrap_or_default()
     }
 
-    fn asking(
-        title: &str,
-        lines: Vec<String>,
-        text: Option<String>,
-        action: &'static str,
-    ) -> UiConfirmation {
-        UiConfirmation {
-            title: title.to_string(),
-            lines,
-            text,
-            action,
-            cursor: UiAnswer::Yes,
-            field: None,
-            area: None,
-            question: None,
-        }
-    }
-
-    /// The text of its box, where it has one.
-    pub fn text(&self) -> Option<&str> {
-        self.text.as_deref()
-    }
-
-    /// One asking an edit's question, titled and with lines under the title, which YES answers.
-    pub fn of_question(question: UiQuestion, title: &str, lines: Vec<String>) -> UiConfirmation {
-        let asked = UiConfirmation::asking(title, lines, None, question.action());
-        UiConfirmation { question: Some(question), ..asked }
-    }
-
-    /// The confirmation asking a text in a box, which starts with a text in it.
-    pub fn with_text(self, text: String) -> UiConfirmation {
-        UiConfirmation { text: Some(text), ..self }
-    }
-
-    /// The edit's question it asks, where it asks one.
-    pub fn question(&self) -> Option<&UiQuestion> {
-        self.question.as_ref()
+    /// What YES answers.
+    pub fn confirmed(&self) -> &UiConfirmed {
+        &self.confirmed
     }
 
     /// The dialog: its title over its lines, the box where it has one, and YES and NO, the cursor on one.
@@ -176,8 +157,6 @@ fn lines_look(lines: &[String]) -> UiPageDescription {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_strings::text::window::ActionTitle;
-
     use super::{UiConfirmation, TYPING_ANSWERS};
     use crate::description::subwindow::UiSubwindowDescription;
     use crate::window::cursor_place::UiFieldName;
@@ -196,7 +175,7 @@ mod tests {
         let field = UiFieldName { heading: None, label: String::from("Tempo") };
         let typing = UiConfirmation::typing("Tempo", String::from("120"), field);
         assert_eq!(answers(&typing), TYPING_ANSWERS);
-        let asking = UiConfirmation::asking("Delete?", Vec::new(), None, ActionTitle::OK);
+        let asking = UiConfirmation::of_prompt("Delete?", Vec::new(), None);
         assert_ne!(answers(&asking), TYPING_ANSWERS);
     }
 }

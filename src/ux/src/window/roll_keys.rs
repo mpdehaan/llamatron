@@ -25,7 +25,6 @@ use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::picker::{UiPicker, UiPickerSubject};
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 /// The act a key makes on the piano roll where no action of the page takes it.
@@ -113,7 +112,7 @@ impl UiWindow {
         let rows = std::iter::once(MSG_SONG_ENTRY_SIZE_CHOICE.to_string())
             .chain(sizes.iter().map(ToString::to_string))
             .map(|row| vec![row]);
-        let subject = UiPickerSubject::Question(UiQuestion::EntrySize(shown.name));
+        let subject = UiPickerSubject::EntrySize(shown.name);
         self.open_picker(UiPicker::asking(subject, MSG_ENTRY_SIZE_LABEL, rows.collect(), current));
     }
 

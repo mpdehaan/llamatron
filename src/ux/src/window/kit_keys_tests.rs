@@ -4,19 +4,22 @@
 //! A kit pattern's grid by keys on its Kit tab, on a new set: a hit put, its velocity stepped and taken away,
 //! each as the session's own change and one undo step; H plays the voice; I opens the instrument's page.
 
+use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::edits::KitAct;
-use llamatron_session::pattern_page::kit::lane::LANES;
+use llamatron_session::pattern_page::kit::lane::{KitLane, LANES};
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
+use super::arrange_edits_tests::type_and_answer;
 use super::pattern_edits_tests::{press, set};
 use super::tests::choose;
 use super::*;
 use crate::actions::UiActionId;
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
 use crate::window::history::UiHistoryDirection;
 
@@ -107,4 +110,37 @@ fn down_from_the_bottom_voice_reaches_the_lanes_and_up_comes_back() {
     assert_ne!(set(&window), before, "] on the lane steps the hit's number");
     press(&mut window, &[UP_KEY]);
     assert_eq!(part(&window), KitFocus::Voices, "Up from the first lane is back on the voices");
+}
+
+/// The hit under the kit's cursor.
+fn hit(window: &UiWindow) -> Option<KitHit> {
+    let document = &window.session.document;
+    shown_pattern(document, window.trail.top())?.page(document).hit()
+}
+
+/// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane and holding it; a number in the
+/// lane's range is written to the hit as one undo step, and one outside it refused, the hit as it was.
+#[test]
+fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY]);
+    while window.trail.top().pattern.kit().part() != KitFocus::Lanes {
+        press(&mut window, &[DOWN_KEY]);
+    }
+    let held = hit(&window).expect("a hit").velocity;
+    press(&mut window, &[Key::Enter]);
+    let UiSubwindowDescription::Open { title, text_box: Some(text_box), .. } = &window.subwindow
+    else {
+        panic!("ENTER asks in a box");
+    };
+    assert_eq!(title, KitLane::Velocity.title());
+    assert_eq!(text_box.text, held.to_string());
+    let (lowest, highest) = KitLane::Velocity.range();
+    type_and_answer(&mut window, &(highest + 1).to_string());
+    assert_eq!(hit(&window).expect("a hit").velocity, held, "a number past the lane is refused");
+    press(&mut window, &[Key::Enter]);
+    type_and_answer(&mut window, &lowest.to_string());
+    assert_eq!(hit(&window).expect("a hit").velocity, lowest);
+    window.step_history(UiHistoryDirection::Undo);
+    assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
 }

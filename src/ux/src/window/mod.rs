@@ -31,7 +31,6 @@ pub mod pattern_mouse;
 pub mod picker;
 pub mod playing;
 mod prompts;
-pub mod questions;
 pub mod roll_keys;
 mod saving;
 pub mod sidebar_state;
@@ -65,6 +64,7 @@ use llamatron_session::document::LoadedDocument;
 use llamatron_session::input::key::Key;
 use llamatron_session::playback::exporting::export_offers;
 use llamatron_session::program_start::{choose_sound_output, open_at_start};
+use llamatron_session::prompts::Reply;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -101,7 +101,7 @@ use crate::looks::lists::{
 };
 use crate::looks::pages::describe_live_page;
 use crate::looks::stress_table::describe_stress_table;
-use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
+use crate::subwindows::confirmation::{UiAnswer, UiConfirmation, UiConfirmed};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
@@ -119,7 +119,6 @@ use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::page_trail::{UiPageTrail, UiPageVisit};
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
-use crate::window::questions::UiReply;
 use crate::window::sidebar_state::{UiSidebarShown, UiSidebarState};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
@@ -909,9 +908,8 @@ impl UiWindow {
         self.confirmation = Some(confirmation);
     }
 
-    /// Answer the confirmation open, which closes: YES answers the edit's question it asks, does the list's edit it asks
-    /// before, or stores the value typed in a field's box; any other action
-    /// is not built yet, as the status says.
+    /// Answer the dialog open, which closes: a pattern's step dialog makes its edit; on a confirmation YES answers the
+    /// prompt the session waits on, or stores the value typed in a field's box.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         if let Some(dialog) = self.step_dialog.take() {
             self.subwindow = UiSubwindowDescription::Closed;
@@ -928,13 +926,9 @@ impl UiWindow {
         if answer == UiAnswer::No {
             return;
         }
-        if let Some(question) = confirmation.question().cloned() {
-            let text = confirmation.text().unwrap_or_default().to_string();
-            return self.reply(question, &UiReply::Yes(&text));
-        }
-        match confirmation.typed() {
-            Some((field, text)) => self.type_into_field(&field, &text),
-            None => self.say_not_built(confirmation.action),
+        match confirmation.confirmed() {
+            UiConfirmed::Prompt => self.answer_prompt(Reply::Yes(confirmation.text())),
+            UiConfirmed::Field(field) => self.type_into_field(field, confirmation.text()),
         }
     }
 
@@ -1178,12 +1172,8 @@ impl UiWindow {
                 self.load_song(row);
             }
             UiPickerSubject::Songs => self.add_song(),
-            UiPickerSubject::Question(question) => self.reply(question, &UiReply::Row(row)),
-            UiPickerSubject::ListedGenerator(holder, names) => {
-                if let Some(name) = names.get(row) {
-                    self.list_generator(&holder, name);
-                }
-            }
+            UiPickerSubject::Prompt => self.answer_prompt(Reply::Row(row)),
+            UiPickerSubject::EntrySize(name) => self.choose_entry_size(&name, row),
         }
     }
 

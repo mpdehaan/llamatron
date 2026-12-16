@@ -12,13 +12,12 @@ use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::edits::KitAct;
 use llamatron_session::pattern_page::kit::lane::KitLane;
 use llamatron_session::pattern_page::kit::KitFocus;
+use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::page_address::UiPageAddress;
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 /// What a key does on a kit's grid where the cursor's part and lane are.
@@ -67,11 +66,9 @@ impl UiWindow {
 
     /// ENTER on a lane's number: the number asked in a box holding it.
     fn ask_lane_number(&mut self, shown: &UiShownPattern) {
-        let Some(hit) = shown.page(&self.session.document).hit() else { return };
-        let lane = shown.view.kit().lane();
-        let asked = UiQuestion::LaneNumber(shown.name.clone());
-        let confirmation = UiConfirmation::of_question(asked, lane.title(), Vec::new());
-        self.confirm(confirmation.with_text(lane.number(hit).to_string()));
+        if let Some(prompt) = shown.page(&self.session.document).lane_prompt() {
+            self.ask_on_page(PageQuestion::Lane, prompt);
+        }
     }
 
     /// The number typed into the cursor's lane, written to its hit.

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The prompt state machine: an operation run on a target asks its prompts one at a time, each reply checked into an
-//! answer, and is applied once it asks nothing more, its change one undo step.
+//! answer, and is applied once it asks nothing more, its change one undo step; a pattern page's question asks its one
+//! prompt the same way, its answer handed back for the page's edit.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::scope::EditScope;
@@ -10,14 +11,28 @@ use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 
+use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
 
-/// An operation waiting on a prompt: the operation, its request so far, and the prompt shown.
+/// What waits on a prompt, and the prompt shown.
 #[derive(Clone)]
 pub struct PromptState {
-    operation: &'static Operation,
-    request: Request,
+    asking: Asking,
     prompt: Prompt,
+}
+
+/// What waits on a prompt: an operation with its request so far, or a pattern page's question, whose edit the front
+/// end makes once answered.
+#[derive(Clone)]
+enum Asking {
+    Operation { operation: &'static Operation, request: Request },
+    Page(PageQuestion),
+}
+
+/// What a reply to the prompt led to: the operation's result, or a pattern page's question with its answer.
+pub enum Answered {
+    Operation(Result<Outcome, Refused>),
+    Page(PageQuestion, Answer),
 }
 
 /// A reply to the prompt shown: a row of a choice by its place, or YES with the text typed in its box, empty where it
@@ -29,11 +44,6 @@ pub enum Reply<'a> {
 }
 
 impl PromptState {
-    /// The title of the command waiting on the prompt.
-    pub fn title(&self) -> &'static str {
-        self.operation.title
-    }
-
     /// The prompt shown.
     pub fn prompt(&self) -> &Prompt {
         &self.prompt
@@ -69,17 +79,26 @@ impl SetSession {
         self.prompt.as_ref()
     }
 
-    /// Answer the prompt waiting: its next prompt shown, or the operation's result once it asks nothing more; a text
-    /// that is no answer refused. None while a prompt waits, or where none did.
-    pub fn answer(&mut self, reply: Reply<'_>) -> Option<Result<Outcome, Refused>> {
+    /// Ask a pattern page's question by its prompt, waiting on the answer.
+    pub fn ask_on_page(&mut self, question: PageQuestion, prompt: Prompt) {
+        self.prompt = Some(PromptState { asking: Asking::Page(question), prompt });
+    }
+
+    /// Answer the prompt waiting: an operation's next prompt shown, or its result once it asks nothing more; a page's
+    /// question given its answer; a text that is no answer refused. None while a prompt waits, or where none did.
+    pub fn answer(&mut self, reply: Reply<'_>) -> Option<Answered> {
         let state = self.prompt.take()?;
         let answer = match state.answer(reply)? {
             Ok(answer) => answer,
-            Err(refused) => return Some(Err(refused)),
+            Err(refused) => return Some(Answered::Operation(Err(refused))),
         };
-        let mut request = state.request;
-        request.answers.push(answer);
-        self.ask_or_apply(state.operation, request)
+        match state.asking {
+            Asking::Operation { operation, mut request } => {
+                request.answers.push(answer);
+                self.ask_or_apply(operation, request).map(Answered::Operation)
+            }
+            Asking::Page(question) => Some(Answered::Page(question, answer)),
+        }
     }
 
     /// The operation's next prompt of the request, waiting; or, where it asks nothing more, its change made.
@@ -91,7 +110,8 @@ impl SetSession {
         match operation.prompt(self.document.scope(), &request) {
             Err(refused) => Some(Err(refused)),
             Ok(Some(prompt)) => {
-                self.prompt = Some(PromptState { operation, request, prompt });
+                let asking = Asking::Operation { operation, request };
+                self.prompt = Some(PromptState { asking, prompt });
                 None
             }
             Ok(None) => Some(self.apply(operation, &request)),

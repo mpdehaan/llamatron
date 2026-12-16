@@ -4,6 +4,7 @@
 //! The steps' rows: what a draw's row shows, and what ENTER on a statement's part asks and writes.
 
 use llamatron_core::data::Data;
+use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
 use llamatron_strings::text::marks;
@@ -91,6 +92,28 @@ fn enter_on_a_number_part_asks_for_the_number() {
     };
     let value = statement.get(file_format::StatementPart::VALUE).cloned();
     assert_eq!(value, Some(Data::whole(typed)));
+}
+
+/// A statement's part with choices is asked as a choice on its own, choosing a row writing it; a part typed is asked in
+/// a box holding it, a text that is no number refused.
+#[test]
+fn a_statements_part_is_asked_as_a_choice_or_in_a_box_and_answered_back() {
+    let document = mute_statements();
+    let chosen = RowQuestion::Statement(asked_on(&document, PatternRowWords::MUTE_C1));
+    let Some(Prompt::Choose(choice)) = chosen.prompt() else { panic!("the draw is chosen") };
+    let RowQuestion::Statement(statement) = &chosen else { panic!("a statement's question") };
+    assert_eq!(choice.current, statement.current_place());
+    let first = choice.rows[0].answer.clone();
+    assert_eq!(
+        chosen.answered(&first).ok().map(|edit| edit.statement),
+        Some(statement.chosen(0).statement)
+    );
+    let typed = RowQuestion::Statement(asked_on(&document, PatternRowWords::MUTE_C3));
+    let Some(Prompt::Type(text_box)) = typed.prompt() else { panic!("the number is typed") };
+    let held = 2;
+    assert_eq!(text_box.first_text, held.to_string());
+    let not_a_number = Answer::Text(String::from("5x"));
+    assert!(typed.answered(&not_a_number).is_err());
 }
 
 /// Every act a key makes on a step's row.

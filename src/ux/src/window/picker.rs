@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
 //! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
-//! the sidebar's pattern group shown, a choice field's value, a song of the set, a generator to list, or the answer to
-//! an operation's prompt.
+//! the sidebar's pattern group shown, a choice field's value, a song of the set, a pattern's entry size, or the answer
+//! to the prompt the session waits on.
 
-use llamatron_model::addresses::GeneratorOwner;
 use llamatron_session::input::key::Key;
 
 use crate::actions::bars::DIALOG_BUTTONS;
@@ -17,7 +16,6 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::window::cursor_place::UiFieldName;
-use crate::window::questions::UiQuestion;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// What a picker chooses.
@@ -26,9 +24,10 @@ pub enum UiPickerSubject {
     SidebarGroup,
     Field(UiFieldName),
     Songs,
-    Question(UiQuestion),
-    /// A generator for a track, a scene or a clip to list, by its name in the picker's order.
-    ListedGenerator(GeneratorOwner, Vec<String>),
+    /// The prompt the session waits on, a row of its choice answering it.
+    Prompt,
+    /// The entry size of a pattern, by its name.
+    EntrySize(String),
 }
 
 /// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the

@@ -7,22 +7,18 @@
 //! pattern it chooses among those of its track's kind, or a new one it names; More Generators adds one of the
 //! generators the set holds.
 
-use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::listed_generators::LIST_GENERATOR;
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::objects::generators::registry::listed_generator;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::clip_patterns::{remove_clip_pattern, ADD_TO_CLIP};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
-use llamatron_strings::text::errors::ERR_MAKE_A_GENERATOR_FIRST;
 use llamatron_strings::text::labels::{MSG_PATTERNS_LABEL, MSG_USER_TAB};
-use llamatron_strings::text::messages::MSG_ADD_GENERATOR_TITLE;
 
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
-use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::UiWindow;
 
 /// The list a page's tab shows: a clip's patterns, by its scene's place and its track, or what a track, a scene or a
@@ -70,32 +66,9 @@ impl UiWindow {
                 );
             }
             Some((UiPageList::Generators(holder), _)) => {
-                let document = &self.session.document;
-                let offered = holder.offered(document.scope());
-                if offered.is_empty() {
-                    return self
-                        .show_refusal(Refused::said(ERR_MAKE_A_GENERATOR_FIRST.to_string()));
-                }
-                let setlist = document.setlist();
-                let shown = offered.iter().map(|name| listed_generator(setlist, name)).collect();
-                let subject = UiPickerSubject::ListedGenerator(holder, offered);
-                let frame = UiPickerFrame::dialog(MSG_ADD_GENERATOR_TITLE);
-                self.open_picker(UiPicker::of_names(subject, frame, shown, None));
+                self.run_operation(&LIST_GENERATOR, Request::new(Target::Generators(holder)));
             }
             None => {}
-        }
-    }
-
-    /// List a generator after those a track, a scene or a clip lists, one step of the history, the cursor
-    /// on its row; refused in the status where the holder refuses it.
-    pub(crate) fn list_generator(&mut self, holder: &GeneratorOwner, name: &str) {
-        let document = &mut self.session.document;
-        match document.change_set_in(|edited| holder.list_generator(edited, name)) {
-            Ok(()) => {
-                let row = listed_generator(self.session.document.setlist(), name);
-                self.finish_edit(Some(UiCursorPlace::Row(row)));
-            }
-            Err(refused) => self.show_refusal(refused),
         }
     }
 

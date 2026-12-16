@@ -11,6 +11,7 @@ mod drawing;
 mod header;
 pub mod kit;
 pub mod moves;
+pub mod questions;
 pub mod roll;
 pub mod roll_edits;
 pub mod rows;

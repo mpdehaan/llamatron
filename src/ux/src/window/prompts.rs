@@ -2,16 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's side of an operation the session runs: the prompt it waits on shown by one builder, a picker for a
-//! choice or a box for a text, and its result applied once, the cursor where the outcome puts it, a notice in a dialog,
-//! what it asks of the program carried out;
-//! and the one way every refusal is shown, in a dialog under its title where it has one, else in the status.
+//! choice, a box for a text or a question answered YES, and its result applied once, the cursor where the outcome puts
+//! it, a notice in a dialog, what it asks of the program carried out; a pattern page's question asked the same way, its
+//! edit made once answered; and the one way every refusal is shown, in a dialog under its title where it has one, else
+//! in the status.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
-use llamatron_model::commands::prompt::{Choice, Prompt, Question, TextBox};
+use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use llamatron_session::document::history::Renames;
-use llamatron_session::prompts::Reply;
+use llamatron_session::pattern_page::questions::PageQuestion;
+use llamatron_session::prompts::{Answered, Reply};
 
 use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
@@ -19,7 +21,6 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -30,11 +31,21 @@ impl UiWindow {
         self.go_on(result, &was_live);
     }
 
-    /// Answer the prompt shown: the next prompt shown, or the result applied.
+    /// Ask a pattern page's question by its prompt, shown as every prompt is.
+    pub(crate) fn ask_on_page(&mut self, question: PageQuestion, prompt: Prompt) {
+        self.session.ask_on_page(question, prompt);
+        self.show_prompt();
+    }
+
+    /// Answer the prompt shown: an operation's next prompt shown, or its result applied; a pattern page's question's
+    /// edit made.
     pub(crate) fn answer_prompt(&mut self, reply: Reply<'_>) {
         let was_live = self.live_pages();
-        let result = self.session.answer(reply);
-        self.go_on(result, &was_live);
+        match self.session.answer(reply) {
+            Some(Answered::Operation(result)) => self.apply_result(result, &was_live),
+            Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
+            None => self.show_prompt(),
+        }
     }
 
     /// The operation's result applied where it has one, the pages open as they were before it following its change;
@@ -46,25 +57,36 @@ impl UiWindow {
         }
     }
 
-    /// The prompt the session waits on, in place of any subwindow open: a choice in a picker over the glass, the cursor
-    /// on its current row; a text in a dialog's box; a question in a dialog answered YES or NO.
+    /// The prompt the session waits on, in place of any subwindow open, each kind drawn one way: a choice in a picker
+    /// over the glass, the cursor on its current row; a text in a dialog's box; a question in a dialog answered YES or
+    /// NO.
     fn show_prompt(&mut self) {
         self.go_back_from_subwindow();
         let Some(state) = self.session.prompt() else { return };
-        let question = UiQuestion::Prompt(state.title());
         match state.prompt().clone() {
             Prompt::Choose(Choice { title, rows, current, chosen }) => {
                 let rows = rows.into_iter().map(|row| row.cells).collect();
-                let subject = UiPickerSubject::Question(question);
+                let subject = UiPickerSubject::Prompt;
                 self.open_picker(UiPicker::asking(subject, &title, rows, current).marking(chosen));
             }
             Prompt::Type(TextBox { title, first_text, .. }) => {
-                let asked = UiConfirmation::of_question(question, &title, Vec::new());
-                self.confirm(asked.with_text(first_text));
+                self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(first_text)));
             }
             Prompt::Confirm(Question { title, lines }) => {
-                self.confirm(UiConfirmation::of_question(question, &title, lines));
+                self.confirm(UiConfirmation::of_prompt(&title, lines, None));
             }
+        }
+    }
+
+    /// A pattern page's question answered: the row's edit made, or refused; the number typed into the kit's lane.
+    fn answer_on_page(&mut self, question: PageQuestion, answer: &Answer) {
+        match (question, answer) {
+            (PageQuestion::Row { at, question }, answer) => match question.answered(answer) {
+                Ok(edit) => self.make_row_edit(&at, edit),
+                Err(refusal) => self.show_refusal(refusal),
+            },
+            (PageQuestion::Lane, Answer::Text(text)) => self.type_lane_number(text),
+            (PageQuestion::Lane, _) => {}
         }
     }
 

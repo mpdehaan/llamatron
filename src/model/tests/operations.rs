@@ -7,19 +7,34 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_model::addresses::listed_generators::LIST_GENERATOR;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
+use llamatron_model::addresses::{GeneratorOwner, SceneRef};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest};
 use llamatron_model::commands::prompt::{Answer, Prompt};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::file::exports::{ExportOffer, EXPORT};
+use llamatron_model::file::set_file::{SetFile, NEW_SET, OPEN, QUIT, SAVE};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
-use llamatron_model::objects::generators::registry::{kinds_by_label, GENERATOR_REGISTRY};
+use llamatron_model::objects::generators::registry::{
+    kinds_by_label, listed_generator, GENERATOR_REGISTRY,
+};
+use llamatron_model::objects::setlist::new_song::NEW_SONG;
+use llamatron_model::objects::setlist::pattern_groups::{ADD_PATTERN, PUT_IN_GROUP, RENAME_GROUP};
 use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_strings::text::labels::{MSG_NEW_GROUP_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON};
 
 const SONG: &str = "a song";
-const TEMPO: i64 = 120;
+const SECOND_SONG: &str = "a second song";
+const RIFF: &str = "main riff";
+const SECOND_RIFF: &str = "low riff";
+const BEATS: &str = "the beats";
+const BASS_LINES: &str = "bass lines";
+const DRUM_LINES: &str = "drum lines";
 const SEED: i128 = 7;
 /// The names Add gives the first and second generators of the arpeggiator's kind, from its label.
 const FIRST_ARP: &str = "arpeggiator-1";
@@ -30,10 +45,10 @@ const OFFERS: [ExportOffer; 2] = [
     ExportOffer { label: "Second kind", key: "Key 2" },
 ];
 
-/// A set of one song, as a person's first song stands.
+/// A set of one song with its main track and first scene, as New song adds one.
 fn one_song_set() -> Option<Setlist> {
     let mut set = Setlist::empty().ok()?;
-    set.add_song(SONG, TEMPO).ok()?;
+    set.add_starting_song(SONG).ok()?;
     Some(set)
 }
 
@@ -131,4 +146,163 @@ fn export_offers_each_kind_by_its_label_and_asks_the_program_for_the_one_chosen(
 fn export_asks_nothing_of_a_target_that_is_not_the_kinds_offered() {
     let set = one_song_set().expect("a set of one song");
     assert_eq!(first_prompt(&set, &EXPORT, Target::Song), Ok(None));
+}
+
+#[test]
+fn new_song_asks_a_name_new_to_the_set_and_adds_the_song_named_turning_to_arrange() {
+    let mut set = one_song_set().expect("a set of one song");
+    let asked = first_prompt(&set, &NEW_SONG, Target::Song).expect("not refused");
+    let Some(Prompt::Type(text_box)) = asked else { panic!("New song asks a name") };
+    assert!(!set.song_names().contains(&text_box.first_text.as_str()), "the first name is new");
+    let typed = vec![Answer::Text(SECOND_SONG.to_string())];
+    let outcome = apply(&mut set, &NEW_SONG, Target::Song, typed).expect("the song added");
+    assert_eq!(outcome.focus_after, Some(FocusAfter::Arrange));
+    assert!(set.song_names().contains(&SECOND_SONG));
+}
+
+#[test]
+fn new_song_refuses_an_empty_name_and_one_a_song_has() {
+    let mut set = one_song_set().expect("a set of one song");
+    for refused in [String::new(), SONG.to_string(), SONG.to_uppercase()] {
+        let typed = vec![Answer::Text(refused.clone())];
+        assert!(apply(&mut set, &NEW_SONG, Target::Song, typed).is_err(), "({refused}) is refused");
+    }
+    assert_eq!(set.song_names(), [SONG]);
+}
+
+#[test]
+fn add_pattern_adds_a_pattern_of_the_name_typed_and_refuses_one_a_pattern_has() {
+    let mut set = one_song_set().expect("a set of one song");
+    let asked = first_prompt(&set, &ADD_PATTERN, Target::Group(None)).expect("not refused");
+    assert!(matches!(asked, Some(Prompt::Type(_))), "Add asks the new pattern's name");
+    let typed = || vec![Answer::Text(RIFF.to_string())];
+    let outcome =
+        apply(&mut set, &ADD_PATTERN, Target::Group(None), typed()).expect("a pattern added");
+    assert_eq!(outcome.focus_after, Some(FocusAfter::NewRow(RIFF.to_string())));
+    assert!(set.pattern(RIFF).is_some());
+    assert!(apply(&mut set, &ADD_PATTERN, Target::Group(None), typed()).is_err());
+}
+
+/// A set of one song and two patterns, each put in a new group of its own by Group.
+fn two_grouped_patterns() -> Option<Setlist> {
+    let mut set = one_song_set()?;
+    for (pattern, group) in [(RIFF, BEATS), (SECOND_RIFF, BASS_LINES)] {
+        apply(&mut set, &ADD_PATTERN, Target::Group(None), vec![Answer::Text(pattern.to_string())])
+            .ok()?;
+        let new_group = vec![Answer::Word(MSG_NEW_GROUP_BUTTON), Answer::Text(group.to_string())];
+        apply(&mut set, &PUT_IN_GROUP, listed_pattern(pattern), new_group).ok()?;
+    }
+    Some(set)
+}
+
+/// A pattern a list shows, by its name, the song stopped.
+fn listed_pattern(name: &str) -> Target {
+    let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.to_string() };
+    Target::Listed { item, is_playing: false }
+}
+
+#[test]
+fn group_puts_a_pattern_in_a_new_group_and_shows_the_group_with_the_cursor_on_it() {
+    let set = two_grouped_patterns().expect("two grouped patterns");
+    assert_eq!(set.pattern_groups(), [BASS_LINES, BEATS]);
+    let asked = first_prompt(&set, &PUT_IN_GROUP, listed_pattern(RIFF)).expect("not refused");
+    let Some(Prompt::Choose(choice)) = asked else { panic!("Group asks for a group") };
+    let chosen = choice.chosen.map(|at| choice.rows[at].cells.concat());
+    assert_eq!(chosen.as_deref(), Some(BEATS), "the pattern's own group is marked");
+}
+
+#[test]
+fn rename_group_renames_it_and_refuses_another_groups_name() {
+    let mut set = two_grouped_patterns().expect("two grouped patterns");
+    let beats = || Target::Group(Some(BEATS.to_string()));
+    let taken = vec![Answer::Text(BASS_LINES.to_string())];
+    assert!(apply(&mut set, &RENAME_GROUP, beats(), taken).is_err());
+    let renamed = vec![Answer::Text(DRUM_LINES.to_string())];
+    let outcome = apply(&mut set, &RENAME_GROUP, beats(), renamed).expect("the group renamed");
+    let group = Some(DRUM_LINES.to_string());
+    assert_eq!(outcome.focus_after, Some(FocusAfter::PatternGroup { group, pattern: None }));
+    assert_eq!(set.pattern_groups(), [BASS_LINES, DRUM_LINES]);
+}
+
+/// The set's file as the program holds it with nothing unsaved and no file yet.
+fn saved_set() -> Target {
+    Target::File(SetFile::default())
+}
+
+/// The set's file as the program holds it with unsaved changes and no file yet.
+fn unsaved_set() -> Target {
+    Target::File(SetFile { is_dirty: true, ..SetFile::default() })
+}
+
+/// The set's file as the program holds it while the song wizard's notes are open.
+fn drafting_set() -> Target {
+    Target::File(SetFile { is_drafting: true, ..SetFile::default() })
+}
+
+#[test]
+fn save_and_new_are_refused_while_the_song_wizards_notes_are_open() {
+    let set = one_song_set().expect("a set of one song");
+    for operation in [&SAVE, &NEW_SET] {
+        let asked = first_prompt(&set, operation, drafting_set());
+        assert!(asked.is_err(), "{} is refused", operation.title);
+    }
+}
+
+#[test]
+fn save_of_a_set_with_no_file_asks_the_program_where_it_goes() {
+    let mut set = one_song_set().expect("a set of one song");
+    assert_eq!(first_prompt(&set, &SAVE, unsaved_set()), Ok(None));
+    let outcome = apply(&mut set, &SAVE, unsaved_set(), Vec::new()).expect("a save asked");
+    assert_eq!(outcome.request, Some(ProgramRequest::ChooseSavePath));
+}
+
+#[test]
+fn quit_with_unsaved_changes_chooses_between_quitting_and_saving_first() {
+    let mut set = one_song_set().expect("a set of one song");
+    let asked = first_prompt(&set, &QUIT, unsaved_set()).expect("not refused");
+    let Some(Prompt::Choose(choice)) = asked else { panic!("Quit asks first") };
+    let saving =
+        choice.rows.iter().find(|row| row.answer == Answer::Word(MSG_SAVE_THEN_QUIT_BUTTON));
+    let saving = vec![saving.expect("a row that saves first").answer.clone()];
+    let outcome = apply(&mut set, &QUIT, unsaved_set(), saving).expect("a quit asked");
+    assert_eq!(outcome.request, Some(ProgramRequest::SaveThenQuit));
+}
+
+#[test]
+fn quit_and_open_with_nothing_unsaved_ask_nothing() {
+    let set = one_song_set().expect("a set of one song");
+    for operation in [&QUIT, &OPEN] {
+        let asked = first_prompt(&set, operation, saved_set());
+        assert_eq!(asked, Ok(None), "{} asks nothing", operation.title);
+    }
+    let asked = first_prompt(&set, &OPEN, unsaved_set()).expect("not refused");
+    assert!(matches!(asked, Some(Prompt::Confirm(_))), "Open asks over unsaved changes");
+}
+
+/// The song's first scene, as the holder of the generators its More Generators tab lists.
+fn first_scene() -> Target {
+    Target::Generators(GeneratorOwner::Scene(SceneRef { index: 0 }))
+}
+
+#[test]
+fn listing_a_generator_is_refused_where_the_set_has_none() {
+    let set = one_song_set().expect("a set of one song");
+    assert!(first_prompt(&set, &LIST_GENERATOR, first_scene()).is_err());
+}
+
+#[test]
+fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen() {
+    let mut set = one_song_set().expect("a set of one song");
+    let arp = vec![Answer::Word(generators::ARP)];
+    apply(&mut set, &ADD_GENERATOR, Target::Song, arp).expect("an arp added");
+    let shown = listed_generator(&set, FIRST_ARP);
+    let asked = first_prompt(&set, &LIST_GENERATOR, first_scene()).expect("not refused");
+    let Some(Prompt::Choose(choice)) = asked else { panic!("Add asks for a generator") };
+    let row = choice.rows.iter().find(|row| row.cells.concat() == shown);
+    let chosen = vec![row.expect("the arp is offered").answer.clone()];
+    let outcome = apply(&mut set, &LIST_GENERATOR, first_scene(), chosen).expect("the arp listed");
+    assert_eq!(outcome.focus_after, Some(FocusAfter::PageRow(shown)));
+    let Target::Generators(holder) = first_scene() else { panic!("a scene holds generators") };
+    let scope = ReadScope::new(&set, SONG).expect("the song");
+    assert_eq!(holder.listed(scope), [FIRST_ARP]);
 }
