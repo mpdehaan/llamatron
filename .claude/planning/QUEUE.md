@@ -331,6 +331,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 49): e40159b64 gap 2046 (the scale's, draw's and pattern's pages declared; TabSource::Drawings
+   names Kit, Roll and Grid), gap 2047 by 2132 (PageStripe of PageGroup and PageCaption; the window maps a group to
+   its color by one table, looks/page_colors.rs), gap 2129 (the Patterns list's groups declared, ItemList::groups).
+   +145 (the model +288, the window -210 or so); N5 at about +297. Decisions 2133 (coordinator, 2140 B: the bars and
+   menus wait for N8), 2141 to 2143. Gaps 2144 (the groove's and the Mixers page's captions still the window's), 2145
+   (the step dialog's stripe color written in the window), 2146 (shown_pattern_group's name). Left of N5: the review
+   of every file N5 added (candidates: one ListRows field; one generic placed for TabSource::Own; all_placed folded
+   in; sound_tabs.rs's twice-found tab and twice-built InstrumentRef; pattern_groups' closure), with gaps 2144 to 2146.
    LANDED (lane2, run 48): 7efbd8d16, +61, N5 at about +152 (gap 2128): gap 2084 (PageKind gone; each page a named
    static; PageTab::all_placed builds an object's and the current song's tabs once); gap 2086 (the track's sides in
    the model's page); the lists and sidebar modes declared in the model (pages/lists.rs, pages/sidebar_modes.rs),
