@@ -29,7 +29,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
-use crate::testing::{field_place, press_on, UiDescriptionReader};
+use crate::testing::{press_on, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -193,7 +193,7 @@ fn page_problems(
     };
     let first_field = || {
         let column = details.groups.first()?.columns.first()?;
-        Some(Focus::Field(column.name_of(column.fields.first()?)))
+        Some(Focus::Field(column.fields.first()?.id()?.clone()))
     };
     let chosen = details.chosen_tab().and_then(|tab| tab.name).map(Focus::Tab);
     let first = chosen.or_else(first_field);
@@ -328,10 +328,11 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
     reader.click(TEST_TRACK, UiClickCount::Double);
     assert_eq!(reader.cursor(), Some(reader.tab_place("Track Settings")));
     reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
+    assert_eq!(reader.cursor(), Some(reader.field_place(None, "Name")));
     reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(field_place(Some("Routing"), "Kind")));
-    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(field_place(Some("Routing"), "Groove")));
+    assert_eq!(reader.cursor(), Some(reader.field_place(Some("Routing"), "Kind")));
+    let groove = reader.field_place(Some("Routing"), "Groove");
+    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(groove));
 }
 
 #[test]
@@ -370,13 +371,16 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
     let up_from = |reader: &mut UiDescriptionReader, heading: &str, label: &str| {
-        reader.click_place(&field_place(Some(heading), label), UiClickCount::Single);
+        let from = reader.field_place(Some(heading), label);
+        reader.click_place(&from, UiClickCount::Single);
         reader.press(Key::Up);
         reader.cursor()
     };
-    assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(field_place(None, "Name")));
+    let name = reader.field_place(None, "Name");
+    assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(name));
     reader.click("Instrument", UiClickCount::Single);
-    assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(field_place(None, "Engine")));
+    let engine = reader.field_place(None, "Engine");
+    assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(engine));
     reader.press(Key::Up);
     let tab = Some(reader.tab_place("Instrument Settings"));
     assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
@@ -411,7 +415,7 @@ fn a_shapes_over_offers_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let columns = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
     let over = columns.iter().flat_map(|group| &group.columns).find_map(|column| {
         let field = column.fields.iter().find(|field| field.label == MSG_OVER_SHAPE_PART)?;
-        Some(field_place(column.heading.as_deref(), &field.label))
+        field.id().cloned().map(Focus::Field)
     });
     assert!(reader.click_place(&over.expect("a shape's Over"), UiClickCount::Single));
     // The first row leaves the length out, the shape then spanning the whole.

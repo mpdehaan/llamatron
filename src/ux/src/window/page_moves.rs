@@ -6,7 +6,7 @@
 
 use llamatron_model::constants::tabs::PATTERNS;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::actions::UiActionId;
@@ -28,11 +28,11 @@ pub enum UiPageMove {
     /// Another tab is shown, the cursor where its description puts it.
     TabShown,
     /// The cursor goes to a choice field, whose picker opens on its choices.
-    Pick(FieldName, UiFieldChoices),
+    Pick(FieldId, UiFieldChoices),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
     NotBuilt(Focus, String),
     /// The cursor goes to a field, which an input changes.
-    Edit(FieldName, UiFieldInput),
+    Edit(FieldId, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
     Act(Focus, UiActionId),
     /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
@@ -170,7 +170,7 @@ pub fn tab_shown(details: &UiDetailsDescription) -> UiPageMove {
 
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
 /// known.
-pub fn picked(details: &UiDetailsDescription, name: &FieldName) -> Option<UiPageMove> {
+pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMove> {
     let UiFieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
         return None;
     };

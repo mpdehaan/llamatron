@@ -15,6 +15,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 
 use crate::addresses::addressed::{SettingRows, SharedRows};
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
@@ -184,6 +185,10 @@ impl SettingRows for GeneratorAddress {
         let plain = PlainValue::of(value.as_ref());
         let change = |settings: &mut GeneratorSettings| settings.store(setting, &plain);
         self.change_in(edited, change).map_err(Refused::said)
+    }
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Generator(self.clone())
     }
 
     fn shared(&self) -> SharedRows {

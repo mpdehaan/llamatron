@@ -36,14 +36,15 @@ use self::constants::{DIATONIC_NOTES, OPEN_AT_START};
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
 use self::roll::Roll;
+use self::rows::sections::RowSection;
 use self::rows::{RowName, RowsViewInputs};
 
 /// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
-/// or a line of a section, by its title, counted from the first under its heading.
+/// or a line of a section, counted from the first under its heading.
 #[derive(Clone, Copy)]
-pub enum StepsLine<'a> {
+pub enum StepsLine {
     Above(usize),
-    Section(&'a str, usize),
+    Section(RowSection, usize),
 }
 
 /// What a pattern's page holds while it is open: the step under the cursor and the first step on screen, each view's

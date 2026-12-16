@@ -86,7 +86,7 @@ impl PageTrail {
 
     /// Open a page over the others, on its first tab, a pattern's on the tab a pattern's page last showed; a page open
     /// already comes back to the top, the pages opened over it closed, so that no page stands in the trail twice.
-    pub fn open(&mut self, address: PageAddress) {
+    pub(super) fn open(&mut self, address: PageAddress) {
         self.note_pattern_tab();
         let tab = self.pattern_tab.filter(|_| address.is_pattern());
         match self.over.iter().position(|visit| visit.address == address) {
@@ -109,12 +109,17 @@ impl PageTrail {
     }
 
     /// Every page open over Arrange, from the bottom.
-    pub fn pages_mut(&mut self) -> impl Iterator<Item = &mut PageVisit> {
+    pub fn pages(&self) -> impl Iterator<Item = &PageVisit> {
+        self.over.iter()
+    }
+
+    /// Every page open over Arrange, from the bottom, to change.
+    pub(super) fn pages_mut(&mut self) -> impl Iterator<Item = &mut PageVisit> {
         self.over.iter_mut()
     }
 
     /// Close a page over Arrange by its place from the bottom, with every page over it.
-    pub fn close_from(&mut self, at: usize) {
+    pub(super) fn close_from(&mut self, at: usize) {
         self.note_pattern_tab();
         self.over.truncate(at);
     }

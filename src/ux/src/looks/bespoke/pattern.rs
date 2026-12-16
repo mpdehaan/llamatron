@@ -13,6 +13,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::pattern_page::rows::sections::RowSection;
@@ -20,7 +21,7 @@ use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, Pa
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageSection,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiPageSection,
 };
 use crate::description::grid::UiCharacterGrid;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
@@ -139,9 +140,9 @@ fn describe(document: &Document, name: &str, shown: &UiShownVisit) -> Option<UiD
 fn add_size(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: UiTargetId) {
     let label = ActionTitle::SIZE.to_string();
     let target = UiTargetId(last.0 + 1);
-    let field =
-        UiFieldDescription::edited(target, label, UiFieldControl::Prompted, UiFieldEdit::Size)
-            .with_value(page.step_count().to_string());
+    let subject = UiFieldSubject::of(FieldId::Size);
+    let field = UiFieldDescription::edited(target, label, UiFieldControl::Prompted, subject)
+        .with_value(page.step_count().to_string());
     if let Some(column) = described.groups.first_mut().and_then(|group| group.columns.first_mut()) {
         column.fields.push(field);
     }
@@ -177,7 +178,8 @@ fn draw(
         .zip(&mut targets)
         .map(|((section, grid), target)| UiPageSection {
             target,
-            title: section.title.to_string(),
+            section: Some(section.section),
+            title: section.section.shown_name().to_string(),
             line: section.heading.text().trim_end().to_string(),
             is_open: section.is_open,
             grid,
@@ -185,12 +187,15 @@ fn draw(
         .collect();
 }
 
-/// Open or close the section of a pattern's steps by its heading; false for another page or heading.
-pub fn open_or_close_section(document: &Document, visit: &mut PageVisit, title: &str) -> bool {
-    let section = RowSection::ALL.into_iter().find(|section| section.shown_name() == title);
-    let Some(section) = section.filter(|_| pattern_name(document, visit).is_some()) else {
+/// Open or close a section of a pattern's steps; false for another page.
+pub fn open_or_close_section(
+    document: &Document,
+    visit: &mut PageVisit,
+    section: RowSection,
+) -> bool {
+    if pattern_name(document, visit).is_none() {
         return false;
-    };
+    }
     visit.pattern.open_or_close(section.word());
     true
 }

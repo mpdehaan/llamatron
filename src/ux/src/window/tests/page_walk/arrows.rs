@@ -6,14 +6,16 @@
 //! above its settings' heading reaches the next effect's choice), else a field of the column beside in its band, or the
 //! field itself past the band's first or last column. No place stands for two targets.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use super::UiPageWalk;
-use crate::description::details::{UiColumnDescription, UiColumnGroupDescription};
+use crate::description::details::{
+    UiColumnDescription, UiColumnGroupDescription, UiFieldDescription,
+};
 use crate::description::page::UiPageDescription;
 use crate::window::input::UiClickCount;
 
@@ -34,9 +36,13 @@ fn groups(walk: &UiPageWalk) -> Vec<UiColumnGroupDescription> {
 /// Every arrow from every field of the groups shown.
 fn moves(groups: &[UiColumnGroupDescription]) -> Vec<UiArrowMove> {
     let columns = groups.iter().flat_map(|group| &group.columns);
-    let fields = columns
-        .flat_map(|column| column.fields.iter().map(|field| Focus::Field(column.name_of(field))));
+    let fields = columns.flat_map(|column| &column.fields).filter_map(field_place);
     fields.flat_map(|from| ARROWS.map(|key| (from.clone(), key))).collect()
+}
+
+/// The place of a field.
+fn field_place(field: &UiFieldDescription) -> Option<Focus> {
+    field.id().cloned().map(Focus::Field)
 }
 
 /// The places an arrow from a field may land on, as the groups shown place the field; none where they show no such
@@ -48,21 +54,22 @@ fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> V
 /// The places an arrow from a field of a group may land on; none where the group does not hold the field.
 fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> Option<Vec<Focus>> {
     let columns = &group.columns;
-    let place = |column: &UiColumnDescription, row: usize| {
-        Focus::Field(column.name_of(&column.fields[row]))
-    };
+    let place =
+        |column: &UiColumnDescription, row: usize| column.fields.get(row).and_then(field_place);
     let (at, row) = columns.iter().enumerate().find_map(|(at, column)| {
-        let row = (0..column.fields.len()).find(|row| place(column, *row) == *from)?;
+        let row =
+            (0..column.fields.len()).find(|row| place(column, *row).as_ref() == Some(from))?;
         Some((at, row))
     })?;
     let column = &columns[at];
     let line = column.line_of(row);
     let on_line = |each: &UiColumnDescription| {
         let found = (0..each.fields.len()).find(|row| each.line_of(*row) == line);
-        found.map(|row| vec![place(each, row)])
+        found.and_then(|row| place(each, row)).map(|landing| vec![landing])
     };
-    let every =
-        |each: &UiColumnDescription| (0..each.fields.len()).map(|row| place(each, row)).collect();
+    let every = |each: &UiColumnDescription| {
+        (0..each.fields.len()).filter_map(|row| place(each, row)).collect()
+    };
     let beside = |by: Option<usize>| {
         by.and_then(|by| columns.get(by)).map_or_else(|| vec![from.clone()], every)
     };
@@ -75,15 +82,8 @@ fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> O
         Key::Right => {
             columns[at + 1..].iter().find_map(on_line).unwrap_or_else(|| beside(Some(at + 1)))
         }
-        Key::Down => vec![if row + 1 < column.fields.len() {
-            place(column, row + 1)
-        } else {
-            return Some(Vec::new());
-        }],
-        _ => match row.checked_sub(1) {
-            Some(above) => vec![place(column, above)],
-            None => return Some(Vec::new()),
-        },
+        Key::Down => place(column, row + 1).into_iter().collect(),
+        _ => row.checked_sub(1).and_then(|above| place(column, above)).into_iter().collect(),
     })
 }
 
@@ -93,11 +93,12 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
     repeated_place_problems(walk);
     let mut shown = groups(walk);
     let mut pending: VecDeque<UiArrowMove> = moves(&shown).into();
-    let mut made = HashSet::new();
+    let mut made: Vec<UiArrowMove> = Vec::new();
     while let Some(arrow) = pending.pop_front() {
-        if !made.insert(arrow.clone()) {
+        if made.contains(&arrow) {
             continue;
         }
+        made.push(arrow.clone());
         let (from, key) = &arrow;
         let is_shown = walk.click_place(from, UiClickCount::Single);
         // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
@@ -124,9 +125,8 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
 fn repeated_place_problems(walk: &mut UiPageWalk) {
     let places: Vec<Focus> =
         walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
-    let mut once = HashSet::new();
-    for place in places {
-        if !once.insert(place.clone()) {
+    for (at, place) in places.iter().enumerate() {
+        if places[..at].contains(place) {
             walk.problem(&format!("{place:?} stands for more than one target"));
         }
     }

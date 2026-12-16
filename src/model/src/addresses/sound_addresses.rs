@@ -34,6 +34,7 @@ use llamatron_synthesis::synth::sound::{self, SoundContext, SynthSound, VOICE_PA
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
 use crate::addresses::addressed::{FieldLabels, SettingRows, SharedRows};
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::{ResetTarget, SoundReset};
 use crate::commands::operation::{Operation, Request, Target};
@@ -313,6 +314,10 @@ impl SettingRows for SoundRef {
         Arc::new(self.clone())
     }
 
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Sound(self.clone())
+    }
+
     /// A part's type is labeled by its part, and its column shows its label; any other setting as every row is.
     fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
         let part = facts.number.and_then(|number| VOICE_PARTS.get(number.checked_sub(1)?));
@@ -440,6 +445,10 @@ where
         Arc::new(self.clone())
     }
 
+    fn address(&self) -> RowsAddress {
+        RowsAddress::SoundItem { owner: self.owner.clone(), list: I::LIST, number: self.number }
+    }
+
     /// An item's field is labeled with the item's number and shows its short label where it has one.
     fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
         let label = named(facts.label, &[(fill::NUMBER, self.number.into())]);
@@ -561,6 +570,11 @@ impl SettingRows for VoicePartRef {
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
     }
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::VoicePart(self.clone())
+    }
+
     fn sound_reset(&self, _setting: SettingId) -> Option<SoundReset> {
         let target = ResetTarget::of_place(self.place);
         Some(SoundReset { owner: self.owner.clone(), target })

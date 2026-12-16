@@ -24,7 +24,7 @@ use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{NAME_LETTER, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
-use crate::testing::{field_place, test_window, UiDescriptionReader};
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
 use crate::window::tests::{choose, key};
@@ -57,7 +57,7 @@ fn on_song_tab() -> UiDescriptionReader {
 
 /// Open the Song tab's choice of the current song, by a click on it.
 fn open_song_choice(reader: &mut UiDescriptionReader) {
-    let field = field_place(None, MSG_SONG_TAB);
+    let field = reader.field_place(None, MSG_SONG_TAB);
     assert!(
         reader.click_place(&field, UiClickCount::Single),
         "the Song tab shows its choice of songs"

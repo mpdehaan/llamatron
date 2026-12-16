@@ -10,6 +10,9 @@ pub mod page_address;
 pub mod sidebar;
 pub mod trail;
 
+use llamatron_document::history::Renames;
+
+use crate::navigation::page_address::PageAddress;
 use crate::navigation::sidebar::SidebarState;
 use crate::navigation::trail::PageTrail;
 
@@ -128,6 +131,26 @@ impl Navigation {
             KeyRegion::PageButtons => self.page_button_cursor = at,
             _ => self.top_bar_cursor = at,
         }
+    }
+
+    /// Open a page over the others, as the trail opens it.
+    pub fn open(&mut self, address: PageAddress) {
+        self.trail.open(address);
+    }
+
+    /// Whether a page is open over Arrange.
+    pub fn is_open(&self, address: &PageAddress) -> bool {
+        self.trail.pages().any(|visit| visit.address == *address)
+    }
+
+    /// Every page open on what it showed under its new name, where a change of the set renamed it.
+    pub fn follow_renames(&mut self, renames: &Renames) {
+        self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(renames));
+    }
+
+    /// Close a page over Arrange by its place from the bottom, with every page over it.
+    pub fn close_from(&mut self, at: usize) {
+        self.trail.close_from(at);
     }
 
     /// Close the page on top, never Arrange, the keys given back to the page where they were on its buttons.

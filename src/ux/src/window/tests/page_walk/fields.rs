@@ -23,13 +23,13 @@ use llamatron_model::objects::generators::{accompaniment, arp, chords, musician,
 use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
 use super::{UiChange, UiPageWalk};
-use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
+use crate::description::details::{UiFieldControl, UiFieldDescription};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::subwindow_list;
@@ -101,8 +101,10 @@ const NOT_BUILT: [&str; 8] = [
 ];
 
 /// A setting's field on the tab: where it is, and what it changes.
+#[derive(Clone)]
 struct UiWalkedSetting {
-    name: FieldName,
+    name: FieldId,
+    label: String,
     rows: SharedRows,
     setting: SettingId,
 }
@@ -110,7 +112,7 @@ struct UiWalkedSetting {
 impl UiWalkedSetting {
     /// The field named in a problem: its label and its setting's file key.
     fn at(&self) -> String {
-        format!("{} ({})", self.name.label, self.setting.name())
+        format!("{} ({})", self.label, self.setting.name())
     }
 }
 
@@ -120,35 +122,30 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
     let page = page.clone();
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let fields: Vec<(FieldName, UiFieldDescription)> = columns
-        .flat_map(|column| {
-            column.fields.iter().map(move |field| (column.name_of(field), field.clone()))
-        })
-        .collect();
-    for (name, field) in fields {
-        // A field is reached by its column's heading and its label, so the first of two alike is the one reached.
-        if page.field(&name).is_none_or(|reached| reached.target != field.target) {
+    for field in columns.flat_map(|column| &column.fields) {
+        let Some(subject) = field.subject.clone() else {
+            walk.problem(&format!("nothing names the field {}", field.label));
             continue;
-        }
-        match field.edit.clone() {
-            Some(UiFieldEdit::Setting { rows, setting }) => {
-                let walked = UiWalkedSetting { name, rows, setting };
+        };
+        let name = subject.id.clone();
+        match (&subject.id, subject.row()) {
+            (FieldId::Setting { .. }, Some((rows, setting))) => {
+                let walked = UiWalkedSetting {
+                    name,
+                    label: field.label.clone(),
+                    rows: rows.clone(),
+                    setting,
+                };
                 walk_setting(walk, &walked, &field.control);
                 entered.insert(format!("{} {}", walk.at, walked.at()));
             }
-            Some(UiFieldEdit::Switch { .. }) => flip(walk, &name, Key::Enter),
-            Some(
-                UiFieldEdit::Name
-                | UiFieldEdit::CurrentSong
-                | UiFieldEdit::Size
-                | UiFieldEdit::KitVoice { .. },
-            ) => {}
-            None if field.control == UiFieldControl::OwnEditor => open_editor(walk, &name),
-            None if matches!(
-                field.control,
-                UiFieldControl::Fixed | UiFieldControl::MultiPicker
-            ) => {}
-            None => walk.problem(&format!("nothing changes the field {}", name.label)),
+            (FieldId::Switch { .. }, _) => flip(walk, (&name, &field.label), Key::Enter),
+            (FieldId::Name | FieldId::CurrentSong | FieldId::Size | FieldId::KitVoice(_), _) => {}
+            _ if field.control == UiFieldControl::OwnEditor => {
+                open_editor(walk, (&name, &field.label));
+            }
+            _ if matches!(field.control, UiFieldControl::Fixed | UiFieldControl::MultiPicker) => {}
+            _ => walk.problem(&format!("nothing changes the field {}", field.label)),
         }
     }
 }
@@ -159,29 +156,21 @@ impl UiPageWalk {
     }
 
     /// The cursor put on a field by a click, nothing left open over the page.
-    fn put_cursor(&mut self, name: &FieldName) {
+    fn put_cursor(&mut self, name: &FieldId) {
         self.close_subwindow();
         self.click_place(&Focus::Field(name.clone()), UiClickCount::Single);
         self.close_subwindow();
     }
 
-    /// A field of the page shown: by its name, else, where a change named its column anew, by its label and setting.
+    /// A field of the page shown, by its identity.
     fn field(&self, field: &UiWalkedSetting) -> Option<UiFieldDescription> {
         let shown = self.window.describe_page();
         let UiPageDescription::Details(page) = &*shown else { return None };
-        if let Some(found) = page.field(&field.name) {
-            return Some(found.clone());
-        }
-        let is_it = |shown: &&UiFieldDescription| {
-            shown.label == field.name.label
-                && matches!(&shown.edit, Some(UiFieldEdit::Setting { setting, .. }) if *setting == field.setting)
-        };
-        let found = page.fields().find(is_it).cloned();
-        found
+        page.field(&field.name).cloned()
     }
 
     /// Type a text into the box ENTER opens on a field, and answer it; false where no box opened.
-    fn type_in_box(&mut self, name: &FieldName, text: &str) -> bool {
+    fn type_in_box(&mut self, name: &FieldId, text: &str) -> bool {
         self.put_cursor(name);
         self.press(Key::Enter);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
@@ -218,12 +207,12 @@ fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFiel
         UiTakes::Number { lowest, highest } => enter_numbers(walk, field, &row, (lowest, highest)),
         UiTakes::Choice => pick_every_choice(walk, field, &row),
         UiTakes::Flag => {
-            flip(walk, &field.name, Key::Enter);
-            flip(walk, &field.name, Key::Space);
+            flip(walk, (&field.name, &field.label), Key::Enter);
+            flip(walk, (&field.name, &field.label), Key::Space);
         }
         UiTakes::Text => enter_texts(walk, field, &row),
         UiTakes::Prompted => enter_prompted(walk, field),
-        UiTakes::Editor => open_editor(walk, &field.name),
+        UiTakes::Editor => open_editor(walk, (&field.name, &field.label)),
     }
 }
 
@@ -372,7 +361,7 @@ fn light_gauge(
 }
 
 /// Press a bracket until it is refused, as a person steps a number only stepped to its end.
-fn step_to_end(walk: &mut UiPageWalk, name: &FieldName, key: Key) {
+fn step_to_end(walk: &mut UiPageWalk, name: &FieldId, key: Key) {
     walk.put_cursor(name);
     for _ in 0..MOST_STEPS {
         walk.press(key);
@@ -437,12 +426,12 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
 }
 
 /// A switch flipped by a key, as one undo step, which undo takes back.
-fn flip(walk: &mut UiPageWalk, name: &FieldName, key: Key) {
-    let change = walk.begin(format!("{key:?} on {}", name.label));
+fn flip(walk: &mut UiPageWalk, (name, label): (&FieldId, &str), key: Key) {
+    let change = walk.begin(format!("{key:?} on {label}"));
     walk.put_cursor(name);
     walk.press(key);
     if walk.made(&change) != 1 && !walk.is_refused_with_reason() {
-        walk.problem(&format!("{}: {key:?} does not flip the switch", name.label));
+        walk.problem(&format!("{label}: {key:?} does not flip the switch"));
     }
     walk.take_back(change);
 }
@@ -483,22 +472,22 @@ fn enter_prompted(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
 
 /// ENTER on a field edited on a page or dialog of its own opens it; where that page is not built yet, ENTER says so,
 /// and the field is one of those known not to be built.
-fn open_editor(walk: &mut UiPageWalk, name: &FieldName) {
+fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
     let address = walk.window.page_address().clone();
     walk.put_cursor(name);
     walk.press(Key::Enter);
     let is_opened = walk.window.has_subwindow() || *walk.window.page_address() != address;
-    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, name.label.as_str().into())]);
+    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
     let is_not_built = walk.window.notice.text == not_built;
-    let is_known = NOT_BUILT.contains(&name.label.as_str());
+    let is_known = NOT_BUILT.contains(&label);
     if !is_opened && !(is_not_built && is_known) {
         walk.problem(&format!(
-            "{}: ENTER opens nothing to edit it in: {}",
-            name.label, walk.window.notice.text
+            "{label}: ENTER opens nothing to edit it in: {}",
+            walk.window.notice.text
         ));
     }
     if is_opened && is_known {
-        walk.problem(&format!("{} is built now: take it out of the walk's list", name.label));
+        walk.problem(&format!("{label} is built now: take it out of the walk's list"));
     }
 }
 
@@ -515,8 +504,7 @@ pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<St
     let Some(choice) = shown.iter().find(|field| field.setting == effect) else {
         return walk.problem("the mixer's page shows no FX choice");
     };
-    let choice =
-        UiWalkedSetting { name: choice.name.clone(), rows: choice.rows.clone(), setting: effect };
+    let choice = UiWalkedSetting { setting: effect, ..choice.clone() };
     let Some(row) = walk.row(&choice) else { return };
     let (keys, empty) = (FieldPicker::of(&row).keys, row.effective.choice_key());
     // The effects are walked where the block starts empty, as on a new set.
@@ -555,22 +543,19 @@ fn setting_fields(walk: &UiPageWalk) -> Vec<UiWalkedSetting> {
         return Vec::new();
     };
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let fields = columns
-        .flat_map(|column| column.fields.iter().map(move |field| (column.name_of(field), field)));
-    // A field is reached by its column's heading and its label, so the first of two alike is the one reached.
-    let reached = fields.filter(|(name, field)| {
-        page.field(name).is_some_and(|reached| reached.target == field.target)
-    });
-    let settings = reached.filter_map(|(name, field)| match field.edit.clone()? {
-        UiFieldEdit::Setting { rows, setting } => Some(UiWalkedSetting { name, rows, setting }),
-        _ => None,
+    let settings = columns.flat_map(|column| &column.fields).filter_map(|field| {
+        let subject = field.subject.as_ref()?;
+        let (rows, setting) =
+            subject.row().filter(|_| matches!(subject.id, FieldId::Setting { .. }))?;
+        let label = field.label.clone();
+        Some(UiWalkedSetting { name: subject.id.clone(), label, rows: rows.clone(), setting })
     });
     settings.collect()
 }
 
 impl UiPageWalk {
     /// How the page shown draws a field; fixed where it shows no such field.
-    fn control(&self, name: &FieldName) -> UiFieldControl {
+    fn control(&self, name: &FieldId) -> UiFieldControl {
         let control = match &*self.window.describe_page() {
             UiPageDescription::Details(page) => page.field(name).map(|field| field.control.clone()),
             _ => None,

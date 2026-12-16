@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use llamatron_session::navigation::focus::Focus;
 
-use crate::testing::{field_place, UiDescriptionReader};
+use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
 /// The reader on the first track's page, opened by a double-click on its header.
@@ -56,7 +56,7 @@ fn the_reader_finds_the_cell_of_a_clip_by_its_track_and_scene() {
 fn the_reader_moves_the_cursor_to_a_named_row_without_counting_presses() {
     let mut reader = on_track_page();
     assert!(reader.move_to("Accent"));
-    assert_eq!(reader.cursor(), Some(field_place(Some("Notes"), "Accent")));
+    assert_eq!(reader.cursor(), Some(reader.field_place(Some("Notes"), "Accent")));
     assert!(reader.move_to("Name"));
     assert!(!reader.move_to("No such field"));
 }

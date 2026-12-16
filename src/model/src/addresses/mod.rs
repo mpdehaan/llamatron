@@ -8,6 +8,7 @@ pub mod addressed;
 pub mod generator_address;
 pub mod listed_generators;
 pub mod listed_item;
+pub mod rows_address;
 pub mod scope;
 pub mod sound_addresses;
 pub mod sound_resets;
@@ -21,6 +22,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 
 use crate::addresses::addressed::{changed, AddressedObject, SharedRows};
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::objects::clip::{self, ClipContext, ClipSlot};
 use crate::objects::generators::GeneratorSettings;
@@ -147,6 +149,10 @@ impl AddressedObject for SetRef {
 
     type Context<'a> = ();
 
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Set(*self)
+    }
+
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Setlist>, ())> {
         Some((Cow::Borrowed(scope.setlist()), ()))
     }
@@ -164,6 +170,10 @@ impl AddressedObject for ScaleRef {
     type Object = NamedScale;
 
     type Context<'a> = ();
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Scale(self.clone())
+    }
 
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, NamedScale>, ())> {
         Some((Cow::Borrowed(scope.setlist().named_scale(&self.name)?), ()))
@@ -183,6 +193,10 @@ impl AddressedObject for PatternRef {
 
     type Context<'a> = ();
 
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Pattern(self.clone())
+    }
+
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Pattern>, ())> {
         Some((Cow::Borrowed(scope.setlist().pattern(&self.name)?), ()))
     }
@@ -200,6 +214,10 @@ impl AddressedObject for DrawRef {
     type Object = Draw;
 
     type Context<'a> = ();
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Draw(self.clone())
+    }
 
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Draw>, ())> {
         Some((Cow::Owned(scope.song().draw(&self.name)), ()))
@@ -220,6 +238,10 @@ impl AddressedObject for InstrumentRef {
     type Object = Instrument;
 
     type Context<'a> = InstrumentContext<'a>;
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Instrument(self.clone())
+    }
 
     fn object<'a>(
         &'a self,
@@ -245,6 +267,10 @@ impl AddressedObject for SongRef {
 
     type Context<'a> = SongContext<'a>;
 
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Song(*self)
+    }
+
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Song>, SongContext<'a>)> {
         Some((Cow::Borrowed(scope.song()), SongContext { set: scope.setlist() }))
     }
@@ -262,6 +288,10 @@ impl AddressedObject for TrackRef {
     type Object = Track;
 
     type Context<'a> = TrackContext<'a>;
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Track(*self)
+    }
 
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {
         let (set, song) = (scope.setlist(), scope.song());
@@ -282,6 +312,10 @@ impl AddressedObject for SceneRef {
 
     type Context<'a> = SceneContext<'a>;
 
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Scene(*self)
+    }
+
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Scene>, SceneContext<'a>)> {
         let song = scope.song();
         let around = SceneContext { set: scope.setlist(), song };
@@ -301,6 +335,10 @@ impl AddressedObject for ClipRef {
     type Object = ClipSlot;
 
     type Context<'a> = ClipContext<'a>;
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Clip(*self)
+    }
 
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, ClipSlot>, ClipContext<'a>)> {
         let song = scope.song();
@@ -328,6 +366,10 @@ impl AddressedObject for MixerPlace {
     type Object = MixerChannel;
 
     type Context<'a> = ();
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Mixer(*self)
+    }
 
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, MixerChannel>, ())> {
         Some((Cow::Owned(scope.song().mixer(*self)), ()))

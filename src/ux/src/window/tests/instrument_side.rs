@@ -9,7 +9,7 @@
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
@@ -20,7 +20,7 @@ use llamatron_strings::synths::{
 use llamatron_strings::{fill, named};
 
 use crate::description::details::{
-    UiColumnFrame, UiFieldControl, UiFieldDescription, UiFieldEdit, UiFieldTable,
+    UiColumnFrame, UiFieldControl, UiFieldDescription, UiFieldTable,
 };
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
@@ -42,8 +42,7 @@ struct UiShownVoice {
 
 /// The kit's voices' names as the page shows them, in the kit's order.
 fn voices(reader: &UiDescriptionReader) -> Vec<UiShownVoice> {
-    let is_voice =
-        |field: &&UiFieldDescription| matches!(field.edit, Some(UiFieldEdit::KitVoice { .. }));
+    let is_voice = |field: &&UiFieldDescription| matches!(field.id(), Some(FieldId::KitVoice(_)));
     let shown = |field: &UiFieldDescription| UiShownVoice {
         name: field.label.clone(),
         mark: field.value_text.clone(),
@@ -113,18 +112,16 @@ fn a_kits_voice_is_chosen_by_the_cursor_renamed_by_enter_and_given_back_its_name
     assert!(reader.type_in_box(RENAMED_VOICE));
     reader.press(Key::Enter);
     assert_eq!(chosen_name(&reader), RENAMED_VOICE);
-    let on_name = |place: Option<Focus>| match place {
-        Some(Focus::Field(name)) => name.label,
-        _ => String::new(),
-    };
-    assert_eq!(on_name(reader.cursor()), RENAMED_VOICE, "the cursor follows the name");
+    let on_name = |reader: &UiDescriptionReader| cursor_name(reader).unwrap_or_default().1;
+    assert_eq!(on_name(&reader), RENAMED_VOICE, "the cursor follows the name");
     assert!(headings(&reader).contains(&RENAMED_VOICE.to_uppercase()));
 
     reader.press(Key::Backspace);
     assert_eq!(chosen_name(&reader), slot_name, "Bksp gives back the slot's name");
-    assert_eq!(on_name(reader.cursor()), slot_name);
+    assert_eq!(on_name(&reader), slot_name);
     reader.press(UNDO_KEY);
     assert_eq!(chosen_name(&reader), RENAMED_VOICE, "undo brings the typed name back");
+    assert_eq!(on_name(&reader), RENAMED_VOICE, "the cursor stays on the voice through undo");
 }
 
 #[test]
@@ -194,12 +191,26 @@ fn cell_label(table: &UiFieldTable, row: usize, column: usize) -> String {
     cell.map(|field| field.label).unwrap_or_default()
 }
 
-/// Where the cursor is, by its column's heading and its label.
+/// Where the cursor is, by the field's column's heading, a table's column's for its cell, and its label, as a person reads
+/// them.
 fn cursor_name(reader: &UiDescriptionReader) -> Option<(Option<String>, String)> {
-    match reader.cursor()? {
-        Focus::Field(name) => Some((name.heading, name.label)),
-        _ => None,
-    }
+    let Focus::Field(id) = reader.cursor()? else { return None };
+    let page = reader.details()?;
+    let is_it = |field: &UiFieldDescription| field.id() == Some(&id);
+    let columns = page.groups.iter().flat_map(|group| &group.columns);
+    let in_columns = columns.into_iter().find_map(|column| {
+        let field = column.fields.iter().find(|field| is_it(field))?;
+        Some((column.heading.clone(), field.label.clone()))
+    });
+    let in_table = || {
+        let table = page.table.as_ref()?;
+        table.rows.iter().find_map(|row| {
+            let at = row.cells.iter().position(|cell| cell.as_ref().is_some_and(is_it))?;
+            let field = row.cells.get(at)?.as_ref()?;
+            Some((table.columns.get(at).map(|column| column.title.clone()), field.label.clone()))
+        })
+    };
+    in_columns.or_else(in_table)
 }
 
 #[test]

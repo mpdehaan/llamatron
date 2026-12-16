@@ -49,23 +49,19 @@ impl UiWindow {
     /// Every page open following a change of the set: each following what it renamed, and the first page that was
     /// drawn from the set but whose object the change took away closing, with every page over it.
     pub(in crate::window) fn follow_set_change(&mut self, was_live: &[bool], renames: &Renames) {
-        self.session
-            .navigation
-            .trail_mut()
-            .pages_mut()
-            .for_each(|visit| visit.address.follow_renames(renames));
+        self.session.navigation.follow_renames(renames);
         let is_live = self.live_pages();
         let gone = was_live.iter().zip(&is_live).position(|(was, is)| *was && !is);
         if let Some(at) = gone {
-            self.session.navigation.trail_mut().close_from(at);
+            self.session.navigation.close_from(at);
         }
     }
 
     /// Whether each page open over Arrange, from the bottom, is drawn from the set as it now stands.
-    pub(in crate::window) fn live_pages(&mut self) -> Vec<bool> {
+    pub(in crate::window) fn live_pages(&self) -> Vec<bool> {
         let document = &self.session.document;
-        let pages = self.session.navigation.trail_mut().pages_mut();
-        let is_live = |visit: &mut PageVisit| {
+        let pages = self.session.navigation.trail().pages();
+        let is_live = |visit: &PageVisit| {
             describe_live_page(document, &UiShownVisit::from_visit(visit.clone())).is_some()
         };
         pages.map(is_live).collect()

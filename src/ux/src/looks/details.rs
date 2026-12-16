@@ -26,13 +26,14 @@ use llamatron_model::pages::page_tab::{
     PageBlock, PageColumn, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
     TabHead,
 };
+use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::labels;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription,
-    UiFieldEdit, UiFieldTable, UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
+    UiFieldSubject, UiFieldTable, UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
     UiTextArea,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
@@ -266,17 +267,14 @@ fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGr
     let songs = head.songs.as_ref().map(|choices| {
         let control = UiFieldControl::Choice { choices: Some(choices.clone()) };
         let label = labels::MSG_SONG_TAB.to_string();
-        UiFieldDescription::edited(numbers.target(), label, control, UiFieldEdit::CurrentSong)
+        let subject = UiFieldSubject::of(FieldId::CurrentSong);
+        UiFieldDescription::edited(numbers.target(), label, control, subject)
             .with_value(head.name.clone())
     });
     let label = labels::MSG_NAME_LABEL.to_string();
-    let name = UiFieldDescription::edited(
-        numbers.target(),
-        label,
-        UiFieldControl::Typed,
-        UiFieldEdit::Name,
-    )
-    .with_value(head.name.clone());
+    let subject = UiFieldSubject::of(FieldId::Name);
+    let name = UiFieldDescription::edited(numbers.target(), label, UiFieldControl::Typed, subject)
+        .with_value(head.name.clone());
     let fields = songs.into_iter().chain(std::iter::once(name)).collect();
     UiColumnGroupDescription { columns: vec![column_of(None, fields)] }
 }
@@ -307,22 +305,24 @@ fn fields_of(
         PageRow::Setting { rows, setting } => {
             let Some(facts) = facts else { return Vec::new() };
             if facts.control == ControlKind::MultiPicker {
-                let held = UiRowsSetting { rows: rows.clone(), setting: *setting };
-                return switches_of(&facts, held, numbers);
+                return switches_of(&facts, (rows, *setting), numbers);
             }
             let label = rows.labels(&facts).shown;
-            let edit = Some(UiFieldEdit::Setting { rows: rows.clone(), setting: *setting });
-            vec![UiFieldDescription { edit, ..field_of(&facts, label, document, numbers.target()) }]
+            let subject = Some(UiFieldSubject::setting(rows, *setting));
+            let shown = field_of(&facts, label, document, numbers.target());
+            vec![UiFieldDescription { subject, ..shown }]
         }
         PageRow::Voice { number, name, is_chosen } => {
             let text = if *is_chosen { PICKED_MARK.trim_end() } else { "" };
-            let edit = UiFieldEdit::KitVoice { number: *number };
+            let subject = UiFieldSubject::of(FieldId::KitVoice(*number));
             let control = UiFieldControl::Typed;
-            let field = UiFieldDescription::edited(numbers.target(), name.clone(), control, edit);
+            let field =
+                UiFieldDescription::edited(numbers.target(), name.clone(), control, subject);
             vec![field.with_value(text.to_string())]
         }
         PageRow::Fixed { label, text } => {
-            vec![UiFieldDescription::fixed(numbers.target(), label.to_string(), text.clone())]
+            let id = FieldId::Fixed(label);
+            vec![UiFieldDescription::fixed(numbers.target(), id, label.to_string(), text.clone())]
         }
     }
 }
@@ -332,10 +332,9 @@ fn fields_of(
 /// configured", standing alone.
 fn switches_of(
     row: &ResolvedRow,
-    held: UiRowsSetting,
+    (rows, setting): (&SharedRows, SettingId),
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiFieldDescription> {
-    let UiRowsSetting { rows, setting } = held;
     let held = match &row.own {
         PlainValue::Names(names) => names.clone(),
         _ => Vec::new(),
@@ -343,12 +342,14 @@ fn switches_of(
     let switch = |choice: &LabeledChoice| {
         let name = choice.value.choice_text().unwrap_or_default();
         let control = UiFieldControl::Toggle { is_on: held.contains(&name) };
-        let edit = UiFieldEdit::Switch { rows: rows.clone(), setting, name };
-        UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, edit)
+        let id = FieldId::Switch { rows: rows.address(), setting, name };
+        let subject = UiFieldSubject { id, rows: Some(rows.clone()) };
+        UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, subject)
     };
     match unset_text_alone(row) {
         Some(text) => {
-            vec![UiFieldDescription::fixed(numbers.target(), text.clone(), String::new())]
+            let id = FieldId::NoSwitches { rows: rows.address(), setting };
+            vec![UiFieldDescription::fixed(numbers.target(), id, text.clone(), String::new())]
         }
         None => offered_switches(row).map(switch).collect(),
     }
@@ -389,7 +390,7 @@ fn field_of(
         control: control_of(row),
         source_text: source.map(|source| source.source_text()),
         is_locked: row.locked.is_some(),
-        edit: None,
+        subject: None,
     }
 }
 
@@ -484,12 +485,6 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
 /// The lines a group of columns takes: its tallest column's.
 fn group_lines(group: &UiColumnGroupDescription) -> u32 {
     group.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0)
-}
-
-/// A setting of the rows a tab shows.
-struct UiRowsSetting {
-    rows: SharedRows,
-    setting: SettingId,
 }
 
 /// The lines a table of fields takes beyond its rows: its heading over them and the line under them.
@@ -606,8 +601,8 @@ fn cell_field(
     let PageRow::Setting { rows, setting } = cell else { return None };
     let facts = rows.row(document.scope(), *setting)?;
     let label = rows.labels(&facts).full;
-    let edit = Some(UiFieldEdit::Setting { rows: rows.clone(), setting: *setting });
-    Some(UiFieldDescription { edit, ..field_of(&facts, label, document, numbers.target()) })
+    let subject = Some(UiFieldSubject::setting(rows, *setting));
+    Some(UiFieldDescription { subject, ..field_of(&facts, label, document, numbers.target()) })
 }
 
 /// The width of a text in character cells.

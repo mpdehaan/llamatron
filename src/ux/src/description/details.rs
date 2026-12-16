@@ -6,7 +6,8 @@
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
-use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::pattern_page::rows::sections::RowSection;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -56,6 +57,8 @@ pub struct UiLegendKey {
 #[serde(deny_unknown_fields)]
 pub struct UiPageSection {
     pub target: UiTargetId,
+    #[serde(skip)]
+    pub section: Option<RowSection>,
     pub title: String,
     pub line: String,
     pub is_open: bool,
@@ -93,16 +96,12 @@ impl UiDetailsDescription {
         places.extend(
             self.sections
                 .iter()
-                .map(|section| (section.target, Focus::Section(section.title.clone()))),
+                .filter_map(|section| Some((section.target, Focus::Section(section.section?)))),
         );
-        let columns = self.groups.iter().flat_map(|group| &group.columns);
-        places.extend(columns.flat_map(|column| {
-            let named =
-                |field: &UiFieldDescription| (field.target, Focus::Field(column.name_of(field)));
-            column.fields.iter().map(named)
-        }));
-        let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
-        places.extend(cells.map(|(name, field)| (field.target, Focus::Field(name))));
+        let fields = self.fields();
+        places.extend(
+            fields.filter_map(|field| Some((field.target, Focus::Field(field.id()?.clone())))),
+        );
         // Of the steps' drawings, one a section, the one marking a cursor cell has the cursor; a page's only drawing, as
         // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
         let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
@@ -114,21 +113,16 @@ impl UiDetailsDescription {
     }
 
     /// Every field of the chosen tab, group by group and column by column, then the table's, row by row.
-    #[cfg(any(test, feature = "testing"))]
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
-        let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
-        columns.flat_map(|column| &column.fields).chain(cells.map(|(_, field)| field))
+        columns
+            .flat_map(|column| &column.fields)
+            .chain(self.table.iter().flat_map(UiFieldTable::cells))
     }
 
-    /// The field with a name.
-    pub fn field(&self, name: &FieldName) -> Option<&UiFieldDescription> {
-        let columns = self.groups.iter().flat_map(|group| &group.columns);
-        let mut headed = columns.filter(|column| column.heading == name.heading);
-        let in_columns =
-            headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label));
-        let mut cells = self.table.iter().flat_map(UiFieldTable::named_cells);
-        in_columns.or_else(|| cells.find(|(each, _)| each == name).map(|(_, field)| field))
+    /// The field of an identity.
+    pub fn field(&self, id: &FieldId) -> Option<&UiFieldDescription> {
+        self.fields().find(|field| field.id() == Some(id))
     }
 
     /// The tab shown.
@@ -138,11 +132,6 @@ impl UiDetailsDescription {
 }
 
 impl UiColumnDescription {
-    /// A field of the column by its heading and its label.
-    pub fn name_of(&self, field: &UiFieldDescription) -> FieldName {
-        FieldName { heading: self.heading.clone(), label: field.label.clone() }
-    }
-
     /// The line of the column a row of its fields stands on: past the blank lines above, and past the heading where the
     /// row stands under it.
     pub fn line_of(&self, row: usize) -> u32 {
@@ -279,7 +268,7 @@ pub struct UiColumnMeasure {
 }
 
 /// One field: its label, its value as text, how it is changed, where a value from above comes from, whether it is
-/// locked, and, on a page drawn from the open set, what it changes, which the window keeps and the glass never reads.
+/// locked, and what the field is and changes, which the window reads and the glass never does.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiFieldDescription {
@@ -290,35 +279,43 @@ pub struct UiFieldDescription {
     pub source_text: Option<String>,
     pub is_locked: bool,
     #[serde(skip)]
-    pub edit: Option<UiFieldEdit>,
+    pub subject: Option<UiFieldSubject>,
 }
 
 impl UiFieldDescription {
-    /// A field that only shows its text, changing nothing.
-    pub fn fixed(target: UiTargetId, label: String, value_text: String) -> UiFieldDescription {
-        UiFieldDescription {
-            target,
-            label,
-            value_text,
-            control: UiFieldControl::Fixed,
-            source_text: None,
-            is_locked: false,
-            edit: None,
-        }
+    /// A field that only shows its text, changing nothing, by its identity.
+    pub fn fixed(
+        target: UiTargetId,
+        id: FieldId,
+        label: String,
+        value_text: String,
+    ) -> UiFieldDescription {
+        let subject = UiFieldSubject::of(id);
+        UiFieldDescription::edited(target, label, UiFieldControl::Fixed, subject)
+            .with_value(value_text)
     }
 
-    /// A field changed by its control, making its edit, its value shown empty.
+    /// A field changed by its control, of a subject, its value shown empty.
     pub fn edited(
         target: UiTargetId,
         label: String,
         control: UiFieldControl,
-        edit: UiFieldEdit,
+        subject: UiFieldSubject,
     ) -> UiFieldDescription {
         UiFieldDescription {
+            target,
+            label,
+            value_text: String::new(),
             control,
-            edit: Some(edit),
-            ..UiFieldDescription::fixed(target, label, String::new())
+            source_text: None,
+            is_locked: false,
+            subject: Some(subject),
         }
+    }
+
+    /// What the field is, by which the cursor finds it; none on a field read back from its text.
+    pub fn id(&self) -> Option<&FieldId> {
+        self.subject.as_ref().map(|subject| &subject.id)
     }
 
     /// The field, showing a value.
@@ -390,49 +387,41 @@ pub struct UiFieldChoice {
     pub description: Option<String>,
 }
 
-/// What a field of a page drawn from the open set changes: a setting through the rows of the object or generator its
-/// tab shows, one name's switch of a row of names, the name the page calls its object by, the current song, a pattern's
-/// count of steps, or the name of a kit's voice by its number from 1, whose settings the cursor on it shows.
+/// What a field of a page drawn from the open set is, by its identity, and, for a field of a setting or of one name's
+/// switch of a row of names, the rows it reads and changes the setting through.
 #[derive(Clone, Debug)]
-pub enum UiFieldEdit {
-    Setting {
-        rows: SharedRows,
-        setting: SettingId,
-    },
-    Switch {
-        rows: SharedRows,
-        setting: SettingId,
-        name: String,
-    },
-    Name,
-    CurrentSong,
-    /// A pattern's count of steps, which Size changes.
-    Size,
-    KitVoice {
-        number: usize,
-    },
+pub struct UiFieldSubject {
+    pub id: FieldId,
+    pub rows: Option<SharedRows>,
 }
 
-/// Two fields change the same where they change the same setting, or the same name of it, whatever they reach it
-/// through.
-impl PartialEq for UiFieldEdit {
-    fn eq(&self, other: &UiFieldEdit) -> bool {
-        match (self, other) {
-            (UiFieldEdit::Setting { setting, .. }, UiFieldEdit::Setting { setting: other, .. }) => {
-                setting == other
+impl UiFieldSubject {
+    /// A field of a setting of rows.
+    pub fn setting(rows: &SharedRows, setting: SettingId) -> UiFieldSubject {
+        let id = FieldId::Setting { rows: rows.address(), setting };
+        UiFieldSubject { id, rows: Some(rows.clone()) }
+    }
+
+    /// A field changing nothing through rows, by its identity.
+    pub fn of(id: FieldId) -> UiFieldSubject {
+        UiFieldSubject { id, rows: None }
+    }
+
+    /// The rows it reads and the setting it changes, where it changes one.
+    pub fn row(&self) -> Option<(&SharedRows, SettingId)> {
+        match &self.id {
+            FieldId::Setting { setting, .. } | FieldId::Switch { setting, .. } => {
+                Some((self.rows.as_ref()?, *setting))
             }
-            (
-                UiFieldEdit::Switch { setting, name, .. },
-                UiFieldEdit::Switch { setting: other, name: other_name, .. },
-            ) => setting == other && name == other_name,
-            (UiFieldEdit::Name, UiFieldEdit::Name)
-            | (UiFieldEdit::CurrentSong, UiFieldEdit::CurrentSong)
-            | (UiFieldEdit::Size, UiFieldEdit::Size) => true,
-            (UiFieldEdit::KitVoice { number }, UiFieldEdit::KitVoice { number: other }) => {
-                number == other
-            }
-            _ => false,
+            _ => None,
         }
+    }
+}
+
+/// Two fields are the same where they are the same field; the rows are reached through its identity's address.
+impl PartialEq for UiFieldSubject {
+    fn eq(&self, other: &UiFieldSubject) -> bool {
+        self.id == other.id
     }
 }
 
@@ -457,21 +446,14 @@ pub struct UiFieldTableRow {
 }
 
 impl UiFieldTable {
-    /// Whether one of its fields has a name.
-    pub fn has(&self, name: &FieldName) -> bool {
-        self.named_cells().any(|(each, _)| each == *name)
+    /// Whether one of its fields is of an identity.
+    pub fn has(&self, id: &FieldId) -> bool {
+        self.cells().any(|field| field.id() == Some(id))
     }
 
-    /// Each field of the table, row by row, by its column's heading and its own label.
-    pub fn named_cells(&self) -> impl Iterator<Item = (FieldName, &UiFieldDescription)> {
-        self.rows.iter().flat_map(|row| {
-            let cells = self.columns.iter().zip(&row.cells);
-            cells.filter_map(|(column, cell)| {
-                let field = cell.as_ref()?;
-                let heading = Some(column.title.clone());
-                Some((FieldName { heading, label: field.label.clone() }, field))
-            })
-        })
+    /// Each field of the table, row by row.
+    pub fn cells(&self) -> impl Iterator<Item = &UiFieldDescription> {
+        self.rows.iter().flat_map(|row| row.cells.iter().flatten())
     }
 }
 

@@ -15,6 +15,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::SoundReset;
 use crate::fields::field_edits::{edited, Edited, FieldEdit};
@@ -25,6 +26,9 @@ pub trait AddressedObject {
     type Object: for<'a> HasLayout<Self::Context<'a>>;
     /// Where the object stands, which its rows read.
     type Context<'a>;
+
+    /// The address as one of every kind of rows' address.
+    fn address(&self) -> RowsAddress;
 
     /// The object, and where it stands; None where the set holds no such object.
     fn object<'a>(
@@ -123,6 +127,9 @@ pub trait SettingRows: std::fmt::Debug {
     /// The address held apart from whatever it was reached through, so that a page's field can change it later.
     fn shared(&self) -> SharedRows;
 
+    /// Whose rows these are, comparable with any other rows' address.
+    fn address(&self) -> RowsAddress;
+
     /// A row's labels: its full label and the shorter one its column shows where it has one, each filled with its item's
     /// number where the row is one item's of several, such as a track's CC 2.
     fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
@@ -192,6 +199,10 @@ impl<T: AddressedObject + Clone + std::fmt::Debug + Send + Sync + 'static> Setti
 
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
+    }
+
+    fn address(&self) -> RowsAddress {
+        AddressedObject::address(self)
     }
 
     fn setting_naming(&self, scope: ReadScope<'_>, section: &str) -> Option<SettingId> {

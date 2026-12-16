@@ -18,7 +18,6 @@ use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
 use crate::actions::UiActionId;
-use crate::description::details::UiColumnDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
 use crate::testing::{click_on, key_stroke, press_on};
@@ -48,35 +47,29 @@ fn press(window: &mut UiWindow, pressed: Key) {
 
 /// A field the walk changes: where it is, what it changes and how.
 struct UiWalkedField {
-    name: FieldName,
+    name: FieldId,
+    label: String,
     rows: SharedRows,
     setting: SettingId,
     control: UiFieldControl,
 }
 
-/// The fields of the page shown that change a setting.
+/// The fields of the page shown's columns that change a setting.
 fn walked_fields(window: &UiWindow) -> Vec<UiWalkedField> {
     let Some(page) = window.live_page() else { return Vec::new() };
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let fields = columns.flat_map(|column| column.fields.iter().map(move |field| (column, field)));
-    // A field is reached by its column's heading and its label, so the first of two alike is the one reached.
-    let is_reached = |(column, field): &(&UiColumnDescription, &UiFieldDescription)| {
-        page.field(&column.name_of(field)).is_some_and(|reached| reached.target == field.target)
-    };
-    let walked =
-        fields.filter(is_reached).filter_map(|(column, field)| match field.edit.clone()? {
-            UiFieldEdit::Setting { rows, setting } => Some(UiWalkedField {
-                name: column.name_of(field),
-                rows,
-                setting,
-                control: field.control.clone(),
-            }),
-            UiFieldEdit::Switch { .. }
-            | UiFieldEdit::Name
-            | UiFieldEdit::CurrentSong
-            | UiFieldEdit::Size
-            | UiFieldEdit::KitVoice { .. } => None,
-        });
+    let walked = columns.flat_map(|column| &column.fields).filter_map(|field| {
+        let subject = field.subject.as_ref()?;
+        let (rows, setting) =
+            subject.row().filter(|_| matches!(subject.id, FieldId::Setting { .. }))?;
+        Some(UiWalkedField {
+            name: subject.id.clone(),
+            label: field.label.clone(),
+            rows: rows.clone(),
+            setting,
+            control: field.control.clone(),
+        })
+    });
     walked.collect()
 }
 
@@ -168,7 +161,7 @@ impl UiFieldEditWalk {
         let Some(row) = self.row(field).filter(|row| row.format.is_percent()) else {
             return false;
         };
-        let at = format!("{page}: {}", field.name.label);
+        let at = format!("{page}: {}", field.label);
         let is_gauge = matches!(field.control, UiFieldControl::Gauge { .. });
         assert!(is_gauge, "{at}: a percentage is drawn as a gauge");
         let Some((lowest, highest)) = row.range.filter(|_| row.control == ControlKind::Stepped)
@@ -210,13 +203,10 @@ fn on_track_page() -> (UiWindow, TrackId) {
 }
 
 /// The field of a label on the page shown.
-fn field_named(window: &UiWindow, label: &str) -> FieldName {
+fn field_named(window: &UiWindow, label: &str) -> FieldId {
     let page = window.live_page().expect("a live page");
-    let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let found = columns.into_iter().find_map(|column| {
-        column.fields.iter().find(|field| field.label == label).map(|field| column.name_of(field))
-    });
-    found.expect("the page shows the field")
+    let found = page.fields().find(|field| field.label == label).and_then(|field| field.id());
+    found.cloned().expect("the page shows the field")
 }
 
 /// A switch flipped is undone and redone by the keys, the status saying what each did, and by the Edit menu.
@@ -362,14 +352,14 @@ const LONG_RANGE: i64 = 100;
 
 impl UiFieldEditWalk {
     /// The target a field of the page shown is clicked or dragged by.
-    fn target(&self, name: &FieldName) -> UiTargetId {
+    fn target(&self, name: &FieldId) -> UiTargetId {
         let page = self.window.live_page().expect("a live page");
         let place = Focus::Field(name.clone());
         UiTargetTable::of(page.places()).target(&place).expect("the field shows")
     }
 
     /// A field clicked with the main button, once or twice.
-    fn click(&mut self, name: &FieldName, clicks: UiClickCount) {
+    fn click(&mut self, name: &FieldId, clicks: UiClickCount) {
         let target = self.target(name);
         click_on(&mut self.window, target, clicks);
     }
@@ -430,7 +420,7 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
         panic!("Description is drawn as {:?}", shown.control);
     };
     let declared =
-        shown.edit.as_ref().and_then(|edit| window.field_row(edit)).map(|row| row.control);
+        shown.subject.as_ref().and_then(|edit| window.field_row(edit)).map(|row| row.control);
     let Some(ControlKind::TextArea(own)) = declared else { panic!("declared as {declared:?}") };
     assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));

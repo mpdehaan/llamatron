@@ -555,13 +555,13 @@ impl UiWindow {
 
     /// Open or close the section of the page shown that the cursor is on; false where it is on none.
     pub(crate) fn open_or_close_section(&mut self) -> bool {
-        let Some(Focus::Section(title)) = self.describe_page().cursor_place() else {
+        let Some(Focus::Section(section)) = self.describe_page().cursor_place() else {
             return false;
         };
         pattern::open_or_close_section(
             &self.session.document,
             self.session.navigation.trail_mut().top_mut(),
-            &title,
+            section,
         )
     }
 
@@ -1208,7 +1208,7 @@ impl UiWindow {
         let is_shown = address == PageAddress::StressTable
             || describe_live_page(&self.session.document, &shown).is_some();
         if is_shown {
-            self.session.navigation.trail_mut().open(address);
+            self.session.navigation.open(address);
             self.open_cursor();
         }
         is_shown
@@ -1332,12 +1332,7 @@ impl UiWindow {
     /// Show the current song: every page of the song before closes, Arrange showing it, and where the set's page was
     /// shown, it opens again on its Song tab.
     pub(in crate::window) fn show_arrange_of_song(&mut self) {
-        let was_on_set_page = self
-            .session
-            .navigation
-            .trail_mut()
-            .pages_mut()
-            .any(|visit| visit.address == PageAddress::SetFile);
+        let was_on_set_page = self.session.navigation.is_open(&PageAddress::SetFile);
         self.show_arrange();
         if was_on_set_page {
             self.open_song_settings();

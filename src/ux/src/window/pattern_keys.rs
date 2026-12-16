@@ -28,7 +28,7 @@ use llamatron_session::pattern_page::rows::RowName;
 use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
 
 use crate::actions::{taking_keys, UiActionOwner};
-use crate::description::details::UiLegendKey;
+use crate::description::details::{UiLegendKey, UiPageSection};
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, view_on, UiShownPattern};
 use crate::window::constants::NOTE_LETTERS;
@@ -77,8 +77,7 @@ fn act_of(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
 fn drawing_place(page: &PatternPage<'_>) -> Focus {
     match page.view.row_cursor(&page.rows()) {
         (_, RowName::Section(word)) if page.shown() == PatternShown::Steps => {
-            let title = RowSection::named(word).map_or(word, RowSection::shown_name);
-            Focus::Section(title.to_string())
+            RowSection::named(word).map_or(Focus::Drawing, Focus::Section)
         }
         _ => Focus::Drawing,
     }
@@ -259,12 +258,13 @@ impl UiWindow {
         let at = if details.grid.as_ref().is_some_and(|grid| grid.target == Some(press.target)) {
             StepsLine::Above(line)
         } else {
+            let is_clicked = |each: &&UiPageSection| each.grid.target == Some(press.target);
             let Some(section) =
-                details.sections.iter().find(|each| each.grid.target == Some(press.target))
+                details.sections.iter().find(is_clicked).and_then(|each| each.section)
             else {
                 return false;
             };
-            StepsLine::Section(&section.title, line)
+            StepsLine::Section(section, line)
         };
         let width = drawing_room(self.room).width;
         let Some(view) = shown.page(&self.session.document).view_on_cell(width, at, column) else {

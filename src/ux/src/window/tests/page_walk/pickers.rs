@@ -40,11 +40,9 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
     let choices: Vec<(Focus, String, Option<UiFieldChoices>)> = columns
         .flat_map(|column| {
             column.fields.iter().filter_map(|field| match &field.control {
-                UiFieldControl::Choice { choices } => Some((
-                    Focus::Field(column.name_of(field)),
-                    field.label.clone(),
-                    choices.clone(),
-                )),
+                UiFieldControl::Choice { choices } => {
+                    Some((Focus::Field(field.id()?.clone()), field.label.clone(), choices.clone()))
+                }
                 _ => None,
             })
         })

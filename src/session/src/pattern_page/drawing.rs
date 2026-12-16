@@ -57,10 +57,10 @@ pub struct StepsDrawing {
     pub closing: Vec<Text>,
 }
 
-/// A section of a pattern's steps: its heading's title and its line as drawn, the box's sides at either end, whether it
-/// is open, and its lines.
+/// A section of a pattern's steps: which it is, its heading's line as drawn, the box's sides at either end, whether it is
+/// open, and its lines.
 pub struct DrawnSection {
-    pub title: &'static str,
+    pub section: RowSection,
     pub heading: Text,
     pub is_open: bool,
     pub lines: Vec<Text>,
@@ -212,11 +212,12 @@ impl PatternPage<'_> {
         let mut ends = starts.get(1..).unwrap_or_default().to_vec();
         ends.push(lines.len());
         let mut sections = Vec::new();
-        for ((start, end), word) in starts.iter().zip(ends).zip(rows.shown_sections()) {
-            let title = RowSection::named(word).map_or(word, RowSection::shown_name);
+        let shown = rows.shown_sections();
+        let named = shown.iter().filter_map(|word| Some((*word, RowSection::named(word)?)));
+        for ((start, end), (word, section)) in starts.iter().zip(ends).zip(named) {
             let heading = lines[*start].clone();
             let lines = lines[start + 1..end].to_vec();
-            sections.push(DrawnSection { title, heading, is_open: rows.is_open(word), lines });
+            sections.push(DrawnSection { section, heading, is_open: rows.is_open(word), lines });
         }
         StepsDrawing { above, sections, closing }
     }
@@ -226,7 +227,7 @@ impl PatternPage<'_> {
     pub fn view_on_cell(
         &self,
         width: usize,
-        line: StepsLine<'_>,
+        line: StepsLine,
         column: usize,
     ) -> Option<PatternView> {
         let mut rows = self.rows();
@@ -235,13 +236,11 @@ impl PatternPage<'_> {
         let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
         let grid_line = match line {
             StepsLine::Above(line) => line.checked_sub(header.len())?,
-            StepsLine::Section(title, line) => {
+            StepsLine::Section(section, line) => {
                 let words = rows.shown_sections();
-                let titles = words
-                    .iter()
-                    .map(|word| RowSection::named(word).map_or(*word, RowSection::shown_name));
-                let at = titles.zip(grid.heading_lines()).find(|(shown, _)| *shown == title)?.1;
-                at + 1 + line
+                let headings = words.iter().zip(grid.heading_lines());
+                let mut found = headings.filter(|(word, _)| **word == section.word());
+                found.next()?.1 + 1 + line
             }
         };
         let (row, step) = grid.cell_at(grid_line, column)?;

@@ -7,7 +7,7 @@
 //! session waits on.
 
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::FieldName;
+use llamatron_session::navigation::focus::FieldId;
 
 use crate::actions::bars::DIALOG_BUTTONS;
 use crate::actions::UiActionStanding;
@@ -22,7 +22,7 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPickerSubject {
     SidebarGroup,
-    Field(FieldName),
+    Field(FieldId),
     Songs,
     /// The prompt the session waits on, a row of its choice answering it.
     Prompt,
@@ -70,7 +70,7 @@ impl UiPicker {
     }
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
-    pub fn of_field(name: FieldName, anchor: UiTargetId, choices: &UiFieldChoices) -> UiPicker {
+    pub fn of_field(name: FieldId, anchor: UiTargetId, choices: &UiFieldChoices) -> UiPicker {
         let current = usize::try_from(choices.current).unwrap_or_default();
         let frame = UiPickerFrame::Dropdown(UiDropdownAnchor::Target(anchor));
         UiPicker::opened(UiPickerSubject::Field(name), frame, choice_rows(choices), Some(current))

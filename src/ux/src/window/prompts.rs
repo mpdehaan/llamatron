@@ -15,7 +15,7 @@ use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
 use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
@@ -208,7 +208,7 @@ impl UiWindow {
                 return;
             }
             FocusAfter::PageRow(name) => Focus::Row(name),
-            FocusAfter::Voice(number) => return self.follow_voice_name(number),
+            FocusAfter::Voice(number) => Focus::Field(FieldId::KitVoice(number)),
         };
         if UiTargetTable::of(self.describe_page().places()).target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);

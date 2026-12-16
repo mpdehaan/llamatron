@@ -12,11 +12,11 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::trail::PageVisit;
 
 use crate::actions::UiActionId;
-use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit, UiTabLabel};
+use crate::description::details::{UiDetailsDescription, UiFieldControl, UiTabLabel};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
@@ -39,11 +39,8 @@ pub fn perform_on_live(
     input: &UiPageInput,
 ) -> UiPageMove {
     let done = move_of(details, visit, input);
-    if let UiPageMove::Cursor(Focus::Field(name)) = &done {
-        let edit = details.field(name).and_then(|field| field.edit.as_ref());
-        if let Some(UiFieldEdit::KitVoice { number }) = edit {
-            visit.kit_voice = *number;
-        }
+    if let UiPageMove::Cursor(Focus::Field(FieldId::KitVoice(number))) = &done {
+        visit.kit_voice = *number;
     }
     done
 }
@@ -94,14 +91,14 @@ fn move_of(
 }
 
 /// A field changed by an input, the cursor going to it.
-fn edit(name: &FieldName, input: UiFieldInput) -> UiPageMove {
+fn edit(name: &FieldId, input: UiFieldInput) -> UiPageMove {
     UiPageMove::Edit(name.clone(), input)
 }
 
 /// What a key does to the field under the cursor: `[` and `]` step it, `Bksp` clears it, a digit types into a number,
 /// and ENTER opens its picker, flips its switch or opens the box its value is typed in, and on a field edited on a page
 /// of its own says that page is not built yet; nothing for any other key.
-fn field_key(details: &UiDetailsDescription, name: &FieldName, key: Key) -> UiPageMove {
+fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPageMove {
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
     };
@@ -141,12 +138,10 @@ fn digit_of(key: Key) -> Option<char> {
 /// The box that renames what the page shows, opened from its name field wherever the cursor is; nothing on a page
 /// that names nothing.
 fn renamed(details: &UiDetailsDescription) -> UiPageMove {
-    let mut columns = details.groups.iter().flat_map(|group| &group.columns);
-    let name = columns.find_map(|column| {
-        let field = column.fields.iter().find(|field| field.edit == Some(UiFieldEdit::Name))?;
-        Some(column.name_of(field))
-    });
-    name.map_or(UiPageMove::Nothing, |name| edit(&name, UiFieldInput::Prompt))
+    match details.field(&FieldId::Name) {
+        Some(_) => edit(&FieldId::Name, UiFieldInput::Prompt),
+        None => UiPageMove::Nothing,
+    }
 }
 
 /// What a key does where the cursor is.

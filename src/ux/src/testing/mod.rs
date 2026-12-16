@@ -18,7 +18,7 @@ use std::path::Path;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::set_session::SetSession;
 
 use crate::description::arrange::UiClipSummary;
@@ -316,6 +316,14 @@ impl UiDescriptionReader {
         Focus::Tab(name.expect("the page shows a tab of that title"))
     }
 
+    /// The place of the field the page shows under a column's heading, where the column has one, and a label, as a
+    /// person reads them.
+    #[expect(clippy::expect_used, reason = "a test names a field its page shows")]
+    pub fn field_place(&self, heading: Option<&str>, label: &str) -> Focus {
+        let id = self.details().and_then(|details| field_named(details, heading, label));
+        Focus::Field(id.expect("the page shows a field of that heading and label"))
+    }
+
     /// The clip in a track's column on a scene's row of Arrange.
     pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
         let Some(Focus::Clip { track, scene }) = self.cell(track, scene) else {
@@ -429,8 +437,14 @@ impl UiDescriptionReader {
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
                 .map(|row| row.header.name.as_str()),
             Focus::Tab(name) => return name.label(),
-            Focus::Section(name) | Focus::Row(name) => Some(name.as_str()),
-            Focus::Field(field) => Some(field.label.as_str()),
+            Focus::Section(section) => Some(section.shown_name()),
+            Focus::Row(name) => Some(name.as_str()),
+            Focus::Field(id) => {
+                return self
+                    .details()
+                    .and_then(|details| Some(details.field(id)?.label.clone()))
+                    .unwrap_or_default();
+            }
             Focus::Corner
             | Focus::Clip { .. }
             | Focus::AddTrack { .. }
@@ -492,10 +506,24 @@ pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName>
     labels.filter(|label| label.title == title).find_map(|label| label.name)
 }
 
-/// A field's place by its column's heading, where the column has one, and its label.
-pub fn field_place(heading: Option<&str>, label: &str) -> Focus {
-    let heading = heading.map(str::to_string);
-    Focus::Field(FieldName { heading, label: label.to_string() })
+/// The field a page shows under a column's heading, where the column has one, and a label, as a person reads them, a
+/// table's column's heading over its cells; none where it shows no such field.
+pub fn field_named(
+    details: &UiDetailsDescription,
+    heading: Option<&str>,
+    label: &str,
+) -> Option<FieldId> {
+    let columns = details.groups.iter().flat_map(|group| &group.columns);
+    let mut headed = columns.filter(|column| column.heading.as_deref() == heading);
+    let in_columns =
+        headed.find_map(|column| column.fields.iter().find(|field| field.label == label));
+    let in_table = || {
+        let table = details.table.as_ref()?;
+        let column = table.columns.iter().position(|each| Some(each.title.as_str()) == heading)?;
+        let mut cells = table.rows.iter().filter_map(|row| row.cells.get(column)?.as_ref());
+        cells.find(|field| field.label == label)
+    };
+    in_columns.or_else(in_table)?.id().cloned()
 }
 
 /// A press of the main button on a target, once or twice.

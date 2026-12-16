@@ -20,7 +20,7 @@ use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
-use crate::description::details::UiFieldEdit;
+use crate::description::details::UiFieldSubject;
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
 use crate::window::UiWindow;
@@ -97,8 +97,7 @@ impl UiWindow {
     /// Mute, or unmute, the track of the column the cursor is in, as its Mute field does.
     pub(crate) fn switch_mute(&mut self) {
         let Some(id) = self.cursor_track() else { return };
-        let mute =
-            UiFieldEdit::Setting { rows: TrackRef { id }.shared(), setting: track::MUTE.id() };
+        let mute = UiFieldSubject::setting(&TrackRef { id }.shared(), track::MUTE.id());
         self.change_field(&mute, FieldEdit::Flip);
     }
 

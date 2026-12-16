@@ -114,9 +114,9 @@ fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
     let track = track_id(&window, TEST_TRACK);
     let scene = scene_id(&window, TEST_SCENE);
     let clip = PageAddress::Clip { track, scene };
-    window.session.navigation.trail_mut().open(PageAddress::Track { track });
-    window.session.navigation.trail_mut().open(clip.clone());
-    window.session.navigation.trail_mut().open(PageAddress::Scene { scene });
+    window.session.navigation.open(PageAddress::Track { track });
+    window.session.navigation.open(clip.clone());
+    window.session.navigation.open(PageAddress::Scene { scene });
     window.perform(key(Key::Escape));
     assert_eq!(window.session.navigation.trail().top().address, clip);
     window.perform(choose(UiActionId::BackToArrange));
@@ -319,9 +319,9 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a
     let back = |window: &mut UiWindow| top_button(window, UiActionId::BackToArrange);
     assert_eq!(back(&mut window), Some(UiActionStanding::Greyed));
     assert_eq!(window.top_bar_actions().first(), Some(&UiActionId::BackToArrange));
-    window.session.navigation.trail_mut().open(PageAddress::Track { track });
+    window.session.navigation.open(PageAddress::Track { track });
     assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
-    window.session.navigation.trail_mut().open(PageAddress::Clip { track, scene });
+    window.session.navigation.open(PageAddress::Clip { track, scene });
     assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Listen), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Play), None);
@@ -331,7 +331,7 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.trail_mut().open(PageAddress::Track { track });
+    window.session.navigation.open(PageAddress::Track { track });
     window.perform(key(Key::F1));
     assert!(window.has_subwindow());
     window.perform(key(Key::Escape));
@@ -355,7 +355,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
         for (opener, closer) in openers.zip(closers.clone()) {
             let mut window = test_window();
             let track = track_id(&window, TEST_TRACK);
-            window.session.navigation.trail_mut().open(PageAddress::Track { track });
+            window.session.navigation.open(PageAddress::Track { track });
             window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::of(region) }));
             window.perform(opener);
             assert!(window.has_subwindow(), "{region:?}");

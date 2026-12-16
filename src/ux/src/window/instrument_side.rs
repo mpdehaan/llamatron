@@ -4,15 +4,14 @@
 //! What a track's Instrument side changes beyond its settings: a kit's voice renamed, and Reset part putting back the
 //! part of the sound under the cursor as its type starts, after asking.
 
-use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner, RENAME_VOICE};
+use llamatron_model::addresses::sound_addresses::{SoundOwner, RENAME_VOICE};
 use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset, RESET_PART};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;
 
-use crate::description::details::UiFieldEdit;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -37,34 +36,17 @@ impl UiWindow {
         }
     }
 
-    /// Put the cursor on a voice's name as the kit now calls it, where the cursor is on a field.
-    pub(in crate::window) fn follow_voice_name(&mut self, number: usize) {
-        let Some(key) = self.shown_instrument() else {
-            return;
-        };
-        let sound = SoundOwner::Instrument(key).sound_in(self.session.document.scope());
-        let renamed = sound.and_then(|sound| voice_name(&sound, number));
-        if let (Some(renamed), Some(Focus::Field(name))) =
-            (renamed, self.session.navigation.trail_mut().top_mut().cursor.as_mut())
-        {
-            name.label = renamed;
-        }
-    }
-
     /// What Reset part puts back from the field under the cursor: the part of the sound it belongs to, a kit's voice
     /// from its name; none on a field of no part, such as the instrument's own settings.
     pub(crate) fn reset_under_cursor(&self) -> Option<SoundReset> {
-        let (_, field) = self.field_under_cursor()?;
-        let reset = match field.edit? {
-            UiFieldEdit::Setting { rows, setting } => rows.sound_reset(setting)?,
-            UiFieldEdit::KitVoice { number } => SoundReset {
+        let (id, field) = self.field_under_cursor()?;
+        let reset = match (id, field.subject?.row()) {
+            (FieldId::Setting { .. }, Some((rows, setting))) => rows.sound_reset(setting)?,
+            (FieldId::KitVoice(number), _) => SoundReset {
                 owner: SoundOwner::Instrument(self.shown_instrument()?),
                 target: ResetTarget::Voice(number),
             },
-            UiFieldEdit::Switch { .. }
-            | UiFieldEdit::Name
-            | UiFieldEdit::CurrentSong
-            | UiFieldEdit::Size => return None,
+            _ => return None,
         };
         reset.offered(self.session.document.scope())
     }

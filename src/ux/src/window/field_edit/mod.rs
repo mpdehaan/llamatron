@@ -21,7 +21,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::{DragStart, TypedDigits};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
@@ -29,7 +29,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
 use crate::actions::UiActionScope;
-use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
+use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::{UiDragPhase, UiDragStep};
 use crate::window::targets::UiTargetTable;
@@ -59,39 +59,39 @@ pub enum UiFieldInput {
 impl UiWindow {
     /// What an input does to a field of the page shown, the cursor put on it; nothing on a field the page does not let
     /// be changed.
-    pub(crate) fn edit_field(&mut self, name: FieldName, input: UiFieldInput) {
-        self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(name.clone()));
-        let Some(field) = self.live_page().and_then(|page| page.field(&name).cloned()) else {
+    pub(crate) fn edit_field(&mut self, id: FieldId, input: UiFieldInput) {
+        self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(id.clone()));
+        let Some(field) = self.live_page().and_then(|page| page.field(&id).cloned()) else {
             return;
         };
-        let Some(edit) = field.edit.clone() else {
+        let Some(edit) = field.subject.clone() else {
             return;
         };
-        if edit == UiFieldEdit::CurrentSong {
+        if id == FieldId::CurrentSong {
             if let UiFieldInput::Step(by) = input {
                 self.step_song(by);
             }
             return;
         }
-        if edit == UiFieldEdit::Size {
+        if id == FieldId::Size {
             return self.edit_size(input);
         }
         match input {
-            UiFieldInput::Prompt => self.open_prompt(name, &field, &edit),
+            UiFieldInput::Prompt => self.open_prompt(id, &field),
             UiFieldInput::Step(by) => self.change_field(&edit, FieldEdit::Step(by)),
             UiFieldInput::Clear => self.change_field(&edit, FieldEdit::Clear),
             UiFieldInput::Flip => self.change_field(&edit, FieldEdit::Flip),
-            UiFieldInput::Digit(digit) => self.type_digit(name, &edit, digit),
+            UiFieldInput::Digit(digit) => self.type_digit(&edit, digit),
             UiFieldInput::Drag(step) => self.drag_gauge(&field, &edit, step),
         }
     }
 
     /// Store the choice of a picker's row in the field it was opened from.
-    pub(crate) fn choose_for_field(&mut self, name: &FieldName, row: usize) {
-        let Some(edit) = self.field_edit(name) else {
+    pub(crate) fn choose_for_field(&mut self, id: &FieldId, row: usize) {
+        let Some(edit) = self.field_subject(id) else {
             return;
         };
-        if edit == UiFieldEdit::CurrentSong {
+        if *id == FieldId::CurrentSong {
             return self.choose_song(row);
         }
         let key = self
@@ -103,76 +103,62 @@ impl UiWindow {
     }
 
     /// Store a text typed in a field's box: a setting's value, or the page's new name.
-    pub(crate) fn type_into_field(&mut self, name: &FieldName, text: &str) {
-        if let Some(edit) = self.field_edit(name) {
+    pub(crate) fn type_into_field(&mut self, id: &FieldId, text: &str) {
+        if let Some(edit) = self.field_subject(id) {
             self.change_field(&edit, FieldEdit::Type(text));
         }
     }
 
     /// The switch the page's cursor is on, where the keys are on the page; none on any other field or place.
-    pub(crate) fn toggle_under_cursor(&self) -> Option<FieldName> {
+    pub(crate) fn toggle_under_cursor(&self) -> Option<FieldId> {
         if self.key_scope() != UiActionScope::Page {
             return None;
         }
-        let (name, field) = self.field_under_cursor()?;
-        matches!(field.control, UiFieldControl::Toggle { .. }).then_some(name)
+        let (id, field) = self.field_under_cursor()?;
+        matches!(field.control, UiFieldControl::Toggle { .. }).then_some(id)
     }
 
-    /// The field the page's cursor is on, by its name; none where the cursor is on no field of the page shown.
-    pub(crate) fn field_under_cursor(&self) -> Option<(FieldName, UiFieldDescription)> {
+    /// The field the page's cursor is on, by its identity; none where the cursor is on no field of the page shown.
+    pub(crate) fn field_under_cursor(&self) -> Option<(FieldId, UiFieldDescription)> {
         let page = self.live_page()?;
         let table = UiTargetTable::of(page.places());
-        let Some(Focus::Field(name)) = table.place(page.cursor?).cloned() else {
+        let Some(Focus::Field(id)) = table.place(page.cursor?).cloned() else {
             return None;
         };
-        let field = page.field(&name)?.clone();
-        Some((name, field))
+        let field = page.field(&id)?.clone();
+        Some((id, field))
     }
 
-    /// What a field of the page shown changes.
-    fn field_edit(&self, name: &FieldName) -> Option<UiFieldEdit> {
-        self.live_page()?.field(name)?.edit.clone()
+    /// What a field of the page shown is and changes.
+    fn field_subject(&self, id: &FieldId) -> Option<UiFieldSubject> {
+        self.live_page()?.field(id)?.subject.clone()
     }
 
-    /// The facts of the setting a field changes; none for the page's name.
-    fn field_row(&self, edit: &UiFieldEdit) -> Option<ResolvedRow> {
-        match edit {
-            UiFieldEdit::Setting { rows, setting } | UiFieldEdit::Switch { rows, setting, .. } => {
-                rows.row(self.session.document.scope(), *setting)
-            }
-            UiFieldEdit::Name
-            | UiFieldEdit::CurrentSong
-            | UiFieldEdit::Size
-            | UiFieldEdit::KitVoice { .. } => None,
-        }
+    /// The facts of the setting a field changes; none for a field of no setting.
+    fn field_row(&self, edit: &UiFieldSubject) -> Option<ResolvedRow> {
+        let (rows, setting) = edit.row()?;
+        rows.row(self.session.document.scope(), setting)
     }
 
     /// Change what a field changes, as one step of the set's history; a refusal is shown as every refusal is and
     /// nothing changes. A row of names' switch only flips, and the page's name is only typed.
-    pub(in crate::window) fn change_field(&mut self, edit: &UiFieldEdit, change: FieldEdit<'_>) {
-        let done = match (edit, change) {
-            (UiFieldEdit::Setting { rows, setting }, _) => {
-                self.session.document.change_set_in(|edited| rows.edit(edited, *setting, change))
+    pub(in crate::window) fn change_field(&mut self, edit: &UiFieldSubject, change: FieldEdit<'_>) {
+        let done = match (&edit.id, edit.row(), change) {
+            (FieldId::Setting { .. }, Some((rows, setting)), _) => {
+                self.session.document.change_set_in(|edited| rows.edit(edited, setting, change))
             }
-            (UiFieldEdit::Switch { rows, setting, name }, FieldEdit::Flip) => {
+            (FieldId::Switch { name, .. }, Some((rows, setting)), FieldEdit::Flip) => {
                 let switch = FieldEdit::Switch(name);
-                self.session.document.change_set_in(|edited| rows.edit(edited, *setting, switch))
+                self.session.document.change_set_in(|edited| rows.edit(edited, setting, switch))
             }
-            (UiFieldEdit::Name, FieldEdit::Type(text)) => return self.rename(text),
-            (UiFieldEdit::KitVoice { number }, FieldEdit::Type(text)) => {
+            (FieldId::Name, _, FieldEdit::Type(text)) => return self.rename(text),
+            (FieldId::KitVoice(number), _, FieldEdit::Type(text)) => {
                 return self.rename_voice(*number, text);
             }
-            (UiFieldEdit::KitVoice { number }, FieldEdit::Clear) => {
+            (FieldId::KitVoice(number), _, FieldEdit::Clear) => {
                 return self.rename_voice(*number, "");
             }
-            (
-                UiFieldEdit::Switch { .. }
-                | UiFieldEdit::Name
-                | UiFieldEdit::CurrentSong
-                | UiFieldEdit::Size
-                | UiFieldEdit::KitVoice { .. },
-                _,
-            ) => Ok(()),
+            _ => Ok(()),
         };
         match done {
             Ok(()) => {
@@ -207,10 +193,11 @@ impl UiWindow {
 
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
     /// number is stored as typed.
-    fn type_digit(&mut self, name: FieldName, edit: &UiFieldEdit, digit: char) {
+    fn type_digit(&mut self, edit: &UiFieldSubject, digit: char) {
         let gesture = self.session.document.gesture_start();
         let visit = self.session.navigation.trail_mut().top_mut();
-        let typed = TypedDigits::with_digit(visit.typed.take(), Focus::Field(name), digit, gesture);
+        let place = Focus::Field(edit.id.clone());
+        let typed = TypedDigits::with_digit(visit.typed.take(), place, digit, gesture);
         self.session.document.continue_gesture(typed.start());
         let text = typed.text().to_string();
         self.session.navigation.trail_mut().top_mut().typed = Some(typed);
@@ -220,7 +207,7 @@ impl UiWindow {
     /// A step of a drag along a gauge: from the value it had where the drag began, the gauge moves the steps `[` and
     /// `]` take, one for each share of its width the pointer has gone (`DRAG_STEPS_ACROSS`), a tenth as many with
     /// Shift pressed; every step after the first joins the drag's one undo step.
-    fn drag_gauge(&mut self, field: &UiFieldDescription, edit: &UiFieldEdit, step: UiDragStep) {
+    fn drag_gauge(&mut self, field: &UiFieldDescription, edit: &UiFieldSubject, step: UiDragStep) {
         if !matches!(field.control, UiFieldControl::Gauge { .. }) {
             return;
         }
@@ -242,32 +229,37 @@ impl UiWindow {
 
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value
     /// of a setting, in the numbering its field shows, or the page's name.
-    fn open_prompt(&mut self, name: FieldName, field: &UiFieldDescription, edit: &UiFieldEdit) {
-        let (title, text) = match edit {
-            UiFieldEdit::Name => {
+    fn open_prompt(&mut self, id: FieldId, field: &UiFieldDescription) {
+        let (title, text) = match &id {
+            FieldId::Name => {
                 let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
                     return;
                 };
                 let old = field.value_text.clone();
                 (rename_title(&item, &old), old)
             }
-            UiFieldEdit::KitVoice { .. } => {
+            FieldId::KitVoice(_) => {
                 let old = field.label.clone();
                 (named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]), old)
             }
-            UiFieldEdit::Setting { .. } => {
-                let Some(row) = self.field_row(edit) else {
+            FieldId::Setting { .. } => {
+                let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
+                let Some(row) = row else {
                     return;
                 };
                 typed_prompt(&row, self.session.document.setlist())
             }
-            UiFieldEdit::Switch { .. } | UiFieldEdit::CurrentSong | UiFieldEdit::Size => return,
+            FieldId::Switch { .. }
+            | FieldId::NoSwitches { .. }
+            | FieldId::Fixed(_)
+            | FieldId::CurrentSong
+            | FieldId::Size => return,
         };
         let area = match field.control {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        self.confirm(UiConfirmation::typing(&title, text, name).in_area(area));
+        self.confirm(UiConfirmation::typing(&title, text, id).in_area(area));
     }
 
     /// Rename what the page shows by the name typed, as Rename does.

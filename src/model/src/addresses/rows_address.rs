@@ -1,0 +1,34 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The address of the rows a page's field reads and changes, one enum over every kind of address, so that two fields are
+//! compared by what they change.
+
+use llamatron_synthesis::mixers::MixerPlace;
+
+use crate::addresses::generator_address::GeneratorAddress;
+use crate::addresses::sound_addresses::{SoundOwner, SoundRef, VoicePartRef};
+use crate::addresses::{
+    ClipRef, DrawRef, InstrumentRef, PatternRef, ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
+};
+
+/// Whose rows: the set's, a scale's, a pattern's, a draw's, an instrument's, the current song's, a track's, a scene's, a
+/// clip's, a mixer's, a generator's, an instrument's built-in sound's, an item of a sound's list (by the list's word in
+/// the file and the item's number from 1), or a part of a sound's voice.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RowsAddress {
+    Set(SetRef),
+    Scale(ScaleRef),
+    Pattern(PatternRef),
+    Draw(DrawRef),
+    Instrument(InstrumentRef),
+    Song(SongRef),
+    Track(TrackRef),
+    Scene(SceneRef),
+    Clip(ClipRef),
+    Mixer(MixerPlace),
+    Generator(GeneratorAddress),
+    Sound(SoundRef),
+    SoundItem { owner: SoundOwner, list: &'static str, number: usize },
+    VoicePart(VoicePartRef),
+}
