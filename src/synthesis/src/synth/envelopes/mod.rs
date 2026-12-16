@@ -156,6 +156,20 @@ impl EnvelopeMemory {
     }
 }
 
+/// The chip release: a chip envelope's level out of the chip's levels, its first eased in over the shortest attack so
+/// that a note's start does not click, and faded straight to silence once the note is released, the envelope done then.
+pub(crate) fn chip_release(level: f64, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    let mut out = level / CHIP_LEVELS * (note.age / SHORTEST_ATTACK).min(1.0);
+    if let Some(released) = note.released {
+        let since = note.age - released;
+        out *= (1.0 - since / CHIP_FADE).clamp(0.0, 1.0);
+        if since >= CHIP_FADE {
+            state.done = true;
+        }
+    }
+    out
+}
+
 /// The envelope type that is no envelope, which Env2 and Env3 may hold.
 pub const OFF: &str = spec::NONE;
 

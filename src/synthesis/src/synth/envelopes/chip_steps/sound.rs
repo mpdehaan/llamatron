@@ -3,9 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Chip steps: the handheld chip's volume envelope, sixteen levels stepped at its pace, up or down.
 
-use crate::synth::envelopes::{
-    EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, CHIP_TICKS, SHORTEST_ATTACK,
-};
+use crate::synth::envelopes::{chip_release, EnvelopeState, NoteTime, CHIP_LEVELS, CHIP_TICKS};
 
 /// The chip's stepped envelope as it plays, built by its object (`settings.rs`): the level it starts at, how many ticks
 /// each step takes, and whether it steps up.
@@ -28,17 +26,7 @@ impl ChipSteps {
         if level == 0.0 && (pace > 0.0 || start_level == 0.0) && !up {
             state.done = true;
         }
-        // The chip's first level eased in over the shortest attack, so that a note's start does not click; its steps after are
-        // the chip's own.
-        let mut out = level / CHIP_LEVELS * (note.age / SHORTEST_ATTACK).min(1.0);
-        if let Some(released) = note.released {
-            let since = note.age - released;
-            out *= (1.0 - since / CHIP_FADE).clamp(0.0, 1.0);
-            if since >= CHIP_FADE {
-                state.done = true;
-            }
-        }
-        out
+        chip_release(level, state, note)
     }
 }
 

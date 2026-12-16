@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The level of the chip's falling envelope.
 
-use crate::synth::envelopes::{EnvelopeState, NoteTime, CHIP_FADE, CHIP_LEVELS, SHORTEST_ATTACK};
+use crate::synth::envelopes::{chip_release, EnvelopeState, NoteTime, CHIP_LEVELS};
 
 const QUARTER_FRAMES_A_SECOND: f64 = 240.0;
 const LEVELS_A_LOOP: f64 = CHIP_LEVELS + 1.0;
@@ -31,16 +31,7 @@ impl ChipFall {
         if level == 0.0 && self.repeat == Repeat::Once {
             state.done = true;
         }
-        // The first level is eased in, so that a note's start does not click.
-        let mut out = level / CHIP_LEVELS * (note.age / SHORTEST_ATTACK).min(1.0);
-        if let Some(released) = note.released {
-            let since = note.age - released;
-            out *= (1.0 - since / CHIP_FADE).clamp(0.0, 1.0);
-            if since >= CHIP_FADE {
-                state.done = true;
-            }
-        }
-        out
+        chip_release(level, state, note)
     }
 }
 
