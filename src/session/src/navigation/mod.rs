@@ -20,6 +20,7 @@ use crate::navigation::trail::PageTrail;
 /// its filter box, its list and the buttons at its foot; then the page; the top bar's buttons; and the page's own
 /// buttons under its tab box, such as Listen and Stop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum KeyRegion {
     Modes,
     Group,

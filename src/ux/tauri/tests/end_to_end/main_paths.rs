@@ -21,13 +21,13 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_ux::actions::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
 use llamatron_ux::actions::menus::exports;
 use llamatron_ux::actions::{find, standing, UiActionStanding};
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
-use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::UiWindow;
@@ -231,7 +231,7 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
         // A row by the words the glass shows it by, as a groove's "no groove".
         let first = rows.into_iter().find(|row| !row.is_new_item)?;
-        first.cells.first().map(|cell| cell.text.clone())
+        first.cells.first().cloned()
     };
     modes.into_iter().map(|mode| (mode.hint, first_row(&mut reader, &mode.title))).collect()
 }
@@ -420,7 +420,7 @@ fn pattern_rows() -> Option<(String, Vec<String>)> {
 /// The Patterns mode's hint under the pointer, and its patterns' names, in a window's set.
 fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<String>)> {
     let mode =
-        crate::first_sidebar().modes.into_iter().find(|mode| mode.id == UiModeId::Patterns)?;
+        crate::first_sidebar().modes.into_iter().find(|mode| mode.id == SidebarMode::Patterns)?;
     reader.click_mode(&mode.title);
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let names = rows.into_iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string());
@@ -615,7 +615,7 @@ fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_eac
 /// Right from the last going to the glass and Left from the glass's edge coming back.
 fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let modes = crate::first_sidebar().modes;
-    let patterns = modes.iter().position(|mode| mode.id == UiModeId::Patterns);
+    let patterns = modes.iter().position(|mode| mode.id == SidebarMode::Patterns);
     let (hint, row) =
         patterns.and_then(|at| sidebar_rows().into_iter().nth(at)).unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
@@ -911,15 +911,15 @@ fn first_field(walk: &mut UiMainPaths<'_>) -> String {
 /// each step (the user, 2026-12-14). Arrange still opens a track after.
 fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
     let sidebar = crate::first_sidebar();
-    let hint = |id: UiModeId| {
+    let hint = |id: SidebarMode| {
         let mode = sidebar.modes.iter().find(|mode| mode.id == id);
         mode.map(|mode| mode.hint.clone()).unwrap_or_default()
     };
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(UiModeId::Scales) });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(SidebarMode::Scales) });
     let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
     walk.tour.click_row(&scale);
     walk.tour.stop();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(UiModeId::Patterns) });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(SidebarMode::Patterns) });
     walk.tour.stop();
     let first = first_field(walk);
     walk.tour.click(&first);
@@ -943,7 +943,7 @@ fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<
     let sidebar = crate::first_sidebar();
     let new_row =
         sidebar.list.rows.iter().find(|row| row.is_new_item).map(|row| row.name().to_string());
-    let scales = sidebar.modes.into_iter().find(|mode| mode.id == UiModeId::Scales);
+    let scales = sidebar.modes.into_iter().find(|mode| mode.id == SidebarMode::Scales);
     let hint = scales.map(|mode| mode.hint).unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
     let before = sidebar_rows_shown(walk);

@@ -22,9 +22,9 @@ llamatron-document = { path = "../document" }
 llamatron-drawing = { path = "../drawing" }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
-llamatron-model = { path = "../model", features = ["typescript"] }
+llamatron-model = { path = "../model" }
 llamatron-playback = { path = "../playback" }
-llamatron-session = { path = "../session" }
+llamatron-session = { path = "../session", features = ["typescript"] }
 llamatron-strings = { path = "../strings" }
 serde = { version = "1", features = ["derive"] }
 ts-rs = { version = "12", features = ["no-serde-warnings"] }

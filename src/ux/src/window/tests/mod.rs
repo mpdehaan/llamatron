@@ -15,7 +15,9 @@ use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
-use llamatron_model::constants::tabs::{INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE};
+use llamatron_model::constants::tabs::{
+    ABOUT, HELP_KEYS, INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE,
+};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
@@ -356,7 +358,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
             let mut window = test_window();
             let track = track_id(&window, TEST_TRACK);
             window.session.navigation.open(PageAddress::Track { track });
-            window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::of(region) }));
+            window.perform(UiUserInput::Region(UiRegionClick { region }));
             window.perform(opener);
             assert!(window.has_subwindow(), "{region:?}");
             window.perform(closer.clone());
@@ -379,14 +381,14 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
         panic!("F3 opens Help");
     };
     assert_eq!(title, ActionTitle::HELP);
-    let chosen = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.id);
-    assert_eq!(chosen, Some(UiTabId::About));
+    let chosen = tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
+    assert_eq!(chosen, Some(ABOUT));
     window.perform(key(Key::Left));
     let Some(UiSubwindowDescription::Open { tabs, .. }) = window.description().subwindow else {
         panic!("Help stays open");
     };
-    let chosen = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.id);
-    assert_eq!(chosen, Some(UiTabId::KeyboardNavigation), "Left shows the keys");
+    let chosen = tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
+    assert_eq!(chosen, Some(HELP_KEYS), "Left shows the keys");
     window.perform(key(Key::F1));
     assert!(!window.has_subwindow(), "F1 closes Help");
 }
@@ -468,10 +470,10 @@ fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at
     let digit = |at: usize| key(ICON_DIGITS[at]);
     window.perform(digit(second));
     assert_eq!(chosen(&window), Some(second), "a digit on Arrange chooses a mode");
-    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::Filter }));
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Filter }));
     window.perform(digit(third));
     assert_eq!(chosen(&window), Some(second), "a digit in the filter box types");
-    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     window.perform(digit(third));
     assert_eq!(chosen(&window), Some(third));
     window.perform(key(Key::Character(']')));
@@ -703,11 +705,8 @@ fn play_where_nothing_can_play_is_refused_in_a_dialog() {
 /// The sidebar's mode chosen by a click on its icon.
 fn click_mode(window: &mut UiWindow, mode: SidebarMode) {
     let modes = window.sidebar().modes;
-    let target = modes
-        .iter()
-        .find(|shown| shown.id.mode() == mode)
-        .expect("the sidebar has the mode")
-        .target;
+    let target =
+        modes.iter().find(|shown| shown.id == mode).expect("the sidebar has the mode").target;
     click(window, target);
 }
 
@@ -752,7 +751,7 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
 fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_shows_it() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
-    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     assert_eq!(drawn_row(&mut window), None, "a mode just chosen draws no row chosen");
     window.perform(key(Key::Down));
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(&rows[0]));
@@ -767,7 +766,7 @@ fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_
 fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
-    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     let walked = 3;
     for row in &rows[..walked] {
         window.perform(key(Key::Down));
@@ -1075,10 +1074,10 @@ fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
 #[test]
 fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
     let mut window = test_window();
-    for mode in window.sidebar().modes.iter().map(|mode| mode.id.mode()).collect::<Vec<_>>() {
+    for mode in window.sidebar().modes.iter().map(|mode| mode.id).collect::<Vec<_>>() {
         click_mode(&mut window, mode);
         window.show_arrange();
-        window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::Page }));
+        window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
         for _ in 0..PRESSES_TO_AN_EDGE {
             if window.session.navigation.region().is_in_sidebar() {
                 break;
@@ -1248,7 +1247,7 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
         panic!("the tests' set has four patterns: {rows:?}");
     };
     window.show_arrange();
-    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::Page }));
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
     assert!(press_until(&mut window, Key::Left, KeyRegion::List));
     assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "Left lands on the first row");
     assert_eq!(*window.page_address(), PageAddress::Arrange, "the page worked on stays");

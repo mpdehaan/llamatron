@@ -21,7 +21,6 @@ use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
 use crate::description::status::UiStatus;
-use crate::looks::details::shown_choices;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::typed_prompt;
@@ -97,7 +96,7 @@ impl UiWindow {
         let Some(row) = self.prompted_row(setting) else { return };
         let (title, text) = typed_prompt(&row, self.session.document.setlist());
         if row.choices.is_some() {
-            self.open_picker(UiPicker::asking_field(&title, &shown_choices(FieldPicker::of(&row))));
+            self.open_picker(UiPicker::asking_field(&title, &FieldPicker::of(&row)));
         } else {
             self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(text)));
         }

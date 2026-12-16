@@ -11,7 +11,7 @@
 // SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a drag carries
 // something over the grid, the cursor stands where it would land, its words green, as the tracker draws a move.
 import type { UiArrangeCell, UiArrangeDescription, UiLightId, UiTargetId, UiTrackGroup } from '../generated/descriptions';
-import { COMMAND_ICONS, ICONS, Icon } from '../icons';
+import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 
@@ -97,7 +97,7 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
     <>
       <div class="corner">
         <span class={marked('gear', corner.target, cursor)} data-target={corner.target} title={arrange.song_settings?.hint}>
-          {arrange.song_settings?.icon && <Icon icon={COMMAND_ICONS[arrange.song_settings.icon]} />}
+          {arrange.song_settings?.icon && <Icon icon={ICON_DRAWINGS[arrange.song_settings.icon]} />}
           <span class="corner-title">{arrange.title}</span>
         </span>
       </div>

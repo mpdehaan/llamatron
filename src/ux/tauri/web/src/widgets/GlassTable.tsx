@@ -20,7 +20,7 @@ function Row({ row, cursor, chosen }: { row: UiListRow; cursor: UiTargetId | nul
     <div class={['table-row', ...marks].join(' ')} data-target={row.target}>
       <span class="cursor-mark" />
       {row.cells.map((cell) => (
-        <span class="cell">{cell.text}</span>
+        <span class="cell">{cell}</span>
       ))}
       {row.light !== null && <Light light={row.light} />}
     </div>

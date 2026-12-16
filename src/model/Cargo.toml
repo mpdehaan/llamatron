@@ -22,7 +22,7 @@ path = "tests/main.rs"
 testing = []
 # The model's own types a front end's page names, written and read by serde and declared to the page by ts-rs;
 # only the window turns it on (2260, 2228 A).
-typescript = ["dep:serde", "dep:ts-rs"]
+typescript = ["dep:serde", "dep:ts-rs", "llamatron-core/typescript"]
 
 [dependencies]
 llamatron-midi = { path = "../midi" }

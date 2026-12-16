@@ -89,7 +89,7 @@ use crate::actions::menus::system_items_taken;
 use crate::actions::{action_for, find, standing, UiActionScope, UiActionStanding, UiUserAction};
 use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
-use crate::description::details::{UiDetailsDescription, UiTabId};
+use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
 use crate::description::status::UiStatus;
@@ -115,8 +115,7 @@ use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::glass::{UiGlassColor, UiTypeSize};
 use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
-    UiGlassRoom, UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
-    UiUserInput,
+    UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
@@ -251,11 +250,11 @@ impl UiWindow {
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
             UiUserInput::Region(_) if self.picker.is_some() => self.escape(),
-            UiUserInput::Region(UiRegionClick { region }) if region.region().is_in_sidebar() => {
-                self.session.navigation.click_sidebar(region.region());
+            UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
+                self.session.navigation.click_sidebar(region);
             }
             UiUserInput::Region(UiRegionClick { region }) => {
-                self.session.navigation.give_keys(region.region());
+                self.session.navigation.give_keys(region);
             }
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(entry),
@@ -327,7 +326,7 @@ impl UiWindow {
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         let region = self.session.navigation.region();
-        sidebar.keys_in = region.is_in_sidebar().then_some(UiKeyRegion::of(region));
+        sidebar.keys_in = region.is_in_sidebar().then_some(region);
         sidebar.foot_cursor =
             (region == KeyRegion::Foot).then(|| self.bar_action(KeyRegion::Foot)).flatten();
         sidebar.list.chosen = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
@@ -929,7 +928,7 @@ impl UiWindow {
             return None;
         }
         let sidebar = self.sidebar();
-        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id.mode())?;
+        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
         let Some(Focus::Row(name)) = sidebar.list.cursor_place() else {
             return None;
         };
@@ -993,7 +992,7 @@ impl UiWindow {
 
     /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it
     /// instead.
-    pub(crate) fn open_or_close_help(&mut self, tab: UiTabId) {
+    pub(crate) fn open_or_close_help(&mut self, tab: TabName) {
         if self.has_subwindow() {
             self.go_back();
             return;
@@ -1023,7 +1022,7 @@ impl UiWindow {
 
     /// The sidebar's modes, in the order of their icons.
     fn modes(&self) -> Vec<SidebarMode> {
-        self.sidebar().modes.iter().map(|mode| mode.id.mode()).collect()
+        self.sidebar().modes.iter().map(|mode| mode.id).collect()
     }
 
     /// Show a sidebar's mode, the cursor of its icons on it; the keys stay where they are, but on the group's name of

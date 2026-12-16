@@ -141,7 +141,7 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         let list = keys_list(&window);
         let enter = Key::Enter.shown().unwrap_or_default();
         let enters =
-            list.rows.iter().flat_map(|row| &row.cells).filter(|cell| cell.text == enter).count();
+            list.rows.iter().flat_map(|row| &row.cells).filter(|cell| **cell == enter).count();
         assert!(enters <= 1, "{name}: ENTER is listed {enters} times");
         let [global, first, second] = listed_titles(&list);
         let screen: Vec<&String> = first.iter().chain(&second).collect();
@@ -263,7 +263,7 @@ fn listed_titles(list: &UiListDescription) -> [Vec<String>; KEY_COLUMNS] {
     std::array::from_fn(|column| {
         let last = (column + 1) * CELLS_A_KEY - 1;
         let cells = list.rows.iter().filter_map(|row| row.cells.get(last));
-        cells.map(|cell| cell.text.clone()).filter(|text| !text.is_empty()).collect()
+        cells.filter(|text| !text.is_empty()).cloned().collect()
     })
 }
 

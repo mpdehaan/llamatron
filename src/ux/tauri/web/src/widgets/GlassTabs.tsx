@@ -8,7 +8,7 @@
 // right and "⏪ More" at the left, a click on it showing the next tab that way (answer 1112).
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { UiTabLabel, UiTargetId } from '../generated/descriptions';
-import { Icon, TAB_ICONS } from '../icons';
+import { Icon, ICON_DRAWINGS } from '../icons';
 
 /** The marks of more tabs past either end, as text. */
 const MORE_BEFORE = '⏪ More';
@@ -37,10 +37,9 @@ export function GlassTabs({ labels, kind, cursor }: { labels: UiTabLabel[]; kind
       </span>
       <nav class={`${SCROLL_AREA} ${kind}`} ref={row}>
         {labels.map((tab) => {
-          const icon = TAB_ICONS[tab.id];
           return (
             <span class={tabClass(tab, cursor)} data-target={tab.target}>
-              {icon && <Icon icon={icon} />}
+              {tab.icon && <Icon icon={ICON_DRAWINGS[tab.icon]} />}
               <span class="tab-title">{tab.title}</span>
               {tab.is_on !== null && <Toggle isOn={tab.is_on} />}
             </span>

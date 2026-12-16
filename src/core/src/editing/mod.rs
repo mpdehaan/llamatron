@@ -15,6 +15,7 @@ pub mod described;
 pub mod edited;
 pub mod facts;
 pub mod format;
+pub mod icon;
 pub mod inherited;
 pub mod kind;
 pub mod kinds;

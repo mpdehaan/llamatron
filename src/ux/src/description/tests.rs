@@ -2,7 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use llamatron_model::commands::command::{Command, CommandIcon};
+use llamatron_core::editing::control::TextArea;
+use llamatron_core::editing::icon::Icon;
+use llamatron_model::commands::command::Command;
+use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
+use llamatron_model::pages::page::PageGroup;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::KeyRegion;
 use ts_rs::{Config, TS};
 
 use crate::actions::UiActionStanding;
@@ -14,16 +20,13 @@ use crate::description::boot::{UiBootDescription, UiBootTimes, UiShutdownTimes, 
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
-    UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription,
-    UiFieldTable, UiFieldTableRow, UiLegendKey, UiPageColor, UiPageSection, UiPageStripe,
-    UiTabBoxMeasure, UiTabId, UiTabLabel, UiTextArea,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
+    UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
 };
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
-use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
+use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::{
-    UiButtonDescription, UiModeId, UiSidebarDescription, UiSidebarMode,
-};
+use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
 use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiTextBox};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
@@ -36,8 +39,8 @@ use crate::looks::measures::{
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
-    UiGlassRoom, UiGridCell, UiKeyRegion, UiKeyStroke, UiModifiers, UiPointerButton,
-    UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiGlassRoom, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
+    UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -50,7 +53,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 76] = [
+const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -61,11 +64,11 @@ const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiGlassColor::decl,
     UiBarButton::decl,
     Command::decl,
-    CommandIcon::decl,
+    Icon::decl,
     UiActionStanding::decl,
     UiSidebarDescription::decl,
     UiSidebarMode::decl,
-    UiModeId::decl,
+    SidebarMode::decl,
     UiButtonDescription::decl,
     UiStatus::decl,
     UiPageDescription::decl,
@@ -79,9 +82,8 @@ const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiGridMark::decl,
     UiLegendKey::decl,
     UiPageSection::decl,
-    UiPageColor::decl,
+    PageGroup::decl,
     UiTabLabel::decl,
-    UiTabId::decl,
     UiTabBoxMeasure::decl,
     UiColumnGroupDescription::decl,
     UiColumnDescription::decl,
@@ -91,13 +93,12 @@ const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiFieldTable::decl,
     UiFieldTableRow::decl,
     UiFieldControl::decl,
-    UiFieldChoices::decl,
-    UiFieldChoice::decl,
-    UiTextArea::decl,
+    FieldPicker::decl,
+    PickerChoice::decl,
+    TextArea::decl,
     UiListDescription::decl,
     UiListHeading::decl,
     UiListRow::decl,
-    UiListCell::decl,
     UiArrangeDescription::decl,
     UiArrangeCorner::decl,
     UiTrackGroup::decl,
@@ -117,7 +118,7 @@ const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiPointerPress::decl,
     UiGridCell::decl,
     UiRegionClick::decl,
-    UiKeyRegion::decl,
+    KeyRegion::decl,
     UiPointerButton::decl,
     UiClickCount::decl,
     UiDragStep::decl,
@@ -227,10 +228,10 @@ fn write_page_types() {
 
 #[test]
 fn a_description_refuses_a_field_it_does_not_declare() {
-    let declared = r#"{"text":"stabs"}"#;
-    let undeclared = r#"{"text":"stabs","color":"red"}"#;
-    assert!(serde_json::from_str::<UiListCell>(declared).is_ok());
-    assert!(serde_json::from_str::<UiListCell>(undeclared).is_err());
+    let declared = r#"{"keys":"N","title":"stabs"}"#;
+    let undeclared = r#"{"keys":"N","title":"stabs","color":"red"}"#;
+    assert!(serde_json::from_str::<UiLegendKey>(declared).is_ok());
+    assert!(serde_json::from_str::<UiLegendKey>(undeclared).is_err());
 }
 
 #[test]

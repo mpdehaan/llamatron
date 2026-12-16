@@ -5,7 +5,7 @@
 // under the pointer; greyed where it does not apply, lit where it is on already, ringed where the keys' cursor is on
 // it; a gap before each group. A press sends the action; whether it does anything is Rust's to say.
 import type { Command, UiBarButton } from '../generated/descriptions';
-import { COMMAND_ICONS, Icon } from '../icons';
+import { ICON_DRAWINGS, Icon } from '../icons';
 
 function buttonClass(button: UiBarButton, cursor: Command | null): string {
   const marks = {
@@ -23,7 +23,7 @@ export function ButtonBar({ buttons, cursor = null }: { buttons: UiBarButton[]; 
       {buttons.map((button) => {
         return (
           <span class={buttonClass(button, cursor)} data-action={button.action} title={button.hint}>
-            {button.icon && <Icon icon={COMMAND_ICONS[button.icon]} />}
+            {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
             <span class="button-word">{button.title}</span>
           </span>
         );

@@ -12,7 +12,14 @@ publish = false
 [lib]
 doctest = false
 
+[features]
+# The session's own small types a front end's page names, written and read by serde and declared to the page by
+# ts-rs; only the window turns it on (2228 A).
+typescript = ["dep:serde", "dep:ts-rs", "llamatron-model/typescript"]
+
 [dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+ts-rs = { version = "12", features = ["no-serde-warnings"], optional = true }
 llamatron-synthesis = { path = "../synthesis" }
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }

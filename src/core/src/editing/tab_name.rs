@@ -5,18 +5,32 @@
 
 use llamatron_strings::{fill, named};
 
-/// A tab: its key, its label, and its place among the tabs of one name, counted from 0, where a page shows several,
-/// such as a song's submixers, whose label carries the place's number from 1.
+use crate::editing::icon::Icon;
+
+/// A tab: its key, its label, the icon drawn before its label where it has one, and its place among the tabs of one
+/// name, counted from 0, where a page shows several, such as a song's submixers, whose label carries the place's number
+/// from 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TabName {
     key: &'static str,
     label: &'static str,
+    icon: Option<Icon>,
     place: Option<usize>,
 }
 
 impl TabName {
     pub const fn new(key: &'static str, label: &'static str) -> TabName {
-        TabName { key, label, place: None }
+        TabName { key, label, icon: None, place: None }
+    }
+
+    /// The tab, drawn with an icon before its label.
+    pub const fn with_icon(self, icon: Icon) -> TabName {
+        TabName { icon: Some(icon), ..self }
+    }
+
+    /// The icon drawn before its label, where it has one.
+    pub fn icon(&self) -> Option<Icon> {
+        self.icon
     }
 
     /// The tab of this name at a place among the tabs of the name.

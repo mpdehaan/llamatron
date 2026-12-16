@@ -22,12 +22,12 @@
 //! and Cut, Copy, Paste and Delete are greyed and an export asks only for its folder, which the status then names.
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_session::commands::keys::ICON_DIGITS;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::{applies_if, present_if, UiActionScope, UiActionStanding, UiUserAction};
-use crate::description::details::UiTabId;
 use crate::subwindows::confirmation::UiAnswer;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiFileChoice;
@@ -42,7 +42,7 @@ const fn exported(command: Command) -> UiUserAction {
 }
 
 pub static ACTIONS: [UiUserAction; 42] = [
-    UiUserAction::new(Command::About).doing(|window, _| window.open_or_close_help(UiTabId::About)),
+    UiUserAction::new(Command::About).doing(|window, _| window.open_or_close_help(ABOUT)),
     UiUserAction::new(Command::Power).doing(|window, _| window.power_off()),
     UiUserAction::new(Command::Quit).doing(|window, _| window.quit()),
     UiUserAction::new(Command::Open).doing(|window, _| window.choose_file(UiFileChoice::Open)),
@@ -78,8 +78,7 @@ pub static ACTIONS: [UiUserAction; 42] = [
         .doing(|window, _| window.step_type_size(UiTypeSizeStep::Larger)),
     UiUserAction::new(Command::SmallerType)
         .doing(|window, _| window.step_type_size(UiTypeSizeStep::Smaller)),
-    UiUserAction::new(Command::KeysList)
-        .doing(|window, _| window.open_or_close_help(UiTabId::KeyboardNavigation)),
+    UiUserAction::new(Command::KeysList).doing(|window, _| window.open_or_close_help(HELP_KEYS)),
     UiUserAction::new(Command::Back)
         .when(|window| present_if(window.can_go_back()))
         .doing(|window, _| window.escape()),

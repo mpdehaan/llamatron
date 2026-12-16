@@ -7,7 +7,7 @@
 // box turns on or off as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
-import type { UiPageColor, UiWindowDescription } from './generated/descriptions';
+import type { UiWindowDescription } from './generated/descriptions';
 import { takeChordKeys, takeSystemItems } from './input';
 import { power } from './shell/Boot';
 import { PageFrame } from './shell/PageFrame';
@@ -18,9 +18,6 @@ import { TopBar } from './shell/TopBar';
 type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'status'>;
 
 const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, status: null };
-
-/** The stripe's color on Arrange's own grid, under every page. */
-const HOME: UiPageColor = 'Home';
 
 /** The regions, each drawn again only where a description it is given is another than before: a region Rust left out
  * is the very one shown before. */
@@ -34,7 +31,7 @@ function Window({ regions }: { regions: Regions }) {
     <>
       <ShownTopBar
         bar={regions.top_bar}
-        color={regions.page?.look === 'Details' ? regions.page.stripe.color : HOME}
+        color={regions.page?.look === 'Details' ? regions.page.stripe.color : null}
         sidebar={regions.sidebar}
         status={regions.status}
       />

@@ -16,8 +16,8 @@
 import type { ComponentChildren } from 'preact';
 import type {
   Command,
+  PageGroup,
   UiBarButton,
-  UiPageColor,
   UiSidebarDescription,
   UiSongButton,
   UiStatus,
@@ -26,6 +26,9 @@ import type {
 import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { SidebarModes } from './Sidebar';
+
+/** The stripe's color on Arrange's own grid, under every page, which belongs to no group of pages. */
+const HOME = 'Home';
 
 /** A thing's classes: its own, red while what it names has changes not saved, ringed while under the keys' cursor. */
 function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
@@ -73,7 +76,7 @@ function Status({ status }: { status: UiStatus | null }) {
 
 type Bar = {
   bar: UiTopBarDescription | null;
-  color: UiPageColor;
+  color: PageGroup | null;
   sidebar: UiSidebarDescription | null;
   status: UiStatus | null;
 };
@@ -91,7 +94,7 @@ export function TopBar({ bar, color, sidebar, status }: Bar) {
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
           <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
-          <span class="stripe" data-page-color={color}>
+          <span class="stripe" data-page-color={color ?? HOME}>
             <Status status={status} />
           </span>
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />

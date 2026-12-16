@@ -5,11 +5,13 @@
 //! About, the program's version, addresses and license, as the model words them. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
 //! choose a tab, and ESC or the X in its corner closes it.
 
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::pages::about::about_lines;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS};
+use llamatron_strings::text::window::ActionTitle;
 
-use crate::description::details::{UiTabId, UiTabLabel};
+use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -17,21 +19,20 @@ use crate::subwindows::keys_list::keys_list;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 use crate::window::UiWindow;
 
-/// Help's tabs in their order, each with its title.
-const TABS: [(UiTabId, &str); 2] =
-    [(UiTabId::KeyboardNavigation, MSG_WINDOW_HELP_KEYS), (UiTabId::About, MSG_WINDOW_HELP_ABOUT)];
+/// Help's tabs in their order.
+const TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
 /// Help open: each tab's list, and the tab shown.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiHelpDialog {
     keys: UiListDescription,
     about: UiListDescription,
-    shown: UiTabId,
+    shown: TabName,
 }
 
 impl UiHelpDialog {
     /// Help over the window as it is, on a tab.
-    pub fn of(window: &UiWindow, shown: UiTabId) -> UiHelpDialog {
+    pub fn of(window: &UiWindow, shown: TabName) -> UiHelpDialog {
         let rows = about_lines().into_iter().map(|line| vec![line]).collect();
         let about = UiListDescription::of_rows(rows, UiTargetRange::HelpAbout.first());
         UiHelpDialog { keys: keys_list(window), about, shown }
@@ -40,21 +41,20 @@ impl UiHelpDialog {
     /// The dialog: its tabs, the tab shown chosen, over that tab's list, the other tab's list drawn unseen under it, so
     /// that choosing a tab never changes the dialog's size (the user, 2026-12-12).
     pub fn subwindow(&self) -> UiSubwindowDescription {
-        let (list, unseen) = match self.shown {
-            UiTabId::About => (self.about.clone(), self.keys.clone()),
-            _ => (self.keys.clone(), self.about.clone()),
+        let (list, unseen) = if self.shown == ABOUT {
+            (self.about.clone(), self.keys.clone())
+        } else {
+            (self.keys.clone(), self.about.clone())
         };
         let tabs =
-            TABS.iter().zip(UiTargetRange::HelpTabs.first()..).map(|((id, title), target)| {
-                UiTabLabel {
-                    target: UiTargetId(target),
-                    id: *id,
-                    title: (*title).to_string(),
-                    is_chosen: *id == self.shown,
-                    is_group_start: false,
-                    is_on: None,
-                    name: None,
-                }
+            TABS.iter().zip(UiTargetRange::HelpTabs.first()..).map(|(name, target)| UiTabLabel {
+                target: UiTargetId(target),
+                icon: name.icon(),
+                title: name.label(),
+                is_chosen: *name == self.shown,
+                is_group_start: false,
+                is_on: None,
+                name: Some(*name),
             });
         let dialog = UiSubwindowDescription::dialog(
             ActionTitle::HELP,
@@ -72,9 +72,9 @@ impl UiHelpDialog {
             Key::Right | Key::PageDown => 1,
             _ => return false,
         };
-        let at = TABS.iter().position(|(id, _)| *id == self.shown).unwrap_or_default();
-        if let Some((id, _)) = at.checked_add_signed(by).and_then(|at| TABS.get(at)) {
-            self.shown = *id;
+        let at = TABS.iter().position(|name| *name == self.shown).unwrap_or_default();
+        if let Some(name) = at.checked_add_signed(by).and_then(|at| TABS.get(at)) {
+            self.shown = *name;
         }
         true
     }
@@ -86,8 +86,8 @@ impl UiHelpDialog {
             .checked_sub(UiTargetRange::HelpTabs.first())
             .and_then(|at| usize::try_from(at).ok());
         let tab = at.and_then(|at| TABS.get(at));
-        if let Some((id, _)) = tab {
-            self.shown = *id;
+        if let Some(name) = tab {
+            self.shown = *name;
         }
         tab.is_some()
     }

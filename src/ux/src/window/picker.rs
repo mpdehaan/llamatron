@@ -6,13 +6,13 @@
 //! the sidebar's pattern group shown, a choice field's value, a song of the set, or the answer to the prompt the
 //! session waits on.
 
+use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 
 use crate::actions::bars::DIALOG_BUTTONS;
 use crate::actions::UiActionStanding;
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::{UiFieldChoice, UiFieldChoices};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
@@ -70,16 +70,16 @@ impl UiPicker {
     }
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
-    pub fn of_field(name: FieldId, anchor: UiTargetId, choices: &UiFieldChoices) -> UiPicker {
-        let current = usize::try_from(choices.current).unwrap_or_default();
+    pub fn of_field(name: FieldId, anchor: UiTargetId, choices: &FieldPicker) -> UiPicker {
+        let current = choices.current;
         let frame = UiPickerFrame::Dropdown(UiDropdownAnchor::Target(anchor));
         UiPicker::opened(UiPickerSubject::Field(name), frame, choice_rows(choices), Some(current))
     }
 
     /// A setting's field asked as the prompt the session waits on: its choices, as the field's picker lists them, in a
     /// dialog over the glass titled as the field's prompt, the current one marked.
-    pub fn asking_field(title: &str, choices: &UiFieldChoices) -> UiPicker {
-        let current = usize::try_from(choices.current).unwrap_or_default();
+    pub fn asking_field(title: &str, choices: &FieldPicker) -> UiPicker {
+        let current = choices.current;
         let frame = UiPickerFrame::dialog(title);
         UiPicker::opened(UiPickerSubject::Prompt, frame, choice_rows(choices), Some(current))
     }
@@ -149,8 +149,8 @@ impl UiPicker {
 }
 
 /// A field's choices as a picker's rows: each by its name, with what it does where told.
-fn choice_rows(choices: &UiFieldChoices) -> Vec<Vec<String>> {
-    let row = |choice: &UiFieldChoice| {
+fn choice_rows(choices: &FieldPicker) -> Vec<Vec<String>> {
+    let row = |choice: &PickerChoice| {
         [vec![choice.name.clone()], choice.description.iter().cloned().collect()].concat()
     };
     choices.choices.iter().map(row).collect()

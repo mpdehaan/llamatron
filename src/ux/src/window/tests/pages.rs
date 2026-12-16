@@ -252,9 +252,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     };
     let modes: Vec<(SidebarMode, String)> = reader
         .sidebar()
-        .map(|sidebar| {
-            sidebar.modes.iter().map(|mode| (mode.id.mode(), mode.title.clone())).collect()
-        })
+        .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
         .unwrap_or_default();
     let mut problems = Vec::new();
     for (mode, title) in modes {
@@ -472,7 +470,7 @@ fn any_key_on_the_stress_table_changes_every_cell() {
         let Some(UiPageDescription::List(UiListDescription { rows, .. })) = reader.page() else {
             return Vec::new();
         };
-        rows.iter().flat_map(|row| row.cells.iter().map(|cell| cell.text.clone())).collect()
+        rows.iter().flat_map(|row| row.cells.iter().cloned()).collect()
     };
     let before = cells(&reader);
     let all_cells = 1300;

@@ -112,8 +112,7 @@ fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
 #[test]
 fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
-    let modes: Vec<SidebarMode> =
-        window.sidebar().modes.iter().map(|mode| mode.id.mode()).collect();
+    let modes: Vec<SidebarMode> = window.sidebar().modes.iter().map(|mode| mode.id).collect();
     let mut refused = Vec::new();
     for (at, mode) in modes.into_iter().enumerate() {
         window.choose_icon(at);
@@ -423,10 +422,9 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     show_mode(&mut window, SidebarMode::Grooves);
     let rows = window.sidebar().list.rows;
     let shown: Vec<&str> =
-        rows.iter().filter_map(|row| Some(row.cells.first()?.text.as_str())).collect();
-    let straight = rows
-        .iter()
-        .find(|row| row.cells.first().is_some_and(|cell| cell.text == MSG_NO_GROOVE_LABEL));
+        rows.iter().filter_map(|row| Some(row.cells.first()?.as_str())).collect();
+    let straight =
+        rows.iter().find(|row| row.cells.first().is_some_and(|cell| cell == MSG_NO_GROOVE_LABEL));
     let name = straight.and_then(|row| row.item_name.clone()).expect("no groove names its groove");
     assert!(is_factory_groove(&name) && !shown.contains(&name.as_str()), "{shown:?}");
     click_row(&mut window, &name);

@@ -43,7 +43,7 @@ impl UiListDescription {
             .zip(first..)
             .map(|(cells, target)| UiListRow {
                 target: UiTargetId(target),
-                cells: cells.into_iter().map(|text| UiListCell { text }).collect(),
+                cells,
                 light: None,
                 is_new_item: false,
                 item_name: None,
@@ -98,7 +98,7 @@ pub struct UiListHeading {
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
     pub target: UiTargetId,
-    pub cells: Vec<UiListCell>,
+    pub cells: Vec<String>,
     pub light: Option<UiLightId>,
     pub is_new_item: bool,
     pub item_name: Option<String>,
@@ -107,14 +107,7 @@ pub struct UiListRow {
 impl UiListRow {
     /// The name of the item the row stands for: its own where it has one, else its first cell's text.
     pub fn name(&self) -> &str {
-        let first = self.cells.first().map_or("", |cell| cell.text.as_str());
+        let first = self.cells.first().map_or("", String::as_str);
         self.item_name.as_deref().unwrap_or(first)
     }
-}
-
-/// One cell's text.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiListCell {
-    pub text: String,
 }

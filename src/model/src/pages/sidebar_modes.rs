@@ -1,16 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's modes, each declared once for every front end: its title, the list it shows and the group of the pages
-//! its rows open.
+//! The sidebar's modes, each declared once for every front end, in the order of their icons: its title, its icon, the
+//! list it shows and the group of the pages its rows open.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_strings::text::labels::PageName;
 
-use crate::pages::lists::{self, ItemList};
+use crate::addresses::scope::ReadScope;
+use crate::objects::naming::name_order;
+use crate::pages::lists::{self, ItemList, ListGroup, ListRows, ListedRow};
 use crate::pages::page::PageGroup;
 
 /// A mode of the sidebar, by which every front end names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum SidebarMode {
     Patterns,
     Scales,
@@ -20,33 +24,67 @@ pub enum SidebarMode {
     Grooves,
 }
 
-/// What a mode is: its title, the list it shows, and the group of the pages its rows open.
+/// What a mode is: its title, its icon, the list it shows, and the group of the pages its rows open.
 struct ModeDeclaration {
     title: &'static str,
+    icon: Icon,
     list: &'static ItemList,
     group: PageGroup,
 }
 
 static PATTERNS_MODE: ModeDeclaration = ModeDeclaration {
     title: PageName::PATTERNS,
+    icon: Icon::Table,
     list: &lists::PATTERNS,
     group: PageGroup::Patterns,
 };
-static SCALES_MODE: ModeDeclaration =
-    ModeDeclaration { title: PageName::SCALES, list: &lists::SCALES, group: PageGroup::Scales };
-static MIXERS_MODE: ModeDeclaration =
-    ModeDeclaration { title: PageName::MIXERS, list: &lists::MIXERS, group: PageGroup::Mixers };
-static DRAWS_MODE: ModeDeclaration =
-    ModeDeclaration { title: PageName::DRAWS, list: &lists::DRAWS, group: PageGroup::Draws };
+static SCALES_MODE: ModeDeclaration = ModeDeclaration {
+    title: PageName::SCALES,
+    icon: Icon::Stairs,
+    list: &lists::SCALES,
+    group: PageGroup::Scales,
+};
+static MIXERS_MODE: ModeDeclaration = ModeDeclaration {
+    title: PageName::MIXERS,
+    icon: Icon::Sliders,
+    list: &lists::MIXERS,
+    group: PageGroup::Mixers,
+};
+static DRAWS_MODE: ModeDeclaration = ModeDeclaration {
+    title: PageName::DRAWS,
+    icon: Icon::Dice,
+    list: &lists::DRAWS,
+    group: PageGroup::Draws,
+};
 static GENERATORS_MODE: ModeDeclaration = ModeDeclaration {
     title: PageName::GENERATORS,
+    icon: Icon::Computer,
     list: &lists::GENERATORS,
     group: PageGroup::Generators,
 };
-static GROOVES_MODE: ModeDeclaration =
-    ModeDeclaration { title: PageName::GROOVES, list: &lists::GROOVES, group: PageGroup::Grooves };
+static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
+    title: PageName::GROOVES,
+    icon: Icon::Drum,
+    list: &lists::GROOVES,
+    group: PageGroup::Grooves,
+};
 
 impl SidebarMode {
+    /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
+    pub const ALL: [SidebarMode; 6] = [
+        SidebarMode::Patterns,
+        SidebarMode::Scales,
+        SidebarMode::Mixers,
+        SidebarMode::Draws,
+        SidebarMode::Generators,
+        SidebarMode::Grooves,
+    ];
+
+    /// The mode's icon.
+    pub fn icon(self) -> Icon {
+        self.declaration().icon
+    }
+
     /// What the mode is declared to be.
     fn declaration(self) -> &'static ModeDeclaration {
         match self {
@@ -72,5 +110,48 @@ impl SidebarMode {
     /// The group of the pages the mode's rows open.
     pub fn group(self) -> PageGroup {
         self.declaration().group
+    }
+}
+
+/// A group of a mode's rows: its title where the mode has groups, and its rows.
+pub struct ModeRows {
+    pub title: Option<String>,
+    pub rows: Vec<ListedRow>,
+}
+
+/// The group at a place among groups, taken round; none where there are none.
+pub fn group_at(groups: &[ListGroup], place: usize) -> Option<&ListGroup> {
+    groups.get(place % groups.len().max(1))
+}
+
+impl SidebarMode {
+    /// The groups of the mode's rows in the set, in order, as its list declares them; none in a mode of one group.
+    pub fn groups(self, scope: ReadScope<'_>) -> Vec<ListGroup> {
+        match self.list().rows {
+            ListRows::Grouped { groups, .. } => groups(scope),
+            ListRows::Every(_) => Vec::new(),
+        }
+    }
+
+    /// The group of the mode's rows its list shows, its place among the mode's groups taken round, else the one group
+    /// of every row; only that group's rows are built. The rows of a list a person adds to stand in the order of the
+    /// names it shows, whatever their letters' case, the file's order left as it is.
+    pub fn rows_of_group(self, scope: ReadScope<'_>, place: usize) -> ModeRows {
+        let list = self.list();
+        let mut group = match list.rows {
+            ListRows::Every(rows) => ModeRows { title: None, rows: rows(scope) },
+            ListRows::Grouped { groups, rows } => {
+                let groups = groups(scope);
+                let shown = group_at(&groups, place);
+                ModeRows {
+                    title: shown.map(|shown| shown.title.clone()),
+                    rows: shown.map_or_else(Vec::new, |shown| rows(scope, &shown.names)),
+                }
+            }
+        };
+        if list.is_added_to {
+            group.rows.sort_by_key(|row| name_order((list.label)(&row.name)));
+        }
+        group
     }
 }

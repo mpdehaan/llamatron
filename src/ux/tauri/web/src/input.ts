@@ -15,7 +15,7 @@
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
 // dropdown's closing action.
 import { perform } from './bridge';
-import type { Command, UiDragPhase, UiKeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
+import type { Command, UiDragPhase, KeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
 import { anchorOf } from './shell/Subwindow';
 import { gridCell } from './widgets/room';
 import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
@@ -185,9 +185,9 @@ function pressButton(element: Element): boolean {
 }
 
 /** The region a click with the main button gives the keys, where it is in one. */
-function clickedRegion(event: PointerEvent, target: Element): UiKeyRegion | undefined {
+function clickedRegion(event: PointerEvent, target: Element): KeyRegion | undefined {
   if (event.button !== MAIN_BUTTON) return undefined;
-  return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as UiKeyRegion | undefined;
+  return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as KeyRegion | undefined;
 }
 
 function onPointerDown(event: PointerEvent): void {

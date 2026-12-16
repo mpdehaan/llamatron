@@ -5,7 +5,7 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::KeyRegion;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use ts_rs::TS;
 
 use crate::window::targets::UiTargetId;
@@ -104,50 +104,7 @@ pub struct UiGridCell {
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiRegionClick {
-    pub region: UiKeyRegion,
-}
-
-/// The session's regions that take the keys, as the page names them.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiKeyRegion {
-    Modes,
-    Group,
-    Filter,
-    List,
-    Page,
-    TopBar,
-    Foot,
-    PageButtons,
-}
-
-/// Each of the session's regions with the name the page gives it.
-const KEY_REGIONS: [(KeyRegion, UiKeyRegion); 8] = [
-    (KeyRegion::Modes, UiKeyRegion::Modes),
-    (KeyRegion::Group, UiKeyRegion::Group),
-    (KeyRegion::Filter, UiKeyRegion::Filter),
-    (KeyRegion::List, UiKeyRegion::List),
-    (KeyRegion::Page, UiKeyRegion::Page),
-    (KeyRegion::TopBar, UiKeyRegion::TopBar),
-    (KeyRegion::Foot, UiKeyRegion::Foot),
-    (KeyRegion::PageButtons, UiKeyRegion::PageButtons),
-];
-
-impl UiKeyRegion {
-    /// The page's name of a session's region.
-    pub fn of(region: KeyRegion) -> UiKeyRegion {
-        KEY_REGIONS
-            .iter()
-            .find(|(each, _)| *each == region)
-            .map_or(UiKeyRegion::Page, |(_, named)| *named)
-    }
-
-    /// The session's region the page names.
-    pub fn region(self) -> KeyRegion {
-        KEY_REGIONS
-            .iter()
-            .find(|(_, named)| *named == self)
-            .map_or(KeyRegion::Page, |(region, _)| *region)
-    }
+    pub region: KeyRegion,
 }
 
 /// The pointer's button: the main one, or the one that opens a menu.

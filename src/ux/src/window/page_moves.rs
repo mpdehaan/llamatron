@@ -6,12 +6,13 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs::PATTERNS;
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::arrange::UiArrangeDescription;
-use crate::description::details::{UiDetailsDescription, UiFieldChoices, UiFieldControl};
+use crate::description::details::{UiDetailsDescription, UiFieldControl};
 use crate::description::list::UiListDescription;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
@@ -28,7 +29,7 @@ pub enum UiPageMove {
     /// Another tab is shown, the cursor where its description puts it.
     TabShown,
     /// The cursor goes to a choice field, whose picker opens on its choices.
-    Pick(FieldId, UiFieldChoices),
+    Pick(FieldId, FieldPicker),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
     NotBuilt(Focus, String),
     /// The cursor goes to a field, which an input changes.

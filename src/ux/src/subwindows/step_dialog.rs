@@ -16,7 +16,6 @@ use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::{character_grid, drawn_page};
-use crate::looks::page_colors::page_color;
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::confirmation::{ok_cancel_buttons, UiAnswer};
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
@@ -53,7 +52,7 @@ pub fn drawing_dialog(
         width: to_u32(cursor.width),
         mark: UiGridMark::Cursor,
     });
-    let color = page_color(PATTERN_PAGE.stripe(None).group);
+    let color = PATTERN_PAGE.stripe(None).group;
     let stripe = UiPageStripe { color, caption: String::new() };
     let mut page = drawn_page(stripe, grid);
     page.cursor = Some(target);

@@ -16,7 +16,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { UiSidebarDescription } from '../generated/descriptions';
-import { Icon, MODE_ICONS } from '../icons';
+import { Icon, ICON_DRAWINGS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
 import { ScrollArrows } from '../widgets/ScrollBox';
@@ -40,7 +40,7 @@ export function SidebarModes({ sidebar }: { sidebar: UiSidebarDescription | null
           data-page-color={mode.color}
           title={mode.hint}
         >
-          <Icon icon={MODE_ICONS[mode.id]} />
+          <Icon icon={ICON_DRAWINGS[mode.icon]} />
         </span>
       ))}
     </nav>

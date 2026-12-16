@@ -5,6 +5,7 @@
 //! choices, its cursor and its mark on the field's current choice; Down moves its cursor; ESC closes it; ENTER closes
 //! it, never saying choosing is not built.
 
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -13,7 +14,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
 use super::UiPageWalk;
-use crate::description::details::{UiFieldChoices, UiFieldControl};
+use crate::description::details::UiFieldControl;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::testing::{subwindow_marks, subwindow_rows};
@@ -37,7 +38,7 @@ fn shown_picker(walk: &UiPageWalk) -> UiShownPicker {
 pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let choices: Vec<(Focus, String, Option<UiFieldChoices>)> = columns
+    let choices: Vec<(Focus, String, Option<FieldPicker>)> = columns
         .flat_map(|column| {
             column.fields.iter().filter_map(|field| match &field.control {
                 UiFieldControl::Choice { choices } => {
@@ -57,9 +58,9 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
 }
 
 /// What goes wrong with one choice field's picker.
-fn picker_problem(walk: &mut UiPageWalk, place: &Focus, label: &str, choices: &UiFieldChoices) {
+fn picker_problem(walk: &mut UiPageWalk, place: &Focus, label: &str, choices: &FieldPicker) {
     let names: Vec<String> = choices.choices.iter().map(|choice| choice.name.clone()).collect();
-    let at = usize::try_from(choices.current).unwrap_or_default();
+    let at = choices.current;
     let current = names.get(at).cloned();
     let below = names.get((at + 1).min(names.len().saturating_sub(1))).cloned();
     let expected = (walk.target(place), names, (current.clone(), current));

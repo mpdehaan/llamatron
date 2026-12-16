@@ -5,10 +5,10 @@
 //! cursor, after asking, where the cursor is on one; Keyswitch map is not built yet.
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::tabs::INSTRUMENT_SIDE;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::actions::{applies_if, UiUserAction};
-use crate::description::details::UiTabId;
 use crate::description::page::UiPageDescription;
 use crate::window::UiWindow;
 
@@ -27,5 +27,8 @@ pub fn is_on_instrument_side(window: &UiWindow) -> bool {
     let UiPageDescription::Details(details) = &*window.describe_page() else {
         return false;
     };
-    details.sides.iter().any(|side| side.is_chosen && side.id == UiTabId::InstrumentSide)
+    details
+        .sides
+        .iter()
+        .any(|side| side.is_chosen && side.name.is_some_and(|name| name.is_named(INSTRUMENT_SIDE)))
 }

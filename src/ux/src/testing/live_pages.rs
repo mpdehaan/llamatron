@@ -13,13 +13,14 @@ use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
 use crate::testing::{click_on, test_window};
-use crate::window::input::{UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
+use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
 
 /// The details page shown; none on any other page.
@@ -62,10 +63,10 @@ pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
 /// set, each by its name, the set's file read once.
 pub fn every_page_window() -> Vec<(String, UiWindow)> {
     let mut sidebar = test_window();
-    sidebar.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    sidebar.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     let mut windows = vec![
         (format!("{:?}", PageAddress::Arrange), test_window()),
-        (format!("{:?}", UiKeyRegion::List), sidebar),
+        (format!("{:?}", KeyRegion::List), sidebar),
     ];
     let path = Path::new(TEST_SET);
     let document = Document::open(path).expect("the tests' set opens");

@@ -3,10 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The details look: any object's tabs of column groups of columns of fields.
 
+use llamatron_core::editing::control::TextArea;
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::command::Command;
+use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::pages::page::{PageGroup, PageStripe};
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use serde::{Deserialize, Serialize};
@@ -147,87 +153,40 @@ impl UiColumnDescription {
     }
 }
 
-/// The page's color family, painted only in the stripe above the glass, and its caption.
+/// The page's group, whose color is painted only in the stripe above the glass, and its caption.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPageStripe {
-    pub color: UiPageColor,
+    pub color: PageGroup,
     pub caption: String,
 }
 
-/// The families of pages, each with its color in the page's style sheet; Home is Arrange's own grid, the page under
-/// every other, whose stripe stands light gray (1341), apart from the pages reached from it.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
-pub enum UiPageColor {
-    Home,
-    Arrange,
-    Patterns,
-    Generators,
-    Scales,
-    Grooves,
-    Mixers,
-    Instruments,
-    Draws,
-    SetFile,
+impl UiPageStripe {
+    /// The stripe over an object's page as the model declares it: its group and its caption; none for an object of
+    /// another page.
+    pub fn of(
+        stripe: &PageStripe,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+    ) -> Option<UiPageStripe> {
+        Some(UiPageStripe { color: stripe.group, caption: stripe.caption(object, scope)? })
+    }
 }
 
-/// A tab or a side: which it is, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
+/// A tab or a side: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
 /// tab that switches something on, such as a generator's, whether it is on. A page's tab carries its name, never shown,
 /// by which the cursor and the trail find it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
     pub target: UiTargetId,
-    pub id: UiTabId,
+    pub icon: Option<Icon>,
     pub title: String,
     pub is_chosen: bool,
     pub is_group_start: bool,
     pub is_on: Option<bool>,
     #[serde(skip)]
     pub name: Option<TabName>,
-}
-
-/// Every kind of tab and side, by the name a front end finds its icon by: a track's sides; a track's, a clip's, a
-/// scene's and an instrument's tabs; the song's, the set's; and any mixer's.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiTabId {
-    TrackSide,
-    InstrumentSide,
-    TrackSettings,
-    MidiCcs,
-    Chords,
-    Arp,
-    Accompaniment,
-    Musician,
-    Timing,
-    Phrasing,
-    Hocket,
-    Drift,
-    Shapes,
-    MoreGenerators,
-    Patterns,
-    Settings,
-    Velocity,
-    TempoRamps,
-    ResetDraws,
-    InstrumentSettings,
-    Oscillators,
-    Envelopes,
-    Filter,
-    Amp,
-    Fx,
-    Modulators,
-    ModMatrix,
-    Voice,
-    Song,
-    Set,
-    Mixer,
-    KeyboardNavigation,
-    About,
-    Details,
-    Kit,
-    Roll,
-    Grid,
 }
 
 /// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.
@@ -335,7 +294,7 @@ pub enum UiFieldControl {
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read.
     Choice {
-        choices: Option<UiFieldChoices>,
+        choices: Option<FieldPicker>,
     },
     Toggle {
         is_on: bool,
@@ -347,15 +306,7 @@ pub enum UiFieldControl {
     MultiPicker,
     Fixed,
     /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.
-    TextArea(UiTextArea),
-}
-
-/// The size of an area text of several lines is shown and typed in, in characters: its rows and its columns.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct UiTextArea {
-    pub rows: u32,
-    pub columns: u32,
+    TextArea(TextArea),
 }
 
 impl UiFieldControl {
@@ -369,22 +320,6 @@ impl UiFieldControl {
                 | UiFieldControl::TextArea(_)
         )
     }
-}
-
-/// A choice field's choices in its picker's order, and the place of the one it holds.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiFieldChoices {
-    pub choices: Vec<UiFieldChoice>,
-    pub current: u32,
-}
-
-/// One choice of a picker: its name, and what it does where the picker says.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiFieldChoice {
-    pub name: String,
-    pub description: Option<String>,
 }
 
 /// What a field of a page drawn from the open set is, by its identity, and, for a field of a setting or of one name's

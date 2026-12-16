@@ -35,6 +35,7 @@ impl ControlKind {
 
 /// The size of an area text of several lines is typed in, in characters: its rows and its columns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct TextArea {
     pub rows: u32,
     pub columns: u32,

@@ -3,14 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar, always beside the page.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::page::PageGroup;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::KeyRegion;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::UiPageColor;
 use crate::description::list::UiListDescription;
-use crate::window::input::UiKeyRegion;
 use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
@@ -20,7 +22,7 @@ use crate::window::targets::UiTargetId;
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarDescription {
-    pub keys_in: Option<UiKeyRegion>,
+    pub keys_in: Option<KeyRegion>,
     pub modes: Vec<UiSidebarMode>,
     pub mode_cursor: usize,
     pub filter: UiTargetId,
@@ -35,29 +37,19 @@ pub struct UiSidebarDescription {
 /// `--modes-a-row`), so that Up and Down move the icons' cursor a row.
 pub const MODES_A_ROW: isize = 6;
 
-/// One of the sidebar's modes: which it is, its name, what it says under the pointer (its name and the key the
+/// One of the sidebar's modes: which it is, its icon, its name, what it says under the pointer (its name and the key the
 /// tracker's main screen opens its page with), whether it is the mode shown, and the color of the pages it lists,
 /// which its icon is drawn in.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarMode {
     pub target: UiTargetId,
-    pub id: UiModeId,
+    pub id: SidebarMode,
+    pub icon: Icon,
     pub title: String,
     pub hint: String,
     pub is_chosen: bool,
-    pub color: UiPageColor,
-}
-
-/// Every mode of the sidebar, by the name a front end finds its icon by.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiModeId {
-    Scales,
-    Patterns,
-    Grooves,
-    Mixers,
-    Generators,
-    Draws,
+    pub color: PageGroup,
 }
 
 /// A button: what it says, and what it says under the pointer.

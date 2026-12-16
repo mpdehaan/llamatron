@@ -2068,6 +2068,8 @@ version = "0.1.0"
 dependencies = [
  "llamatron-math",
  "llamatron-strings",
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]
@@ -2222,6 +2224,8 @@ dependencies = [
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]

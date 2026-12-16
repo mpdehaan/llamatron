@@ -12,10 +12,9 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 
-use crate::description::details::UiDetailsDescription;
+use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
-use crate::looks::page_colors::stripe_of;
 use crate::looks::track_page::describe_track_page;
 use crate::window::input::UiGlassRoom;
 
@@ -78,7 +77,7 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
     let page = Page::of(object);
     let first = page.sides().first().map(|side| side.name);
     let sides = first.map(|chosen| UiSides { sides: page.sides(), chosen });
-    let stripe = stripe_of(page.stripe(first), object, scope)?;
+    let stripe = UiPageStripe::of(page.stripe(first), object, scope)?;
     Some(UiSourcedPage { stripe, sides, tabs: page.tabs(object, scope) })
 }
 
@@ -91,10 +90,10 @@ mod tests {
     use llamatron_model::objects::generators::constants::generators;
     use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
     use llamatron_model::objects::generators::ENABLED;
+    use llamatron_model::pages::page::PageGroup;
     use llamatron_strings::labels;
 
     use super::*;
-    use crate::description::details::UiPageColor;
 
     /// Every kind of named generator opens from its sidebar row on a page of its own: its name above its kind's tab,
     /// each field as the generator's own rows show it, its tab marked on or off as it plays.
@@ -120,7 +119,7 @@ mod tests {
             assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
             let tab = page.chosen_tab().expect("a tab");
             assert_eq!(tab.is_on, Some(generator.is_enabled(document.scope())), "{}", entry.name);
-            assert_eq!(page.stripe.color, UiPageColor::Generators);
+            assert_eq!(page.stripe.color, PageGroup::Generators);
         }
         let missing =
             PageAddress::Item { mode: SidebarMode::Generators, name: generators::ARPS.into() };

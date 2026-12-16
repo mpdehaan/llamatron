@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A subwindow: a frame over the page, or a dropdown under the thing it opened from; one at a time.
 
+use llamatron_core::editing::control::TextArea;
 use llamatron_model::commands::command::Command;
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::{UiTabLabel, UiTextArea};
+use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
@@ -104,7 +105,7 @@ impl UiSubwindowDescription {
 pub struct UiTextBox {
     pub target: UiTargetId,
     pub text: String,
-    pub area: Option<UiTextArea>,
+    pub area: Option<TextArea>,
 }
 
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]

@@ -72,7 +72,7 @@ import {
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import type { CommandIcon, UiModeId, UiTabId } from './generated/descriptions';
+import type { Icon as IconName } from './generated/descriptions';
 
 /** What an icon is drawn from: its width and height, and its outline's paths, as the free set gives them. */
 type Drawing = Pick<IconDefinition, 'icon'>;
@@ -110,63 +110,21 @@ export const ICONS = {
   after: faChevronRight,
 } as const;
 
-/** Each tab's icon, by the tab's name; a side has none. */
-export const TAB_ICONS: Readonly<Partial<Record<UiTabId, Drawing>>> = {
-  TrackSettings: faScrewdriverWrench,
-  MidiCcs: faChartLine,
-  Chords: faLayerGroup,
-  Arp: faArrowTrendUp,
-  Accompaniment: faGuitar,
-  Musician: faUser,
-  Timing: faClock,
-  Phrasing: faParagraph,
-  Hocket: faPeopleArrows,
-  Drift: faWind,
-  Shapes: faBezierCurve,
-  MoreGenerators: faEllipsis,
-  Settings: faScrewdriverWrench,
-  Velocity: faGaugeHigh,
-  ResetDraws: faArrowRotateLeft,
-  InstrumentSettings: faScrewdriverWrench,
-  Oscillators: faWaveSquare,
-  Envelopes: faMountain,
-  Filter: faMound,
-  Amp: faVolumeHigh,
-  Fx: faBolt,
-  Modulators: faWater,
-  ModMatrix: faTableCellsLarge,
-  Voice: faMicrophone,
-  // A tab that shows one thing a sidebar's mode lists takes that mode's icon, which means the same thing there.
-  Patterns: faTableCells,
-  Song: faMusic,
-  Set: faFolderOpen,
-  Mixer: faSliders,
-  TempoRamps: faGaugeSimpleHigh,
-  // A pattern's tabs: its settings, as every Settings tab; its piano roll, as the Tab key's action; its steps; a kit's
-  // grid.
-  Details: faScrewdriverWrench,
-  Roll: PIANO_KEYBOARD,
-  Grid: faBorderAll,
-  Kit: faDrumSteelpan,
-};
-
-/** Each of the sidebar's modes' icon, by the mode's name. */
-export const MODE_ICONS: Readonly<Record<UiModeId, Drawing>> = {
-  Scales: faStairs,
-  Patterns: faTableCells,
-  Grooves: faDrum,
-  Mixers: faSliders,
-  Generators: faComputer,
-  Draws: faDice,
-};
-
-/** What each of the commands' icons is drawn from; which command shows which is the model's (answers 1069 to 1071,
- * 1118, 1120, 1123, 1125). */
-export const COMMAND_ICONS: Readonly<Record<CommandIcon, Drawing>> = {
+/** What each icon is drawn from; which command, tab or sidebar mode shows which is declared with it in Rust (answers
+ * 1069 to 1071, 1118, 1120, 1123, 1125). */
+export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   Arrange: BACK_TO_ARRANGE,
+  Bolt: faBolt,
   Burst: faBurst,
+  ChartLine: faChartLine,
+  Clock: faClock,
+  Computer: faComputer,
   Cross: faXmark,
+  Curve: faBezierCurve,
+  Dice: faDice,
   Divide: faDivide,
+  Drum: faDrum,
+  Ellipsis: faEllipsis,
   Expand: faUpRightAndDownLeftFromCenter,
   Eye: faEye,
   FileExport: faFileExport,
@@ -174,11 +132,23 @@ export const COMMAND_ICONS: Readonly<Record<CommandIcon, Drawing>> = {
   Floppy: faFloppyDisk,
   FolderOpen: faFolderOpen,
   FolderPlus: faFolderPlus,
+  Gauge: faGaugeHigh,
   Gear: faGear,
+  Grid: faBorderAll,
+  Guitar: faGuitar,
   Hand: faHand,
   Key: faKey,
+  Keyboard: PIANO_KEYBOARD,
+  LargeTable: faTableCellsLarge,
   Layers: faLayerGroup,
+  Microphone: faMicrophone,
+  Mound: faMound,
+  Mountain: faMountain,
+  Music: faMusic,
   PaintRoller: faPaintRoller,
+  Paragraph: faParagraph,
+  PeopleArrows: faPeopleArrows,
+  Person: faUser,
   Play: faPlay,
   PlayCircle: faCirclePlay,
   Plus: faPlus,
@@ -187,10 +157,21 @@ export const COMMAND_ICONS: Readonly<Record<CommandIcon, Drawing>> = {
   RotateLeft: faArrowRotateLeft,
   Ruler: faRulerHorizontal,
   Shuffle: faShuffle,
+  SimpleGauge: faGaugeSimpleHigh,
+  Sliders: faSliders,
   SquareMinus: faSquareMinus,
   SquarePlus: faSquarePlus,
+  SquareWave: faWaveSquare,
+  Stairs: faStairs,
+  Steelpan: faDrumSteelpan,
   Stop: faStop,
+  Table: faTableCells,
+  TrendUp: faArrowTrendUp,
+  Volume: faVolumeHigh,
   Wand: faWandMagicSparkles,
+  Water: faWater,
+  Wind: faWind,
+  Wrench: faScrewdriverWrench,
 };
 
 export function Icon({ icon }: { icon: Drawing }) {

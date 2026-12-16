@@ -32,19 +32,17 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
-    UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription,
-    UiFieldSubject, UiFieldTable, UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
-    UiTextArea,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiFieldTable,
+    UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{toggle_cells, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
-use crate::looks::tab_ids::tab_id;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
 /// Song tab, the choice of the current song among the set's.
 struct UiHeadFields {
-    songs: Option<UiFieldChoices>,
+    songs: Option<FieldPicker>,
     name: String,
 }
 
@@ -60,16 +58,15 @@ impl UiHeadFields {
     }
 }
 
-/// The set's songs by name, the current one current, and last the row that adds a song.
-fn song_choices(document: &Document) -> UiFieldChoices {
+/// The set's songs by name, each stored by its name, the current one current, and last the row that adds a song,
+/// which stores nothing.
+fn song_choices(document: &Document) -> FieldPicker {
     let songs = songs_by_name(document.setlist());
     let current = songs.iter().position(|name| name == document.current_song_name());
+    let keys = songs.iter().cloned().map(Some).chain(std::iter::once(None)).collect();
     let rows = songs.into_iter().chain(std::iter::once(MSG_WINDOW_NEW_SONG_ROW.to_string()));
-    let choices = rows.map(|name| UiFieldChoice { name, description: None }).collect();
-    UiFieldChoices {
-        choices,
-        current: u32::try_from(current.unwrap_or_default()).unwrap_or_default(),
-    }
+    let choices = rows.map(|name| PickerChoice { name, description: None }).collect();
+    FieldPicker { choices, current: current.unwrap_or_default(), keys }
 }
 
 /// How many place numbers the page has given out, from the first of its range.
@@ -85,14 +82,16 @@ impl UiDetailsNumbers {
         target
     }
 
-    /// A tab's or a side's label, of a kind the window draws, its target the next number, neither chosen nor starting a
-    /// group; none for a tab of another kind, which still takes its number.
+    /// A tab's or a side's label, with the icon its name declares, its target the next number, neither chosen nor
+    /// starting a group; none for the lone tab of a page that shows no row of tabs, whose name has no label, which still
+    /// takes its number.
     fn tab_label(&mut self, name: TabName) -> Option<UiTabLabel> {
         let target = self.target();
-        let id = tab_id(name)?;
         let title = name.label();
-        let (is_chosen, is_group_start, is_on) = (false, false, None);
-        Some(UiTabLabel { target, id, title, is_chosen, is_group_start, is_on, name: Some(name) })
+        let (icon, is_chosen, is_group_start, is_on) = (name.icon(), false, false, None);
+        let label =
+            UiTabLabel { target, icon, title, is_chosen, is_group_start, is_on, name: Some(name) };
+        (!label.title.is_empty()).then_some(label)
     }
 }
 
@@ -407,23 +406,13 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
         _ if row.gauge().is_some() => gauge_of(row),
-        ControlKind::TextArea(area) => {
-            UiFieldControl::TextArea(UiTextArea { rows: area.rows, columns: area.columns })
-        }
+        ControlKind::TextArea(area) => UiFieldControl::TextArea(area),
         _ if row.choices.is_some() => {
-            UiFieldControl::Choice { choices: Some(shown_choices(FieldPicker::of(row))) }
+            UiFieldControl::Choice { choices: Some(FieldPicker::of(row)) }
         }
         ControlKind::Typed => UiFieldControl::Typed,
         _ => UiFieldControl::Stepped,
     }
-}
-
-/// A choice field's picker as its field shows it, the choice it opens on current.
-pub fn shown_choices(picker: FieldPicker) -> UiFieldChoices {
-    let choice =
-        |choice: PickerChoice| UiFieldChoice { name: choice.name, description: choice.description };
-    let choices = picker.choices.into_iter().map(choice).collect();
-    UiFieldChoices { choices, current: u32::try_from(picker.current).unwrap_or_default() }
 }
 
 /// A gauge's segments, each lit or not: those between where it fills from and its number, the level above's where the

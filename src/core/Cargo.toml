@@ -15,10 +15,15 @@ doctest = false
 [features]
 # What the tests of other crates read of a setting's declaration, such as its label and its control.
 testing = []
+# Core's own small types a front end's page names, written and read by serde and declared to the page by ts-rs; only
+# the window turns it on (2228 A).
+typescript = ["dep:serde", "dep:ts-rs"]
 
 [dependencies]
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }
+serde = { version = "1", features = ["derive"], optional = true }
+ts-rs = { version = "12", features = ["no-serde-warnings"], optional = true }
 
 [lints]
 workspace = true

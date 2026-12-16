@@ -116,6 +116,7 @@ pub enum PageCaption {
 /// The group a page is of, which a front end may show by a color of its own: the song's arrangement and what plays in
 /// it, the patterns, the generators, the scales, the grooves, the mixers, the instruments, the draws, or the set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum PageGroup {
     Arrange,
     Patterns,

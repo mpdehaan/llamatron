@@ -4,7 +4,7 @@
 //! The stress table, the speed harness's largest page: 1,300 cells, every one of which changes at each description, so
 //! on any key.
 
-use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
+use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The stress table: 1,300 cells.
@@ -39,7 +39,7 @@ pub fn describe_stress_table(revision: u64) -> UiListDescription {
     }
 }
 
-fn cell(row: u32, column: u32, count: u32) -> UiListCell {
+fn cell(row: u32, column: u32, count: u32) -> String {
     let value = (row * STRESS_COLUMNS + column + count) % STRESS_VALUES;
-    UiListCell { text: format!("{value:0width$}", width = STRESS_CELL_CELLS as usize) }
+    format!("{value:0width$}", width = STRESS_CELL_CELLS as usize)
 }

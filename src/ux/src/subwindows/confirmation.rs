@@ -6,6 +6,7 @@
 //! one under it, ESC refuses. YES answers the prompt with the text of its box, or stores the field's value typed. A
 //! dialog may also only tell something.
 
+use llamatron_core::editing::control::TextArea;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
@@ -14,7 +15,6 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::actions::bars::CONFIRM_BUTTONS;
 use crate::actions::UiActionStanding;
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::UiTextArea;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
@@ -52,7 +52,7 @@ pub struct UiConfirmation {
     lines: Vec<String>,
     text: Option<String>,
     cursor: UiAnswer,
-    area: Option<UiTextArea>,
+    area: Option<TextArea>,
     confirmed: UiConfirmed,
 }
 
@@ -81,7 +81,7 @@ impl UiConfirmation {
     }
 
     /// The confirmation, its box an area of several lines of a size, where it has one.
-    pub fn in_area(self, area: Option<UiTextArea>) -> UiConfirmation {
+    pub fn in_area(self, area: Option<TextArea>) -> UiConfirmation {
         UiConfirmation { area, ..self }
     }
 

@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A bar of buttons, each an action of the table: the top bar's, a page's, the sidebar's foot.
 
-use llamatron_model::commands::command::{Command, CommandIcon};
+use llamatron_core::editing::icon::Icon;
+use llamatron_model::commands::command::Command;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -17,7 +18,7 @@ use crate::window::UiWindow;
 #[serde(deny_unknown_fields)]
 pub struct UiBarButton {
     pub action: Command,
-    pub icon: Option<CommandIcon>,
+    pub icon: Option<Icon>,
     pub title: String,
     pub hint: String,
     pub standing: UiActionStanding,
