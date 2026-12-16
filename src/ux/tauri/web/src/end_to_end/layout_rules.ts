@@ -474,6 +474,15 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
 const PLAIN_CHARACTER = /^[ -~]$/u;
 /** The class of the box a character is fitted to one cell in (one_cell_characters.tsx). */
 const ONE_CELL = 'one-cell';
+/** The digits after the point a width is given with in rule 22's message. */
+const WIDTH_DIGITS = 2;
+
+/** Rule 22's message for a character not one cell wide: the widths measured, the type measured in and whether that type
+ * had loaded, since a type not yet loaded is measured in the one the system falls back to. */
+function notOneCell(character: string, width: number, cell: number, font: string): string {
+  const loaded = document.fonts.check(font) ? 'loaded' : 'not loaded';
+  return `22: ${character} is not one cell wide: ${width.toFixed(WIDTH_DIGITS)} pixels where a cell is ${cell.toFixed(WIDTH_DIGITS)}, in ${font}, ${loaded}`;
+}
 
 /** Rule 22: every character on the glass beyond the printable first 128, such as a clip's ∞ on Arrange or the × of its
  * ×8, stands one cell wide in the type around it, however soon after the page opened it was measured: a character in
@@ -496,7 +505,7 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
     for (const character of characters(text.textContent ?? '')) {
       const width = isBoxed ? holder.getBoundingClientRect().width : type.measureText(character).width;
       if (!PLAIN_CHARACTER.test(character) && Math.abs(width - cell) >= SAME_EDGE) {
-        problems.add(`22: ${character} is not one cell wide`);
+        problems.add(notOneCell(character, width, cell, type.font));
       }
     }
   }
