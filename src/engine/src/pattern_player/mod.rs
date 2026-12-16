@@ -203,7 +203,7 @@ fn drum_sound(
     let letter = values.degree.as_ref().map(Data::as_written).unwrap_or_default();
     let name = format!("{letter}{}", values.accidental_written());
     let spelling = Spelling { name: &name, octave };
-    let note = Playable::named_note(spelling, Some(length), Some(velocity), glide)?;
+    let note = Playable::named_note(spelling, Some(length), velocity, glide)?;
     if shift == 0 {
         return Ok(Playable::Note(note));
     }
@@ -589,7 +589,7 @@ impl<'a> PatternPlayer<'a> {
         let note = NoteSound {
             length: Some(length),
             midi: number,
-            velocity: Some(velocity),
+            velocity,
             glide,
             name: SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         };
@@ -685,8 +685,8 @@ impl<'a> PatternPlayer<'a> {
         let half_steps = values.accidental_half_steps();
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let at = |degree: i64| {
-            ScaleNote::new(degree, shift, half_steps, Some(length))
-                .with_velocity(Some(velocity))
+            ScaleNote::new(degree, shift, half_steps, velocity)
+                .with_length(Some(length))
                 .with_glide(glide)
                 .sound_in(&scale)
         };

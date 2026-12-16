@@ -60,9 +60,6 @@ impl AutoChord {
                     .map(|part| self.chorded(part, scale))
                     .collect::<Rendered<_>>()?,
             },
-            Playable::Degree { .. } if scale.is_some() => {
-                self.chorded(&super::chords::resolve_degree(sound, scale)?, scale)?
-            }
             Playable::Chord { notes, .. } if notes.len() == 1 => self.built(&notes[0], scale),
             Playable::Note(note) => self.built(note, scale),
             other => other.clone(),
@@ -103,6 +100,7 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Playable {
 mod tests {
     use llamatron_model::values::note::{Expression, Note, Spelling};
     use llamatron_model::values::scale::ScaleType;
+    use llamatron_model::values::tables::note::NoteName;
     use llamatron_music_theory::constants::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     use super::*;
@@ -113,12 +111,16 @@ mod tests {
     const ROOT_UNDER_TOP: i64 = 8;
     const THIRD_UNDER_TOP: i64 = 5;
 
+    /// The velocity the tests' notes are written at.
+    const WRITTEN_VELOCITY: i64 = 100;
+
     fn c4() -> NoteSound {
-        let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
-        let no_glide = false;
-        match Playable::named_note(middle_c, None, None, no_glide) {
-            Ok(note) => note,
-            Err(problem) => panic!("{}", problem.0),
+        NoteSound {
+            length: None,
+            midi: MIDDLE_OCTAVE * HALF_STEPS_PER_OCTAVE,
+            velocity: WRITTEN_VELOCITY,
+            glide: false,
+            name: NoteName::C,
         }
     }
 

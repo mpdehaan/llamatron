@@ -74,7 +74,7 @@ pub(crate) fn piece_of(position: &Playable, offset: Rational, length: Rational) 
             }
             Playable::chord(pieces)
         }
-        other => other.with_length(Some((own - offset).min(length))),
+        note @ Playable::Note(_) => note.with_length(Some((own - offset).min(length))),
     }
 }
 

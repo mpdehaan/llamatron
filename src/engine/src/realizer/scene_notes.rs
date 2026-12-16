@@ -207,8 +207,7 @@ pub fn scene_notes(
                 continue;
             };
             let drum = column.drum;
-            let (events, _) = timed_events(clip, clip.scale.as_ref())
-                .map_err(|problem| format!("{problem:?}"))?;
+            let (events, _) = timed_events(clip).map_err(|problem| format!("{problem:?}"))?;
             for event in events {
                 notes.push(SceneNote {
                     track: track_index,

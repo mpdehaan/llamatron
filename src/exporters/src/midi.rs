@@ -228,7 +228,7 @@ fn clip_file(
     clip: &FinishedClip,
     filename: String,
 ) -> Rendered<MidiExport> {
-    let (_, clip_length) = timed_events(clip, clip.scale.as_ref())?;
+    let (_, clip_length) = timed_events(clip)?;
     let signature = clip.time_signature.unwrap_or(grid.time_signature);
     let mut events = vec![time_signature_event(0, &signature)];
     for (time, tempo) in tempos_in(grid, row) {

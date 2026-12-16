@@ -490,7 +490,7 @@ fn build_clip(
     place: usize,
     start: Option<Rational>,
 ) -> Rendered<Element> {
-    let (notes, length) = timed_events(clip, clip.scale.as_ref())?;
+    let (notes, length) = timed_events(clip)?;
     let clip_beats =
         if length > Rational::ZERO { beats(length) } else { EMPTY_CLIP_BEATS.to_string() };
     let mut element = template.prototype.clone();

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a clip plays, as the render makes it: a rest, a note, a chord,
-//! a degree, a sound held past its place, or a phrase of sounds played one after another from a held place. Every sound has
+//! a sound held past its place, or a phrase of sounds played one after another from a held place. Every sound has
 //! a length, the time until the next position of the clip starts, exact, or none for one that takes the clip's note length.
 //! A chord's length is its longest note's.
 
@@ -35,12 +35,13 @@ pub(crate) fn exact_length(value: Number) -> Rational {
     }
 }
 
-/// A note's own parts.
+/// A note's own parts. Its velocity is set where the note is made: the step's, else its track's Default velocity, else
+/// the song's (1993).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NoteSound {
     pub(crate) length: Option<Rational>,
     pub midi: i64,
-    pub(crate) velocity: Option<i64>,
+    pub(crate) velocity: i64,
     pub(crate) glide: bool,
     pub(crate) name: &'static str,
 }
@@ -50,7 +51,6 @@ pub enum Playable {
     Rest(Rational),
     Note(NoteSound),
     Chord { length: Option<Rational>, notes: Vec<NoteSound> },
-    Degree { length: Option<Rational>, number: i64, octave: i64, scale_notes: i64, half_steps: i64 },
     Held { length: Rational, sound: Box<Playable> },
     Phrase { length: Rational, parts: Vec<Playable> },
 }
@@ -60,7 +60,7 @@ impl Playable {
     pub(crate) fn named_note(
         spelling: Spelling<'_>,
         length: Option<Rational>,
-        velocity: Option<i64>,
+        velocity: i64,
         glide: bool,
     ) -> Result<NoteSound, NoteRangeError> {
         let Spelling { name, octave } = spelling;
@@ -78,7 +78,7 @@ impl Playable {
         {
             return Ok(NoteSound { length, midi, velocity, glide, name: spelled(name) });
         }
-        let expression = Expression { velocity, glide, ..Expression::default() };
+        let expression = Expression { velocity: Some(velocity), glide, ..Expression::default() };
         let refusal = Note::new(spelling, expression)
             .err()
             .map(|problem| problem.into_message())
@@ -108,7 +108,7 @@ impl Playable {
         Ok(Playable::chord(notes))
     }
 
-    /// A note, chord or degree held past its place: the next position starts after length while the sound lasts its own.
+    /// A note or chord held past its place: the next position starts after length while the sound lasts its own.
     pub(crate) fn held(sound: Playable, length: Rational) -> Playable {
         Playable::Held { length, sound: Box::new(sound) }
     }
@@ -147,7 +147,7 @@ impl Playable {
         match self {
             Playable::Rest(length) => Some(*length),
             Playable::Note(note) => note.length,
-            Playable::Chord { length, .. } | Playable::Degree { length, .. } => *length,
+            Playable::Chord { length, .. } => *length,
             Playable::Held { length, .. } | Playable::Phrase { length, .. } => Some(*length),
         }
     }
@@ -158,13 +158,6 @@ impl Playable {
             Playable::Rest(_) => Playable::Rest(length.unwrap_or(Rational::ZERO)),
             Playable::Note(note) => Playable::Note(NoteSound { length, ..*note }),
             Playable::Chord { notes, .. } => Playable::Chord { length, notes: notes.clone() },
-            Playable::Degree { number, octave, scale_notes, half_steps, .. } => Playable::Degree {
-                length,
-                number: *number,
-                octave: *octave,
-                scale_notes: *scale_notes,
-                half_steps: *half_steps,
-            },
             Playable::Held { sound, .. } => {
                 Playable::Held { length: length.unwrap_or(Rational::ZERO), sound: sound.clone() }
             }
@@ -216,24 +209,20 @@ pub(crate) struct ScaleNote {
     scale_notes: i64,
     half_steps: i64,
     length: Option<Rational>,
-    velocity: Option<i64>,
+    velocity: i64,
     glide: bool,
 }
 
 impl ScaleNote {
-    /// A degree moved by some scale notes and half steps, for so long, with no velocity of its own and no glide.
-    pub(crate) fn new(
-        degree: i64,
-        scale_notes: i64,
-        half_steps: i64,
-        length: Option<Rational>,
-    ) -> ScaleNote {
-        ScaleNote { degree, scale_notes, half_steps, length, velocity: None, glide: false }
+    /// A degree moved by some scale notes and half steps, played as hard as a velocity says, taking the clip's note
+    /// length and with no glide.
+    pub(crate) fn new(degree: i64, scale_notes: i64, half_steps: i64, velocity: i64) -> ScaleNote {
+        ScaleNote { degree, scale_notes, half_steps, length: None, velocity, glide: false }
     }
 
-    /// The same note played as hard as a velocity says.
-    pub(crate) fn with_velocity(self, velocity: Option<i64>) -> ScaleNote {
-        ScaleNote { velocity, ..self }
+    /// The same note lasting a length, or taking the clip's note length for none.
+    pub(crate) fn with_length(self, length: Option<Rational>) -> ScaleNote {
+        ScaleNote { length, ..self }
     }
 
     /// The same note gliding to the next where glide is on.

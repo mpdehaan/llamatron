@@ -53,7 +53,7 @@ pub(super) fn clip_lines(
     track: &str,
     clip: &llamatron_engine::clip::FinishedClip,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
-    let (notes, length) = llamatron_engine::timing::timed_events(clip, clip.scale.as_ref())?;
+    let (notes, length) = llamatron_engine::timing::timed_events(clip)?;
     let mut lines = vec![format!("  {track} length {length}")];
     for note in notes {
         lines.push(format!(

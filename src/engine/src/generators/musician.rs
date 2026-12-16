@@ -21,7 +21,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use crate::chord_source::ChordSource;
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::generators::chords::{follow, resolve_degree};
+use crate::generators::chords::follow;
 use crate::generators::parts::{parts_of, ClipEvent};
 use crate::generators::GeneratorContext;
 use crate::sound::Playable;
@@ -151,11 +151,7 @@ impl Musician {
         if let (Some(_), Some(chords)) = (self.pitches, &self.surroundings.chords) {
             clip = follow(&clip, Some(chords))?;
         }
-        let mut settled = Vec::new();
-        for sound in clip.resolved_sounds()? {
-            settled.push(resolve_degree(&sound, clip.scale.as_ref())?);
-        }
-        let mut parts = parts_of(&settled);
+        let mut parts = parts_of(&clip.resolved_sounds()?);
         // Each stage plays the parts that are notes as it reaches them, so that a note an earlier stage silenced is a rest to it.
         let stages: [MusicianPass; STAGES] = [
             Musician::play_form,

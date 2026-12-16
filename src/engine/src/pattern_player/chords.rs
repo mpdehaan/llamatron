@@ -225,8 +225,8 @@ impl<'a> PatternPlayer<'a> {
             .map_err(|problem| RenderError::Refused(problem.into_message()))?;
         let first = notes[0];
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
-        let bass = ScaleNote::new(degree + steps, shift, half_steps, first.length)
-            .with_velocity(first.velocity)
+        let bass = ScaleNote::new(degree + steps, shift, half_steps, first.velocity)
+            .with_length(first.length)
             .sound_in(&scale)
             .map_err(|problem| RenderError::Refused(problem.0))?;
         let lowest = notes.iter().map(|note| note.midi).min().unwrap_or(bass.midi);

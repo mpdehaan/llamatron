@@ -21,7 +21,7 @@ fn notes_of(track: &str) -> Vec<NoteEvent> {
     let grid =
         SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(track_id(song, track)).expect("the track's clip");
-    let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
+    let (notes, _) = timed_events(clip).expect("the clip's notes");
     notes
 }
 

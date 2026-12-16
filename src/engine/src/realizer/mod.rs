@@ -445,7 +445,7 @@ impl<'a> SongRealizer<'a> {
             return Ok(Vec::new());
         };
         let clip = FinishedClip::untimed(clip);
-        let (mut notes, _) = crate::timing::timed_events(&clip, clip.scale.as_ref())?;
+        let (mut notes, _) = crate::timing::timed_events(&clip)?;
         notes.sort_by_key(|note| (note.start, note.end, note.midi_number, note.velocity));
         let mut turns: Vec<(Rational, Vec<NoteEvent>)> = Vec::new();
         for note in notes {

@@ -5,12 +5,10 @@
 //! built, by when it starts on the grid.
 
 use llamatron_math::Rational;
-use llamatron_model::values::scale::Scale;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::{struck_sounds, Playable};
-use crate::timing::degree_note;
 
 pub(crate) struct GrabSource {
     onsets: Vec<(Rational, i64)>,
@@ -22,7 +20,7 @@ impl GrabSource {
         let sounds = clip.resolved_sounds()?;
         let mut onsets = Vec::new();
         for (time, sound) in struck_sounds(&sounds, end) {
-            onsets.push((time, root(sound, clip.scale.as_ref())?));
+            onsets.push((time, root(sound)));
         }
         onsets.sort_by_key(|(time, _)| *time);
         Ok(GrabSource { onsets })
@@ -35,11 +33,10 @@ impl GrabSource {
     }
 }
 
-fn root(sound: &Playable, scale: Option<&Scale>) -> Rendered<i64> {
+fn root(sound: &Playable) -> i64 {
     match sound {
-        Playable::Note(note) => Ok(note.midi),
-        Playable::Chord { notes, .. } => Ok(notes.first().map(|note| note.midi).unwrap_or(0)),
-        Playable::Degree { .. } => Ok(degree_note(sound, scale)?.map_or(0, |note| note.midi)),
-        _ => Ok(0),
+        Playable::Note(note) => note.midi,
+        Playable::Chord { notes, .. } => notes.first().map(|note| note.midi).unwrap_or(0),
+        _ => 0,
     }
 }

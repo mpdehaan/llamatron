@@ -33,7 +33,6 @@ use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::auto_chord::AutoChord;
 use crate::sound::{along_scale, scale_place, NoteRangeError, NoteSound, Playable};
-use crate::timing::degree_note;
 
 /// A chord's places above its root, in a scale of seven notes: the 9th, 3rd, 11th, 5th, 13th and 7th.
 const ROOT_PLACE: i64 = 0;
@@ -292,17 +291,14 @@ impl Progression {
         let mut now = Rational::ZERO;
         let mut result = Vec::new();
         for sound in clip.resolved_sounds()? {
-            result.push(self.moved(&sound, self.chord_at(now), scale)?);
+            result.push(self.moved(&sound, self.chord_at(now), scale));
             now = now + sound.place();
         }
         Ok(remade(clip, result))
     }
 
-    fn moved(&self, sound: &Playable, place: usize, scale: Option<&Scale>) -> Rendered<Playable> {
-        Ok(match sound {
-            Playable::Degree { .. } if scale.is_some() => {
-                self.moved(&resolve_degree(sound, scale)?, place, scale)?
-            }
+    fn moved(&self, sound: &Playable, place: usize, scale: Option<&Scale>) -> Playable {
+        match sound {
             Playable::Note(note) => Playable::Note(self.moved_note(*note, place, scale)),
             Playable::Chord { notes, .. } => {
                 let mut moved: Vec<NoteSound> =
@@ -314,19 +310,15 @@ impl Progression {
                 }
                 Playable::chord(moved).inverted(self.inversions[place])
             }
-            Playable::Held { length, sound } => Playable::Held {
-                length: *length,
-                sound: Box::new(self.moved(sound, place, scale)?),
-            },
+            Playable::Held { length, sound } => {
+                Playable::Held { length: *length, sound: Box::new(self.moved(sound, place, scale)) }
+            }
             Playable::Phrase { length, parts } => Playable::Phrase {
                 length: *length,
-                parts: parts
-                    .iter()
-                    .map(|part| self.moved(part, place, scale))
-                    .collect::<Rendered<_>>()?,
+                parts: parts.iter().map(|part| self.moved(part, place, scale)).collect(),
             },
-            other => other.clone(),
-        })
+            rest @ Playable::Rest(_) => rest.clone(),
+        }
     }
 
     /// A note moved to a chord, or as it was where moving it would leave the MIDI range.
@@ -383,14 +375,6 @@ impl Progression {
         root.half_step(half_steps)
             .ok_or_else(|| NoteRangeError(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
     }
-}
-
-/// A degree made the note it plays in a scale; any other sound, or a degree with no scale, as it is.
-pub(crate) fn resolve_degree(sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
-    if scale.is_none() {
-        return Ok(sound.clone());
-    }
-    Ok(degree_note(sound, scale)?.map_or_else(|| sound.clone(), Playable::Note))
 }
 
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.
@@ -452,31 +436,23 @@ pub(crate) fn follow(clip: &Clip, chords: Option<&ChordSource>) -> Rendered<Clip
     let mut result = Vec::new();
     let mut now = Rational::ZERO;
     for sound in &sounds {
-        result.push(followed(sound, now, scale, chords)?);
+        result.push(followed(sound, now, scale, chords));
         now = now + sound.place();
     }
     Ok(remade(clip, result))
 }
 
-fn followed(
-    sound: &Playable,
-    start: Rational,
-    scale: &Scale,
-    chords: &ChordSource,
-) -> Rendered<Playable> {
-    Ok(match sound {
-        Playable::Degree { .. } => {
-            followed(&resolve_degree(sound, Some(scale))?, start, scale, chords)?
-        }
+fn followed(sound: &Playable, start: Rational, scale: &Scale, chords: &ChordSource) -> Playable {
+    match sound {
         Playable::Held { length, sound } => Playable::Held {
             length: *length,
-            sound: Box::new(followed(sound, start, scale, chords)?),
+            sound: Box::new(followed(sound, start, scale, chords)),
         },
         Playable::Phrase { length, parts } => {
             let mut moved = Vec::new();
             let mut start = start;
             for part in parts {
-                moved.push(followed(part, start, scale, chords)?);
+                moved.push(followed(part, start, scale, chords));
                 start = start + part.place();
             }
             Playable::Phrase { length: *length, parts: moved }
@@ -491,7 +467,7 @@ fn followed(
             ),
             _ => other.clone(),
         },
-    })
+    }
 }
 
 /// A note moved to a chord heard on another track: along the scale for a root on a note of the scale, by exact half steps for

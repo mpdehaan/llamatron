@@ -51,7 +51,7 @@ fn c_in(octave: i64) -> NoteSound {
     NoteSound {
         length: None,
         midi: octave * HALF_STEPS_PER_OCTAVE,
-        velocity: Some(WRITTEN_LOUDNESS),
+        velocity: WRITTEN_LOUDNESS,
         glide: false,
         name: NoteName::C,
     }

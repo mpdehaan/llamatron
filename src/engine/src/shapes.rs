@@ -389,12 +389,10 @@ impl ClipShapes {
 }
 
 fn scaled_note(note: &NoteSound, scale: Rational) -> NoteSound {
-    // A generator's note with no velocity of its own plays at the loudest, as timing sends it.
-    let velocity = note.velocity.unwrap_or(MAX_VELOCITY);
-    let scaled = (Rational::whole(velocity as i128) * scale / Rational::whole(FULL))
+    let scaled = (Rational::whole(note.velocity as i128) * scale / Rational::whole(FULL))
         .round()
         .clamp(MIN_VELOCITY as i128, MAX_VELOCITY as i128) as i64;
-    NoteSound { velocity: Some(scaled), ..*note }
+    NoteSound { velocity: scaled, ..*note }
 }
 
 /// A sound with every note's velocity scaled by a percentage, held to the velocities MIDI allows.
@@ -412,7 +410,7 @@ fn with_velocity(sound: &Playable, scale: Rational) -> Playable {
             length: *length,
             parts: parts.iter().map(|part| with_velocity(part, scale)).collect(),
         },
-        other => other.clone(),
+        rest @ Playable::Rest(_) => rest.clone(),
     }
 }
 

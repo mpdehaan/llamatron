@@ -26,7 +26,6 @@ use crate::generators::chords::to_followed_chord;
 use crate::generators::parts::{lasting, parts_of, ClipEvent};
 use crate::generators::GeneratorContext;
 use crate::sound::{NoteSound, Playable};
-use crate::timing::degree_note;
 
 /// The sixteenths of a whole note, the grid a figure's strikes are counted on.
 const SIXTEENTHS_A_WHOLE_NOTE: i128 = 16;
@@ -72,7 +71,7 @@ impl KeysBand {
 
     /// The clip with each note or chord played as the style's figure.
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let parts = parts_of(&settled_sounds(clip)?);
+        let parts = parts_of(&clip.resolved_sounds()?);
         let own_chords;
         let (chords, heard) = match &self.chords {
             Some(chords) => (chords, ChordsFrom::FromTrack),
@@ -102,19 +101,6 @@ impl KeysBand {
             ..clip.clone()
         })
     }
-}
-
-/// A clip's sounds with each degree settled into the note it plays in the clip's scale.
-fn settled_sounds(clip: &Clip) -> Rendered<Vec<Playable>> {
-    let mut settled = Vec::new();
-    for sound in clip.resolved_sounds()? {
-        let note = match clip.scale.as_ref() {
-            Some(scale) => degree_note(&sound, Some(scale))?,
-            None => None,
-        };
-        settled.push(note.map_or(sound, Playable::Note));
-    }
-    Ok(settled)
 }
 
 /// The notes and chords of a clip's first bar, as written.
@@ -424,7 +410,7 @@ fn pitch_classes(notes: &[NoteSound]) -> Vec<i64> {
 
 /// A note as loud as the loudest note of its part.
 fn louder_as(note: NoteSound, part: &ClipEvent) -> NoteSound {
-    NoteSound { velocity: part.loudness().or(note.velocity), ..note }
+    NoteSound { velocity: part.loudness().unwrap_or(note.velocity), ..note }
 }
 
 /// The notes of a stretch's chord that some voices sound, made from the stretch's note, each once, lowest first;

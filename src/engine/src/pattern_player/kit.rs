@@ -46,7 +46,7 @@ impl KitNotes {
         NoteSound {
             length: Some(play.length),
             midi,
-            velocity: Some(velocity.clamp(MIN_VELOCITY, MAX_VELOCITY)),
+            velocity: velocity.clamp(MIN_VELOCITY, MAX_VELOCITY),
             glide: false,
             name: SHARP_NAMES[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         }

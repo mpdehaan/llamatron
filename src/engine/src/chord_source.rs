@@ -4,13 +4,11 @@
 //! The chords a finished clip plays, by when each starts, which a Follow Chords reads from the track it follows.
 
 use llamatron_math::Rational;
-use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::{struck_sounds, Playable};
-use crate::timing::degree_note;
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
 pub(crate) type HeardChord = (i64, Vec<i64>);
@@ -39,7 +37,7 @@ impl ChordSource {
         let end = clip.total_length()?;
         let mut chords: Vec<(Rational, HeardChord)> = Vec::new();
         for (time, sound) in struck_sounds(&sounds, end) {
-            chords.push((time, chord_of(sound, clip.scale.as_ref())?));
+            chords.push((time, chord_of(sound)));
         }
         chords.sort_by_key(|(time, _)| *time);
         Ok(ChordSource { chords })
@@ -58,18 +56,15 @@ impl ChordSource {
     }
 }
 
-fn chord_of(sound: &Playable, scale: Option<&Scale>) -> Rendered<HeardChord> {
+fn chord_of(sound: &Playable) -> HeardChord {
     let numbers: Vec<i64> = match sound {
         Playable::Note(note) => vec![note.midi],
         Playable::Chord { notes, .. } => notes.iter().map(|note| note.midi).collect(),
-        Playable::Degree { .. } => {
-            degree_note(sound, scale)?.map_or(Vec::new(), |note| vec![note.midi])
-        }
         _ => Vec::new(),
     };
     let mut within: Vec<i64> =
         numbers.iter().map(|number| number.rem_euclid(HALF_STEPS_PER_OCTAVE)).collect();
     within.sort();
     within.dedup();
-    Ok((numbers.first().copied().unwrap_or(0), within))
+    (numbers.first().copied().unwrap_or(0), within)
 }

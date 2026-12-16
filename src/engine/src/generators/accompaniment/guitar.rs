@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
-use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
+use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::StrokeWords;
 use llamatron_model::objects::choices::guitar::{
     Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
@@ -34,7 +34,6 @@ use crate::chord_source::{nearest, ChordSource, HeardChord};
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::Technique;
-use crate::generators::chords::resolve_degree;
 use crate::generators::parts::{lasting, parts_of, ClipEvent};
 use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
@@ -228,27 +227,24 @@ impl Guitar {
             Playable::Held { length, sound } => {
                 Playable::Held { length: *length, sound: Box::new(self.shaped(sound, scale)?) }
             }
-            Playable::Note(_) | Playable::Chord { .. } | Playable::Degree { .. } => {
-                self.shaped(sound, scale)?
-            }
+            Playable::Note(_) | Playable::Chord { .. } => self.shaped(sound, scale)?,
             other => other.clone(),
         })
     }
 
     fn shaped(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
-        let sound = resolve_degree(sound, scale)?;
         if !self.shape {
-            return Ok(sound);
+            return Ok(sound.clone());
         }
-        if let Playable::Chord { notes, .. } = &sound {
+        if let Playable::Chord { notes, .. } = sound {
             if notes.len() > 1 {
-                return self.voiced(&sound);
+                return self.voiced(sound);
             }
         }
-        let note = match &sound {
+        let note = match sound {
             Playable::Chord { notes, .. } => notes[0],
             Playable::Note(note) => *note,
-            _ => return Ok(sound),
+            _ => return Ok(sound.clone()),
         };
         let chord_above = |above: &[i64]| {
             Playable::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0))
@@ -275,7 +271,7 @@ impl Guitar {
             }
             _ => {}
         }
-        Ok(sound)
+        Ok(sound.clone())
     }
 
     /// A chord's notes, lowest first, as the color voices them: a ninth added, or the third moved or left out.
@@ -596,14 +592,13 @@ fn pitches_of(played: &Playable) -> Vec<i64> {
     pitches
 }
 
-/// A note at a share of its loudness, never silent; a note with no velocity of its own is taken as full.
+/// A note at a share of its loudness, never silent.
 fn softened(note: NoteSound, share: Rational) -> NoteSound {
     if share == Rational::whole(1) {
         return note;
     }
-    let velocity = note.velocity.unwrap_or(MAX_VELOCITY);
-    let softer = (Rational::whole(velocity as i128) * share).round().max(1) as i64;
-    NoteSound { velocity: Some(softer), ..note }
+    let softer = (Rational::whole(note.velocity as i128) * share).round().max(1) as i64;
+    NoteSound { velocity: softer, ..note }
 }
 
 /// The share of its velocity a note of a stroke keeps for the stroke's kind: a mute and an unaccented muted bass

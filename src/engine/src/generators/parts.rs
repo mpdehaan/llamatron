@@ -55,9 +55,9 @@ impl ClipEvent {
         self.notes().iter().map(|note| note.midi).max().unwrap_or(-1)
     }
 
-    /// How loud the sound is, the loudest of a chord's notes, or None for one with no loudness of its own.
+    /// How loud the sound is, the loudest of a chord's notes, or None for a sound with no note.
     pub(crate) fn loudness(&self) -> Option<i64> {
-        self.notes().iter().filter_map(|note| note.velocity).max()
+        self.notes().iter().map(|note| note.velocity).max()
     }
 
     /// The lowest pitch that sounds, or None for a sound with no pitch.
@@ -151,13 +151,7 @@ pub(crate) fn lasting(sound: &Playable, heard: Rational) -> Playable {
     }
 }
 
-/// A note louder or softer by steps of velocity, within what MIDI allows; a note with no loudness yet as it is.
+/// A note louder or softer by steps of velocity, within what MIDI allows.
 pub(crate) fn louder(note: &NoteSound, steps: i64) -> NoteSound {
-    match note.velocity {
-        None => *note,
-        Some(velocity) => NoteSound {
-            velocity: Some((velocity + steps).clamp(MIN_VELOCITY, MAX_VELOCITY)),
-            ..*note
-        },
-    }
+    NoteSound { velocity: (note.velocity + steps).clamp(MIN_VELOCITY, MAX_VELOCITY), ..*note }
 }

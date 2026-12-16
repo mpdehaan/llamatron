@@ -154,7 +154,7 @@ pub fn clip_events(
     start: i128,
     keyswitches: Keyswitches,
 ) -> Rendered<Vec<SongEvent>> {
-    let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
+    let (notes, clip_length) = timed_events(clip)?;
     let mut events = Vec::new();
     let switches = match keyswitches {
         Keyswitches::Written => keyswitch_events(clip, clip_length),

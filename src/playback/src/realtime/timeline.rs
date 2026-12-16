@@ -163,7 +163,7 @@ pub(crate) fn clip_timeline(
     if let Some(pan) = route.pan {
         events.push(at(Rational::ZERO, CONTROL_CHANGE, i64::from(PAN_CONTROL), pan));
     }
-    let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
+    let (notes, clip_length) = timed_events(clip)?;
     if route.sound.is_some() {
         events.push(at(Rational::ZERO, CONTROL_CHANGE, SCENE_STARTED, NO_VELOCITY));
         // The tempo the clip starts at and each change of it while the clip plays, for LFOs that follow the tempo.
