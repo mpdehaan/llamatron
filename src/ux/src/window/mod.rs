@@ -736,21 +736,31 @@ impl UiWindow {
     /// closes the picker and does nothing more; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
-    /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
+    /// page, and sends keys there, as the arrows had moved the cursor to what was clicked. On a cell of a pattern's
+    /// drawing either button does what the session says a press there does; anywhere else the secondary button does
+    /// nothing.
     fn point(&mut self, press: &UiPointerPress) {
-        if press.button != UiPointerButton::Main || self.is_second_click_let_be(press) {
+        if self.is_second_click_let_be(press) {
             return;
         }
+        let is_main = press.button == UiPointerButton::Main;
         if let Some(dialog) = self.step_dialog.as_mut() {
-            if dialog.click(&mut self.session, press.target, press.cell) {
+            if is_main && dialog.click(&mut self.session, press.target, press.cell) {
                 self.subwindow = dialog.subwindow(&self.session.document);
             }
             return;
         }
         if let Some(help) = self.help.as_mut() {
-            if help.click(press.target) {
+            if is_main && help.click(press.target) {
                 self.subwindow = help.subwindow();
             }
+            return;
+        }
+        if self.picker.is_none() && self.click_on_pattern(press) {
+            self.session.navigation.give_keys(KeyRegion::Page);
+            return;
+        }
+        if !is_main {
             return;
         }
         if let Some(picker) = &self.picker {
@@ -769,11 +779,6 @@ impl UiWindow {
         } else if let Some(place) = self.play_button_place(press.target) {
             self.session.navigation.give_keys(KeyRegion::Page);
             self.press_play_button(place);
-        } else if self.click_on_roll(press)
-            || self.click_on_kit(press)
-            || self.click_on_steps(press)
-        {
-            self.session.navigation.give_keys(KeyRegion::Page);
         } else if let Some(place) = self.page_place(press.target) {
             self.session.navigation.give_keys(KeyRegion::Page);
             if press.clicks == UiClickCount::Single {

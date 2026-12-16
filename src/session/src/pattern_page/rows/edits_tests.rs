@@ -47,7 +47,7 @@ fn mute_statements() -> Document {
 fn asked_on(document: &Document, row: &str) -> StatementQuestion {
     let view = PatternView::default();
     let rows = tune_page(document, &view).rows();
-    let pressed = RowInput { act: RowAct::Choose, key: Key::Enter, typed: "" };
+    let pressed = RowInput { act: RowAct::Choose, character: None, typed: "" };
     let first_step = 0;
     let edit = RowKeys { rows }.edit(RowCell { row, step: first_step }, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {

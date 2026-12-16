@@ -37,6 +37,23 @@ pub struct GridPlace {
     pub step: usize,
 }
 
+/// A press of the pointer on a cell: a click of the main button, its second click in quick succession, or a click of
+/// the secondary button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointerPress {
+    Click,
+    DoubleClick,
+    SecondaryClick,
+}
+
+/// A click of the main button on a cell of a grid: whether it is the second in quick succession, and whether the
+/// cursor already stood on the cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CellClick {
+    pub is_double: bool,
+    pub is_on_cursor: bool,
+}
+
 /// A grid of cells the cursor stands on one of, steps across and lines down.
 pub trait Grid {
     /// What the grid's cursor is.
@@ -65,6 +82,23 @@ pub trait Grid {
     /// nothing from.
     fn act(&self, _key: Key, _typed: &str) -> Option<Self::Act> {
         None
+    }
+
+    /// What a click of the main button does on the cell under the cursor, the click having put the cursor there; none
+    /// where it only moves the cursor.
+    fn click(&self, _click: CellClick) -> Option<Self::Act> {
+        None
+    }
+
+    /// What a press of the pointer does on the cell under the cursor, the press having put the cursor there: the
+    /// secondary button does what `Bksp` does, on every grid (2550 B, 2552 B); a click is each grid's own.
+    fn press(&self, press: PointerPress, is_on_cursor: bool) -> Option<Self::Act> {
+        let is_double = match press {
+            PointerPress::SecondaryClick => return self.act(Key::Backspace, ""),
+            PointerPress::Click => false,
+            PointerPress::DoubleClick => true,
+        };
+        self.click(CellClick { is_double, is_on_cursor })
     }
 
     /// The cursor moved; none where it stands at the grid's edge that way.

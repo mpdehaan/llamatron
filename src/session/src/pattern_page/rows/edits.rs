@@ -25,7 +25,6 @@ use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_strings::{errors, fill, messages, named};
 
 use super::statements::StatementQuestion;
-use crate::input::key::Key;
 
 /// The note a grab puts on a drum's step that has none.
 const DRUM_GRAB_NOTE: &str = "C";
@@ -60,17 +59,18 @@ pub enum RowAct {
     Ask,
 }
 
-/// An act on a row, with the key that made it (a drum note's letter, a digit) and the digits typed on the row before.
+/// An act on a row, with the character of the key that made it (a drum note's letter, a digit), none for a key that
+/// types none or a click, and the digits typed on the row before.
 pub struct RowInput<'a> {
     pub act: RowAct,
-    pub key: Key,
+    pub character: Option<char>,
     pub typed: &'a str,
 }
 
 impl RowInput<'_> {
     /// The letter or digit the key types, as text; empty for a key that types none.
     fn typed_character(&self) -> String {
-        self.key.character().map(String::from).unwrap_or_default()
+        self.character.map(String::from).unwrap_or_default()
     }
 }
 
@@ -85,14 +85,46 @@ pub struct RowEdit {
     pub question: Option<RowQuestion>,
 }
 
-/// What a row asks before it changes: a number in a range, a length up to a most, its chord in the Chord dialog, or a
-/// part of a statement.
+/// What a row asks before it changes: a number in a range, a length up to a most, one of its choices in a picker, its
+/// chord in the Chord dialog, or a part of a statement.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RowQuestion {
-    Number { row: String, title: String, value: i64, lowest: i64, highest: i64 },
+    Number(NumberQuestion),
     Length { row: String, title: String, value: String, most: Rational },
+    Choice(ChoiceQuestion),
     Chord { opens_on: ChordList },
     Statement(StatementQuestion),
+}
+
+/// A number a row asks: its title, its value and bounds as the row shows them, how much more the shown number is than
+/// the stored one (an Octave numbered by the set's labels), and the rows written with it (a note's default octave).
+#[derive(Clone, Debug, PartialEq)]
+pub struct NumberQuestion {
+    pub row: String,
+    pub title: String,
+    pub value: i64,
+    pub lowest: i64,
+    pub highest: i64,
+    pub shown_offset: i64,
+    pub alongside: Vec<(String, Option<Data>)>,
+}
+
+/// One of a row's choices asked in a picker: its title, the values in their order (a blank one first, as it is
+/// stored), each as its cell shows it, and the place of the value the step holds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChoiceQuestion {
+    pub row: String,
+    pub title: String,
+    pub choices: Vec<Data>,
+    pub shown: Vec<String>,
+    pub current: usize,
+}
+
+impl ChoiceQuestion {
+    /// The edit the choice at a place in the picker makes.
+    pub fn chosen(&self, place: usize) -> RowEdit {
+        RowEdit::write(&self.row, self.choices.get(place).and_then(stored_choice))
+    }
 }
 
 impl RowQuestion {
@@ -100,21 +132,24 @@ impl RowQuestion {
     /// refused where the text is no such number or length, or lies outside its bounds.
     pub fn answer(&self, text: &str) -> Result<RowEdit, Refused> {
         match self {
-            RowQuestion::Number { row, lowest, highest, .. } => {
+            RowQuestion::Number(asked) => {
                 let range = WholeRange {
-                    lowest: *lowest,
-                    highest: *highest,
+                    lowest: asked.lowest,
+                    highest: asked.highest,
                     refusal: errors::ERR_ROW_OUT_OF_RANGE,
                 };
-                let number = range.whole(text, row_label(row))?;
-                Ok(RowEdit::write(row, Some(Data::whole(number))))
+                let number = range.whole(text, row_label(&asked.row))?;
+                let stored = Data::whole(number - asked.shown_offset);
+                let mut edit = RowEdit::write(&asked.row, Some(stored));
+                edit.rows.writes.extend(asked.alongside.iter().cloned());
+                Ok(edit)
             }
             RowQuestion::Length { row, most, .. } => {
                 let length = typed_length(text, *most)?;
                 Ok(RowEdit::write(row, Some(Data::text(&length.to_string()))))
             }
             RowQuestion::Statement(statement) => statement.typed(text),
-            RowQuestion::Chord { .. } => Ok(RowEdit::default()),
+            RowQuestion::Choice(_) | RowQuestion::Chord { .. } => Ok(RowEdit::default()),
         }
     }
 }
@@ -203,12 +238,16 @@ impl RowKeys<'_> {
         match (RowKind::of(place.row), act) {
             (RowKind::Degree, RowAct::Note) => is_drum,
             (RowKind::Degree, RowAct::PlaceNote) => is_drum && !self.rows.is_note(place.step),
-            (RowKind::Degree, RowAct::Digit | RowAct::Less | RowAct::More | RowAct::ToggleNote) => {
-                !is_drum
-            }
+            (
+                RowKind::Degree,
+                RowAct::Digit | RowAct::Less | RowAct::More | RowAct::ToggleNote | RowAct::Ask,
+            ) => !is_drum,
             (RowKind::Degree, RowAct::Clear) => self.rows.is_note(place.step),
-            (RowKind::Octave, RowAct::Digit | RowAct::Less | RowAct::More | RowAct::Clear)
-            | (RowKind::Cycle, RowAct::Less | RowAct::More | RowAct::Clear)
+            (
+                RowKind::Octave,
+                RowAct::Digit | RowAct::Less | RowAct::More | RowAct::Ask | RowAct::Clear,
+            )
+            | (RowKind::Cycle, RowAct::Less | RowAct::More | RowAct::Choose | RowAct::Clear)
             | (RowKind::Toggle | RowKind::KeyswitchSlot, RowAct::Toggle | RowAct::Clear)
             | (
                 RowKind::Chord | RowKind::Statement,
@@ -236,8 +275,11 @@ impl RowKeys<'_> {
             (RowKind::Degree, RowAct::PlaceNote) => self.drum_note(step, DRUM_GRAB_NOTE),
             (RowKind::Degree, RowAct::Digit) => self.type_degree(step, press),
             (RowKind::Degree, RowAct::ToggleNote) => self.toggle_note(step),
+            (RowKind::Degree, RowAct::Ask) => self.degree_prompt(step),
             (RowKind::Degree, RowAct::Clear) => RowEdit::clear_step_sound(),
             (RowKind::Octave, RowAct::Digit) => self.type_octave(press),
+            (RowKind::Octave, RowAct::Ask) => self.octave_prompt(step),
+            (RowKind::Cycle, RowAct::Choose) => self.choice_prompt(place),
             (RowKind::Number, RowAct::Digit) => type_number(row, press),
             (RowKind::Toggle, RowAct::Toggle) => self.toggle(row, step),
             (RowKind::Toggle, RowAct::Clear) => RowEdit::write(row, Some(Data::Bool(false))),
@@ -339,26 +381,52 @@ impl RowKeys<'_> {
 
     fn number_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let row = place.row;
-        let (lowest, highest) = number_range(row);
-        let label = row_label(row).to_string();
-        let title = named(
-            messages::MSG_NUMBER_PROMPT,
-            &[
-                (fill::ROW, label.as_str().into()),
-                (fill::LOW, lowest.into()),
-                (fill::HIGH, highest.into()),
-            ],
-        );
         let now = value(self.rows.pattern(), row, place.step)
             .and_then(Data::as_whole)
             .map_or(self.rows.blank_number(row), |whole| whole as i64);
-        RowEdit::question(RowQuestion::Number {
-            row: row.to_string(),
-            title,
-            value: now,
-            lowest,
-            highest,
-        })
+        RowEdit::question(RowQuestion::Number(number_question(row, number_range(row), now)))
+    }
+
+    /// The Degree asked in a box, from the first up to the scale's limit, as its digits type it; the step's note
+    /// written with it, as a typed Degree writes it.
+    fn degree_prompt(&self, step: usize) -> RowEdit {
+        let row = PatternRowWords::DEGREE;
+        let range = (MIN_DEGREE, self.rows.degree_limit() as i64);
+        let now =
+            value(self.rows.pattern(), row, step).and_then(Data::as_i64).unwrap_or(MIN_DEGREE);
+        let alongside = self.with_note(step, RowEdit::default()).rows.writes;
+        let asked = NumberQuestion { alongside, ..number_question(row, range, now) };
+        RowEdit::question(RowQuestion::Number(asked))
+    }
+
+    /// The Octave asked in a box, numbered by the set's labels as its digits type it.
+    fn octave_prompt(&self, step: usize) -> RowEdit {
+        let row = PatternRowWords::OCTAVE;
+        let (lowest, highest) = Self::octave_range();
+        let shown = |octave| shown_octave(self.rows.setlist(), octave);
+        let now = value(self.rows.pattern(), row, step)
+            .and_then(Data::as_i64)
+            .unwrap_or(self.rows.default_octave());
+        let asked = number_question(row, (shown(lowest), shown(highest)), shown(now));
+        let shown_offset = shown(0);
+        RowEdit::question(RowQuestion::Number(NumberQuestion { shown_offset, ..asked }))
+    }
+
+    /// A row's choices asked in a picker titled as the row, each as its cell shows it, opening on the step's value.
+    fn choice_prompt(&self, place: RowCell<'_>) -> RowEdit {
+        let choices = row_choices(place.row);
+        let held = value(self.rows.pattern(), place.row, place.step);
+        let shown = choices
+            .iter()
+            .map(|choice| PatternRows::value_shown(place.row, stored_choice(choice).as_ref()))
+            .collect();
+        RowEdit::question(RowQuestion::Choice(ChoiceQuestion {
+            row: place.row.to_string(),
+            title: row_label(place.row).to_string(),
+            current: choice_place(&choices, held),
+            choices,
+            shown,
+        }))
     }
 
     /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
@@ -424,17 +492,11 @@ impl RowKeys<'_> {
             let moved = (place + offset).clamp(0, options.len() as i64 - 1) as usize;
             return RowEdit::write(row, options[moved].clone());
         }
-        let described = described(row);
-        if !described.choices.is_empty() {
-            let mut choices = vec![described.blank];
-            choices.extend(described.choices.iter().copied());
-            let blank = plain_data(&described.blank);
-            let now = held.unwrap_or(blank);
-            let place =
-                choices.iter().position(|choice| plain_data(choice) == now).unwrap_or(0) as i64;
+        if !described(row).choices.is_empty() {
+            let choices = row_choices(row);
+            let place = choice_place(&choices, held.as_ref()) as i64;
             let moved = (place + offset).rem_euclid(choices.len() as i64) as usize;
-            let chosen = plain_data(&choices[moved]);
-            return RowEdit::write(row, (!chosen.is_null()).then_some(chosen));
+            return RowEdit::write(row, stored_choice(&choices[moved]));
         }
         let (lowest, highest) = number_range(row);
         let now = held
@@ -527,6 +589,45 @@ fn type_number(row: &str, press: &RowInput<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
     let digits = typed_number(press.typed, &press.typed_character(), lowest, highest);
     write_typed(digits, |number| RowEdit::write(row, Some(Data::whole(number))))
+}
+
+/// A number a row asks in a box titled with its label and bounds, stored as typed, nothing written beside it.
+fn number_question(row: &str, (lowest, highest): (i64, i64), value: i64) -> NumberQuestion {
+    let label = row_label(row).to_string();
+    let title = named(
+        messages::MSG_NUMBER_PROMPT,
+        &[
+            (fill::ROW, label.as_str().into()),
+            (fill::LOW, lowest.into()),
+            (fill::HIGH, highest.into()),
+        ],
+    );
+    NumberQuestion {
+        row: row.to_string(),
+        title,
+        value,
+        lowest,
+        highest,
+        shown_offset: 0,
+        alongside: Vec::new(),
+    }
+}
+
+/// The values a row of choices steps through, its blank first, as the step stores them.
+fn row_choices(row: &str) -> Vec<Data> {
+    let described = described(row);
+    std::iter::once(&described.blank).chain(described.choices).map(plain_data).collect()
+}
+
+/// The place among a row's choices of the value a step holds, a step holding none at the blank.
+fn choice_place(choices: &[Data], held: Option<&Data>) -> usize {
+    let now = held.or(choices.first());
+    choices.iter().position(|choice| Some(choice) == now).unwrap_or(0)
+}
+
+/// A choice as the step stores it: none for a blank that is no value.
+fn stored_choice(choice: &Data) -> Option<Data> {
+    (!choice.is_null()).then(|| choice.clone())
 }
 
 fn number_range(row: &str) -> (i64, i64) {

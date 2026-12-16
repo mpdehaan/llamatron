@@ -51,7 +51,7 @@ const TYPED_DIGITS: [Key; 2] = [Key::Character('1'), Key::Character('2')];
 const ANSWERED: i64 = 64;
 
 /// The window on a melodic pattern's Grid tab, the cursor put in its steps by Down from the tab.
-fn on_grid() -> (UiWindow, String) {
+pub(super) fn on_grid() -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let grid = tabs::GRID;
@@ -62,7 +62,7 @@ fn on_grid() -> (UiWindow, String) {
 }
 
 /// The steps' row the cursor is on, and its step.
-fn cursor_row(window: &UiWindow) -> (RowName, usize) {
+pub(super) fn cursor_row(window: &UiWindow) -> (RowName, usize) {
     let document = &window.session.document;
     let shown =
         shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");
@@ -71,7 +71,7 @@ fn cursor_row(window: &UiWindow) -> (RowName, usize) {
 }
 
 /// Every section of the steps opened, so that a walk meets every row.
-fn open_every_section(window: &mut UiWindow) {
+pub(super) fn open_every_section(window: &mut UiWindow) {
     for section in RowSection::ALL {
         let document = &window.session.document;
         let shown =
@@ -133,7 +133,7 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
             let shown =
                 shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
             let edit = RowKeys { rows: shown.page(document).rows() }
-                .edit(RowCell { row, step }, &RowInput { act, key: Key::Enter, typed: "" });
+                .edit(RowCell { row, step }, &RowInput { act, character: None, typed: "" });
             let write = StepWrite { name: name.clone(), step, rows: edit.rows };
             let expected = operated(&window, &WRITE_STEP, Target::Step(write));
             press(&mut window, &[key]);

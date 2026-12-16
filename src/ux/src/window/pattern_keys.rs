@@ -10,7 +10,6 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
-use llamatron_drawing::pattern::steps::StepsLine;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::operation::{Operation, Request, Target};
@@ -27,10 +26,8 @@ use llamatron_session::pattern_page::rows::edits::{RowEdit, RowQuestion};
 use llamatron_session::pattern_page::PatternPage;
 
 use crate::actions::{shown_keys, title};
-use crate::description::details::{UiLegendKey, UiPageSection};
-use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{drawing_room, lay_out_roll, shown_pattern, UiShownPattern};
-use crate::window::input::UiPointerPress;
+use crate::description::details::UiLegendKey;
+use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
 use crate::window::UiWindow;
 
 /// The move a key makes of a grid's cursor.
@@ -145,9 +142,16 @@ impl UiWindow {
         let Some(act) = shown.page(&self.session.document).cell_act(key, &typed) else {
             return false;
         };
+        self.perform_cell_act(shown, act);
+        true
+    }
+
+    /// What a key or a click does on the cell under the grid's cursor, as the session says, made as one undo step.
+    pub(crate) fn perform_cell_act(&mut self, shown: &UiShownPattern, act: CellAct) {
         match act {
             CellAct::Row(at, edit) => self.make_row_edit(&at, *edit),
             CellAct::PlaceNote => self.place_note(),
+            CellAct::PickChord => self.pick_chord_on_roll(),
             CellAct::Edit(operation, target) => {
                 self.run_on_cell(operation, target);
             }
@@ -157,7 +161,6 @@ impl UiWindow {
             }
             CellAct::AskLaneNumber => self.ask_lane_number(shown),
         }
-        true
     }
 
     /// Make a row's edit of a step: the digits typed so far noted, a question asked first, else the change made as one
@@ -229,43 +232,5 @@ impl UiWindow {
                 Some(UiLegendKey { keys: shown_keys(command)?, title: title(command).to_string() })
             })
             .collect()
-    }
-
-    /// A click on a cell of a pattern's steps, above their sections or in an open one: the steps' cursor goes to that
-    /// row and step, where the keys then edit it, as the arrows would bring it; false for a click anywhere else.
-    pub(crate) fn click_on_steps(&mut self, press: &UiPointerPress) -> bool {
-        let Some(shown) = self.shown_pattern() else {
-            return false;
-        };
-        let Some(cell) = press.cell.filter(|_| shown.tab == tabs::GRID) else {
-            return false;
-        };
-        let page = self.describe_page();
-        let UiPageDescription::Details(details) = page.as_ref() else { return false };
-        let (line, column) = (cell.line as usize, cell.column as usize);
-        let at = if details.grid.as_ref().is_some_and(|grid| grid.target == Some(press.target)) {
-            StepsLine::Above(line)
-        } else {
-            let is_clicked = |each: &&UiPageSection| each.grid.target == Some(press.target);
-            let Some(section) =
-                details.sections.iter().find(is_clicked).and_then(|each| each.section)
-            else {
-                return false;
-            };
-            StepsLine::Section(section, line)
-        };
-        let width = drawing_room(self.room).width;
-        let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
-        let Some((row, step)) = drawing.view_on_cell(width, at, column) else {
-            return false;
-        };
-        let mut view = shown.view.clone();
-        view.go_to_row(row);
-        view.go_to_step(step);
-        let place = PatternPage { view: &view, ..shown.page(&self.session.document) }.focus();
-        let visit = self.session.navigation.trail_mut().top_mut();
-        visit.pattern = view;
-        visit.cursor = Some(place);
-        true
     }
 }

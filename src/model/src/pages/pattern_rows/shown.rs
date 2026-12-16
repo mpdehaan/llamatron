@@ -95,6 +95,16 @@ fn draw_use_text(held: Option<&Data>) -> String {
 }
 
 impl PatternRows<'_> {
+    /// The text a cell of a row of choices shows for one of them, as its picker lists it: a draw's use, else the
+    /// value's mark or the value, the unset mark for none.
+    pub fn value_shown(name: &str, held: Option<&Data>) -> String {
+        if is_draw_use_row(name) {
+            draw_use_text(held)
+        } else {
+            value_text(name, held)
+        }
+    }
+
     /// The value a step's cell on a row shows, whatever room the cell has: a keyswitch slot's toggle, a statement's part,
     /// the Degree on the gauge, the Octave played, a value held, a toggle, a draw's use; nothing on a rest of a row that
     /// takes no value on a rest.

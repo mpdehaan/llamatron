@@ -21,21 +21,33 @@ use llamatron_model::pages::row_sections::RowSection;
 
 use crate::input::key::Key;
 use crate::navigation::focus::Focus;
-use crate::navigation::grid::{Grid, GridMove, GridPlace};
+use crate::navigation::grid::{CellClick, Grid, GridMove, GridPlace, PointerPress};
 use crate::pattern_page::questions::StepRowPlace;
 use crate::pattern_page::rows::edits::{RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind};
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
-/// What a key does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry size and
-/// heard once, or the note there taken away; an edit of the note or the hit under the cursor; a hit's number stepped,
-/// whose velocity the next hit put in starts at; or the number in the lane under the cursor asked.
+/// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
+/// size and heard once, or the note there taken away; the Chord dialog on the note under the cursor; an edit of the
+/// note or the hit under the cursor; a hit's number stepped, whose velocity the next hit put in starts at; or the
+/// number in the lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
     PlaceNote,
+    PickChord,
     Edit(&'static Operation, Target),
     StepHit(&'static Operation, Target),
     AskLaneNumber,
 }
+
+/// A press of the pointer on a cell of a pattern's grid: the view with the cursor on the cell pressed, and what the
+/// press does there.
+pub struct CellPress {
+    pub view: PatternView,
+    pub act: Option<CellAct>,
+}
+
+/// One of a pattern page's grids, its cursor the page's.
+type PatternGrid<'a> = Box<dyn Grid<Cursor = PatternCursor, Act = CellAct> + 'a>;
 
 /// The steps, a line a row reachable, a section's heading among them.
 struct StepCells<'a>(PatternPage<'a>);
@@ -60,6 +72,7 @@ fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
         (RowKind::Degree | RowKind::Octave | RowKind::Number, _) if is_digit => RowAct::Digit,
         (RowKind::Degree, _) if is_letter => RowAct::Note,
         (RowKind::Degree, Key::Space | Key::Enter) if is_drum => RowAct::PlaceNote,
+        (RowKind::Degree | RowKind::Octave, Key::Enter) => RowAct::Ask,
         (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
         (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
         (RowKind::Cycle, Key::Space | Key::Enter)
@@ -68,6 +81,42 @@ fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
         (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
         _ => return None,
     })
+}
+
+/// The act a click makes on a row of a kind, the click having put the cursor on the cell: a click on a cell the cursor
+/// already stood on flips a toggle or steps a row of choices on, as Space does (2472 B); any other single click only
+/// moves the cursor. Two clicks do what ENTER does (2480, 2553), a row of choices opening its picker, and nothing more
+/// where ENTER does what the first click did.
+fn row_click_act(kind: RowKind, is_drum: bool, click: CellClick) -> Option<RowAct> {
+    let flips = matches!(kind, RowKind::Toggle | RowKind::KeyswitchSlot | RowKind::Cycle);
+    let first = flips.then(|| row_act(kind, is_drum, Key::Space)).flatten();
+    match (click.is_double, kind) {
+        (false, _) => first.filter(|_| click.is_on_cursor),
+        (true, RowKind::Cycle) => Some(RowAct::Choose),
+        (true, _) => row_act(kind, is_drum, Key::Enter).filter(|act| Some(*act) != first),
+    }
+}
+
+impl StepCells<'_> {
+    /// A row's edit of the cursor's step, by the act its kind makes and the character a key types; none on a section's
+    /// heading, which the page's own command opens or closes.
+    fn row_edit(
+        &self,
+        act_of: impl FnOnce(RowKind, bool) -> Option<RowAct>,
+        character: Option<char>,
+        typed: &str,
+    ) -> Option<CellAct> {
+        let rows = self.0.rows();
+        let (_, RowName::Row(row)) = rows.reachable_row(self.0.view.row()) else {
+            return None;
+        };
+        let act = act_of(RowKind::of(row), rows.is_drum())?;
+        let place = RowCell { row, step: self.0.cursor_step() };
+        let edit = RowKeys { rows }.edit(place, &RowInput { act, character, typed });
+        let at =
+            StepRowPlace { name: self.0.name.to_string(), step: place.step, row: row.to_string() };
+        Some(CellAct::Row(at, Box::new(edit)))
+    }
 }
 
 impl Grid for StepCells<'_> {
@@ -102,19 +151,14 @@ impl Grid for StepCells<'_> {
         }
     }
 
-    /// What the cursor's row's kind does with the key, on the cursor's step; nothing on a section's heading, which the
-    /// page's own command opens or closes.
+    /// What the cursor's row's kind does with the key, on the cursor's step.
     fn act(&self, key: Key, typed: &str) -> Option<CellAct> {
-        let rows = self.0.rows();
-        let (_, RowName::Row(row)) = rows.reachable_row(self.0.view.row()) else {
-            return None;
-        };
-        let act = row_act(RowKind::of(row), rows.is_drum(), key)?;
-        let place = RowCell { row, step: self.0.cursor_step() };
-        let edit = RowKeys { rows }.edit(place, &RowInput { act, key, typed });
-        let at =
-            StepRowPlace { name: self.0.name.to_string(), step: place.step, row: row.to_string() };
-        Some(CellAct::Row(at, Box::new(edit)))
+        self.row_edit(|kind, is_drum| row_act(kind, is_drum, key), key.character(), typed)
+    }
+
+    /// What the clicked row's kind does with the click, on the step clicked.
+    fn click(&self, click: CellClick) -> Option<CellAct> {
+        self.row_edit(|kind, is_drum| row_click_act(kind, is_drum, click), None, "")
     }
 }
 
@@ -156,6 +200,17 @@ impl Grid for RollCells<'_> {
             Key::Space | Key::Enter => Some(CellAct::PlaceNote),
             Key::Backspace => Some(CellAct::Edit(&ERASE_NOTE, Target::Note(self.0.note_place()))),
             _ => None,
+        }
+    }
+
+    /// A click on an empty cell puts a note as Space does, and two clicks on a note open its Chord dialog; one click
+    /// on a note only moves the cursor, where a drag of the note may begin.
+    fn click(&self, click: CellClick) -> Option<CellAct> {
+        let has_note = self.0.note_place().note_under_cursor.is_some();
+        match (click.is_double, has_note) {
+            (_, false) => self.act(Key::Space, ""),
+            (true, true) => Some(CellAct::PickChord),
+            (false, true) => None,
         }
     }
 }
@@ -208,17 +263,32 @@ impl Grid for KitCells<'_> {
             _ => return None,
         })
     }
+
+    /// A click on a cell does what Space does there, on a voice putting a hit (1545 A); two clicks do what ENTER does,
+    /// asking a lane's number, and nothing more where Space and ENTER do the same, so that a hit put stays (2553).
+    fn click(&self, click: CellClick) -> Option<CellAct> {
+        let first = self.act(Key::Space, "");
+        match (click.is_double, first) {
+            (false, first) => first,
+            (true, Some(_)) => None,
+            (true, None) => self.act(Key::Enter, ""),
+        }
+    }
 }
 
-impl PatternPage<'_> {
+impl<'a> PatternPage<'a> {
+    /// The grid the page shows.
+    fn grid(self) -> PatternGrid<'a> {
+        match self.shown() {
+            PatternShown::Steps => Box::new(StepCells(self)),
+            PatternShown::PianoRoll => Box::new(RollCells(self)),
+            PatternShown::KitGrid => Box::new(KitCells(self)),
+        }
+    }
+
     /// The view with its cursor moved over the grid the page shows; none where the cursor stands at its edge that way.
     pub fn moved(&self, way: GridMove) -> Option<PatternView> {
-        let page = *self;
-        let cursor = match self.shown() {
-            PatternShown::Steps => StepCells(page).moved(way),
-            PatternShown::PianoRoll => RollCells(page).moved(way),
-            PatternShown::KitGrid => KitCells(page).moved(way),
-        }?;
+        let cursor = self.grid().moved(way)?;
         let mut view = self.view.clone();
         view.go_to(cursor);
         Some(view)
@@ -227,12 +297,18 @@ impl PatternPage<'_> {
     /// What a key does on the cell under the cursor of the grid the page shows, with the digits typed on it so far;
     /// none for a key the cell takes nothing from.
     pub fn cell_act(&self, key: Key, typed: &str) -> Option<CellAct> {
-        let page = *self;
-        match self.shown() {
-            PatternShown::Steps => StepCells(page).act(key, typed),
-            PatternShown::PianoRoll => RollCells(page).act(key, typed),
-            PatternShown::KitGrid => KitCells(page).act(key, typed),
-        }
+        self.grid().act(key, typed)
+    }
+
+    /// A press of the pointer on a cell of the grid the page shows, at the cursor's place a front end found under the
+    /// pointer: the cursor put there, and what the press does there, by whether the cursor already stood on it.
+    pub fn press(&self, at: PatternCursor, press: PointerPress) -> CellPress {
+        let mut view = self.view.clone();
+        view.go_to(at);
+        let page = PatternPage { view: &view, ..*self };
+        let is_on_cursor = page.grid().place() == self.grid().place();
+        let act = page.grid().press(press, is_on_cursor);
+        CellPress { view, act }
     }
 
     /// What the cursor is on in the page's grid: the steps' section heading its row is, else a cell of the grid.

@@ -99,11 +99,6 @@ impl PatternView {
         self.cursor = cursor;
     }
 
-    /// Put a kit's cursor on a row of its grid.
-    pub fn go_to_kit_row(&mut self, kit: KitCursorRow) {
-        self.cursor.kit = kit;
-    }
-
     /// Keep a velocity stepped to for the next hit put in.
     pub fn keep_velocity(&mut self, velocity: i64) {
         self.velocity = velocity;
@@ -117,11 +112,6 @@ impl PatternView {
     /// Put the cursor on a step.
     pub fn go_to_step(&mut self, step: usize) {
         self.cursor.step = step;
-    }
-
-    /// Put the steps' cursor on a row.
-    pub fn go_to_row(&mut self, row: usize) {
-        self.cursor.row = row;
     }
 
     /// Put the steps' cursor on their first row.

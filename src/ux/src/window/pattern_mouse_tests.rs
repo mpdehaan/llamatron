@@ -6,20 +6,32 @@
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
 //! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_model::commands::prompt::Prompt;
+use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords};
+use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_lanes::KitLane;
+use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::pattern::rows::row_label;
+use llamatron_model::pages::pattern_cursor::KitCursorRow;
+use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 
 use super::*;
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
-use crate::window::input::{UiDragPhase, UiModifiers, UiPointerButton, UiUserInput};
+use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
+use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section};
 use crate::window::roll_keys_tests::on_roll;
+use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
 /// How many steps the tests drag a note along or stretch it by.
@@ -262,4 +274,273 @@ fn two_clicks_on_a_note_open_its_chord_dialog() {
         matches!(window.step_dialog, Some(UiStepDialog::Chord(_))),
         "two clicks on a note open its Chord dialog"
     );
+}
+
+#[test]
+fn a_secondary_click_on_a_note_takes_it_away_as_bksp_does() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, cell);
+    assert_eq!(pitch_at(&window, spot.step), Some(spot.pitch), "the note put");
+    let target = drawing(&mut window);
+    window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
+    assert_eq!(pitch_at(&window, spot.step), None, "the secondary click takes the note away");
+}
+
+/// A press of a button on a character of a target.
+fn pressed_by(
+    target: UiTargetId,
+    cell: UiGridCell,
+    button: UiPointerButton,
+    clicks: UiClickCount,
+) -> UiUserInput {
+    UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: Some(cell) })
+}
+
+/// The target and the character of the drawn cell, of any of the page's drawings, that puts the cursor where wanted.
+fn cell_under(
+    window: &mut UiWindow,
+    wanted: impl Fn(&UiWindow, PatternCursor) -> bool,
+) -> (UiTargetId, UiGridCell) {
+    let _ = window.description();
+    let page = window.live_page().expect("the pattern's page");
+    let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
+    let cells: Vec<(UiTargetId, UiGridCell)> = grids
+        .filter_map(|grid| Some((grid.target?, grid)))
+        .flat_map(|(target, grid)| {
+            (0..).zip(&grid.lines).flat_map(move |(line, text)| {
+                let columns = 0..text.chars().count() as u32;
+                columns.map(move |column| (target, UiGridCell { line, column }))
+            })
+        })
+        .collect();
+    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern");
+    let found = cells.into_iter().find(|(target, cell)| {
+        let at = window.cursor_under(&shown, *target, *cell);
+        at.is_some_and(|at| wanted(window, at))
+    });
+    found.expect("a cell drawn")
+}
+
+/// The target and the character of a row's cell on a step of the steps.
+fn step_cell(window: &mut UiWindow, row: &str, step: usize) -> (UiTargetId, UiGridCell) {
+    cell_under(window, |window, at| {
+        let document = &window.session.document;
+        let shown = shown_pattern(document, window.session.navigation.trail().top());
+        let shown = shown.expect("a pattern");
+        let rows = shown.page(document).rows();
+        let is_row = matches!(rows.reachable_row(at.row).1, RowName::Row(name) if name == row);
+        at.step == step && is_row
+    })
+}
+
+/// A press of the main button on a row's cell on a step of the steps, once or a second time, let go where pressed.
+fn click_step(window: &mut UiWindow, row: &str, step: usize, clicks: UiClickCount) {
+    let (target, cell) = step_cell(window, row, step);
+    window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
+    window.perform(dragged(target, UiDragPhase::End, cell));
+}
+
+/// The window on a melodic pattern's Grid tab, every section open, and the first step that plays a note.
+fn on_grid_note() -> (UiWindow, String, usize) {
+    let (mut window, name) = on_grid();
+    open_every_section(&mut window);
+    let document = &window.session.document;
+    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
+    let page = shown.page(document);
+    let step = (0..page.step_count()).find(|step| page.rows().is_note(*step));
+    (window, name, step.expect("the pattern plays a note"))
+}
+
+/// The value a step of a pattern holds on a row.
+fn held(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<Data> {
+    let pattern = window.session.document.setlist().pattern(name)?;
+    value(pattern, row, step).cloned()
+}
+
+/// Whether a dialog asking a text in its box is open.
+fn is_box_open(window: &UiWindow) -> bool {
+    matches!(window.subwindow, UiSubwindowDescription::Open { text_box: Some(_), .. })
+}
+
+#[test]
+fn a_click_on_a_toggle_away_from_the_cursor_only_moves_the_cursor() {
+    let (mut window, name, step) = on_grid_note();
+    let before = set(&window);
+    click_step(&mut window, PatternRowWords::ACCENT, step, UiClickCount::Single);
+    assert_eq!(cursor_row(&window), (RowName::Row(PatternRowWords::ACCENT), step));
+    assert_eq!(set(&window), before, "the toggle is left as it was");
+    assert!(held(&window, &name, PatternRowWords::ACCENT, step).is_none_or(|on| !on.is_true()));
+}
+
+#[test]
+fn a_click_on_the_toggle_under_the_cursor_flips_it_as_space_does() {
+    let (mut window, _, step) = on_grid_note();
+    click_step(&mut window, PatternRowWords::ACCENT, step, UiClickCount::Single);
+    let mut by_key = on_grid_note().0;
+    by_key.session.navigation.trail_mut().top_mut().pattern =
+        window.session.navigation.trail().top().pattern.clone();
+    press(&mut by_key, &[SPACE_KEY]);
+    let steps = window.session.document.undo_step_count();
+    click_step(&mut window, PatternRowWords::ACCENT, step, UiClickCount::Single);
+    assert_eq!(set(&window), set(&by_key), "the click flips the toggle as Space does");
+    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+}
+
+#[test]
+fn a_click_on_the_accidental_under_the_cursor_steps_it_as_space_does() {
+    let (mut window, _, step) = on_grid_note();
+    click_step(&mut window, PatternRowWords::ACCIDENTAL, step, UiClickCount::Single);
+    let mut by_key = on_grid_note().0;
+    by_key.session.navigation.trail_mut().top_mut().pattern =
+        window.session.navigation.trail().top().pattern.clone();
+    press(&mut by_key, &[SPACE_KEY]);
+    let before = set(&window);
+    click_step(&mut window, PatternRowWords::ACCIDENTAL, step, UiClickCount::Single);
+    assert_ne!(set(&window), before, "the click steps the accidental");
+    assert_eq!(set(&window), set(&by_key), "as Space steps it");
+}
+
+#[test]
+fn a_double_click_on_a_velocity_asks_its_number_in_a_box() {
+    let (mut window, name, step) = on_grid_note();
+    let velocity = PatternRowWords::VELOCITY;
+    click_step(&mut window, velocity, step, UiClickCount::Single);
+    click_step(&mut window, velocity, step, UiClickCount::Double);
+    assert!(is_box_open(&window), "two clicks ask the velocity in a box");
+    let answered = 64;
+    type_and_answer(&mut window, &answered.to_string());
+    assert_eq!(held(&window, &name, velocity, step), Some(Data::whole(answered)));
+}
+
+#[test]
+fn a_double_click_on_a_row_of_choices_opens_its_picker() {
+    let (mut window, name, step) = on_grid_note();
+    let accidental = PatternRowWords::ACCIDENTAL;
+    click_step(&mut window, accidental, step, UiClickCount::Single);
+    let before = set(&window);
+    click_step(&mut window, accidental, step, UiClickCount::Double);
+    assert_eq!(set(&window), before, "nothing changes until a choice is made");
+    let asked = window.session.prompt().map(|state| state.prompt().clone());
+    let Some(Prompt::Choose(choice)) = asked else { panic!("no picker: {asked:?}") };
+    assert_eq!(choice.title, row_label(accidental), "the picker is titled as the row");
+    let sharp = Accidental::SHARP;
+    let place = choice.rows.iter().position(|row| row.cells == [sharp]).expect("sharp offered");
+    window.choose_in_prompt(place);
+    assert_eq!(held(&window, &name, accidental, step), Some(Data::text(sharp)));
+}
+
+#[test]
+fn a_double_click_on_a_gate_asks_its_length_in_a_box() {
+    let (mut window, name, step) = on_grid_note();
+    let gate = PatternRowWords::GATE;
+    click_step(&mut window, gate, step, UiClickCount::Single);
+    click_step(&mut window, gate, step, UiClickCount::Double);
+    assert!(is_box_open(&window), "two clicks ask the gate in a box");
+    let answered = "1/8";
+    type_and_answer(&mut window, answered);
+    assert_eq!(held(&window, &name, gate, step), Some(Data::text(answered)));
+}
+
+#[test]
+fn a_double_click_on_a_degree_asks_its_number_in_a_box() {
+    let (mut window, name, step) = on_grid_note();
+    let degree = PatternRowWords::DEGREE;
+    click_step(&mut window, degree, step, UiClickCount::Single);
+    click_step(&mut window, degree, step, UiClickCount::Double);
+    assert!(is_box_open(&window), "two clicks ask the degree in a box");
+    let answered = 3;
+    type_and_answer(&mut window, &answered.to_string());
+    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(answered)));
+}
+
+#[test]
+fn a_double_click_on_an_octave_asks_it_as_the_set_numbers_it() {
+    let (mut window, name, step) = on_grid_note();
+    let octave = PatternRowWords::OCTAVE;
+    click_step(&mut window, octave, step, UiClickCount::Single);
+    let mut by_keys = on_grid_note().0;
+    by_keys.session.navigation.trail_mut().top_mut().pattern =
+        window.session.navigation.trail().top().pattern.clone();
+    let digit = '2';
+    press(&mut by_keys, &[Key::Character(digit)]);
+    click_step(&mut window, octave, step, UiClickCount::Double);
+    assert!(is_box_open(&window), "two clicks ask the octave in a box");
+    type_and_answer(&mut window, &digit.to_string());
+    let answered = held(&window, &name, octave, step);
+    assert_eq!(answered, held(&by_keys, &name, octave, step), "the octave its digit types");
+}
+
+#[test]
+fn a_secondary_click_on_a_cell_clears_it_as_bksp_does() {
+    let (mut window, name, step) = on_grid_note();
+    let velocity = PatternRowWords::VELOCITY;
+    click_step(&mut window, velocity, step, UiClickCount::Single);
+    let more = Key::Character(']');
+    press(&mut window, &[more]);
+    assert!(held(&window, &name, velocity, step).is_some(), "a velocity to clear");
+    let mut by_key = on_grid_note().0;
+    by_key.session.navigation.trail_mut().top_mut().pattern =
+        window.session.navigation.trail().top().pattern.clone();
+    press(&mut by_key, &[more, Key::Backspace]);
+    let (target, cell) = step_cell(&mut window, velocity, step);
+    window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
+    assert_eq!(held(&window, &name, velocity, step), None, "the secondary click clears it");
+    assert_eq!(set(&window), set(&by_key), "as Bksp does");
+}
+
+/// The target and the character of a kit's cell on a row of its grid, on the step the cursor is on.
+fn kit_cell(window: &mut UiWindow, row: KitCursorRow) -> (UiTargetId, UiGridCell) {
+    let step = window.session.navigation.trail().top().pattern.step();
+    cell_under(window, |_, at| at.kit == row && at.step == step)
+}
+
+/// The hit under a kit's cursor.
+fn cursor_hit(window: &UiWindow) -> Option<KitHit> {
+    let document = &window.session.document;
+    let shown = shown_pattern(document, window.session.navigation.trail().top())?;
+    shown.page(document).hit()
+}
+
+#[test]
+fn a_double_click_on_a_kits_voice_leaves_the_hit_its_first_click_put() {
+    let mut window = on_kit();
+    let voice = window.session.navigation.trail().top().pattern.kit();
+    let (target, cell) = kit_cell(&mut window, voice);
+    for clicks in [UiClickCount::Single, UiClickCount::Double] {
+        window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
+        window.perform(dragged(target, UiDragPhase::End, cell));
+    }
+    assert!(cursor_hit(&window).is_some(), "the hit put stays");
+}
+
+#[test]
+fn a_double_click_on_a_kits_velocity_lane_asks_its_number_in_a_box() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY]);
+    assert!(cursor_hit(&window).is_some(), "a hit to ask the velocity of");
+    let voice = window.session.navigation.trail().top().pattern.kit().voice();
+    let lane = KitCursorRow::Lane { voice, lane: KitLane::Velocity };
+    let (target, cell) = kit_cell(&mut window, lane);
+    for clicks in [UiClickCount::Single, UiClickCount::Double] {
+        window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
+        window.perform(dragged(target, UiDragPhase::End, cell));
+    }
+    assert!(is_box_open(&window), "two clicks ask the lane's number in a box");
+    let answered = 90;
+    type_and_answer(&mut window, &answered.to_string());
+    assert_eq!(cursor_hit(&window).map(|hit| hit.velocity), Some(answered));
+}
+
+#[test]
+fn a_secondary_click_on_a_kits_hit_erases_it_as_bksp_does() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY]);
+    assert!(cursor_hit(&window).is_some(), "a hit to erase");
+    let voice = window.session.navigation.trail().top().pattern.kit();
+    let (target, cell) = kit_cell(&mut window, voice);
+    window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
+    assert!(cursor_hit(&window).is_none(), "the secondary click erases the hit");
 }
