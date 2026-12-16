@@ -424,6 +424,22 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    closed list beside the object it belongs to and the truly shared ones in the fundamentals; addresses and kinds
    renamed for what they hold. The coordinator writes its design (each crate's line, which files go where, the two
    names) and brings it to the user before anything moves.
+   LANDING (lane, run 65): 5b025c212, C3's part: bars and menus declared in the model (model/src/commands/bars.rs,
+   menus.rs; ux's actions/bars.rs and menus.rs gone; the Export menu tree deleted as a copy of ExportKind's table);
+   2470 A and 2473 A (six mode commands keyed 1 to 6, tooltips "Patterns (1)", the keys list one row a mode, the
+   window's letter table and ChooseMode gone); 2474 (a click on a legend entry performs its command, cursor kept).
+   src/ outside tests -51; C1 to C5 at +571. Descriptions differ in 40 tests only by those three; pictures identical.
+   Decisions 2600 to 2602, 2479 (tabs and headings as buttons with C4). Gaps: G1 tabs and headings with C4; G2
+   CommandKeys a one-field struct; G3 Menu::commands test-only. Left for lane: C5 (2557 A, one mechanical commit, a
+   draft in the lane's scratch/scripts/lane/dialog.rs), then 2550 B fields, 2554, 2555, 2558, 2478 B, 2559, 2566.
+   LANDED (lane2, run 63): 9cb06e8fe gap 2389 (the session no longer uses drawing; -2), 7b967347d C4's first part
+   (the model's PatternCursor and KitCursorRow; the session's Grid, GridMove, GridPlace; Focus::GridCell; +27),
+   fcc51684e C4's keys on a cell (gap 1921: Grid::act giving a CellAct; session/pattern_page/grids.rs with StepCells,
+   RollCells, KitCells; the window's act_of, press_on_row/roll/kit, kit_key_of, UiKitKey gone; PatternPage::pattern an
+   Option; +15). Run net +40. Decisions 2442 to 2445. Gaps: 2446 (RowKeys::edit, the steps grid's edits, still in the
+   session, to become model operations), 2447 (clicks on pattern cells still the window's), 2448 (Focus's other kinds
+   for C3, Arrange's grid for lane3), 2449 (PatternPage::rows and PatternDrawing::rows still expect). Left for lane2:
+   2472 B on 2447, Roll::of an Option with 2449, C2 for actions/pattern.rs (2247), press_keys, then 2446.
    LANDED (lane, run 62): 41a15be2b C2 items 1a, 1c and 3 (each command's action in the model's table,
    model/src/commands/action.rs; the session's CommandDispatcher::perform doing what it holds and CommandHost, which the
    window implements, the rest; each export kind naming its command; actions/window.rs, arrange.rs, instrument.rs,
@@ -1085,6 +1101,36 @@ When a question waits on the user, do synth work that needs no mockup.
   947 lines and song_writing/src/writing/mod.rs with 5 independent groups) split where they hold more than one
   responsibility, from the read-only check's list (scratch/reviews/rustqual_verified.md); the per-file baseline of
   2313 holds them from growing meanwhile.
+- A blank line between a page's sides and its tabs (the user, 2555; lane with its tabs), for every page with both.
+- The pattern editor's vertical gauges by the mouse (the user, 2571, 2572 A; lane2): on the Degree gauge and the
+  offsets gauge, a click at a height or a drag up and down sets the step's value there, one undo step; a right click
+  deletes it as Bksp does; keys and focus unchanged.
+- A drum's Choke a choice field (the user, 2567 A; lane3 next): "none", then "group 1" to "group 16", opened by its
+  picker, in place of the 0 to 16 gauge (synthesis/src/synth/oscillators/drum_voice.rs CHOKE); the file's value
+  unchanged, every export byte for byte.
+- A dialog keeps its size while its values change (the user, 2566; lane): the Chord dialog first, sized to its
+  widest and tallest possible content, the rule of the dialog kind.
+- The kit's lanes (the user, 2562 to 2565, 2569 A, 2570 A; lane2): the Velocity, Accent and Chance lanes show the
+  voice a hit was last put on; a hit may have no velocity of its own (Space and a click put one; it plays at the
+  inherited Default velocity, shows "?" in its lane and a solid square above; the file writes its Velocity null);
+  Accent or Chance set on a step with no hit puts one there.
+- L starts and stops listening, Space stops the song only on Arrange (the user, 2561, 2568 A; lane2): an Active
+  command takes its own keys and turns itself off (Play by Space on Arrange, Listen by L); Stop keeps no keys and
+  stays a button.
+- The Help dialog closed by the mouse (the user, 2559; lane): a click on the glass outside it closes it as every
+  dialog's does; its X back in the upper right corner, closing it as ESC does. The top bar's part dropped (2560).
+- Every dialog with three cells of room on its left and right (the user, 2478 B; lane); the Help dialog's body on
+  both tabs lined up with its first tab's label text, no indent of its own (the user, replacing 2477's centering);
+  the keys list one row per sidebar mode (2473 A).
+- Mouse field entry (the user wants it soon; scratch/reviews/mouse_field_entry.md): a double click is Enter's act on
+  every grid's cell, the kit's double-click defect, Degree and Octave's entry (2553, lane2); the Chord dialog's Borrow
+  fly-out chosen by one click and the step dialogs' double click flipping twice (2554, lane); the user's answers:
+  2550 B (a right click gives a value back, as Bksp, on settings fields (lane) and grid cells (lane2); never on a list
+  row), 2551 (no new gauges and no drag for now; a double click on every number field opens its entry box, Stepped
+  and StepOnly included: 2558, lane), 2552 B (a right click on a roll note takes it away, lane2), 2475 B (a click on
+  the legend's Adjust does nothing). The secondary button reaches every target by one rule in point() (2556, lane2).
+- The legend clickable (the user, 2474; lane with C3): a click on any page's legend entry performs its command as its
+  key does, the cursor and focus left where they are; one mechanism for every legend.
 - The mouse on the rows view's cells (the user, 2472 B; lane2 with C4): a click on a toggle cell or the accidental
   cell the cursor is already on changes it as Space does; a double click on a cell opens its picker where it has a
   list of values, else its entry dialog (a number without a list, a text). Once for the kind, in the session's grid
