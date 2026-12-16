@@ -145,8 +145,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(PreviewSource::Pattern(listened.clone()));
-        self.scale = scale;
+        self.now_playing(PreviewSource::Pattern(listened.clone()), scale);
         self.pattern_set = Some(copy);
         Ok(())
     }
@@ -162,17 +161,9 @@ impl PatternPreview {
         self.stop();
         let pattern = run_pattern(&scale_run(document.setlist(), scale));
         let setting = instrument_setting(instrument);
-        let OneClip { copy, track, .. } =
-            one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
-        let route = pattern_route(&copy, instrument, track);
-        self.transport.play_routed(
-            &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: false },
-            vec![(track, route)],
-        )?;
-        self.transport.follows_revision(document.revision());
-        self.playing = Some(PreviewSource::Scale(scale.to_string()));
-        self.scale = Some(scale.to_string());
+        let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
+        self.play_one_clip(document, &one, instrument)?;
+        self.now_playing(PreviewSource::Scale(scale.to_string()), Some(scale.to_string()));
         Ok(())
     }
 
@@ -191,16 +182,9 @@ impl PatternPreview {
         alone
             .change_pattern(&listened.pattern, |pattern| Ok(pattern.take_steps(steps)?))
             .map_err(|refused| refused.lines.concat())?;
-        let OneClip { copy, track, .. } = pattern_copy(&alone, listened, &instrument)?;
-        let route = pattern_route(&copy, &instrument, track);
-        self.transport.play_routed(
-            &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: false },
-            vec![(track, route)],
-        )?;
-        self.transport.follows_revision(document.revision());
-        self.playing = Some(PreviewSource::Note(listened.pattern.clone()));
-        self.scale = None;
+        let one = pattern_copy(&alone, listened, &instrument)?;
+        self.play_one_clip(document, &one, &instrument)?;
+        self.now_playing(PreviewSource::Note(listened.pattern.clone()), None);
         Ok(())
     }
 
@@ -216,18 +200,34 @@ impl PatternPreview {
         let instrument = listened.instrument(document);
         let setting = instrument_setting(&instrument);
         let pattern = one_hit_pattern(sound, velocity);
-        let OneClip { copy, track, .. } =
-            one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
-        let route = pattern_route(&copy, &instrument, track);
+        let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
+        self.play_one_clip(document, &one, &instrument)?;
+        self.now_playing(PreviewSource::Sound(sound as usize), None);
+        Ok(())
+    }
+
+    /// Hear a one-pattern copy of the set once through the preview's scene, on the instrument its pattern is listened
+    /// to on, following the set's edits.
+    fn play_one_clip(
+        &mut self,
+        document: &Document,
+        one: &OneClip,
+        instrument: &ListenInstrument,
+    ) -> Result<(), String> {
+        let route = pattern_route(&one.copy, instrument, one.track);
         self.transport.play_routed(
-            &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: false },
-            vec![(track, route)],
+            &one.copy,
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![one.track], forever: false },
+            vec![(one.track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(PreviewSource::Sound(sound as usize));
-        self.scale = None;
         Ok(())
+    }
+
+    /// What the preview now plays, in place of what it played, and the scale it is heard in, where it has one.
+    fn now_playing(&mut self, source: PreviewSource, scale: Option<String>) {
+        self.playing = Some(source);
+        self.scale = scale;
     }
 
     /// Play clips of a scene of a copy of a set through its tracks' own instruments, again and again with forever, in
@@ -242,8 +242,7 @@ impl PatternPreview {
         let launched: Vec<(TrackId, TrackOutput)> =
             routes(copy).into_iter().filter(|(track, _)| launch.tracks.contains(track)).collect();
         self.transport.play_routed(copy, launch, launched)?;
-        self.playing = Some(PreviewSource::Copy(heard.to_string()));
-        self.scale = None;
+        self.now_playing(PreviewSource::Copy(heard.to_string()), None);
         Ok(())
     }
 
@@ -292,8 +291,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(PreviewSource::Instrument(name.to_string()));
-        self.scale = scale;
+        self.now_playing(PreviewSource::Instrument(name.to_string()), scale);
         Ok(())
     }
 
