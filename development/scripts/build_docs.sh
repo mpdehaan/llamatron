@@ -9,7 +9,8 @@
 # Homebrew that matches the machine, /opt/homebrew on Apple Silicon and /usr/local on Intel, and when its
 # Node.js is missing or too old it offers to install it with Homebrew, installing nothing without a yes.
 # Then, in .cache/docs_site/ (ignored by git), it installs VitePress and its plugins at the versions
-# development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages,
+# development/scripts/docs_site/package.json and package-lock.json pin, only when one is missing or at another version, stages the pages
+# with the screenshots development/scripts/make_screenshots.sh makes from a fresh record of the window,
 # and builds the site into output/web_docs/, replacing what was there; the VitePress config builds the sidebar from the
 # guide's tables (development/scripts/docs_site/vitepress_config/sidebar.mjs).
 #
@@ -88,7 +89,12 @@ sed 's#\.\./development/developer_docs/##g' docs/GUIDE.md | to_front_page > "$ST
     to_front_page < "docs/$chapter" > "$STAGING/$chapter"
 done
 sed 's#\.\./\.\./docs/##g' development/developer_docs/ARCHITECTURE.md | to_front_page > "$STAGING/ARCHITECTURE.md"
+sh development/scripts/make_screenshots.sh
 cp -R docs/screenshots "$STAGING/screenshots"
+# The public folder's copy gives each screenshot a fixed address, screenshots/NAME.png at the site's top, which
+# README.md shows on GitHub (2691 A); the pages' own pictures are copied into the site under names VitePress makes.
+mkdir -p "$STAGING/public"
+cp -R docs/screenshots "$STAGING/public/screenshots"
 cp "$SOURCES/vitepress_config/config.mts" "$STAGING/.vitepress/config.mts"
 cp "$SOURCES/vitepress_config/sidebar.mjs" "$STAGING/.vitepress/sidebar.mjs"
 

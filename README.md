@@ -9,8 +9,7 @@ lack. It is heavily inspired by Ableton Live, the Elektron Monomachine, and
 the Sequentix Cirklon.
 
 Llamatron does not fit cleanly into normal music categories; it is best
-understood by browsing the examples on the website and watching the demos on
-YouTube. A song can be finished entirely in llamatron, played on its built-in
+understood by browsing the examples on the website. A song can be finished entirely in llamatron, played on its built-in
 synths or through MIDI and recorded or exported as audio, or taken to Ableton
 Live or another DAW; Live is not required.
 
@@ -39,10 +38,7 @@ available in the application yet, porting in progress)
 [mpdehaan.github.io/llamatron](https://mpdehaan.github.io/llamatron/)**
 
 ![Arrange, the grid of scenes and tracks, with the patterns listed at the
-left](docs/screenshots/arrange.png)
-
-[![The Density demo, edm_density.yml, on
-YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
+left](https://mpdehaan.github.io/llamatron/screenshots/arrange.png)
 
 ## License
 
