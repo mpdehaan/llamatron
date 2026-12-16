@@ -71,7 +71,7 @@ The tests run at four levels, each wider than the one before; a level runs only 
 | --- | --- | --- |
 | Unit tests | While a change is written, as often as it is tried | The tests of the module being changed: `cargo nextest run -p CRATE MODULE`, after the quick code checks of what changed |
 | Functional tests | Before each commit on the work lane's branch | The quick code checks, formatting and clippy; the tests of every crate changed since the branch left `main` and of every crate that depends on one; the export comparisons of the crates changed |
-| Integration tests | Once for each batch the work lane lands on `main`, of one item or many: `make -f Makefile.dev land`, the only way onto `main` | Every test of every crate, the page walk, every tour and main path, every export comparison; then the rebase, the fast-forward and the release build |
+| Integration tests | Once for each batch a work lane lands on `main`, of one item or many: `make -f Makefile.dev land`, the only way onto `main`, one landing at a time under the landing lock | The rebase onto `main`; then every test of every crate, the page walk, every tour and main path, every export comparison; then the fast-forward, only if `main` has not moved since the rebase, and the release build |
 | Push tests | Only when the user asks for a push | The release build's tests and the website, as `make -f Makefile.dev push` holds them; the screenshots are set aside until the window has its own tools (1678 A) |
 
 - The functional tests are chosen by the workspace's own dependency graph (nextest's `rdeps()`), never by a list of
