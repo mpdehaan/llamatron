@@ -17,7 +17,7 @@ hear them.
 
 ## Draw Page
 
-Click the fourth sidebar mode, or press `4`, to list the draws, AD to HD.
+Click the fourth sidebar mode, or press `Ctrl+D`, to list the draws, AD to HD.
 Press `ENTER` on one, or click it, to open its page.
 
 ![The page of the draw AD](screenshots/draw.png)

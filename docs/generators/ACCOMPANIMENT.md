@@ -115,9 +115,26 @@ sounding.
 
 ## Bar Editor
 
-A bar is a row of up to 32 cells, each with its stroke, its length and an
-accent. Cells without an accent play softer than accented ones. Editing a bar:
-(not available in the application yet, porting in progress)
+A bar is a row of 1 to 32 cells, each with its stroke and an accent, all of
+one length. Cells without an accent play softer than accented ones.
+
+Press `ENTER` on Bar, or double click it, to edit the bar on a page of its
+own. It opens on the bar the Accompaniment plays, which by default is a folk
+strum. The page names the cells' length, and the line under it the cursor's
+cell, such as `cell 3: down, accented`. The cells' numbers stand over a Stroke
+row of the strokes' marks and an Accent row. `ESC` goes back.
+
+| Key | What it does |
+| --- | --- |
+| Left, Right, `Home`, `End` | Move along the cells |
+| `[`, `]` | Step the cell's stroke through the strokes below |
+| `Space` or `ENTER` | Accents the cell, or takes its accent off. A click on the cursor's cell does the same. |
+| `I` | Inserts a cell that plays nothing |
+| `D` | Removes a cell, never the last |
+| `S` | Cell length: makes the cells the next length of 1/4, 1/8, 1/16, 1/12 and 1/32, after the last the first |
+| `R` | Ready-made bar: chooses a ready-made bar from a list, marked on the one the bar plays, and writes its strokes, accents and length |
+
+Each edit is one undo step.
 
 | Stroke | Drawn | What plays |
 | --- | :---: | --- |

@@ -34,7 +34,7 @@ A clip runs its own generators first, then its scene's, then its track's.
 
 ## Generators Page
 
-Click the fifth sidebar mode, or press `5`, to list the set's generators,
+Click the fifth sidebar mode, or press `Ctrl+G`, to list the set's generators,
 each with its kind. Typing in the search box above the list narrows it.
 
 | Key | What it does |
@@ -75,8 +75,19 @@ the whole song. Each track has its own copy of the generator's progress.
 that start on a step that is on (`▣`). A row repeats from the start of the
 clip. A row of 5 or 7 steps falls in a new place each time.
 
-Editing a row of steps: (not available in the application yet, porting in
-progress)
+Press `ENTER` on a row's field, or double click it, to edit the row on a page
+of its own. The page says what a step that is on does, and shows the steps'
+numbers over their switches. `ESC` goes back.
+
+| Key | What it does |
+| --- | --- |
+| Left, Right, `Home`, `End` | Move along the steps |
+| `Space` or `ENTER` | Turns the cursor's step on or off. A click on the cursor's step does the same. |
+| `I` | Inserts a step, up to 16 |
+| `D` | Removes a step, down to 1 |
+
+Each edit is one undo step. When the steps do not fit, the page shows those
+around the cursor and says which, such as `‹ steps 1-15 ›`.
 
 ## Shapes
 

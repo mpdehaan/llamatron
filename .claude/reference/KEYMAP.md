@@ -17,11 +17,16 @@ is fixed.
 - `ESC` Back: closes the topmost dialog or picker, else goes back one page; never quits
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
   the pattern under the cursor in its list, else its first
-- `1` to `6` the sidebar's modes: Patterns, Scales, Mixers, Draws, Generators, Grooves
+- The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
+  Draws · `Ctrl+G` Generators · `Ctrl+V` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
+  no mode)
+- The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `Ctrl+F` File settings (the gear) ·
+  `Ctrl+X` Export · `Ctrl+W` Song wizard (not built); and `Ctrl+K` the next glass color (the paint roller) everywhere;
+  a button's tooltip names its key, such as "Patterns (Ctrl+P)"
 - `Space` Play (Arrange, a scene's page), or Stop while something plays · `L` Listen (a clip's, a pattern's, a
-  scale's page, a track's Instrument side), or Stop while something plays
-- Buttons with no key: Back to Arrange (`←A`), File settings (the gear), Export, Song settings (the song's name), the
-  songs' dropdown (`▾`), Song wizard (not built), Glass color (the paint roller), Power
+  scale's page, a track's Instrument side), or Stop while something plays; a click on the Play or Listen button while
+  it plays also stops it
+- Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power
 
 ## Regions
 

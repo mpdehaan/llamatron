@@ -27,8 +27,13 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
 5. On Arrange, put the cursor on the top left corner and press `Space`. The
    track's light is green while it plays.
 
-Listing the MIDI ports from the command line: (not available in the
-application yet, porting in progress)
+To see the names of the MIDI ports, start llamatron with
+`--list-midi-ports`. It prints each MIDI output port's name on a line of its
+own and quits without opening llamatron.
+
+```
+./llamatron.sh --list-midi-ports
+```
 
 ## Ableton Live Setup
 

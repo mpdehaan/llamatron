@@ -35,7 +35,28 @@ Offsets are 1 to 16 steps. Each one plays the next note of the chord, moved
 along the scale by its number. A blank step is silent. Offsets start again
 with each chord.
 
-Offsets shows `(none)` until the arpeggiator has some. Editing the offsets:
-(not available in the application yet, porting in progress)
+Offsets shows `(none)` until the arpeggiator has some. Press `ENTER` on
+Offsets, or double click it, to edit them on a page of their own. Each step
+has a gauge that rises or falls from its zero line, over the steps' numbers.
+A number past the gauge's top or bottom is marked with an arrow. `ESC` goes
+back.
+
+| Key | What it does |
+| --- | --- |
+| Left, Right, `Home`, `End` | Move along the steps |
+| `[`, `]` | Step the number down or up |
+| Digits | Type the number |
+| `Bksp` | Blanks the step, which is then silent |
+| `Space` or `ENTER` | Switches the step between blank and 0 |
+| `I` | Inserts a step. With no offsets, it adds the first. |
+| `D` | Removes a step. Removing the last step leaves no offsets. |
+
+| Mouse | What it does |
+| --- | --- |
+| Click on a gauge | Sets the step to that height |
+| Drag up or down | Sets the step to where the pointer is |
+| Right click | Blanks the step |
+
+Each edit is one undo step.
 
 With no scale, offsets move by semitones.

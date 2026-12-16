@@ -13,6 +13,19 @@ Start llamatron from the project folder:
 ./llamatron.sh examples/learning/08_tie.yml      # open a set
 ```
 
+By default, llamatron plays through the computer's default sound output.
+Choose another output by its name:
+
+```
+./llamatron.sh --list-audio-outputs                     # list the outputs and quit
+./llamatron.sh --sound-output Headphones songs/first.yml  # play through one of them
+```
+
+`--list-audio-outputs` prints each sound output's name on a line of its own
+and quits without opening llamatron.
+[MIDI Setup](MIDI_SETUP.md#llamatron-setup) lists the MIDI ports, and
+[Exporting](EXPORTING.md#command-line-export) exports from the command line.
+
 llamatron opens on Arrange. A new set has one song, called `song-1`, with a
 melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
@@ -28,21 +41,23 @@ groove, tracks, draws and scenes.
 **The top bar.** From the left:
 
 - The six sidebar mode buttons, Patterns, Scales, Mixers, Draws, Generators
-  and Grooves, also chosen with the keys `1` to `6`.
-- `←A`, which goes back to Arrange from any page.
+  and Grooves, also chosen with `Ctrl+P`, `Ctrl+L`, `Ctrl+M`, `Ctrl+D`,
+  `Ctrl+G` and `Ctrl+V`.
+- `←A`, which goes back to Arrange from any page, also with `Ctrl+A`.
 - The set's file name, red while the set has unsaved changes. A set with no
   file yet shows `(unsaved set)`.
-- Open, Save, File settings (the gear) and Export.
+- Open, Save, File settings (the gear, `Ctrl+F`) and Export (`Ctrl+X`).
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
-- The song wizard. (not available in the application yet, porting in
-  progress)
+- The song wizard, `Ctrl+W`. (not available in the application yet, porting
+  in progress)
 - The status stripe, colored for the page shown. It says what the last key or
   click did, or why it did nothing.
 - Play (or Listen, on a page with something of its own to hear), Stop, and
-  Silence, the red cross, which stops every sound at once.
+  Silence, the red cross, which stops every sound at once. A click on Play or
+  Listen while it plays also stops it.
 - The paint roller, which changes the color of the display among green, blue,
-  red and white.
+  red and white, also with `Ctrl+K`.
 - Help, the `?`, which lists the keys of the page shown and shows About.
 - The power button, which quits, asking first when the set has unsaved
   changes.
@@ -73,12 +88,16 @@ a clip, a pattern, a scale or an instrument.
 - `Bksp` clears a field, or deletes the item under the cursor, asking first.
 - `Tab` shows the next tab of a pattern's page.
 - `ESC` closes a dialog or goes back one page. It never quits.
+- A dialog that only tells something, such as Cannot export, has an OK
+  button, which `ENTER` also presses.
 - `J` jumps from a clip to its pattern.
 - `F1` lists every key of the page shown. `F3` shows About.
 - `Ctrl+Z` undoes, and `Ctrl+Y` redoes. On a Mac, `Cmd+Z` and `Shift+Cmd+Z`
   do the same.
 - `Ctrl+T` stops every sound at once.
 - `Ctrl++` and `Ctrl+-` make the type larger and smaller.
+- The `Ctrl` keys of the top bar's buttons work on every page. A plain letter
+  keeps its meaning on the page shown.
 
 ![Help over Arrange, listing the keys of every page and of Arrange](screenshots/keys_list.png)
 
@@ -93,7 +112,7 @@ quits.
 ## Screen Map
 
 An arrow's label says how the page opens. `ESC` goes back one page, and `←A`
-goes back to Arrange.
+or `Ctrl+A` goes back to Arrange.
 
 <!-- the map of screens, edited by hand -->
 ```mermaid
@@ -109,18 +128,18 @@ flowchart TD
     DrawPage["Draw"]
     GeneratorPage["Generator"]
     GroovePage["Groove"]
-    ArrangePage -- "the gear, the song's name" --> SetPage
+    ArrangePage -- "the gear, Ctrl+F, the song's name" --> SetPage
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
     ArrangePage -- "a track's name" --> TrackPage
     ArrangePage -- "J on a clip" --> PatternPage
     ClipPage -- "J, a pattern of its list" --> PatternPage
-    ArrangePage -- "sidebar 1" --> PatternPage
-    ArrangePage -- "sidebar 2" --> ScalePage
-    ArrangePage -- "sidebar 3" --> MixerPage
-    ArrangePage -- "sidebar 4" --> DrawPage
-    ArrangePage -- "sidebar 5" --> GeneratorPage
-    ArrangePage -- "sidebar 6" --> GroovePage
+    ArrangePage -- "Ctrl+P, a row of the sidebar" --> PatternPage
+    ArrangePage -- "Ctrl+L, a row of the sidebar" --> ScalePage
+    ArrangePage -- "Ctrl+M, a row of the sidebar" --> MixerPage
+    ArrangePage -- "Ctrl+D, a row of the sidebar" --> DrawPage
+    ArrangePage -- "Ctrl+G, a row of the sidebar" --> GeneratorPage
+    ArrangePage -- "Ctrl+V, a row of the sidebar" --> GroovePage
 ```
 <!-- end of the map of screens -->
 
@@ -130,7 +149,7 @@ flowchart TD
 | --- | --- |
 | Save | Press `Ctrl+S`, or click Save. A new set asks where to save it. |
 | Save under another name | Click the gear at the top and choose **Save As** on the Set tab. |
-| Open | Press `Ctrl+O`, or click Open, and choose a file. A set file dropped on llamatron also opens. |
+| Open | Press `Ctrl+O`, or click Open, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
 | Start a new set | Click the gear at the top and choose **New** on the Set tab. |
 | Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
 | Import a MIDI file | (not available in the application yet, porting in progress) ([Importing](IMPORTING.md)) |
@@ -212,8 +231,8 @@ Each cell can hold a clip, which plays a pattern.
    `Space` to turn it on, so the kick plays for the whole scene. Press `ESC`.
 
 Arrange shows `×4` after a clip that repeats and `∞` after a clip that
-loops. A scene lasts as long as its longest clip that does not loop, so every
-scene needs one.
+loops. A scene lasts as long as its longest clip that does not loop
+([Scene Length](SCENES.md#scene-length)).
 
 To make a second section, press `C` on the scene's name to copy it, then
 `V` to paste it, and change its clips. [Arrange](ARRANGE.md) describes the

@@ -17,7 +17,7 @@ the scale's page.
 
 ## Scales List
 
-Click the second sidebar mode, or press `2`, to list the set's scales.
+Click the second sidebar mode, or press `Ctrl+L`, to list the set's scales.
 
 | Key | What it does |
 | --- | --- |

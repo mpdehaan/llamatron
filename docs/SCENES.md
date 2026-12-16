@@ -8,8 +8,12 @@ Scene page to change its scale, tempo, loudness and density.
 ## Scene Length
 
 A scene lasts as long as its longest clip that does not loop, times the
-scene's repeats. Every scene with clips needs at least one clip that does not
-loop. A dialog names the scenes to fix when one has none.
+scene's repeats. A scene whose clips all loop shows on Arrange as long as its
+longest clip played once. In live playback it plays until something else is
+launched, and Play refuses it, in the Scene loop errors dialog, when none of
+its patterns has a
+[Stop When](PATTERNS.md#stop-when-restart-when-and-mute-when) step. An export refuses a scene whose clips all loop when no Stop When ends
+one of them, naming the scene.
 
 An empty scene stops playback. In an export it is
 [a bar of silence](EXPORTING.md#export-contents).

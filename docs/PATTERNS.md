@@ -5,7 +5,7 @@ play patterns, and many clips can play the same one.
 
 ## Patterns List
 
-Click the first sidebar mode, or press `1`, to list the set's patterns. A
+Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. The box beside the search box chooses which
 group the list shows: `(all)`, the default, `(ungrouped)`, or one group.
 
@@ -48,11 +48,16 @@ pattern's settings. The next tabs show its steps, by the pattern's
 | Time signature | The pattern's own time signature. By default it is the song's. |
 | Entry size | How long a note placed on the roll is. By default it is the song's. |
 | Step direction | The order the steps play in. See [Play Directions](#play-directions). |
-| Scale length | How many degrees make an octave of the scale the pattern is written for, on a melodic pattern. By default it is its scale's. |
 
 A line over the steps shows the pattern's steps, step size, time, scale,
 direction and entry size. When the steps do not fit, it shows which are in
 view, such as `steps 1-12 ›`, and the view follows the cursor.
+
+The Roll, the Grid and the Kit draw bar lines from the pattern's time
+signature at its step size. A double line starts a bar, a bright line starts
+a beat, and a dim line stands between any other two steps. In 3/4 with
+sixteenth-note steps, a bar starts every 12 steps. In 4/4 with eighth-note
+steps, a bar starts every 8.
 
 The legend at the foot of the Roll, Grid and Kit tabs lists the keys that act
 there. Click an entry to give its command.
@@ -94,7 +99,7 @@ cursor, such as `Step 1: G1 in G Major, gate 1/8`.
 | Key | What it does |
 | --- | --- |
 | Arrows | Move along the steps, and up and down the scale |
-| `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor |
+| `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor. While the pattern is [listened to](#listen), the new note is heard on the next repeat. |
 | `E` | Chooses how long new notes are |
 | `[`, `]` | Shorten or lengthen the note under the cursor by a step |
 | `H` | Opens the [Chord dialog](#chord-dialog) for the note |
@@ -214,7 +219,8 @@ The lanes under the grid show the hits of one drum, the one marked with `❯`.
 ## Listen
 
 `L`, or the Listen button under the tabs, plays the pattern over and over
-until `L` or Stop is pressed. Edits are heard on the next repeat.
+until `L`, Stop or the Listen button is pressed again. It goes on playing
+through edits, and each edit is heard on the next repeat.
 
 | The pattern | What it plays through |
 | --- | --- |
@@ -251,7 +257,7 @@ F G H and the cursor is on C.
 | Other Patterns | split into new patterns (N) | Makes new patterns of N steps each, such as `p1-split-1`. The original stays. |
 | Pitch | apply voice leading (no octave shift) | Inverts each chord so that its notes move as little as possible from the one before |
 | Pitch | apply voice leading (octave shift) | The same, and chords can also move by an octave |
-| Pitch | invert melody (cursor) | Turns the melody upside down around the cursor's note |
+| Pitch | invert melody (cursor) | Turns the melody upside down around the cursor's note, in the scale the pattern plays in. A pattern that plays in no scale refuses it: `the pattern has no scale`. |
 | Pitch | randomize pitches | Shuffles the pitches and keeps the rhythm |
 | Pitch | reverse pitches | Reverses the pitches and keeps the rhythm |
 | Reorder | pivot (cursor) | Swaps what is before the cursor with what is after it |

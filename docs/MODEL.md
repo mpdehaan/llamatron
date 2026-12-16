@@ -6,9 +6,9 @@ set and of each song.
 
 ## Set Tab
 
-Click the gear in the top bar for the set's title, notes and defaults. The
-page's caption is `FILE SETTINGS (ALL SONGS IN SET)`, and it has two tabs,
-Set and [Song](#song-tab).
+Click the gear in the top bar, or press `Ctrl+F`, for the set's title, notes
+and defaults. The page's caption is `FILE SETTINGS (ALL SONGS IN SET)`, and
+it has two tabs, Set and [Song](#song-tab).
 
 ![The Set tab of the file settings](screenshots/set.png)
 

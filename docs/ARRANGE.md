@@ -10,14 +10,15 @@ settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
 
 ## Grid Layout
 
-llamatron opens on Arrange, and `←A` at the top comes back to it from any
-page. Move the cursor with the arrows, or click a place to put the cursor
-there.
+llamatron opens on Arrange, and `←A` at the top, or `Ctrl+A`, comes back to
+it from any page. Move the cursor with the arrows, or click a place to put
+the cursor there.
 
 The top left corner shows a gear and `SONG`, which opens the song's settings.
 Each track's name stands at the top of its column, with its light. Each
 scene's row starts with its play button, its number, its name and how long it
-lasts.
+lasts. A scene whose clips all loop shows how long its longest clip lasts
+played once ([Scene Length](SCENES.md#scene-length)).
 
 Melodic tracks come first, then drum tracks, and each group ends in a `+`
 column that adds a track of its kind. A drum track is either a drum voice

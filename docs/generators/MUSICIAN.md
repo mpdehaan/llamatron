@@ -72,9 +72,12 @@ room for it.
 
 ### Sections Table
 
-There is a row for each kind of section in the song, with its Plays and
-Played. Editing the Sections table: (not available in the application yet,
-porting in progress)
+The table under the Musician tab's columns has a row for each kind of section
+the song's scenes are, or the Musician names, such as verse or chorus. Plays
+is a toggle that `Space` or `ENTER` turns on or off. Played chooses how the
+part is heard there, with `[`, `]` or its picker, and shows `·` while Plays is
+off. Down from the foot of the columns goes to the table, and Up from its
+first row goes back. A song whose scenes name no kind of section has no table.
 
 | Played | What is heard |
 | --- | --- |

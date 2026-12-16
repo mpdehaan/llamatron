@@ -5,15 +5,17 @@ finish it in a DAW or to share it.
 
 ## Export Dialog
 
-Click Export at the top. A list titled Export offers each kind of export.
+Click Export at the top, or press `Ctrl+X`. A list titled Export offers each
+kind of export.
 Choose one with the arrow keys and `ENTER`, or by clicking it, and then choose
 the folder the files go to. `ESC` closes the list without exporting.
 
 ![The Export dialog over Arrange, listing each kind of export](screenshots/export_dialog.png)
 
 The current song is exported into that folder, and a file of the same name
-there is replaced. The status line then names the kind and the file, such as
-`exported the Ableton Live set to /Users/me/exports/foo_bar.als`. A song with
+there is replaced. The status line then names the kind and the folder, such
+as `exported Live set to /Users/me/exports`. The kinds are named `Live set`,
+`stems`, `MIDI file`, `clips`, `General MIDI file` and `WAV file`. A song with
 no track or no scene is not exported, and a dialog titled Cannot export says
 why. llamatron does not answer keys or clicks while it exports, which for a
 WAV file takes a few seconds.
@@ -80,6 +82,10 @@ kind after `--to`:
 | `--to KIND` | Exports every song of the set as that kind |
 | `--out FOLDER` | Writes the files into that folder, making it if needed |
 | `--replace` | Writes over an earlier export. Without it, llamatron stops before writing anything when a song's export is already there. |
+
+`--sound-output`, which chooses where llamatron plays
+([Starting llamatron](GETTING_STARTED.md#starting-llamatron)), is refused
+beside `--to`.
 
 ## Batch Export Scripts
 

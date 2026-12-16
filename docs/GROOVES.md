@@ -28,8 +28,8 @@ can.
 
 ## Grooves List
 
-Click the sixth sidebar mode, or press `6`, to list the factory grooves and
-the set's own.
+Click the sixth sidebar mode, or press `Ctrl+V`, to list the factory grooves
+and the set's own.
 
 | Key | What it does |
 | --- | --- |
@@ -46,11 +46,21 @@ the set's own.
 A groove is a row of cells. By default there are sixteen, each a sixteenth
 note long. Each cell's amount moves the notes in it, as a percentage of the
 cell. `+` plays late and `-` plays early. `16` on every second sixteenth is
-58% swing, and `32` is the triplet feel of 66%. The page shows the groove's
-cells and their amounts.
+58% swing, and `32` is the triplet feel of 66%. The page says how long a cell
+is, and shows the cells' numbers over their amounts.
 
-Editing the cells: (not available in the application yet, porting in
-progress)
+| Key | What it does |
+| --- | --- |
+| Left, Right, `Home`, `End` | Move along the cells |
+| `[`, `]` | Step the cell's amount down or up |
+| Digits | Type the amount |
+| `I` | Inserts a cell with no amount, up to 32 cells |
+| `D` | Removes a cell, down to 1 |
+| `S` | Cell length: makes the cells the next length of 1/32, 1/16, 1/8 and 1/4, after the last the first |
+| `Bksp` | Puts the cells back to a sixteenth note long |
+
+Each edit is one undo step. A factory groove's page says that it cannot be
+changed, and takes no edit.
 
 The row repeats from the start of each scene. A pattern's step size and
 direction do not change it. A note keeps its length when it moves, and its CC
