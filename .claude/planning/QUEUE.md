@@ -346,9 +346,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    the dialog opens only when it is chosen in the picker. 1993 (settled by B, the user: every note with no velocity of
    its own plays at its track's Default velocity, else the song's): generator notes with no velocity of their own
    follow it, with the "plays at 127" stand-ins (timing.rs twice, guitar.rs, shapes.rs) made one method; exports
-   recorded. Both for lane3 once N4 has left the engine and lane2 the instrument's settings. Open with the user: 2063
-   (the WAV format: the backend handing back samples and the exporters alone owning the format, or the format in the
-   midi crate).
+   recorded. Both for lane3 once N4 has left the engine and lane2 the instrument's settings. 2063 A (the user): the
+   backend's offline render hands back samples and writes no WAV file (a raw-sample handoff if it needs a file between
+   processes); the exporters alone own the WAV format (its layout, the 16-bit writing, the normalizing); read_wave and
+   the backend's write_stereo and constants::wav go; STEREO stays in the backend as an audio constant; the crate map
+   stands. N4's step after the playback crate.
    LANDED (run 43): 9e25916de gap 1934 (the hook splits commands at newlines; heredoc bodies skipped). LANDED after the go-ahead
    as b7856dadf and 545d4c03d: N4's first batch, 261b5865e (the shared note timing into
    engine/src/song_events.rs, SongEventKind an enum; exporters::midi only writes bytes; +9, gap 2028) and da426b835
