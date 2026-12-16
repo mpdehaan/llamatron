@@ -537,7 +537,7 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
     for address in live_addresses(&window.session.document) {
         window.show_arrange();
         window.open(address);
-        let tabs = window.live_page().map(|page| page.tabs).unwrap_or_default();
+        let tabs = window.live_page().map(|page| page.tabs.labels).unwrap_or_default();
         for tab in tabs {
             window.session.navigation.trail_mut().top_mut().tab = tab.name;
             let document = &window.session.document;

@@ -205,7 +205,7 @@ fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_dow
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_TRACK, UiClickCount::Double));
     let tabs = |reader: &UiDescriptionReader| {
-        reader.details().map(|details| details.tabs.clone()).unwrap_or_default()
+        reader.details().map(|details| details.tabs.labels.clone()).unwrap_or_default()
     };
     let second = tabs(&reader).get(1).map(|tab| tab.title.clone()).expect("a track has tabs");
     reader.press(Key::Right);
@@ -432,7 +432,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let tabs: Vec<String> = reader
         .details()
-        .map(|details| details.tabs.iter().map(|tab| tab.title.clone()).collect())
+        .map(|details| details.tabs.labels.iter().map(|tab| tab.title.clone()).collect())
         .unwrap_or_default();
     assert_eq!(tabs.first().map(String::as_str), Some("Patterns"));
     assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));

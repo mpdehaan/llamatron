@@ -66,8 +66,8 @@ export function Details({ details }: { details: UiDetailsDescription }) {
   const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
   return (
     <div class="details">
-      {details.sides.length > 0 && <GlassTabs labels={details.sides} kind="sides" cursor={details.cursor} />}
-      {details.tabs.length > 0 && <GlassTabs labels={details.tabs} kind="tabs" cursor={details.cursor} />}
+      {details.sides.labels.length > 0 && <GlassTabs tabs={details.sides} kind="sides" cursor={details.cursor} />}
+      {details.tabs.labels.length > 0 && <GlassTabs tabs={details.tabs} kind="tabs" cursor={details.cursor} />}
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
           {/* A pattern's steps stand under their header, the drawing; on any other page the fields stand first. */}

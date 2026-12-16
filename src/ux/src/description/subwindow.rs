@@ -9,7 +9,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::UiTabLabel;
+use crate::description::details::{UiTabLabel, UiTabRow};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
@@ -28,7 +28,7 @@ pub enum UiSubwindowDescription {
         title: String,
         close: Option<Command>,
         close_button: Option<UiBarButton>,
-        tabs: Vec<UiTabLabel>,
+        tabs: UiTabRow,
         look: Box<UiPageDescription>,
         unseen_tabs: Vec<UiPageDescription>,
         text_box: Option<UiTextBox>,
@@ -54,7 +54,7 @@ impl UiSubwindowDescription {
             title: title.to_string(),
             close: Some(Command::Back),
             close_button: None,
-            tabs: Vec::new(),
+            tabs: UiTabRow::new(Vec::new()),
             look: Box::new(look),
             unseen_tabs: Vec::new(),
             text_box: None,
@@ -78,7 +78,7 @@ impl UiSubwindowDescription {
         unseen_tabs: Vec<UiPageDescription>,
     ) -> UiSubwindowDescription {
         if let UiSubwindowDescription::Open { tabs: shown, unseen_tabs: unseen, .. } = &mut self {
-            *shown = tabs;
+            *shown = UiTabRow::new(tabs);
             *unseen = unseen_tabs;
         }
         self

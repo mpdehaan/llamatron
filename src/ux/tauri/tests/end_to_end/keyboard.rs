@@ -142,7 +142,8 @@ fn a_field_of_each_kind() -> Vec<(Option<String>, String, String, UiFieldControl
     let (_, pages) = crate::first_track_tabs();
     let mut met: Vec<(Option<String>, String, String, UiFieldControl)> = Vec::new();
     for page in &pages {
-        let side = page.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
+        let side =
+            page.sides.labels.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
         let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
         let columns = page.groups.iter().flat_map(|group| &group.columns);
         for field in columns.flat_map(|column| &column.fields) {

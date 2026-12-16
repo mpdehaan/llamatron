@@ -95,11 +95,11 @@ pub fn with_every_generator(mut document: Document) -> Document {
 pub fn click_tab(window: &mut UiWindow, title: &str) {
     let address = window.page_address().clone();
     let page = details(window).unwrap_or_else(|| panic!("{address:?} is drawn from the set"));
-    let mut labels = page.sides.iter().chain(&page.tabs);
+    let mut labels = page.sides.labels.iter().chain(&page.tabs.labels);
     let label = labels.find(|label| label.title == title).expect("the side or tab is shown");
     click_on(window, label.target, UiClickCount::Single);
     let shown = details(window).unwrap_or_else(|| panic!("{address:?} on {title} is not drawn"));
-    let mut labels = shown.sides.iter().chain(&shown.tabs);
+    let mut labels = shown.sides.labels.iter().chain(&shown.tabs.labels);
     let is_chosen = labels.any(|label| label.title == title && label.is_chosen);
     assert!(*window.page_address() == address && is_chosen, "{address:?}: {title} closes the page");
 }
@@ -107,7 +107,7 @@ pub fn click_tab(window: &mut UiWindow, title: &str) {
 /// Every tab of the page shown, on each of its sides, each side and tab clicked in turn as a person does, by its
 /// title, and given by its name; one of None for a page of no tabs.
 pub fn every_tab(window: &mut UiWindow) -> Vec<Option<TabName>> {
-    let sides = details(window).map(|page| page.sides).unwrap_or_default();
+    let sides = details(window).map(|page| page.sides.labels).unwrap_or_default();
     let sides: Vec<Option<String>> = match sides.is_empty() {
         true => vec![None],
         false => sides.into_iter().map(|side| Some(side.title)).collect(),
@@ -117,7 +117,7 @@ pub fn every_tab(window: &mut UiWindow) -> Vec<Option<TabName>> {
         if let Some(side) = &side {
             click_tab(window, side);
         }
-        let tabs = details(window).map(|page| page.tabs).unwrap_or_default();
+        let tabs = details(window).map(|page| page.tabs.labels).unwrap_or_default();
         for tab in tabs {
             click_tab(window, &tab.title);
             titles.push(tab.name);

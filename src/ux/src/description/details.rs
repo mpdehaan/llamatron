@@ -15,6 +15,7 @@ use llamatron_model::pages::page::{PageGroup, PageStripe};
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_strings::text::window::MSG_WINDOW_MORE_TABS;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -35,8 +36,8 @@ pub struct UiDetailsDescription {
     pub grid: Option<UiCharacterGrid>,
     pub sections: Vec<UiPageSection>,
     pub closing: Option<UiCharacterGrid>,
-    pub sides: Vec<UiTabLabel>,
-    pub tabs: Vec<UiTabLabel>,
+    pub sides: UiTabRow,
+    pub tabs: UiTabRow,
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
     pub cursor: Option<UiTargetId>,
@@ -80,8 +81,8 @@ impl UiDetailsDescription {
             grid: None,
             sections: Vec::new(),
             closing: None,
-            sides: Vec::new(),
-            tabs: Vec::new(),
+            sides: UiTabRow::new(Vec::new()),
+            tabs: UiTabRow::new(Vec::new()),
             tab_box: UiTabBoxMeasure { rows: 0 },
             groups: Vec::new(),
             cursor: None,
@@ -95,7 +96,7 @@ impl UiDetailsDescription {
     /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
     /// group by group and column by column, and last the drawing that holds its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let labels = self.sides.iter().chain(&self.tabs);
+        let labels = self.sides.labels.iter().chain(&self.tabs.labels);
         let mut places: Vec<(UiTargetId, Focus)> =
             labels.filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))).collect();
         places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
@@ -133,7 +134,7 @@ impl UiDetailsDescription {
 
     /// The tab shown.
     pub fn chosen_tab(&self) -> Option<&UiTabLabel> {
-        self.tabs.iter().find(|tab| tab.is_chosen)
+        self.tabs.labels.iter().find(|tab| tab.is_chosen)
     }
 }
 
@@ -170,6 +171,22 @@ impl UiPageStripe {
         scope: ReadScope<'_>,
     ) -> Option<UiPageStripe> {
         Some(UiPageStripe { color: stripe.group, caption: stripe.caption(object, scope)? })
+    }
+}
+
+/// A row of tabs or of sides as the page draws it: its labels, and the word of the marks that show more of them past
+/// either end.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiTabRow {
+    pub labels: Vec<UiTabLabel>,
+    pub more: String,
+}
+
+impl UiTabRow {
+    /// A row of these labels, marked More where more of them stand past an end.
+    pub fn new(labels: Vec<UiTabLabel>) -> UiTabRow {
+        UiTabRow { labels, more: MSG_WINDOW_MORE_TABS.to_string() }
     }
 }
 

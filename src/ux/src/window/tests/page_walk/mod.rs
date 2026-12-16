@@ -336,14 +336,14 @@ fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<TabName>> {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else {
         return vec![None];
     };
-    let (sides, tabs) = (page.sides.clone(), page.tabs.clone());
+    let (sides, tabs) = (page.sides.labels.clone(), page.tabs.labels.clone());
     let mut names = Vec::new();
     for side in sides.iter().map(Some).chain(sides.is_empty().then_some(None)) {
         if let Some(side) = side.and_then(|side| side.name) {
             walk.click_place(&Focus::Tab(side), UiClickCount::Single);
         }
         let shown = match &*walk.window.describe_page() {
-            UiPageDescription::Details(page) => page.tabs.clone(),
+            UiPageDescription::Details(page) => page.tabs.labels.clone(),
             _ => tabs.clone(),
         };
         for name in shown.iter().filter_map(|tab| tab.name) {
@@ -363,7 +363,7 @@ fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
     let page = window.describe_page();
     let UiPageDescription::Details(page) = &*page else { return format!("{kind:?}") };
     let labels: Vec<&str> =
-        page.sides.iter().chain(&page.tabs).map(|tab| tab.title.as_str()).collect();
+        page.sides.labels.iter().chain(&page.tabs.labels).map(|tab| tab.title.as_str()).collect();
     let chosen = page.chosen_tab().map(|tab| tab.title.as_str());
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let fields: Vec<String> = columns
@@ -434,7 +434,7 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {
-            let names = page.tabs.iter().filter_map(|tab| tab.name).collect::<Vec<_>>();
+            let names = page.tabs.labels.iter().filter_map(|tab| tab.name).collect::<Vec<_>>();
             let chosen = page.chosen_tab().and_then(|tab| tab.name);
             let is_drawn = page.grid.is_some() || !page.sections.is_empty();
             (names, chosen, is_drawn)

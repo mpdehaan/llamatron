@@ -105,7 +105,7 @@ pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
     let sides: Vec<String> = reader
         .details()
         .iter()
-        .flat_map(|page| &page.sides)
+        .flat_map(|page| &page.sides.labels)
         .map(|side| side.title.clone())
         .collect();
     let mut tabs = Vec::new();
@@ -114,7 +114,7 @@ pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
         let titles: Vec<String> = reader
             .details()
             .iter()
-            .flat_map(|page| &page.tabs)
+            .flat_map(|page| &page.tabs.labels)
             .map(|tab| tab.title.clone())
             .collect();
         for title in titles {
@@ -144,7 +144,7 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
     let tabs = |engine: String| {
         let mut reader = opened();
         assert!(reader.click_subwindow_row(&engine), "{engine} is offered");
-        let titles = reader.details().into_iter().flat_map(|page| &page.tabs);
+        let titles = reader.details().into_iter().flat_map(|page| &page.tabs.labels);
         let titles = titles.map(|tab| tab.title.clone()).collect();
         (engine, titles)
     };

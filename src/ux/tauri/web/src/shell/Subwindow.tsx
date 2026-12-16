@@ -39,7 +39,7 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
             </span>
           )}
         </div>
-        {subwindow.tabs.length > 0 && <GlassTabs labels={subwindow.tabs} kind="tabs" cursor={null} />}
+        {subwindow.tabs.labels.length > 0 && <GlassTabs tabs={subwindow.tabs} kind="tabs" cursor={null} />}
         <div class="glass tab-looks">
           <div class="tab-look">
             <Look page={subwindow.look} />

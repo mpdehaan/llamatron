@@ -472,13 +472,13 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
         panic!("F3 opens Help");
     };
     assert_eq!(title, ActionTitle::HELP);
-    let chosen = tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
+    let chosen = tabs.labels.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
     assert_eq!(chosen, Some(ABOUT));
     window.perform(key(Key::Left));
     let Some(UiSubwindowDescription::Open { tabs, .. }) = window.description().subwindow else {
         panic!("Help stays open");
     };
-    let chosen = tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
+    let chosen = tabs.labels.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
     assert_eq!(chosen, Some(HELP_KEYS), "Left shows the keys");
     window.perform(key(Key::F1));
     assert!(!window.has_subwindow(), "F1 closes Help");
@@ -1306,7 +1306,7 @@ fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
     for side in [TRACK_SIDE, INSTRUMENT_SIDE] {
         window.session.navigation.trail_mut().top_mut().tab = Some(side);
         let page = shown_details(&mut window).expect("the side");
-        let names: Vec<TabName> = page.tabs.iter().filter_map(|tab| tab.name).collect();
+        let names: Vec<TabName> = page.tabs.labels.iter().filter_map(|tab| tab.name).collect();
         let side = side.label();
         assert!(names.len() > 1, "the {side} side has tabs");
         let mut lines = Vec::new();
@@ -1337,14 +1337,15 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     };
     click_sidebar_row(&mut window, first);
     let page = shown_details(&mut window).expect("the pattern's page");
-    let tab = page.tabs.iter().find(|tab| tab.name == Some(grid)).expect("the Grid tab").target;
+    let tab =
+        page.tabs.labels.iter().find(|tab| tab.name == Some(grid)).expect("the Grid tab").target;
     click(&mut window, tab);
     assert_eq!(window.pattern_tab(), Some(tabs::GRID), "a click shows the Grid");
     click_sidebar_row(&mut window, second);
     assert_eq!(*window.page_address(), pattern_page(second));
     assert_eq!(window.pattern_tab(), Some(tabs::GRID), "the next pattern shows its Grid");
     let page = shown_details(&mut window).expect("the pattern's page");
-    let chosen = page.tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
+    let chosen = page.tabs.labels.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
     assert_eq!(chosen, Some(grid), "the Grid tab is drawn chosen");
     window.show_arrange();
     click_mode(&mut window, SidebarMode::Patterns);

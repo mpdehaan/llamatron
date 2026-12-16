@@ -153,7 +153,7 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
 /// A details page's places Up and Down move over: the side shown, its row of sides one place above its tabs; the tab
 /// shown; then its list's rows or its fields.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
-    let labels = details.sides.iter().chain(&details.tabs);
+    let labels = details.sides.labels.iter().chain(&details.tabs.labels);
     let chosen: Vec<Focus> = labels
         .filter(|label| label.is_chosen)
         .filter_map(|label| Some(Focus::Tab(label.name?)))

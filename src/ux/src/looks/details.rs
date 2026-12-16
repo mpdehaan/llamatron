@@ -33,7 +33,7 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiFieldTable,
-    UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
+    UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{toggle_cells, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
@@ -128,8 +128,8 @@ pub fn describe_sourced_page(
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut described = UiDetailsDescription {
-        sides: sides.unwrap_or_default(),
-        tabs,
+        sides: UiTabRow::new(sides.unwrap_or_default()),
+        tabs: UiTabRow::new(tabs),
         tab_box: UiTabBoxMeasure { rows: tallest },
         groups,
         cursor,

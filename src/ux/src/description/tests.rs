@@ -22,7 +22,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
-    UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
+    UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
@@ -53,7 +53,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 73] = [
+const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -82,6 +82,7 @@ const DECLARATIONS: [fn(&Config) -> String; 73] = [
     UiLegendKey::decl,
     UiPageSection::decl,
     PageGroup::decl,
+    UiTabRow::decl,
     UiTabLabel::decl,
     UiTabBoxMeasure::decl,
     UiColumnGroupDescription::decl,

@@ -322,7 +322,9 @@ impl UiDescriptionReader {
             return String::new();
         };
         let mut lines = vec![details.stripe.caption.clone()];
-        lines.extend(details.sides.iter().chain(&details.tabs).map(|tab| tab.title.clone()));
+        lines.extend(
+            details.sides.labels.iter().chain(&details.tabs.labels).map(|tab| tab.title.clone()),
+        );
         let rows = details.list.iter().flat_map(|list| &list.rows);
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
@@ -556,7 +558,7 @@ pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescr
 
 /// The name of a page's tab or side of a title, as a person reads it.
 pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName> {
-    let labels = details.sides.iter().chain(&details.tabs);
+    let labels = details.sides.labels.iter().chain(&details.tabs.labels);
     labels.filter(|label| label.title == title).find_map(|label| label.name)
 }
 

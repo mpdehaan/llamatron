@@ -4,18 +4,17 @@
 // A row of tabs drawn on the glass itself: the chosen one inverted, the others outlined, a gap before each group, each
 // with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs that do
 // not fit the glass never wrap: the row scrolls sideways, the tab under the cursor or else the chosen one kept in view,
-// with a mark on the line under the row at each end that has more tabs past it, the word More with the forward icon
-// after it at the right and the backward icon before it at the left, in the glass's ink, a click on it showing the
-// next tab that way (answers 1112, 2714).
+// with a mark on the line under the row at each end that has more tabs past it, the row's word for more with the
+// forward icon after it at the right and the backward icon before it at the left, in the glass's ink, a click on it
+// showing the next tab that way (answers 1112, 2714).
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { UiTabLabel, UiTargetId } from '../generated/descriptions';
+import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';
 import { Icon, ICONS, ICON_DRAWINGS } from '../icons';
-
-/** The words of the marks of more tabs past either end, a cell apart from their icons. */
-const MORE_BEFORE = ' More';
-const MORE_AFTER = 'More ';
 import { SCROLL_AREA, TAB_ROW, keepInView, markTabEnds } from './scrolling';
 import { Toggle } from './Toggle';
+
+/** The one blank cell between a mark's word and its icon. */
+const CELL_GAP = ' ';
 
 function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
   const marks = { chosen: tab.is_chosen, 'group-start': tab.is_group_start, cursor: tab.target === cursor };
@@ -23,14 +22,15 @@ function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
 }
 
 export function GlassTabs({
-  labels,
+  tabs,
   kind,
   cursor,
 }: {
-  labels: UiTabLabel[];
+  tabs: UiTabRow;
   kind: 'sides' | 'tabs';
   cursor: UiTargetId | null;
 }) {
+  const labels = tabs.labels;
   const row = useRef<HTMLElement>(null);
   const shown = labels.find((tab) => tab.target === cursor) ?? labels.find((tab) => tab.is_chosen);
   useLayoutEffect(() => {
@@ -47,7 +47,7 @@ export function GlassTabs({
     <div class={`${TAB_ROW} ${kind}-row`}>
       <span class="chevron before" data-scroll-tabs="-1">
         <Icon icon={ICONS.moreBefore} />
-        {MORE_BEFORE}
+        {`${CELL_GAP}${tabs.more}`}
       </span>
       <nav class={`${SCROLL_AREA} ${kind}`} ref={row}>
         {labels.map((tab) => {
@@ -61,7 +61,7 @@ export function GlassTabs({
         })}
       </nav>
       <span class="chevron after" data-scroll-tabs="1">
-        {MORE_AFTER}
+        {`${tabs.more}${CELL_GAP}`}
         <Icon icon={ICONS.moreAfter} />
       </span>
     </div>

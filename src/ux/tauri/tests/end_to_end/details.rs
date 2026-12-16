@@ -350,7 +350,8 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_in_a_tab_box_of_o
 ) {
     let mut heights: BTreeMap<String, Option<f64>> = BTreeMap::new();
     for page in tabs {
-        let side = page.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
+        let side =
+            page.sides.labels.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
         let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
         if let Some(side) = &side {
             tour.click(side);

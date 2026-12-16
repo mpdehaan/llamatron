@@ -83,7 +83,7 @@ fn no_label_or_value_of_any_engine_part_effect_or_generator_holds_a_template_fie
     for track in tracks {
         let mut reader = UiDescriptionReader::new();
         assert!(reader.click(&track, UiClickCount::Double), "{track} opens its page");
-        let sides = titles(&reader, |page| &page.sides);
+        let sides = titles(&reader, |page| &page.sides.labels);
         for side in sides {
             reader.click(&side, UiClickCount::Single);
             choose_on_every_tab(&mut reader, &format!("{track} {side}"), &mut unfilled);
@@ -104,7 +104,7 @@ fn titles(
 
 /// Every choice chosen on each tab of the side shown, each tab clicked in turn.
 fn choose_on_every_tab(reader: &mut UiDescriptionReader, side: &str, unfilled: &mut Vec<String>) {
-    for tab in titles(reader, |page| &page.tabs) {
+    for tab in titles(reader, |page| &page.tabs.labels) {
         if reader.click(&tab, UiClickCount::Single) {
             choose_every_choice(reader, &format!("{side} {tab}"), unfilled);
         }

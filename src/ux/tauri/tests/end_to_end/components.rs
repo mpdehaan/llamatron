@@ -217,7 +217,7 @@ fn part_stops() -> Vec<UiPartStop> {
         let tabs: Vec<String> = reader
             .details()
             .iter()
-            .flat_map(|page| &page.tabs)
+            .flat_map(|page| &page.tabs.labels)
             .map(|tab| tab.title.clone())
             .collect();
         for tab in tabs {

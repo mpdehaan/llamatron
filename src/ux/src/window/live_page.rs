@@ -198,7 +198,8 @@ fn press(
 /// Show a tab or a side by its name, a side on its first tab, the visit remembering it; false where the page has none
 /// by that name.
 fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) -> bool {
-    let is_shown = details.sides.iter().chain(&details.tabs).any(|tab| tab.name == Some(name));
+    let is_shown =
+        details.sides.labels.iter().chain(&details.tabs.labels).any(|tab| tab.name == Some(name));
     if is_shown {
         visit.tab = Some(name);
     }
@@ -214,7 +215,9 @@ fn beside(
     by: isize,
 ) -> Option<TabName> {
     let is_it = |tab: &UiTabLabel| tab.name == Some(name);
-    let row = [&details.sides, &details.tabs].into_iter().find(|row| row.iter().any(is_it))?;
+    let row = [&details.sides.labels, &details.tabs.labels]
+        .into_iter()
+        .find(|row| row.iter().any(is_it))?;
     let at = row.iter().position(is_it)?;
     let next = row.get(at.checked_add_signed(by)?)?.name?;
     show(details, visit, next).then_some(next)
@@ -240,7 +243,8 @@ mod tests {
         assert_ne!(second, first, "PgDn shows the next tab");
         reader.press(Key::PageUp);
         assert_eq!(reader.chosen_tab().map(str::to_string), first, "PgUp shows the tab before");
-        let last = reader.details().and_then(|page| page.tabs.last()).map(|tab| tab.title.clone());
+        let last =
+            reader.details().and_then(|page| page.tabs.labels.last()).map(|tab| tab.title.clone());
         let last = last.expect("the scene's page has tabs");
         assert!(reader.click(&last, UiClickCount::Single));
         assert_eq!(reader.chosen_tab(), Some(last.as_str()), "a click shows its tab");

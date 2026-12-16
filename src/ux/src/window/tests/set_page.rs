@@ -31,7 +31,12 @@ use crate::window::UiWindow;
 
 /// The titles of the tabs of the page shown.
 fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
-    reader.details().iter().flat_map(|page| &page.tabs).map(|tab| tab.title.clone()).collect()
+    reader
+        .details()
+        .iter()
+        .flat_map(|page| &page.tabs.labels)
+        .map(|tab| tab.title.clone())
+        .collect()
 }
 
 /// The actions of the buttons under the page shown.
