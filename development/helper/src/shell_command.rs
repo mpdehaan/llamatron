@@ -8,7 +8,7 @@
 
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{Command, ExitCode};
 
 use llamatron_core::data::Data;
 use llamatron_model::file::data::json::json;
@@ -18,20 +18,29 @@ use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
-    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, HEREDOC, HOME, HOME_START, INLINE_OPTIONS,
-    INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OPTION_START, OUTPUT, PIPE,
-    PRE_TOOL_USE, PRINTERS, REASON, REDIRECT, SCRATCH, SHELL, SINGLE_QUOTE, TARGET_ENDS, TEE,
-    TEE_APPEND, THE_CHECK, TOOL_INPUT, WORKTREES, WRITES,
+    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HOME, HOME_START,
+    INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OPTION_START,
+    OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS, REDIRECT, SCRATCH, SHELL,
+    SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORKTREES, WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
 };
 
+/// When a forbidden command is refused: always, or only while no rebase stands stopped in its repository, since a
+/// rebase stopped at a conflict is finished by staging the files resolved by hand (1969 A).
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum RefusedWhen {
+    Always,
+    OutsideRebase,
+}
+
 /// A command refused wherever it stands on a line: its program, the word that makes it the command (`add` of `git`),
-/// or none where the program alone is refused, and why it is refused.
+/// or none where the program alone is refused, when it is refused, and why.
 pub(crate) struct ForbiddenCommand {
     program: &'static str,
     word: Option<&'static str>,
+    when: RefusedWhen,
     message: &'static str,
 }
 
@@ -39,13 +48,22 @@ impl ForbiddenCommand {
     pub(crate) const fn new(
         program: &'static str,
         word: Option<&'static str>,
+        when: RefusedWhen,
         message: &'static str,
     ) -> Self {
         Self {
             program,
             word,
+            when,
             message,
         }
+    }
+
+    /// Whether one command's words, run from a folder, run this command where it is refused: always, or outside a
+    /// rebase stopped in the repository the command works in.
+    fn is_refused(&self, words: &[String], folder: &Path) -> bool {
+        self.is_run_by(words)
+            && (self.when == RefusedWhen::Always || !is_rebasing(&command_folder(words, folder)))
     }
 
     /// Whether one command's words run this command: its program, after any variables set for it, then its word as one
@@ -73,6 +91,33 @@ fn is_leading_word(arguments: &[String], word: &str) -> bool {
             first == word || (first.starts_with(OPTION_START) && is_leading_word(rest, word))
         }
     }
+}
+
+/// The folder a command works in: the one its `-C` names, from the folder it runs in, or that folder.
+fn command_folder(words: &[String], folder: &Path) -> PathBuf {
+    let option_and_folder = 2;
+    let named = words
+        .windows(option_and_folder)
+        .find(|pair| pair[0] == FOLDER_OPTION);
+    named.map_or_else(|| folder.to_path_buf(), |pair| resolved(&pair[1], folder))
+}
+
+/// Whether a rebase stands stopped in the repository a folder lies in: its git folder holds one of the folders a
+/// rebase leaves while it runs, as `git rev-parse --git-path` finds it, a worktree's own git folder included.
+fn is_rebasing(folder: &Path) -> bool {
+    REBASE_FOLDERS.iter().any(|name| {
+        let asked = Command::new(GIT)
+            .arg(FOLDER_OPTION)
+            .arg(folder)
+            .args(GIT_PATH)
+            .arg(name)
+            .output();
+        let Ok(answer) = asked else {
+            return false;
+        };
+        let path = String::from_utf8_lossy(&answer.stdout);
+        answer.status.success() && resolved(path.trim(), folder).is_dir()
+    })
 }
 
 /// Read the command Claude Code hands over and answer with a denial where the shell rule refuses it; anything unreadable passes,
@@ -110,14 +155,14 @@ fn denial(why: &str) -> Data {
 /// Why the shell rule refuses a command run from a folder, or None where it passes.
 pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
     let line = first_line(command);
-    run_refusal(line)
+    run_refusal(line, folder)
         .or_else(|| write_refusal(line, folder))
         .or_else(|| inline_writes(command))
 }
 
 /// Why a line runs a command the shell rule refuses wherever it stands: one followed after it ran, or a forbidden one.
-fn run_refusal(line: &str) -> Option<String> {
-    followed(line).or_else(|| forbidden(line))
+fn run_refusal(line: &str, folder: &Path) -> Option<String> {
+    followed(line).or_else(|| forbidden(line, folder))
 }
 
 /// Why a line writes a file from the shell: by `echo`, `printf` or a heredoc anywhere, or into the repository by a
@@ -210,12 +255,14 @@ fn is_word_break(character: char) -> bool {
     character.is_whitespace() || COMMAND_BREAKS.contains(&character)
 }
 
-/// Why one of a line's commands is a forbidden command; None where none is.
-fn forbidden(line: &str) -> Option<String> {
+/// Why one of a line's commands, run from a folder, is a forbidden command where it is refused; None where none is.
+fn forbidden(line: &str, folder: &Path) -> Option<String> {
     let commands = commands_of(line);
-    let found = commands
-        .iter()
-        .find_map(|words| FORBIDDEN.iter().find(|command| command.is_run_by(words)))?;
+    let found = commands.iter().find_map(|words| {
+        FORBIDDEN
+            .iter()
+            .find(|command| command.is_refused(words, folder))
+    })?;
     Some(found.message.to_string())
 }
 
@@ -553,6 +600,63 @@ mod tests {
     fn git_add_after_another_command_is_refused() {
         let command = "cd scratch/worktrees/lane && git add src/lib.rs";
         assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    /// A repository the test makes anew in the scratch folder, under a folder name of its own; and the folder a rebase
+    /// stopped mid-way leaves in its git folder.
+    fn test_repository(name: &str) -> PathBuf {
+        let folder = repository().join(SCRATCH).join(name);
+        if folder.exists() {
+            std::fs::remove_dir_all(&folder).expect("the last run's repository is removed");
+        }
+        std::fs::create_dir_all(&folder).expect("the repository's folder is made");
+        let init = ["init", "-q"];
+        let made = Command::new(GIT)
+            .arg(FOLDER_OPTION)
+            .arg(&folder)
+            .args(init)
+            .status();
+        assert!(
+            made.is_ok_and(|status| status.success()),
+            "the repository is made"
+        );
+        folder
+    }
+
+    fn stop_a_rebase_in(folder: &Path) {
+        let git_folder = ".git";
+        let stopped = folder.join(git_folder).join(REBASE_FOLDERS[0]);
+        std::fs::create_dir_all(stopped).expect("the rebase's folder is made");
+    }
+
+    #[test]
+    fn git_add_while_a_rebase_stands_stopped_passes() {
+        let folder = test_repository("shell-command-rebase-add");
+        stop_a_rebase_in(&folder);
+        let in_the_folder = refusal("git add src/lib.rs", &folder);
+        let by_its_folder_option = refusal_at_top(&format!("git -C {} add f", folder.display()));
+        std::fs::remove_dir_all(&folder).expect("the repository is removed");
+        assert_eq!(in_the_folder, None);
+        assert_eq!(by_its_folder_option, None);
+    }
+
+    #[test]
+    fn git_add_in_a_repository_with_no_rebase_stopped_is_refused() {
+        let folder = test_repository("shell-command-no-rebase-add");
+        let refused = refusal("git add src/lib.rs", &folder);
+        std::fs::remove_dir_all(&folder).expect("the repository is removed");
+        assert_eq!(refused, Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_rm_and_git_reset_while_a_rebase_stands_stopped_are_refused() {
+        let folder = test_repository("shell-command-rebase-rm");
+        stop_a_rebase_in(&folder);
+        let removed = refusal("git rm src/lib.rs", &folder);
+        let reset = refusal("git reset src/lib.rs", &folder);
+        std::fs::remove_dir_all(&folder).expect("the repository is removed");
+        assert_eq!(removed, Some(MSG_GIT_RM.to_string()));
+        assert_eq!(reset, Some(MSG_GIT_RESET.to_string()));
     }
 
     #[test]

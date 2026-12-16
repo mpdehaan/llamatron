@@ -5,18 +5,28 @@
 //! a write, the commands refused wherever they stand, and the keys of what Claude Code hands a hook and reads back from
 //! it.
 
-use crate::shell_command::ForbiddenCommand;
+use crate::shell_command::{ForbiddenCommand, RefusedWhen};
 use crate::text::{MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE};
 
 /// The commands refused wherever they stand on a line: a program, the word among its options or first after them that
-/// makes it the command, and why it is refused.
+/// makes it the command, when it is refused, and why.
 pub(crate) const FORBIDDEN: [ForbiddenCommand; 5] = [
-    ForbiddenCommand::new("git", Some("add"), MSG_GIT_ADD),
-    ForbiddenCommand::new("git", Some("rm"), MSG_GIT_RM),
-    ForbiddenCommand::new("git", Some("reset"), MSG_GIT_RESET),
-    ForbiddenCommand::new("python3", Some("-c"), MSG_PYTHON_INLINE),
-    ForbiddenCommand::new("pgrep", None, MSG_PGREP),
+    ForbiddenCommand::new(GIT, Some("add"), RefusedWhen::OutsideRebase, MSG_GIT_ADD),
+    ForbiddenCommand::new(GIT, Some("rm"), RefusedWhen::Always, MSG_GIT_RM),
+    ForbiddenCommand::new(GIT, Some("reset"), RefusedWhen::Always, MSG_GIT_RESET),
+    ForbiddenCommand::new(
+        "python3",
+        Some("-c"),
+        RefusedWhen::Always,
+        MSG_PYTHON_INLINE,
+    ),
+    ForbiddenCommand::new("pgrep", None, RefusedWhen::Always, MSG_PGREP),
 ];
+/// The program asked where a repository's git folder holds a path, and the folders a rebase leaves there while it
+/// stands stopped.
+pub(crate) const GIT: &str = "git";
+pub(crate) const GIT_PATH: [&str; 2] = ["rev-parse", "--git-path"];
+pub(crate) const REBASE_FOLDERS: [&str; 2] = ["rebase-merge", "rebase-apply"];
 /// The start of an option, and the option naming the folder a program works in, skipped with that folder.
 pub(crate) const OPTION_START: char = '-';
 pub(crate) const FOLDER_OPTION: &str = "-C";

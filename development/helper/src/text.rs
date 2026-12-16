@@ -57,7 +57,8 @@ pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
 Rust file.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
-check, a format or a commit followed by ; or ||, the check piped, git add, git rm, git reset, python3 -c and pgrep, \
+check, a format or a commit followed by ; or ||, the check piped, git add outside a rebase stopped mid-way, git rm, \
+git reset, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
 files, and an inline script that writes files; reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
@@ -76,7 +77,7 @@ pub(crate) const MSG_BUILD_OLDER: &str =
 pub(crate) const MSG_INLINE_WRITES: &str = "an inline script writes files: save the script in \
 scratch/scripts/ and run it by its path";
 pub(crate) const MSG_GIT_ADD: &str =
-    "git add stages files: name each file to the commit script, which stages it";
+    "git add stages files outside a rebase stopped mid-way: name each file to the commit script, which stages it";
 pub(crate) const MSG_GIT_RM: &str =
     "git rm stages a removal: remove the file with rm on its exact path";
 pub(crate) const MSG_GIT_RESET: &str =
