@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use llamatron_backend::audio::player::output_names;
 use llamatron_backend::daemon::sending::serve;
 use llamatron_backend::daemon::BackendAnswers;
 use llamatron_backend::fluid::loadable_library;
@@ -66,6 +67,15 @@ pub fn output_port_names() -> Vec<String> {
 #[cfg(not(target_os = "macos"))]
 pub fn output_port_names() -> Vec<String> {
     Vec::new()
+}
+
+/// The computer's sound outputs by their names, as the sound output chosen at the start finds them; none while the
+/// sound is silent, as with the MIDI output ports.
+pub fn sound_output_names() -> Vec<String> {
+    match sound_output() {
+        SoundOutput::Device(_) => output_names(),
+        SoundOutput::Silent => Vec::new(),
+    }
 }
 
 /// FluidSynth's library: where LLAMATRON_FLUIDSYNTH_LIBRARY says, else beside the fluidsynth program, else in the system's
@@ -390,6 +400,7 @@ mod tests {
         assert!(sender.is_running());
         assert_eq!(sound_output(), SoundOutput::Silent);
         assert!(output_port_names().is_empty());
+        assert!(sound_output_names().is_empty());
         let tag = ClipTag { scene: 0, track: TrackId::first_free(std::iter::empty()), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = TimelineEvent {

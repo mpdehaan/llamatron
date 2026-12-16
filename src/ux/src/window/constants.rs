@@ -16,5 +16,11 @@ pub const STRESS_TABLE_OPTION: &str = "--stress-table";
 pub(crate) const TO_OPTION: &str = "--to";
 pub(crate) const OUT_OPTION: &str = "--out";
 pub(crate) const REPLACE_OPTION: &str = "--replace";
+/// The option of the command line that sends the window's sound to the sound output it names, which `--to` refuses.
+pub(crate) const SOUND_OUTPUT_OPTION: &str = "--sound-output";
+/// The options of the command line that print a listing and quit: the computer's sound outputs and its MIDI output
+/// ports.
+pub(crate) const LIST_AUDIO_OUTPUTS_OPTION: &str = "--list-audio-outputs";
+pub(crate) const LIST_MIDI_PORTS_OPTION: &str = "--list-midi-ports";
 /// What every option starts with, which a set's path never does.
 pub(crate) const OPTION_START: &str = "--";

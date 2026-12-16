@@ -1300,12 +1300,16 @@ impl UiWindow {
 }
 
 impl UiWindow {
-    /// The window as the program starts it, on the set named, else a new set, the run's sound sent to the computer's
-    /// default output, and Open's chooser starting in the folder the program was started in from a terminal.
-    pub fn at_start(path: Option<&std::path::Path>) -> Result<UiWindow, String> {
+    /// The window as the program starts it, on the set named, else a new set, the run's sound sent to the sound output
+    /// named, else the computer's default output, and Open's chooser starting in the folder the program was started in
+    /// from a terminal.
+    pub fn at_start(
+        path: Option<&std::path::Path>,
+        sound_output: Option<String>,
+    ) -> Result<UiWindow, String> {
         let mut window = UiWindow::on_set(path)?;
         window.session.start_open_in_terminal_folder();
-        choose_sound_output(None);
+        choose_sound_output(sound_output);
         Ok(window)
     }
 
