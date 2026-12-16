@@ -331,6 +331,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
+   first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
+   TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
+   cursor_place.rs, sidebar_state.rs and their methods deleted; J's target the session's (2044); gap 1849/1905 closed
+   (an unanswered prompt closed by ESC, Cancel, a click outside or NO). +248. Decisions 2200 to 2209. Gaps 2210 (focus
+   on a field by its drawn words, not its address and setting: with N7's field handler), 2211 (bar cursors by
+   position: with N8), 2212 (PageVisit and SidebarState public fields: with N7), 2213 (the window still opens pages
+   and moves the cursor itself: N7). Left of N6: a field's focus by identity; page opening and closing in Navigation;
+   private visit and sidebar state; bar cursors by identity with N8. The refactoring's measured growth so far: N3
+   +732, N4 about -34, N5 +339, N6 so far +248 (question 2214 to the user).
    LANDED (lane2, run 52): 8cbc3c959 1999 B: when FluidSynth is full, [ and ] on a track's Engine step over Sampled
    (FluidSynth) by the general rule that stepping skips a row's unavailable choices (the Engine now declares
    .unavailable(unavailable_engines)); choosing it in the picker still opens the dialog. +11. Decision 2180 (the
