@@ -356,6 +356,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    window/prompts.rs moves into the session with C2. Decisions 2132, 2201 and 2202, which kept mapping tables, are
    withdrawn. With it, character_grid (looks/bespoke/mod.rs) stops working out a drawing's cell marks from style
    strings and cell text and reads the drawing crate's TextRole. lane does it as its own batch right after C1.
+   The lane plan, revised by the files each part changes (2229, the user: the plan approved, the names review left at
+   the queue's end; the user is saving credits, so no work beyond the refactoring and the port): lane: C1, the
+   translation layers, C2's first part (the dispatcher, the key table, the clipboard and the status), then C2 for
+   actions/window.rs and arrange.rs, C3, C5. lane2: C6 now (its files are none of lane's), then C2 for
+   actions/pattern.rs and C4's pattern grids once C2's first part lands. lane3: the port items that add no input
+   handling and touch none of the refactoring's files, now: the documents' FluidSynth sentence (2064 A), H, I, J, L,
+   N.2, N.3, N.5 and the TypeScript lint tooling (1753 A); then C4's Arrange grid. The port items that add input
+   behavior (E, G, M, the wiring plan's pages) wait for C2 to C5.
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
    first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
    TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
