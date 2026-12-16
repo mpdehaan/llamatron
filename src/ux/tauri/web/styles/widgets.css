@@ -5,10 +5,10 @@
    that scrolls, lights, and Arrange's grid. A width in character cells is a width in the glass's pixel type, whose
    every character is one cell. */
 
-/* A character the glass's type lacks, such as the organ's ⅓, where it is wider than a cell of the type around it: a
-   box one cell wide, its glyph drawn at the share of its size that fits there, which the box is given as its style once
-   measured (missing_characters.tsx), the cell being the share of the box's own smaller type. A box given no share,
-   whose character is one cell wide there, is drawn as plain text. */
+/* A character not one cell wide in the type around it, such as the organ's ⅓ or Arrange's × in the numbers' type: a
+   box one cell wide, its glyph drawn at the share of its size that fits there (the whole where it is narrower), which
+   the box is given as its style once measured (one_cell_characters.tsx), the cell being the share of the box's own
+   smaller type. A box given no share, whose character is one cell wide there, is drawn as plain text. */
 .one-cell[style] {
   display: inline-block;
   font-size: calc(var(--cell-share) * 1em);

@@ -14,7 +14,7 @@ import { connect } from './bridge';
 import { listenForInputs } from './input';
 import { watchLights } from './lights';
 import { listenForBoot } from './shell/Boot';
-import { fitMissingCharacters, loadGlassFont } from './widgets/missing_characters';
+import { fitCharactersToOneCell, loadGlassFont } from './widgets/one_cell_characters';
 
 /** The mode of the tests' build of the page. */
 const TESTS_BUILD = 'test';
@@ -26,7 +26,7 @@ if (import.meta.env.MODE === TESTS_BUILD) {
     door.openDoor();
   });
 }
-fitMissingCharacters();
+fitCharactersToOneCell();
 loadGlassFont(drawAgain);
 void connect((description) => {
   apply(description);

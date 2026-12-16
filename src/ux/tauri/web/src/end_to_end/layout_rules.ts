@@ -457,21 +457,34 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
   return isClosed ? [] : ["21: the steps' box is not closed under its last section"];
 }
 
-/** Rule 22: a character the glass's type lacks, put in its box, such as a clip's ∞ on Arrange, stands one cell wide in
- * the type around it, however soon after the page opened it was measured. */
-function lackingCharactersFitTheirCell(glass: HTMLElement): string[] {
+/** A text of the printable characters of the first 128, which every type of the glass draws one cell wide. */
+const PLAIN_CHARACTER = /^[ -~]$/u;
+/** The class of the box a character is fitted to one cell in (one_cell_characters.tsx). */
+const ONE_CELL = 'one-cell';
+
+/** Rule 22: every character on the glass beyond the printable first 128, such as a clip's ∞ on Arrange or the × of its
+ * ×8, stands one cell wide in the type around it, however soon after the page opened it was measured: a character in
+ * its box by the box's width, any other by its width in that type, since the engine gives a part of a text's line the
+ * whole pixels around it. */
+function charactersFitOneCell(glass: HTMLElement): string[] {
   const type = document.createElement('canvas').getContext('2d');
   const problems = new Set<string>();
-  for (const box of all(glass, '.one-cell')) {
-    const place = box.parentElement;
-    const width = box.getBoundingClientRect().width;
-    if (!type || !place || width === 0) {
+  const texts = document.createTreeWalker(glass, NodeFilter.SHOW_TEXT);
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    const holder = text.parentElement;
+    const isBoxed = holder?.classList.contains(ONE_CELL) ?? false;
+    const place = isBoxed ? holder?.parentElement : holder;
+    if (!type || !holder || !place || holder.getClientRects().length === 0) {
       continue;
     }
     const style = getComputedStyle(place);
     type.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    if (Math.abs(width - type.measureText(CELL).width) >= SAME_EDGE) {
-      problems.add(`22: ${box.textContent} is not one cell wide`);
+    const cell = type.measureText(CELL).width;
+    for (const character of characters(text.textContent ?? '')) {
+      const width = isBoxed ? holder.getBoundingClientRect().width : type.measureText(character).width;
+      if (!PLAIN_CHARACTER.test(character) && Math.abs(width - cell) >= SAME_EDGE) {
+        problems.add(`22: ${character} is not one cell wide`);
+      }
     }
   }
   return [...problems];
@@ -561,7 +574,7 @@ export function brokenRules(): string[] {
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const drawn = [
     ...drawingsSitInOneGrid(glass),
-    ...lackingCharactersFitTheirCell(glass),
+    ...charactersFitOneCell(glass),
     ...drumsPartedOnce(glass),
     ...bottomsMeet(sidebar),
     ...topsMeet(sidebar),
