@@ -8,7 +8,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
-use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll_edits::RollAct;
@@ -97,7 +96,7 @@ fn each_key_of_the_piano_roll_makes_the_sessions_act_as_one_undo_step() {
 fn e_asks_the_entry_size_and_the_size_chosen_is_the_patterns() {
     let mut window = on_roll();
     let name = melodic_pattern(&wizard_song());
-    let size = entry_sizes().into_iter().next().expect("an entry size");
+    let size = ENTRY_SIZE.kind().lengths().into_iter().next().expect("an entry size");
     press(&mut window, &[ENTRY_SIZE_KEY]);
     assert!(pick(&mut window, &size.to_string()), "Entry size lists {size}");
     let own = window

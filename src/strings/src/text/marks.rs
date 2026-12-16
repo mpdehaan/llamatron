@@ -6,8 +6,6 @@
 
 pub const MSG_CIRCLE_ARROW: &str = " → ";
 pub const MSG_NONE_SHOWN: &str = "(none)";
-/// A prompt's missing bound, as the message refusing a number out of range shows it.
-pub const MSG_ANY_SCALE_LENGTH: &str = "(any)";
 pub const MSG_DIRECTION_MARK: &str = "d";
 pub const MSG_GRAB_MARK: &str = "g";
 pub const MSG_MORPH_MARK: &str = "~";

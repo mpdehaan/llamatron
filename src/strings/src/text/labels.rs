@@ -483,7 +483,6 @@ pub(crate) const MSG_SCALE_HEADER: &str = "Scale {scale}";
 pub const MSG_NO_SCALE_NEEDED: &str = "no scale needed";
 pub const MSG_SEVERAL_SCALES: &str = "Scale varies by scene";
 pub const MSG_WRITTEN_FOR: &str = "{scale}, written for {length}";
-pub const MSG_SONG_ENTRY_SIZE_CHOICE: &str = "(the song's)";
 pub const MSG_ROLL_ROW_LABEL: &str = "{note:<4} {degree}";
 pub const MSG_STEP_HEADING: &str = " Step";
 pub const MSG_CC_ROW_LABEL: &str = "{label} ({number})";

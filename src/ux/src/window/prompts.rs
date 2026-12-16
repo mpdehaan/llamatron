@@ -7,7 +7,9 @@
 //! edit made once answered; and the one way every refusal is shown, in a dialog under its title where it has one, else
 //! in the status.
 
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
 use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
@@ -16,9 +18,11 @@ use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
 use crate::description::status::UiStatus;
+use crate::looks::details::picker_of;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::field_edit::typed_prompt;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::UiWindow;
@@ -75,6 +79,38 @@ impl UiWindow {
             Prompt::Confirm(Question { title, lines }) => {
                 self.confirm(UiConfirmation::of_prompt(&title, lines, None));
             }
+            Prompt::Field(setting) => self.show_field_prompt(setting),
+        }
+    }
+
+    /// The row of the setting a field's prompt asks, as the operation's target holds it.
+    fn prompted_row(&self, setting: SettingId) -> Option<ResolvedRow> {
+        let rows = self.session.prompt()?.rows()?;
+        rows.row(self.session.document.scope(), setting)
+    }
+
+    /// A setting asked as its field asks it: a field of choices by its picker's choices, in a dialog over the glass
+    /// titled as its prompt, the current one marked; any other by a box holding its value.
+    fn show_field_prompt(&mut self, setting: SettingId) {
+        let Some(row) = self.prompted_row(setting) else { return };
+        let (title, text) = typed_prompt(&row, self.session.document.setlist());
+        if row.choices.is_some() {
+            self.open_picker(UiPicker::asking_field(&title, &picker_of(&row).shown));
+        } else {
+            self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(text)));
+        }
+    }
+
+    /// A row of the prompt's picker chosen: a field's choice by the key it stores, else the row of a choice.
+    pub(crate) fn choose_in_prompt(&mut self, row: usize) {
+        let asked = self.session.prompt().map(|state| state.prompt().clone());
+        let Some(Prompt::Field(setting)) = asked else {
+            return self.answer_prompt(Reply::Row(row));
+        };
+        let key =
+            self.prompted_row(setting).and_then(|facts| picker_of(&facts).keys.get(row).cloned());
+        if let Some(key) = key {
+            self.answer_prompt(Reply::Choice(key.as_deref()));
         }
     }
 

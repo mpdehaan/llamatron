@@ -90,7 +90,6 @@ impl ActionTitle {
     pub const INSTRUMENT: &'static str = "Instrument";
     pub const SIZE: &'static str = "Size";
     pub const MUNGE: &'static str = "Munge";
-    pub const RECONFIGURE: &'static str = "Reconfigure";
     pub const LOAD_OVER: &'static str = "Load over";
     pub const CHORD: &'static str = "Chord";
     pub const KEYSWITCH: &'static str = "Keyswitch";

@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
 //! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
-//! the sidebar's pattern group shown, a choice field's value, a song of the set, a pattern's entry size, or the answer
-//! to the prompt the session waits on.
+//! the sidebar's pattern group shown, a choice field's value, a song of the set, or the answer to the prompt the
+//! session waits on.
 
 use llamatron_session::input::key::Key;
 
 use crate::actions::bars::DIALOG_BUTTONS;
 use crate::actions::UiActionStanding;
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::UiFieldChoices;
+use crate::description::details::{UiFieldChoice, UiFieldChoices};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
@@ -26,8 +26,6 @@ pub enum UiPickerSubject {
     Songs,
     /// The prompt the session waits on, a row of its choice answering it.
     Prompt,
-    /// The entry size of a pattern, by its name.
-    EntrySize(String),
 }
 
 /// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the
@@ -73,16 +71,17 @@ impl UiPicker {
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
     pub fn of_field(name: UiFieldName, anchor: UiTargetId, choices: &UiFieldChoices) -> UiPicker {
-        let rows = choices
-            .choices
-            .iter()
-            .map(|choice| {
-                [vec![choice.name.clone()], choice.description.iter().cloned().collect()].concat()
-            })
-            .collect();
         let current = usize::try_from(choices.current).unwrap_or_default();
         let frame = UiPickerFrame::Dropdown(UiDropdownAnchor::Target(anchor));
-        UiPicker::opened(UiPickerSubject::Field(name), frame, rows, Some(current))
+        UiPicker::opened(UiPickerSubject::Field(name), frame, choice_rows(choices), Some(current))
+    }
+
+    /// A setting's field asked as the prompt the session waits on: its choices, as the field's picker lists them, in a
+    /// dialog over the glass titled as the field's prompt, the current one marked.
+    pub fn asking_field(title: &str, choices: &UiFieldChoices) -> UiPicker {
+        let current = usize::try_from(choices.current).unwrap_or_default();
+        let frame = UiPickerFrame::dialog(title);
+        UiPicker::opened(UiPickerSubject::Prompt, frame, choice_rows(choices), Some(current))
     }
 
     /// A picker asking an edit's question, as a dialog over the glass titled with it, OK and Cancel under its list, its
@@ -147,4 +146,12 @@ impl UiPicker {
         let row = usize::try_from(target.0.checked_sub(UiTargetRange::PickerRows.first())?).ok()?;
         (row < self.rows.len()).then_some(row)
     }
+}
+
+/// A field's choices as a picker's rows: each by its name, with what it does where told.
+fn choice_rows(choices: &UiFieldChoices) -> Vec<Vec<String>> {
+    let row = |choice: &UiFieldChoice| {
+        [vec![choice.name.clone()], choice.description.iter().cloned().collect()].concat()
+    };
+    choices.choices.iter().map(row).collect()
 }

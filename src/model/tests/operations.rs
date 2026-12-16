@@ -23,6 +23,8 @@ use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::generators::registry::{
     kinds_by_label, listed_generator, GENERATOR_REGISTRY,
 };
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::objects::pattern::{ASK_ENTRY_SIZE, ENTRY_SIZE};
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{ADD_PATTERN, PUT_IN_GROUP, RENAME_GROUP};
 use llamatron_model::objects::setlist::{Item, Setlist};
@@ -305,4 +307,36 @@ fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen
     let Target::Generators(holder) = first_scene() else { panic!("a scene holds generators") };
     let scope = ReadScope::new(&set, SONG).expect("the song");
     assert_eq!(holder.listed(scope), [FIRST_ARP]);
+}
+
+/// A set of one song and one pattern, and the pattern as its page stands, the cursor on its first step.
+fn one_pattern() -> Option<(Setlist, Target)> {
+    let mut set = one_song_set()?;
+    apply(&mut set, &ADD_PATTERN, Target::Group(None), vec![Answer::Text(RIFF.to_string())])
+        .ok()?;
+    let first_step = 0;
+    let pattern = WholePattern::new(ReadScope::new(&set, SONG)?, RIFF, first_step)?;
+    Some((set, Target::Pattern(pattern)))
+}
+
+#[test]
+fn entry_size_is_asked_as_its_field_and_stores_the_choice_or_gives_it_back_to_the_song() {
+    let (mut set, target) = one_pattern().expect("a pattern");
+    let asked = first_prompt(&set, &ASK_ENTRY_SIZE, target.clone()).expect("not refused");
+    assert_eq!(asked, Some(Prompt::Field(ENTRY_SIZE.id())));
+    let size = ENTRY_SIZE.kind().lengths().into_iter().next().expect("an entry size");
+    let chosen = vec![Answer::Choice(Some(size.to_string()))];
+    apply(&mut set, &ASK_ENTRY_SIZE, target.clone(), chosen).expect("the size stored");
+    let own = |set: &Setlist| set.pattern(RIFF).and_then(|pattern| pattern.own(&ENTRY_SIZE));
+    assert_eq!(own(&set), Some(size));
+    let song_s = vec![Answer::Choice(None)];
+    apply(&mut set, &ASK_ENTRY_SIZE, target, song_s).expect("the song's taken");
+    assert_eq!(own(&set), None);
+}
+
+#[test]
+fn entry_size_typed_that_is_no_length_is_refused() {
+    let (mut set, target) = one_pattern().expect("a pattern");
+    let typed = vec![Answer::Text(String::from("3 bananas"))];
+    assert!(apply(&mut set, &ASK_ENTRY_SIZE, target, typed).is_err());
 }

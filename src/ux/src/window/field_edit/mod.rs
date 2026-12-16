@@ -16,6 +16,7 @@ use llamatron_model::addresses::listed_item::{rename_title, ListedItem};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
@@ -320,14 +321,7 @@ impl UiWindow {
                 let Some(row) = self.field_row(edit) else {
                     return;
                 };
-                let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
-                let text = match row.own {
-                    PlainValue::Whole(held) => {
-                        numbered(&row.format, held, self.session.document.setlist()).to_string()
-                    }
-                    own => own.choice_text().unwrap_or_default(),
-                };
-                (title, text)
+                typed_prompt(&row, self.session.document.setlist())
             }
             UiFieldEdit::Switch { .. } | UiFieldEdit::CurrentSong | UiFieldEdit::Size => return,
         };
@@ -355,6 +349,17 @@ impl UiWindow {
         }
         Ok(())
     }
+}
+
+/// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
+/// value, in the numbering its field shows.
+pub(crate) fn typed_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, String) {
+    let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
+    let text = match &row.own {
+        PlainValue::Whole(held) => numbered(&row.format, *held, setlist).to_string(),
+        own => own.choice_text().unwrap_or_default(),
+    };
+    (title, text)
 }
 
 /// The item a page stands for: a scene, a track, the set's page's current song, a scale or a pattern; none for a page

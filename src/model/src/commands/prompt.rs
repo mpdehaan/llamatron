@@ -4,14 +4,17 @@
 //! A prompt an operation asks before it is applied, as data a front end shows, and the answers it takes.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::typed::WholeRange;
 
-/// A prompt: a choice among rows, a text typed in a box, or a question answered YES or not at all.
+/// A prompt: a choice among rows, a text typed in a box, a question answered YES or not at all, or a setting of the
+/// operation's target asked exactly as its field asks it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Prompt {
     Choose(Choice),
     Type(TextBox),
     Confirm(Question),
+    Field(SettingId),
 }
 
 /// A choice among rows under a title, each row carrying the answer choosing it gives, the cursor first on one, and the
@@ -46,7 +49,8 @@ pub struct ChoiceRow {
     pub answer: Answer,
 }
 
-/// An answer to a prompt: a word of a fixed set, a name, a whole number, a text as typed, or YES.
+/// An answer to a prompt: a word of a fixed set, a name, a whole number, a text as typed, YES, or a field's choice by
+/// the key it stores, none for the choice that leaves the setting out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Word(&'static str),
@@ -54,6 +58,7 @@ pub enum Answer {
     Number(i64),
     Text(String),
     Yes,
+    Choice(Option<String>),
 }
 
 /// What a typed text must be to answer a prompt: a whole number between bounds, or any text, which the operation's

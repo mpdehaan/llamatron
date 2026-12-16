@@ -26,7 +26,7 @@ Press `F` on the main screen for the set's title, notes and defaults.
 | Follow action | What happens after a clip plays live, unless the clip sets its own. The choices are "With Scene", "Next" and "Off". Exports ignore it. |
 | Drum octave | The octave a new drum note goes in. |
 | Octave | The octave a new note goes in. |
-| Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern with `R` (Reconfigure) in the pattern editor. |
+| Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern on the pattern's Details tab. |
 
 Move down from the last setting to reach the buttons **New**, **Open**,
 **Save** and **Save As**. See
@@ -85,7 +85,7 @@ which describe it, in the right.
 | --- | --- |
 | Name | The song's name. `ENTER` renames it. |
 | Tempo | Beats per minute, from 10 to 999. A scene can set its own. |
-| Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own with `R` (Reconfigure). |
+| Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own on its Details tab. |
 | Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
 | Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
 | Groove | The groove every clip plays with, unless its scene or track sets another. The default, `none`, plays straight. |

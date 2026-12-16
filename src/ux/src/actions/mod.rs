@@ -77,7 +77,6 @@ pub enum UiActionId {
     RemoveStep,
     Size,
     Munge,
-    Reconfigure,
     LoadOver,
     Chord,
     Keyswitch,

@@ -7,24 +7,19 @@
 //! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.
 //! Each change is one step of the set's history; a refusal is lit in the status.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::objects::pattern::ENTRY_SIZE;
+use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_session::chord_dialog::ChordList;
-use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
-use llamatron_strings::text::labels::{MSG_ENTRY_SIZE_LABEL, MSG_SONG_ENTRY_SIZE_CHOICE};
 
 use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
-use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::UiWindow;
 
 /// The act a key makes on the piano roll where no action of the page takes it.
@@ -97,29 +92,8 @@ impl UiWindow {
         self.session.hear_note(&listened, start).ok();
     }
 
-    /// E: the entry sizes in a picker, the song's first, on the pattern's own.
+    /// E: the entry size asked as the pattern's Entry size field asks it.
     pub(crate) fn ask_entry_size(&mut self) {
-        let Some(shown) = self.shown_pattern() else { return };
-        let own = self
-            .session
-            .document
-            .setlist()
-            .pattern(&shown.name)
-            .and_then(|pattern| pattern.own(&ENTRY_SIZE));
-        let sizes = entry_sizes();
-        let current =
-            own.and_then(|own| sizes.iter().position(|size| *size == own)).map_or(0, |at| at + 1);
-        let rows = std::iter::once(MSG_SONG_ENTRY_SIZE_CHOICE.to_string())
-            .chain(sizes.iter().map(ToString::to_string))
-            .map(|row| vec![row]);
-        let subject = UiPickerSubject::EntrySize(shown.name);
-        self.open_picker(UiPicker::asking(subject, MSG_ENTRY_SIZE_LABEL, rows.collect(), current));
-    }
-
-    /// The entry size chosen by its row: the song's, else one of the sizes.
-    pub(crate) fn choose_entry_size(&mut self, name: &str, row: usize) {
-        let size = row.checked_sub(1).and_then(|at| entry_sizes().get(at).map(ToString::to_string));
-        let chosen = FieldEdit::Choose(size.as_deref());
-        self.edit_pattern_setting(name, ENTRY_SIZE.id(), chosen);
+        self.run_on_pattern(&ASK_ENTRY_SIZE);
     }
 }

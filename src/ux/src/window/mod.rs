@@ -1172,8 +1172,7 @@ impl UiWindow {
                 self.load_song(row);
             }
             UiPickerSubject::Songs => self.add_song(),
-            UiPickerSubject::Prompt => self.answer_prompt(Reply::Row(row)),
-            UiPickerSubject::EntrySize(name) => self.choose_entry_size(&name, row),
+            UiPickerSubject::Prompt => self.choose_in_prompt(row),
         }
     }
 

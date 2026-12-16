@@ -5,14 +5,17 @@
 //! on and the change it makes once answered.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_math::mersenne_twister::MersenneTwister;
 
+use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::SoundReset;
-use crate::addresses::GeneratorOwner;
+use crate::addresses::{GeneratorOwner, PatternRef};
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
+use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::ExportOffer;
 use crate::file::set_file::SetFile;
 use crate::objects::ids::TrackId;
@@ -59,21 +62,25 @@ pub type Applying =
 /// The outcome of a request answered that changes nothing of the set, asking the program to do what only it can.
 pub type Requesting = fn(&Request) -> Outcome;
 
-/// What an operation does once answered: a change of the set, made whole or not at all and one undo step; or a request
-/// only the program carries out, such as writing the set to its file or quitting, which changes nothing of the set.
+/// What an operation does once answered: a change of the set, made whole or not at all and one undo step; a setting of
+/// its target stored from the answer as the setting's field stores it, also one undo step; or a request only the
+/// program carries out, such as writing the set to its file or quitting, which changes nothing of the set.
 #[derive(Clone, Copy)]
 pub enum Change {
     Edit(Applying),
+    Field(SettingId),
     Request(Requesting),
 }
 
-/// What an operation asks before it is applied: nothing; once, a question answered YES, a choice among rows or a text
-/// typed in a box; or prompts one after another, each depending on the answers before.
+/// What an operation asks before it is applied: nothing; once, a question answered YES, a choice among rows, a text
+/// typed in a box or the setting its change stores, asked as its field asks it; or prompts one after another, each
+/// depending on the answers before.
 enum Prompting {
     Nothing,
     YesNo(Asking<Question>),
     Choice(Asking<Choice>),
     Text(Asking<TextBox>),
+    Field,
     Each(NextPrompt),
 }
 
@@ -141,6 +148,12 @@ impl Operation {
         Operation { title, prompting: Prompting::Each(next_prompt), change }
     }
 
+    /// An operation asking a setting of its target exactly as the setting's field asks it, and storing the answer as
+    /// the field stores it.
+    pub const fn asks_field(title: &'static str, setting: SettingId) -> Operation {
+        Operation { title, prompting: Prompting::Field, change: Change::Field(setting) }
+    }
+
     /// The prompt asked next of a request; none once the operation can be applied. An operation asking once asks
     /// nothing more once answered.
     pub fn prompt(
@@ -156,6 +169,10 @@ impl Operation {
             Prompting::YesNo(question) => Ok(question(scope, target)?.map(Prompt::Confirm)),
             Prompting::Choice(choice) => Ok(choice(scope, target)?.map(Prompt::Choose)),
             Prompting::Text(text_box) => Ok(text_box(scope, target)?.map(Prompt::Type)),
+            Prompting::Field => match self.change {
+                Change::Field(setting) => Ok(Some(Prompt::Field(setting))),
+                Change::Edit(_) | Change::Request(_) => Ok(None),
+            },
         }
     }
 
@@ -174,7 +191,37 @@ impl Operation {
     ) -> Result<Outcome, Refused> {
         match self.change {
             Change::Edit(applying) => applying(scope, request, random),
+            Change::Field(setting) => store_field(scope, request, setting),
             Change::Request(requesting) => Ok(requesting(request)),
         }
     }
+}
+
+impl Target {
+    /// The rows of settings the target's fields show; none for a target with no settings of its own.
+    pub fn rows(&self) -> Option<SharedRows> {
+        match self {
+            Target::Pattern(pattern) => Some(PatternRef { name: pattern.name.clone() }.shared()),
+            _ => None,
+        }
+    }
+}
+
+/// A setting of a request's target stored from its answer as the setting's field stores it: a choice by its key, or a
+/// text typed; refused in the setting's own words.
+fn store_field(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    setting: SettingId,
+) -> Result<Outcome, Refused> {
+    let (Some(rows), Some(answer)) = (request.target.rows(), request.answers.first()) else {
+        return Ok(Outcome::default());
+    };
+    let edit = match answer {
+        Answer::Choice(key) => FieldEdit::Choose(key.as_deref()),
+        Answer::Text(text) => FieldEdit::Type(text),
+        _ => return Ok(Outcome::default()),
+    };
+    rows.edit(scope, setting, edit)?;
+    Ok(Outcome::default())
 }

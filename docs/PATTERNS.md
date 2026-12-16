@@ -170,7 +170,6 @@ The lanes under the grid show the hits of one drum, the one marked with `❯` or
 | `I` | Inserts a step before the cursor |
 | `D` | Removes the cursor's step. On the Note row of a Drum (Single Voice) pattern, `D` types the note D, so move to another row first. |
 | `S` | Sets the number of steps, from 1 to 4096 |
-| `R` | [Reconfigures](#reconfigure) the pattern |
 | `O` | Loads another pattern of the same kind over this one |
 | `M` | [Munges](#munge) a Normal pattern |
 | `L` | [Listens](#listen) to the pattern |
@@ -191,18 +190,6 @@ heard on the next repeat. The sounding step is light yellow.
 
 It plays in the scale of the first clip that uses it, or in the song's. If the
 instrument cannot sound, the status line says why.
-
-## Reconfigure
-
-Press `R` to change the whole pattern.
-
-| Choice | What it does |
-| --- | --- |
-| `load over` | Replaces the pattern with a copy of another of its kind |
-| `step size` | How long a step is, such as 1/8. Blank uses the set's. |
-| `time signature` | The pattern's own time signature. It changes which steps are marked as beats, and the grid in Live. Blank uses the song's. |
-| `direction` | The order the steps play in. See [Play Directions](#play-directions). |
-| `rename` | Renames the pattern |
 
 ### Munge
 
@@ -513,8 +500,8 @@ then half of it, and ends.
 
 ## Play Directions
 
-Press `R` and choose `direction`. A clip can use another direction on its
-page.
+Set Direction on the pattern's Details tab. A clip can use another direction
+on its page.
 
 | Direction | Order |
 | --- | --- |

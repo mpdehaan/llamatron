@@ -1,19 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page's edits of a pattern through its own methods, for every front end: a step put in or taken out, and
-//! the entry sizes its notes are drawn in.
+//! A pattern's page's edits of a pattern through its own methods, for every front end: a step put in or taken out.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_math::Rational;
-use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
+use llamatron_model::objects::pattern::Pattern;
 
 use crate::document::Document;
-
-/// The entry sizes a pattern's Entry size offers after the song's: every length its setting offers.
-pub fn entry_sizes() -> Vec<Rational> {
-    ENTRY_SIZE.kind().lengths()
-}
 
 impl Document {
     /// Changes a pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set

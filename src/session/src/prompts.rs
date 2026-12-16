@@ -6,6 +6,7 @@
 //! prompt the same way, its answer handed back for the page's edit.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
@@ -35,12 +36,13 @@ pub enum Answered {
     Page(PageQuestion, Answer),
 }
 
-/// A reply to the prompt shown: a row of a choice by its place, or YES with the text typed in its box, empty where it
-/// has none.
+/// A reply to the prompt shown: a row of a choice by its place, YES with the text typed in its box, empty where it has
+/// none, or a field's choice by the key it stores, none for the choice that leaves the setting out.
 #[derive(Clone, Copy, Debug)]
 pub enum Reply<'a> {
     Row(usize),
     Yes(&'a str),
+    Choice(Option<&'a str>),
 }
 
 impl PromptState {
@@ -49,8 +51,17 @@ impl PromptState {
         &self.prompt
     }
 
-    /// The answer a reply gives the prompt: the row's answer, or the text checked; nothing where the reply does not
-    /// answer this prompt.
+    /// The rows of settings the operation's target's fields show, which a field's prompt asks of; none for a page's
+    /// question or a target with none.
+    pub fn rows(&self) -> Option<SharedRows> {
+        match &self.asking {
+            Asking::Operation { request, .. } => request.target.rows(),
+            Asking::Page(_) => None,
+        }
+    }
+
+    /// The answer a reply gives the prompt: the row's answer, the text checked, or the field's choice or text; nothing
+    /// where the reply does not answer this prompt.
     fn answer(&self, reply: Reply<'_>) -> Option<Result<Answer, Refused>> {
         match (&self.prompt, reply) {
             (Prompt::Choose(choice), Reply::Row(row)) => {
@@ -58,6 +69,10 @@ impl PromptState {
             }
             (Prompt::Type(text_box), Reply::Yes(text)) => Some(text_box.check.answer(text)),
             (Prompt::Confirm(_), Reply::Yes(_)) => Some(Ok(Answer::Yes)),
+            (Prompt::Field(_), Reply::Yes(text)) => Some(Ok(Answer::Text(text.to_string()))),
+            (Prompt::Field(_), Reply::Choice(key)) => {
+                Some(Ok(Answer::Choice(key.map(str::to_string))))
+            }
             _ => None,
         }
     }

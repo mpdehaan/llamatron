@@ -2,16 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's edits of the whole pattern by keys, each through the session and one undo step: Size (S), Munge
-//! (M), Reconfigure (R) and Load over (O), each the model's operation run by the session on the pattern shown; the Size
-//! field's `[` and `]`, Size with the steps given; and a setting of a pattern changed as its field changes it.
+//! (M) and Load over (O), each the model's operation run by the session on the pattern shown; and the Size field's `[`
+//! and `]`, Size with the steps given.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
-use llamatron_model::addresses::addressed::SettingRows as _;
-use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::Answer;
-use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{SIZE, STEPS_RANGE};
 
@@ -64,18 +60,5 @@ impl UiWindow {
             Ok(()) => self.finish_edit(None),
             Err(refusal) => self.show_refusal(refusal),
         }
-    }
-
-    /// Change a setting of a pattern as its field changes it, through the setting's row, as one undo step; refused in
-    /// the setting's own words, nothing changed.
-    pub(crate) fn edit_pattern_setting(
-        &mut self,
-        name: &str,
-        setting: SettingId,
-        edit: FieldEdit<'_>,
-    ) {
-        let rows = PatternRef { name: name.to_string() };
-        let edited = self.session.document.change_set_in(|scope| rows.edit(scope, setting, edit));
-        self.finish_pattern_edit(edited);
     }
 }
