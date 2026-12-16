@@ -292,6 +292,12 @@ impl UiDescriptionReader {
         self.click_target(target, UiClickCount::Single)
     }
 
+    /// Click a tab of the subwindow by its title; false where it shows no such tab.
+    pub fn click_subwindow_tab(&mut self, title: &str) -> bool {
+        let target = self.subwindow.as_ref().and_then(|open| subwindow_tab_target(open, title));
+        self.click_target(target, UiClickCount::Single)
+    }
+
     /// The top bar as last shown.
     pub fn top_bar(&self) -> Option<&UiTopBarDescription> {
         self.top_bar.as_ref()

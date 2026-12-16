@@ -4,7 +4,8 @@
 //! A Chords generator's progression editor as a person uses it: ENTER on Chords opens it on the first degree, a line
 //! for each part of the chords; `[` and `]` step the cursor's part and digits type a degree, each one undo step; Down
 //! moves to the next part; `Bksp` clears a part; Insert step puts in a chord; ENTER on a quality opens the Chord dialog
-//! on the chord, which the chord follows and ESC puts back; Pick progression writes the named progression chosen.
+//! on the chord, which the chord follows and ESC puts back; Pick progression offers the named progressions in a tab for
+//! each group and writes the one chosen.
 
 use std::path::Path;
 
@@ -17,7 +18,7 @@ use llamatron_model::objects::generators::progression::{
     qualities, ChordPart, ProgressionChord, NEW_CHORD,
 };
 use llamatron_model::objects::generators::ready_progressions::{
-    MSG_PUNK_PROGRESSION, READY_PROGRESSIONS,
+    ProgressionGroup, MSG_GOSPEL_PROGRESSION,
 };
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -28,7 +29,7 @@ use llamatron_session::set_session::SetSession;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
 use crate::testing::live_pages::with_every_generator;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{subwindow_tabs, UiDescriptionReader};
 use crate::window::UiWindow;
 
 /// The keys of Undo, `[`, `]`, Insert step and Pick progression.
@@ -155,15 +156,22 @@ fn enter_on_a_quality_opens_the_chord_dialog_the_chord_follows_and_esc_puts_it_b
 }
 
 #[test]
-fn pick_progression_offers_every_named_progression_and_writes_the_one_chosen() {
+fn pick_progression_offers_every_named_progression_in_its_groups_tab_and_writes_the_one_chosen() {
     let mut reader = on_progression();
     reader.press(PICK_PROGRESSION_KEY);
-    let shown: Vec<String> =
-        READY_PROGRESSIONS.iter().map(|ready| ready.shown.to_string()).collect();
-    assert_eq!(reader.subwindow_rows(), shown);
-    assert!(reader.click_subwindow_row(MSG_PUNK_PROGRESSION), "the progression is chosen");
+    let titles: Vec<String> =
+        ProgressionGroup::ALL.iter().map(|group| group.label().to_string()).collect();
+    for group in ProgressionGroup::ALL {
+        assert!(reader.click_subwindow_tab(group.label()), "a tab for {}", group.label());
+        let tabs = reader.subwindow().map(subwindow_tabs).unwrap_or_default();
+        assert_eq!(tabs, (titles.clone(), Some(group.label().to_string())));
+        let shown: Vec<String> =
+            group.progressions().iter().map(|ready| ready.shown.to_string()).collect();
+        assert_eq!(reader.subwindow_rows(), shown, "{}", group.label());
+    }
+    assert!(reader.click_subwindow_row(MSG_GOSPEL_PROGRESSION), "the progression is chosen");
     let degrees: Vec<i64> = progression(&reader).iter().map(|chord| chord.degree).collect();
-    assert_eq!(degrees, vec![1, FOURTH, FIFTH], "I IV V");
+    assert_eq!(degrees, vec![1, FOURTH, 1, FIFTH], "I IV I V");
     reader.press(UNDO_KEY);
     assert_eq!(progression(&reader), vec![first_on(1)], "one undo step puts it back");
 }

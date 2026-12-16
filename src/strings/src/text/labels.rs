@@ -488,6 +488,14 @@ impl MungeTabLabel {
     pub const SPLICE: &'static str = "Splice";
 }
 
+/// Each tab of a Chords generator's Pick progression dialog, by its title.
+pub struct ProgressionGroupLabel;
+
+impl ProgressionGroupLabel {
+    pub const POP_AND_ROCK: &'static str = "Pop and rock";
+    pub const BLUES_JAZZ_FOLK_AND_MORE: &'static str = "Blues, jazz, folk and more";
+}
+
 /// Each munge's label in the pattern editor's Munge list.
 pub struct MungeLabel;
 

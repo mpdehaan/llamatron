@@ -1,13 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The named progressions a Chords generator offers, and Pick progression, which writes one over its progression,
+//! The named progressions a Chords generator offers, in their groups, and Pick progression, which writes one over its progression,
 //! each numeral matched to the song's scale.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_music_theory::numeral::{KeyScale, ROMAN_NUMERALS};
+use llamatron_strings::labels::ProgressionGroupLabel;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::scope::{EditScope, ReadScope};
@@ -68,8 +69,39 @@ pub struct ReadyProgression {
     pub numerals: &'static str,
 }
 
-/// Each named progression, in the order the choice lists them: pop and rock, then blues, jazz, folk and more.
-pub static READY_PROGRESSIONS: &[ReadyProgression] = &[
+/// The groups the named progressions stand in, each a tab of the choice, in the order they stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProgressionGroup {
+    PopAndRock,
+    BluesJazzFolkAndMore,
+}
+
+impl ProgressionGroup {
+    /// Every group, in the order they stand.
+    pub const ALL: [ProgressionGroup; 2] =
+        [ProgressionGroup::PopAndRock, ProgressionGroup::BluesJazzFolkAndMore];
+
+    /// The group's title.
+    pub fn label(self) -> &'static str {
+        match self {
+            ProgressionGroup::PopAndRock => ProgressionGroupLabel::POP_AND_ROCK,
+            ProgressionGroup::BluesJazzFolkAndMore => {
+                ProgressionGroupLabel::BLUES_JAZZ_FOLK_AND_MORE
+            }
+        }
+    }
+
+    /// The group's named progressions, in the order the choice lists them.
+    pub fn progressions(self) -> &'static [ReadyProgression] {
+        match self {
+            ProgressionGroup::PopAndRock => POP_AND_ROCK_PROGRESSIONS,
+            ProgressionGroup::BluesJazzFolkAndMore => BLUES_JAZZ_FOLK_AND_MORE_PROGRESSIONS,
+        }
+    }
+}
+
+/// The named progressions of pop and rock.
+static POP_AND_ROCK_PROGRESSIONS: &[ReadyProgression] = &[
     ReadyProgression { shown: MSG_POP_PROGRESSION, numerals: "I V vi IV" },
     ReadyProgression { shown: MSG_FIFTIES_PROGRESSION, numerals: "I vi IV V" },
     ReadyProgression { shown: MSG_SAD_POP_PROGRESSION, numerals: "vi IV I V" },
@@ -82,6 +114,10 @@ pub static READY_PROGRESSIONS: &[ReadyProgression] = &[
     ReadyProgression { shown: MSG_PUNK_PROGRESSION, numerals: "I IV V" },
     ReadyProgression { shown: MSG_ROYAL_ROAD_PROGRESSION, numerals: "IV V iii vi" },
     ReadyProgression { shown: MSG_HIP_HOP_LOOP_PROGRESSION, numerals: "i bVI" },
+];
+
+/// The named progressions of blues, jazz, folk and more.
+static BLUES_JAZZ_FOLK_AND_MORE_PROGRESSIONS: &[ReadyProgression] = &[
     ReadyProgression {
         shown: MSG_TWELVE_BAR_BLUES_PROGRESSION,
         numerals: "I I I I IV IV I I V IV I V",
@@ -103,6 +139,12 @@ pub static READY_PROGRESSIONS: &[ReadyProgression] = &[
 ];
 
 impl ReadyProgression {
+    /// The named progression of a name, in whichever group it stands; none for a name no progression has.
+    pub fn named(shown: &str) -> Option<&'static ReadyProgression> {
+        let mut every = ProgressionGroup::ALL.into_iter().flat_map(ProgressionGroup::progressions);
+        every.find(|ready| ready.shown == shown)
+    }
+
     /// Its numerals as shown: each flat by its sign, joined by the separator.
     pub fn shown_numerals(&self) -> String {
         let flat = AccidentalSign::Flat.shown_name();
@@ -155,17 +197,21 @@ fn chord_in(shape: &[i64], half_steps: i64) -> ProgressionChord {
     }
 }
 
-/// The named progressions by name with their numerals, the cursor on the first.
+/// The named progressions by name with their numerals, in a tab for each group, the cursor on the first.
 fn ready_progression_prompt(
     _scope: ReadScope<'_>,
     target: &Target,
 ) -> Result<Option<Dialog>, Refused> {
     let Target::Edited(_) = target else { return Ok(None) };
-    let rows = READY_PROGRESSIONS.iter().map(|ready| ChoiceRow {
-        cells: vec![ready.shown.to_string(), ready.shown_numerals()],
-        answer: Answer::Word(ready.shown),
-    });
-    Ok(Some(Dialog::choice(MSG_PROGRESSIONS_TITLE, rows.collect())))
+    let rows = |group: ProgressionGroup| {
+        let rows = group.progressions().iter().map(|ready| ChoiceRow {
+            cells: vec![ready.shown.to_string(), ready.shown_numerals()],
+            answer: Answer::Word(ready.shown),
+        });
+        (group.label(), rows.collect())
+    };
+    let tabs = ProgressionGroup::ALL.into_iter().map(rows).collect();
+    Ok(Some(Dialog::choice_in_tabs(MSG_PROGRESSIONS_TITLE, tabs)))
 }
 
 /// The named progression chosen written over the edited progression, matched to the song's scale.
@@ -175,7 +221,7 @@ fn write_ready_progression(
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let chosen = match request.answers.as_slice() {
-        [Answer::Word(shown)] => READY_PROGRESSIONS.iter().find(|ready| ready.shown == *shown),
+        [Answer::Word(shown)] => ReadyProgression::named(shown),
         _ => None,
     };
     let (Some(ready), Some(rows), Some(read)) = (chosen, request.target.rows(), scope.read_scope())
@@ -203,8 +249,7 @@ mod tests {
 
     /// The named progression of a name.
     fn named_progression(shown: &str) -> &'static ReadyProgression {
-        let found = READY_PROGRESSIONS.iter().find(|ready| ready.shown == shown);
-        found.expect("a named progression")
+        ReadyProgression::named(shown).expect("a named progression")
     }
 
     fn degrees_and_accidentals(chords: &[ProgressionChord]) -> Vec<(i64, Option<&str>)> {

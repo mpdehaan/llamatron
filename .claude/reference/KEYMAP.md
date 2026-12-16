@@ -100,7 +100,8 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
   Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·
   digits type a degree · `Space` steps the accidental, inversion, quality, tensions or scale on · `ENTER` on Quality,
   Tens. or Scale opens the Chord dialog on the chord · `Bksp` clears a part · `H` Pick progression (a picker of the
-  named progressions, the one chosen matched to the song's scale)
+  named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
+  scale)
 - More Generators tabs: `ENTER` opens the generator · `A` adds one of the set's · `Bksp` takes it out
 - A track's Instrument side: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · not built: Preview pattern, Keyswitch map
