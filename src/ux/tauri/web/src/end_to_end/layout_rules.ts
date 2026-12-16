@@ -344,12 +344,13 @@ function naturalWidth(element: HTMLElement): number {
   return width;
 }
 
-/** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, shows whole, as a
- * person sees it: its whole width, measured in its own font, runs past neither its own box nor any box round it, up to
- * the dialog itself, that clips what runs past it; a box that scrolls cuts nothing. */
-function dialogTabsWhole(): string[] {
-  return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look')].flatMap((look) => {
-    const dialog = look.closest<HTMLElement>('.subwindow');
+/** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, and of an open
+ * dropdown's rows, shows whole, as a person sees it: its whole width, measured in its own font, runs past neither its
+ * own box nor any box round it, up to the dialog or dropdown itself, that clips what runs past it; a box that scrolls
+ * cuts nothing. */
+export function dialogTabsWhole(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look, .dropdown')].flatMap((look) => {
+    const dialog = look.closest<HTMLElement>('.subwindow, .dropdown');
     const texts = [...look.querySelectorAll<HTMLElement>('*')].filter(
       (element) => element.childElementCount === 0 && element.textContent.trim() !== '',
     );
@@ -370,7 +371,7 @@ function dialogTabsWhole(): string[] {
       }
       return false;
     };
-    return texts.filter(isCut).map((element) => `16: a dialog's tab cuts "${element.textContent}"`);
+    return texts.filter(isCut).map((element) => `16: a dialog's tab or a dropdown cuts "${element.textContent}"`);
   });
 }
 

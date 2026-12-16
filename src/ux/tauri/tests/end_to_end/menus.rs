@@ -10,6 +10,7 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::SystemMenuItem;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
@@ -19,7 +20,7 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO};
+use crate::constants::{ENTER, KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO};
 use crate::tour::{picture_path, UiTour};
 use crate::{UiDoorStep, UiPageDoor, UiSubwindowShown};
 
@@ -253,6 +254,7 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
         "the songs stand under the song",
     );
     tour.press(&["Escape"]);
+    a_song_of_the_longest_name_shows_whole_in_the_songs_dropdown(tour);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let exported: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let is_every_export =
@@ -263,6 +265,28 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
     );
     tour.press(&["Escape"]);
     tour.stop();
+}
+
+/// A song added through the songs dropdown's last row under a name as long as a name may be shows whole when the
+/// dropdown opens again, the dropdown wider than the song's button where it must be and still lined up under it
+/// (3120); Undo takes the song out again.
+fn a_song_of_the_longest_name_shows_whole_in_the_songs_dropdown(tour: &mut UiTour) {
+    let widest_letter = 'm';
+    let length = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    let longest: String = std::iter::repeat_n(widest_letter, length).collect();
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });
+    let songs: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    let add_row = songs.and_then(|shown| shown.rows.last().cloned()).unwrap_or_default();
+    tour.click(&add_row);
+    let _: Value = tour.ask(&UiDoorStep::TypeBox { text: longest.clone() });
+    tour.press(&[ENTER]);
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });
+    let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    let is_whole = shown.as_ref().is_some_and(|shown| {
+        shown.rows.contains(&longest) && shown.cut.is_empty() && shown.is_in_place
+    });
+    tour.expect(is_whole, format!("the songs dropdown shows {longest} whole: {shown:?}"));
+    tour.press(&["Escape", UNDO]);
 }
 
 /// Which ends of the row of tabs have more tabs past them, and whether the row fits the glass.

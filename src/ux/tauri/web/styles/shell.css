@@ -614,13 +614,16 @@ body {
 }
 
 /* A dropdown: drawn on the glass as part of one text screen, over everything, with no bezel or shadow, only a thin
-   line round it in the glass's ink, as the tracker draws a box; at least as wide as the thing it opened from, just
-   below it or just above it, never taller than the room on that side; the anchor's box comes from where it is drawn. */
+   line round it in the glass's ink, as the tracker draws a box; as wide as its longest choice and never narrower than
+   the thing it opened from, its left edge on that thing's, just below it or just above it, never taller than the room
+   on that side nor wider than the room to the window's right edge, scrolling where its choices need more (3120); the
+   anchor's box comes from where it is drawn. */
 .dropdown {
   position: fixed;
   z-index: 1;
   left: var(--anchor-left);
   min-width: var(--anchor-width);
+  max-width: calc(100vw - var(--anchor-left));
   max-height: min(var(--dropdown-most-height), var(--anchor-room));
   padding: var(--dropdown-padding);
   overflow: auto;
@@ -629,18 +632,13 @@ body {
   box-shadow: none;
 }
 
-/* A dropdown from the top bar, which is no part of the hardware: a plain gray rectangle in the top bar's type, exactly
-   as wide as the control it opened from, its edges lined up with the control's. */
+/* A dropdown from the top bar, which is no part of the hardware: a plain gray rectangle in the top bar's ink, its
+   choices in the type every dropdown's are, so that its column measured in cells holds its longest choice whole. */
 .dropdown.top-bar-dropdown {
-  width: var(--anchor-width);
-  min-width: 0;
   border: none;
   background: var(--top-bar-dropdown-ground);
   box-shadow: var(--panel-shadow);
   color: var(--label-ink);
-  font-family: var(--font-labels);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-spacing);
 }
 
 .dropdown[data-side='below'] {

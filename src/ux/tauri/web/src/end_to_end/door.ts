@@ -12,7 +12,16 @@ import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
-import { CUT, HALF, brokenRules, cursorValueReads, fieldBoxes, isInside, shownGlass } from './layout_rules';
+import {
+  CUT,
+  HALF,
+  brokenRules,
+  cursorValueReads,
+  dialogTabsWhole,
+  fieldBoxes,
+  isInside,
+  shownGlass,
+} from './layout_rules';
 
 /** Every step's name, as the test sends it. */
 const STEP = {
@@ -911,12 +920,19 @@ async function systemItem(event: string, isInBox: boolean): Promise<object> {
   return { is_question_taken: isQuestionTaken, is_choice_taken: isChoiceTaken };
 }
 
-type SubwindowShown = { title: string; rows: string[]; is_in_place: boolean; width: number; height: number };
+type SubwindowShown = {
+  title: string;
+  rows: string[];
+  is_in_place: boolean;
+  width: number;
+  height: number;
+  cut: string[];
+};
 
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
- * from), its shown rows' words and its size, and whether it stands where it belongs: a dropdown just below or just above the thing it
- * opened from, less than that thing's height away, overlapping it across; a dialog boxed inside the page's glass.
- * None where no subwindow is open. */
+ * from), its shown rows' words, its size, what of it shows cut (layout rule 16), and whether it stands where it
+ * belongs: a dropdown just below or just above the thing it opened from, less than that thing's height away, its left
+ * edge on that thing's and at least as wide; a dialog boxed inside the page's glass. None where no subwindow is open. */
 function subwindow(): SubwindowShown | null {
   const frame = document.querySelector<HTMLElement>('.subwindow, .dropdown');
   if (!frame) {
@@ -925,23 +941,19 @@ function subwindow(): SubwindowShown | null {
   const shownRows = [...frame.querySelectorAll('.table-row')].filter((row) => !row.closest(`.${UNSEEN_TAB}`));
   const rows = shownRows.map((row) => row.textContent);
   const box = frame.getBoundingClientRect();
-  const size = { width: box.width, height: box.height };
+  const shown = { rows, width: box.width, height: box.height, cut: dialogTabsWhole() };
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
   if (!frame.dataset.anchor || !anchor) {
     const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
     const isBoxed = !frame.dataset.anchor && !!stack && isInside(box, stack) && !!frame.closest('.subwindow-shade');
-    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows, is_in_place: isBoxed, ...size };
+    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isBoxed, ...shown };
   }
   const under = anchor.getBoundingClientRect();
-  const isOver = box.left < under.right && box.right > under.left;
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
-  // A dropdown from the top bar stands exactly as wide as its control, its edges on the control's.
-  const isLinedUp =
-    !frame.classList.contains('top-bar-dropdown') ||
-    (Math.abs(box.left - under.left) < EDGE_GRAIN && Math.abs(box.right - under.right) < EDGE_GRAIN);
+  const isLinedUp = Math.abs(box.left - under.left) < EDGE_GRAIN && box.width > under.width - EDGE_GRAIN;
   const title = words(anchor) ?? anchor.textContent;
-  return { title, rows, is_in_place: isOver && isNext && isLinedUp, ...size };
+  return { title, is_in_place: isNext && isLinedUp, ...shown };
 }
 
 /** The middle of a box, where a pointer is aimed at it. */
@@ -1049,7 +1061,8 @@ async function arrows(): Promise<string[]> {
 }
 
 /** Each choice field on the glass clicked open and closed by ESC: the problems found, by the field's label, where its
- * dropdown does not open with choices next to it, the page under it changes, or ESC leaves it open. */
+ * dropdown does not open with choices next to it, each shown whole, the page under it changes, or ESC leaves it
+ * open. */
 async function dropdowns(): Promise<string[]> {
   const fields = [...(shownGlass()?.querySelectorAll('.field') ?? [])].filter((field) =>
     field.querySelector('.picker-mark'),
@@ -1062,7 +1075,7 @@ async function dropdowns(): Promise<string[]> {
     clickOn(field);
     await lastAnswer;
     const shown = subwindow();
-    if (!shown || shown.rows.length === 0 || !shown.is_in_place) {
+    if (!shown || shown.rows.length === 0 || !shown.is_in_place || shown.cut.length > 0) {
       problems.push(`${label} opens ${JSON.stringify(shown)}`);
     }
     if (shownGlass() !== glass || glass?.textContent !== before) {
