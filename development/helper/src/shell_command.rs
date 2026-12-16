@@ -759,8 +759,7 @@ mod tests {
         assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
     }
 
-    /// A repository the test makes anew in the scratch folder, under a folder name of its own; and the folder a rebase
-    /// stopped mid-way leaves in its git folder.
+    /// A repository the test makes anew in the scratch folder, under a folder name of its own.
     fn test_repository(name: &str) -> PathBuf {
         let folder = repository().join(SCRATCH).join(name);
         if folder.exists() {
@@ -768,22 +767,46 @@ mod tests {
         }
         std::fs::create_dir_all(&folder).expect("the repository's folder is made");
         let init = ["init", "-q"];
-        let made = Command::new(GIT)
-            .arg(FOLDER_OPTION)
-            .arg(&folder)
-            .args(init)
-            .status();
-        assert!(
-            made.is_ok_and(|status| status.success()),
-            "the repository is made"
-        );
+        run_git(&folder, &init);
         folder
     }
 
+    /// Run git in a folder, the test failing where it fails; what it prints.
+    fn run_git(folder: &Path, arguments: &[&str]) -> String {
+        let ran = Command::new(GIT)
+            .arg(FOLDER_OPTION)
+            .arg(folder)
+            .args(arguments)
+            .output()
+            .expect("git runs");
+        assert!(ran.status.success(), "git {arguments:?} succeeds");
+        String::from_utf8_lossy(&ran.stdout).trim().to_string()
+    }
+
+    /// Leave the folder a rebase stopped mid-way leaves, where git keeps it for the repository or worktree a folder is.
     fn stop_a_rebase_in(folder: &Path) {
-        let git_folder = ".git";
-        let stopped = folder.join(git_folder).join(REBASE_FOLDERS[0]);
-        std::fs::create_dir_all(stopped).expect("the rebase's folder is made");
+        let stopped = run_git(folder, &["rev-parse", "--git-path", REBASE_FOLDERS[0]]);
+        std::fs::create_dir_all(resolved(&stopped, folder)).expect("the rebase's folder is made");
+    }
+
+    #[test]
+    fn git_add_in_a_worktree_whose_rebase_stands_stopped_passes() {
+        let folder = test_repository("shell-command-worktree-rebase-add");
+        let identity = ["-c", "user.name=test", "-c", "user.email=test"];
+        let first_commit = ["commit", "-q", "--allow-empty", "-m", "start"];
+        run_git(&folder, &[&identity[..], &first_commit].concat());
+        let worktree = folder.join(WORKTREES).join(TEST_WORKTREE);
+        let worktree_path = worktree.display().to_string();
+        let add_worktree = ["worktree", "add", "-q", "-b", TEST_WORKTREE, &worktree_path];
+        run_git(&folder, &add_worktree);
+        stop_a_rebase_in(&worktree);
+        let by_its_folder_option = refusal_at_top(&format!("git -C {worktree_path} add f"));
+        let after_cd = refusal_at_top(&format!("cd {worktree_path} && git add f"));
+        let in_the_repository = refusal("git add f", &folder);
+        std::fs::remove_dir_all(&folder).expect("the repository is removed");
+        assert_eq!(by_its_folder_option, None);
+        assert_eq!(after_cd, None);
+        assert_eq!(in_the_repository, Some(MSG_GIT_ADD.to_string()));
     }
 
     #[test]
