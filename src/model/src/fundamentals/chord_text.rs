@@ -13,7 +13,7 @@ use llamatron_strings::{marks, messages, named};
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS};
 use crate::fundamentals::fixed_chords::FIXED_CHORDS;
-use crate::objects::choices::accidental_sign::accidental_mark;
+use crate::objects::choices::accidental_sign::{accidental_mark, AccidentalSign};
 use crate::objects::choices::note_doubling::NoteDoubling;
 use crate::objects::choices::written_chord::{chord_said, StoredChord};
 use crate::values::note::semitones_above_c;
@@ -31,6 +31,14 @@ const LETTER_PER_NOTE_SIZE: usize = 7;
 const LETTER_STEPS_WITHIN_OCTAVE: [usize; 12] = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
 const LETTER_STEPS_PAST_OCTAVE: [(i64, usize); 7] =
     [(1, 1), (2, 1), (3, 1), (5, 3), (6, 3), (8, 5), (9, 5)];
+/// Each black key's degree of C major and sign where there is no scale: C#, Eb, F#, G#, Bb (2703 A).
+const BLACK_KEYS_WITHOUT_SCALE: [(i64, (i64, Option<AccidentalSign>)); 5] = [
+    (1, (1, Some(AccidentalSign::Sharp))),
+    (3, (3, Some(AccidentalSign::Flat))),
+    (6, (4, Some(AccidentalSign::Sharp))),
+    (8, (5, Some(AccidentalSign::Sharp))),
+    (10, (7, Some(AccidentalSign::Flat))),
+];
 
 #[derive(Clone, Debug)]
 pub struct ChordScale {
@@ -141,7 +149,8 @@ fn pitch_name(pitch: i64, flat: bool) -> String {
     if flat { FLAT_NAMES[place] } else { SHARP_NAMES[place] }.to_string()
 }
 
-fn spelled_note(root: &str, half_steps: i64) -> String {
+/// The note a number of half steps above a spelled root, on the letter its interval names.
+pub(crate) fn spelled_note(root: &str, half_steps: i64) -> String {
     let letter = nth_letter(letter_index(root) + letter_steps(half_steps));
     let pitch = (semitones(root) + half_steps).rem_euclid(HALF_STEPS_PER_OCTAVE);
     let signs = accidentals_needed(pitch, letter);
@@ -151,28 +160,112 @@ fn spelled_note(root: &str, half_steps: i64) -> String {
     spell_note(letter, signs)
 }
 
+fn scale_root(scale: Option<&ChordScale>) -> &str {
+    scale.map_or(DEFAULT_ROOT, |scale| scale.root.as_str())
+}
+
+/// The place in its scale's shape of a degree, counted from 1.
+fn degree_place(shape: &[i64], degree: i64) -> usize {
+    (degree - 1).rem_euclid(shape.len() as i64) as usize
+}
+
+/// The pitch class of a scale's note on a degree, raised or lowered by an accidental.
+fn degree_pitch(scale: Option<&ChordScale>, degree: i64, accidental: Option<&str>) -> i64 {
+    let shape = scale_shape(scale);
+    let raised = accidental
+        .and_then(|accidental| lookup(ACCIDENTALS, &accidental))
+        .map_or(0, |half_steps| *half_steps);
+    (semitones(scale_root(scale)) + shape[degree_place(&shape, degree)] + raised)
+        .rem_euclid(HALF_STEPS_PER_OCTAVE)
+}
+
+/// The letter a degree's note, raised or lowered by an accidental, is written on, with its sharps (above zero) or flats
+/// (below): where the scale has one letter a note and at most one sign reaches the note.
+fn degree_letter(
+    scale: Option<&ChordScale>,
+    degree: i64,
+    accidental: Option<&str>,
+) -> Option<(char, i64)> {
+    let shape = scale_shape(scale);
+    if shape.len() != LETTER_PER_NOTE_SIZE {
+        return None;
+    }
+    let letter = nth_letter(letter_index(scale_root(scale)) + degree_place(&shape, degree));
+    let signs = accidentals_needed(degree_pitch(scale, degree, accidental), letter);
+    (signs.abs() <= MAX_SIGNS).then_some((letter, signs))
+}
+
 pub(crate) fn root_name(
     scale: Option<&ChordScale>,
     degree: i64,
     accidental: Option<&str>,
 ) -> String {
-    let root = scale.map_or(DEFAULT_ROOT, |scale| scale.root.as_str());
-    let shape = scale_shape(scale);
-    let place = (degree - 1).rem_euclid(shape.len() as i64) as usize;
-    let raised = accidental
-        .and_then(|accidental| ACCIDENTALS.iter().find(|(found, _)| *found == accidental))
-        .map_or(0, |(_, half_steps)| *half_steps);
-    let pitch = (semitones(root) + shape[place] + raised).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    if let Some((letter, signs)) = degree_letter(scale, degree, accidental) {
+        return spell_note(letter, signs);
+    }
+    let root = scale_root(scale);
+    let pitch = degree_pitch(scale, degree, accidental);
     let flat = accidental == Some(file_format::Accidental::FLAT);
-    if shape.len() != LETTER_PER_NOTE_SIZE {
+    if scale_shape(scale).len() != LETTER_PER_NOTE_SIZE {
         return pitch_name(pitch, flat || root.contains(marks::MSG_FLAT_SPELLED));
     }
-    let letter = nth_letter(letter_index(root) + place);
-    let signs = accidentals_needed(pitch, letter);
-    if signs.abs() > MAX_SIGNS {
-        return pitch_name(pitch, flat);
+    pitch_name(pitch, flat)
+}
+
+/// The degree a number of half steps above a scale's root stands on, counted from 1.
+fn degree_on(shape: &[i64], above_root: i64) -> Option<i64> {
+    shape.iter().position(|step| *step == above_root).map(|place| place as i64 + 1)
+}
+
+/// The degrees of a scale that reach a pitch class: its own degree alone where it is one, else each degree a half step
+/// away that one of the signs given raises or lowers to it, in the signs' order.
+pub(crate) fn degrees_reaching(
+    scale: &ChordScale,
+    pitch_class: i64,
+    signs: &[AccidentalSign],
+) -> Vec<(i64, Option<AccidentalSign>)> {
+    let above_root = (pitch_class - semitones(&scale.root)).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    if let Some(degree) = degree_on(&scale.shape, above_root) {
+        return vec![(degree, None)];
     }
-    spell_note(letter, signs)
+    signs
+        .iter()
+        .filter_map(|sign| {
+            let half_steps = lookup(ACCIDENTALS, &sign.word()).copied().unwrap_or(0);
+            let below_sign = (above_root - half_steps).rem_euclid(HALF_STEPS_PER_OCTAVE);
+            degree_on(&scale.shape, below_sign).map(|degree| (degree, Some(*sign)))
+        })
+        .collect()
+}
+
+/// The degree of a scale a pitch class is, with the sign that raises or lowers that degree's note to it: its own
+/// degree, else whichever of the degree a half step above, flattened, and the degree a half step below, sharpened, is
+/// written with fewer signs, the flat where they tie (2775 A). With no scale, C major's degree, and a black key's from
+/// its table.
+fn degree_of_pitch_class(
+    scale: Option<&ChordScale>,
+    pitch_class: i64,
+) -> Option<(i64, Option<AccidentalSign>)> {
+    let Some(found) = scale else {
+        return degree_on(&DEFAULT_SHAPE, pitch_class)
+            .map(|degree| (degree, None))
+            .or_else(|| lookup(&BLACK_KEYS_WITHOUT_SCALE, &pitch_class).copied());
+    };
+    let signs_written = |degree: i64, sign: Option<AccidentalSign>| {
+        degree_letter(scale, degree, sign.map(AccidentalSign::word))
+            .map_or(MAX_SIGNS + 1, |(_, signs)| signs.abs())
+    };
+    degrees_reaching(found, pitch_class, &[AccidentalSign::Flat, AccidentalSign::Sharp])
+        .into_iter()
+        .min_by_key(|(degree, sign)| signs_written(*degree, *sign))
+}
+
+/// A pitch class's name in a scale: its degree's note, raised or lowered, or its plain name where no degree reaches it.
+pub(crate) fn pitch_class_name(scale: Option<&ChordScale>, pitch_class: i64) -> String {
+    match degree_of_pitch_class(scale, pitch_class) {
+        Some((degree, sign)) => root_name(scale, degree, sign.map(AccidentalSign::word)),
+        None => pitch_name(pitch_class, scale_root(scale).contains(marks::MSG_FLAT_SPELLED)),
+    }
 }
 
 fn scale_chord_half_steps(scale: Option<&ChordScale>, degree: i64, places: &[i64]) -> Vec<i64> {

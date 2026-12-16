@@ -4,41 +4,37 @@
 //! Recognizes the chord on each beat from the notes that sound during it. Scene View shows the
 //! result.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::{
-    AUGMENTED_FIFTH, DIMINISHED_FIFTH, HALF_STEPS_PER_OCTAVE, MAJOR_SEVENTH, MAJOR_SIXTH,
-    MINOR_SEVENTH, MINOR_THIRD, PERFECT_FIFTH, TRITONE,
+    AUGMENTED_FIFTH, DIMINISHED_FIFTH, HALF_STEPS_PER_OCTAVE, MINOR_THIRD, PERFECT_FIFTH,
 };
 use llamatron_music_theory::numeral::ROMAN_NUMERALS;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
 use llamatron_strings::{marks, named};
 
-use crate::file::constants::file_format::{ChordQualityWords, ChordSymbol, INTERVAL_CHORDS};
-use crate::fundamentals::chord_text::ChordScale;
+use crate::file::constants::file_format::{
+    ChordQualityWords, ChordSymbol, ACCIDENTALS, INTERVAL_CHORDS,
+};
+use crate::fundamentals::chord_text::{
+    degrees_reaching, pitch_class_name, root_name, spelled_note, ChordScale,
+};
 use crate::fundamentals::fixed_chords::FIXED_CHORDS;
-use crate::objects::choices::accidental_sign::AccidentalSign;
+use crate::fundamentals::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
+use crate::objects::choices::accidental_sign::{accidental_mark, AccidentalSign};
 use crate::objects::choices::chord_quality::quality_mark;
 use crate::values::note::semitones_above_c;
-use crate::values::scale::scale_notes;
-use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 
 /// Extra notes are allowed so that a melody's passing notes do not hide the chord.
 const MAX_EXTRA_NOTES: usize = 2;
 /// A chord's notes must sound for more than this share of the beat, so that a passing note cannot
 /// be one.
 const MIN_CHORD_TONE_SHARE: (i128, i128) = (1, 4);
-const LETTERS: [char; 7] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const MIN_PITCH_CLASSES: usize = 2;
-const THIRD_STEPS: usize = 2;
-const FIFTH_STEPS: usize = 4;
 const HALF_STEP_BELOW: i64 = -1;
-const LETTERS_BY_STEP: [(i64, usize); 10] =
-    [(0, 0), (1, 1), (2, 1), (3, 2), (4, 2), (5, 3), (7, 4), (9, 5), (10, 6), (11, 6)];
-const RAISED_FIFTH: i64 = 8;
-const SHARP_ELEVENTH_LETTERS: usize = 3;
+/// The scale steps an applied chord's root stands above the degree it leads to.
 const FIFTH_LETTERS: usize = 4;
-const SIXTH_LETTERS: usize = 5;
 const SEVENTH_LETTERS: usize = 6;
 
 /// The chord heard on a beat: when the beat starts, the chord's name, its Roman numeral, and its root's pitch class.
@@ -68,10 +64,6 @@ fn short_symbol(symbol: &str) -> &str {
         ChordSymbol::POWER => "5",
         other => other,
     }
-}
-
-fn pitch_class_of_name(name: &str) -> i64 {
-    semitones_above_c(name).unwrap_or(0).rem_euclid(HALF_STEPS_PER_OCTAVE)
 }
 
 fn chord_shapes() -> Vec<(&'static str, Vec<i64>)> {
@@ -155,73 +147,30 @@ fn shape_quality(shape: &[i64]) -> &'static str {
     }
 }
 
-fn spell_on_letter(pitch_class: i64, letter: char) -> Option<String> {
-    SHARP_NAMES
-        .iter()
-        .chain(FLAT_NAMES.iter())
-        .find(|name| name.starts_with(letter) && pitch_class_of_name(name) == pitch_class)
-        .map(|name| name.to_string())
-}
-
-fn spell_scale_by_letter(scale: &ChordScale) -> Option<Vec<String>> {
-    if scale.shape.len() != LETTERS.len() {
-        return None;
-    }
-    let first = scale.root.chars().next()?;
-    let start = LETTERS.iter().position(|letter| *letter == first)?;
-    let root = semitones_above_c(&scale.root)?;
-    scale
-        .shape
-        .iter()
-        .enumerate()
-        .map(|(degree, step)| {
-            spell_on_letter(
-                (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE),
-                LETTERS[(start + degree) % LETTERS.len()],
-            )
-        })
-        .collect()
-}
-
-fn scale_names(scale: Option<&ChordScale>) -> Vec<String> {
-    let Some(scale) = scale else {
-        return Vec::new();
-    };
-    spell_scale_by_letter(scale).unwrap_or_else(|| {
-        scale_notes(&scale.root, &scale.kind).split(' ').map(str::to_string).collect()
-    })
-}
-
-fn spell_pitch_class(pitch_class: i64, scale: Option<&ChordScale>) -> String {
-    if scale.is_none() {
-        return SHARP_NAMES[pitch_class as usize].to_string();
-    }
-    let names = scale_names(scale);
-    if let Some(name) = names.iter().find(|name| pitch_class_of_name(name) == pitch_class) {
-        return name.clone();
-    }
-    let flats = names
-        .iter()
-        .any(|name| FLAT_NAMES.contains(&name.as_str()) && !SHARP_NAMES.contains(&name.as_str()));
-    (if flats { FLAT_NAMES } else { SHARP_NAMES })[pitch_class as usize].to_string()
-}
-
+/// A chord that leads to a degree of its scale, as a dominant or a leading-tone chord: its numeral, and the degree its
+/// root is written on, counted from 1, with the sign that raises or lowers that degree's note to the root.
 struct AppliedChord {
     numeral: String,
-    degree: usize,
-    letters: usize,
+    root: Option<(i64, Option<AccidentalSign>)>,
 }
 
-fn degree_triad(shape: &[i64], degree: usize) -> Vec<i64> {
-    let length = shape.len();
-    let third =
-        (shape[(degree + THIRD_STEPS) % length] - shape[degree]).rem_euclid(HALF_STEPS_PER_OCTAVE);
-    let fifth =
-        (shape[(degree + FIFTH_STEPS) % length] - shape[degree]).rem_euclid(HALF_STEPS_PER_OCTAVE);
-    let mut triad = vec![0, third, fifth];
-    triad.sort_unstable();
-    triad.dedup();
-    triad
+/// The degree at a place in a scale, counted from 1, with the sign that raises or lowers its note to a pitch class, or
+/// nothing where one sign does not reach it.
+fn degree_reaching(
+    pitch_class: i64,
+    scale: &ChordScale,
+    place: usize,
+) -> Option<(i64, Option<AccidentalSign>)> {
+    let tonic = semitones_above_c(&scale.root)?;
+    let above_note = (pitch_class - tonic - scale.shape[place]).rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let degree = place as i64 + 1;
+    if above_note == 0 {
+        return Some((degree, None));
+    }
+    let (word, _) = ACCIDENTALS
+        .iter()
+        .find(|(_, half_steps)| half_steps.rem_euclid(HALF_STEPS_PER_OCTAVE) == above_note)?;
+    AccidentalSign::from_word(word).map(|sign| (degree, Some(sign)))
 }
 
 fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<AppliedChord> {
@@ -251,7 +200,11 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
         return None;
     }
     let degree = scale.shape.iter().position(|step| *step == target)?;
-    let quality = shape_quality(&degree_triad(&scale.shape, degree));
+    let place = degree as i64;
+    let quality = triad_quality(
+        half_steps_above(&scale.shape, place, THIRD_STEPS),
+        half_steps_above(&scale.shape, place, FIFTH_STEPS),
+    );
     if quality != ChordQualityWords::MAJOR && quality != ChordQualityWords::MINOR {
         return None;
     }
@@ -264,97 +217,29 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
             marks::MSG_SECONDARY_DOMINANT,
             &[(fill::DOMINANT, numeral.into()), (fill::TARGET, target_numeral.as_str().into())],
         ),
-        degree,
-        letters,
+        root: degree_reaching(root, scale, (degree + letters) % scale.shape.len()),
     })
 }
 
-fn root_name(root: i64, applied: Option<&AppliedChord>, scale: Option<&ChordScale>) -> String {
-    let names = scale_names(scale);
-    if let Some(name) = names.iter().find(|name| pitch_class_of_name(name) == root) {
-        return name.clone();
-    }
-    if let Some(applied) = applied {
-        if let Some(start) = names
-            .get(applied.degree)
-            .and_then(|name| name.chars().next())
-            .and_then(|first| LETTERS.iter().position(|letter| *letter == first))
-        {
-            if let Some(found) =
-                spell_on_letter(root, LETTERS[(start + applied.letters) % LETTERS.len()])
-            {
-                return found;
-            }
-        }
-    }
-    if scale.is_none() {
-        return SHARP_NAMES[root as usize].to_string();
-    }
-    FLAT_NAMES[root as usize].to_string()
-}
-
-fn letters_above(step: i64, shape: &[i64]) -> usize {
-    if step == TRITONE {
-        return if shape.contains(&PERFECT_FIFTH) { SHARP_ELEVENTH_LETTERS } else { FIFTH_LETTERS };
-    }
-    if step == RAISED_FIFTH {
-        return if shape.contains(&PERFECT_FIFTH) { SIXTH_LETTERS } else { FIFTH_LETTERS };
-    }
-    if step == MAJOR_SIXTH
-        && shape.contains(&MINOR_THIRD)
-        && shape.contains(&TRITONE)
-        && !shape.contains(&MINOR_SEVENTH)
-        && !shape.contains(&MAJOR_SEVENTH)
-    {
-        return SEVENTH_LETTERS;
-    }
-    lookup(&LETTERS_BY_STEP, &step).copied().unwrap_or(0)
-}
-
-fn chord_tone_names(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Vec<(i64, String)> {
-    let root_spelling = root_name(root, applied_chord(root, symbol, scale).as_ref(), scale);
-    let start = root_spelling
-        .chars()
-        .next()
-        .and_then(|first| LETTERS.iter().position(|letter| *letter == first))
-        .unwrap_or(0);
-    let shape = symbol_shape(symbol);
-    shape
-        .iter()
-        .map(|step| {
-            let letter = LETTERS[(start + letters_above(*step, &shape)) % LETTERS.len()];
-            let pitch_class = (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE);
-            (
-                pitch_class,
-                spell_on_letter(pitch_class, letter)
-                    .unwrap_or_else(|| spell_pitch_class(pitch_class, scale)),
-            )
-        })
-        .collect()
-}
-
 fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
-    let shape = &scale.shape;
-    let mut above =
-        (root - semitones_above_c(&scale.root).unwrap_or(0)).rem_euclid(HALF_STEPS_PER_OCTAVE);
-    let mut accidental = String::new();
-    if !shape.contains(&above) {
-        above = (above + 1).rem_euclid(HALF_STEPS_PER_OCTAVE);
-        accidental = AccidentalSign::Flat.shown_name().to_string();
-        if !shape.contains(&above) {
-            return String::new();
-        }
-    }
-    let degree = shape.iter().position(|step| *step == above).unwrap_or(0);
+    // A numeral names a root outside the scale by the degree above it, flattened.
+    let Some((degree, sign)) =
+        degrees_reaching(scale, root, &[AccidentalSign::Flat]).first().copied()
+    else {
+        return String::new();
+    };
     let quality = shape_quality(&symbol_shape(symbol));
-    let mut numeral = ROMAN_NUMERALS[degree % ROMAN_NUMERALS.len()].to_string();
+    let place = (degree - 1) as usize % ROMAN_NUMERALS.len();
+    let mut numeral = ROMAN_NUMERALS[place].to_string();
     if quality == ChordQualityWords::MINOR || quality == ChordQualityWords::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
+    let accidental = accidental_mark(sign.map(AccidentalSign::word));
     let mark = quality_mark(quality);
     format!("{accidental}{numeral}{mark}")
 }
 
+/// A heard chord's name, its bass after a slash where the bass is not its root, and its numeral in the scale.
 pub fn chord_texts(
     root: i64,
     symbol: &str,
@@ -362,13 +247,14 @@ pub fn chord_texts(
     bass: Option<i64>,
 ) -> (String, String) {
     let applied = applied_chord(root, symbol, scale);
-    let mut name = format!("{}{}", root_name(root, applied.as_ref(), scale), short_symbol(symbol));
+    let root_spelling = match applied.as_ref().and_then(|applied| applied.root) {
+        Some((degree, sign)) => root_name(scale, degree, sign.map(AccidentalSign::word)),
+        None => pitch_class_name(scale, root),
+    };
+    let mut name = format!("{root_spelling}{}", short_symbol(symbol));
     if let Some(bass) = bass {
-        let tones = chord_tone_names(root, symbol, scale);
-        let bass_name = tones
-            .iter()
-            .find(|(class, _)| *class == bass)
-            .map_or_else(|| spell_pitch_class(bass, scale), |(_, name)| name.clone());
+        let above_root = (bass - root).rem_euclid(HALF_STEPS_PER_OCTAVE);
+        let bass_name = spelled_note(&root_spelling, above_root);
         name = named(
             marks::MSG_SCENE_VIEW_SLASH_CHORD,
             &[(fill::CHORD, name.as_str().into()), (fill::BASS, bass_name.as_str().into())],
@@ -379,10 +265,7 @@ pub fn chord_texts(
     };
     match applied {
         Some(applied) => (name, applied.numeral),
-        None => {
-            let numeral = root_numeral(root, symbol, scale);
-            (name, numeral)
-        }
+        None => (name, root_numeral(root, symbol, scale)),
     }
 }
 
@@ -439,4 +322,29 @@ pub fn beat_chords(
         start = end;
     }
     chords
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_music_theory::constants::scales::ScaleTypeWords;
+
+    use super::*;
+
+    const F_SHARP: &str = "F#";
+
+    #[test]
+    fn a_diminished_chord_on_f_sharp_majors_seventh_degree_is_spelled_on_e_sharp() {
+        let e_sharp = 5;
+        let scale = ChordScale::new(F_SHARP, ScaleTypeWords::MAJOR);
+        let (name, _) = chord_texts(e_sharp, ChordSymbol::DIMINISHED, scale.as_ref(), None);
+        assert_eq!(name, format!("E#{}", short_symbol(ChordSymbol::DIMINISHED)));
+    }
+
+    #[test]
+    fn a_black_key_root_with_no_scale_is_spelled_from_the_no_scale_set() {
+        let c_sharp = 1;
+        let e_flat = 3;
+        assert_eq!(chord_texts(c_sharp, ChordSymbol::MAJOR, None, None).0, "C#");
+        assert_eq!(chord_texts(e_flat, ChordSymbol::MAJOR, None, None).0, "Eb");
+    }
 }
