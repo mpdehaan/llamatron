@@ -417,6 +417,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    Sidebar, ButtonBar, input and Boot (fixed with lane's 2362 constants). 2324 (coordinator, settled by the user's
    names for the kinds in every shown text): the Patterns list's Kind column and the status line show the kinds'
    own labels from TrackType::label; MSG_NORMAL_KIND_COLUMN and its two siblings go.
+   LANDED (lane3, run 61): 13 commits, 853813912 to 68e0d89ce, the duplication design's program and test ideas (the
+   design's Sweep named KnobSweep, since Sweep names the oscillators' sweep restart; held_to_next in music_theory's
+   tune.rs; last_second_spectrum; chip_release; the scenario's rendered song, first clip, heard chords, player and MIDI
+   file; a rendered channel by OutputChannel; level change; an effect with settings; the loudest sample; the cursor's
+   drawn cell; walking an object's settings; clicking a sidebar row; typing an answer; a flipped tension or slot; a
+   wizard's hook lines), 48 fewer lines, every export byte for byte. Decisions 2400 to 2406. Left for lane3: the
+   repeated matches (its findings: TimingPartSettings, RiffMaterial, DoublingNames, TrackTypeTraits, GridSteps tables;
+   Shape::details_name and its three marks unused, deleted; ChordQuality and KeyKind need none; no pair is one closed
+   set named twice); 2324; and the duplication beyond the design's groups (the spec built from pairs, 12 copies in
+   synthesis's tests; press(window, keys), 4 copies; list_edits' type_into_box repeating the reader's type_in_box).
    LANDED (lane2, run 60): a7855f9a6 C6 COMPLETE: the pattern page's Roll, Kit, header and scrolling and the Chord
    dialog drawn by drawing/src/pattern/ and drawing/src/chord_dialog.rs; the model's PatternHeaderCells,
    step_description, ChordList; PatternView keeps only the cursor, the window stores each open page's PatternScroll
