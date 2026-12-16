@@ -42,6 +42,7 @@ const RIGHT_KEY: Key = Key::Right;
 const ENTER_KEY: Key = Key::Enter;
 const SPACE_KEY: Key = Key::Space;
 const MORE_KEY: Key = Key::Character(']');
+const LISTEN_KEY: Key = Key::Character('l');
 /// The most rows of a pattern's steps a walk passes, past every row of every section.
 const MOST_ROWS: usize = 200;
 /// A number typed into a row, digit by digit, and its digits.
@@ -271,6 +272,31 @@ fn insert_step_and_remove_step_change_the_patterns_count_of_steps() {
     assert_eq!(count(&window), Some(steps + 1), "Insert step");
     press(&mut window, &[REMOVE_STEP_KEY]);
     assert_eq!(count(&window), Some(steps), "Remove step");
+}
+
+/// L starts listening to the pattern and, while it plays, L stops it; Space meanwhile does only what it does on the
+/// cell, here putting a note on a rest's Degree, and the listening goes on (2561, 2568 A).
+#[test]
+fn l_starts_and_stops_listening_and_space_puts_a_note_meanwhile() {
+    let (mut window, _) = on_grid();
+    let is_rest = |window: &UiWindow| {
+        let document = &window.session.document;
+        let shown = shown_pattern(document, window.session.navigation.trail().top());
+        let shown = shown.expect("a pattern's page");
+        !shown.page(document).rows().is_note(cursor_row(window).1)
+    };
+    while !is_rest(&window) {
+        press(&mut window, &[RIGHT_KEY]);
+    }
+    press(&mut window, &[LISTEN_KEY]);
+    assert!(window.is_playing(), "L starts listening");
+    let before = set(&window);
+    press(&mut window, &[SPACE_KEY]);
+    assert_ne!(set(&window), before, "Space puts a note on the rest");
+    assert!(!is_rest(&window), "a note now");
+    assert!(window.is_playing(), "Space does not stop the listening");
+    press(&mut window, &[LISTEN_KEY]);
+    assert!(!window.is_playing(), "L stops it");
 }
 
 /// While the pattern's Listen plays it, the Grid lights the number of the step playing, and the Roll draws its read

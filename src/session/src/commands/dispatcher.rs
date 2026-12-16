@@ -92,14 +92,13 @@ impl CommandDispatcher {
         })
     }
 
-    /// The commands the keys reach now and that are enabled, in the order a key is matched and the keys list lists them:
-    /// those of the page, its tab, view or area first, the program's own last; a page's own command takes its keys over
-    /// the program's, as the Draws page's Space does over Play, the program's command then taking none.
+    /// The commands the keys reach now and that take them (enabled, or on), in the order a key is matched and the keys
+    /// list lists them: those of the page, its tab, view or area first, the program's own last; a page's own command
+    /// takes its keys over the program's, as the Draws page's Space does over Play, the program's command then taking
+    /// none.
     pub fn taking_keys(&self) -> Vec<Command> {
-        let mut enabled: Vec<Command> = self
-            .reached()
-            .filter(|command| self.availability(*command) == Availability::Enabled)
-            .collect();
+        let mut enabled: Vec<Command> =
+            self.reached().filter(|command| takes_keys(self.availability(*command))).collect();
         enabled.sort_by_key(|command| is_everywhere(*command));
         let pages_keys: Vec<Key> = enabled
             .iter()
@@ -135,7 +134,7 @@ impl CommandDispatcher {
         listed
     }
 
-    /// The command a key gives here: the first the keys reach that it presses and that is enabled.
+    /// The command a key gives here: the first the keys reach that it presses and that takes it.
     pub fn command_for(&self, key: Key) -> Option<Command> {
         self.taking_keys().into_iter().find(|command| presses(*command, key))
     }
@@ -155,6 +154,11 @@ impl CommandDispatcher {
                 }
             }
             CommandAction::Navigate(to) => host.navigate(to),
+            CommandAction::Playback(PlaybackRequest::Play | PlaybackRequest::Listen)
+                if host.session().playback.is_playing() =>
+            {
+                host.session().stop();
+            }
             CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),
             CommandAction::Playback(PlaybackRequest::Silence) => host.session().silence(),
             CommandAction::Playback(PlaybackRequest::Play) => host.play_here(),
@@ -176,6 +180,12 @@ fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
         TargetKind::Exports => Some(Target::Exports(ExportKind::offers())),
         _ => host.target(kind),
     }
+}
+
+/// Whether a command of an availability takes its keys: where it is enabled, and where it is on, pressing it again
+/// turning it off (2568 A).
+fn takes_keys(availability: Availability) -> bool {
+    matches!(availability, Availability::Enabled | Availability::Active)
 }
 
 /// Whether a command is the program's own, reached from everywhere.

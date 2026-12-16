@@ -315,6 +315,21 @@ fn space_plays_on_arrange_and_stops_while_something_plays() {
     assert!(!window.is_playing());
 }
 
+/// While the song plays, Space away from Arrange and a scene's page does not stop it (2568 A); Space on Arrange does.
+#[test]
+fn space_on_a_tracks_page_leaves_the_song_playing() {
+    let mut window = test_window();
+    window.perform(key(Key::Space));
+    assert!(window.is_playing());
+    let track = track_id(&window, TEST_TRACK);
+    window.session.navigation.open(PageAddress::Track { track });
+    window.perform(key(Key::Space));
+    assert!(window.is_playing(), "Space on a track's page leaves the song playing");
+    window.perform(choose(Command::BackToArrange));
+    window.perform(key(Key::Space));
+    assert!(!window.is_playing(), "Space on Arrange stops it");
+}
+
 /// Back to Arrange is the top bar's first button on every page, greyed on Arrange.
 #[test]
 fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a_clips_page() {

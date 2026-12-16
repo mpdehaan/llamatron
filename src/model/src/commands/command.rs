@@ -317,7 +317,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 86] = [
     ),
     (
         Command::Play,
-        everywhere(ActionTitle::PLAY, Some(Icon::Play), &Playback(Play)).when(Decided(play)),
+        everywhere(ActionTitle::PLAY, Some(Icon::Play), &Playback(Play))
+            .when(Decided(play))
+            .keyed_when(Fact::FromScene),
     ),
     (
         Command::Listen,
@@ -655,7 +657,8 @@ impl Command {
 
 /// Play's availability: hidden where the page has something of its own to listen to, Listen standing in its place;
 /// active while something plays; enabled only from a scene, on Arrange or a scene's page, and disabled on every other
-/// page, so that Space starts nothing there (the user, 2026-12-14).
+/// page, so that Space starts nothing there (the user, 2026-12-14). Its keys reach it only from a scene, where Space
+/// also stops what plays (2568 A).
 fn play(context: &CommandContext) -> Availability {
     if context.has(Fact::Listens) {
         Availability::Hidden
