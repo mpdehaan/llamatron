@@ -168,7 +168,8 @@ export function lineOf(area: HTMLElement): number {
 }
 
 /** An area that holds more than it shows ended on a whole line of its text, so that no row shows cut in half: as tall
- * as the whole lines its holder has room for, or as tall as its holder where it holds no more than it shows. */
+ * as the whole lines its holder has room for beside its margins, or as tall as its holder where it holds no more than
+ * it shows. */
 function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
   area.style.maxHeight = '';
   const style = getComputedStyle(area);
@@ -177,7 +178,8 @@ function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
     return;
   }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);
-  const lines = Math.floor((holder.clientHeight - pads) / line);
+  const margins = padding(style.marginTop) + padding(style.marginBottom);
+  const lines = Math.floor((holder.clientHeight - pads - margins) / line);
   const isPaddingInside = style.boxSizing === 'border-box';
   area.style.maxHeight = `${(isPaddingInside ? pads : 0) + lines * line}px`;
 }

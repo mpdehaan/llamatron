@@ -126,11 +126,14 @@
   border-top: var(--hairline) solid var(--glass-ink);
 }
 
+/* Its first line, left blank for the row of tabs' More marks, stands outside what scrolls, so that no row scrolled up
+   passes under a mark. */
 .tab-box {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: var(--glass-line) var(--column-chevron-width) 0;
+  margin-top: var(--glass-line);
+  padding: 0 var(--column-chevron-width);
 }
 
 /* Every area's text arrows, the tab box's, a boxed list's and the sidebar list's, show only where it holds more than it

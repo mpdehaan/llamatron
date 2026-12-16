@@ -529,17 +529,23 @@ function scrollMarksClear(glass: HTMLElement): string[] {
   );
 }
 
-/** Whether a row of tabs' More mark is what a person sees at its middle, and stands clear of every target and text row
- * beside the row, as a dialog's list. */
-function isSeen(mark: HTMLElement, row: HTMLElement): boolean {
+/** Why a row of tabs' More mark is not seen: it is not what a person sees at its middle, or a target or text row beside
+ * the row, as a dialog's list, overlaps it; none where it is seen. */
+function unseenBecause(mark: HTMLElement, row: HTMLElement): string | null {
   const box = mark.getBoundingClientRect();
   const top = document.elementFromPoint(box.left + box.width * HALF, box.top + box.height * HALF);
+  if (box.width === 0 || top === null || !mark.contains(top)) {
+    return 'something is drawn over it';
+  }
   const around = row.closest<HTMLElement>('.subwindow') ?? row.parentElement;
   const others = around ? all(around, '[data-target], .table-row') : [];
-  const isCovered = others
+  const covering = others
     .filter((other) => !row.contains(other) && other.getClientRects().length > 0)
-    .some((other) => overlaps(box, other.getBoundingClientRect()));
-  return box.width > 0 && top !== null && mark.contains(top) && !isCovered;
+    .find((other) => overlaps(box, other.getBoundingClientRect()));
+  const under = covering?.getBoundingClientRect();
+  return under
+    ? `"${covering?.textContent}" overlaps it, from ${under.top} to ${under.bottom}, the mark ${box.top} to ${box.bottom}`
+    : null;
 }
 
 /** Rule 24: every row of tabs shown, a page's or a dialog's, shows its More mark at each end that has tabs past it,
@@ -556,12 +562,11 @@ function tabRowsShowTheirEnds(): string[] {
       ['before', row.hasAttribute('data-more-before')],
       ['after', row.hasAttribute('data-more-after')],
     ] as const;
-    const unseen = marks
-      .filter(([end, isMore]) => {
-        const mark = row.querySelector<HTMLElement>(`.chevron.${end}`);
-        return isMore && (!mark || !isSeen(mark, row));
-      })
-      .map(([end]) => `24: the More mark ${end} the tabs is not seen`);
+    const unseen = marks.flatMap(([end, isMore]) => {
+      const mark = row.querySelector<HTMLElement>(`.chevron.${end}`);
+      const why = !isMore ? null : mark ? unseenBecause(mark, row) : 'it is not drawn';
+      return why === null ? [] : [`24: the More mark ${end} the tabs is not seen: ${why}`];
+    });
     if (!strip) {
       return unseen;
     }
