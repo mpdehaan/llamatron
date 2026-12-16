@@ -331,6 +331,15 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 46): 0b84717b9 the pages declared (run 44's commit), +89, describing each page measured no
+   slower; ac38f5735 TabName (S3a; gaps 2004 and 2048 closed: every tab one identity, key, label and place, found by
+   it, never by its words), +149. N5 at about +91. Decisions 2080 (a mixer's tab is SUBMIXER.at(index)), 2081 (the
+   model re-exports the parts' tab names as part_tabs), 2082 (tab keys in each crate's constants folder), 2083 (Help's
+   dialog tabs carry no TabName). Gaps: 2084 PageKind mirrors PageObject and TabList's label and heading repeat
+   (about -20 lines to take back); 2085 the Mixers page reaches a mixer by the sidebar row's words (with the lists'
+   registry); 2086 the track's two sides listed in the window (TRACK_SIDES), belonging in the model's page
+   declaration; 2087 cargo warns tests/Cargo.toml's unused llamatron-exporters. Not started: the Scales list and mode
+   with the registries, S3d, S3f, the FluidSynth window test, gaps 2046 and 2047.
    LANDED (run 45): c9d813370 the hook follows every cd (gap 2007); ea9aa7177 Song::check_clip_kind, one check for a
    dropped pattern and a pasted clip (gap 1928); 234b30604 the test of git add in a worktree mid-rebase (2030);
    163c15ebc N4 the playback crate (Playback with private transport and preview, each launch taking &Document; the
