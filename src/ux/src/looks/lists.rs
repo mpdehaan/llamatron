@@ -8,15 +8,14 @@
 
 use llamatron_document::Document;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::pages::lists::{pattern_rows, ItemList, ListedRow};
+use llamatron_model::pages::lists::{ItemList, ListGroup, ListGroupKind, ListedRow};
 use llamatron_model::pages::sidebar_modes::{
     SidebarMode, DRAWS_MODE, GENERATORS_MODE, GROOVES_MODE, MIXERS_MODE, PATTERNS_MODE, SCALES_MODE,
 };
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS,
-    MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP, MSG_WINDOW_ROW_COLUMN,
-    MSG_WINDOW_UNGROUPED_PATTERNS,
+    MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER,
+    MSG_WINDOW_PATTERN_GROUP, MSG_WINDOW_ROW_COLUMN,
 };
 use llamatron_strings::{fill, named};
 
@@ -25,6 +24,7 @@ use crate::description::sidebar::{
     UiButtonDescription, UiModeId, UiSidebarDescription, UiSidebarMode,
 };
 use crate::description::subwindow::UiDropdownAnchor;
+use crate::looks::page_colors::page_color;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::sidebar_state::UiSidebarState;
@@ -42,9 +42,6 @@ const MODES: [(UiModeId, &str); 6] = [
 ];
 /// The mode shown before one is chosen.
 const FIRST_SHOWN_MODE: UiModeId = UiModeId::Patterns;
-/// The place among the Patterns mode's groups of those in no group, after every pattern; the groups of patterns follow.
-pub const UNGROUPED_PLACE: usize = 1;
-const FIRST_NAMED_GROUP: usize = UNGROUPED_PLACE + 1;
 
 /// A group of a mode's rows: its name where the mode has groups, and its rows.
 pub struct UiListGroup {
@@ -71,14 +68,28 @@ impl UiModeId {
     }
 }
 
-/// The group of a mode's rows the list shows from the open set, its place among the mode's groups taken round: for the
-/// Patterns mode, every pattern, those in no group, or a group of patterns; the one group of every row in any other
-/// mode. Only that group is built. The rows of a list a person adds to stand in the order of the names it shows,
-/// whatever their letters' case, the file's order left as it is.
+/// The groups of a mode's rows from the open set, in order, as the model declares its list's; none in a mode of one
+/// group.
+fn groups_of(document: &Document, mode: UiModeId) -> Vec<ListGroup> {
+    mode.list().groups.map_or(Vec::new(), |grouped| (grouped.groups)(document.scope()))
+}
+
+/// The group at a place among groups, taken round; none where there are none.
+fn group_at(groups: &[ListGroup], place: usize) -> Option<&ListGroup> {
+    groups.get(place % groups.len().max(1))
+}
+
+/// The group of a mode's rows the list shows from the open set, its place among the mode's groups taken round, else the
+/// one group of every row; only that group's rows are built. The rows of a list a person adds to stand in the order of
+/// the names it shows, whatever their letters' case, the file's order left as it is.
 fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup {
     let list = mode.list();
-    let mut group = match mode {
-        UiModeId::Patterns => pattern_group(document, place),
+    let groups = groups_of(document, mode);
+    let mut group = match (list.groups, group_at(&groups, place)) {
+        (Some(grouped), Some(shown)) => UiListGroup {
+            group: Some(shown.title.clone()),
+            rows: (grouped.rows)(document.scope(), &shown.names),
+        },
         _ => UiListGroup { group: None, rows: (list.rows)(document.scope()) },
     };
     if list.is_added_to {
@@ -87,53 +98,19 @@ fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup 
     group
 }
 
-/// The titles of a mode's groups, in order: the pattern group filter's every pattern, those in no group, then each
-/// group by name; none in a mode of one group.
-fn group_titles(document: &Document, mode: UiModeId) -> Vec<String> {
-    if mode != UiModeId::Patterns {
-        return Vec::new();
-    }
-    let titles = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS].map(str::to_string);
-    titles.into_iter().chain(document.setlist().pattern_groups()).collect()
-}
-
-/// The pattern group filter's group at a place, taken round: every pattern, group by group and then those in no
-/// group, as the text UI's tabs show them one after another; those in no group; or a group by name.
-fn pattern_group(document: &Document, place: usize) -> UiListGroup {
-    let names = document.setlist().pattern_groups();
-    let at = place % pattern_group_count(document);
-    let ungrouped = || document.setlist().patterns_in(None);
-    let (title, patterns) = match at.checked_sub(FIRST_NAMED_GROUP) {
-        Some(named) => (names[named].as_str(), document.setlist().patterns_in(Some(&names[named]))),
-        None if at == UNGROUPED_PLACE => (MSG_WINDOW_UNGROUPED_PATTERNS, ungrouped()),
-        None => {
-            let grouped = names.iter().flat_map(|name| document.setlist().patterns_in(Some(name)));
-            (MSG_WINDOW_ALL_PATTERNS, grouped.chain(ungrouped()).collect())
-        }
-    };
-    let rows = pattern_rows(document.scope(), &patterns);
-    UiListGroup { group: Some(title.to_string()), rows }
-}
-
-/// The group of patterns the Patterns mode's list shows, where it shows one group's; none for every pattern, those in
-/// no group, and every other mode.
+/// The set's group of items the shown mode's list shows, where it shows one of the set's groups; none for every item,
+/// those in no group, and a mode of one group.
 pub fn shown_pattern_group(document: &Document, state: &UiSidebarState) -> Option<String> {
-    if shown_mode(state) != UiModeId::Patterns {
-        return None;
+    let groups = groups_of(document, shown_mode(state));
+    match &group_at(&groups, state.group)?.kind {
+        ListGroupKind::Named(name) => Some(name.clone()),
+        ListGroupKind::Every | ListGroupKind::Ungrouped => None,
     }
-    let at = state.group % pattern_group_count(document);
-    document.setlist().pattern_groups().get(at.checked_sub(FIRST_NAMED_GROUP)?).cloned()
 }
 
-/// How many groups the Patterns mode's list shows in turn: every pattern, those in no group, and each group.
-fn pattern_group_count(document: &Document) -> usize {
-    FIRST_NAMED_GROUP + document.setlist().pattern_groups().len()
-}
-
-/// The place among the Patterns mode's groups of a group of patterns, by its name.
-pub fn pattern_group_place(document: &Document, group: &str) -> Option<usize> {
-    let groups = document.setlist().pattern_groups();
-    groups.iter().position(|each| each == group).map(|at| at + FIRST_NAMED_GROUP)
+/// The place among the Patterns mode's groups of the group of a kind.
+pub fn pattern_group_place(document: &Document, kind: &ListGroupKind) -> Option<usize> {
+    groups_of(document, UiModeId::Patterns).iter().position(|group| group.kind == *kind)
 }
 
 /// The mode shown: the one chosen, else the first shown.
@@ -160,7 +137,7 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
                 title: title.to_string(),
                 hint: named(MSG_WINDOW_ACTION_HINT, &words),
                 is_chosen: *id == mode,
-                color: id.color(),
+                color: page_color(id.mode().group),
             }
         });
     let group = shown_group(document, state);
@@ -245,7 +222,8 @@ pub fn mode_of(target: UiTargetId) -> Option<UiModeId> {
 
 /// The picker of the mode's groups, the group shown current.
 pub fn group_picker(document: &Document, state: &UiSidebarState) -> UiPicker {
-    let names = group_titles(document, shown_mode(state));
+    let groups = groups_of(document, shown_mode(state));
+    let names: Vec<String> = groups.into_iter().map(|group| group.title).collect();
     let current = state.group % names.len().max(1);
     let anchor = UiDropdownAnchor::Target(group_target());
     UiPicker::of_names(

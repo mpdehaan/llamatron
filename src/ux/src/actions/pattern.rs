@@ -10,6 +10,7 @@
 //! there first where there is none) and Keyswitch the Keyswitch dialog.
 
 use llamatron_model::commands::operation::Operation;
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::munge_table::MUNGE;
 use llamatron_model::objects::pattern::note_edits::{
     GRAB_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE, SPLIT_NOTE,
@@ -19,7 +20,6 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, UiActionId, UiActionStanding, UiUserAction};
-use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 15] = [
@@ -95,23 +95,23 @@ fn on_roll(window: &mut UiWindow, operation: &'static Operation) {
 
 /// Whether a pattern's tab is shown, whose own keys reach its actions there alone.
 fn is_on_grid(window: &UiWindow) -> bool {
-    window.pattern_tab() == Some(UiPatternTab::Grid)
+    window.pattern_tab() == Some(tabs::GRID)
 }
 
 fn is_on_roll(window: &UiWindow) -> bool {
-    window.pattern_tab() == Some(UiPatternTab::Roll)
+    window.pattern_tab() == Some(tabs::ROLL)
 }
 
 fn is_on_kit(window: &UiWindow) -> bool {
-    window.pattern_tab() == Some(UiPatternTab::Kit)
+    window.pattern_tab() == Some(tabs::KIT)
 }
 
 /// Where an action of a kit's grid applies: on the Kit tab, greyed on the others.
 fn on_kit_grid(window: &UiWindow) -> UiActionStanding {
-    applies_if(window.pattern_tab() == Some(UiPatternTab::Kit))
+    applies_if(window.pattern_tab() == Some(tabs::KIT))
 }
 
 /// Where an action of the piano roll alone applies: on the Roll tab, greyed on the others.
 fn on_piano_roll(window: &UiWindow) -> UiActionStanding {
-    applies_if(window.pattern_tab() == Some(UiPatternTab::Roll))
+    applies_if(window.pattern_tab() == Some(tabs::ROLL))
 }

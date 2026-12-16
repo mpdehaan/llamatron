@@ -9,6 +9,7 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, PLACE_NOTE, SHARP_OR_FLAT,
 };
@@ -19,7 +20,6 @@ use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
-use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
@@ -73,7 +73,7 @@ impl UiWindow {
     /// An edit of the piano roll where its cursor is, on the Roll tab, run as the model's operation, one undo step; the
     /// place it changed the pattern at, none where it changed nothing or the Roll is not shown.
     pub(crate) fn act_on_roll(&mut self, operation: &'static Operation) -> Option<NotePlace> {
-        let shown = self.shown_pattern().filter(|shown| shown.tab == UiPatternTab::Roll)?;
+        let shown = self.shown_pattern().filter(|shown| shown.tab == tabs::ROLL)?;
         let place = shown.page(&self.session.document).note_place();
         self.run_on_cell(operation, Target::Note(place.clone())).then_some(place)
     }

@@ -8,9 +8,11 @@
 //! divider after it) ends on the step under the pointer, a step at a time. A whole drag is one undo step. On the Kit tab a click
 //! on a cell puts the cursor there and does what Space does there, on a voice putting a hit (1545 A).
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::GestureStart;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
@@ -19,7 +21,7 @@ use llamatron_session::pattern_page::roll_edits::RollDrag;
 use llamatron_session::pattern_page::PatternPage;
 
 use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{drawing_room, UiPatternTab, UiShownPattern};
+use crate::looks::bespoke::pattern::{drawing_room, view_on, UiShownPattern};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::dragging::UiPressOrigin;
 use crate::window::input::{UiClickCount, UiDragStep, UiGridCell, UiPointerPress};
@@ -54,7 +56,7 @@ impl UiRollPress {
 
 impl UiWindow {
     /// The pattern's page shown on a tab, where a press on a target is on its drawing.
-    fn drawing_under(&self, target: UiTargetId, tab: UiPatternTab) -> Option<UiShownPattern> {
+    fn drawing_under(&self, target: UiTargetId, tab: TabName) -> Option<UiShownPattern> {
         let shown = self.shown_pattern()?;
         let page = self.describe_page();
         let UiPageDescription::Details(details) = page.as_ref() else { return None };
@@ -65,7 +67,7 @@ impl UiWindow {
     /// A click on a cell of a kit's grid: the cursor goes there, and does what Space does there. False for a click
     /// anywhere else.
     pub(crate) fn click_on_kit(&mut self, press: &UiPointerPress) -> bool {
-        let Some(shown) = self.drawing_under(press.target, UiPatternTab::Kit) else { return false };
+        let Some(shown) = self.drawing_under(press.target, tabs::KIT) else { return false };
         let Some(cell) = press.cell else { return false };
         let room = drawing_room(self.trail.top());
         let page = shown.page(&self.session.document);
@@ -95,7 +97,7 @@ impl UiWindow {
     /// A click on a cell of the piano roll: the roll's cursor goes there; on an empty cell a note is put there, as Space
     /// puts it; a single press on a note begins a drag of it. False for a click anywhere else.
     pub(crate) fn click_on_roll(&mut self, press: &UiPointerPress) -> bool {
-        let Some(shown) = self.drawing_under(press.target, UiPatternTab::Roll) else {
+        let Some(shown) = self.drawing_under(press.target, tabs::ROLL) else {
             return false;
         };
         let Some(spot) = press.cell.and_then(|cell| self.roll_spot(&shown, cell)) else {
@@ -106,7 +108,7 @@ impl UiWindow {
         visit.pattern.go_to_pitch(Some(spot.pitch));
         visit.cursor = Some(UiCursorPlace::Drawing);
         visit.typed = None;
-        let shown = UiShownPattern { view: UiPatternTab::Roll.view(visit), ..shown };
+        let shown = UiShownPattern { view: view_on(tabs::ROLL, visit), ..shown };
         let has_note = shown.page(&self.session.document).note_place().note_under_cursor.is_some();
         match (press.clicks, has_note) {
             (UiClickCount::Double, true) => self.pick_chord_on_roll(),

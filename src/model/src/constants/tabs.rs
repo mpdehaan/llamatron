@@ -2,9 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tabs of the set's objects' pages, each named once: the tabs the objects place their own settings on, the
-//! generators' tabs, the tabs that are lists, and a track's page's two sides.
+//! generators' tabs, the tabs that are lists, the tabs that draw a pattern, and a track's page's two sides.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::text::window::{
+    MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
+};
 use llamatron_strings::{labels, synths};
 
 use crate::objects::generators::{
@@ -40,6 +43,14 @@ pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL);
 /// The tabs that are lists: a track's, a scene's and a clip's More Generators, and a clip's Patterns.
 pub const MORE_GENERATORS: TabName = TabName::new("more_generators", labels::MSG_USER_TAB);
 pub const PATTERNS: TabName = TabName::new("patterns", labels::MSG_PATTERNS_LABEL);
+
+/// The tabs of a pattern's page that draw it, after its own Details.
+pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB);
+pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB);
+pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB);
+
+/// The one tab a scale's or a draw's page places its settings on, which shows no row of tabs.
+pub const NO_TAB: TabName = TabName::new("none", "");
 
 /// A track's page's two sides, each a row of tabs of its own.
 pub const TRACK_SIDE: TabName = TabName::new("track_side", labels::MSG_TRACK_SIDE);

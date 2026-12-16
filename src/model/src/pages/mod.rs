@@ -12,23 +12,42 @@ pub mod page_tab;
 pub mod sidebar_modes;
 pub mod sound_tabs;
 
-use llamatron_strings::labels;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::text::window::{
+    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_DRAW_CAPTION, MSG_WINDOW_FILE_SETTINGS_CAPTION,
+    MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_KIT_PATTERN_CAPTION,
+    MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION, MSG_WINDOW_SCENE_CAPTION,
+    MSG_WINDOW_TRACK_CAPTION,
+};
+use llamatron_strings::{fill, labels, named};
 
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
 use crate::constants::tabs;
 use crate::objects::clip::ClipSlot;
-use crate::objects::generators::registry::listed_generator;
+use crate::objects::generators::registry::{kind_of, listed_generator};
+use crate::objects::pattern::kit_rows::kit_rows;
+use crate::objects::pattern::Pattern;
+use crate::objects::scale::NamedScale;
 use crate::objects::scene::Scene;
 use crate::objects::setlist::Setlist;
-use crate::objects::song::Song;
+use crate::objects::song::{Draw, Song};
 use crate::objects::track::Track;
-use crate::pages::page::{Page, PageHead, TabList, TabSource};
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::pages::page::{
+    Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabList, TabSource,
+};
 use crate::pages::page_object::PageObject;
+
+/// The stripe over a track's page on its Track side.
+const TRACK_STRIPE: PageStripe =
+    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_TRACK_CAPTION) };
 
 /// A track's: its Track and Instrument sides; on the Track side its name above its own tabs, then the generators built
 /// into it, a group of their own, then the generators it lists.
 pub static TRACK_PAGE: Page = Page::new(
+    TRACK_STRIPE,
     PageHead::Name,
     &[
         TabSource::Own(Track::placed),
@@ -36,15 +55,28 @@ pub static TRACK_PAGE: Page = Page::new(
         TabSource::List(LISTED_GENERATORS),
     ],
 )
-.with_sides(&[tabs::TRACK_SIDE, tabs::INSTRUMENT_SIDE]);
+.with_sides(&[
+    PageSide { name: tabs::TRACK_SIDE, stripe: TRACK_STRIPE },
+    PageSide {
+        name: tabs::INSTRUMENT_SIDE,
+        stripe: PageStripe {
+            group: PageGroup::Instruments,
+            caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
+        },
+    },
+]);
 
 /// A scene's: its name above its own tabs, then the generators it lists.
-pub static SCENE_PAGE: Page =
-    Page::new(PageHead::Name, &[TabSource::Own(Scene::placed), TabSource::List(LISTED_GENERATORS)]);
+pub static SCENE_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_SCENE_CAPTION) },
+    PageHead::Name,
+    &[TabSource::Own(Scene::placed), TabSource::List(LISTED_GENERATORS)],
+);
 
 /// A clip's: the patterns it plays, its own tabs with its name at the top of the first, the generators built into it,
 /// then the generators it lists.
 pub static CLIP_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Filled(clip_caption) },
     PageHead::Nothing,
     &[
         TabSource::List(CLIP_PATTERNS),
@@ -55,11 +87,39 @@ pub static CLIP_PAGE: Page = Page::new(
 );
 
 /// A generator's, which its row of the sidebar's Generators opens: its name above its tab.
-pub static GENERATOR_PAGE: Page =
-    Page::new(PageHead::Name, &[TabSource::Generators { is_group_start: false }]);
+pub static GENERATOR_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Generators, caption: PageCaption::Filled(generator_caption) },
+    PageHead::Name,
+    &[TabSource::Generators { is_group_start: false }],
+);
+
+/// A scale's, which its row of the sidebar's Scales opens: its name above its settings.
+pub static SCALE_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Scales, caption: PageCaption::Named(MSG_WINDOW_SCALE_CAPTION) },
+    PageHead::Name,
+    &[TabSource::Own(NamedScale::placed)],
+);
+
+/// A draw's, which its row of the sidebar's Draws opens: its settings.
+pub static DRAW_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Draws, caption: PageCaption::Named(MSG_WINDOW_DRAW_CAPTION) },
+    PageHead::Nothing,
+    &[TabSource::Own(Draw::placed)],
+);
+
+/// A pattern's, which its row of the sidebar's Patterns opens: its name above its Details, then the tabs it is drawn on.
+pub static PATTERN_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
+    PageHead::Name,
+    &[TabSource::Own(Pattern::placed), TabSource::Drawings(pattern_drawings)],
+);
 
 /// The set's: its own tab, then the current song's, under the choice of the current song and its name.
 pub static SET_PAGE: Page = Page::new(
+    PageStripe {
+        group: PageGroup::Set,
+        caption: PageCaption::Text(MSG_WINDOW_FILE_SETTINGS_CAPTION),
+    },
     PageHead::Nothing,
     &[TabSource::Own(Setlist::placed), TabSource::CurrentSong(Song::placed)],
 );
@@ -85,6 +145,59 @@ fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
     let PageObject::Holder(holder) = object else { return Vec::new() };
     let name = |name: String| listed_generator(scope.setlist(), &name);
     holder.listed(scope).into_iter().map(name).collect()
+}
+
+/// A clip's caption: its scene and its track, as Arrange shows them; none for another object.
+fn clip_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+    let PageObject::Holder(GeneratorOwner::Clip(clip)) = object else { return None };
+    let song = scope.song();
+    let words = [
+        (fill::SCENE, song.scene_name(clip.scene).into()),
+        (fill::TRACK, song.track_name(clip.track).into()),
+    ];
+    Some(named(MSG_WINDOW_CLIP_CAPTION, &words))
+}
+
+/// A generator's caption: its kind and its name; none for another object or a generator the set does not name.
+fn generator_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+    let PageObject::Generator(generator) = object else { return None };
+    let name = generator.name()?;
+    let kind = kind_of(scope.setlist(), name)?.label.to_uppercase();
+    Some(named(
+        MSG_WINDOW_GENERATOR_CAPTION,
+        &[(fill::KIND, kind.into()), (fill::NAME, name.into())],
+    ))
+}
+
+/// A pattern's caption: its name as the sidebar shows it, and a kit's count of voices; none for another object.
+fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+    let PageObject::Pattern(pattern) = object else { return None };
+    let name = object.shown_name(scope)?;
+    if pattern_kind(object, scope)? != TrackType::Kit {
+        return Some(named(MSG_WINDOW_PATTERN_CAPTION, &[(fill::NAME, name.into())]));
+    }
+    let count = kit_rows(scope, &pattern.name, None).len();
+    Some(named(
+        MSG_WINDOW_KIT_PATTERN_CAPTION,
+        &[(fill::NAME, name.into()), (fill::COUNT, count.into())],
+    ))
+}
+
+/// The tabs a pattern is drawn on after its Details: a kit's grid on a kit pattern, the piano roll and the steps on a
+/// melodic one, the steps alone on a drum's; none for another object.
+fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabName] {
+    match pattern_kind(object, scope) {
+        Some(TrackType::Kit) => &[tabs::KIT],
+        Some(TrackType::Normal) => &[tabs::ROLL, tabs::GRID],
+        Some(TrackType::Drum) => &[tabs::GRID],
+        None => &[],
+    }
+}
+
+/// The kind of track a pattern plays on; none for another object or a pattern the set does not hold.
+fn pattern_kind(object: &PageObject, scope: ReadScope<'_>) -> Option<TrackType> {
+    let PageObject::Pattern(pattern) = object else { return None };
+    Some(scope.setlist().pattern(&pattern.name)?.get(&TRACK_TYPE))
 }
 
 /// The patterns a clip plays, in its list's order; none for another object.

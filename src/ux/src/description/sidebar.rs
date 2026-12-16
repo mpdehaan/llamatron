@@ -60,20 +60,6 @@ pub enum UiModeId {
     Draws,
 }
 
-impl UiModeId {
-    /// The color of the pages the mode lists.
-    pub fn color(self) -> UiPageColor {
-        match self {
-            UiModeId::Scales => UiPageColor::Scales,
-            UiModeId::Patterns => UiPageColor::Patterns,
-            UiModeId::Grooves => UiPageColor::Grooves,
-            UiModeId::Mixers => UiPageColor::Mixers,
-            UiModeId::Generators => UiPageColor::Generators,
-            UiModeId::Draws => UiPageColor::Draws,
-        }
-    }
-}
-
 /// A button: what it says, and what it says under the pointer.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

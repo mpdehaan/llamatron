@@ -10,7 +10,7 @@
 
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::Answer;
-use llamatron_model::constants::tabs::INSTRUMENT_SIDE;
+use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
 use llamatron_model::objects::pattern::hit_edits::{
     CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
@@ -20,7 +20,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
-use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
+use crate::looks::bespoke::pattern::UiShownPattern;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
@@ -106,8 +106,7 @@ impl UiWindow {
     pub(crate) fn has_kit_instrument(&self) -> bool {
         let shown = self.shown_pattern();
         shown.is_some_and(|shown| {
-            shown.tab == UiPatternTab::Kit
-                && shown.page(&self.session.document).kit_track().is_some()
+            shown.tab == tabs::KIT && shown.page(&self.session.document).kit_track().is_some()
         })
     }
 

@@ -21,6 +21,7 @@ use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
+use llamatron_model::pages::page::PageSide;
 use llamatron_model::pages::page_tab::{
     PageBlock, PageColumn, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
     TabHead,
@@ -94,9 +95,9 @@ impl UiDetailsNumbers {
     }
 }
 
-/// A page's row of sides, such as a track's Track and Instrument, each by its name, and the side shown.
+/// A page's row of sides, such as a track's Track and Instrument, as the model declares them, and the side shown.
 pub struct UiSides {
-    pub names: &'static [TabName],
+    pub sides: &'static [PageSide],
     pub chosen: TabName,
 }
 
@@ -234,11 +235,15 @@ fn shown_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>
 
 /// A page's sides, the one shown chosen.
 fn side_labels(sides: &UiSides, numbers: &mut UiDetailsNumbers) -> Vec<UiTabLabel> {
-    let label = |(place, name): (usize, &TabName)| {
-        let label = numbers.tab_label(*name)?;
-        Some(UiTabLabel { is_chosen: *name == sides.chosen, is_group_start: place == 0, ..label })
+    let label = |(place, side): (usize, &PageSide)| {
+        let label = numbers.tab_label(side.name)?;
+        Some(UiTabLabel {
+            is_chosen: side.name == sides.chosen,
+            is_group_start: place == 0,
+            ..label
+        })
     };
-    sides.names.iter().enumerate().filter_map(label).collect()
+    sides.sides.iter().enumerate().filter_map(label).collect()
 }
 
 /// The page's tabs in order, each of a kind the window draws, with its marks, the chosen one marked chosen.

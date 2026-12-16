@@ -4,34 +4,26 @@
 //! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading).
 
-use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::text::Text;
-use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::pattern::notes::shown_pattern_name;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::pages::page_tab::{PageTab, TabHead};
+use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
-use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_KIT_PATTERN_CAPTION, MSG_WINDOW_PATTERN_CAPTION,
-};
-use llamatron_strings::{fill, named};
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::details::{
-    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageColor,
-    UiPageSection, UiPageStripe,
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageSection,
 };
 use crate::description::grid::UiCharacterGrid;
 use crate::description::sidebar::UiModeId;
-use crate::looks::bespoke::constants::{GRID_TAB, KIT_TAB, ROLL_TAB};
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_sourced_page, UiSourcedPage};
+use crate::looks::details::describe_sourced_page;
+use crate::looks::pages::object_page;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetId;
@@ -50,43 +42,11 @@ pub(crate) fn drawing_room(visit: &UiPageVisit) -> Size {
     })
 }
 
-/// A tab of a pattern's page.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiPatternTab {
-    Details,
-    Kit,
-    Roll,
-    Grid,
-}
-
-impl UiPatternTab {
-    pub(crate) fn name(self) -> TabName {
-        match self {
-            UiPatternTab::Details => tabs::DETAILS,
-            UiPatternTab::Kit => KIT_TAB,
-            UiPatternTab::Roll => ROLL_TAB,
-            UiPatternTab::Grid => GRID_TAB,
-        }
-    }
-
-    /// The tabs of a pattern of a kind: a kit's grid on a kit pattern, the piano roll and the steps on a melodic one, the
-    /// steps alone on a drum's.
-    pub(crate) fn of(kind: TrackType) -> &'static [UiPatternTab] {
-        match kind {
-            TrackType::Kit => &[UiPatternTab::Details, UiPatternTab::Kit],
-            TrackType::Normal => &[UiPatternTab::Details, UiPatternTab::Roll, UiPatternTab::Grid],
-            TrackType::Drum => &[UiPatternTab::Details, UiPatternTab::Grid],
-        }
-    }
-
-    /// The view of the pattern the tab draws, its steps' view for Details, which draws none.
-    pub(crate) fn view(self, visit: &UiPageVisit) -> PatternView {
-        let melodic = match self {
-            UiPatternTab::Roll => MelodicView::PianoRoll,
-            UiPatternTab::Details | UiPatternTab::Kit | UiPatternTab::Grid => MelodicView::Steps,
-        };
-        visit.pattern.showing(melodic)
-    }
+/// The view of the pattern a tab of its page draws: the piano roll on Roll, else its steps' view, which Details draws
+/// none of.
+pub(crate) fn view_on(tab: TabName, visit: &UiPageVisit) -> PatternView {
+    let melodic = if tab == tabs::ROLL { MelodicView::PianoRoll } else { MelodicView::Steps };
+    visit.pattern.showing(melodic)
 }
 
 /// The name of the pattern a visit shows, where the set has it; none for a visit of another page.
@@ -99,18 +59,21 @@ fn pattern_name<'a>(document: &Document, visit: &'a UiPageVisit) -> Option<&'a s
     }
 }
 
-/// The tabs of the pattern's page a visit shows, and the one shown: the visit's, else Details; none for another page.
-fn tabs_of(document: &Document, visit: &UiPageVisit) -> Option<(&'static [UiPatternTab], usize)> {
-    let name = pattern_name(document, visit)?;
-    let tabs = UiPatternTab::of(document.setlist().pattern(name)?.get(&TRACK_TYPE));
-    let chosen = tabs.iter().position(|tab| Some(tab.name()) == visit.tab).unwrap_or(0);
-    Some((tabs, chosen))
+/// The tabs of the pattern's page a visit shows, as the model declares them, and the place of the one shown: the
+/// visit's, else the first; none for another page.
+fn tabs_of(document: &Document, visit: &UiPageVisit) -> Option<(Vec<TabName>, usize)> {
+    let object =
+        PageObject::Pattern(PatternRef { name: pattern_name(document, visit)?.to_string() });
+    let tabs = Page::of(&object).tabs(&object, document.scope());
+    let names: Vec<TabName> = tabs.into_iter().map(|tab| tab.name).collect();
+    let chosen = names.iter().position(|name| Some(*name) == visit.tab).unwrap_or(0);
+    Some((names, chosen))
 }
 
 /// A pattern's page as a visit shows it: the pattern's name, the tab shown, and the view of the pattern that tab draws.
 pub(crate) struct UiShownPattern {
     pub(crate) name: String,
-    pub(crate) tab: UiPatternTab,
+    pub(crate) tab: TabName,
     pub(crate) view: PatternView,
 }
 
@@ -124,9 +87,7 @@ impl UiShownPattern {
 /// The piano roll's view laid out in the room the glass has, as the page draws it, and stored, so that the roll scrolls
 /// only to keep its cursor in sight, as the text UI's does; nothing for another page or tab.
 pub(crate) fn lay_out_roll(document: &Document, visit: &mut UiPageVisit) {
-    let Some(shown) =
-        shown_pattern(document, visit).filter(|shown| shown.tab == UiPatternTab::Roll)
-    else {
+    let Some(shown) = shown_pattern(document, visit).filter(|shown| shown.tab == tabs::ROLL) else {
         return;
     };
     let room = drawing_room(visit);
@@ -137,11 +98,11 @@ pub(crate) fn lay_out_roll(document: &Document, visit: &mut UiPageVisit) {
 pub(crate) fn shown_pattern(document: &Document, visit: &UiPageVisit) -> Option<UiShownPattern> {
     let name = pattern_name(document, visit)?.to_string();
     let tab = shown_tab(document, visit)?;
-    Some(UiShownPattern { name, tab, view: tab.view(visit) })
+    Some(UiShownPattern { name, tab, view: view_on(tab, visit) })
 }
 
 /// The tab of a pattern's page a visit shows; none for another page.
-pub fn shown_tab(document: &Document, visit: &UiPageVisit) -> Option<UiPatternTab> {
+pub fn shown_tab(document: &Document, visit: &UiPageVisit) -> Option<TabName> {
     let (tabs, chosen) = tabs_of(document, visit)?;
     Some(tabs[chosen])
 }
@@ -151,36 +112,19 @@ pub fn show_next_tab(document: &Document, visit: &mut UiPageVisit) -> bool {
     let Some((tabs, chosen)) = tabs_of(document, visit) else {
         return false;
     };
-    visit.tab = Some(tabs[(chosen + 1) % tabs.len()].name());
+    visit.tab = Some(tabs[(chosen + 1) % tabs.len()]);
     true
 }
 
 fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDetailsDescription> {
-    let (tabs, chosen) = tabs_of(document, visit)?;
-    let tab = tabs[chosen];
-    let view = tab.view(visit);
+    let tab = shown_tab(document, visit)?;
+    let view = view_on(tab, visit);
     let page = PatternPage { document, name, opened_track: None, view: &view };
-    let mut placed = Pattern::layout().tab_placements();
-    placed.extend(tabs[1..].iter().map(|tab| SettingsTab {
-        name: tab.name(),
-        top: Vec::new(),
-        columns: Vec::new(),
-    }));
-    let shown = placed.get(chosen).map(|tab| tab.name);
-    let rows = PatternRef { name: name.to_string() }.shared();
-    let mut tabs: Vec<PageTab> =
-        placed.into_iter().map(|tab| PageTab::from_placed(tab, &rows)).collect();
-    if let Some(first) = tabs.first_mut() {
-        first.head = Some(TabHead::Name(name.to_string()));
-    }
-    let layout = UiSourcedPage {
-        stripe: UiPageStripe { color: UiPageColor::Patterns, caption: caption(&page) },
-        sides: None,
-        tabs,
-    };
-    let mut described = describe_sourced_page(layout, shown, document)?;
+    let layout =
+        object_page(&PageObject::Pattern(PatternRef { name: name.to_string() }), document)?;
+    let mut described = describe_sourced_page(layout, Some(tab), document)?;
     let next = UiTargetId(described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0));
-    if tab == UiPatternTab::Details {
+    if tab == tabs::DETAILS {
         add_size(&mut described, &page, next);
     } else {
         described.groups.clear();
@@ -247,16 +191,6 @@ pub fn open_or_close_section(document: &Document, visit: &mut UiPageVisit, title
     };
     visit.pattern.open_or_close(section.word());
     true
-}
-
-/// The page's caption: the pattern's name, and a kit's count of voices.
-fn caption(page: &PatternPage<'_>) -> String {
-    let name = shown_pattern_name(page.document.setlist(), page.name);
-    if page.shown() == PatternShown::KitGrid {
-        let words = [(fill::NAME, name.as_str().into()), (fill::COUNT, page.voice_count().into())];
-        return named(MSG_WINDOW_KIT_PATTERN_CAPTION, &words);
-    }
-    named(MSG_WINDOW_PATTERN_CAPTION, &[(fill::NAME, name.as_str().into())])
 }
 
 #[cfg(test)]

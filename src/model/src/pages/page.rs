@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page of one of the set's objects, declared as data for every front end: what stands above its tabs, and where its
-//! tabs come from, in order; and the tabs it gives for an object as it stands.
+//! A page of one of the set's objects, declared as data for every front end: its stripe, what stands above its tabs,
+//! and where its tabs come from, in order; and the tabs it gives for an object as it stands.
 
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::{fill, named};
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::generator_address::GeneratorAddress;
@@ -13,23 +14,27 @@ use crate::addresses::scope::ReadScope;
 use crate::addresses::{GeneratorOwner, SongRef};
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageList, PageTab, TabHead};
-use crate::pages::{CLIP_PAGE, GENERATOR_PAGE, SCENE_PAGE, SET_PAGE, TRACK_PAGE};
+use crate::pages::{
+    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, PATTERN_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE,
+    TRACK_PAGE,
+};
 
-/// A page: what stands above its tabs, its sides where it has them, each a row of tabs of its own, the first the one
-/// its tabs are on, and the sources of its tabs in order.
+/// A page: its stripe, what stands above its tabs, its sides where it has them, each a row of tabs of its own under a
+/// stripe of its own, the first the one its tabs are on, and the sources of its tabs in order.
 pub struct Page {
+    stripe: PageStripe,
     head: PageHead,
-    sides: &'static [TabName],
+    sides: &'static [PageSide],
     tabs: &'static [TabSource],
 }
 
 impl Page {
-    pub const fn new(head: PageHead, tabs: &'static [TabSource]) -> Page {
-        Page { head, sides: &[], tabs }
+    pub const fn new(stripe: PageStripe, head: PageHead, tabs: &'static [TabSource]) -> Page {
+        Page { stripe, head, sides: &[], tabs }
     }
 
     /// The page with sides, its tabs on the first.
-    pub const fn with_sides(self, sides: &'static [TabName]) -> Page {
+    pub const fn with_sides(self, sides: &'static [PageSide]) -> Page {
         Page { sides, ..self }
     }
 
@@ -40,13 +45,22 @@ impl Page {
             PageObject::Holder(GeneratorOwner::Scene(_)) => &SCENE_PAGE,
             PageObject::Holder(GeneratorOwner::Clip(_)) => &CLIP_PAGE,
             PageObject::Generator(_) => &GENERATOR_PAGE,
+            PageObject::Scale(_) => &SCALE_PAGE,
+            PageObject::Draw(_) => &DRAW_PAGE,
+            PageObject::Pattern(_) => &PATTERN_PAGE,
             PageObject::Set => &SET_PAGE,
         }
     }
 
     /// Its sides, none for a page of one row of tabs.
-    pub fn sides(&self) -> &'static [TabName] {
+    pub fn sides(&self) -> &'static [PageSide] {
         self.sides
+    }
+
+    /// The stripe over the page on its side of a name, else over the page.
+    pub fn stripe(&self, side: Option<TabName>) -> &PageStripe {
+        let side = self.sides.iter().find(|shown| Some(shown.name) == side);
+        side.map_or(&self.stripe, |side| &side.stripe)
     }
 
     /// The page's tabs for an object as it stands, in order, its name above the first where the page shows it there.
@@ -60,6 +74,56 @@ impl Page {
     }
 }
 
+/// A side of a page: its name, and the stripe over the page while it is shown.
+pub struct PageSide {
+    pub name: TabName,
+    pub stripe: PageStripe,
+}
+
+/// The stripe over a page: the group the page is of, and its caption.
+#[derive(Clone, Copy)]
+pub struct PageStripe {
+    pub group: PageGroup,
+    pub caption: PageCaption,
+}
+
+impl PageStripe {
+    /// The caption over the page of an object as it stands; None for an object of another page.
+    pub fn caption(&self, object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+        match self.caption {
+            PageCaption::Text(text) => Some(text.to_string()),
+            PageCaption::Named(text) => {
+                Some(named(text, &[(fill::NAME, object.shown_name(scope)?.into())]))
+            }
+            PageCaption::Filled(caption) => caption(object, scope),
+        }
+    }
+}
+
+/// A page's caption: a text alone; a text with the name its object is shown by filled in; or one worked out from its
+/// object, as it stands.
+#[derive(Clone, Copy)]
+pub enum PageCaption {
+    Text(&'static str),
+    Named(&'static str),
+    Filled(fn(&PageObject, ReadScope<'_>) -> Option<String>),
+}
+
+/// The group a page is of, which a front end may show by a color of its own: the song's arrangement and what plays in
+/// it, the patterns, the generators, the scales, the grooves, the mixers, the instruments, the draws, or the set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageGroup {
+    Arrange,
+    Patterns,
+    Generators,
+    Scales,
+    Grooves,
+    Mixers,
+    Instruments,
+    Draws,
+    Set,
+}
+
 /// What stands above a page's first tab: nothing, or the object's own name, typed in a field of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageHead {
@@ -69,13 +133,15 @@ pub enum PageHead {
 
 /// Where some of a page's tabs come from: the object's own tabs as its layout places them; the current song's tabs, the
 /// choice of the current song above the first; a tab for each generator the object holds itself, the first starting a
-/// group of tabs or not; or a tab that is a list of the object's.
+/// group of tabs or not; a tab that is a list of the object's; or the tabs of a name each that a front end draws the
+/// object on, as it stands.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn() -> Vec<SettingsTab>),
     CurrentSong(fn() -> Vec<SettingsTab>),
     Generators { is_group_start: bool },
     List(TabList),
+    Drawings(fn(&PageObject, ReadScope<'_>) -> &'static [TabName]),
 }
 
 impl TabSource {
@@ -99,6 +165,9 @@ impl TabSource {
                 object.generators(scope).into_iter().enumerate().filter_map(tab).collect()
             }
             TabSource::List(list) => vec![list.tab(object, scope)],
+            TabSource::Drawings(names) => {
+                names(object, scope).iter().map(|name| PageTab::new(*name)).collect()
+            }
         }
     }
 }

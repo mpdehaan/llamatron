@@ -98,7 +98,7 @@ use crate::description::window::UiWindowDescription;
 use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::UiLightReport;
 use crate::looks::arrange::{describe_arrange, UiArrangement};
-use crate::looks::bespoke::pattern::{self, UiPatternTab};
+use crate::looks::bespoke::pattern;
 use crate::looks::lists::{
     describe_sidebar, group_picker, group_target, mode_of, place_cursors, row_columns,
 };
@@ -342,7 +342,7 @@ impl UiWindow {
     }
 
     /// The tab of a pattern's page shown; none on any other page.
-    pub(crate) fn pattern_tab(&self) -> Option<UiPatternTab> {
+    pub(crate) fn pattern_tab(&self) -> Option<TabName> {
         pattern::shown_tab(&self.session.document, self.trail.top())
     }
 

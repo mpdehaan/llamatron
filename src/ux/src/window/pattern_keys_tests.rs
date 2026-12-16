@@ -24,7 +24,7 @@ use super::*;
 use crate::actions::UiActionId;
 use crate::description::details::UiPageSection;
 use crate::description::grid::UiGridMark;
-use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::looks::bespoke::pattern::shown_pattern;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
@@ -55,7 +55,7 @@ const ANSWERED: i64 = 64;
 fn on_grid() -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let grid = UiPatternTab::Grid.name();
+    let grid = tabs::GRID;
     window.trail.top_mut().tab = Some(grid);
     window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(grid));
     press(&mut window, &[DOWN_KEY]);
@@ -107,7 +107,7 @@ fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_tak
     press(&mut window, &[RIGHT_KEY]);
     assert_eq!(cursor_row(&window).1, step + 1, "Right moves along the steps");
     press(&mut window, &[UP_KEY]);
-    let grid = UiPatternTab::Grid.name();
+    let grid = tabs::GRID;
     assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Tab(grid)), "Up from the top row");
 }
 
@@ -272,10 +272,10 @@ fn insert_step_and_remove_step_change_the_patterns_count_of_steps() {
 fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let (mut window, _) = on_grid();
     let silent_roll = {
-        window.trail.top_mut().tab = Some(UiPatternTab::Roll.name());
+        window.trail.top_mut().tab = Some(tabs::ROLL);
         window.live_page().and_then(|page| page.grid)
     };
-    window.trail.top_mut().tab = Some(UiPatternTab::Grid.name());
+    window.trail.top_mut().tab = Some(tabs::GRID);
     window.perform(choose(UiActionId::Listen));
     let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     for _ in 0..WAIT_STEPS {
@@ -288,7 +288,7 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let _ = window.description();
     let grid = window.live_page().and_then(|page| page.grid).expect("the steps");
     assert!(grid.marked(UiGridMark::Lit).next().is_some(), "the step playing is lit");
-    window.trail.top_mut().tab = Some(UiPatternTab::Roll.name());
+    window.trail.top_mut().tab = Some(tabs::ROLL);
     let _ = window.description();
     let roll = window.live_page().and_then(|page| page.grid);
     assert_ne!(roll, silent_roll, "the read head is drawn");

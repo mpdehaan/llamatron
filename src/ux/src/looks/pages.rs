@@ -6,20 +6,14 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
-use llamatron_model::addresses::GeneratorOwner;
-use llamatron_model::objects::generators::registry::kind_of;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_strings::text::window::{
-    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_GENERATOR_CAPTION,
-    MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
-};
-use llamatron_strings::{fill, named};
 
-use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
+use crate::description::details::UiDetailsDescription;
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
+use crate::looks::page_colors::stripe_of;
 use crate::looks::track_page::describe_track_page;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
@@ -40,8 +34,7 @@ pub fn describe_live_page(
         UiPageAddress::Track { track } => describe_track_page(document, *track, visit),
         UiPageAddress::SetFile => describe_object_page(&PageObject::Set, tab, document),
         address => {
-            let song = document.song();
-            let holder = address.generator_owner(song).filter(|holder| holder.exists(song))?;
+            let holder = address.generator_owner(document.song())?;
             describe_object_page(&PageObject::Holder(holder), tab, document)
         }
     }
@@ -60,45 +53,15 @@ fn describe_object_page(
 /// An object's page as the model declares it, under its stripe, on its first side where it has sides; None for an
 /// object the set does not hold.
 pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
-    let page = Page::of(object);
-    let sides = page.sides().first().map(|first| UiSides { names: page.sides(), chosen: *first });
-    let tabs = page.tabs(object, document.scope());
-    Some(UiSourcedPage { stripe: stripe_of(object, document)?, sides, tabs })
-}
-
-/// The stripe over an object's page: its color, and its caption naming it; None for an object the set does not hold.
-fn stripe_of(object: &PageObject, document: &Document) -> Option<UiPageStripe> {
-    let song = document.song();
-    let arrange = |caption| Some(UiPageStripe { color: UiPageColor::Arrange, caption });
-    match object {
-        PageObject::Holder(GeneratorOwner::Track(track)) => {
-            let name = song.track_name(track.id);
-            arrange(named(MSG_WINDOW_TRACK_CAPTION, &[(fill::NAME, name.into())]))
-        }
-        PageObject::Holder(GeneratorOwner::Scene(scene)) => {
-            let name = song.scene_name(scene.index);
-            arrange(named(MSG_WINDOW_SCENE_CAPTION, &[(fill::NAME, name.as_str().into())]))
-        }
-        PageObject::Holder(GeneratorOwner::Clip(clip)) => {
-            let words = [
-                (fill::SCENE, song.scene_name(clip.scene).into()),
-                (fill::TRACK, song.track_name(clip.track).into()),
-            ];
-            arrange(named(MSG_WINDOW_CLIP_CAPTION, &words))
-        }
-        PageObject::Generator(generator) => {
-            let name = generator.name()?;
-            let entry = kind_of(document.setlist(), name)?;
-            let words =
-                [(fill::KIND, entry.label.to_uppercase().into()), (fill::NAME, name.into())];
-            let caption = named(MSG_WINDOW_GENERATOR_CAPTION, &words);
-            Some(UiPageStripe { color: UiPageColor::Generators, caption })
-        }
-        PageObject::Set => {
-            let caption = MSG_WINDOW_FILE_SETTINGS_CAPTION.to_string();
-            Some(UiPageStripe { color: UiPageColor::SetFile, caption })
-        }
+    let scope = document.scope();
+    if !object.exists(scope) {
+        return None;
     }
+    let page = Page::of(object);
+    let first = page.sides().first().map(|side| side.name);
+    let sides = first.map(|chosen| UiSides { sides: page.sides(), chosen });
+    let stripe = stripe_of(page.stripe(first), object, scope)?;
+    Some(UiSourcedPage { stripe, sides, tabs: page.tabs(object, scope) })
 }
 
 #[cfg(test)]
@@ -113,6 +76,7 @@ mod tests {
     use llamatron_strings::labels;
 
     use super::*;
+    use crate::description::details::UiPageColor;
 
     /// Every kind of named generator opens from its sidebar row on a page of its own: its name above its kind's tab,
     /// each field as the generator's own rows show it, its tab marked on or off as it plays.

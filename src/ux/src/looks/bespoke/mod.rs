@@ -6,7 +6,6 @@
 //! scale's keyboard, a draw's slots and a pattern's views; and those that are fields alone, the Mixers page, registered
 //! beside them.
 
-pub mod constants;
 mod draw;
 mod groove;
 pub mod pattern;

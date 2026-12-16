@@ -9,7 +9,6 @@ use llamatron_model::constants::tabs;
 use llamatron_model::pages::sound_tabs::part_tabs;
 
 use crate::description::details::UiTabId;
-use crate::looks::bespoke::constants::{GRID_TAB, KIT_TAB, ROLL_TAB};
 
 /// The names of the tabs and sides, each with its kind.
 const TAB_KINDS: [(TabName, UiTabId); 37] = [
@@ -47,9 +46,9 @@ const TAB_KINDS: [(TabName, UiTabId); 37] = [
     (tabs::DETAILS, UiTabId::Details),
     (part_tabs::SUBMIXER, UiTabId::Mixer),
     (part_tabs::MASTER, UiTabId::Mixer),
-    (KIT_TAB, UiTabId::Kit),
-    (ROLL_TAB, UiTabId::Roll),
-    (GRID_TAB, UiTabId::Grid),
+    (tabs::KIT, UiTabId::Kit),
+    (tabs::ROLL, UiTabId::Roll),
+    (tabs::GRID, UiTabId::Grid),
 ];
 
 /// The kind of the tab or side of a name; none for a name of no kind known.

@@ -21,7 +21,8 @@ fn every_draws_page_shows_its_settings_and_its_values_on_one_screen() {
         reader.click(row.name(), UiClickCount::Double);
         let details = reader.details().expect("a draw's page").clone();
         assert!(details.tabs.is_empty(), "{} shows tabs", row.name());
-        assert_eq!(details.fields().count(), Draw::shown_settings().len(), "{}", row.name());
+        let settings: usize = Draw::placed().iter().map(|tab| tab.columns[0].1.len()).sum();
+        assert_eq!(details.fields().count(), settings, "{}", row.name());
         assert!(details.grid.is_some(), "{} draws its slots", row.name());
         reader.press(Key::Escape);
     }

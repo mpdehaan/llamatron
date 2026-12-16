@@ -17,6 +17,7 @@ use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
@@ -326,7 +327,8 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
 }
 
 fn pattern_group_place_of(window: &UiWindow, group: &str) -> usize {
-    pattern_group_place(&window.session.document, group).expect("the group is the set's")
+    let kind = ListGroupKind::Named(group.to_string());
+    pattern_group_place(&window.session.document, &kind).expect("the group is the set's")
 }
 
 /// The songs' dropdown: its last row asks a new song's name, OK adding it and turning to it; on a song, C copies it, N renames it and Backspace

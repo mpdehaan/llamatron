@@ -15,20 +15,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
+use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 
 use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
-use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, with_every_generator};
 use crate::testing::{click_inputs, held_stroke, key_stroke};
@@ -421,11 +422,13 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
 /// pattern with the cursor in the drawing, never on the tab's word, as a click on the tab puts it too.
 fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     let UiPageAddress::Item { mode: UiModeId::Patterns, name } = address else { return };
-    let setlist = walk.window.session.document.setlist();
-    let Some(kind) = setlist.pattern(name).map(|pattern| pattern.get(&TRACK_TYPE)) else {
+    let object = PageObject::Pattern(PatternRef { name: name.clone() });
+    let scope = walk.window.session.document.scope();
+    if !object.exists(scope) {
         return walk.problem("the set has no such pattern");
-    };
-    let expected: Vec<TabName> = UiPatternTab::of(kind).iter().map(|tab| tab.name()).collect();
+    }
+    let tabs = Page::of(&object).tabs(&object, scope);
+    let expected: Vec<TabName> = tabs.iter().map(|tab| tab.name).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {
             let names = page.tabs.iter().filter_map(|tab| tab.name).collect::<Vec<_>>();

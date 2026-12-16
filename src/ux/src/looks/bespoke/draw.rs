@@ -1,43 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A draw's page, AD to HD, each its own, on one screen: the draw's settings as fields, then the strip of its slots.
+//! A draw's page, AD to HD, each its own, on one screen: the draw's page as the model declares it, then the strip of its
+//! slots.
 
-use llamatron_core::editing::described::SettingsTab;
 use llamatron_document::Document;
 use llamatron_drawing::slot_strip::SlotStrip;
-use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::DrawRef;
-use llamatron_model::file::constants::file_format::DRAW_NAMES;
-use llamatron_model::objects::song::Draw;
-use llamatron_model::pages::page_tab::PageTab;
-use llamatron_strings::text::window::MSG_WINDOW_DRAW_CAPTION;
-use llamatron_strings::{fill, named};
+use llamatron_model::pages::page_object::PageObject;
 
-use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
+use crate::description::details::UiDetailsDescription;
 use crate::description::sidebar::UiModeId;
-use crate::looks::bespoke::constants::NO_TAB;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_sourced_page, UiSourcedPage};
+use crate::looks::details::describe_sourced_page;
+use crate::looks::pages::object_page;
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Draws, describe };
 
 fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetailsDescription> {
-    if !DRAW_NAMES.contains(&name) {
-        return None;
-    }
-    let settings = SettingsTab {
-        name: NO_TAB,
-        top: Vec::new(),
-        columns: vec![(None, Draw::shown_settings())],
-    };
-    let caption = named(MSG_WINDOW_DRAW_CAPTION, &[(fill::NAME, name.into())]);
-    let page = UiSourcedPage {
-        stripe: UiPageStripe { color: UiPageColor::Draws, caption },
-        sides: None,
-        tabs: vec![PageTab::from_placed(settings, &DrawRef { name: name.to_string() }.shared())],
-    };
+    let page = object_page(&PageObject::Draw(DrawRef { name: name.to_string() }), document)?;
     let values: Vec<String> = document
         .song()
         .draw(name)

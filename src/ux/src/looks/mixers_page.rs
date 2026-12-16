@@ -9,10 +9,11 @@ use llamatron_document::Document;
 use llamatron_model::pages::lists::mixer_tab_named;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 
-use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
+use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
+use crate::looks::page_colors::page_color;
 
 /// The Mixers page, which each of the sidebar's Mixers rows opens on its mixer's tab.
 pub const MIXERS_PAGE: UiBespokePage = UiBespokePage {
@@ -29,8 +30,8 @@ pub fn describe_mixers_page(
     let tabs = mixer_tabs(document.scope());
     let is_tab = |name: &TabName| tabs.iter().any(|tab| tab.name == *name);
     let shown = tab.filter(is_tab).or_else(|| mixer_tab_named(row));
-    let caption = UiModeId::Mixers.mode().title.to_uppercase();
-    let stripe = UiPageStripe { color: UiPageColor::Mixers, caption };
+    let mode = UiModeId::Mixers.mode();
+    let stripe = UiPageStripe { color: page_color(mode.group), caption: mode.title.to_uppercase() };
     let page = UiSourcedPage { stripe, sides: None, tabs };
     describe_sourced_page(page, shown, document)
 }

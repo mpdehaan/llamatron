@@ -21,12 +21,12 @@ use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
-use llamatron_model::pages::lists::songs_by_name;
+use llamatron_model::pages::lists::{songs_by_name, ListGroupKind};
 
 use crate::actions::UiActionScope;
 use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
-use crate::looks::lists::{pattern_group_place, shown_mode, shown_pattern_group, UNGROUPED_PLACE};
+use crate::looks::lists::{pattern_group_place, shown_mode, shown_pattern_group};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
@@ -228,11 +228,9 @@ impl UiWindow {
         group: Option<&str>,
         pattern: Option<String>,
     ) {
-        let place = match group {
-            Some(group) => pattern_group_place(&self.session.document, group),
-            None => Some(UNGROUPED_PLACE),
-        };
-        if let Some(at) = place {
+        let kind =
+            group.map_or(ListGroupKind::Ungrouped, |group| ListGroupKind::Named(group.into()));
+        if let Some(at) = pattern_group_place(&self.session.document, &kind) {
             self.sidebar.show_group(at);
         }
         if let Some(pattern) = pattern {

@@ -11,6 +11,7 @@
 //! status.
 
 use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
@@ -27,7 +28,7 @@ use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
 use crate::actions::{taking_keys, UiActionOwner};
 use crate::description::details::UiLegendKey;
 use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, UiPatternTab, UiShownPattern};
+use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, view_on, UiShownPattern};
 use crate::window::constants::NOTE_LETTERS;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::UiTypedDigits;
@@ -91,16 +92,16 @@ impl UiWindow {
     pub(crate) fn land_in_drawing(&mut self) {
         let document = &self.session.document;
         let shown = shown_pattern(document, self.trail.top());
-        let Some(shown) = shown.filter(|shown| shown.tab != UiPatternTab::Details) else {
+        let Some(shown) = shown.filter(|shown| shown.tab != tabs::DETAILS) else {
             return;
         };
         let page = shown.page(document);
         let first_note = note_steps(page.pattern()).first().copied();
-        let step = first_note.filter(|_| shown.tab == UiPatternTab::Roll).unwrap_or_default();
+        let step = first_note.filter(|_| shown.tab == tabs::ROLL).unwrap_or_default();
         let visit = self.trail.top_mut();
         visit.pattern.go_to_step(step);
         visit.pattern.go_to_pitch(None);
-        let view = shown.tab.view(visit);
+        let view = view_on(shown.tab, visit);
         visit.cursor = Some(drawing_place(&PatternPage { view: &view, ..page }));
     }
 
@@ -110,19 +111,19 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else {
             return false;
         };
-        if shown.tab == UiPatternTab::Details {
+        if shown.tab == tabs::DETAILS {
             return false;
         }
         match self.trail.top().cursor.clone() {
-            Some(UiCursorPlace::Tab(name)) if key == Key::Down && name == shown.tab.name() => {
+            Some(UiCursorPlace::Tab(name)) if key == Key::Down && name == shown.tab => {
                 let place = drawing_place(&shown.page(&self.session.document));
                 self.trail.top_mut().cursor = Some(place);
                 true
             }
             Some(UiCursorPlace::Drawing | UiCursorPlace::Section(_)) => match move_of(key) {
                 Some(way) => self.move_on_pattern(&shown, way),
-                None if shown.tab == UiPatternTab::Kit => self.press_on_kit(&shown, key),
-                None if shown.tab == UiPatternTab::Roll => self.press_on_roll(key),
+                None if shown.tab == tabs::KIT => self.press_on_kit(&shown, key),
+                None if shown.tab == tabs::ROLL => self.press_on_roll(key),
                 None => self.press_on_row(&shown, key),
             },
             _ => false,
@@ -140,7 +141,7 @@ impl UiWindow {
         if moved == shown.view {
             return match way {
                 PatternMove::Up => {
-                    visit.cursor = Some(UiCursorPlace::Tab(shown.tab.name()));
+                    visit.cursor = Some(UiCursorPlace::Tab(shown.tab));
                     true
                 }
                 PatternMove::Left => false,
@@ -213,7 +214,7 @@ impl UiWindow {
     pub(crate) fn can_remove_step(&self) -> bool {
         let shown = self.shown_pattern();
         shown.is_some_and(|shown| {
-            shown.tab == UiPatternTab::Grid && shown.page(&self.session.document).can_remove_step()
+            shown.tab == tabs::GRID && shown.page(&self.session.document).can_remove_step()
         })
     }
 
@@ -235,7 +236,7 @@ impl UiWindow {
     /// The short legend at the foot of a pattern's drawing, on its Roll, Grid and Kit tabs alone (the user,
     /// 2026-12-14): the pattern page's own keys that act there, each its keys and title; none on any other page or tab.
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
-        let is_drawn = self.pattern_tab().is_some_and(|tab| tab != UiPatternTab::Details);
+        let is_drawn = self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS);
         let own = UiActionOwner::Pattern.actions();
         let keys = taking_keys(self).filter(|action| own.iter().any(|each| each.id == action.id));
         let keys = keys.filter(|_| is_drawn).filter_map(|action| {
@@ -250,7 +251,7 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else {
             return false;
         };
-        let Some(cell) = press.cell.filter(|_| shown.tab == UiPatternTab::Grid) else {
+        let Some(cell) = press.cell.filter(|_| shown.tab == tabs::GRID) else {
             return false;
         };
         let page = self.describe_page();

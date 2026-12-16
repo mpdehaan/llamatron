@@ -14,9 +14,10 @@ use llamatron_model::objects::groove::factory::groove_cells;
 use llamatron_strings::text::window::MSG_WINDOW_GROOVE_CAPTION;
 use llamatron_strings::{fill, named};
 
-use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
+use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, drawn_page, UiBespokePage};
+use crate::looks::page_colors::page_color;
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Grooves, describe };
@@ -39,6 +40,6 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
         cell_width: CELL_WIDTH,
     };
     let caption = named(MSG_WINDOW_GROOVE_CAPTION, &[(fill::NAME, groove_label(name).into())]);
-    let stripe = UiPageStripe { color: UiPageColor::Grooves, caption };
+    let stripe = UiPageStripe { color: page_color(UiModeId::Grooves.mode().group), caption };
     Some(drawn_page(stripe, character_grid(&grid.draw(ANY_WIDTH, &mut Map::default()))))
 }

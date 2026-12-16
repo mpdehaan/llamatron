@@ -13,11 +13,13 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
+use llamatron_model::addresses::PatternRef;
 use llamatron_model::constants::tabs::{INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
-use llamatron_model::objects::track_type::TRACK_TYPE;
+use llamatron_model::pages::page::Page;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
@@ -27,7 +29,6 @@ use crate::actions::menus::exports;
 use crate::actions::window::ICON_DIGITS;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::lights::{UiLightId, UiLightState};
-use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
@@ -1189,12 +1190,11 @@ fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
 fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
-    let grid = UiPatternTab::Grid.name();
+    let grid = tabs::GRID;
     let has_grid = |window: &UiWindow, name: &str| {
-        let pattern = window.session.document.setlist().pattern(name);
-        pattern.is_some_and(|pattern| {
-            UiPatternTab::of(pattern.get(&TRACK_TYPE)).contains(&UiPatternTab::Grid)
-        })
+        let object = PageObject::Pattern(PatternRef { name: name.to_string() });
+        let tabs = Page::of(&object).tabs(&object, window.session.document.scope());
+        tabs.iter().any(|tab| tab.name == grid)
     };
     let with_grid: Vec<&String> = rows.iter().filter(|name| has_grid(&window, name)).collect();
     let [first, second, ..] = with_grid.as_slice() else {
@@ -1209,11 +1209,11 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     let page = shown_details(&mut window).expect("the pattern's page");
     let tab = page.tabs.iter().find(|tab| tab.name == Some(grid)).expect("the Grid tab").target;
     click(&mut window, tab);
-    assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "a click shows the Grid");
+    assert_eq!(window.pattern_tab(), Some(tabs::GRID), "a click shows the Grid");
     let target = row_target(&window, second);
     click(&mut window, target);
     assert_eq!(*window.page_address(), pattern_page(second));
-    assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "the next pattern shows its Grid");
+    assert_eq!(window.pattern_tab(), Some(tabs::GRID), "the next pattern shows its Grid");
     let page = shown_details(&mut window).expect("the pattern's page");
     let chosen = page.tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
     assert_eq!(chosen, Some(grid), "the Grid tab is drawn chosen");
@@ -1221,7 +1221,7 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     click_mode(&mut window, UiModeId::Patterns);
     let target = row_target(&window, first);
     click(&mut window, target);
-    assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "and after Arrange");
+    assert_eq!(window.pattern_tab(), Some(tabs::GRID), "and after Arrange");
 }
 
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER

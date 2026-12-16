@@ -20,7 +20,7 @@ use super::tests::choose;
 use super::*;
 use crate::actions::UiActionId;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::looks::bespoke::pattern::shown_pattern;
 use crate::window::history::UiHistoryDirection;
 
 /// The keys this file presses, each by what it does here.
@@ -52,7 +52,7 @@ pub(super) fn on_kit() -> UiWindow {
     window.trail.top_mut().cursor = Some(UiCursorPlace::Clip { track, scene });
     press(&mut window, &[BLANK_PATTERN_KEY]);
     assert!(window.page_address().is_pattern(), "B opens the new kit pattern");
-    let kit = UiPatternTab::Kit.name();
+    let kit = tabs::KIT;
     window.trail.top_mut().tab = Some(kit);
     window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(kit));
     press(&mut window, &[DOWN_KEY]);
