@@ -93,6 +93,7 @@ fn tension_text(held: Option<&Data>) -> String {
 fn value_text(name: &str, held: Option<&Data>) -> String {
     let description = described(name);
     match held {
+        None if description.inherited => marks::MSG_INHERITED_CELL.to_string(),
         None if description.lowest.is_some() && !description.quiet => {
             description.default.as_ref().map_or("0".to_string(), plain_text)
         }
@@ -342,6 +343,7 @@ impl<'a> RowsViewInputs<'a> {
                 beats: Vec::new(),
                 selected: None,
                 blocked: Vec::new(),
+                inherited: Vec::new(),
             }
         } else {
             RowLines {
@@ -353,15 +355,25 @@ impl<'a> RowsViewInputs<'a> {
                 last,
                 beats: beats.to_vec(),
                 selected: on_row.then_some((step, cursor_line)),
-                blocked: match row {
-                    RowName::Row(name) => {
-                        (first..last).filter(|each| self.blocked(name, *each)).collect()
-                    }
-                    RowName::Section(_) => Vec::new(),
-                },
+                blocked: self.steps_where(row, (first, last), Self::blocked),
+                inherited: self.steps_where(row, (first, last), Self::is_inherited),
             }
         };
         StepGridPart::Row(node)
+    }
+
+    /// The steps on screen, from the first to before the last, where a row's cells are drawn as a test of a step says;
+    /// none on a section's heading.
+    fn steps_where(
+        &self,
+        row: &RowName,
+        (first, last): (usize, usize),
+        test: fn(&Self, &str, usize) -> bool,
+    ) -> Vec<usize> {
+        match row {
+            RowName::Row(name) => (first..last).filter(|step| test(self, name, *step)).collect(),
+            RowName::Section(_) => Vec::new(),
+        }
     }
 
     fn rule(&self, kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGridPart {

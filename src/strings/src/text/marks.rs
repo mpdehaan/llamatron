@@ -101,6 +101,8 @@ pub const MSG_REGISTER_ADDS: &str = "+";
 pub const MSG_REGISTER_SUBTRACTS: &str = "-";
 pub const MSG_UNSET_MARK: &str = ".";
 pub const MSG_BLOCKED_CELL: &str = "/";
+/// A step's cell on a row whose blank plays the value its track or song gives, such as Velocity with none typed.
+pub const MSG_INHERITED_CELL: &str = "?";
 pub const MSG_DRUM_LETTER_ROW: &str = "Note";
 pub const MSG_STEP_SIZE_SHOWN: &str = "Step size {size}{whose}";
 pub const MSG_FROM_SONG_SHOWN: &str = " (from song)";

@@ -9,7 +9,7 @@ use llamatron_music_theory::constants::scales;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
-use crate::values::note::{DEFAULT_VELOCITY, MAX_OCTAVE, MIN_OCTAVE};
+use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
 /// The least chance a step plays, as a percent.
 pub const MIN_PROBABILITY: i64 = 0;
@@ -62,7 +62,7 @@ pub(crate) enum RowStorage {
 }
 
 /// A row of a pattern: how the pattern keeps and writes its steps, and what the pattern editor says of it, its lowest
-/// and highest number, its default, whether a blank step is quiet, its choices, what a blank step holds, whether drum
+/// and highest number, its default, whether a blank step plays its track's value, whether a blank step is quiet, its choices, what a blank step holds, whether drum
 /// patterns have it, and the longest length it holds.
 #[derive(Debug, PartialEq)]
 pub struct RowDescription {
@@ -75,6 +75,8 @@ pub struct RowDescription {
     pub lowest: Option<i64>,
     pub highest: Option<i64>,
     pub default: Option<Plain>,
+    /// Whether a blank step plays the value its track gives, else its song's, as Velocity plays the Default velocity.
+    pub inherited: bool,
     pub quiet: bool,
     pub choices: &'static [Plain],
     pub blank: Plain,
@@ -96,6 +98,7 @@ impl RowDescription {
             lowest: None,
             highest: None,
             default: None,
+            inherited: false,
             quiet: false,
             choices: &[],
             blank: Plain::Null,
@@ -357,7 +360,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(MIN_VELOCITY),
         highest: Some(MAX_VELOCITY),
-        default: Some(Plain::Whole(DEFAULT_VELOCITY)),
+        inherited: true,
         ..RowDescription::plain(
             file_format::PatternRowWords::VELOCITY,
             labels::MSG_VELOCITY_PATTERN_ROW_LABEL,

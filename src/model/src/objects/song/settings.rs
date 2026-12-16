@@ -14,11 +14,13 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::rational::Rational;
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages};
 pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
@@ -42,6 +44,9 @@ pub const MIN_TEMPO: i64 = 20;
 pub const MAX_TEMPO: i64 = 999;
 /// The tempo a song plays at where it names none, in beats a minute.
 pub const DEFAULT_TEMPO: i64 = 120;
+/// The velocity a step with no velocity typed plays at where neither its track nor its song names one: ordinary
+/// playing, leaving room above it for accents (1530 A, 1572 A).
+pub const DEFAULT_SONG_VELOCITY: i64 = 100;
 
 /// Where a song stands: its set.
 pub struct SongContext<'a> {
@@ -63,6 +68,14 @@ pub static GROOVE: Setting<CheckedKind<String>> =
     Setting::new(SongWords::GROOVE, labels::MSG_GROOVE_LABEL, CheckedKind::by(check_groove))
         .defaulting_to(|| GrooveWords::NO_GROOVE.to_string())
         .drawn(ControlKind::Chosen);
+/// What a step with no velocity typed plays at on a track with no Default velocity of its own.
+pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
+    SongWords::DEFAULT_VELOCITY,
+    labels::MSG_DEFAULT_VELOCITY_LABEL,
+    WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
+)
+.defaulting_to(DEFAULT_SONG_VELOCITY)
+.error_text(errors::ERR_BAD_DEFAULT_VELOCITY);
 /// Its genre, as the program writes it; stored with its subgenre, which stays only where it belongs to the genre.
 pub static GENRE: Setting<TypedTextKind> =
     Setting::optional(SongWords::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
@@ -118,6 +131,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ENTRY_SIZE.id(),
             SCALE.id(),
             GROOVE.id(),
+            DEFAULT_VELOCITY.id(),
             LIVE_RESPONSIVENESS.id(),
             PREVIEW_INSTRUMENT.id(),
         ];
@@ -135,6 +149,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
                 .naming(SetSectionWords::GROOVES)
                 .titled(messages::MSG_SONG_GROOVE_TITLE.to_string())
                 .not_cleared(),
+            ObjectSetting::of(&DEFAULT_VELOCITY),
             ObjectSetting::through(&GENRE, |song: &mut Song, genre: Option<String>| {
                 song.set_genre(genre.as_deref());
                 Ok(())

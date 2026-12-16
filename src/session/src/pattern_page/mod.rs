@@ -198,6 +198,7 @@ impl<'a> PatternPage<'a> {
             open: &self.view.open,
             gauge_rows: self.view.rows.gauge_rows,
             default_octave: setlist.pattern_default_octave(pattern),
+            default_velocity: song.default_velocity_of(self.opened_track),
             keyswitch_slots,
             slot_names,
             keyswitch_hint,

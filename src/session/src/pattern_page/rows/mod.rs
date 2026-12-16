@@ -55,6 +55,7 @@ pub struct RowsViewInputs<'a> {
     pub(super) open: &'a OpenHeadings,
     pub(super) gauge_rows: usize,
     pub(super) default_octave: i64,
+    pub(super) default_velocity: i64,
     pub(super) keyswitch_slots: Vec<usize>,
     pub(super) slot_names: Vec<String>,
     pub(super) keyswitch_hint: String,
@@ -167,6 +168,26 @@ impl<'a> RowsViewInputs<'a> {
     /// The octave a step without its own plays in.
     pub fn default_octave(&self) -> i64 {
         self.default_octave
+    }
+
+    /// The number a blank step of a number row plays at, which stepping or typing it starts from: the row's default; for
+    /// the row whose blank plays its track's value, Velocity, the Default velocity of the track the page was opened
+    /// from, else the song's; else 0.
+    pub fn blank_number(&self, row: &str) -> i64 {
+        let described = described(row);
+        match described.default {
+            Some(Plain::Whole(whole)) => whole,
+            _ if described.inherited => self.default_velocity,
+            _ => 0,
+        }
+    }
+
+    /// Whether a step's cell on a row shows that it plays the value its track or song gives: a sounding step, or a rest
+    /// on a row that applies to rests, with no value of its own on a row whose blank plays it.
+    fn is_inherited(&self, name: &str, step: usize) -> bool {
+        described(name).inherited
+            && value(self.pattern, name, step).is_none()
+            && (self.is_note(step) || self.applies_to_rests(name))
     }
 
     pub fn is_drum(&self) -> bool {

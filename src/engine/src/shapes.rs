@@ -18,7 +18,6 @@ use llamatron_model::objects::choices::shape::ShapeThen;
 use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::validation::BarsOrLength;
-use llamatron_model::values::note::DEFAULT_VELOCITY;
 
 use crate::sound::{NoteSound, Playable};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
@@ -245,15 +244,15 @@ pub(crate) struct ClipLoudness {
 }
 
 impl ClipLoudness {
-    /// How loud a clip plays from its scene's settings, its own, and the outer levels of its instrument and track: the levels
-    /// stacking, each a percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
+    /// How loud a clip plays from its scene's settings, its own, and its track's level: the levels stacking, each a
+    /// percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
     pub(crate) fn of(
         scene: &StoredLoudness,
         clip: &StoredLoudness,
-        outer: &[Option<Rational>],
+        track: Option<Rational>,
     ) -> ClipLoudness {
         let mut level = Rational::whole(UNCHANGED_PERCENT);
-        for share in outer.iter().copied().chain([scene.level, clip.level]) {
+        for share in [track, scene.level, clip.level] {
             level = scaled(level, share);
         }
         ClipLoudness {
@@ -390,7 +389,8 @@ impl ClipShapes {
 }
 
 fn scaled_note(note: &NoteSound, scale: Rational) -> NoteSound {
-    let velocity = note.velocity.unwrap_or(DEFAULT_VELOCITY);
+    // A generator's note with no velocity of its own plays at the loudest, as timing sends it.
+    let velocity = note.velocity.unwrap_or(MAX_VELOCITY);
     let scaled = (Rational::whole(velocity as i128) * scale / Rational::whole(FULL))
         .round()
         .clamp(MIN_VELOCITY as i128, MAX_VELOCITY as i128) as i64;

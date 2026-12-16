@@ -140,8 +140,7 @@ impl PatternPreview {
     ) -> Result<(), String> {
         self.stop();
         let instrument = listened.instrument(document);
-        let OneClip { copy, track, scale } =
-            pattern_copy(document, &listened.pattern, &instrument)?;
+        let OneClip { copy, track, scale } = pattern_copy(document, listened, &instrument)?;
         let route = pattern_route(&copy, &instrument, track);
         self.transport.play_routed(
             &copy,
@@ -195,7 +194,7 @@ impl PatternPreview {
         alone
             .change_pattern(&listened.pattern, |pattern| Ok(pattern.take_steps(steps)?))
             .map_err(|refused| refused.lines.concat())?;
-        let OneClip { copy, track, .. } = pattern_copy(&alone, &listened.pattern, &instrument)?;
+        let OneClip { copy, track, .. } = pattern_copy(&alone, listened, &instrument)?;
         let route = pattern_route(&copy, &instrument, track);
         self.transport.play_routed(
             &copy,
@@ -350,7 +349,7 @@ impl PatternPreview {
         revision: u64,
     ) -> Option<String> {
         let instrument = listened.instrument(document);
-        let copied = pattern_copy(document, &listened.pattern, &instrument);
+        let copied = pattern_copy(document, listened, &instrument);
         let Ok(OneClip { copy, track, scale }) = copied else {
             self.stop();
             return None;
@@ -411,13 +410,14 @@ impl PatternPreview {
 }
 
 /// A copy of the set whose current song holds one scene, the pattern's clip on a track made for it, for as many passes
-/// as its direction takes to come round, in the scale of the first clip that uses it or the song's; with the track's name
-/// and the scale.
+/// as its direction takes to come round, in the scale of the first clip that uses it or the song's, at the Default
+/// velocity of the track its page was opened from, else the song's (1586 A); with the track's name and the scale.
 fn pattern_copy(
     document: &Document,
-    pattern: &str,
+    listened: &PatternToHear,
     instrument: &ListenInstrument,
 ) -> Result<OneClip, String> {
+    let pattern = listened.pattern.as_str();
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
     let held = setlist.pattern(pattern).ok_or_else(|| pattern.to_string())?;
@@ -445,6 +445,7 @@ fn pattern_copy(
                 pattern,
                 passes,
                 scale: scale.as_deref(),
+                default_velocity: Some(document.song().default_velocity_of(listened.opened_track)),
             };
             one_clip_song(song, &clip);
         }
@@ -543,6 +544,7 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
                 pattern: &pattern_name,
                 passes,
                 scale: scale.as_deref(),
+                default_velocity: None,
             };
             one_clip_song(song, &clip);
         }
@@ -563,7 +565,7 @@ fn preview_track(document: &Document) -> (String, TrackId) {
 }
 
 /// The one clip a preview's song plays: its new track, the track's instrument if it has one, the track's kind, the
-/// pattern, its passes and its scale.
+/// pattern, its passes, its scale, and the track's Default velocity if it names one.
 struct PreviewClip<'a> {
     track: &'a str,
     id: TrackId,
@@ -572,6 +574,7 @@ struct PreviewClip<'a> {
     pattern: &'a str,
     passes: i64,
     scale: Option<&'a str>,
+    default_velocity: Option<i64>,
 }
 
 /// The instrument settings of a preview's track: a use of the track that has the instrument, or a new track's.
@@ -587,12 +590,16 @@ fn instrument_setting(instrument: &ListenInstrument) -> Data {
 
 /// Make a song's data hold one scene of a preview's clip, an edit heard at the clip's restart.
 fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
-    let PreviewClip { track, id, instrument, kind, pattern, passes, scale } = *preview;
+    let PreviewClip { track, id, instrument, kind, pattern, passes, scale, default_velocity } =
+        *preview;
     let mut track_data = Data::Map(Vec::new());
     track_data.set(FileLayout::ID, id.to_data());
     track_data.set(FileLayout::NAME, Data::text(track));
     if let Some(instrument) = instrument {
         track_data.set(file_format::TrackWords::INSTRUMENT, instrument.clone());
+    }
+    if let Some(velocity) = default_velocity {
+        track_data.set(file_format::TrackWords::DEFAULT_VELOCITY, Data::whole(velocity));
     }
     track_data.set(file_format::TrackWords::TRACK_TYPE, Data::text(kind.word()));
     let mut song_tracks = match song.get(SetSectionWords::TRACKS) {
@@ -740,6 +747,7 @@ mod tests {
     use llamatron_model::objects::instrument::previews::preview_key;
     use llamatron_model::objects::pattern::load_pattern_over;
     use llamatron_model::objects::setlist::Item;
+    use llamatron_model::objects::{song, track};
 
     use super::*;
     use crate::playback::realtime::score::PlayableSong;
@@ -752,6 +760,29 @@ mod tests {
     /// G, and G major's notes on the way up from the G above middle C, as MIDI numbers.
     const G: &str = "G";
     const G_MAJOR_RUN: [i64; 8] = [67, 69, 71, 72, 74, 76, 78, 79];
+
+    /// Listen on a pattern's page opened from a track plays its blank velocities at that track's Default velocity, and
+    /// from no track at the song's (1586 A).
+    #[test]
+    fn listen_plays_at_the_opened_tracks_default_velocity_else_the_songs() {
+        let (pattern, softer) = ("shared tune", 60);
+        let mut set = read_set("pages/listening.yml");
+        let song_name = Document::new(set.clone(), None).current_song_name().to_string();
+        let song = set.song_mut(&song_name).expect("the song");
+        let lead = track_named(song, LEAD).expect("the lead");
+        let track = song.track_mut(lead).expect("the lead");
+        track.set(&track::DEFAULT_VELOCITY, Some(softer)).expect("a velocity");
+        let document = Document::new(set, None);
+        let heard = |opened_track| {
+            let listened = PatternToHear { pattern: pattern.to_string(), opened_track };
+            let instrument = listened.instrument(&document);
+            let OneClip { copy, track, .. } =
+                pattern_copy(&document, &listened, &instrument).expect("the pattern is in the set");
+            copy.song().default_velocity_of(Some(track))
+        };
+        assert_eq!(heard(Some(lead)), softer, "from the lead's clip");
+        assert_eq!(heard(None), document.song().get(&song::DEFAULT_VELOCITY), "from no track");
+    }
 
     /// Listening plays what is listened to: an instrument's preview copy and a pattern's each hold its clip in their one
     /// scene.
@@ -772,7 +803,8 @@ mod tests {
         let pattern = "unused tune";
         let new_tracks = ListenInstrument::New(TrackType::Normal);
         let OneClip { copy, track, .. } =
-            pattern_copy(&with_patterns, pattern, &new_tracks).expect("the pattern is in the set");
+            pattern_copy(&with_patterns, &listened(pattern), &new_tracks)
+                .expect("the pattern is in the set");
         assert!(
             copy.song().scenes()[PREVIEW_SCENE].clip_slot(track).is_some(),
             "a pattern's preview"
@@ -824,7 +856,8 @@ mod tests {
         for pattern in ["shared tune", "unused tune", "unused beat"] {
             let instrument = listened(pattern).instrument(&document);
             let OneClip { copy, track, .. } =
-                pattern_copy(&document, pattern, &instrument).expect("the pattern is in the set");
+                pattern_copy(&document, &listened(pattern), &instrument)
+                    .expect("the pattern is in the set");
             let route = pattern_route(&copy, &instrument, track);
             assert!(route.sound.is_some(), "{pattern}");
             assert!(!route.port.is_empty(), "{pattern}");

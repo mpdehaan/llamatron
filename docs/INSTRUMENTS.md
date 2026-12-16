@@ -86,16 +86,6 @@ A song can have at most 15 unmuted Normal tracks on FluidSynth. Past that,
 Sampled (FluidSynth) is dim and cannot be chosen, and a muted track that uses
 it cannot be unmuted. There is no limit on drum tracks.
 
-## Settings
-
-The Instrument Settings tab controls how hard notes play.
-
-| Setting | What it does |
-| --- | --- |
-| Default velocity | The velocity of a step that has none of its own, from 1 to 127. The default is 127. The track can set its own. |
-| Accent | How much a step's Accent adds to its velocity, from 0 to 127. The default is `+0`. The track's Accent is added to it ([Tracks](TRACKS.md)). |
-| Velocity | How loud the instrument plays, from 0% to 200%. The default is 100%. It combines with the velocity of the track, the scene and the clip. |
-
 ## Preview Pattern
 
 Press `P` to write a short pattern for designing the sound, before there is

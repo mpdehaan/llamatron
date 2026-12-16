@@ -5,13 +5,16 @@
 //! every row's kind's key making the session's own edit as one undo step, a number typed digit by digit and asked in a
 //! box, a step put in and taken out, the step playing lit, and ENTER on the Chord row opening the Chord dialog.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
+use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::rows::RowName;
+use llamatron_strings::marks;
 
 use super::pattern_edits_tests::{
     melodic_pattern, on_pattern, operated, press, set, type_and_answer, wizard_song,
@@ -179,6 +182,74 @@ fn a_number_is_typed_digit_by_digit_or_answered_in_its_box() {
     press(&mut window, &[ENTER_KEY]);
     type_and_answer(&mut window, &ANSWERED.to_string());
     assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(ANSWERED));
+}
+
+/// The cells the Grid draws inherited, in its pinned rows and in every section, each a step showing the velocity its
+/// track or song gives.
+fn inherited_cells(window: &UiWindow) -> Vec<String> {
+    let page = window.live_page().expect("the pattern's page");
+    let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
+    grids
+        .flat_map(|grid| {
+            grid.marked(UiGridMark::Inherited).map(|span| {
+                let line: Vec<char> = grid.lines[span.line as usize].chars().collect();
+                let (from, to) = (span.column as usize, (span.column + span.width) as usize);
+                line[from..to].iter().collect::<String>().trim().to_string()
+            })
+        })
+        .collect()
+}
+
+/// The cursor put on the Velocity row of the first step from the cursor's that plays a note, every section open; that
+/// step.
+fn to_a_notes_velocity(window: &mut UiWindow) -> usize {
+    open_every_section(window);
+    for _ in 0..MOST_ROWS {
+        if cursor_row(window).0 == RowName::Row(PatternRowWords::VELOCITY) {
+            break;
+        }
+        press(window, &[DOWN_KEY]);
+    }
+    let is_note = |window: &UiWindow| {
+        let document = &window.session.document;
+        let shown = shown_pattern(document, window.trail.top()).expect("a page");
+        shown.page(document).rows().is_note(cursor_row(window).1)
+    };
+    while !is_note(window) {
+        press(window, &[RIGHT_KEY]);
+    }
+    let (row, step) = cursor_row(window);
+    assert_eq!(row, RowName::Row(PatternRowWords::VELOCITY), "the walk reaches a note's Velocity");
+    step
+}
+
+/// `]` on a blank velocity steps up from the velocity the step plays at, the song's Default velocity on a page opened
+/// from no track (1960).
+#[test]
+fn stepping_a_blank_velocity_starts_from_the_default_velocity() {
+    let (mut window, name) = on_grid();
+    let step = to_a_notes_velocity(&mut window);
+    press(&mut window, &[Key::Backspace, MORE_KEY]);
+    let song = window.session.document.song();
+    let expected = song.get(&DEFAULT_VELOCITY) + 1;
+    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(expected));
+}
+
+/// Bksp on a note's velocity blanks it, and the Grid then shows the step's cell as "?" in the inherited ink, the step
+/// playing its track's Default velocity, else the song's.
+#[test]
+fn bksp_on_a_velocity_blanks_it_and_the_grid_shows_it_inherited() {
+    let (mut window, name) = on_grid();
+    let step = to_a_notes_velocity(&mut window);
+    press(&mut window, &TYPED_DIGITS);
+    press(&mut window, &[UP_KEY]);
+    let typed = inherited_cells(&window);
+    press(&mut window, &[DOWN_KEY, Key::Backspace]);
+    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), None, "Bksp blanks it");
+    press(&mut window, &[UP_KEY]);
+    let blanked = inherited_cells(&window);
+    assert_eq!(blanked.len(), typed.len() + 1, "the blanked step's cell is drawn inherited");
+    assert!(blanked.iter().all(|cell| cell == marks::MSG_INHERITED_CELL), "{blanked:?}");
 }
 
 /// I puts a step in before the cursor's, and D takes the cursor's step out.

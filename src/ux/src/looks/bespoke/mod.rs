@@ -50,11 +50,12 @@ pub fn describe_bespoke(document: &Document, visit: &UiPageVisit) -> Option<UiDe
 }
 
 /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its cursor
-/// covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color, lit; and a
-/// cell the tracker draws blocked, its mark left out, blocked.
+/// covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color, lit; a cell
+/// the tracker draws blocked, its mark left out, blocked; and one drawn in the inherited style, inherited.
 pub fn character_grid(lines: &[Text]) -> UiCharacterGrid {
     let read_head = Style::parse(Styles::READ_HEAD);
     let dim = Style::parse(Styles::DIM);
+    let inherited = Style::parse(Styles::INHERITED);
     let mut grid = UiCharacterGrid { lines: Vec::new(), target: None, marks: Vec::new() };
     for (line, text) in (0..).zip(lines) {
         let mut column = 0;
@@ -68,6 +69,8 @@ pub fn character_grid(lines: &[Text]) -> UiCharacterGrid {
                 Some(UiGridMark::Cursor)
             } else if is_blocked {
                 Some(UiGridMark::Blocked)
+            } else if segment.style == inherited {
+                Some(UiGridMark::Inherited)
             } else {
                 (segment.style == read_head).then_some(UiGridMark::Lit)
             };

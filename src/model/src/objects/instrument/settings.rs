@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The settings of an instrument, each declared once, in the file's order: what makes its sound, the MIDI device and
 //! channel it plays, its General MIDI sound, where it stands and the submixer it plays into, its glides, its
-//! keyswitches and how early they are sent, how loud it plays, the track it borrows, how early its notes are sent and
-//! its built-in synth's sound.
+//! keyswitches and how early they are sent, the track it borrows, how early its notes are sent and its built-in synth's
+//! sound.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -21,8 +21,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_math::constants::units::UNCHANGED_PERCENT;
-use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
+use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
@@ -37,7 +36,6 @@ use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
 use crate::schema::validation::{check_track_id, Blank, KnownNames};
-use crate::values::note::{self, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
 /// The first General MIDI sound.
 pub const MIN_GM_SOUND: i64 = 1;
@@ -63,8 +61,6 @@ const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 const MILLISECONDS: Format = Format::filled(synths::MSG_KEYSWITCH_LEAD_SHOWN, fill::MILLISECONDS);
 /// How many milliseconds before its note a keyswitch is sent where the instrument leaves it out: at the same moment.
 const KEYSWITCH_LEAD_LEFT_OUT: i64 = 0;
-/// What an accented step adds where the instrument leaves it out.
-const ACCENT_LEFT_OUT: i64 = 0;
 
 /// What makes its sound: nothing, a MIDI port, FluidSynth, the built-in synth or another track's instrument; nothing
 /// where it is left out. Each engine's own settings stay while another plays it.
@@ -118,34 +114,6 @@ pub static KEYSWITCH_LEAD: Setting<WholeKind> = Setting::new(
 .error_text(errors::ERR_BAD_KEYSWITCH_LEAD)
 .drawn(GAUGE)
 .formatted_as(MILLISECONDS);
-/// What a step with no velocity typed plays at on its tracks.
-pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
-    InstrumentWords::DEFAULT_VELOCITY,
-    labels::MSG_DEFAULT_VELOCITY_LABEL,
-    WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
-)
-.defaulting_to(note::DEFAULT_VELOCITY)
-.error_text(errors::ERR_BAD_DEFAULT_VELOCITY)
-.drawn(GAUGE);
-/// What an accented step adds, under its track's own.
-pub static ACCENT: Setting<WholeKind> = Setting::new(
-    InstrumentWords::ACCENT,
-    labels::MSG_ACCENT_LABEL,
-    WholeKind::between(0, MAX_VELOCITY),
-)
-.defaulting_to(ACCENT_LEFT_OUT)
-.error_text(errors::ERR_BAD_ACCENT)
-.drawn(GAUGE)
-.formatted_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
-/// How loud it plays, a percentage of its notes' velocities.
-pub static VELOCITY: Setting<WholeKind> = Setting::new(
-    InstrumentWords::VELOCITY,
-    labels::MSG_VELOCITY_PERCENT_LABEL,
-    WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
-)
-.defaulting_to(UNCHANGED_PERCENT)
-.drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
-.formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
 /// The track whose instrument it plays through, where it is played by another track's.
 pub static TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
     InstrumentWords::TRACK,
@@ -199,10 +167,6 @@ fn plays_another_tracks(instrument: &Instrument) -> bool {
     instrument.get(&SOUND_ENGINE) == SoundEngine::OtherTrack
 }
 
-fn plays_its_own(instrument: &Instrument) -> bool {
-    !plays_another_tracks(instrument)
-}
-
 /// Whether it plays a General MIDI sound of its own: through FluidSynth, off a drum track, whose kit plays its drums.
 fn plays_a_gm_sound(instrument: &Instrument, around: &InstrumentContext<'_>) -> bool {
     instrument.uses_fluidsynth() && !around.song.track_type(around.track).is_drum()
@@ -237,8 +201,7 @@ fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Ve
 }
 
 /// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
-/// tabs: the Settings tab, what every instrument has beside what its Engine adds, the Engine standing above both; and
-/// FluidSynth's Voice tab.
+/// tabs: the Settings tab, what its Engine adds, the Engine standing above it; and FluidSynth's Voice tab.
 pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
     let channel = limited_prompt(messages::MSG_CHANNEL_PROMPT, MIN_CHANNEL, MAX_CHANNEL);
     let lead =
@@ -248,7 +211,6 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         MIN_INSTRUMENT_LATENCY,
         MAX_INSTRUMENT_LATENCY,
     );
-    let every_instruments = vec![DEFAULT_VELOCITY.id(), ACCENT.id(), VELOCITY.id()];
     let engines = vec![
         DEVICE.id(),
         CHANNEL.id(),
@@ -276,9 +238,6 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&GLIDES).when(plays_midi),
         ObjectSetting::of(&KEYSWITCHES),
         ObjectSetting::of(&KEYSWITCH_LEAD).titled(lead).when(plays_midi),
-        ObjectSetting::of(&DEFAULT_VELOCITY).when(plays_its_own),
-        ObjectSetting::of(&ACCENT).when(plays_its_own),
-        ObjectSetting::of(&VELOCITY).when(plays_its_own),
         ObjectSetting::of(&TRACK)
             .offering(tracks_to_use)
             .in_offered_order()
@@ -287,6 +246,6 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&SOUND),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
-    .tab(synths::MSG_INSTRUMENT_SETTINGS_TAB, vec![(None, every_instruments), (None, engines)])
+    .tab(synths::MSG_INSTRUMENT_SETTINGS_TAB, vec![(None, engines)])
     .tab(synths::MSG_VOICE_TAB, vec![(None, voice)])
 }

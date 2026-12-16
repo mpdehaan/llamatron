@@ -89,6 +89,7 @@ which describe it, in the right.
 | Entry size | How long a note placed on the piano roll is. By default it is `(one step)`. A pattern can set its own. |
 | Scale | The song's scale. A scene or a clip can use another. Patterns that use degrees need a scale to play. `Bksp` sets none. |
 | Groove | The groove every clip plays with, unless its scene or track sets another. The default, `none`, plays straight. |
+| Default velocity | The velocity of a step that has none of its own, from 1 to 127. The default is 100, which leaves room above it for accents. A track can set its own. |
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. |
 | Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind. A pattern needs a track of its kind here. |

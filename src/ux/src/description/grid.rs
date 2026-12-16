@@ -31,13 +31,15 @@ pub struct UiGridSpan {
 }
 
 /// How cells of a drawing are marked: covered by its own cursor, drawn inverted while the page's cursor is in it; lit,
-/// such as the number of the step playing; or blocked, a cell that can hold no value there, filled in the glass's unlit
-/// ink where the tracker draws its mark (the user, 2026-12-14).
+/// such as the number of the step playing; blocked, a cell that can hold no value there, filled in the glass's unlit
+/// ink where the tracker draws its mark (the user, 2026-12-14); or inherited, a cell showing that its step plays the
+/// value its track or song gives, drawn in the unlit ink (1530 A).
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiGridMark {
     Cursor,
     Lit,
     Blocked,
+    Inherited,
 }
 
 impl UiCharacterGrid {

@@ -64,6 +64,7 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         beats: steps.beats.to_vec(),
         selected: None,
         blocked: Vec::new(),
+        inherited: Vec::new(),
     }
 }
 

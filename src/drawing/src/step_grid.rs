@@ -163,6 +163,7 @@ mod tests {
             beats: Vec::new(),
             selected: Some((cursor_step, 0)),
             blocked: Vec::new(),
+            inherited: Vec::new(),
         };
         let rule = RuledLine {
             kind: RuledLineKind::Top,
@@ -212,6 +213,7 @@ mod tests {
             beats: Vec::new(),
             selected: None,
             blocked: Vec::new(),
+            inherited: Vec::new(),
         };
         let label_width = 16;
         let grid = StepGrid {

@@ -27,6 +27,8 @@ songs:
   - name: song
     tempo: 120
     scale: c_major
+    # The level match was measured with every step at full velocity.
+    default_velocity: 127
 
     tracks:
       - { id: 1, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 0 } }

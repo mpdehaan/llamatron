@@ -352,7 +352,7 @@ impl RowKeys<'_> {
         );
         let now = value(self.rows.pattern(), row, place.step)
             .and_then(Data::as_whole)
-            .map_or(number_default(row), |whole| whole as i64);
+            .map_or(self.rows.blank_number(row), |whole| whole as i64);
         RowEdit::question(RowQuestion::Number {
             row: row.to_string(),
             title,
@@ -441,7 +441,7 @@ impl RowKeys<'_> {
         let now = held
             .as_ref()
             .and_then(Data::as_whole)
-            .map_or(number_default(row), |whole| whole as i64);
+            .map_or(self.rows.blank_number(row), |whole| whole as i64);
         RowEdit::write(row, Some(Data::Whole((now + offset).clamp(lowest, highest) as i128)))
     }
 
@@ -533,13 +533,6 @@ fn type_number(row: &str, press: &RowInput<'_>) -> RowEdit {
 fn number_range(row: &str) -> (i64, i64) {
     let described = described(row);
     (described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_MIDI_NUMBER))
-}
-
-fn number_default(row: &str) -> i64 {
-    match described(row).default.as_ref().map(plain_data) {
-        Some(Data::Whole(whole)) => whole as i64,
-        _ => 0,
-    }
 }
 
 fn chord_options(row: &str) -> Vec<Option<Data>> {

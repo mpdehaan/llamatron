@@ -27,6 +27,8 @@ pub enum TextRole {
     Stock,
     GridFrame,
     GridLine,
+    /// A value shown where it comes from elsewhere, such as a step's velocity its track gives.
+    Inherited,
 }
 
 pub fn style_of(role: TextRole) -> &'static str {
@@ -45,5 +47,6 @@ pub fn style_of(role: TextRole) -> &'static str {
         TextRole::ChosenEdge => Styles::SELECTED_EDGE,
         TextRole::ValueError => Styles::REFUSAL,
         TextRole::Cursor => Styles::CURSOR,
+        TextRole::Inherited => Styles::INHERITED,
     }
 }

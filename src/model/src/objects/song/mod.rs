@@ -35,8 +35,9 @@ use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::song_mixers;
 
 pub use self::settings::{
-    SongContext, ENTRY_SIZE, GENRE, GROOVE, LIVE_RESPONSIVENESS, MASTER, MIXERS,
-    PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, WIZARD,
+    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, ENTRY_SIZE, GENRE, GROOVE,
+    LIVE_RESPONSIVENESS, MASTER, MIXERS, PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO,
+    TIME_SIGNATURE, WIZARD,
 };
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Change, Operation, Request, Target};
@@ -52,7 +53,7 @@ use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENGINE, TRACK};
+use crate::objects::instrument::{Instrument, SOUND_ENGINE, TRACK};
 use crate::objects::naming::{display_name, name_order, new_track_name};
 use crate::objects::rename::Rename;
 use crate::objects::scene::{self, Scene};
@@ -64,7 +65,6 @@ use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
-use crate::values::note;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub(crate) struct SongKnownNames<'a> {
@@ -847,22 +847,13 @@ impl Song {
         })
     }
 
-    /// What a step with no velocity typed plays at on a track: the track's own, else its instrument's, else the loudest.
-    pub fn default_velocity_of(&self, track: &Track) -> i64 {
-        if let Some(own) = track.own(&track::DEFAULT_VELOCITY) {
-            return own;
-        }
-        self.instrument_of(track)
-            .and_then(|instrument| instrument.own(&DEFAULT_VELOCITY))
-            .unwrap_or(note::DEFAULT_VELOCITY)
-    }
-
-    /// What an accented step adds on a track: the track's accent on top of its instrument's.
-    pub fn accent_of(&self, track: &Track) -> i64 {
-        let of_instrument = self
-            .instrument_of(track)
-            .map_or_else(|| ACCENT.default_value(), |instrument| instrument.get(&ACCENT));
-        track.get(&track::ACCENT) + of_instrument
+    /// What a step with no velocity typed plays at on one of its tracks: the track's own Default velocity, else the
+    /// song's; the song's where no track of the song is given, as for a pattern heard alone.
+    pub fn default_velocity_of(&self, track: Option<TrackId>) -> i64 {
+        track
+            .and_then(|id| self.track(id))
+            .and_then(|track| track.own(&track::DEFAULT_VELOCITY))
+            .unwrap_or_else(|| self.get(&DEFAULT_VELOCITY))
     }
 
     /// The instrument a track plays through: its own, or another track's.

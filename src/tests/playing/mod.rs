@@ -9,6 +9,7 @@ mod a_pattern_played_again;
 mod accompaniment_guitar;
 mod accompaniment_keys_band;
 mod accompaniment_strum;
+mod default_velocity;
 mod empty_scene;
 mod every_set;
 mod every_setting;

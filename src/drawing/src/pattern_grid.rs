@@ -237,6 +237,8 @@ pub struct RowLines {
     pub beats: Vec<usize>,
     pub selected: Option<(usize, usize)>,
     pub blocked: Vec<usize>,
+    /// The steps whose cells show the value their track or song gives, having none of their own.
+    pub inherited: Vec<usize>,
 }
 
 pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
@@ -259,6 +261,8 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
                 Styles::REVERSE
             } else if row.blocked.contains(&step) {
                 Styles::DIM
+            } else if row.inherited.contains(&step) {
+                style_of(TextRole::Inherited)
             } else {
                 Styles::PLAIN
             };

@@ -155,7 +155,7 @@ The lanes under the grid show the hits of one drum, the one marked with `❯` or
 | Lane | What it does | Keys |
 | --- | --- | --- |
 | Velocity | How hard the hit is, from 1 to 127 | `[`, `]`, `ENTER` to type |
-| Accent | Adds the track's and the instrument's Accent to the velocity | `Space` or `ENTER` |
+| Accent | Adds the track's Accent to the velocity | `Space` or `ENTER` |
 | Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
 
 ## Editor Keys
@@ -260,8 +260,8 @@ quits.
 | Note (Drum patterns) | The note, as a letter from A to G |
 | Octave | The note's octave |
 | #/b | Raises or lowers the note a half step |
-| Velocity | How hard the note plays, from 1 to 127. By default it is the track's Default velocity. |
-| Accent | Adds the track's and the instrument's Accent to the velocity ([Tracks](TRACKS.md)) |
+| Velocity | How hard the note plays, from 1 to 127. A blank velocity shows `?` and plays at the track's Default velocity, else the song's. `Bksp` blanks it. |
+| Accent | Adds the track's Accent to the velocity ([Tracks](TRACKS.md)) |
 | Tie | Holds the note before it through this step. See [Ties](#ties). |
 | Gate | How long the note sounds, as a fraction of a whole note, such as 1/16. By default it is one step. |
 | Dot | `d` makes the gate dotted and `t` makes it a triplet |

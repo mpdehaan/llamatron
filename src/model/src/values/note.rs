@@ -27,8 +27,6 @@ pub const MAX_OCTAVE: i64 = 10;
 pub const DEFAULT_OCTAVE: i64 = 5;
 /// The octave a drum note is entered in, until a set chooses another.
 pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
-/// The velocity a note plays at where nothing names one.
-pub const DEFAULT_VELOCITY: i64 = 127;
 /// The least a velocity is scaled to, as a percent.
 pub(crate) const MIN_VELOCITY_PERCENT: i64 = 0;
 /// The most a velocity is scaled to, as a percent.

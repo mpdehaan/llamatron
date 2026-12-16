@@ -31,7 +31,7 @@ use llamatron_model::objects::pattern::rows::{
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
@@ -278,8 +278,8 @@ impl<'a> PatternPlayer<'a> {
             scene_number,
             scale_name,
             transpose: track.transpose(),
-            default_velocity: song.default_velocity_of(track),
-            accent: song.accent_of(track),
+            default_velocity: song.default_velocity_of(Some(track.id())),
+            accent: track.get(&track::ACCENT),
             kit_notes: KitNotes::of(song, track),
         }
     }

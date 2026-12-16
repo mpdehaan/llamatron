@@ -97,6 +97,8 @@ impl Styles {
     pub const GRID_FRAME: &'static str = styles::BLUE;
     pub const DETAILS_STOCK: &'static str = styles::RED;
     pub const KEY: &'static str = "bold reverse";
+    /// Dim as a remark, and set apart from it, so that the window finds a value given from elsewhere by its style.
+    pub const INHERITED: &'static str = "dim italic";
 }
 
 pub struct BoxCharacters;

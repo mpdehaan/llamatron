@@ -37,8 +37,8 @@ use crate::objects::instrument::named_keyswitch::NOTE;
 use crate::objects::instrument::previews::{starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
-    InstrumentContext, ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
-    KEYSWITCH_LEAD, LATENCY, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
+    InstrumentContext, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD, LATENCY,
+    SOUND, SOUND_ENGINE, TRACK,
 };
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;

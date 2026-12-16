@@ -24,7 +24,6 @@ use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::scene::settings::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_model::objects::setlist::{self, Item, Setlist};
-use llamatron_model::values::note::DEFAULT_VELOCITY;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, put, put_first};
@@ -118,10 +117,7 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
         (file_format::PatternRowWords::OMIT, optional(step.omission)),
         (file_format::PatternRowWords::BASS, optional(step.bass)),
         (file_format::PatternRowWords::GATE, step.gate.map(fraction_text).unwrap_or(Data::Null)),
-        (
-            file_format::TrackWords::VELOCITY,
-            if step.velocity == DEFAULT_VELOCITY { Data::Null } else { Data::whole(step.velocity) },
-        ),
+        (file_format::TrackWords::VELOCITY, Data::whole(step.velocity)),
         (file_format::PatternRowWords::GLIDE, Data::Bool(step.glide)),
         (file_format::PatternRowWords::BASS_OCTAVE, Data::Bool(step.bass_octave)),
     ]

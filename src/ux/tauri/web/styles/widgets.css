@@ -160,6 +160,12 @@
   background: var(--glass-unlit);
 }
 
+/* A drawing's cell showing that its step plays the value its track or song gives, such as a velocity left blank: its
+   mark in the unlit ink, light against the glass (1530 A). */
+.character-grid .inherited {
+  color: var(--glass-unlit);
+}
+
 /* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at
    each end that has more. */
 .column-row {

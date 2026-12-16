@@ -14,9 +14,6 @@ impl InstrumentWords {
     pub const GLIDES: &'static str = "glides";
     pub const KEYSWITCHES: &'static str = "keyswitches";
     pub const KEYSWITCH_LEAD: &'static str = "keyswitch_lead";
-    pub const DEFAULT_VELOCITY: &'static str = "default_velocity";
-    pub const ACCENT: &'static str = "accent";
-    pub const VELOCITY: &'static str = "velocity";
     pub const LATENCY: &'static str = "latency";
     pub const SOUND: &'static str = "sound";
     pub(crate) const PREVIEW: &'static str = "preview";

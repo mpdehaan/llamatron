@@ -19,7 +19,7 @@ use llamatron_model::objects::generators::musician::TUNE_FROM;
 use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::instrument::{Instrument, VELOCITY};
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::{scene, setlist, track};
 use llamatron_model::values::scale::Scale;
@@ -465,12 +465,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Option<PlacedVelocity>> {
         let track = self.realizer.track(self.track)?;
         let percent = |value: i64| Rational::whole(i128::from(value));
-        let instrument = self.instrument()?.and_then(|instrument| instrument.own(&VELOCITY));
-        let outer = [instrument.map(percent), track.own(&track::VELOCITY).map(percent)];
         let velocity = ClipLoudness::of(
             &StoredLoudness::of(self.scene.scene),
             &StoredLoudness::of(self.clip_slot),
-            &outer,
+            track.own(&track::VELOCITY).map(percent),
         );
         if velocity.changes_nothing() {
             return Ok(None);

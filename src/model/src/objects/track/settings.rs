@@ -112,7 +112,7 @@ pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     CheckedKind::by(check_groove_choice),
 )
 .drawn(ControlKind::Chosen);
-/// What a step with no velocity typed plays at; its instrument's where it is left out.
+/// What a step with no velocity typed plays at; its song's where it is left out.
 pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::optional(
     TrackWords::DEFAULT_VELOCITY,
     labels::MSG_DEFAULT_VELOCITY_LABEL,
@@ -120,7 +120,7 @@ pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::optional(
 )
 .error_text(errors::ERR_BAD_DEFAULT_VELOCITY);
 const DEFAULT_TRACK_ACCENT: i64 = 15;
-/// What an accented step adds, on top of its instrument's.
+/// What an accented step adds.
 pub static ACCENT: Setting<WholeKind> =
     Setting::new(TrackWords::ACCENT, labels::MSG_ACCENT_LABEL, WholeKind::between(0, MAX_VELOCITY))
         .defaulting_to(DEFAULT_TRACK_ACCENT)
@@ -213,8 +213,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 .unset_label(scene_or_song_groove)
                 .titled(messages::MSG_TRACK_GROOVE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
-            ObjectSetting::of(&DEFAULT_VELOCITY)
-                .inherited_from(InheritedFrom::Instrument, instrument_velocity),
+            ObjectSetting::of(&DEFAULT_VELOCITY).inherited_from(InheritedFrom::Song, song_velocity),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
             ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
@@ -273,9 +272,9 @@ fn highest_octaves(track: &Track, _around: &TrackContext<'_>) -> RangeInclusive<
     track.get(&LOWEST_OCTAVE)..=MAX_OCTAVE
 }
 
-/// The default velocity the track's instrument gives it.
-fn instrument_velocity(track: &Track, around: &TrackContext<'_>) -> PlainValue {
-    PlainValue::Whole(around.song.default_velocity_of(track))
+/// The song's Default velocity, which a track plays at where it names none.
+fn song_velocity(_track: &Track, around: &TrackContext<'_>) -> PlainValue {
+    PlainValue::Whole(around.song.get(&song::DEFAULT_VELOCITY))
 }
 
 /// The generators it lists, each by its kind and name, else none.
