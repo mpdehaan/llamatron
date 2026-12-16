@@ -47,6 +47,13 @@ pub(crate) struct PlayableSceneRepeat {
     pub(crate) clock: RowClock,
 }
 
+/// Where a track's clip stands in its scene at a moment: the scene's row playing then, and how long the clip lasts in
+/// it, in seconds.
+pub(crate) struct ClipPosition<'r> {
+    pub(crate) row: &'r PlayableSceneRepeat,
+    pub(crate) seconds: f64,
+}
+
 /// A clip's events played again from a moment: the moment, in seconds, the tag they carry, and the moment before
 /// which they are left out.
 #[derive(Clone, Copy)]
@@ -314,6 +321,22 @@ impl PlayableSong {
         (place, &rows[place])
     }
 
+    /// Where a track's clip stands in its scene at a moment counted from the scene's start: the scene's row playing then
+    /// and how long the clip lasts in it; none for a scene with no rows, a slot with no clip or a clip of no length.
+    pub(crate) fn clip_position(
+        &self,
+        scene: usize,
+        track: TrackId,
+        elapsed: f64,
+    ) -> Option<ClipPosition<'_>> {
+        if self.rows[scene].is_empty() {
+            return None;
+        }
+        let (place, row) = self.row_at(scene, elapsed);
+        let seconds = *self.clip_seconds.get(&(scene, place, track))?;
+        (seconds != 0.0).then_some(ClipPosition { row, seconds })
+    }
+
     /// When a clip next starts a pass of its pattern, in seconds from its scene's start, at or after a moment, or None for a
     /// slot with no clip.
     pub(crate) fn next_pass_start(
@@ -322,14 +345,8 @@ impl PlayableSong {
         track: TrackId,
         elapsed: f64,
     ) -> Option<f64> {
-        if self.rows[scene].is_empty() {
-            return None;
-        }
-        let (place, row) = self.row_at(scene, elapsed);
-        let clip_seconds = *self.clip_seconds.get(&(scene, place, track))?;
-        if clip_seconds == 0.0 {
-            return None;
-        }
+        let ClipPosition { row, seconds: clip_seconds } =
+            self.clip_position(scene, track, elapsed)?;
         let pass_seconds = match self.repeats.get(&(scene, track)).copied().flatten() {
             Some(repeat) if repeat != 0 => clip_seconds / repeat as f64,
             _ => clip_seconds,
@@ -383,14 +400,8 @@ impl PlayableSong {
     /// How far into a clip's play a moment counted from the scene's start is, in seconds, for the clip's bar on Arrange:
     /// a looping clip starting over each time it ends; None for a slot with no clip.
     pub(crate) fn clip_elapsed(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<f64> {
-        if self.rows[scene].is_empty() {
-            return None;
-        }
-        let (place, row) = self.row_at(scene, elapsed);
-        let clip_seconds = *self.clip_seconds.get(&(scene, place, track))?;
-        if clip_seconds == 0.0 {
-            return None;
-        }
+        let ClipPosition { row, seconds: clip_seconds } =
+            self.clip_position(scene, track, elapsed)?;
         let into_row = (elapsed - row.start).max(0.0);
         if self.loops(scene, track) {
             return Some(into_row.rem_euclid(clip_seconds));
@@ -402,14 +413,8 @@ impl PlayableSong {
     /// loops or has none.
     pub(crate) fn repeats_left(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<i64> {
         let repeat = self.repeats.get(&(scene, track)).copied().flatten()?;
-        if self.rows[scene].is_empty() {
-            return None;
-        }
-        let (place, row) = self.row_at(scene, elapsed);
-        let clip_seconds = *self.clip_seconds.get(&(scene, place, track))?;
-        if clip_seconds == 0.0 {
-            return None;
-        }
+        let ClipPosition { row, seconds: clip_seconds } =
+            self.clip_position(scene, track, elapsed)?;
         let played = ((elapsed - row.start) / (clip_seconds / repeat as f64)).floor() as i64;
         Some((repeat - played).max(0))
     }
