@@ -80,6 +80,8 @@ a clip, a pattern, a scale or an instrument.
 - `Ctrl+T` stops every sound at once.
 - `Ctrl++` and `Ctrl+-` make the type larger and smaller.
 
+![Help over Arrange, listing the keys of every page and of Arrange](screenshots/keys_list.png)
+
 A click puts the cursor on what it lands on. A double click opens it. A click
 on a field of choices opens its picker. Hovering over a button shows its name
 and its key.

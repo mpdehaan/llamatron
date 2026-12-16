@@ -3,6 +3,8 @@
 Rises over Attack, falls over Decay to the Sustain level while the note is
 held, and falls over Release after the note ends.
 
+![ADSR as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_adsr.png)
+
 | Setting | What it does |
 | --- | --- |
 | Attack | How long it takes to rise |

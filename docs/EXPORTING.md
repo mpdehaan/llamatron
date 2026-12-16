@@ -9,6 +9,8 @@ Click Export at the top. A list titled Export offers each kind of export.
 Choose one with the arrow keys and `ENTER`, or by clicking it, and then choose
 the folder the files go to. `ESC` closes the list without exporting.
 
+![The Export dialog over Arrange, listing each kind of export](screenshots/export_dialog.png)
+
 The current song is exported into that folder, and a file of the same name
 there is replaced. The status line then names the kind and the file, such as
 `exported the Ableton Live set to /Users/me/exports/foo_bar.als`. A song with

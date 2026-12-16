@@ -4,6 +4,8 @@ The envelope of an acid bass. Notes with velocity at or above Accent at are
 accented. An accent is louder. To open the filter further on an accent, route
 Env 2 through Velocity to the filter's Cutoff on the Mod Matrix.
 
+![Acid gate as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_acid_gate.png)
+
 | Setting | What it does |
 | --- | --- |
 | Circuit | "Stock" uses the original's times. "Modded" shows more settings. |

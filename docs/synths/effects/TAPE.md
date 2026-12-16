@@ -2,6 +2,8 @@
 
 A reel-to-reel tape machine.
 
+![Tape in FX 1 on the FX tab](../../screenshots/effect_tape.png)
+
 | Setting | What it does |
 | --- | --- |
 | Drive | How hard the tape is hit. Loudness stays about the same. |

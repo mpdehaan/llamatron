@@ -4,6 +4,8 @@ A filter and an amp in one, from modular synths. Notes get darker as they get
 quieter, like a struck object. Use it here to shape tone while Env 1 shapes
 loudness, or on the [Amp tab](../amp/LOW_PASS_GATE.md) to shape both.
 
+![The low-pass gate on the Filter tab](../../screenshots/filter_low_pass_gate.png)
+
 | Setting | What it does |
 | --- | --- |
 | Trigger | What opens it. "Trigger" is a short flash, "Gate" is open while the note is held, and Env 1, Env 2 and Env 3 follow that envelope. |

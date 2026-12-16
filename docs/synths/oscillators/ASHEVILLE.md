@@ -5,6 +5,8 @@ leads. The oscillators drift against each other, and the mixer growls as it is
 turned up. It plays one note at a time. Asheville is designed to use the
 filter [Ladder](../filters/LADDER.md).
 
+![Asheville on the Oscillators tab, with OSC 1 and OSC 2 and the arrow to OSC 3](../../screenshots/osc_asheville.png)
+
 ## Oscillators
 
 Each oscillator has these settings:

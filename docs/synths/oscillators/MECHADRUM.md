@@ -7,6 +7,8 @@ at once.
 
 ## MechaDrum Voice
 
+![MechaDrum (Voice) on a drum voice track's Oscillators tab, playing the Kick](../../screenshots/drum_mechadrum.png)
+
 | Setting | What it does |
 | --- | --- |
 | Machine | Which drum it is |
@@ -71,3 +73,21 @@ Filter slot are empty, so a hit plays exactly as its machine makes it.
 | Hats | | Six clashing squares with noise | From noise to metal | Narrows the sound | Lowers the pitch |
 | Cowbell | | Two squares | Adds drive and darkens it | How much rings on after the hit | Bends the pitch at the start |
 | Karplus | | A plucked string that becomes a drum | Brightens it | From string to drum | Drops the pitch at the start |
+
+Each machine below is shown on a drum voice track's Oscillators tab. The Kick
+is shown under [MechaDrum Voice](#mechadrum-voice). Hats, Cowbell and Karplus
+have no Model.
+
+![MechaDrum (Voice) with Machine set to Clap](../../screenshots/drum_machine_clap.png)
+
+![MechaDrum (Voice) with Machine set to Cowbell](../../screenshots/drum_machine_cowbell.png)
+
+![MechaDrum (Voice) with Machine set to Hats](../../screenshots/drum_machine_hats.png)
+
+![MechaDrum (Voice) with Machine set to Karplus](../../screenshots/drum_machine_karplus.png)
+
+![MechaDrum (Voice) with Machine set to Rim](../../screenshots/drum_machine_rim.png)
+
+![MechaDrum (Voice) with Machine set to Snare](../../screenshots/drum_machine_snare.png)
+
+![MechaDrum (Voice) with Machine set to Tom](../../screenshots/drum_machine_tom.png)

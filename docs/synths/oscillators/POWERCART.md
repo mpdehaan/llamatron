@@ -3,6 +3,8 @@
 PowerCart is one voice of an early home console's sound chip, for bright leads,
 round basses, and chip drums.
 
+![PowerCart on the Oscillators tab, with the CHIP and SWEEP columns](../../screenshots/osc_powercart.png)
+
 ## PowerCart Settings
 
 | Setting | What it does |

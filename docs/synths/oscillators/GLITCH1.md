@@ -4,6 +4,8 @@ Glitch1 is a drum of six tones struck together. Use it for kicks, and for
 toms, zaps and metal. The note tunes it. Drum tracks can choose it as Glitch1
 (Voice).
 
+![Glitch1 (Voice) on a drum voice track's Oscillators tab, with TONE and HIT](../../screenshots/drum_glitch1.png)
+
 | Setting | What it does |
 | --- | --- |
 | Mode | Normal, Bent, whose pitch falls, or Metal, whose tones push each other's pitch |

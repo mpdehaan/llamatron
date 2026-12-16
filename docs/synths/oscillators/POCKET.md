@@ -3,6 +3,8 @@
 Pocket is one voice of a small 4-bit sound chip, for bright melodies, chirps
 and zaps.
 
+![Pocket on the Oscillators tab, with its voice, noise and sweep settings](../../screenshots/osc_pocket.png)
+
 | Setting | What it does |
 | --- | --- |
 | Voice | Pulse, Wave or Noise |

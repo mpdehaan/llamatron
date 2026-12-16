@@ -2,6 +2,8 @@
 
 Makes a sound lo-fi.
 
+![Bitcrush in FX 1 on the FX tab](../../screenshots/effect_bitcrush.png)
+
 | Setting | What it does |
 | --- | --- |
 | Rate | Lowers the sample rate, so high notes become metallic |

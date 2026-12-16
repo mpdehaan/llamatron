@@ -3,6 +3,8 @@
 A vactrol is a light and a light sensor, used in low-pass gates. Hard hits are
 quick and soft ones linger, so repeated notes sound alive.
 
+![Vactrol as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_vactrol.png)
+
 | Setting | What it does |
 | --- | --- |
 | Response | How fast it is, from fast at 0% to lazy at 100% |

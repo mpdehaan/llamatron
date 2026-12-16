@@ -50,6 +50,8 @@ The current song is the one Arrange and Draws edit and Export exports. Its
 name stands in the top bar. Click the `▾` beside it to drop down the set's
 songs.
 
+![The songs dropped down from the top bar, with + Add under them](screenshots/songs_dropdown.png)
+
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Makes the song current |

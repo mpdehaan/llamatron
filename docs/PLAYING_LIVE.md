@@ -39,6 +39,8 @@ blinking while waiting to stop, red for a muted track and blue for a soloed
 one. [Lights](ARRANGE.md#lights) describes them in full. The clock at the
 right of the top bar shows the time.
 
+![Arrange as the song starts, the first scene and its clips lit green and the clock at 0:00 of 1:57](screenshots/arrange_playing.png)
+
 How busy the built-in synths are, and how often the sound was interrupted
 because the computer was too slow: (not available in the application yet,
 porting in progress)

@@ -4,6 +4,8 @@ Closes and darkens the sound together, like something struck or plucked. It
 turns off To Amp and To Filter on the [Envelopes](../ENVELOPES.md) tab, because
 it replaces both. Turn either on again to use Env 1 or Env 2 as well.
 
+![The low-pass gate on the Amp tab](../../screenshots/amp_low_pass_gate.png)
+
 | Setting | Range | What it does |
 | --- | --- | --- |
 | Trigger | Trigger, Gate, Env 1 | What opens it. A short flash, the held note, or Env 1. |

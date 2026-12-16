@@ -3,6 +3,8 @@
 Glitch Computer makes digital tones from patterns of bits, from plain squares
 to wild noise. Each pattern is in tune with the note.
 
+![Glitch Computer on the Oscillators tab, with Tone, Driven by and Grain](../../screenshots/osc_glitch_computer.png)
+
 | Setting | What it does |
 | --- | --- |
 | Tone | Square, Stumbling, Broken, Engine, Gargle, Coarse gargle, Data, Static, Coarse static or Noise |

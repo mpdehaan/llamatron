@@ -4,6 +4,8 @@ Takes away rumble under the music and treble over it, with no color of its
 own. By default the LOW CUT is at 20 Hz and the HIGH CUT at 20 kHz, so only
 what lies outside hearing goes.
 
+![Cut Filter in FX 1 on the FX tab](../../screenshots/effect_cut_filter.png)
+
 | Setting | What it does |
 | --- | --- |
 | LOW CUT Freq | Off, 20, 30, 40, 60, 80 or 120 Hz. Sounds under it are taken away. |

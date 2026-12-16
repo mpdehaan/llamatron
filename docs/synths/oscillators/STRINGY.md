@@ -5,6 +5,8 @@ sweeping chords and soft brass. Every key plays from one shared set of tones,
 so octaves never beat against each other and a chord sounds as one wide,
 even wash.
 
+![Stringy on the Oscillators tab, with the levels of its sections and its tone](../../screenshots/osc_stringy.png)
+
 | Setting | What it does |
 | --- | --- |
 | Violin | How loud the violins are, bright at 8' and 4' |
