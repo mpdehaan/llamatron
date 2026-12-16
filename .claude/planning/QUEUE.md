@@ -350,8 +350,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    still play at 127. The FluidSynth item is not built (the build plan is lane3's hand-back, waiting on 1966 to 1968).
    Answered: 1969 A (a run stages only the files it resolved to finish a stopped rebase); 1966 (the user: the title
    "FluidSynth can be used on at most 15 melodic tracks", 15 from MOST_FLUIDSYNTH_TRACKS); 1967 A (Load MIDI keeps
-   switching tracks past 15 to Off with the summary); 1968 A (unmuting a 16th opens the same dialog). Open: 1990 (the
-   10 sets whose typed velocities now sound above blank parts), 1991 (the text under the dialog's title).
+   switching tracks past 15 to Off with the summary); 1968 A (unmuting a 16th opens the same dialog). 1990 B (the user):
+   the 10 sets whose typed velocities now sound above blank parts (edm_density, minimal_techno, learning 07, 09, 12,
+   13, 16, 18, 24, 28) are lowered now to keep their loudness order; 1992 (coordinator): every typed velocity in them
+   multiplied by 100/127, rounded, at least 1, by lane3 after Velocity lands. Open: 1991 (the text under the dialog's
+   title).
    Earlier open with the user: 1966 (the FluidSynth dialog's title), 1967 (Load MIDI past 15 melodic tracks), 1968 (unmuting a
    16th: the same dialog).
    LANDED (lane2, run 36, continued): fda3d73dc the Effects tab as a block (the core's TabBlock: head rows choosing
