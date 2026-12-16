@@ -5,6 +5,7 @@
 //! the window describes, an operation's prompts and result shown, and each action that reads where the cursor stands
 //! or a dialog the window holds, until the cursor's place (C4) and the dialogs (C5) are the session's.
 
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, TargetKind};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
@@ -83,15 +84,17 @@ impl CommandHost for UiWindow {
     }
 
     /// Carry out what only the program can do: the box switched off; the system's chooser asked for a set file, where to
-    /// save a copy or the folder an export goes to; the glass's color and type size stepped; the set written to its
+    /// save a copy or the folder an export of a kind goes to; the glass's color and type size stepped; the set written to its
     /// file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new set started; a
     /// set file opened.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
             ProgramRequest::ChooseSetFile => self.choose_file(UiFileChoice::Open),
-            ProgramRequest::ChooseExportFolder | ProgramRequest::Export(_) => {
-                self.choose_file(UiFileChoice::ExportFolder);
+            ProgramRequest::Export(key) => {
+                if let Some(kind) = ExportKind::of_key(key) {
+                    self.choose_file(UiFileChoice::ExportFolder(kind));
+                }
             }
             ProgramRequest::NextGlassColor => self.step_glass_color(),
             ProgramRequest::LargerType => self.step_type_size(UiTypeSizeStep::Larger),

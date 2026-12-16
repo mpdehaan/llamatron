@@ -5,12 +5,20 @@
 //! file, first asking where it has none, saving a copy where its file is protected, and before writing over a file
 //! changed elsewhere; Save As asks where through the system's chooser, which itself asks before replacing a file, and
 //! saves a copy there. What a save says stands in the status; why one could not, in a dialog on the glass. Quit, and
-//! the window's close button, ask first where the set has unsaved changes.
+//! the window's close button, ask first where the set has unsaved changes. An export is written into the folder chosen
+//! for it, the status saying where.
+
+use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::saving::{save_as_offer, typed_set_path};
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::set_file::{QUIT, SAVE};
+use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
+use llamatron_strings::messages::MSG_EXPORTED;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
 
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::UiWindow;
@@ -66,11 +74,12 @@ impl UiWindow {
         self.choose_file(UiFileChoice::SaveAs { offer });
     }
 
-    /// A file chosen in the system's chooser: a copy of the set saved there where Save As asked, else the file opened;
-    /// nothing where the chooser was closed with none.
+    /// A file chosen in the system's chooser: a copy of the set saved there where Save As asked, an export written into
+    /// the folder chosen for it, else the file opened; nothing where the chooser was closed with none.
     pub(crate) fn take_chosen(&mut self, path: Option<String>) {
         match (self.choosing.take(), path) {
             (Some(UiFileChoice::SaveAs { .. }), Some(path)) => self.save_copy_to(&path),
+            (Some(UiFileChoice::ExportFolder(kind)), Some(folder)) => self.export_to(kind, &folder),
             (_, Some(path)) => self.open_set_file(path),
             (_, None) => {}
         }
@@ -93,6 +102,19 @@ impl UiWindow {
         }
         let written = self.session.document.save_copy(&path);
         self.tell_saved(written);
+    }
+
+    /// Write the current song's export of a kind into a folder: where it went said in the status, or why it could not
+    /// in a dialog.
+    fn export_to(&mut self, kind: ExportKind, folder: &str) {
+        match kind.write(&self.session.document, Path::new(folder)) {
+            Ok(path) => {
+                let path = path.display().to_string();
+                let words = [(fill::NAME, kind.label().into()), (fill::PATH, path.as_str().into())];
+                self.session.tell(named(MSG_EXPORTED, &words));
+            }
+            Err(problem) => self.tell_in_dialog(ERR_CANT_EXPORT_TITLE, &[problem]),
+        }
     }
 
     /// Say what a save said in the status, or why it could not in a dialog.

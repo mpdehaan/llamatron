@@ -5,6 +5,8 @@
 
 use std::path::PathBuf;
 
+use llamatron_exporters::constants::export_kinds::ExportKind;
+
 /// A request to the display engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiEngineRequest {
@@ -13,10 +15,11 @@ pub enum UiEngineRequest {
     Quit,
 }
 
-/// What the system's chooser is asked for: a file to open, a file to save as, offered first as a path, or a folder.
+/// What the system's chooser is asked for: a file to open, a file to save as, offered first as a path, or the folder
+/// an export of a kind goes to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiFileChoice {
     Open,
     SaveAs { offer: PathBuf },
-    ExportFolder,
+    ExportFolder(ExportKind),
 }

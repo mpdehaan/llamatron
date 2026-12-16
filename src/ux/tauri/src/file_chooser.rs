@@ -31,6 +31,6 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) 
             }
             chooser.save_file(answer);
         }
-        UiFileChoice::ExportFolder => chooser.pick_folder(answer),
+        UiFileChoice::ExportFolder(_) => chooser.pick_folder(answer),
     }
 }

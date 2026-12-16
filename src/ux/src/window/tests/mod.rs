@@ -2,6 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod exporting;
 pub(super) mod fluidsynth_full;
 mod instrument_side;
 mod page_walk;
@@ -288,7 +289,7 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
         }
         assert_eq!(
             window.perform(key(ok)),
-            [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)]
+            [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder(ExportKind::ALL[export]))]
         );
         assert!(!window.has_subwindow(), "{ok:?} chooses and closes the dialog");
     }
@@ -375,7 +376,7 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     let control_o = key(OPEN_KEY);
     assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(UiFileChoice::Open)]);
     let wav = window.perform(choose(Command::ExportWav));
-    assert_eq!(wav, [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)]);
+    assert_eq!(wav, [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder(ExportKind::Wav))]);
     assert_eq!(window.perform(key(Key::F3)), Vec::new(), "F3 opens Help on About");
     let Some(UiSubwindowDescription::Open { title, tabs, .. }) = window.description().subwindow
     else {

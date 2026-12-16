@@ -126,6 +126,14 @@ fn live_time_signature(signature: &TimeSignature) -> i64 {
     (signature.beats() - 1) + LIVE_SIGNATURE_UNIT_STEP * doublings
 }
 
+/// The Live set gzipped, as a .als file holds it, or why the compression failed.
+pub(crate) fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
+    use std::io::Write;
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    encoder.write_all(xml)?;
+    encoder.finish()
+}
+
 /// A song's grid as a Live set's XML, from a template saved by Live 12.
 pub fn live_set(grid: &ExportedSong, template: &[u8]) -> Rendered<Vec<u8>> {
     if grid.rows.is_empty() || grid.columns.is_empty() {

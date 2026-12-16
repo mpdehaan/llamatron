@@ -22,6 +22,8 @@ pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// song's file there, and the seed it is written from.
 pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";
 pub const WIZARD_SET: &str = "wizard_song.yml";
+/// The folder under it the window's tests export into.
+pub const EXPORTS_FOLDER: &str = "exports";
 pub const WIZARD_SEED: i64 = 1;
 /// The words after each kind's name that name the generator of it a walk of every page adds.
 pub const ADDED_GENERATOR: &str = "added";

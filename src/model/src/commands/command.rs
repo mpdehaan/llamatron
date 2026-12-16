@@ -36,10 +36,10 @@ use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
 };
 use crate::commands::outcome::ProgramRequest::{
-    ChooseExportFolder, ChooseSavePath, ChooseSetFile, LargerType, NextGlassColor, PowerOff,
-    SmallerType,
+    ChooseSavePath, ChooseSetFile, Export, LargerType, NextGlassColor, PowerOff, SmallerType,
 };
 use crate::constants::tabs::{ABOUT, HELP_KEYS};
+use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::scene::new_scene::INSERT_SCENE;
@@ -197,10 +197,6 @@ const fn mode(text: &'static str, action: &'static CommandAction) -> CommandDefi
     everywhere(text, None, action).when(ShownWhen(Fact::ModeDigitsFree))
 }
 
-/// An export of a kind, which asks the system's chooser for the folder it goes to; the kind's command is named by the
-/// exporters' table of export kinds.
-const EXPORTED: &CommandAction = &HostRequest(ChooseExportFolder);
-
 /// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
 /// it does is the window's until the pattern page's commands are declared here (C2).
 const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
@@ -222,12 +218,21 @@ static DEFINITIONS: [(Command, CommandDefinition); 86] = [
     (Command::Save, everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))),
     (Command::NewSet, everywhere(MSG_NEW_SET_BUTTON, None, &Operation(&NEW_SET, SetFile))),
     (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None, &HostRequest(ChooseSavePath))),
-    (Command::ExportLiveSet, everywhere(ExportLabel::LIVE_SET, None, EXPORTED)),
-    (Command::ExportStems, everywhere(ExportLabel::STEMS, None, EXPORTED)),
-    (Command::ExportMultitrack, everywhere(ExportLabel::MULTITRACK, None, EXPORTED)),
-    (Command::ExportClips, everywhere(ExportLabel::CLIPS, None, EXPORTED)),
-    (Command::ExportGeneralMidi, everywhere(ExportLabel::GENERAL_MIDI, None, EXPORTED)),
-    (Command::ExportWav, everywhere(ExportLabel::WAV, None, EXPORTED)),
+    (
+        Command::ExportLiveSet,
+        everywhere(ExportLabel::LIVE_SET, None, &HostRequest(Export(LIVE_SET))),
+    ),
+    (Command::ExportStems, everywhere(ExportLabel::STEMS, None, &HostRequest(Export(STEMS)))),
+    (
+        Command::ExportMultitrack,
+        everywhere(ExportLabel::MULTITRACK, None, &HostRequest(Export(MULTITRACK))),
+    ),
+    (Command::ExportClips, everywhere(ExportLabel::CLIPS, None, &HostRequest(Export(CLIPS)))),
+    (
+        Command::ExportGeneralMidi,
+        everywhere(ExportLabel::GENERAL_MIDI, None, &HostRequest(Export(GENERAL_MIDI))),
+    ),
+    (Command::ExportWav, everywhere(ExportLabel::WAV, None, &HostRequest(Export(WAV)))),
     (
         Command::SetSettings,
         everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage)),
