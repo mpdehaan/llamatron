@@ -15,9 +15,12 @@ Each song has eight draws, AD to HD.
 Open [`examples/learning/28_draws.yml`](../examples/learning/28_draws.yml) to
 hear them.
 
-## The Draws Page
+## Draw Page
 
-Press `D` on the main screen. Press `Space` or `ENTER` to open a draw.
+Click the fourth sidebar mode, or press `4`, to list the draws, AD to HD.
+Press `ENTER` on one, or click it, to open its page.
+
+![The page of the draw AD](screenshots/draw.png)
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -27,17 +30,9 @@ Press `D` on the main screen. Press `Space` or `ENTER` to open a draw.
 | Value Max | 99 | The highest number allowed. Higher ones are lowered to it. |
 | Conditions redraw | off | Whether a condition takes a new number. See [Draws in Conditions](#draws-in-conditions). |
 
-The numbers are in a row of slots:
-
-| Key | What it does |
-| --- | --- |
-| Left, Right | Move between slots |
-| Digits | Set the slot to that digit |
-| `Space` or `ENTER` | Types any number |
-| `[`, `]` | Lower or raise the number |
-| `Bksp` | Empties the slot |
-
-While the song plays, the slot used last is violet.
+The page shows the draw's numbers in a row of slots under its settings.
+Editing the slots: (not available in the application yet, porting in
+progress)
 
 ## How a Draw Moves
 
@@ -54,8 +49,8 @@ on from scene to scene.
 
 ## Use Draws
 
-Once a draw has a number in it, the pattern editor's Use Draws section shows
-three rows for it.
+Once a draw has a number in it, the Use Draws section of a pattern's Grid
+shows three rows for it.
 
 | Row | What a step does |
 | --- | --- |

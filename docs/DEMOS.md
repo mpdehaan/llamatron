@@ -32,8 +32,6 @@ Each demo has notes that explain it. Click the gear at the top, and press
 The demos are protected, so `Ctrl+S` offers to save a copy under another name.
 Protected, on the Set tab, turns this off.
 
-The videos may show older versions of the songs or of llamatron.
-
 ## Exporting a Demo to Live
 
 Exporting a demo as an Ableton Live set, from the application or from the

@@ -4,8 +4,6 @@ A Snail moves slowly and unpredictably, such as a pad's brightness opening and
 closing over half a minute. It has three parts. By default Slow changes about
 every 20 seconds, Slower every 2 minutes and Slowest every 30 minutes.
 
-![Snail](../../screenshots/modulator_snail.svg)
-
 Each part has three outputs in the Mod Matrix, such as `Mod 2 / Slow X`. X
 changes sharply, Y is the smoothest, and Z is Y upside down.
 

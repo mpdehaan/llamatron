@@ -4,8 +4,6 @@ Thickens one sound into several by mixing copies of it whose delays sway, as
 the bucket-brigade chorus and ensemble units of the 1970s do. It makes the
 instrument stereo.
 
-![Chorus](../../screenshots/effect_chorus.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Circuit | Which circuit the copies follow. Ensemble 1, the only circuit so far, is the three-line ensemble of the divide-down string machines. |

@@ -56,9 +56,6 @@ swap the arp and the lead in the second drop.
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#section-shapes) |
 
-[![The Density demo, edm_density.yml, on
-YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
-
 <a id="mainstreet_hoedown"></a>
 ## Synthesizer Hoedown: `mainstreet_hoedown.yml`
 

@@ -8,9 +8,6 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 
 On Arrange, press `ENTER` on a track's name, then `I` for the Instrument side.
 
-![An instrument's settings, playing through
-FluidSynth](screenshots/instrument_editor.svg)
-
 | Key | What it does |
 | --- | --- |
 | `I` | Goes to the Track side |

@@ -3,8 +3,6 @@
 A delay with four echoes, or taps, each with its own time and level. By
 default they are on 1/8, 1/4, 1/4d and 1/2.
 
-![MultiTap](../../screenshots/effect_multitap.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Sync | Sets tap times in beats, from 1/32 to 1/1, dotted (`d`) or triplet (`t`). It is on by default. When it is off, times are from 1 to 4000 ms. |

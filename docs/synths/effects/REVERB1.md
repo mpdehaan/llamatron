@@ -3,8 +3,6 @@
 Halls, rooms and plates with a dark, slightly grainy tail. It makes the
 instrument stereo.
 
-![Reverb 1](../../screenshots/effect_reverb1.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Program | Small hall, Vocal plate, Large hall, Chamber, Percussion plate, Small hall 2, Room, Constant plate, or Chorus, which has no tail |

@@ -3,8 +3,6 @@
 SID is one voice of an 8-bit sound chip, for fast arpeggiated chords, buzzy
 leads and swept pulse basses.
 
-![The Oscillators tab of SID](../../screenshots/oscillators_sid.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Wave | Triangle, Saw, Pulse or Noise. Noise follows the note. |

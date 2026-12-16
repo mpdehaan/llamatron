@@ -34,26 +34,21 @@ A clip runs its own generators first, then its scene's, then its track's.
 
 ## Generators Page
 
-Press `G` on the main screen. The list shows each generator's kind and how
-many places use it, in the set's order.
-
-![The Generators page](screenshots/generators.svg)
+Click the fifth sidebar mode, or press `5`, to list the set's generators,
+each with its kind. Typing in the search box above the list narrows it.
 
 | Key | What it does |
 | --- | --- |
-| `A` | Adds a generator. Choose its kind. |
-| `ENTER` | Opens it |
+| `ENTER` | Opens the generator's page, titled `EDITING`, its kind and its name. A click opens it also. |
+| `A`, or `ENTER` on `+ Add` | Adds a generator. Choose its kind. |
 | `N` | Renames it |
 | `C` | Copies it |
-| `/` | Searches |
-| `Bksp` | Deletes it, after asking, and removes it everywhere it is used |
-| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
-| `S` | Sorts the generators by name |
+| `Bksp` | Deletes it, after asking. A generator in use is refused, and the dialog lists its uses. |
 
 ## Enabled
 
 Every generator has an Enabled setting, which is on by default. Turn it off
-with `Space` or `ENTER` to hear the part without it.
+with `Space` or `ENTER`, or a click, to hear the part without it.
 
 ## Time Settings
 
@@ -80,13 +75,8 @@ the whole song. Each track has its own copy of the generator's progress.
 that start on a step that is on (`▣`). A row repeats from the start of the
 clip. A row of 5 or 7 steps falls in a new place each time.
 
-Press `ENTER` on Steps to open a row.
-
-| Key | What it does |
-| --- | --- |
-| Left, Right | Move along the row |
-| `Space` or `ENTER` | Turns the step on or off |
-| `I`, `D` | Inserts or removes a step |
+Editing a row of steps: (not available in the application yet, porting in
+progress)
 
 ## Shapes
 
@@ -95,9 +85,11 @@ time. Set Density and Articulate on a scene or a clip, or set all three with a
 [Shapes](generators/SHAPES.md) generator. A generator's is used first, then
 the clip's, then the scene's.
 
+![The Shapes tab of a clip](screenshots/shapes.png)
+
 | Setting | What it does |
 | --- | --- |
-| Start, End | The percentages at the start and at the end. Blank is 100%, which changes nothing. `Bksp` clears one. |
+| Start, End | The percentages at the start and at the end. `(none)` is 100%, which changes nothing. `Bksp` clears one. |
 | Over | How long the change takes. By default it is "(whole)", which is the whole scene or clip. |
 | Then | What happens after that. "hold" stays, "repeat" starts again and "bounce" goes back. |
 

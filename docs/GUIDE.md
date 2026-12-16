@@ -43,13 +43,10 @@ left](screenshots/arrange.png)
 
 ## Demo Songs
 
-**[▶ See every demo song](DEMOS.md)**, with videos, lengths and the features
-each uses. To play one, open it with the Open button at the top, and press
-`Space` on Arrange. The synth demos use the built-in synths, and the others
-use FluidSynth.
-
-[![The Density demo, edm_density.yml, on
-YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
+**[▶ See every demo song](DEMOS.md)**, with lengths and the features each
+uses. To play one, open it with the Open button at the top, and press `Space`
+on Arrange. The synth demos use the built-in synths, and the others use
+FluidSynth.
 
 | Page | What it covers |
 | --- | --- |

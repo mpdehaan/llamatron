@@ -2,8 +2,6 @@
 
 A reel-to-reel tape machine.
 
-![Tape](../../screenshots/effect_tape.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Drive | How hard the tape is hit. Loudness stays about the same. |

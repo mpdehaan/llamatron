@@ -3,8 +3,6 @@
 Shapes changes how many notes play, how loud they are and how long they sound,
 over a section. Use it for builds, crescendos and breakdowns.
 
-![A Shapes generator's settings](../screenshots/shapes_editor.svg)
-
 ## Applying the Generator
 
 Set Density and Articulate for one scene or clip on its Shapes tab. To use the
@@ -20,9 +18,8 @@ Generators fields.
 ## Settings
 
 Each shape has Start, End, Over and Then, described in
-[Generators](../GENERATORS.md#shapes). `Space` or `ENTER` opens a shape's
-section, which is closed by default. Restart stands above the sections and is
-always shown.
+[Generators](../GENERATORS.md#shapes). Each shape has a column of its own,
+headed by its name.
 
 | Shape | What it changes | Range |
 | --- | --- | --- |

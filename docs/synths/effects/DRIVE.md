@@ -2,8 +2,6 @@
 
 Distorts the sound.
 
-![Drive](../../screenshots/effect_drive.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Curve | Soft and Warm saturate. Hard clips. Fold and Wrap are harsh and digital. |

@@ -4,8 +4,6 @@ A Chords generator moves a part to different chords, so one bar can become a
 whole section. It can also build chords from single notes and voice them
 smoothly.
 
-![A Chords generator's settings](../screenshots/chords_generator.svg)
-
 ## Modes
 
 | Mode | What it does |
@@ -32,9 +30,10 @@ Generators field.
 
 ## Settings
 
+![The Chords tab of a track](../screenshots/chords.png)
+
 | Setting | Mode | What it does |
 | --- | --- | --- |
-| Name | All | Renames it, with `ENTER` |
 | Mode | All | How chords are chosen |
 | Every | Progression | How long each chord lasts. The default is `1 bar`. |
 | Chords | Progression | The chords. `ENTER` opens the [chord editor](#chord-editor). |
@@ -56,7 +55,7 @@ repeats for as long as the clip plays.
 Chords are degrees of the scale. In C major, a C major figure moved to 6 plays
 A minor. In C minor, the same progression is minor.
 
-A degree with a sharp or flat moves the figure by half steps, so it keeps its
+A degree with a sharp or flat moves the figure by semitones, so it keeps its
 own sound. This is how to make a borrowed chord such as ♭VII, which is B♭
 major in C major.
 
@@ -65,38 +64,24 @@ as `dom7` is a dominant seventh on every chord.
 
 ### Chord Editor
 
-![The chords of a progression, as numerals and names in the song's
-scale](../screenshots/chords_editor.svg)
-
-Each column is a chord, with its Roman numeral and its name in the song's
-scale. Upper case is major, lower case is minor and ° is diminished.
-
-| Key | What it does |
-| --- | --- |
-| Arrows | Move between chords and rows |
-| `[`, `]` | Change the degree, or step through the choices of a row |
-| Digits | Type a degree or an inversion |
-| `ENTER` on Quality, Tens. or Scale | Opens the [Chord Selector](../PATTERNS.md#chord-selector) |
-| `Bksp` on those rows | Clears the choice |
-| `I`, `D` | Inserts or removes a chord. There can be 1 to 32. |
-| `H` | Chooses from 24 named progressions, such as Pop or Andalusian |
-
-`Inv.` set to 1 moves each chord's lowest note up an octave, and 2 moves two.
+The chord editor writes a progression of 1 to 32 chords, each a degree of the
+scale with its inversion, its kind of chord, its tensions and a scale to
+borrow it from, or one of 24 named progressions, such as Pop or Andalusian.
+(not available in the application yet, porting in progress)
 
 ### Chords Outside the Scale
 
-| Row | What it does |
-| --- | --- |
-| Scale | Borrows the chord from another scale on the song's root. In C major, chord 6 with "Minor" is A flat major. |
-| Quality | Changes the kind of chord. In C major, chord 3 is E minor, and with `M` it is E major. |
-| Tens. | Adds tensions: `b9`, `9`, `#9`, `11`, `#11`, `b13` and `13` |
+A chord of a progression can be borrowed from another scale on the song's
+root. In C major, chord 6 borrowed from Minor is A flat major. A chord's kind
+can also change, so that in C major, chord 3 is E major in place of E minor.
+Tensions add `b9`, `9`, `#9`, `11`, `#11`, `b13` and `13`.
 
 ## Follow Progression
 
 Use this to write a song's chords once and have every part follow them.
 
-1. Put the chords on a track of their own, and turn on its Mute in the track
-   editor. Write a chord on each step, or use a Chords generator in
+1. Put the chords on a track of their own, and mute it with `M` on its name
+   on Arrange. Write a chord on each step, or use a Chords generator in
    Progression mode.
 2. Write each other part as a figure over chord I.
 3. Turn on the Chords tab of those clips in Follow Progression mode, and

@@ -5,9 +5,6 @@ notes are, how often they play, their pitch, their scale and their root. A
 little keeps repeated parts from sounding mechanical, and a lot makes them
 wander.
 
-![A drift's settings, version A beside version
-B](../screenshots/drift_editor.svg)
-
 ## Applying the Generator
 
 Add a drift to the Generators field of clips. Set Restart to "whole
@@ -23,7 +20,6 @@ step toward B each time it triggers.
 
 | Setting | What it does |
 | --- | --- |
-| Name | Renames the drift, with `ENTER` |
 | Every | How often it triggers. The default is `1 bar`. |
 | Steps to B | How many triggers it takes to reach B. The default is 16. |
 | Direction | `forward` stays at B, `loop` starts again at A, `pendulum` goes back and forth, and `brownian` wanders. |
@@ -31,8 +27,8 @@ step toward B each time it triggers.
 
 ## Versions A and B
 
-Left and Right choose the A or B column. `[` and `]` change the value, `ENTER`
-types it or chooses from a list, and `Bksp` clears it.
+Each row has a value in version A and one in version B. Editing them: (not
+available in the application yet, porting in progress)
 
 | Row | What it changes |
 | --- | --- |

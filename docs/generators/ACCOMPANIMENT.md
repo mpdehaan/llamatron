@@ -18,6 +18,8 @@ in [Settings by Genre](#settings-by-genre).
 
 ## Modes
 
+![The Accompaniment tab of a track](../screenshots/accompaniment.png)
+
 | Mode | What it does |
 | --- | --- |
 | guitar | Chooses fingerings with the [Fingering](#fingering) settings and plays a rhythm with the [Strokes](#strokes) settings. Either can be turned off. |
@@ -102,7 +104,7 @@ sounding.
 | Setting | What it does |
 | --- | --- |
 | Play strokes | Turns Strokes on or off |
-| Bar | The rhythm. `ENTER` opens the [bar editor](#bar-editor). |
+| Bar | The rhythm, written in the [bar editor](#bar-editor) |
 | Let ring | Lets strings ring until they are played again or the chord ends. When it is off, every string stops at the next stroke. |
 | Spread | The time between strings in a strum, in milliseconds |
 | Fade | How much quieter the last string is, up to 50% |
@@ -113,16 +115,9 @@ sounding.
 
 ## Bar Editor
 
-Each column is a cell, with its stroke and accent. A bar can have 32.
-
-| Key | What it does |
-| --- | --- |
-| Left, Right | Move between cells |
-| `[`, `]` | Change the stroke |
-| `Space` or `ENTER` | Accents the cell. Cells without an accent then play softer. |
-| `I`, `D` | Inserts or removes a cell |
-| `S` | Changes the length of a cell |
-| `R` | Chooses a ready-made bar |
+A bar is a row of up to 32 cells, each with its stroke, its length and an
+accent. Cells without an accent play softer than accented ones. Editing a bar:
+(not available in the application yet, porting in progress)
 
 | Stroke | Drawn | What plays |
 | --- | :---: | --- |
@@ -172,5 +167,4 @@ scene. Settings not listed are at their defaults.
 | blues | shuffle | clean | 120 | Strings: 4 | Bar: shuffle, 12 cells of 1/12<br>Spread: 4 ms |
 | finale | last chord | steel | 92 | | Bar: custom, 32 cells of 1/8<br>Let ring: on |
 
-A bar listed as custom was written in the bar editor. Press `ENTER` on Bar in
-the demo to see its strokes.
+A bar listed as custom was written in the bar editor.

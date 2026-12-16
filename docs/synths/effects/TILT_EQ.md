@@ -4,8 +4,6 @@ Tips the whole sound around a center, the Pivot. Turned up, it lifts the
 treble and lowers the bass by the same amount, so the sound gets brighter.
 Turned down, it gets darker and fuller.
 
-![Tilt EQ](../../screenshots/effect_tilt_eq.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Tilt | From -6 dB to +6 dB in half decibels. It is 0 dB by default, and `Bksp` goes back to it. |

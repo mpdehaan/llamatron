@@ -6,8 +6,6 @@ every Boost and Atten is 0, so the sound does not change. A make-up stage
 after the equalizer adds a gentle color. Boosting makes the sound louder, and
 cutting makes it quieter.
 
-![Program EQ](../../screenshots/effect_program_eq.svg)
-
 The LOW column shapes the bass:
 
 | Setting | What it does |

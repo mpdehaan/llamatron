@@ -4,8 +4,6 @@ Organ is the tonewheel organ, for gospel and rock chords, jazz comping and
 soul pads. Its nine drawbars mix the harmonics of each key, as an organist
 pulls them out and pushes them in while playing.
 
-![The Oscillators tab of Organ](../../screenshots/oscillators_organ.svg)
-
 | Setting | What it does |
 | --- | --- |
 | 16' to 1' | The nine drawbars, each from 0, all the way in, to 8, all the way out, each stop about 3 dB louder. 16' sounds an octave under the key, 8' the key, 5⅓' and 2⅔' a fifth over an octave, 1⅗' a third, and 4', 2' and 1' the octaves above. Each can be moved by the [Mod Matrix](../MOD_MATRIX.md). |

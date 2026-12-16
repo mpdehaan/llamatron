@@ -7,8 +7,6 @@ at once.
 
 ## MechaDrum Voice
 
-![The Oscillators tab of MechaDrum](../../screenshots/oscillators_drum.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Machine | Which drum it is |
@@ -21,8 +19,6 @@ The note tunes the drum, with middle C as its own pitch. Harder hits are
 brighter.
 
 ## MechaDrum Kit
-
-![The Oscillators tab of MechaDrum, a whole kit](../../screenshots/oscillators_kit.svg)
 
 
 The Oscillators tab lists the kit's twelve voices. Move along the list to see a

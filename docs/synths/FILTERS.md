@@ -3,8 +3,6 @@
 A filter makes a sound darker or brighter by removing part of it. The Filter
 tab has one filter, the low-pass gate, or none.
 
-![The Filter tab](../screenshots/synth_filter.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Cutoff | Where the filter starts removing sound |
@@ -18,8 +16,6 @@ their own.
 
 ## Ladder
 
-![Ladder](../screenshots/filter_ladder.svg)
-
 The warm filter of classic monosynths. Loud notes darken and thicken, and
 Drive makes it growl. Each instrument's Ladder sounds slightly different, and
 always the same from one play to the next.
@@ -27,8 +23,6 @@ always the same from one play to the next.
 See [Ladder](filters/LADDER.md).
 
 ## Multimode
-
-![Multimode](../screenshots/filter_multimode.svg)
 
 Removes high sounds, low sounds, both, or a narrow band, chosen with Mode: a
 low-pass, high-pass, band-pass or notch. Its resonance stays round and in
@@ -38,16 +32,12 @@ See [Multimode](filters/MULTIMODE.md).
 
 ## Diode
 
-![Diode](../screenshots/filter_diode.svg)
-
 The squelchy filter of acid bass lines. Raising the resonance thins the bass
 and makes the peak sing. A higher Env amount sweeps further and starts lower.
 
 See [Diode](filters/DIODE.md).
 
 ## Low-pass Gate
-
-![Low-pass Gate](../screenshots/filter_low_pass_gate.svg)
 
 A filter and an amp in one, from modular synths. Notes get darker as they get
 quieter, like a struck object. Use it here to shape tone while Env 1 shapes

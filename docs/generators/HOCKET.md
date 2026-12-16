@@ -3,15 +3,12 @@
 A hocket shares one track's melody among several tracks, which take turns
 playing its notes. Try four tracks with four sounds trading a lead line.
 
-![A hocket's settings, naming its source
-track](../screenshots/hocket_editor.svg)
-
 ## Applying the Generator
 
-1. Make a track that plays the melody. Turn on its Mute in the track editor,
-   so that only the other tracks are heard.
+1. Make a track that plays the melody. Mute it with `M` on its name on
+   Arrange, so that only the other tracks are heard.
 2. Make the tracks that will share it, and give each a pattern of rests.
-3. On the Generators page, add a Hocket and choose the melody's track with
+3. In the Generators list, add a Hocket and choose the melody's track with
    Source track.
 4. Add the hocket to the Generators field of the clips on the sharing
    tracks.
@@ -35,6 +32,5 @@ rests to hear only the hocket.
 
 | Setting | What it does |
 | --- | --- |
-| Name | Renames the hocket, with `ENTER` |
 | Source track | The track whose notes are shared |
 | Restart | When the turns start again with the first track. "every clip" is the default, and starts again with each clip of the source track. See [Restart](../GENERATORS.md#restart). |

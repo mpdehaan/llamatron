@@ -6,68 +6,53 @@ mode.
 
 ## Choosing a Scale
 
-Choose the song's scale on the Song page. A scene can use another on its page,
-and a clip can use another on its page. The clip's is used first, then the
-scene's, then the song's.
+Choose the song's scale on the [Song tab](MODEL.md#song-tab). A scene can use
+another on its page, and a clip can use another on its page. The clip's is
+used first, then the scene's, then the song's. Dragging a scale from the
+sidebar onto a clip, a scene, a track's name or Arrange's top left corner also
+sets its Scale.
 
 By default, a new set has one scale, `scale-1`, which is C major. Change it on
-the Scale page.
+the scale's page.
 
-## Scales Page
+## Scales List
 
-Press `Z` on the main screen.
-
-![The Scales page](screenshots/scales.svg)
+Click the second sidebar mode, or press `2`, to list the set's scales.
 
 | Key | What it does |
 | --- | --- |
-| `A` | Adds a C major scale and opens it |
-| `ENTER` | Opens the scale |
+| `ENTER` | Opens the scale. A click opens it also. |
+| `A`, or `ENTER` on `+ Add` | Adds a C major scale and opens it |
 | `N` | Renames it |
 | `C` | Copies it |
-| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
-| `S` | Sorts the scales by name |
-| `Bksp` | Deletes it, once nothing uses it |
+| `Bksp` | Deletes it, after asking. A scale in use is refused, and the dialog lists its uses. |
 
 ## Scale Page
 
-![A scale's page](screenshots/scale.svg)
+![A scale's page](screenshots/scale.png)
 
 | Setting | What it does |
 | --- | --- |
 | Name | Renames the scale, with `ENTER` |
-| Root | The note the scale starts on. `[` and `]` step through the notes, and `ENTER` opens a keyboard. |
+| Root | The note the scale starts on. `[` and `]` step through the notes, and `ENTER` opens a list. |
 | Kind | Major, minor, a mode or a world scale. `[` and `]` step through the kinds, and `ENTER` opens a list. |
 
 A scale named after its notes, such as `C_major`, is renamed when Root or Kind
 changes. Any other name stays the same.
 
+Under the settings, the page names the scale's notes, such as
+`G major: G A B C D E F#`, and how many songs use it. `L`, or the Listen
+button, plays the scale once on the way up.
+
 ## Scale Keyboard
 
 The keyboard under the settings shows three octaves, each starting at C. The
-notes of the scale show as `███` in the middle octave only. The root is in
-brackets, once, in the middle octave. F major shows as follows.
+notes of the scale are dark in the middle octave only. The root is in
+brackets, once, in the middle octave, such as `[G]`.
 
-```
-      ░░░ ░░░     ░░░ ░░░ ░░░     ░░░ ░░░     ░░░ ░░░ ███     ░░░ ░░░     ░░░ ░░░ ░░░
-    ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ███ ███ ███ ███ ███ ███ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░
-     C   D   E   F   G   A   B   C   D   E  [F]  G   A   B   C   D   E   F   G   A   B
-```
+A scale with a flat root is spelled with flats.
 
-## Root Picker
-
-Left and Right move along the keys. Up and Down switch between a sharp and its
-flat. A scale with a flat root is spelled with flats.
-
-```
- C   C#   D   D#   E   F   F#   G   G#   A   A#   B
-     Db       Eb           Gb       Ab       Bb
-```
-
-## Kind Picker
-
-Move with the arrows, and change page with `Tab` and `Shift+Tab`. The line at
-the bottom shows the notes of the kind under the cursor.
+## Kinds
 
 **Common**
 

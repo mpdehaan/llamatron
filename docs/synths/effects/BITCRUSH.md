@@ -2,8 +2,6 @@
 
 Makes a sound lo-fi.
 
-![Bitcrush](../../screenshots/effect_bitcrush.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Rate | Lowers the sample rate, so high notes become metallic |

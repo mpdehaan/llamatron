@@ -13,9 +13,10 @@ Open `examples/learning/23_phrasing.yml` to hear each setting.
 
 ## Settings
 
+![The Phrasing tab of a track](../screenshots/phrasing.png)
+
 | Setting | Choices | Default |
 | --- | --- | --- |
-| Name | Renames it, with `ENTER` | |
 | Line | "1 bar", "2 bars", "4 bars" | "2 bars" |
 | Breath | "none", "quick", "deep" | "quick" |
 | Rise and fall | "none", "a little", "a lot" | "a little" |

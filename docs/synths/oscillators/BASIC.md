@@ -4,8 +4,6 @@ Basic is one plain oscillator through a ladder filter. Start here for a simple
 bass, lead or chord, and use [Asheville](ASHEVILLE.md) for several oscillators
 beating against each other.
 
-![The Oscillators tab of Basic](../../screenshots/oscillators_basic.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Wave | Square, Saw, Sine, Triangle or Pulse. The default is Saw. |

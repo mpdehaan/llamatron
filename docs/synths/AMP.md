@@ -11,15 +11,11 @@ Each type adds a different character to loud notes.
 
 ## Clean
 
-![Clean](../screenshots/amp_clean.svg)
-
 Adds no color by default.
 
 See [Clean](amp/CLEAN.md).
 
 ## Transistor
-
-![Transistor](../screenshots/amp_transistor.svg)
 
 The amp of classic monosynths. Warms and squashes loud notes.
 
@@ -27,15 +23,11 @@ See [Transistor](amp/TRANSISTOR.md).
 
 ## OTA
 
-![OTA](../screenshots/amp_ota_vca.svg)
-
 The amp of polysynths and modular synths. Softer than Transistor.
 
 See [OTA](amp/OTA.md).
 
 ## Low-pass Gate
-
-![Low-pass Gate](../screenshots/amp_low_pass_gate_amp.svg)
 
 Closes and darkens the sound together, like something struck or plucked. It
 turns off To Amp and To Filter on the [Envelopes](ENVELOPES.md) tab, because

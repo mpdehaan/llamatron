@@ -3,84 +3,118 @@
 A pattern is a sequence of steps, such as a bass line or a drum beat. Clips
 play patterns, and many clips can play the same one.
 
-![The Patterns page](screenshots/patterns.svg)
+## Patterns List
 
-## Patterns Page
+Click the first sidebar mode, or press `1`, to list the set's patterns. A
+pattern's icon shows its kind. The box beside the search box chooses which
+group the list shows: `(all)`, the default, `(ungrouped)`, or one group.
 
-Press `P` on the main screen. Patterns are in groups, with a tab for each. The
-list shows each pattern's type, its steps, how long it lasts and how many
-clips use it, in the set's order.
-
-`Tab` moves between the row of tabs and the list. `PgUp` and `PgDn` change
-tab.
+![A pattern's Details tab, with the patterns of the group bass
+listed](screenshots/pattern_details.png)
 
 | Key on a pattern | What it does |
 | --- | --- |
-| `A` | Adds a pattern to the group and opens it, after asking its [kind](#pattern-kinds). By default it is one bar long. Change its size with `S` in the editor. |
-| `ENTER` | Opens the pattern |
-| `L` | Listens to the pattern |
+| `ENTER` | Opens the pattern. A click opens it also, and Up and Down then open each pattern they reach. |
+| `A`, or `ENTER` on `+ Add` | Adds a melodic pattern by the name typed, into the group shown, and opens it. By default it is one bar long. |
 | `N` | Renames it |
 | `C` | Copies it |
-| `G` | Moves it to another group |
-| `Bksp` | Deletes it, once nothing uses it |
-| `M` | Moves it within its group. `↑↓` carry it and `ENTER` drops it. |
-| `S` | Sorts the patterns by name |
+| `G` | Puts it in a group: `(no group)`, a group of the set, or a new group by the name typed |
+| `Bksp` | Deletes it, after asking. A pattern in use is refused, and the dialog lists its uses. |
 
-| Key on the row of tabs | What it does |
+The buttons under the list, Add, Group and Delete, do the same as `A`, `G` and
+`Bksp`. Drag a pattern onto a cell of Arrange to play it there.
+
+| Key on the group's name | What it does |
 | --- | --- |
-| `A` | Adds a pattern to the group |
+| `ENTER` | Chooses the group shown |
 | `N` | Renames the group |
 | `C` | Copies the group and its patterns |
-| `Bksp` | Takes every pattern out of the group, after asking. No pattern is deleted. |
 
-To make a group, use `[ New Pattern Group ]` on the `+ New` tab. A pattern
-made on Arrange, on the clip page or by an import goes in a group named after
-its track.
+A pattern made on Arrange or on a clip's page goes in a group named after its
+track. A drum pattern is made on Arrange, from a drum track's empty cell.
+
+## Pattern Page
+
+The page's caption names the pattern, such as `EDITING PATTERN: bounce`, and
+a kit pattern's also counts its voices. The first tab, Details, holds the
+pattern's settings. The next tabs show its steps, by the pattern's
+[kind](#pattern-kinds). `Tab`, or a click on a tab, shows the next.
+
+| Setting on Details | What it does |
+| --- | --- |
+| Name | Renames the pattern, with `ENTER` |
+| Size | The number of steps, from 1 to 4096 |
+| Step size | How long a step is. By default it is the set's, on the [Set tab](MODEL.md#set-tab). |
+| Time signature | The pattern's own time signature. By default it is the song's. |
+| Entry size | How long a note placed on the roll is. By default it is the song's. |
+| Step direction | The order the steps play in. See [Play Directions](#play-directions). |
+| Scale length | How many degrees make an octave of the scale the pattern is written for, on a melodic pattern. By default it is its scale's. |
+
+A line over the steps shows the pattern's steps, step size, time, scale,
+direction and entry size. When the steps do not fit, it shows which are in
+view, such as `steps 1-12 ›`, and the view follows the cursor.
+
+The legend at the foot of the Roll, Grid and Kit tabs lists the keys that act
+there. Click an entry to give its command.
+
+| Key | What it does |
+| --- | --- |
+| `Tab` | Shows the next tab |
+| `S` | Sets the number of steps, from 1 to 4096 |
+| `M` | [Munges](#munge) the pattern |
+| `O` | Loads another pattern of the same kind over this one |
+| `L` | [Listens](#listen) to the pattern, or stops |
+| `Home`, `End` | Go to the first or last step |
+| `ESC` | Goes back |
 
 ## Pattern Kinds
 
 A pattern is one of three kinds, and plays only on tracks of its kind. The
 kind cannot be changed.
 
-| Kind | What it plays | Where it opens |
+| Kind | What it plays | Its tabs |
 | --- | --- | --- |
-| Melodic | Notes and chords of a scale | The [piano roll](#piano-roll) |
-| Drum voice | One drum, whose notes tune it | The [rows](#rows-view) |
-| Drum kit | All the drums of a kit | The [kit grid](#kit-grid) |
+| Melodic | Notes and chords of a scale | Details, [Roll](#piano-roll), [Grid](#grid) |
+| Drum voice | One drum, whose notes tune it | Details, [Grid](#grid) |
+| Drum kit | All the drums of a kit | Details, [Kit](#kit-grid) |
 
 A pattern made from a clip is of its track's kind.
 
 ## Piano Roll
 
-Melodic patterns open on the piano roll. Each column is a step, and each row
-is a note of the scale. `E3   3` is the E in octave 3, the scale's third
-degree.
+The Roll tab shows a melodic pattern on a piano roll. Each column is a step,
+and each row is a note of the scale. `E3   3` is the E in octave 3, the
+scale's third degree. The line under the roll names the note under the
+cursor, such as `Step 1: G1 in G Major, gate 1/8`.
 
-![The piano roll, on a bass pattern](screenshots/pattern_editor.svg)
+![The piano roll, on a bass pattern](screenshots/pattern_roll.png)
 
 ### Piano Roll Keys
 
 | Key | What it does |
 | --- | --- |
 | Arrows | Move along the steps, and up and down the scale |
-| `Home`, `End` | Go to the first or last step |
-| `Space` or `ENTER` | Draws a note, or erases the one under the cursor |
+| `Space` or `ENTER` | Draws a note of the entry size and plays it once, or erases the one under the cursor |
 | `E` | Chooses how long new notes are |
-| `[`, `]` | Shorten or lengthen the note under the cursor |
-| `H` | Chooses a chord for the note |
+| `[`, `]` | Shorten or lengthen the note under the cursor by a step |
+| `H` | Opens the [Chord dialog](#chord-dialog) for the note |
 | `.` | Makes the note sharp, flat or natural |
 | `X` | Splits the note at the cursor |
 | `Bksp` | Erases the note |
 | `G` | Makes the note grab its pitch from another track ([Grabbing Notes](CLIPS.md#grabbing-notes)) |
 | `K` | Chooses the note's [keyswitches](#keyswitches) |
-| `Tab` | Switches to the [rows](#rows-view) |
 
-`S`, `R`, `M` and `L` also work here. See [Editor Keys](#editor-keys).
+| Mouse | What it does |
+| --- | --- |
+| Click on an empty cell | Draws a note |
+| Double click on a note | Opens the Chord dialog for the note |
+| Right click | Erases the note |
+| Drag a note | Moves it to another step or pitch, or stretches it from its end |
 
 ### Drawing
 
-A held note is one unbroken bar. `█████│█████` is two notes, and `███████████`
-is one. A note shorter than a step fills part of the cell.
+A held note is one unbroken bar. A note shorter than a step fills part of the
+cell.
 
 Drawing a note inside a held note splits the held note. Drawing one over the
 end of another shortens the earlier note. Drawing on a chord moves the chord
@@ -89,29 +123,41 @@ to the new note.
 | Mark | Meaning |
 | --- | --- |
 | Thin lines | The other notes of a chord |
-| A hollow bar, `░░░░░` | The written note of a chord that has an inversion. Its root plays an octave higher. |
+| A hollow bar | The written note of a chord that has an inversion. Its root plays an octave higher. |
 | A row such as `D#3` | A note outside the scale. The row shows only while a note uses it. |
-| `▓▓G▓▓` | A note that grabs its pitch |
+| A bar marked `G` | A note that grabs its pitch |
 | `◆` at the top | A step with keyswitches |
 | Dim rows | Notes outside the track's octaves |
 
-Set velocity, probability and other values on the [rows](#rows-view). Insert
-and remove steps there also.
+Set velocity, probability and other values on the [Grid](#grid). Insert and
+remove steps there also.
 
 If the pattern plays in more than one scale, the rows show degrees without
 note names.
 
-## Rows View
+## Grid
 
-Press `Tab` to see the pattern as rows of values. Drum voice patterns always
-use this view.
+The Grid tab shows the pattern as rows of values, one column a step. A drum
+voice pattern has only this view.
 
-![The pattern editor's rows, on a bass
-pattern](screenshots/pattern_editor_rows.svg)
+![The Grid of a bass pattern](screenshots/pattern_grid.png)
 
-The Degree row is a gauge, with a bar rising to each note's degree. A step
-with no degree or note is a rest. A light `/` marks a value the step cannot
-have. Steps that start a beat have a bold number.
+The Degree row is a gauge, with a bar rising to each note's degree, and the
+note names at its left. A step with no degree or note is a rest. A light `/`
+marks a value the step cannot have. Steps that start a beat have a bold
+number.
+
+| Key | What it does |
+| --- | --- |
+| Arrows | Move |
+| `PgUp`, `PgDn` | Go to the previous or next section |
+| `I` | Inserts a step before the cursor |
+| `D` | Removes the cursor's step. On the Note row of a drum voice pattern, `D` types the note D, so move to another row first. |
+| `Space` on Degree | Adds or removes a note |
+| `ENTER` on Degree or Octave | Types the number |
+| A letter on Degree, or on Note | Types the note |
+| `Space` or `ENTER` on an empty step of Note | Writes a C, as typing `C` does |
+| `Bksp` | Clears the value |
 
 Type digits to enter a number. The other keys depend on the row. A row shows
 `▣` when it is on.
@@ -120,37 +166,44 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 | --- | --- |
 | Number | Digits, `[`, `]`, `ENTER` to type, `Bksp` for the default |
 | On or off | `Space` or `ENTER`, `Bksp` for off |
-| Choice | `Space` for the next, `[`, `]`, `Bksp` for none |
+| Choice | `Space` or `ENTER` for the next, `[`, `]`, `Bksp` for none |
+
+A click moves the cursor. A second click on the cell the cursor is on turns a
+row that is on or off, or steps a choice on, as `Space` does. A double click
+does what `ENTER` does, and on a choice opens a picker of its values. A right
+click clears the value, as `Bksp` does.
 
 ## Kit Grid
 
-A drum kit pattern is a grid of drum hits. Each row is a drum, and each column is a
-step. Several drums can hit on one step.
+The Kit tab shows a drum kit pattern as a grid of drum hits. Each row is a
+drum, and each column is a step. Several drums can hit on one step. When the
+drums do not fit, the line over the grid shows which are in view, such as
+`voices 6-12 ▼`.
+
+![The Kit tab of a drum kit pattern](screenshots/pattern_kit.png)
 
 The rows are the voices of the track's
-[MechaDrum kit](synths/oscillators/MECHADRUM.md#mechadrum-kit), from Kick at the
-bottom to Cowbell at the top. When the track plays FluidSynth or a MIDI device,
-they are the drums of General MIDI, the lowest note at the bottom.
+[MechaDrum kit](synths/oscillators/MECHADRUM.md#mechadrum-kit), with Cowbell
+at the top. When the track plays FluidSynth or a MIDI device, they are the
+drums of General MIDI, the lowest note at the bottom.
 
-A light, medium or full block is a soft, medium or hard hit. The hit under the
-cursor shows its velocity.
+A light, medium or full block is a soft, medium or hard hit.
 
 | Key | What it does |
 | --- | --- |
-| Arrows | Move along the steps, and up and down the drums |
+| Arrows | Move along the steps, and up and down the drums and the lanes |
 | `Space` or `ENTER` | Adds a hit, as hard as the last one, or removes it |
-| `[`, `]` | Make the hit softer or harder, by 5 |
+| `[`, `]` | Make the hit softer or harder |
 | `Bksp` | Removes the hit |
-| `Tab` | Moves between the drums and the lanes |
 | `H` | Plays the drum under the cursor |
-| `I` | Opens the kit's instrument settings at that drum |
+| `I` | Opens the Instrument side of the track that plays the pattern |
 
-`S`, `R`, `O` and `L` also work here. See [Editor Keys](#editor-keys).
+A click does what `Space` does, a double click what `ENTER` does, and a right
+click what `Bksp` does.
 
 ### Kit Lanes
 
-The lanes under the grid show the hits of one drum, the one marked with `❯` or
-`•`. A `/` marks a step with no hit.
+The lanes under the grid show the hits of one drum, the one marked with `❯`.
 
 | Lane | What it does | Keys |
 | --- | --- | --- |
@@ -158,29 +211,10 @@ The lanes under the grid show the hits of one drum, the one marked with `❯` or
 | Accent | Adds the track's Accent to the velocity | `Space` or `ENTER` |
 | Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
 
-## Editor Keys
+## Listen
 
-| Key | What it does |
-| --- | --- |
-| `ESC` | Goes back |
-| Arrows | Move |
-| `Home`, `End` | Go to the first or last step |
-| `PgUp`, `PgDn` | Go to the previous or next section |
-| `Tab` | Switches to the piano roll |
-| `I` | Inserts a step before the cursor |
-| `D` | Removes the cursor's step. On the Note row of a drum voice pattern, `D` types the note D, so move to another row first. |
-| `S` | Sets the number of steps, from 1 to 4096 |
-| `O` | Loads another pattern of the same kind over this one |
-| `M` | [Munges](#munge) a melodic pattern |
-| `L` | [Listens](#listen) to the pattern |
-| `Space` on Degree | Adds or removes a note |
-| `Space` or `ENTER` on an empty step of Note | Writes a C, as typing `C` does |
-| `Bksp` on Degree | Clears the step |
-
-### Listen
-
-`L` plays the pattern over and over until `L` is pressed again. Edits are
-heard on the next repeat. The sounding step is light yellow.
+`L`, or the Listen button under the tabs, plays the pattern over and over
+until `L` or Stop is pressed. Edits are heard on the next repeat.
 
 | The pattern | What it plays through |
 | --- | --- |
@@ -189,12 +223,12 @@ heard on the next repeat. The sounding step is light yellow.
 | Not played by any track | The [Default Preview Instrument](MODEL.md#song-tab), which by default is the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind |
 
 It plays in the scale of the first clip that uses it, or in the song's. If the
-instrument cannot sound, the status line says why.
+instrument cannot sound, the status stripe says why.
 
-### Munge
+## Munge
 
-Press `M` for a list of ways to transform a melodic pattern. Press `Space` or
-`ENTER` to open a heading, or type to search. `Ctrl+Z` undoes a munge.
+Press `M` for a list of ways to transform a pattern, under headings. Type to
+search. `Ctrl+Z` undoes a munge.
 
 `(cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E
@@ -236,10 +270,10 @@ F G H and the cursor is on C.
 
 ## Rows and Sections
 
-Below Degree and Octave, rows are in sections. `Space` or `ENTER` opens or
-closes a heading. `PgUp` and `PgDn` move between headings. By default, Basics
-and Timing are open, and the editor remembers which are open until llamatron
-quits.
+Below Degree and Octave, the Grid's rows are in sections. An open section's
+heading is drawn `- Basics`, and a closed one's `+ Basics`. `Space` or `ENTER`
+on a heading opens or closes it. `PgUp` and `PgDn` move to the section before
+and after. By default, Basics and Timing are open.
 
 | Section | Rows |
 | --- | --- |
@@ -302,7 +336,7 @@ while the song plays do not change what was already decided.
 ### Chords
 
 Press `ENTER` on the Chord, Tension or Scale row to open the
-[Chord Selector](#chord-selector). The status line shows the chord's notes.
+[Chord dialog](#chord-dialog).
 
 | Row | What it does |
 | --- | --- |
@@ -415,34 +449,30 @@ A keyswitch tells a sample library how to play a note, such as sustain or
 pizzicato. Set up the slots in the instrument's
 [Keyswitch Map](INSTRUMENTS.md#keyswitch-map).
 
-On the rows, each slot has a row, which `Space` or `ENTER` turns on for a
-step. On the piano roll, press `K`:
+On the Grid, each slot has a row in the Keyswitch section, which `Space` or
+`ENTER` turns on for a step. On the Roll, press `K` on a note for the
+Keyswitch dialog, which lists the slots:
 
 | Key | What it does |
 | --- | --- |
 | Up, Down | Move between slots |
 | `Space`, or `0` to `9` | Turns a slot on or off |
-| `ENTER` | Accepts |
-| `ESC` | Cancels |
+| `ENTER`, or OK | Writes the slots to the step |
+| `ESC`, or Cancel | Leaves the step as it was |
 
 Slots show by number only, when tracks with different instruments play the
 pattern. A slot with no note in the map sends nothing.
 
 ## Advanced
 
-![The pattern editor on the advanced
-rows](screenshots/pattern_editor_advanced.svg)
-
 | Row | What it does |
 | --- | --- |
 | Probability | The chance that the step plays, from 0 to 100. The default is 100. |
 | Ratchet | Repeats the note 1 to 16 times within the step |
-| Ratchet Offset | Moves each repeat along the scale by this much, from -24 to 24. In a drum pattern it moves by half steps. |
+| Ratchet Offset | Moves each repeat along the scale by this much, from -24 to 24. In a drum pattern it moves by semitones. |
 | Grab | Plays the note another track played most recently. See [Grabbing Notes](CLIPS.md#grabbing-notes). |
 
 ## CCs
-
-![The pattern editor on the CC rows](screenshots/pattern_editor_cc.svg)
 
 | Row | What it does |
 | --- | --- |
@@ -516,23 +546,23 @@ on its page.
 
 A direction does not change how long the pattern lasts.
 
-## Chord Selector
+## Chord Dialog
 
-![The Chord Selector with the flyout of the Common scales
-open](screenshots/chord_selector.svg)
-
-Press `ENTER` on the Chord, Tension or Scale row, or `H` on the piano roll.
-There are lists for the chord, its inversion, its doubling, its tensions and
-the scale it is borrowed from. The chord's name and notes show under the lists
-and on the keyboard.
+The Chord dialog, titled with the step and its pattern, chooses the step's
+chord from lists. Open it with `ENTER` on
+the Grid's Chord, Tension or Scale row, or on the Roll with `H` or a double
+click on a note. On the Roll, `H` where there is no note puts one first. There
+are lists for the chord, its inversion, its doubling, its tensions and the
+scale it is borrowed from. The chord's name and notes show under the lists and
+on the keyboard.
 
 | Key | What it does |
 | --- | --- |
 | Arrows | Move within a list and between lists |
 | `Tab` | Goes to the next list |
 | `Space` on a tension | Turns it on or off |
-| `Space` or `ENTER` on a group of scales | Opens it. `ENTER` chooses a scale, and `ESC` or Left closes it. |
-| `ENTER` | Accepts the chord |
-| `ESC` | Cancels |
+| `Space` or `ENTER` on a group of scales | Opens its list of scales. `ENTER` borrows a scale, and `ESC` or Left closes the list. |
+| `ENTER`, or OK | Writes the chord to the step |
+| `ESC`, or Cancel | Puts the chord back as it was |
 
-The pattern shows the chord as it is chosen. Cancel to put it back.
+The pattern shows the chord as it is chosen.

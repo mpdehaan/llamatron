@@ -3,8 +3,6 @@
 An LFO moves a setting up and down repeatedly, such as vibrato or a filter
 sweep.
 
-![LFO](../../screenshots/modulator_lfo.svg)
-
 | Setting | What it does |
 | --- | --- |
 | On | Turns the modulator on or off. It is on by default. |

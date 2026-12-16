@@ -3,8 +3,6 @@
 Rises over Attack, falls over Decay to the Sustain level while the note is
 held, and falls over Release after the note ends.
 
-![ADSR](../../screenshots/envelope_adsr.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Attack | How long it takes to rise |

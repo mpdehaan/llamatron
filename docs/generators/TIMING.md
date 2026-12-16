@@ -3,8 +3,6 @@
 Timing plays notes on chosen steps early, late, short or sliding into the next
 one.
 
-![A clip's Timing tab](../screenshots/timing_editor.svg)
-
 ## Applying the Generator
 
 Turn on the Timing tab of a clip or a track, or add a Timing generator to its
@@ -27,16 +25,18 @@ describes how to edit them.
 
 ## Settings
 
-Each row has its own section. `Space` or `ENTER` opens it. Restart stands
-above the sections and is always shown.
+![The Timing tab of a track](../screenshots/timing.png)
+
+Restart stands at the left. Each row has a column of its own at the right,
+headed by its name, such as RUSH. The arrow at the right edge shows the next
+row's column, and the arrow at the left edge the one before.
 
 | Setting | What it does |
 | --- | --- |
-| Name | Renames it, with `ENTER` |
-| Step | How long each step of the row is. By default it is `(from pattern)`. |
-| Amount | How much. Rush is 15% of a step by default and Drag is 20%, and both go up to half a step. Shorten is 70% of the note by default, from 10% to 95%. Glide is 1/128 by default, from 1/256 to 1/16. |
-| Steps | The row. `ENTER` opens it. |
 | Restart | When the rows start over. See [Restart](../GENERATORS.md#restart). |
+| Rush step, Drag step, and so on | How long each step of the row is. By default it is `(from pattern)`. |
+| Rush amount, Drag amount, and so on | How much. Rush is 15% of a step by default and Drag is 20%, and both go up to half a step. Shorten is 70% of the note by default, from 10% to 95%. Glide is 1/128 by default, from 1/256 to 1/16. |
+| Rush steps, Drag steps, and so on | The row of steps. Editing it: (not available in the application yet, porting in progress) |
 
 A note with both Rush and Drag moves by the difference. A note with both Glide
 and Shorten glides and is not shortened. The first note of a clip cannot play

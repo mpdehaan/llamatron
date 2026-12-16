@@ -2,8 +2,6 @@
 
 Bends the pitch as an unsteady tape machine does.
 
-![Wow & Flutter](../../screenshots/effect_wow_flutter.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Machine | Which machine's movement to use |

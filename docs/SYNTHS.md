@@ -11,8 +11,6 @@ On Arrange, press `ENTER` on a track's name, then `I` for its instrument. Set
 Engine to Synth on the Instrument Settings tab. On the Oscillators tab, choose
 a synth with Type.
 
-![The instrument page, the cursor on the Engine field](screenshots/synth_engine_field.svg)
-
 Choosing a synth changes only the oscillators. The envelopes, the filter, the
 Amp and the effects stay as they are. A part still as a new instrument starts
 it follows the synth, so that a new Stringy starts with its Chorus. A synth's page names the envelope or the

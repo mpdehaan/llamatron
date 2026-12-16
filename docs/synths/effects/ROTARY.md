@@ -6,8 +6,6 @@ heavy machines do, the horn quickly and the drum slowly, and a stopped horn
 comes to rest facing forward. Each instrument's cabinet turns a little
 differently.
 
-![Rotary](../../screenshots/effect_rotary.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Speed | Stop, Slow or Fast. A [Mod Matrix](../MOD_MATRIX.md) route can change it. |

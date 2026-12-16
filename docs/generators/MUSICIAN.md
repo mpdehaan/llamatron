@@ -17,9 +17,10 @@ Open `examples/learning/24_musician.yml` to hear a band before and after.
 
 ## Settings
 
+![The Musician tab of a track](../screenshots/musician.png)
+
 | Setting | Choices | Default |
 | --- | --- | --- |
-| Name | Renames it, with `ENTER` | |
 | Instrument | One of fifteen players | "rhythm guitarist" |
 | Chords from | A track, or "(none)" | "(none)" |
 | Tune from | A track, or "(none)" | "(none)" |
@@ -71,9 +72,9 @@ room for it.
 
 ### Sections Table
 
-There is a row for each kind of section in the song. Left and Right move
-between Plays and Played. `Space` turns Plays on or off. `[`, `]` or `ENTER`
-choose Played.
+There is a row for each kind of section in the song, with its Plays and
+Played. Editing the Sections table: (not available in the application yet,
+porting in progress)
 
 | Played | What is heard |
 | --- | --- |

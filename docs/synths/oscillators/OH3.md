@@ -3,8 +3,6 @@
 Oh3 is an acid bass. It plays one note at a time through a squelchy filter,
 with accents and slides.
 
-![The Oscillators tab of Oh3](../../screenshots/oscillators_oh3.svg)
-
 Oh3 is designed to use the envelope
 [Acid Gate](../envelopes/ACID_GATE.md), the filter
 [Diode](../filters/DIODE.md) and a gentle [drive](../effects/DRIVE.md).

@@ -2,8 +2,6 @@
 
 A dense, smooth room or plate. It makes the instrument stereo.
 
-![Reverb 2](../../screenshots/effect_reverb2.svg)
-
 | Setting | What it does |
 | --- | --- |
 | Decay | How long it lasts |
