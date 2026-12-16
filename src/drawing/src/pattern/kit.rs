@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a kit pattern's grid, a row a voice over the lanes of the voice under the cursor, under its header; lays it out
+//! Draws a kit pattern's grid, a row a voice over the lanes of the voice a hit was last put on, under its header; lays it out
 //! to keep the cursor in sight, and finds the row and step under a character.
 
 use std::ops::Range;
@@ -117,6 +117,7 @@ impl<'a> PatternDrawing<'a> {
             KitCursorRow::Voice(_) => KitCursorRow::Voice(voice),
             KitCursorRow::Lane { lane, .. } => KitCursorRow::Lane { voice, lane },
         };
+        laid.lanes_voice = self.lanes_voice.min(count.saturating_sub(1));
         laid.scroll.first_line = laid.voices_window(count, body.height).visible_items().start;
         let shown = laid.kit_widths().steps_across(body.width);
         laid.scroll.first_step = laid.shown_steps(pattern.step_count() as usize, shown).0;
@@ -181,7 +182,7 @@ impl<'a> PatternDrawing<'a> {
             parts.push(StepGridPart::Row(drawn));
         }
         parts.push(rule(RuledLineKind::Inner, steps));
-        let sound = voices[chosen.min(voices.len() - 1)].sound;
+        let sound = voices[self.lanes_voice.min(voices.len() - 1)].sound;
         let hits: Vec<Option<KitHit>> =
             (0..pattern.step_count() as usize).map(|step| pattern.hits().at(sound, step)).collect();
         for lane in LANES {
@@ -202,8 +203,8 @@ impl<'a> PatternDrawing<'a> {
     }
 
     /// The row of the kit's grid and the step of the cell a window draws at a line and a column of its drawing, in the
-    /// room it has: on a voice's cell its voice, on a lane's its lane under the cursor's voice; none where no cell is
-    /// drawn there.
+    /// room it has: on a voice's cell its voice, on a lane's its lane of the voice the lanes show; none where no cell
+    /// is drawn there.
     pub fn kit_view_on_cell(
         &self,
         pattern: &Pattern,
@@ -216,9 +217,7 @@ impl<'a> PatternDrawing<'a> {
         let voices: Range<usize> = self.voices_window(count, size.height).visible_items();
         let kit_row = match row.checked_sub(voices.len()) {
             None => KitCursorRow::Voice(voice_line(voices.start + row, count)),
-            Some(lane) => {
-                KitCursorRow::Lane { voice: self.cursor.kit.voice(), lane: *LANES.get(lane)? }
-            }
+            Some(lane) => KitCursorRow::Lane { voice: self.lanes_voice, lane: *LANES.get(lane)? },
         };
         Some((kit_row, step))
     }

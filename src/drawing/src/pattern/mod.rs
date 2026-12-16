@@ -32,13 +32,14 @@ pub struct PatternScroll {
     pub first_line: usize,
 }
 
-/// A pattern of the set by name, read on the song of a scope, with its page's cursor, the steps' sections open and how
-/// far it is scrolled: what each of its views draws.
+/// A pattern of the set by name, read on the song of a scope, with its page's cursor, the kit's voice whose hits its
+/// lanes show, the steps' sections open and how far it is scrolled: what each of its views draws.
 #[derive(Clone, Copy)]
 pub struct PatternDrawing<'a> {
     pub scope: ReadScope<'a>,
     pub name: &'a str,
     pub cursor: PatternCursor,
+    pub lanes_voice: usize,
     pub open: &'a BTreeSet<RowSection>,
     pub scroll: PatternScroll,
 }

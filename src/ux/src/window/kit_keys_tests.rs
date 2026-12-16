@@ -12,6 +12,7 @@ use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, R
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_session::input::key::Key;
 
 use super::pattern_edits_tests::{operated, press, set};
@@ -108,6 +109,32 @@ fn down_from_the_bottom_voice_reaches_the_lanes_and_up_comes_back() {
     assert_ne!(set(&window), before, "] on the lane steps the hit's number");
     press(&mut window, &[UP_KEY]);
     assert_eq!(lane(&window), None, "Up from the first lane is back on the voices");
+}
+
+/// The lanes show the voice a hit was last put on, not the voice the cursor last passed over (2562): a hit put on the
+/// voice above the bottom one, the cursor taken Down past the bottom voice to the lanes, their hit is the one put, its
+/// Accent flipped there.
+#[test]
+fn the_lanes_show_the_voice_a_hit_was_last_put_on() {
+    let mut window = on_kit();
+    let kit = |window: &UiWindow| window.session.navigation.trail().top().pattern.kit();
+    press(&mut window, &[UP_KEY]);
+    let put = kit(&window).voice();
+    assert_ne!(put, kit_bottom_voice(), "the voice above the bottom one");
+    press(&mut window, &[SPACE_KEY]);
+    while kit(&window).lane().is_none() {
+        press(&mut window, &[DOWN_KEY]);
+    }
+    assert_eq!(kit(&window).voice(), put, "the lanes show the voice the hit was put on");
+    assert!(hit(&window).is_some(), "the lanes reach the hit put");
+    press(&mut window, &[DOWN_KEY, SPACE_KEY]);
+    assert_eq!(kit(&window).lane(), Some(KitLane::Accent));
+    assert!(hit(&window).is_some_and(|hit| hit.accent), "Space on Accent flips the hit put");
+}
+
+/// The bottom voice of a kit's grid, where the cursor lands.
+fn kit_bottom_voice() -> usize {
+    KitCursorRow::Voice(0).voice()
 }
 
 /// The hit under the kit's cursor.

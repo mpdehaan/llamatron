@@ -14,6 +14,7 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
+use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_session::input::key::Key;
@@ -154,6 +155,10 @@ impl UiWindow {
             CellAct::PickChord => self.pick_chord_on_roll(),
             CellAct::Edit(operation, target) => {
                 self.run_on_cell(operation, target);
+            }
+            CellAct::PutOrTakeHit(target) => {
+                self.run_on_cell(&PUT_OR_TAKE_HIT, target);
+                self.note_put_voice();
             }
             CellAct::StepHit(operation, target) => {
                 self.run_on_cell(operation, target);

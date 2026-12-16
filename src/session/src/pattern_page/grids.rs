@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern page's three grids, each declaring its lines and what a key does on its cells: the steps' rows reachable
 //! with their sections, each row's kind taking its keys; the roll's pitches, a cell holding a note; and a kit's voices
-//! from the top over the lanes of the voice under the cursor, a cell holding a hit or a lane's number.
+//! from the top over the lanes of the voice a hit was last put on, a cell holding a hit or a lane's number.
 
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::hit_edits::{
-    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT,
+    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, RAISE_HIT,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::voice_line;
@@ -28,13 +28,15 @@ use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
 /// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
 /// size and heard once, or the note there taken away; the Chord dialog on the note under the cursor; an edit of the
-/// note or the hit under the cursor; a hit's number stepped, whose velocity the next hit put in starts at; or the
-/// number in the lane under the cursor asked.
+/// note or the hit under the cursor; a hit put on a kit's voice, whose hits the lanes then show, or the hit there taken
+/// away; a hit's number stepped, whose velocity the next hit put in starts at; or the number in the lane under the
+/// cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
     PlaceNote,
     PickChord,
     Edit(&'static Operation, Target),
+    PutOrTakeHit(Target),
     StepHit(&'static Operation, Target),
     AskLaneNumber,
 }
@@ -56,7 +58,7 @@ struct StepCells<'a>(PatternPage<'a>);
 struct RollCells<'a>(PatternPage<'a>);
 
 /// A kit's grid, its voices one column with the lanes under them (1492 A): a line a voice, from the top, then a line
-/// a lane of the voice under the cursor.
+/// a lane of the voice the lanes show (PatternView::lanes_voice).
 struct KitCells<'a>(PatternPage<'a>);
 
 /// The act a key makes on a row of a kind, as the tracker's keys of that kind make it.
@@ -241,7 +243,7 @@ impl Grid for KitCells<'_> {
         let kit = match place.line.checked_sub(count) {
             None => KitCursorRow::Voice(voice_line(place.line, count)),
             Some(lane) => {
-                KitCursorRow::Lane { voice: self.0.view.kit().voice(), lane: LANES[lane] }
+                KitCursorRow::Lane { voice: self.0.view.lanes_voice(), lane: LANES[lane] }
             }
         };
         PatternCursor { step: place.step, kit, ..self.0.view.cursor() }
@@ -255,7 +257,7 @@ impl Grid for KitCells<'_> {
         Some(match (self.0.view.kit().lane(), key) {
             (_, Key::Character('[')) => CellAct::StepHit(&LOWER_HIT, hit()),
             (_, Key::Character(']')) => CellAct::StepHit(&RAISE_HIT, hit()),
-            (None, Key::Space | Key::Enter) => CellAct::Edit(&PUT_OR_TAKE_HIT, hit()),
+            (None, Key::Space | Key::Enter) => CellAct::PutOrTakeHit(hit()),
             (None, Key::Backspace) => CellAct::Edit(&ERASE_HIT, hit()),
             (Some(KitLane::Accent), Key::Space | Key::Enter) => CellAct::Edit(&FLIP_ACCENT, hit()),
             (Some(KitLane::Chance), Key::Backspace) => CellAct::Edit(&CLEAR_CHANCE, hit()),

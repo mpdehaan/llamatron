@@ -28,11 +28,13 @@ const STARTING_VELOCITY: i64 = 100;
 const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
 /// What a pattern's page holds while it is open: its cursor, the velocity the next hit a person puts in a kit's grid
-/// starts at, the sections of the steps that are open, and which of its views a melodic pattern shows.
+/// starts at, the kit's voice a hit was last put on, the sections of the steps that are open, and which of its views a
+/// melodic pattern shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
     cursor: PatternCursor,
     velocity: i64,
+    put_voice: Option<usize>,
     open: BTreeSet<RowSection>,
     melodic: MelodicView,
 }
@@ -57,6 +59,7 @@ impl Default for PatternView {
         PatternView {
             cursor: PatternCursor::default(),
             velocity: STARTING_VELOCITY,
+            put_voice: None,
             open: BTreeSet::from(OPEN_AT_START),
             melodic: MelodicView::PianoRoll,
         }
@@ -102,6 +105,22 @@ impl PatternView {
     /// Keep a velocity stepped to for the next hit put in.
     pub fn keep_velocity(&mut self, velocity: i64) {
         self.velocity = velocity;
+    }
+
+    /// The kit's voice whose hits its lanes show: the cursor's on a lane; else the voice a hit was last put on, or the
+    /// cursor's before any was (2562).
+    pub fn lanes_voice(&self) -> usize {
+        match self.cursor.kit {
+            KitCursorRow::Lane { voice, .. } => voice,
+            KitCursorRow::Voice(voice) => self.put_voice.unwrap_or(voice),
+        }
+    }
+
+    /// Note that a hit was put on the kit's voice under the cursor, whose hits the lanes then show.
+    pub fn note_put_voice(&mut self) {
+        if let KitCursorRow::Voice(voice) = self.cursor.kit {
+            self.put_voice = Some(voice);
+        }
     }
 
     /// The sections of the steps open.

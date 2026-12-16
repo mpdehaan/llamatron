@@ -27,6 +27,15 @@ impl UiWindow {
         }
     }
 
+    /// A hit just put on the kit's voice under the cursor: that voice's hits shown in the lanes from now on; nothing
+    /// where the hit there was taken away.
+    pub(crate) fn note_put_voice(&mut self) {
+        let Some(shown) = self.shown_pattern() else { return };
+        if shown.page(&self.session.document).hit().is_some() {
+            self.session.navigation.trail_mut().top_mut().pattern.note_put_voice();
+        }
+    }
+
     /// ENTER on a lane's number: the number asked in a box holding it.
     pub(crate) fn ask_lane_number(&mut self, shown: &UiShownPattern) {
         if let Some(prompt) = shown.page(&self.session.document).lane_prompt() {

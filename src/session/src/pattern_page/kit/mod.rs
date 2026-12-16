@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit pattern's view: a grid of hits, a row a voice, over the lanes of the voice under the cursor.
+//! A kit pattern's view: a grid of hits, a row a voice, over the lanes of the voice a hit was last put on.
 
 pub mod edits;
 
