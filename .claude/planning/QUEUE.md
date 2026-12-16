@@ -417,6 +417,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    Sidebar, ButtonBar, input and Boot (fixed with lane's 2362 constants). 2324 (coordinator, settled by the user's
    names for the kinds in every shown text): the Patterns list's Kind column and the status line show the kinds'
    own labels from TrackType::label; MSG_NORMAL_KIND_COLUMN and its two siblings go.
+   2318 A (the user): after C5, the model splits into two crates along its use: a set crate (the objects, the file
+   format, values, setting kinds, validation, the music fundamentals, the read and edit scope; what engine,
+   exporters, importers, song_writing, playback and document use) and an interface crate (pages, commands, the object
+   references now called addresses, fields; what the session and drawing use); objects/choices/ dissolved, each
+   closed list beside the object it belongs to and the truly shared ones in the fundamentals; addresses and kinds
+   renamed for what they hold. The coordinator writes its design (each crate's line, which files go where, the two
+   names) and brings it to the user before anything moves.
    LANDED (lane3, run 61): 13 commits, 853813912 to 68e0d89ce, the duplication design's program and test ideas (the
    design's Sweep named KnobSweep, since Sweep names the oscillators' sweep restart; held_to_next in music_theory's
    tune.rs; last_second_spectrum; chip_release; the scenario's rendered song, first clip, heard chords, player and MIDI
