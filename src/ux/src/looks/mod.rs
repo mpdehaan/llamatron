@@ -9,6 +9,7 @@ pub mod details;
 pub mod lists;
 pub mod measures;
 pub mod mixers_page;
+pub mod own_editor;
 pub mod pages;
 pub mod stress_table;
 pub mod track_page;

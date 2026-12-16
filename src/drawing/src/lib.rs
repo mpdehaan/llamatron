@@ -20,6 +20,7 @@ pub mod scale_keyboard;
 pub mod slot_strip;
 pub mod step_grid;
 pub mod style;
+pub mod switch_row;
 pub mod text;
 pub mod theme;
 pub mod vertical_gauge;

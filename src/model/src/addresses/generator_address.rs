@@ -7,17 +7,18 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::SettingsTab;
+use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::value_error::ValueError;
 
 use crate::addresses::addressed::{SettingRows, SharedRows};
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
+use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use crate::pages::page_tab::PageTab;
@@ -185,6 +186,23 @@ impl SettingRows for GeneratorAddress {
         let plain = PlainValue::of(value.as_ref());
         let change = |settings: &mut GeneratorSettings| settings.store(setting, &plain);
         self.change_in(edited, change).map_err(Refused::said)
+    }
+
+    fn data(
+        &self,
+        scope: ReadScope<'_>,
+        setting: &'static Setting<CheckedDataKind>,
+    ) -> Option<Data> {
+        self.settings(scope)?.own(setting)
+    }
+
+    fn write_data(
+        &self,
+        edited: &mut EditScope<'_>,
+        setting: &'static Setting<CheckedDataKind>,
+        value: Option<Data>,
+    ) -> Result<(), Refused> {
+        self.change_in(edited, |settings| settings.set(setting, value)).map_err(Refused::said)
     }
 
     fn address(&self) -> RowsAddress {

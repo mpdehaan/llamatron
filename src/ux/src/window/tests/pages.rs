@@ -18,11 +18,7 @@ use llamatron_strings::labels::{
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
-use llamatron_strings::text::window::{
-    MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
-};
+use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS};
 
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::list::UiListDescription;
@@ -170,7 +166,7 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         PageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
         PageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
         PageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
-        PageAddress::Arrange | PageAddress::StressTable => Vec::new(),
+        PageAddress::Arrange | PageAddress::OwnEditor(_) | PageAddress::StressTable => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()
 }
@@ -481,22 +477,27 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 }
 
 /// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
-/// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER says their editor is not
-/// built yet, and a Musician's Sections a heading of no value.
+/// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor
+/// under the track's stripe, and a Musician's Sections a heading of no value.
 #[test]
 fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
     let mut reader = UiDescriptionReader::new();
     let (bass, folk_strum) = ("bass", "folk strum");
     assert!(reader.click(bass, UiClickCount::Double));
+    let track_caption = reader.details().map(|details| details.stripe.caption.clone());
     assert!(reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single));
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), Some(folk_strum));
     assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
     assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), Some(MSG_CONFIGURE_STEPS));
     assert!(reader.move_to(timing::MSG_RUSH_STEPS_LABEL));
     reader.press(Key::Enter);
-    let not_built =
-        named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, timing::MSG_RUSH_STEPS_LABEL.into())]);
-    assert_eq!(reader.status().map(|status| status.text.clone()), Some(not_built));
+    assert!(
+        matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
+        "the editor opens"
+    );
+    let caption = reader.details().map(|details| details.stripe.caption.clone());
+    assert_eq!(caption, track_caption, "under the track's stripe");
+    reader.press(Key::Escape);
     assert!(reader.click(musician::MSG_TAB_LABEL, UiClickCount::Single));
     assert_eq!(reader.value(musician::MSG_SECTIONS_CAPTION), Some(""));
 }

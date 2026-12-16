@@ -16,6 +16,7 @@ use llamatron_session::navigation::trail::PageVisit;
 use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
+use crate::looks::own_editor::describe_own_editor;
 use crate::looks::track_page::describe_track_page;
 use crate::window::input::UiGlassRoom;
 
@@ -50,6 +51,7 @@ pub fn describe_live_page(
             describe_object_page(&object, tab, document)
         }
         PageAddress::Item { .. } => describe_bespoke(document, shown),
+        PageAddress::OwnEditor(edited) => describe_own_editor(document, edited, visit.editor_step),
         PageAddress::Track { track } => describe_track_page(document, *track, visit),
         PageAddress::SetFile => describe_object_page(&PageObject::Set, tab, document),
         address => {

@@ -7,13 +7,15 @@ use llamatron_document::history::Renames;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner, SceneRef, TrackRef};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
+use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::navigation::focus::Focus;
 
 /// A page, by what it shows: Arrange; a track's page by the track's id, a scene's by its id, a clip's by its track's
 /// and scene's ids; the set's page; the page of a row of one of the sidebar's lists, by the list's mode and the row's
-/// name; and, for the speed harness alone, the stress table.
+/// name; the page a setting is edited on of its own, by the setting; and, for the speed harness alone, the stress
+/// table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
@@ -22,6 +24,7 @@ pub enum PageAddress {
     Clip { track: TrackId, scene: SceneId },
     SetFile,
     Item { mode: SidebarMode, name: String },
+    OwnEditor(EditedSetting),
     StressTable,
 }
 

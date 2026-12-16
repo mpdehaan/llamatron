@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's actions, with the tracker's keys: Next tab shows the page's next tab, after its last its first; Insert step and
-//! Remove step act on the Grid tab's steps, Remove step never on the last step nor on a drum's notes, whose letters
-//! take its key; Size, Munge and Load over edit the whole pattern; the others are not built yet. Chord,
+//! Remove step act on the steps of the page shown, a setting's own editor's row or a pattern's Grid tab, Remove step
+//! never on the fewest steps nor on a drum's notes, whose letters take its key; Size, Munge and Load over edit the whole pattern; the others are not built yet. Chord,
 //! Keyswitch, Grab, Split, Sharp or flat, Entry size and Adjust act on the piano roll alone, as the tracker's keys do
 //! (Sharp or flat and Adjust the user, 2026-12-12): Adjust's `[` shortens the note under the cursor and `]` lengthens
 //! it by a step, Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting one
@@ -16,6 +16,7 @@ use llamatron_model::objects::pattern::note_edits::{
     GRAB_NOTE, LENGTHEN_NOTE, SHORTEN_NOTE, SPLIT_NOTE,
 };
 use llamatron_model::objects::pattern::{INSERT_STEP, LOAD_OVER, REMOVE_STEP, SIZE};
+use llamatron_model::pages::own_editors::StepRowEdit;
 use llamatron_session::input::key::Key;
 
 use crate::actions::UiUserAction;
@@ -25,8 +26,16 @@ pub static ACTIONS: [UiUserAction; 15] = [
     UiUserAction::new(Command::NextTab).doing(|window, _| {
         window.show_next_tab();
     }),
-    UiUserAction::new(Command::InsertStep).doing(|window, _| window.run_on_step(&INSERT_STEP)),
-    UiUserAction::new(Command::RemoveStep).doing(|window, _| window.run_on_step(&REMOVE_STEP)),
+    UiUserAction::new(Command::InsertStep).doing(|window, _| {
+        if !window.edit_own_steps(StepRowEdit::Insert) {
+            window.run_on_step(&INSERT_STEP);
+        }
+    }),
+    UiUserAction::new(Command::RemoveStep).doing(|window, _| {
+        if !window.edit_own_steps(StepRowEdit::Remove) {
+            window.run_on_step(&REMOVE_STEP);
+        }
+    }),
     UiUserAction::new(Command::Size).doing(|window, _| window.run_on_pattern(&SIZE)),
     UiUserAction::new(Command::Munge).doing(|window, _| window.run_on_pattern(&MUNGE)),
     UiUserAction::new(Command::LoadOver).doing(|window, _| window.run_on_pattern(&LOAD_OVER)),

@@ -7,6 +7,7 @@
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::{DrawRef, GeneratorOwner, PatternRef, ScaleRef, SetRef};
 use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
@@ -33,6 +34,22 @@ impl PageObject {
     pub fn generator(scope: ReadScope<'_>, name: &str) -> Option<PageObject> {
         let section = kind_of(scope.setlist(), name)?.section;
         Some(PageObject::Generator(GeneratorAddress::Named { section, name: name.to_string() }))
+    }
+
+    /// The object whose page shows the rows at an address: a named generator's own, a built-in generator's holder's, a
+    /// track's, a scene's or a clip's; none for rows of anything else, which no setting edited on a page of its own is
+    /// of.
+    pub fn showing(rows: &RowsAddress) -> Option<PageObject> {
+        Some(match rows {
+            RowsAddress::Generator(GeneratorAddress::BuiltIn { holder, .. }) => {
+                PageObject::Holder(holder.clone())
+            }
+            RowsAddress::Generator(generator) => PageObject::Generator(generator.clone()),
+            RowsAddress::Track(track) => PageObject::Holder(GeneratorOwner::Track(*track)),
+            RowsAddress::Scene(scene) => PageObject::Holder(GeneratorOwner::Scene(*scene)),
+            RowsAddress::Clip(clip) => PageObject::Holder(GeneratorOwner::Clip(*clip)),
+            _ => return None,
+        })
     }
 
     /// Whether the set holds it, as its page needs it to.

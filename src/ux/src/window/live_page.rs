@@ -12,11 +12,15 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 
-use crate::description::details::{UiDetailsDescription, UiFieldControl, UiTabLabel};
+use crate::description::details::{
+    UiDetailsDescription, UiFieldControl, UiFieldDescription, UiTabLabel,
+};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
@@ -99,8 +103,9 @@ fn edit(name: &FieldId, input: UiFieldInput) -> UiPageMove {
 }
 
 /// What a key does to the field under the cursor: `[` and `]` step it, `Bksp` clears it, a digit types into a number,
-/// and ENTER opens its picker, flips its switch or opens the box its value is typed in, and on a field edited on a page
-/// of its own says that page is not built yet; nothing for any other key.
+/// and ENTER opens its picker, flips its switch, opens the box its value is typed in, or opens the page of its own a
+/// field is edited on, saying where the model declares no such page that it is not built yet; nothing for any other
+/// key.
 fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPageMove {
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
@@ -114,7 +119,10 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
         }
         (Key::Enter, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
         (Key::Enter, UiFieldControl::OwnEditor) => {
-            return UiPageMove::NotBuilt(Focus::Field(name.clone()), field.label.clone())
+            return match own_editor_of(field) {
+                Some(edited) => UiPageMove::Open(PageAddress::OwnEditor(edited)),
+                None => UiPageMove::NotBuilt(Focus::Field(name.clone()), field.label.clone()),
+            }
         }
         (
             Key::Enter,
@@ -131,6 +139,13 @@ fn field_key(details: &UiDetailsDescription, name: &FieldId, key: Key) -> UiPage
         _ => return UiPageMove::Nothing,
     };
     edit(name, input)
+}
+
+/// The setting a field edits on a page of its own, where the model declares that page; none for any other field.
+fn own_editor_of(field: &UiFieldDescription) -> Option<EditedSetting> {
+    let (rows, setting) = field.subject.as_ref()?.row()?;
+    OwnEditor::of(setting)?;
+    Some(EditedSetting { rows: rows.clone(), setting })
 }
 
 /// The digit a key types; none for any other key.

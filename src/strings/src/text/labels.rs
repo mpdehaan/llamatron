@@ -520,6 +520,7 @@ impl MungeLabel {
 pub const MSG_PATTERN_DIRECTION_OPTION: &str = "from pattern";
 pub const MSG_CELL_ROW_LABEL: &str = " Cell";
 pub const MSG_AMOUNT_ROW_LABEL: &str = " Amount";
+pub const MSG_STEP_NUMBER_ROW_LABEL: &str = "Step";
 pub const MSG_GROOVE_LABEL: &str = "Groove";
 pub const MSG_GROOVE_OFF_OPTION: &str = "(off: no groove here, whatever else chooses one)";
 /// The factory groove that plays straight, as a person reads it wherever it is shown; the file names it "none".

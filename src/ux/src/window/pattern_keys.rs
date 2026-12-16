@@ -32,7 +32,7 @@ use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern
 use crate::window::UiWindow;
 
 /// The move a key makes of a grid's cursor.
-fn move_of(key: Key) -> Option<GridMove> {
+pub(crate) fn move_of(key: Key) -> Option<GridMove> {
     Some(match key {
         Key::Up => GridMove::Up,
         Key::Down => GridMove::Down,
@@ -199,13 +199,14 @@ impl UiWindow {
         }
     }
 
-    /// Whether Remove step acts: on the Grid tab, where the steps' cursor is not on a drum's notes and the pattern has
-    /// more than one step.
+    /// Whether Remove step acts: on a setting's own editor, where its row has more than its fewest steps; on the Grid
+    /// tab, where the steps' cursor is not on a drum's notes and the pattern has more than one step.
     pub(crate) fn can_remove_step(&self) -> bool {
         let shown = self.shown_pattern();
-        shown.is_some_and(|shown| {
-            shown.tab == tabs::GRID && shown.page(&self.session.document).can_remove_step()
-        })
+        self.can_remove_own_step()
+            || shown.is_some_and(|shown| {
+                shown.tab == tabs::GRID && shown.page(&self.session.document).can_remove_step()
+            })
     }
 
     /// I or D: the model's Insert step or Remove step run on the cursor's step.
@@ -223,17 +224,19 @@ impl UiWindow {
         Some((shown.name, step))
     }
 
-    /// The short legend at the foot of a pattern's drawing, on its Roll, Grid and Kit tabs alone (the user,
-    /// 2026-12-14): the pattern page's own commands whose keys act there, each its keys and title, a click on it giving
-    /// the command as its keys do (2474); none on any other page or tab.
+    /// The short legend at the foot of a drawing, on a pattern's Roll, Grid and Kit tabs (the user, 2026-12-14) and on
+    /// a setting's own editor: the pattern page's and the steps' commands whose keys act there, each its keys and title,
+    /// a click on it giving the command as its keys do (2474); none on any other page or tab.
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
-        if !self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS) {
+        let is_drawn = self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS);
+        if !is_drawn && self.own_editor().is_none() {
             return Vec::new();
         }
+        let scopes = [Some(CommandScope::Pattern), Some(CommandScope::Steps)];
         self.dispatcher()
             .taking_keys()
             .into_iter()
-            .filter(|command| command.scope() == Some(CommandScope::Pattern))
+            .filter(|command| scopes.contains(&command.scope()))
             .filter_map(|command| {
                 let (keys, title) = (shown_keys(command)?, title(command).to_string());
                 Some(UiLegendKey { command, keys, title })

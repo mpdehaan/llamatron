@@ -48,6 +48,7 @@ impl KeyScope {
             CommandScope::Arrange
             | CommandScope::InstrumentSide
             | CommandScope::Pattern
+            | CommandScope::Steps
             | CommandScope::Sections => self == KeyScope::Page,
             CommandScope::SidebarList => self == KeyScope::SidebarList,
             CommandScope::SidebarModes => {

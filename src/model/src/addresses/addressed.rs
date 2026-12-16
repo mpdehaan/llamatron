@@ -12,13 +12,14 @@ use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSett
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::value_error::ValueError;
 
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::SoundReset;
 use crate::fields::field_edits::{edited, Edited, FieldEdit};
+use crate::kinds::checked::CheckedDataKind;
 
 /// An object found by its address, whose object lists its settings in its layout, so that its settings are read,
 /// written and described through the object's rows, written once below for every such address.
@@ -137,6 +138,27 @@ pub trait SettingRows: std::fmt::Debug {
             full: facts.label_with_number(facts.label),
             shown: facts.label_with_number(facts.short_label.unwrap_or(facts.label)),
         }
+    }
+
+    /// What the object holds of a setting kept as its data, which no row's plain value carries, such as a Timing part's
+    /// steps; none where it holds none, or keeps no setting as its data.
+    fn data(
+        &self,
+        _scope: ReadScope<'_>,
+        _setting: &'static Setting<CheckedDataKind>,
+    ) -> Option<Data> {
+        None
+    }
+
+    /// Stores a setting kept as its data, held to its check, None taking it out; refused, nothing changed, where the
+    /// check refuses it; nothing for an object that keeps no setting as its data.
+    fn write_data(
+        &self,
+        _edited: &mut EditScope<'_>,
+        _setting: &'static Setting<CheckedDataKind>,
+        _value: Option<Data>,
+    ) -> Result<(), Refused> {
+        Ok(())
     }
 
     /// What Reset part puts back from a row's field: the part of a sound the row is of; none for a row of anything

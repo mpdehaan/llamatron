@@ -19,7 +19,7 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
-use llamatron_model::objects::generators::{accompaniment, arp, chords, musician, timing};
+use llamatron_model::objects::generators::{accompaniment, arp, chords, musician};
 use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
@@ -88,16 +88,12 @@ impl UiTakes {
 }
 
 /// The settings edited on a page of their own that is not built yet, whose ENTER says so, by their labels: an
-/// Accompaniment's Bar, an Arp's Offsets, a Chords generator's chords, a Musician's Sections and a Timing part's steps.
-const NOT_BUILT: [&str; 8] = [
+/// Accompaniment's Bar, an Arp's Offsets, a Chords generator's chords and a Musician's Sections.
+const NOT_BUILT: [&str; 4] = [
     accompaniment::MSG_BAR_LABEL,
     arp::MSG_OFFSETS_LABEL,
     chords::MSG_LABEL,
     musician::MSG_SECTIONS_CAPTION,
-    timing::MSG_RUSH_STEPS_LABEL,
-    timing::MSG_DRAG_STEPS_LABEL,
-    timing::MSG_SHORTEN_STEPS_LABEL,
-    timing::MSG_GLIDE_STEPS_LABEL,
 ];
 
 /// A setting's field on the tab: where it is, and what it changes.
@@ -470,13 +466,20 @@ fn enter_prompted(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     check_change(walk, field, change, UiExpected::Anything);
 }
 
-/// ENTER on a field edited on a page or dialog of its own opens it; where that page is not built yet, ENTER says so,
-/// and the field is one of those known not to be built.
+/// ENTER on a field edited on a page or dialog of its own opens it, and ESC from a page it opened goes back; where
+/// that page is not built yet, ENTER says so, and the field is one of those known not to be built.
 fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
     let address = walk.window.page_address().clone();
     walk.put_cursor(name);
     walk.press(Key::Enter);
-    let is_opened = walk.window.has_subwindow() || *walk.window.page_address() != address;
+    let is_page_opened = *walk.window.page_address() != address;
+    if is_page_opened {
+        walk.press(Key::Escape);
+        if *walk.window.page_address() != address {
+            walk.problem(&format!("{label}: ESC does not go back from its page"));
+        }
+    }
+    let is_opened = walk.window.has_subwindow() || is_page_opened;
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
     let is_not_built = walk.window.session.status().text == not_built;
     let is_known = NOT_BUILT.contains(&label);

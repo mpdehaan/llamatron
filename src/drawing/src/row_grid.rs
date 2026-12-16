@@ -93,10 +93,21 @@ impl RowGrid {
         let selected = (*selected)?;
         let place = cells.iter().position(|(step, _)| *step == selected)?;
         Some(WidgetArea {
-            left: BAR_WIDTH + LABEL_WIDTH + BAR_WIDTH + place * (self.cell_width + BAR_WIDTH),
+            left: self.cell_left(place),
             top,
             size: Size { width: self.cell_width, height: 1 },
         })
+    }
+
+    /// The column a row's cell at a place along it starts at, from 0.
+    fn cell_left(&self, place: usize) -> usize {
+        BAR_WIDTH + LABEL_WIDTH + BAR_WIDTH + place * (self.cell_width + BAR_WIDTH)
+    }
+
+    /// The place along a row of the cell drawn at a column, from 0; none left of the first cell.
+    pub fn place_at(&self, column: usize) -> Option<usize> {
+        let along = column.checked_sub(self.cell_left(0))?;
+        Some(along / (self.cell_width + BAR_WIDTH))
     }
 }
 

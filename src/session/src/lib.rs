@@ -10,6 +10,7 @@ pub mod commands;
 pub mod input;
 pub mod keyswitch_dialog;
 pub mod navigation;
+pub mod own_editor;
 pub mod pattern_page;
 pub mod playing;
 pub mod program_start;

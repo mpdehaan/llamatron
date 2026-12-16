@@ -22,6 +22,7 @@ pub mod kit_keys;
 pub mod list_edits;
 pub mod live_page;
 mod opening;
+pub mod own_editor_keys;
 pub mod page_lists;
 pub mod page_moves;
 pub mod pattern_edits;
@@ -43,6 +44,8 @@ mod dragging_tests;
 mod kit_keys_tests;
 #[cfg(test)]
 mod legend_tests;
+#[cfg(test)]
+mod own_editor_tests;
 #[cfg(test)]
 mod page_lists_tests;
 #[cfg(test)]
@@ -681,8 +684,9 @@ impl UiWindow {
                 _ => {}
             },
             KeyScope::Page => {
-                let is_moved =
-                    self.press_on_pattern(key) || self.perform_on_page(&UiPageInput::Key(key));
+                let is_moved = self.press_on_pattern(key)
+                    || self.press_on_own_editor(key)
+                    || self.perform_on_page(&UiPageInput::Key(key));
                 match key {
                     Key::Up if !is_moved => self.session.navigation.give_keys(KeyRegion::TopBar),
                     Key::Down
@@ -755,7 +759,9 @@ impl UiWindow {
             }
             return;
         }
-        if self.picker.is_none() && self.click_on_pattern(press) {
+        if self.picker.is_none()
+            && (self.click_on_pattern(press) || self.click_on_own_editor(press))
+        {
             self.session.navigation.give_keys(KeyRegion::Page);
             return;
         }

@@ -18,15 +18,7 @@ src/model/src/objects/generators/hocket.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/musician.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/phrasing.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/shapes.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/timing.rs MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_GLIDES_INTO_THE_NEXT_NOTE_NOTE
-src/model/src/objects/generators/timing.rs MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_EARLY_NOTE
-src/model/src/objects/generators/timing.rs MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_LATE_NOTE
-src/model/src/objects/generators/timing.rs MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_SHORT_NOTE
 src/model/src/objects/generators/timing.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/timing.rs MSG_DRAG_ROW_NAME
-src/model/src/objects/generators/timing.rs MSG_GLIDE_ROW_NAME
-src/model/src/objects/generators/timing.rs MSG_RUSH_ROW_NAME
-src/model/src/objects/generators/timing.rs MSG_SHORTEN_ROW_NAME
 src/model/src/objects/instrument/mod.rs make_preview
 src/model/src/objects/instrument/mod.rs through_port
 src/model/src/objects/instrument/previews.rs preview_key

@@ -62,7 +62,7 @@ struct RollCells<'a>(PatternPage<'a>);
 struct KitCells<'a>(PatternPage<'a>);
 
 /// The act a key makes on a row of a kind, as the tracker's keys of that kind make it.
-fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
+pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
     let typed = key.character();
     let is_digit = typed.is_some_and(|character| character.is_ascii_digit());
     let is_letter =
@@ -89,7 +89,7 @@ fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
 /// already stood on flips a toggle or steps a row of choices on, as Space does (2472 B); any other single click only
 /// moves the cursor. Two clicks do what ENTER does (2480, 2553), a row of choices opening its picker, and nothing more
 /// where ENTER does what the first click did.
-fn row_click_act(kind: RowKind, is_drum: bool, click: CellClick) -> Option<RowAct> {
+pub(crate) fn row_click_act(kind: RowKind, is_drum: bool, click: CellClick) -> Option<RowAct> {
     let flips = matches!(kind, RowKind::Toggle | RowKind::KeyswitchSlot | RowKind::Cycle);
     let first = flips.then(|| row_act(kind, is_drum, Key::Space)).flatten();
     match (click.is_double, kind) {

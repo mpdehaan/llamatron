@@ -30,7 +30,7 @@ use crate::commands::action::TargetKind::{
 use crate::commands::action::{CommandAction, EditRequest};
 use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
 use crate::commands::availability::CommandScope::{
-    Arrange, Everywhere, InstrumentSide, Lists, Pattern, Sections, SidebarList, SidebarModes,
+    Arrange, Everywhere, InstrumentSide, Lists, Pattern, Sections, SidebarList, SidebarModes, Steps,
 };
 use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
@@ -483,25 +483,15 @@ static DEFINITIONS: [(Command, CommandDefinition); 86] = [
     (Command::NextTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Pattern, &NotBuilt)),
     (
         Command::InsertStep,
-        CommandDefinition::new(
-            ActionTitle::INSERT_STEP,
-            Some(Icon::SquarePlus),
-            Pattern,
-            &NotBuilt,
-        )
-        .when(EnabledWhen(Fact::OnGrid))
-        .keyed_when(Fact::OnGrid),
+        CommandDefinition::new(ActionTitle::INSERT_STEP, Some(Icon::SquarePlus), Steps, &NotBuilt)
+            .when(EnabledWhen(Fact::OnGrid))
+            .keyed_when(Fact::OnGrid),
     ),
     (
         Command::RemoveStep,
-        CommandDefinition::new(
-            ActionTitle::REMOVE_STEP,
-            Some(Icon::SquareMinus),
-            Pattern,
-            &NotBuilt,
-        )
-        .when(EnabledWhen(Fact::CanRemoveStep))
-        .keyed_when(Fact::OnGrid),
+        CommandDefinition::new(ActionTitle::REMOVE_STEP, Some(Icon::SquareMinus), Steps, &NotBuilt)
+            .when(EnabledWhen(Fact::CanRemoveStep))
+            .keyed_when(Fact::OnGrid),
     ),
     (
         Command::Size,

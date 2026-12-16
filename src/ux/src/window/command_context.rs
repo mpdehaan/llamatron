@@ -75,7 +75,7 @@ impl UiWindow {
             (Fact::OnInstrumentSide, self.is_on_instrument_side()),
             (Fact::OnReset, self.reset_under_cursor().is_some()),
             (Fact::OnPattern, address.is_pattern()),
-            (Fact::OnGrid, self.pattern_tab() == Some(tabs::GRID)),
+            (Fact::OnGrid, self.pattern_tab() == Some(tabs::GRID) || self.own_editor().is_some()),
             (Fact::OnRoll, self.pattern_tab() == Some(tabs::ROLL)),
             (Fact::OnKit, self.pattern_tab() == Some(tabs::KIT)),
             (Fact::CanRemoveStep, self.can_remove_step()),

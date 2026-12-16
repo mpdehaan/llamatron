@@ -55,7 +55,7 @@ impl UiRollPress {
 
 /// The press of the pointer a press of the page's is: a click of the secondary button, or the main button's first or
 /// second click.
-fn pointer_press(press: &UiPointerPress) -> PointerPress {
+pub(crate) fn pointer_press(press: &UiPointerPress) -> PointerPress {
     match (press.button, press.clicks) {
         (UiPointerButton::Secondary, _) => PointerPress::SecondaryClick,
         (UiPointerButton::Main, UiClickCount::Single) => PointerPress::Click,
