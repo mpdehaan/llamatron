@@ -331,6 +331,18 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 43): 9e25916de gap 1934 (the hook splits commands at newlines; heredoc bodies skipped). NOT LANDED, on
+   branch lane rebased onto ca0d70ff6: N4's first batch, 261b5865e (the shared note timing into
+   engine/src/song_events.rs, SongEventKind an enum; exporters::midi only writes bytes; +9, gap 2028) and da426b835
+   (the document crate: Document, history, whole_pattern; Document::rendered to the session's testing/ as
+   rendered_song, 2022; version.rs to model/src/file/, 2024 accepted by the coordinator; the list rows a ListedRows
+   trait in the session until N5, gap 2025; the session's fixtures and set_path stay, gap 2026; +2). Its message is
+   out of date after the rebase (gap 2027: the session's document/ keeps only the lists); it lands unchanged, the
+   correction recorded here. Decisions 2020 to 2024. N4 still to do (run 43's hand-back, in full): the playback crate
+   (the session's playback/ moved; launches.rs as Playback's methods on a Playback struct holding transport, preview
+   and fluidsynth_installed; the offline renderer from wav.rs; callers in 9 window files, the helper and the tests;
+   play(target) and listen(target) with Refused, or a gap for N8), then the export kinds' table and offers and the WAV
+   file's writing to exporters (H11, D3), the crate map's lines in the same commits.
    LANDED (lane2, run 42): df165bd2c the rest of S3c: one walk for every page of fields over the model's PageTab
    (src/model/src/pages/page_tab.rs; rows each carrying their own rows source), the sound tabs and the mixers' tabs
    built in the model (pages/sound_tabs.rs), the Mod Matrix table in the model (pages/matrix_table.rs, its route
