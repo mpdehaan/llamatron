@@ -30,7 +30,7 @@ use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MIXER_EFFECT_BLOCKS, MUTE, VOLUME};
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
-use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
+use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem;
 use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
 use llamatron_synthesis::synth::sound::settings::{
@@ -101,36 +101,33 @@ pub enum SoundRow {
     Plays(usize),
 }
 
-/// A row as its tab places it, with a gap above it where it stands apart from the rows before.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SoundField {
-    pub row: SoundRow,
-    pub has_gap_above: bool,
-}
-
 /// A column of a sound's tab: its heading, its rows, and how it stands among the columns beside it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SoundColumn {
     pub heading: Option<String>,
-    pub fields: Vec<SoundField>,
-    /// Whether it is drawn in a box of its own, as an effect block or a Modulators slot is.
+    pub fields: Vec<SoundRow>,
+    /// Whether it is drawn in a box of its own, as a Modulators slot is.
     pub is_boxed: bool,
-    /// Whether it is drawn inside the box of the column before it, as one more column of the same thing.
-    pub is_joined: bool,
     /// The fewest lines it takes, so that a column whose rows come and go keeps its height.
     pub reserved_lines: usize,
-    /// How many of its rows stand above its heading, such as an effect's choice above its first column's heading.
-    pub fields_above_heading: usize,
-    /// Blank lines at its top, so that its heading stands beside a heading lower in the column before it.
-    pub blank_lines_above: usize,
 }
 
-/// A tab of a sound's page: its label, its rows above its columns, and its columns.
+/// A block of a sound's tab, as its object declares it: the rows at its head that choose what it holds, the chosen
+/// thing's columns, and the rows at its foot, none while nothing is chosen.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SoundBlock {
+    pub head: Vec<SoundRow>,
+    pub columns: Vec<SoundColumn>,
+    pub foot: Vec<SoundRow>,
+}
+
+/// A tab of a sound's page: its label, its rows above its columns, its columns, and its blocks beside them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoundTab {
     pub label: String,
-    pub top: Vec<SoundField>,
+    pub top: Vec<SoundRow>,
     pub columns: Vec<SoundColumn>,
+    pub blocks: Vec<SoundBlock>,
 }
 
 /// The page of a built-in sound, an instrument's or a mixer's, as the set holds it now, asked of that set; each voice
@@ -144,11 +141,7 @@ pub struct SoundPage {
     route_context: OnceCell<Arc<<MatrixRoute as SoundListItem>::Context>>,
 }
 
-fn field(row: SoundRow) -> SoundField {
-    SoundField { row, has_gap_above: false }
-}
-
-fn column(heading: Option<String>, fields: Vec<SoundField>) -> SoundColumn {
+fn column(heading: Option<String>, fields: Vec<SoundRow>) -> SoundColumn {
     SoundColumn { heading, fields, ..SoundColumn::default() }
 }
 
@@ -240,6 +233,7 @@ impl SoundPage {
 
     /// An instrument's tab of a kind, a kit's voice of a number from 1 chosen.
     pub fn tab(&self, document: &Document, kind: SoundTabKind, kit_voice: usize) -> SoundTab {
+        let label = kind.label().to_string();
         let (top, columns) = match kind {
             SoundTabKind::Settings => self.settings_tab(document),
             SoundTabKind::Voice => self.declared_tab(document, kind.label()),
@@ -248,38 +242,40 @@ impl SoundPage {
             SoundTabKind::Filter => self.filter_tab(document),
             SoundTabKind::Amp => self.amp_tab(document),
             SoundTabKind::Effects => {
-                (Vec::new(), self.effect_columns(document, EFFECT_BLOCKS as usize))
+                let blocks = self.effect_blocks(document, EFFECT_BLOCKS as usize);
+                return SoundTab { label, top: Vec::new(), columns: Vec::new(), blocks };
             }
             SoundTabKind::Modulators => (Vec::new(), self.modulator_columns(document)),
             // The Mod Matrix is a table of its lanes, `matrix_lanes`.
             SoundTabKind::Matrix => (Vec::new(), Vec::new()),
         };
-        SoundTab { label: kind.label().to_string(), top, columns }
+        SoundTab { label, top, columns, blocks: Vec::new() }
     }
 
     /// A mixer's tab: its Volume, a submixer's Mute, its Character and the Character's settings that act on it, what
     /// plays into it, and its effects' boxes.
     pub fn mixer_tab(&self, document: &Document) -> SoundTab {
         let SoundOwner::Mixer(mixer) = self.owner else {
-            return SoundTab { label: String::new(), top: Vec::new(), columns: Vec::new() };
+            let label = String::new();
+            return SoundTab { label, top: Vec::new(), columns: Vec::new(), blocks: Vec::new() };
         };
-        let mut top = vec![field(SoundRow::Mixer(VOLUME.id()))];
+        let mut top = vec![SoundRow::Mixer(VOLUME.id())];
         if let MixerPlace::Submixer(_) = mixer {
-            top.push(field(SoundRow::Mixer(MUTE.id())));
+            top.push(SoundRow::Mixer(MUTE.id()));
         }
-        top.push(field(SoundRow::Mixer(CHARACTER.id())));
+        top.push(SoundRow::Mixer(CHARACTER.id()));
         let held_open = amp::held_open(&self.sound.part_type(AMP));
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let place = VoicePlace::Part(AMP);
         let columns = self.part_columns(document, place);
         let rows = columns.iter().flat_map(|column| &column.rows);
         let acting = rows.filter(|row| row.facts.setting.is_some_and(is_held_open));
-        top.extend(acting.map(|row| field(SoundRow::Part { place, key: row.key })));
+        top.extend(acting.map(|row| SoundRow::Part { place, key: row.key }));
         if let MixerPlace::Submixer(index) = mixer {
-            top.push(field(SoundRow::Plays(index + 1)));
+            top.push(SoundRow::Plays(index + 1));
         }
-        let columns = self.effect_columns(document, MIXER_EFFECT_BLOCKS);
-        SoundTab { label: mixer.label(), top, columns }
+        let blocks = self.effect_blocks(document, MIXER_EFFECT_BLOCKS);
+        SoundTab { label: mixer.label(), top, columns: Vec::new(), blocks }
     }
 
     /// The rows a row is changed through, held apart for a page's field, and the setting it changes there: the
@@ -385,7 +381,7 @@ impl SoundPage {
     /// The Settings tab: the Engine above two columns, the settings every instrument has and beside them, under the
     /// Engine's heading, what the Engine adds, a built-in synth's with its sound's Filter. An instrument used from another
     /// track has only its Engine and its Track.
-    fn settings_tab(&self, document: &Document) -> (Vec<SoundField>, Vec<SoundColumn>) {
+    fn settings_tab(&self, document: &Document) -> (Vec<SoundRow>, Vec<SoundColumn>) {
         let (_, mut columns) = self.declared_tab(document, SoundTabKind::Settings.label());
         let engine = self.instrument(document).map(|instrument| instrument.get(&SOUND_ENGINE));
         if let Some(last) = columns.last_mut() {
@@ -396,15 +392,11 @@ impl SoundPage {
             last.reserved_lines = ENGINE_COLUMN_LINES;
         }
         columns.retain(|column| column.reserved_lines > 0 || !column.fields.is_empty());
-        (vec![field(SoundRow::Instrument(SOUND_ENGINE.id()))], columns)
+        (vec![SoundRow::Instrument(SOUND_ENGINE.id())], columns)
     }
 
     /// The instrument's tab of a label, its settings as its layout places them that show for the instrument now.
-    fn declared_tab(
-        &self,
-        document: &Document,
-        label: &str,
-    ) -> (Vec<SoundField>, Vec<SoundColumn>) {
+    fn declared_tab(&self, document: &Document, label: &str) -> (Vec<SoundRow>, Vec<SoundColumn>) {
         let placed =
             Instrument::layout().tab_placements().into_iter().find(|tab| tab.label == label);
         let Some(placed) = placed else { return (Vec::new(), Vec::new()) };
@@ -413,7 +405,7 @@ impl SoundPage {
                 self.row_facts(document, SoundRow::Instrument(**id))
                     .is_none_or(|row| row.is_visible)
             };
-            ids.iter().filter(is_shown).map(|id| field(SoundRow::Instrument(*id))).collect()
+            ids.iter().filter(is_shown).map(|id| SoundRow::Instrument(*id)).collect()
         };
         let columns = placed
             .columns
@@ -428,7 +420,7 @@ impl SoundPage {
         &self,
         document: &Document,
         kit_voice: usize,
-    ) -> (Vec<SoundField>, Vec<SoundColumn>) {
+    ) -> (Vec<SoundRow>, Vec<SoundColumn>) {
         let mut top = self.type_fields(document, OSCILLATORS);
         top.extend(
             self.sound_fields(document, &[VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()]),
@@ -446,7 +438,7 @@ impl SoundPage {
         }
         let voices = kit_of(&self.sound).voices();
         let chosen = self.chosen_voice(kit_voice);
-        let names = (1..=voices.items.len()).map(|number| field(SoundRow::KitVoice(number)));
+        let names = (1..=voices.items.len()).map(SoundRow::KitVoice);
         let mut columns = vec![column(voices.heading.map(str::to_string), names.collect())];
         let mut settings = self.edited_columns(document, VoicePlace::KitVoice { number: chosen });
         if let (Some(first), Some(voice)) = (settings.first_mut(), voices.item(chosen)) {
@@ -473,7 +465,7 @@ impl SoundPage {
     }
 
     /// The Filter tab: the filter's type over its settings; an empty slot keeps one empty column under its type.
-    fn filter_tab(&self, document: &Document) -> (Vec<SoundField>, Vec<SoundColumn>) {
+    fn filter_tab(&self, document: &Document) -> (Vec<SoundRow>, Vec<SoundColumn>) {
         let place = VoicePlace::Part(SoundWords::FILTER);
         let mut columns = self.edited_columns(document, place);
         if !place.is_edited(&self.sound) {
@@ -483,7 +475,7 @@ impl SoundPage {
     }
 
     /// The Amp tab: its type, the sound's Volume, and its type's settings.
-    fn amp_tab(&self, document: &Document) -> (Vec<SoundField>, Vec<SoundColumn>) {
+    fn amp_tab(&self, document: &Document) -> (Vec<SoundRow>, Vec<SoundColumn>) {
         let mut fields = self.sound_fields(document, &[VOLUME.id()]);
         fields.extend(self.part_fields(document, VoicePlace::Part(AMP)));
         (self.type_fields(document, AMP), vec![column(None, fields)])
@@ -492,7 +484,7 @@ impl SoundPage {
     /// A boxed column for each Modulators slot, its type above its type's settings.
     fn modulator_columns(&self, document: &Document) -> Vec<SoundColumn> {
         let slot = |number: usize| {
-            let mut fields = vec![field(SoundRow::Modulator { number, setting: MODULATOR.id() })];
+            let mut fields = vec![SoundRow::Modulator { number, setting: MODULATOR.id() }];
             fields.extend(self.part_fields(document, VoicePlace::Item { list: LFOS, number }));
             let heading = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())]);
             SoundColumn { is_boxed: true, ..column(Some(heading), fields) }
@@ -500,59 +492,37 @@ impl SoundPage {
         (1..=LFO_COUNT).map(slot).collect()
     }
 
-    /// The boxes of the sound's effect blocks, one for each, each with the columns of its effect's object inside it.
-    fn effect_columns(&self, document: &Document, blocks: usize) -> Vec<SoundColumn> {
-        (1..=blocks).flat_map(|number| self.effect_box(document, number)).collect()
+    /// The sound's effect blocks, one for each of a count.
+    fn effect_blocks(&self, document: &Document, count: usize) -> Vec<SoundBlock> {
+        (1..=count).map(|number| self.effect_block(document, number)).collect()
     }
 
-    /// The columns of one effect block: its effect's choice, then its effect's settings with its Bypass under them in
-    /// a box, and the effect's further columns joined beside it, each started lower, so that its heading stands beside
-    /// the first column's.
-    fn effect_box(&self, document: &Document, number: usize) -> Vec<SoundColumn> {
-        let block = |setting: SettingId| SoundRow::Block { number, setting };
-        let mut fields = vec![field(block(EFFECT.id()))];
-        let mut further = Vec::new();
-        let mut first_heading = None;
-        let held = self.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
-        if effects::entry(&held).is_some() {
-            let mut own = self.edited_columns(document, VoicePlace::Item { list: EFFECTS, number });
-            let beside = own.split_off(own.len().min(1));
-            if let Some(first) = own.pop() {
-                first_heading = first.heading;
-                fields.extend(first.fields);
-            }
-            let lowered = usize::from(first_heading.is_some());
-            further = beside
-                .into_iter()
-                .map(|column| SoundColumn {
-                    is_boxed: true,
-                    is_joined: true,
-                    blank_lines_above: lowered,
-                    ..column
-                })
-                .collect();
-            fields.push(SoundField { row: block(BYPASS.id()), has_gap_above: true });
-        }
-        let first = SoundColumn {
-            is_boxed: true,
-            fields_above_heading: 1,
-            ..column(first_heading, fields)
+    /// One effect block as its object declares it: the rows at its head, and, where it holds an effect, the effect's
+    /// columns and the rows at its foot.
+    fn effect_block(&self, document: &Document, number: usize) -> SoundBlock {
+        let declared = EffectBlock::block();
+        let rows = |settings: &[SettingId]| {
+            settings.iter().map(|setting| SoundRow::Block { number, setting: *setting }).collect()
         };
-        let mut columns = vec![first];
-        columns.extend(further);
-        columns
+        let head = rows(declared.head());
+        let held = self.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
+        if effects::entry(&held).is_none() {
+            return SoundBlock { head, ..SoundBlock::default() };
+        }
+        let columns = self.edited_columns(document, VoicePlace::Item { list: EFFECTS, number });
+        SoundBlock { head, columns, foot: rows(declared.foot()) }
     }
 
     /// The fields of those of the sound's settings that show for it now.
-    fn sound_fields(&self, document: &Document, settings: &[SettingId]) -> Vec<SoundField> {
+    fn sound_fields(&self, document: &Document, settings: &[SettingId]) -> Vec<SoundRow> {
         let is_shown = |setting: &&SettingId| {
             self.row_facts(document, SoundRow::Sound(**setting)).is_some_and(|row| row.is_visible)
         };
-        settings.iter().filter(is_shown).map(|setting| field(SoundRow::Sound(*setting))).collect()
+        settings.iter().filter(is_shown).map(|setting| SoundRow::Sound(*setting)).collect()
     }
 
     /// The field of a part's type.
-    fn type_fields(&self, document: &Document, part: &str) -> Vec<SoundField> {
+    fn type_fields(&self, document: &Document, part: &str) -> Vec<SoundRow> {
         let setting: Vec<SettingId> = part_type_setting(part).into_iter().collect();
         self.sound_fields(document, &setting)
     }
@@ -572,7 +542,7 @@ impl SoundPage {
     /// A voice part's columns as its type's object describes them.
     fn edited_columns(&self, document: &Document, place: VoicePlace) -> Vec<SoundColumn> {
         let fields = |column: &VisibleColumn| {
-            column.rows.iter().map(|row| field(SoundRow::Part { place, key: row.key })).collect()
+            column.rows.iter().map(|row| SoundRow::Part { place, key: row.key }).collect()
         };
         let columns = self.part_columns(document, place);
         columns.iter().map(|each| column(each.heading.clone(), fields(each))).collect()
@@ -580,7 +550,7 @@ impl SoundPage {
 
     /// Every row of a voice part, its columns one after another, for a part shown in one column of a tab shared with
     /// others, as each envelope is.
-    fn part_fields(&self, document: &Document, place: VoicePlace) -> Vec<SoundField> {
+    fn part_fields(&self, document: &Document, place: VoicePlace) -> Vec<SoundRow> {
         let columns = self.edited_columns(document, place);
         columns.into_iter().flat_map(|column| column.fields).collect()
     }

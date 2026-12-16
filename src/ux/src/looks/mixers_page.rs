@@ -45,7 +45,7 @@ pub fn describe_mixers_page(
         tabs: titles,
         chosen,
         top: shown_rows(document, page, &tab.top, None),
-        columns: shown_columns(document, page, &tab.columns, None),
+        columns: shown_columns(document, page, &tab, None),
         table: None,
         tab_lines,
     };

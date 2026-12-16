@@ -11,7 +11,7 @@ use llamatron_model::addresses::sound_addresses::{voice_name, FieldLabels};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::document::sound_tabs::{
-    SoundColumn, SoundField, SoundPage, SoundRow, SoundTab, SoundTabKind,
+    SoundBlock, SoundColumn, SoundPage, SoundRow, SoundTab, SoundTabKind,
 };
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_INSTRUMENT_CAPTION;
@@ -57,7 +57,7 @@ pub fn describe_instrument_side(
         tabs: tabs.collect(),
         chosen,
         top: shown_rows(document, &page, &tab.top, chosen_voice),
-        columns: shown_columns(document, &page, &tab.columns, chosen_voice),
+        columns: shown_columns(document, &page, tab, chosen_voice),
         table,
         tab_lines: tallest_lines(&every_tab).max(matrix_lines),
     };
@@ -67,39 +67,91 @@ pub fn describe_instrument_side(
 /// The lines the tallest of a sound's tabs takes on the glass, each of its rows counted: its rows above its columns
 /// and a blank line under them, then its tallest column, at least the lines that column keeps.
 pub fn tallest_lines(tabs: &[SoundTab]) -> u32 {
-    let column = |column: &SoundColumn| {
+    let column = |column: &UiPlacedColumn| {
         let lines =
-            column.blank_lines_above + usize::from(column.heading.is_some()) + column.fields.len();
+            column.blank_lines_above + usize::from(column.heading.is_some()) + column.rows.len();
         lines.max(column.reserved_lines)
     };
     let tab_lines = |tab: &SoundTab| {
         let top = if tab.top.is_empty() { 0 } else { tab.top.len() + 1 };
-        top + tab.columns.iter().map(column).max().unwrap_or(0)
+        top + placed_columns(tab).iter().map(column).max().unwrap_or(0)
     };
     let tallest = tabs.iter().map(tab_lines).max().unwrap_or(0);
     u32::try_from(tallest).unwrap_or(u32::MAX)
 }
 
-/// A sound's tab's columns as plain fields, a kit's chosen voice, where it has one, marked.
+/// A sound's tab's columns and blocks as plain fields, a kit's chosen voice, where it has one, marked.
 pub fn shown_columns(
     document: &Document,
     page: &SoundPage,
-    columns: &[SoundColumn],
+    tab: &SoundTab,
     chosen_voice: Option<usize>,
 ) -> Vec<UiShownColumn> {
     let lines = |count: usize| u32::try_from(count).unwrap_or(u32::MAX);
-    let shown = |column: &SoundColumn| UiShownColumn {
-        heading: column.heading.clone(),
-        rows: shown_rows(document, page, &column.fields, chosen_voice),
+    let shown = |column: UiPlacedColumn| UiShownColumn {
+        heading: column.heading,
+        rows: shown_rows(document, page, &column.rows, chosen_voice),
         fields_above_heading: lines(column.fields_above_heading),
         blank_lines_above: lines(column.blank_lines_above),
-        frame: match (column.is_boxed, column.is_joined) {
-            (true, true) => UiColumnFrame::Joined,
-            (true, false) => UiColumnFrame::Boxed,
-            (false, _) => UiColumnFrame::Unboxed,
-        },
+        frame: column.frame,
     };
-    columns.iter().map(shown).collect()
+    placed_columns(tab).into_iter().map(shown).collect()
+}
+
+/// A column of a sound's tab as the window places it: its heading, its rows, how many of them stand above its heading,
+/// the blank lines above it, its frame, and the fewest lines it takes.
+struct UiPlacedColumn {
+    heading: Option<String>,
+    rows: Vec<SoundRow>,
+    fields_above_heading: usize,
+    blank_lines_above: usize,
+    frame: UiColumnFrame,
+    reserved_lines: usize,
+}
+
+/// A tab's columns as the window places them: its own columns, a boxed one in a box of its own, then its blocks.
+fn placed_columns(tab: &SoundTab) -> Vec<UiPlacedColumn> {
+    let own = |column: &SoundColumn| UiPlacedColumn {
+        heading: column.heading.clone(),
+        rows: column.fields.clone(),
+        fields_above_heading: 0,
+        blank_lines_above: 0,
+        frame: if column.is_boxed { UiColumnFrame::Boxed } else { UiColumnFrame::Unboxed },
+        reserved_lines: column.reserved_lines,
+    };
+    let mut placed: Vec<UiPlacedColumn> = tab.columns.iter().map(own).collect();
+    placed.extend(tab.blocks.iter().flat_map(placed_block));
+    placed
+}
+
+/// A block as every block is placed, in one box: its first column with the head's rows above its heading and the
+/// foot's rows under its own; each further column joined beside it, lowered by the head's rows where the first column
+/// has a heading, so that the headings stand in line.
+fn placed_block(block: &SoundBlock) -> Vec<UiPlacedColumn> {
+    let first = block.columns.first();
+    let further = block.columns.get(1..).unwrap_or_default();
+    let heading = first.and_then(|column| column.heading.clone());
+    let lowered = if heading.is_some() { block.head.len() } else { 0 };
+    let mut rows = block.head.clone();
+    rows.extend(first.iter().flat_map(|column| column.fields.iter().copied()));
+    rows.extend(block.foot.iter().copied());
+    let head = UiPlacedColumn {
+        heading,
+        rows,
+        fields_above_heading: block.head.len(),
+        blank_lines_above: 0,
+        frame: UiColumnFrame::Boxed,
+        reserved_lines: 0,
+    };
+    let joined = |column: &SoundColumn| UiPlacedColumn {
+        heading: column.heading.clone(),
+        rows: column.fields.clone(),
+        fields_above_heading: 0,
+        blank_lines_above: lowered,
+        frame: UiColumnFrame::Joined,
+        reserved_lines: column.reserved_lines,
+    };
+    std::iter::once(head).chain(further.iter().map(joined)).collect()
 }
 
 /// Rows of a sound's tab as plain fields, each under the label its column shows, each changed through its rows; a kit's
@@ -107,22 +159,22 @@ pub fn shown_columns(
 pub fn shown_rows(
     document: &Document,
     page: &SoundPage,
-    fields: &[SoundField],
+    rows: &[SoundRow],
     chosen_voice: Option<usize>,
 ) -> Vec<UiShownRow> {
-    let shown = |field: &SoundField| {
-        if let SoundRow::KitVoice(number) = field.row {
+    let shown = |row: &SoundRow| {
+        if let SoundRow::KitVoice(number) = *row {
             let label = voice_name(page.sound(), number)?;
             let text = if chosen_voice == Some(number) { PICKED_MARK.trim_end() } else { "" };
             let edit = UiFieldEdit::KitVoice { number };
             return Some(UiShownRow::Named { label, text: text.to_string(), edit });
         }
-        if let Some((label, text)) = page.fixed_row(document, field.row) {
+        if let Some((label, text)) = page.fixed_row(document, *row) {
             return Some(UiShownRow::Fixed { label, text });
         }
-        setting_row(document, page, field.row, |labels| labels.shown)
+        setting_row(document, page, *row, |labels| labels.shown)
     };
-    fields.iter().filter_map(shown).collect()
+    rows.iter().filter_map(shown).collect()
 }
 
 /// A row of a setting of a sound's tab, under the label one of its labels gives, changed through its rows; none where

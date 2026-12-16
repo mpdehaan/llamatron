@@ -507,9 +507,9 @@ pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<St
     let document = &walk.window.session.document;
     let Some(page) = mixer_pages(document).into_iter().next() else { return };
     let tab = page.mixer_tab(document);
-    let block = tab.columns.first().and_then(|column| column.fields.first()).map(|field| field.row);
-    let Some(SoundRow::Block { setting: effect, .. }) = block else {
-        return walk.problem("a mixer's first column is not its first effect block");
+    let block = tab.blocks.first().and_then(|block| block.head.first());
+    let Some(&SoundRow::Block { setting: effect, .. }) = block else {
+        return walk.problem("a mixer's first block is not its first effect block");
     };
     let shown = setting_fields(walk);
     let Some(choice) = shown.iter().find(|field| field.setting == effect) else {

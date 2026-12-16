@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::block::TabBlock;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -45,6 +46,11 @@ impl EffectBlock {
             words.extend(REGISTRY.iter().flat_map(|entry| (entry.editor.names)()));
             words
         })
+    }
+
+    /// The block as a tab shows it: its Effect at its head, the chosen effect's columns, its Bypass at its foot.
+    pub fn block() -> TabBlock {
+        TabBlock::new(vec![EFFECT.id()], vec![BYPASS.id()])
     }
 
     /// The block with its effect's settings replaced by those of an effect's data: its own Effect and Bypass first, as

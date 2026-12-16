@@ -7,6 +7,7 @@
 //! control that suits it, and when it shows. Nothing here is a terminal's: no widths, characters, colors or keys.
 
 pub mod allowed;
+pub mod block;
 pub(crate) mod column;
 pub(crate) mod column_group;
 pub mod control;
