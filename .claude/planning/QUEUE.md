@@ -340,6 +340,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    mechanism (SettingRows::edit), as every field does. 1928 the check that a clip suits its track's kind is written
    twice (clip_patterns.rs drop_pattern and clipboard.rs clip): one function both use. 1924 (coordinator): lane2
    changed matrix_columns.rs and, after this landing, follow_voice_name in instrument_side.rs.
+   NOT LANDED (lane3, run 38): B, Velocity, committed as f42ddd931 on lane3 (its check passed), stopped mid-rebase
+   onto d9e1759a1 at one conflict in preview.rs's test imports, resolved by hand in the worktree, waiting on 1969 (a
+   lane staging only to finish a rebase). After it: re-record main and compare before landing. Decisions 1961 to 1965.
+   24 of 98 sets' exports change (answers recorded); 84 sets type velocities 100 to 127
+   (scratch/worktrees/lane3/scratch/records/lane3_typed_velocities.txt). Gaps: the "no velocity plays at 127"
+   fallback stands in timing.rs (twice), guitar.rs and shapes.rs, to be one method on NoteSound; instrument and scale
+   previews play at the song's Default velocity; blank_number serves Velocity alone; generator notes with no velocity
+   still play at 127. The FluidSynth item is not built (the build plan is lane3's hand-back, waiting on 1966 to 1968).
    Open with the user: 1966 (the FluidSynth dialog's title), 1967 (Load MIDI past 15 melodic tracks), 1968 (unmuting a
    16th: the same dialog).
    LANDED (lane2, run 36, continued): fda3d73dc the Effects tab as a block (the core's TabBlock: head rows choosing
