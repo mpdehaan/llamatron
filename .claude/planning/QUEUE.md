@@ -331,6 +331,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 50): 0207ee084 N5 COMPLETE (the bars and menus with N8, 2133): one ListRows field; one generic
+   PageTab::all_placed replacing 8 hand-written placed functions; each layout declares its tabs whole (the clip's Name,
+   the instrument's Engine, the scale's and draw's one tab); sound_tabs.rs's lookups and rows built once; page_color
+   an exhaustive match; the groove's and Mixers pages declared (gap 2144); the step dialog's color declared (2145);
+   shown_named_group (2146). +1. N5's own 11 commits: 4138 added, 3799 removed, +339 in src/ outside tests (TabName's
+   new identities +179 the largest; the sound tabs the largest saving). Decisions 2160 to 2166. Gaps 2167 (the
+   Instrument side's tabs called by the window, not a declared tab source), 2168 (every_matrix_column rebuilt per lane,
+   not measured slow), 2169 (UiModeId and MODES' keys wait for N8). Run 51 (lane) started N6.
    LANDED (lane2, run 49): e40159b64 gap 2046 (the scale's, draw's and pattern's pages declared; TabSource::Drawings
    names Kit, Roll and Grid), gap 2047 by 2132 (PageStripe of PageGroup and PageCaption; the window maps a group to
    its color by one table, looks/page_colors.rs), gap 2129 (the Patterns list's groups declared, ItemList::groups).
