@@ -44,6 +44,9 @@ pub const MSG_RESET_LABEL: &str = "Reset {name}";
 pub const MSG_SONG_OPTION: &str = "(song)";
 pub const MSG_SCENE_OPTION: &str = "from scene";
 pub const MSG_NAME_LABEL: &str = "Name";
+/// A dialog's choice among its rows and the text typed in its box, each shown under the dialog's title.
+pub const MSG_CHOICE_LABEL: &str = "Choice";
+pub const MSG_TEXT_LABEL: &str = "Text";
 pub const MSG_SCALE_LABEL: &str = "Scale";
 pub const MSG_TEMPO_LABEL: &str = "Tempo";
 pub const MSG_TIME_SIGNATURE_LABEL: &str = "Time signature";

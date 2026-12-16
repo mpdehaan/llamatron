@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The piano roll's commands, on a pattern's Roll tab, as the tracker's piano roll takes them (what a key does on the
+//! The piano roll's commands, on a pattern's Roll tab (what a key does on the
 //! roll's cell is the session's): a note put of the entry size where the cursor is and heard once, `[` and `]` shorten
 //! and lengthen it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G
 //! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.

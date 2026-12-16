@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The lists' edits, as the tracker's list pages make them, each through the session and one step of the set's
+//! The lists' edits, each through the session and one step of the set's
 //! history: the sidebar's rows added, renamed, copied, deleted (refused with its uses where anything uses the item, and
 //! asked first otherwise), moved and sorted; the Patterns mode's patterns put in a group, new or not, and its groups
 //! renamed and copied; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit that asks

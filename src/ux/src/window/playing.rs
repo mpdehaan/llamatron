@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Playing from the window, through the session's playback as the tracker plays: Play and Listen
+//! Playing from the window, through the session's playback: Play and Listen
 //! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the status
 //! then says, a refusal lit.
 
@@ -35,7 +35,7 @@ impl UiWindow {
         self.page_address().is_listened_to() || self.is_on_instrument_side()
     }
 
-    /// Play the song by where the person is, as the tracker's Space does, never listening: on Arrange, from the scene
+    /// Play the song by where the person is, as Space does, never listening: on Arrange, from the scene
     /// the cursor is on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else on
     /// Arrange, from its first scene. On a scene's page, from that scene; nothing on any other page.
     pub(crate) fn play(&mut self) {
@@ -55,7 +55,7 @@ impl UiWindow {
         self.say_started(started);
     }
 
-    /// Listen to what the page shows, as the tracker's L does: on a clip's page, the clip looped on its own; on a
+    /// Listen to what the page shows, as L does: on a clip's page, the clip looped on its own; on a
     /// pattern's page, the pattern looped on its own; on a scale's page, the scale once on the way up; on a track's
     /// Instrument side, its instrument through its preview pattern; nothing on any other page.
     pub(crate) fn listen(&mut self) {

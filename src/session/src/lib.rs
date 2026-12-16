@@ -7,6 +7,8 @@
 pub mod chord_dialog;
 pub mod clipboard;
 pub mod commands;
+mod constants;
+pub mod dialog_values;
 pub mod input;
 pub mod keyswitch_dialog;
 pub mod navigation;

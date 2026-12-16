@@ -93,7 +93,7 @@ pub fn adding(place: &Focus) -> Option<UiPageMove> {
     Some(UiPageMove::Act(place.clone(), action))
 }
 
-/// The page the corner (the set's page on its Song tab, as the tracker's ENTER on its corner opens the song's settings), a track's header,
+/// The page the corner (the set's page on its Song tab, the song's settings), a track's header,
 /// a scene's header or a clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
 /// nothing for anything else.
 fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
@@ -150,8 +150,8 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
     }
 }
 
-/// A details page's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
-/// its tabs; the tab shown; then its list's rows or its fields.
+/// A details page's places Up and Down move over: the side shown, its row of sides one place above its tabs; the tab
+/// shown; then its list's rows or its fields.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
     let labels = details.sides.iter().chain(&details.tabs);
     let chosen: Vec<Focus> = labels

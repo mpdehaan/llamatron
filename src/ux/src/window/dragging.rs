@@ -6,7 +6,7 @@
 //! track's header onto another track of its kind takes its place, and a row of the sidebar's Patterns, Grooves or
 //! Scales dragged onto Arrange sets what the place there names of its kind: a pattern on a cell makes a clip of it, or
 //! has the cell's clip play it; a groove or a scale sets the Groove or Scale of the clip, scene, track or song the
-//! place stands for. While it moves, the cursor stands on the place it would land, drawn as the tracker draws a move.
+//! place stands for. While it moves, the cursor stands on the place it would land.
 //! Each drop is one undo step; one refused says why in the status. Any other drag, such as along a gauge, goes to the
 //! page.
 

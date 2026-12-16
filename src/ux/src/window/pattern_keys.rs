@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing by keys, on its Roll, Grid and Kit tabs, as the tracker's pattern editor takes them. Down from
+//! A pattern's drawing by keys, on its Roll, Grid and Kit tabs. Down from
 //! the tab shown puts the cursor in the drawing; there the arrows move it (Up from its top going back to the tab, Left
 //! from its first step on to the sidebar), Home and End go to the first and last step, and on the steps PgUp and PgDn
 //! go to the section before and after. On a row of the steps each key does what the row's kind does with it: `[` and

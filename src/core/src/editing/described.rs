@@ -153,6 +153,9 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) unset_text: Option<UnsetText<O, C>>,
     /// The most characters a typed text takes; None for no limit of its own.
     pub(crate) longest: Option<usize>,
+    /// The most characters a typed text takes worked out from the object where it stands, such as a dialog's box asking
+    /// a name; None where the setting's own limit holds.
+    pub(crate) longest_by: Option<fn(&O, &C) -> Option<usize>>,
     /// The choices that cannot be taken where the object stands, such as an engine with no channel left; None where
     /// every choice can.
     pub(crate) unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
@@ -208,6 +211,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             locked: None,
             unset_text: None,
             longest: setting.kind().longest(),
+            longest_by: None,
             unavailable: None,
             can_clear: true,
             inherited: None,
@@ -373,6 +377,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// of several patterns playing each pattern's own direction.
     pub fn unset_label(self, text: UnsetText<O, C>) -> ObjectSetting<O, C> {
         ObjectSetting { unset_text: Some(text), ..self }
+    }
+
+    /// The entry, its typed text taking at most the characters the object gives where it stands.
+    pub fn longest_by(self, longest: fn(&O, &C) -> Option<usize>) -> ObjectSetting<O, C> {
+        ObjectSetting { longest_by: Some(longest), ..self }
     }
 
     /// The entry, naming the choices that cannot be taken where the object stands, which a page draws dim and steps

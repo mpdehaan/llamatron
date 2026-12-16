@@ -108,7 +108,7 @@ impl ResolvedRow {
             is_visible: row.visibility.is_visible(object, context),
             locked: row.locked.and_then(|locked| locked(object, context)),
             unset_text: row.unset_text.and_then(|text| text(object, context)),
-            longest: row.longest,
+            longest: row.longest_by.map_or(row.longest, |longest| longest(object, context)),
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),

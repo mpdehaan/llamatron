@@ -37,8 +37,8 @@ pub struct UiSidebarDescription {
 /// `--modes-a-row`), so that Up and Down move the icons' cursor a row.
 pub const MODES_A_ROW: isize = 6;
 
-/// One of the sidebar's modes: which it is, its icon, its name, what it says under the pointer (its name and the key the
-/// tracker's main screen opens its page with), whether it is the mode shown, and the color of the pages it lists,
+/// One of the sidebar's modes: which it is, its icon, its name, what it says under the pointer (its name and the key that
+/// opens its page), whether it is the mode shown, and the color of the pages it lists,
 /// which its icon is drawn in.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

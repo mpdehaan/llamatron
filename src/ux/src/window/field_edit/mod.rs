@@ -30,7 +30,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
-use crate::subwindows::confirmation::UiConfirmation;
+use crate::subwindows::confirmation::{UiConfirmation, UiConfirmed};
 use crate::window::input::{UiDragPhase, UiDragStep};
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -261,7 +261,7 @@ impl UiWindow {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        let typing = UiConfirmation::typing(&title, text, id).in_area(area);
+        let typing = UiConfirmation::typing(&title, text, UiConfirmed::Field(id)).in_area(area);
         self.confirm(typing.taking_at_most(check.longest()));
     }
 

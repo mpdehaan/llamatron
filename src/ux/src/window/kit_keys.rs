@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit's grid's commands, on a kit pattern's Kit tab, as the tracker's kit grid takes them (what a key does on a
+//! A kit's grid's commands, on a kit pattern's Kit tab (what a key does on a
 //! cell is the session's): the velocity a hit is stepped to kept for the next hit, a lane's number asked in a box and
 //! typed into its hit. H plays the cursor's voice and I opens the instrument that plays the pattern on its Instrument
 //! side, both the pattern page's actions. Each change is the model's operation, one step of the set's history; a

@@ -35,7 +35,7 @@ impl FieldPicker {
     /// A row's picker: a field that gives its setting back to the level above lists that choice first, then every
     /// choice; any other lists its word for none first where it has one, then the value from above marked with where it
     /// comes from, then each choice, the value from above not listed twice unless the object holds it. Each choice
-    /// shows by its name with the text beside it; the picker opens on the object's own choice, else on its first, or on
+    /// shows by its name with the text beside it, an empty text none; the picker opens on the object's own choice, else on its first, or on
     /// what the object plays where nothing is listed before the choices.
     pub fn of(row: &ResolvedRow) -> FieldPicker {
         let choice = |name: String, description: Option<String>| PickerChoice { name, description };
@@ -80,6 +80,7 @@ impl FieldPicker {
             }
             let detail =
                 row.choice_details.as_ref().and_then(|details| details.get(place).cloned());
+            let detail = detail.filter(|text| !text.is_empty());
             let described =
                 key.as_deref().and_then(|key| row.picker.descriptions.and_then(|text| text(key)));
             choices.push(choice(offered.label.clone(), detail.or(described.map(str::to_string))));

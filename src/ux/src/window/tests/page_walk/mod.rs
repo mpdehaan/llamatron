@@ -108,7 +108,7 @@ impl UiPageWalk {
         }
     }
 
-    /// Press a key named as the tracker's key tables name it.
+    /// Press a key by its name.
     pub(super) fn press(&mut self, key: Key) {
         self.perform(UiUserInput::Key(key_stroke(key)));
     }

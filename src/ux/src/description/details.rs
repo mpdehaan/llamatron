@@ -24,9 +24,8 @@ use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
-/// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing as the terminal draws
-/// it, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
-/// the page's own buttons under its tab box, as the tracker draws a page's buttons, such as the song page's Save, with
+/// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
+/// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -48,7 +47,7 @@ pub struct UiDetailsDescription {
 }
 
 /// A key of the short legend at the foot of a pattern's drawing (the user, 2026-12-14): the command a click on it gives,
-/// as its keys do (2474); its keys as the tracker shows them, and its command's title.
+/// as its keys do (2474); its keys as the key table names them, and its command's title.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLegendKey {
@@ -204,7 +203,7 @@ pub struct UiColumnGroupDescription {
     pub columns: Vec<UiColumnDescription>,
 }
 
-/// A column of fields under an optional heading, with its measure; as the tracker draws it, some of its fields may
+/// A column of fields under an optional heading, with its measure; some of its fields may
 /// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
 /// its top, so that its heading stands beside a heading lower in the column before it; and the box it stands in, where
 /// it stands in one.
@@ -311,7 +310,7 @@ pub enum UiFieldControl {
 }
 
 impl UiFieldControl {
-    /// Whether a digit typed on the field enters its value, as on the tracker's numbers and typed text (1340).
+    /// Whether a digit typed on the field enters its value: a number's or a typed text's (1340).
     pub fn is_typed_into(&self) -> bool {
         matches!(
             self,

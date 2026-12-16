@@ -63,9 +63,22 @@ pub struct UiConfirmation {
 const TYPING_ANSWERS: [&str; 2] = [ActionTitle::OK, ActionTitle::CANCEL];
 
 impl UiConfirmation {
-    /// A prompt the session waits on asked in a dialog: its title, the lines under it, and the text of its box where
-    /// it asks one typed.
-    pub fn of_prompt(title: &str, lines: Vec<String>, text: Option<String>) -> UiConfirmation {
+    /// A question the session waits on, under its title with its lines under it, answered YES or NO.
+    pub fn question(title: &str, lines: Vec<String>) -> UiConfirmation {
+        UiConfirmation::new(title, lines, None, UiConfirmed::Prompt)
+    }
+
+    /// A field's value typed in a box, titled as the field's prompt, its value first, YES answering what it confirms.
+    pub fn typing(title: &str, text: String, confirmed: UiConfirmed) -> UiConfirmation {
+        UiConfirmation::new(title, Vec::new(), Some(text), confirmed)
+    }
+
+    fn new(
+        title: &str,
+        lines: Vec<String>,
+        text: Option<String>,
+        confirmed: UiConfirmed,
+    ) -> UiConfirmation {
         UiConfirmation {
             title: title.to_string(),
             lines,
@@ -73,14 +86,8 @@ impl UiConfirmation {
             cursor: UiAnswer::Yes,
             area: None,
             longest: None,
-            confirmed: UiConfirmed::Prompt,
+            confirmed,
         }
-    }
-
-    /// A field's value typed in a box, as the text UI's prompt types it: titled as the field's prompt, its value first.
-    pub fn typing(title: &str, text: String, field: FieldId) -> UiConfirmation {
-        let asked = UiConfirmation::of_prompt(title, Vec::new(), Some(text));
-        UiConfirmation { confirmed: UiConfirmed::Field(field), ..asked }
     }
 
     /// The confirmation, its box an area of several lines of a size, where it has one.
@@ -178,7 +185,7 @@ fn lines_look(lines: &[String]) -> UiPageDescription {
 mod tests {
     use llamatron_session::navigation::focus::FieldId;
 
-    use super::{UiConfirmation, TYPING_ANSWERS};
+    use super::{UiConfirmation, UiConfirmed, TYPING_ANSWERS};
     use crate::description::subwindow::UiSubwindowDescription;
 
     /// The titles of a confirmation's answers, as its dialog shows them.
@@ -192,10 +199,10 @@ mod tests {
     /// A dialog that asks for a value typed answers OK and Cancel; one that only asks answers YES and NO.
     #[test]
     fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
-        let field = FieldId::Name;
+        let field = UiConfirmed::Field(FieldId::Name);
         let typing = UiConfirmation::typing("Tempo", String::from("120"), field);
         assert_eq!(answers(&typing), TYPING_ANSWERS);
-        let asking = UiConfirmation::of_prompt("Delete?", Vec::new(), None);
+        let asking = UiConfirmation::question("Delete?", Vec::new());
         assert_ne!(answers(&asking), TYPING_ANSWERS);
     }
 }

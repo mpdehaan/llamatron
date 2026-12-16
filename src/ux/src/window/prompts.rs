@@ -1,17 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window's side of an operation the session runs: the prompt it waits on shown by one builder, a picker for a
-//! choice, a box for a text or a question answered YES, and its result applied once, the cursor where the outcome puts
+//! The window's side of an operation the session runs: the prompt it waits on shown as a page's field is asked, by its
+//! picker or its box, or as a question answered YES, and its result applied once, the cursor where the outcome puts
 //! it, a notice in a dialog, what it asks of the program carried out; a pattern page's question asked the same way, its
 //! edit made once answered; and the one way every refusal is shown, in a dialog under its title where it has one, else
 //! in the status.
 
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::setting::SettingId;
 use llamatron_document::history::Renames;
-use llamatron_model::commands::dialog::{Answer, Choice, Dialog, DialogInput, TextInput};
+use llamatron_model::commands::dialog::{Answer, Dialog};
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
 use llamatron_model::fields::picker::FieldPicker;
@@ -21,9 +20,9 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
-use crate::subwindows::confirmation::{notice_subwindow, UiConfirmation};
+use crate::subwindows::confirmation::{notice_subwindow, UiConfirmation, UiConfirmed};
 use crate::window::field_edit::typed_prompt;
-use crate::window::picker::{UiPicker, UiPickerSubject};
+use crate::window::picker::UiPicker;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
@@ -61,54 +60,39 @@ impl UiWindow {
         }
     }
 
-    /// The prompt the session waits on, in place of any subwindow open, each kind drawn one way: a choice in a picker
-    /// over the glass, the cursor on its current row; a text in a dialog's box; a question in a dialog answered YES or
-    /// NO.
+    /// The prompt the session waits on, in place of any subwindow open: a question in a dialog answered YES or NO; else
+    /// the field it asks by, as a page's field is asked.
     fn show_prompt(&mut self) {
         self.go_back_from_subwindow();
         let Some(state) = self.session.prompt() else { return };
-        let Dialog { title, message, mut inputs, .. } = state.dialog().clone();
-        match inputs.pop() {
-            Some(DialogInput::Choice(Choice { rows, current, chosen })) => {
-                let rows = rows.into_iter().map(|row| row.cells).collect();
-                let subject = UiPickerSubject::Prompt;
-                self.open_picker(UiPicker::asking(subject, &title, rows, current).marking(chosen));
-            }
-            Some(DialogInput::TextInput(TextInput { first_text, check })) => {
-                let asked = UiConfirmation::of_prompt(&title, Vec::new(), Some(first_text));
-                self.confirm(asked.taking_at_most(check.longest()));
-            }
-            None => self.confirm(UiConfirmation::of_prompt(&title, message, None)),
-            Some(DialogInput::Field(setting)) => self.show_field_prompt(setting),
+        let Dialog { title, message, .. } = state.dialog();
+        if state.dialog().input().is_none() {
+            return self.confirm(UiConfirmation::question(title, message.clone()));
+        }
+        let marks_current = state.marks_current();
+        if let Some(row) = self.session.prompted_row() {
+            self.show_field_prompt(&row, marks_current);
         }
     }
 
-    /// The row of the setting a field's prompt asks, as the operation's target holds it.
-    fn prompted_row(&self, setting: SettingId) -> Option<ResolvedRow> {
-        let rows = self.session.prompt()?.rows()?;
-        rows.row(self.session.document.scope(), setting)
-    }
-
-    /// A setting asked as its field asks it: a field of choices by its picker's choices, in a dialog over the glass
-    /// titled as its prompt, the current one marked; any other by a box holding its value.
-    fn show_field_prompt(&mut self, setting: SettingId) {
-        let Some(row) = self.prompted_row(setting) else { return };
-        let (title, text) = typed_prompt(&row, self.session.document.setlist());
+    /// A field asked as a page's field is: a field of choices by its picker's choices, in a dialog over the glass titled
+    /// as its prompt, the cursor on the one it opens on, marked where it is current; any other by a box holding its
+    /// value, taking at most the characters its row declares.
+    fn show_field_prompt(&mut self, row: &ResolvedRow, marks_current: bool) {
+        let (title, text) = typed_prompt(row, self.session.document.setlist());
         if row.choices.is_some() {
-            self.open_picker(UiPicker::asking_field(&title, &FieldPicker::of(&row)));
+            self.open_picker(UiPicker::asking_field(&title, &FieldPicker::of(row), marks_current));
         } else {
-            self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(text)));
+            let typing = UiConfirmation::typing(&title, text, UiConfirmed::Prompt);
+            self.confirm(typing.taking_at_most(row.longest));
         }
     }
 
-    /// A row of the prompt's picker chosen: a field's choice by the key it stores, else the row of a choice.
+    /// A row of the prompt's picker chosen, by the key it stores.
     pub(crate) fn choose_in_prompt(&mut self, row: usize) {
-        let asked = self.session.prompt().and_then(|state| state.dialog().input().cloned());
-        let Some(DialogInput::Field(setting)) = asked else {
-            return self.answer_prompt(Reply::Row(row));
-        };
         let key = self
-            .prompted_row(setting)
+            .session
+            .prompted_row()
             .and_then(|facts| FieldPicker::of(&facts).keys.get(row).cloned());
         if let Some(key) = key {
             self.answer_prompt(Reply::Choice(key.as_deref()));

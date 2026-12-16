@@ -83,7 +83,7 @@ pub(super) fn open_every_section(window: &mut UiWindow) {
     }
 }
 
-/// The key a walk presses on a row of a kind, and the act the tracker's key makes there.
+/// The key a walk presses on a row of a kind, and the act the session makes of that key there.
 fn key_of(kind: RowKind) -> (Key, RowAct) {
     match kind {
         RowKind::Toggle | RowKind::KeyswitchSlot => (SPACE_KEY, RowAct::Toggle),
@@ -118,7 +118,7 @@ fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_tak
 }
 
 /// Down through every row of every section: on each row, its kind's key leaves the set as the session's edit of that
-/// row with the tracker's act does, as one undo step; every kind of row a melodic pattern shows is met.
+/// row with that key's act does, as one undo step; every kind of row a melodic pattern shows is met.
 #[test]
 fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
     let (mut window, name) = on_grid();

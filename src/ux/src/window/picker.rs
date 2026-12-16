@@ -73,28 +73,15 @@ impl UiPicker {
         UiPicker::opened(UiPickerSubject::Field(name), frame, choice_rows(choices), Some(current))
     }
 
-    /// A setting's field asked as the prompt the session waits on: its choices, as the field's picker lists them, in a
-    /// dialog over the glass titled as the field's prompt, the current one marked.
-    pub fn asking_field(title: &str, choices: &FieldPicker) -> UiPicker {
-        let current = choices.current;
+    /// A field asked as the prompt the session waits on: its choices, as the field's picker lists them, in a dialog over
+    /// the glass titled as the field's prompt, OK and Cancel under its list, the cursor on the one it opens on, marked
+    /// where told.
+    pub fn asking_field(title: &str, choices: &FieldPicker, marks_current: bool) -> UiPicker {
         let frame = UiPickerFrame::dialog(title);
-        UiPicker::opened(UiPickerSubject::Prompt, frame, choice_rows(choices), Some(current))
-    }
-
-    /// A picker asking an edit's question, as a dialog over the glass titled with it, OK and Cancel under its list, its
-    /// cursor on a row.
-    pub fn asking(
-        subject: UiPickerSubject,
-        title: &str,
-        rows: Vec<Vec<String>>,
-        cursor: usize,
-    ) -> UiPicker {
-        UiPicker { cursor, ..UiPicker::opened(subject, UiPickerFrame::dialog(title), rows, None) }
-    }
-
-    /// The picker with a row marked as the current choice, where one is.
-    pub fn marking(self, current: Option<usize>) -> UiPicker {
-        UiPicker { current, ..self }
+        let rows = choice_rows(choices);
+        let current = marks_current.then_some(choices.current);
+        let opened = UiPicker::opened(UiPickerSubject::Prompt, frame, rows, current);
+        UiPicker { cursor: choices.current, ..opened }
     }
 
     fn opened(

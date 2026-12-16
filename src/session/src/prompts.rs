@@ -5,21 +5,26 @@
 //! answer, and is applied once it asks nothing more, its change one undo step; a pattern page's question asks its one
 //! prompt the same way, its answer handed back for the page's edit.
 
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::objects::setlist::Setlist;
 
+use crate::dialog_values::DialogValues;
 use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
 
-/// What waits on a dialog, and the dialog shown.
+/// What waits on a dialog, the dialog shown, and its values.
 #[derive(Clone)]
 pub struct PromptState {
     asking: Asking,
     dialog: Dialog,
+    values: DialogValues,
 }
 
 /// What waits on a prompt: an operation with its request so far, or a pattern page's question, whose edit the front
@@ -36,39 +41,52 @@ pub enum Answered {
     Page(PageQuestion, Answer),
 }
 
-/// A reply to the prompt shown: a row of a choice by its place, YES with the text typed in its box, empty where it has
-/// none, or a field's choice by the key it stores, none for the choice that leaves the setting out.
+/// A reply to the prompt shown: YES with the text typed in its box, empty where it has none, or a choice of its picker
+/// by the key it stores, none for the choice that leaves a field's setting out.
 #[derive(Clone, Copy, Debug)]
 pub enum Reply<'a> {
-    Row(usize),
     Yes(&'a str),
     Choice(Option<&'a str>),
 }
 
 impl PromptState {
+    /// What waits on a dialog, the dialog's values as it starts.
+    fn new(asking: Asking, dialog: Dialog) -> PromptState {
+        PromptState { asking, values: DialogValues::of(&dialog), dialog }
+    }
+
     /// The dialog shown.
     pub fn dialog(&self) -> &Dialog {
         &self.dialog
     }
 
+    /// Whether the dialog's picker marks the choice it opens on: a field's marks its value, as on its page; the
+    /// dialog's own choice marks only one its values hold.
+    pub fn marks_current(&self) -> bool {
+        match self.dialog.input() {
+            Some(DialogInput::Field(_)) => true,
+            _ => self.values.has_choice(),
+        }
+    }
+
     /// The rows of settings the operation's target's fields show, which a field's prompt asks of; none for a page's
     /// question or a target with none.
-    pub fn rows(&self) -> Option<SharedRows> {
+    fn rows(&self) -> Option<SharedRows> {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
             Asking::Page(_) => None,
         }
     }
 
-    /// The answer a reply gives the dialog: the row's answer, the text checked, YES, or the field's choice or text;
-    /// nothing where the reply does not answer this dialog.
-    fn answer(&self, reply: Reply<'_>) -> Option<Result<Answer, Refused>> {
+    /// The answer a reply gives the dialog: YES, a field's choice or text, or the dialog's own choice or text stored in
+    /// its values and read back; nothing where the reply does not answer this dialog.
+    fn answer(&mut self, reply: Reply<'_>, setlist: &Setlist) -> Option<Result<Answer, Refused>> {
         match (self.dialog.input(), reply) {
-            (Some(DialogInput::Choice(choice)), Reply::Row(row)) => {
-                Some(Ok(choice.rows.get(row)?.answer.clone()))
+            (Some(DialogInput::Choice(_)), Reply::Choice(key)) => {
+                self.values.answer(&self.dialog, FieldEdit::Choose(key), setlist)
             }
-            (Some(DialogInput::TextInput(input)), Reply::Yes(text)) => {
-                Some(input.check.answer(text))
+            (Some(DialogInput::TextInput(_)), Reply::Yes(text)) => {
+                self.values.answer(&self.dialog, FieldEdit::Type(text), setlist)
             }
             (None, Reply::Yes(_)) => Some(Ok(Answer::Yes)),
             (Some(DialogInput::Field(_)), Reply::Yes(text)) => {
@@ -98,6 +116,16 @@ impl SetSession {
         self.prompt.as_ref()
     }
 
+    /// The facts of the field the prompt waiting asks by, as a page's field's: a setting of the operation's target, or
+    /// the dialog's own choice or box; none for a question.
+    pub fn prompted_row(&self) -> Option<ResolvedRow> {
+        let state = self.prompt.as_ref()?;
+        match state.dialog.input()? {
+            DialogInput::Field(setting) => state.rows()?.row(self.document.scope(), *setting),
+            DialogInput::Choice(_) | DialogInput::TextInput(_) => state.values.row(&state.dialog),
+        }
+    }
+
     /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done.
     pub fn close_prompt(&mut self) {
         self.prompt = None;
@@ -105,14 +133,14 @@ impl SetSession {
 
     /// Ask a pattern page's question by its dialog, waiting on the answer.
     pub fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
-        self.prompt = Some(PromptState { asking: Asking::Page(question), dialog });
+        self.prompt = Some(PromptState::new(Asking::Page(question), dialog));
     }
 
     /// Answer the prompt waiting: an operation's next prompt shown, or its result once it asks nothing more; a page's
     /// question given its answer; a text that is no answer refused. None while a prompt waits, or where none did.
     pub fn answer(&mut self, reply: Reply<'_>) -> Option<Answered> {
-        let state = self.prompt.take()?;
-        let answer = match state.answer(reply)? {
+        let mut state = self.prompt.take()?;
+        let answer = match state.answer(reply, self.document.setlist())? {
             Ok(answer) => answer,
             Err(refused) => return Some(Answered::Operation(Err(refused))),
         };
@@ -135,7 +163,7 @@ impl SetSession {
             Err(refused) => Some(Err(refused)),
             Ok(Some(dialog)) => {
                 let asking = Asking::Operation { operation, request };
-                self.prompt = Some(PromptState { asking, dialog });
+                self.prompt = Some(PromptState::new(asking, dialog));
                 None
             }
             Ok(None) => Some(self.apply(operation, &request)),

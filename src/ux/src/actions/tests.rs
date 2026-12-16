@@ -446,7 +446,7 @@ fn titles(menu: &Menu) -> Vec<&'static str> {
 }
 
 #[test]
-fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
+fn the_menu_bar_holds_only_what_the_user_chose_in_the_programs_words() {
     let on_bar: Vec<&str> = MENU_BAR.iter().map(|menu| menu.title).collect();
     let expected = [
         MSG_PROGRAM_NAME,

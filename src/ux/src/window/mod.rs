@@ -130,7 +130,7 @@ use crate::window::targets::{UiTargetId, UiTargetTable};
 const UPWARD: isize = -1;
 const DOWNWARD: isize = 1;
 
-/// What reaches a page: a key by the tracker's name for it, a click on a place, a click on a place with the secondary
+/// What reaches a page: a key by its name, a click on a place, a click on a place with the secondary
 /// button, or a step of a drag on a place.
 pub enum UiPageInput {
     Key(Key),
