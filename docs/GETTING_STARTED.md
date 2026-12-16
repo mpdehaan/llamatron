@@ -102,8 +102,9 @@ a clip, a pattern, a scale or an instrument.
 ![Help over Arrange, listing the keys of every page and of Arrange](screenshots/keys_list.png)
 
 A click puts the cursor on what it lands on. A double click opens it. A click
-on a field of choices opens its picker. Hovering over a button shows its name
-and its key.
+on a field of choices opens its picker. A right click on a field clears it,
+as `Bksp` does. A click outside a dialog closes it, as `ESC` does. Hovering
+over a button shows its name and its key.
 
 The menu bar has File (Open, Save), Edit (Undo, Redo, Cut, Copy, Paste and
 Delete), Window and Help. On a Mac, `Cmd+N` starts a new set and `Cmd+Q`

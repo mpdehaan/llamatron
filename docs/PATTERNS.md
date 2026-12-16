@@ -209,6 +209,8 @@ click what `Bksp` does.
 ### Kit Lanes
 
 The lanes under the grid show the hits of one drum, the one marked with `❯`.
+It is the drum a hit was last put on, by a key or a click. Moving the cursor
+over other drums does not change it.
 
 | Lane | What it does | Keys |
 | --- | --- | --- |

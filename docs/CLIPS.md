@@ -51,7 +51,8 @@ plays through FluidSynth.
 | Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` after its name when its generator is on, and `□` when it is off. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |
 | More Generators | Other generators. See [More Generators](#more-generators). |
 
-The tabs that do not fit stand past `More ⏩` at the right of the tab row.
+The tabs that do not fit stand past More and its forward arrow at the right
+of the tab row.
 
 ## More Generators
 

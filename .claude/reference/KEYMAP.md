@@ -79,8 +79,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `[` and `]` step a value · digits type a number · `ENTER` types or opens a choice's picker · `Space` or `ENTER`
   flips a toggle · `Bksp` gives the setting back to its default or to the level above
-- A click puts the cursor on a field; a click on a field of choices opens its picker; a gauge drags, Shift moving it a
-  tenth as far
+- A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`
+  does; a gauge drags, Shift moving it a tenth as far
 - A clip's Patterns tab: `ENTER` or `J` opens the pattern · `A` or `ENTER` on `+ Add` adds an existing pattern of
   the track's kind or a new one · `Bksp` takes it out (never the last) · `L` Listen
 
@@ -138,4 +138,5 @@ and last step; `PgUp`, `PgDn` the section before and after.
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back
 - The Keyswitch dialog: Up and Down move · `Space` or a digit flips a slot · `ENTER` or OK writes the slots · `ESC` or
   Cancel leaves the step as it was
-- Help: Left, Right, `PgUp`, `PgDn` change tab (Keyboard Navigation, About) · `ESC` closes
+- Help: Left, Right, `PgUp`, `PgDn` change tab (Keyboard Navigation, About) · `ESC` or its X closes
+- Any dialog: a click outside it closes it as `ESC` does

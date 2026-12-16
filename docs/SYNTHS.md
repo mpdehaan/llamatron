@@ -15,8 +15,8 @@ tab. On the Oscillators tab, choose a synth with Type.
 
 Choosing a synth changes only the oscillators. The envelopes, the filter, the
 Amp and the effects stay as they are. A part still as a new instrument starts
-it follows the synth, so that a new Stringy starts with its Chorus. A synth's page names the envelope or the
-filter it is designed to use.
+it follows the synth, so that a new Stringy starts with its Chorus. A synth's
+page names the envelope or the filter it is designed to use.
 
 ## Synths
 
@@ -66,9 +66,11 @@ Mod Matrix.
 
 ## How the Sound Is Made
 
-The sound plays through the computer's default audio output. llamatron is used
-mostly on macOS, so sound problems on Linux or Windows are most likely in the
-sound card's driver.
+The sound plays through the computer's default audio output, unless
+`--sound-output` chooses another
+([Starting llamatron](GETTING_STARTED.md#starting-llamatron)). llamatron is
+used mostly on macOS, so sound problems on Linux or Windows are most likely in
+the sound card's driver.
 
 Very loud sounds are limited to protect ears and speakers. `Ctrl+T` silences
 everything.

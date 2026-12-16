@@ -20,7 +20,7 @@ sides, chosen by the Track and Instrument tabs at its top:
 Click a side's tab to change sides. `ESC` goes back to Arrange.
 
 The Track side is divided into tabs, under the side's tab. The tabs that do
-not fit stand past `More ⏩` at the right.
+not fit stand past More and its forward arrow at the right.
 
 | Tab | What it holds |
 | --- | --- |
