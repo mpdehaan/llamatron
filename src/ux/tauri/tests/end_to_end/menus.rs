@@ -6,10 +6,11 @@
 //! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
 //! items, the system's chooser and a file dropped need a person too.
 
+use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_model::commands::bars::TOP_BAR_ORDER;
 use llamatron_model::commands::command::Command;
-use llamatron_ux::actions::bars::TOP_BAR_ORDER;
+use llamatron_model::commands::menus::SystemMenuItem;
 use llamatron_ux::actions::hint;
-use llamatron_ux::actions::menus::{exports, UiSystemItem};
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::page::UiPageDescription;
@@ -98,13 +99,13 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     let mut door = UiPageDoor::in_window();
     let _: UiTyped = door.ask(&UiDoorStep::TypeFilter { text: FILTER_TEXT.to_string() });
     assert_eq!(door.ask::<UiFilterText>(&UiDoorStep::FilterBox).text, FILTER_TEXT);
-    door.ask::<()>(&UiDoorStep::SystemItemChosen { item: UiSystemItem::Cut });
+    door.ask::<()>(&UiDoorStep::SystemItemChosen { item: SystemMenuItem::Cut });
     assert_eq!(
         door.ask::<UiFilterText>(&UiDoorStep::FilterBox).text,
         "",
         "Cut took the box's text"
     );
-    door.ask::<()>(&UiDoorStep::SystemItemChosen { item: UiSystemItem::Paste });
+    door.ask::<()>(&UiDoorStep::SystemItemChosen { item: SystemMenuItem::Paste });
     assert_eq!(
         door.ask::<UiFilterText>(&UiDoorStep::FilterBox).text,
         FILTER_TEXT,
@@ -255,7 +256,7 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let exported: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let is_every_export =
-        exported.as_ref().is_some_and(|shown| shown.rows.len() == exports().len());
+        exported.as_ref().is_some_and(|shown| shown.rows.len() == ExportKind::ALL.len());
     tour.expect(
         is_every_export && exported.is_some_and(|shown| shown.is_in_place),
         "Export opens a dialog of every export inside the glass",

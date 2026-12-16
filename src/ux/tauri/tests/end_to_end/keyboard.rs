@@ -10,7 +10,7 @@
 //! on the foot's buttons, where the mode has any; Right from the foot's last button on the glass. Every click and key
 //! checks that only a text box typed into holds the web engine's focus (`tour.rs`).
 
-use llamatron_ux::actions::bars::SIDEBAR_FOOT;
+use llamatron_model::commands::bars::SIDEBAR_FOOT;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;

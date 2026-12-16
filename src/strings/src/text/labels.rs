@@ -382,7 +382,6 @@ pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
 pub const MSG_PROTECTED_LABEL: &str = "Protected";
 pub const MSG_DESCRIPTION_LABEL: &str = "Description";
 pub const MSG_NOTES_LABEL: &str = "Notes";
-pub const MSG_MIDI_EXPORT_HEADING: &str = "MIDI";
 
 /// Each kind of export as the Export menu names it.
 pub struct ExportLabel;

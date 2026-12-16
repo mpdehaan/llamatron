@@ -19,7 +19,7 @@ use crate::commands::action::CommandAction::{
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{Help, Songs};
 use crate::commands::action::Move::{
-    Back, Jump, ModeByDigit, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage,
+    Back, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage,
     ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Play, Silence, Stop};
@@ -47,6 +47,7 @@ use crate::objects::setlist::pattern_groups::{COPY_GROUP, PUT_IN_GROUP, RENAME_G
 use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
 use crate::objects::song::{ADD_TRACK, FRACTURE};
 use crate::objects::track::solo::SOLO_TRACK;
+use crate::pages::sidebar_modes::SidebarMode;
 
 /// A command, by the name a front end sends it back by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -112,7 +113,12 @@ pub enum Command {
     Group,
     OpenOrCloseSection,
     ChooseIcon,
-    ChooseMode,
+    PatternsMode,
+    ScalesMode,
+    MixersMode,
+    DrawsMode,
+    GeneratorsMode,
+    GroovesMode,
     PreviousMode,
     NextMode,
     RenameRow,
@@ -186,6 +192,11 @@ const fn everywhere(
     CommandDefinition::new(text, icon, Everywhere, action)
 }
 
+/// A sidebar mode shown, titled as the mode, wherever its key is free to choose it (2470 A).
+const fn mode(text: &'static str, action: &'static CommandAction) -> CommandDefinition {
+    everywhere(text, None, action).when(ShownWhen(Fact::ModeDigitsFree))
+}
+
 /// An export of a kind, which asks the system's chooser for the folder it goes to; the kind's command is named by the
 /// exporters' table of export kinds.
 const EXPORTED: &CommandAction = &HostRequest(ChooseExportFolder);
@@ -200,7 +211,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 81] = [
+static DEFINITIONS: [(Command, CommandDefinition); 86] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
@@ -313,11 +324,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 81] = [
             .when(EnabledWhen(Fact::Playing)),
     ),
     (Command::Silence, everywhere(ActionTitle::SILENCE, Some(Icon::Cross), &Playback(Silence))),
-    (
-        Command::ChooseMode,
-        everywhere(ActionTitle::MODE, None, &Navigate(ModeByDigit))
-            .when(ShownWhen(Fact::ModeDigitsFree)),
-    ),
+    (Command::PatternsMode, mode(PageName::PATTERNS, &Navigate(Mode(SidebarMode::Patterns)))),
+    (Command::ScalesMode, mode(PageName::SCALES, &Navigate(Mode(SidebarMode::Scales)))),
+    (Command::MixersMode, mode(PageName::MIXERS, &Navigate(Mode(SidebarMode::Mixers)))),
+    (Command::DrawsMode, mode(PageName::DRAWS, &Navigate(Mode(SidebarMode::Draws)))),
+    (Command::GeneratorsMode, mode(PageName::GENERATORS, &Navigate(Mode(SidebarMode::Generators)))),
+    (Command::GroovesMode, mode(PageName::GROOVES, &Navigate(Mode(SidebarMode::Grooves)))),
     (
         Command::BackToArrange,
         everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Arrange), &Navigate(ToArrange))

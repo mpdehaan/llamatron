@@ -41,8 +41,8 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use llamatron_model::commands::menus::SystemMenuItem;
 use llamatron_session::input::key::Key;
-use llamatron_ux::actions::menus::UiSystemItem;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::page::UiPageDescription;
@@ -227,7 +227,7 @@ pub enum UiDoorStep {
     TypeFilter { text: String },
     FilterBox,
     SystemItem { event: String, in_box: bool },
-    SystemItemChosen { item: UiSystemItem },
+    SystemItemChosen { item: SystemMenuItem },
     Subwindow,
     ClickShade,
     PointerLeaves,

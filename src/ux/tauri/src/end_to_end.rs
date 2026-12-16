@@ -13,7 +13,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use llamatron_ux::actions::menus::UiSystemItem;
+use llamatron_ux::description::menu_bar::SystemMenuItem;
 use serde::Deserialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Runtime, State, WebviewWindow};
@@ -40,7 +40,7 @@ const NO_ANSWER: &str = "the page did not answer";
 #[derive(Deserialize)]
 #[serde(tag = "step")]
 enum UiDoorOwnStep {
-    SystemItemChosen { item: UiSystemItem },
+    SystemItemChosen { item: SystemMenuItem },
 }
 
 /// Where the page's answers arrive.

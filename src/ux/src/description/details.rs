@@ -47,11 +47,12 @@ pub struct UiDetailsDescription {
     pub legend: Vec<UiLegendKey>,
 }
 
-/// A key of the short legend at the foot of a pattern's drawing (the user, 2026-12-14): its keys as the tracker shows
-/// them, and its action's title.
+/// A key of the short legend at the foot of a pattern's drawing (the user, 2026-12-14): the command a click on it gives,
+/// as its keys do (2474); its keys as the tracker shows them, and its command's title.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLegendKey {
+    pub command: Command,
     pub keys: String,
     pub title: String,
 }

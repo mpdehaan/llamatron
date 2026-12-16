@@ -1,0 +1,79 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every bar of buttons, as the user's decisions name them (`FRONT_END.md`, 1118 A, 1123, 1120 A, 1158): each its
+//! commands in order, group by group, a gap before each group after the first. A button shows where its command is not
+//! hidden; a command no bar and no menu lists is a key alone, as every page's own command is but a pattern's view
+//! switch.
+
+use crate::commands::command::Command;
+
+/// A bar of buttons: its commands in order, group by group.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bar {
+    groups: &'static [&'static [Command]],
+}
+
+impl Bar {
+    /// A bar of groups of commands, in order.
+    const fn new(groups: &'static [&'static [Command]]) -> Bar {
+        Bar { groups }
+    }
+
+    /// The bar's groups of commands, in order.
+    pub fn groups(self) -> &'static [&'static [Command]] {
+        self.groups
+    }
+
+    /// Every command of the bar, in order.
+    pub fn commands(self) -> impl Iterator<Item = Command> {
+        self.groups.iter().flat_map(|group| group.iter().copied())
+    }
+}
+
+/// The top bar's first button, before the set's file name, on every page: Back to Arrange, greyed on Arrange.
+pub static TOP_BAR_ARRANGE: Bar = Bar::new(&[&[Command::BackToArrange]]);
+
+/// The top bar's set's buttons, right after the set's file name, on every page: Open, Save, the set's File/Global
+/// page and Export.
+pub static TOP_BAR_SET: Bar =
+    Bar::new(&[&[Command::Open, Command::Save, Command::SetSettings, Command::Export]]);
+
+/// The two parts of the top bar's song button: its main part, which opens the current song's settings page (the gear
+/// in Arrange's corner too), and its ▾, which drops down the set's songs.
+pub static TOP_BAR_SONG: Bar = Bar::new(&[&[Command::SongSettings, Command::Songs]]);
+
+/// The Song wizard's button, after the song's button, on every page.
+pub static TOP_BAR_WIZARD: Bar = Bar::new(&[&[Command::SongWizard]]);
+
+/// The top bar's buttons filling from its right, before the clock, on every page: those that play, then the glass's
+/// paint roller, the keys list and the box's power key, the bar's last.
+pub static TOP_BAR: Bar = Bar::new(&[
+    &[Command::PreviewPattern, Command::Play, Command::Listen, Command::Stop, Command::Silence],
+    &[Command::GlassColor, Command::KeysList, Command::Power],
+]);
+
+/// The top bar's buttons from its left, after the sidebar's mode keys: Back to Arrange, then after the set's file name
+/// the set's buttons, the song's button's two parts, the Song wizard, then those filling from its right.
+pub const TOP_BAR_ORDER: [Bar; 5] =
+    [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
+
+/// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group, and Delete,
+/// acting on what the keys are on, where it can be deleted.
+pub static SIDEBAR_FOOT: Bar = Bar::new(&[&[Command::Add, Command::Group, Command::Delete]]);
+
+/// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
+pub static DIALOG_BUTTONS: Bar = Bar::new(&[&[Command::ChooseInDialog, Command::Cancel]]);
+
+/// The buttons under the set's page's Set tab, as the text UI's File page has them: New, Open and Save, as the top
+/// bar's, and Save As (the user, 2026-12-14).
+pub static SET_PAGE_BUTTONS: Bar =
+    Bar::new(&[&[Command::NewSet, Command::Open, Command::Save, Command::SaveAs]]);
+
+/// The answers under a dialog that asks to confirm, in the tracker's words: YES, then NO.
+pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
+
+/// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
+/// instrument's: Listen and Stop, the top bar's own, repeated on the glass so that a person finds them there (the
+/// user, 2026-12-13).
+pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[Command::Listen, Command::Stop]]);

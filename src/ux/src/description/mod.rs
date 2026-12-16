@@ -10,6 +10,7 @@ pub mod button_bar;
 pub mod details;
 pub mod grid;
 pub mod list;
+pub mod menu_bar;
 pub mod page;
 pub mod sidebar;
 pub mod subwindow;

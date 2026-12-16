@@ -33,8 +33,8 @@ use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
-    UiClickCount, UiDragPhase, UiDragStep, UiKeyStroke, UiModifiers, UiPointerButton,
-    UiPointerPress, UiTextEntry, UiUserInput,
+    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiKeyStroke, UiModifiers,
+    UiPointerButton, UiPointerPress, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
@@ -87,6 +87,11 @@ impl UiDescriptionReader {
         self.page = described.page.or(self.page.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());
+    }
+
+    /// The window read, for what the set then holds.
+    pub fn window(&self) -> &UiWindow {
+        &self.window
     }
 
     /// Send an input and read what the window then shows; what the engine is asked for.
@@ -209,6 +214,19 @@ impl UiDescriptionReader {
         let modes = self.sidebar.iter().flat_map(|sidebar| &sidebar.modes);
         let target = modes.into_iter().find(|mode| mode.title == title).map(|mode| mode.target);
         self.click_target(target, UiClickCount::Single)
+    }
+
+    /// Click an entry of the page's legend by its title, as the page sends its command; false where the legend shows no
+    /// such entry.
+    pub fn click_legend(&mut self, title: &str) -> bool {
+        let legend = self.details().into_iter().flat_map(|details| &details.legend);
+        let Some(command) =
+            legend.into_iter().find(|key| key.title == title).map(|key| key.command)
+        else {
+            return false;
+        };
+        self.send(UiUserInput::Action(UiChosenAction { action: command }));
+        true
     }
 
     /// Click the name of the group the sidebar's list shows; false where it shows none.

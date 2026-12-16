@@ -6,8 +6,8 @@
 //! Each of llamatron's items is named by its command, sent back to the window as an input when chosen, and greyed
 //! afresh after every input by its command's standing.
 
-use llamatron_ux::actions::menus::{
-    UiMenu, UiMenuEntry, UiMenuItem, UiMenuKind, UiShortcut, UiSystemItem, MENU_BAR,
+use llamatron_ux::description::menu_bar::{
+    Menu, MenuEntry, MenuKind, SystemMenuItem, UiMenuItem, UiShortcut, MENU_BAR,
 };
 use tauri::menu::{
     IsMenuItem, Menu as SystemMenu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
@@ -50,26 +50,25 @@ pub(crate) fn install_menu_bar<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<
 /// A menu with its entries; the Window menu the system's own.
 fn submenu<R: Runtime>(
     app: &AppHandle<R>,
-    menu: &UiMenu,
+    menu: &Menu,
     items: &mut Vec<(UiMenuItem, MenuItem<R>)>,
 ) -> tauri::Result<Submenu<R>> {
     let built = match menu.kind {
-        UiMenuKind::SystemWindow => return window_menu(app, menu.title),
-        UiMenuKind::SystemHelp => {
+        MenuKind::SystemWindow => return window_menu(app, menu.title),
+        MenuKind::SystemHelp => {
             Submenu::with_id(app, HELP_SUBMENU_ID, menu.title, IS_MENU_ENABLED)?
         }
-        UiMenuKind::Own => Submenu::new(app, menu.title, IS_MENU_ENABLED)?,
+        MenuKind::Own => Submenu::new(app, menu.title, IS_MENU_ENABLED)?,
     };
     for entry in menu.entries {
         match entry {
-            UiMenuEntry::Item(command) => {
+            MenuEntry::Item(command) => {
                 let item = UiMenuItem::of(*command);
                 let made = own_item(app, item)?;
                 built.append(&made)?;
                 items.push((item, made));
             }
-            UiMenuEntry::Under(under) => built.append(&submenu(app, under, items)?)?,
-            UiMenuEntry::System(system) => built.append(&system_item(app, *system)?)?,
+            MenuEntry::System(system) => built.append(&system_item(app, *system)?)?,
         }
     }
     Ok(built)
@@ -90,14 +89,14 @@ fn own_item<R: Runtime>(app: &AppHandle<R>, item: UiMenuItem) -> tauri::Result<M
 /// to the web view, which acts on a text box's text; anywhere else the page passes it on to llamatron's action.
 fn system_item<R: Runtime>(
     app: &AppHandle<R>,
-    system: UiSystemItem,
+    system: SystemMenuItem,
 ) -> tauri::Result<PredefinedMenuItem<R>> {
-    let title = Some(UiMenuItem::of(system.action()).title);
+    let title = Some(UiMenuItem::of(system.command()).title);
     match system {
-        UiSystemItem::Cut => PredefinedMenuItem::cut(app, title),
-        UiSystemItem::Copy => PredefinedMenuItem::copy(app, title),
-        UiSystemItem::Paste => PredefinedMenuItem::paste(app, title),
-        UiSystemItem::Delete => PredefinedMenuItem::delete(app, title),
+        SystemMenuItem::Cut => PredefinedMenuItem::cut(app, title),
+        SystemMenuItem::Copy => PredefinedMenuItem::copy(app, title),
+        SystemMenuItem::Paste => PredefinedMenuItem::paste(app, title),
+        SystemMenuItem::Delete => PredefinedMenuItem::delete(app, title),
     }
 }
 

@@ -1,40 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The key table: the keys each command is pressed with, and the one label several keys share where they do (1675 A,
-//! 2261 A).
+//! The key table: the keys each command is pressed with (1675 A, 2261 A).
 
 use llamatron_model::commands::command::Command;
-use llamatron_strings::text::legends::KeyName;
 
 use crate::input::key::Key;
 
-/// The digits that choose the sidebar's mode icons, in their order.
-pub const ICON_DIGITS: [Key; 6] = [
-    Key::Character('1'),
-    Key::Character('2'),
-    Key::Character('3'),
-    Key::Character('4'),
-    Key::Character('5'),
-    Key::Character('6'),
-];
-
-/// A command's keys, and the one label they are shown by where they share one, such as 1-6.
+/// A command's keys, each shown by its own name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CommandKeys {
     pub keys: &'static [Key],
-    pub label: Option<&'static str>,
 }
 
 impl CommandKeys {
     /// Keys each shown by its own name.
     const fn new(keys: &'static [Key]) -> CommandKeys {
-        CommandKeys { keys, label: None }
-    }
-
-    /// Keys shown together by one label.
-    const fn labelled(keys: &'static [Key], label: &'static str) -> CommandKeys {
-        CommandKeys { keys, label: Some(label) }
+        CommandKeys { keys }
     }
 }
 
@@ -42,7 +24,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 63] = [
+static KEY_TABLE: [(Command, CommandKeys); 68] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -66,7 +48,12 @@ static KEY_TABLE: [(Command, CommandKeys); 63] = [
     (Command::Listen, CommandKeys::new(&[Key::Character('l')])),
     (Command::Stop, CommandKeys::new(&[Key::Space, Key::Character('l')])),
     (Command::Silence, CommandKeys::new(&[Key::Control('t')])),
-    (Command::ChooseMode, CommandKeys::labelled(&ICON_DIGITS, KeyName::ONE_TO_SIX)),
+    (Command::PatternsMode, CommandKeys::new(&[Key::Character('1')])),
+    (Command::ScalesMode, CommandKeys::new(&[Key::Character('2')])),
+    (Command::MixersMode, CommandKeys::new(&[Key::Character('3')])),
+    (Command::DrawsMode, CommandKeys::new(&[Key::Character('4')])),
+    (Command::GeneratorsMode, CommandKeys::new(&[Key::Character('5')])),
+    (Command::GroovesMode, CommandKeys::new(&[Key::Character('6')])),
     (Command::InsertScene, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertTrack, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertStep, CommandKeys::new(&[Key::Character('i')])),

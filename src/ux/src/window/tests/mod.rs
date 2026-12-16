@@ -14,6 +14,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::constants::tabs::{
@@ -25,12 +26,10 @@ use llamatron_model::objects::track;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
-use llamatron_session::commands::keys::ICON_DIGITS;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
-use crate::actions::menus::exports;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
@@ -276,7 +275,7 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
         panic!("Export opens a dialog");
     };
     let UiPageDescription::List(list) = *look else { panic!("the dialog lists the exports") };
-    assert_eq!(list.rows.len(), exports().len());
+    assert_eq!(list.rows.len(), ExportKind::ALL.len());
     assert_eq!(list.chosen, None, "no export is marked chosen: only the cursor marks one");
     let actions: Vec<Command> = buttons.iter().map(|button| button.action).collect();
     assert_eq!(actions, [Command::ChooseInDialog, Command::Cancel]);
@@ -442,6 +441,16 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
     assert_eq!(window.key_scope(), KeyScope::SidebarList);
 }
 
+/// The digits that choose the sidebar's modes, in their icons' order (2470 A).
+const MODE_DIGITS: [Key; 6] = [
+    Key::Character('1'),
+    Key::Character('2'),
+    Key::Character('3'),
+    Key::Character('4'),
+    Key::Character('5'),
+    Key::Character('6'),
+];
+
 /// The sidebar's modes stand Patterns first, shown as the window opens, then Scales, Mixers, Draws, Generators and
 /// Grooves last (the user, 2026-12-14), the digits 1 to 6 choosing them in that order.
 #[test]
@@ -458,7 +467,7 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_digits_follow_the_m
     assert_eq!(window.modes(), order);
     assert_eq!(window.shown_mode(), SidebarMode::Patterns);
     assert_eq!(window.mode_cursor(), 0, "the icons' cursor starts on the mode shown");
-    for (digit, mode) in ICON_DIGITS.iter().zip(order).rev() {
+    for (digit, mode) in MODE_DIGITS.iter().zip(order).rev() {
         window.perform(key(*digit));
         assert_eq!(window.shown_mode(), mode, "{digit:?}");
     }
@@ -469,7 +478,7 @@ fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at
     let mut window = test_window();
     let chosen = |window: &UiWindow| window.sidebar().modes.iter().position(|mode| mode.is_chosen);
     let (first, second, third) = (0, 1, 2);
-    let digit = |at: usize| key(ICON_DIGITS[at]);
+    let digit = |at: usize| key(MODE_DIGITS[at]);
     window.perform(digit(second));
     assert_eq!(chosen(&window), Some(second), "a digit on Arrange chooses a mode");
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Filter }));

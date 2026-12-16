@@ -11,7 +11,7 @@
 //! answer is painted inside the budget.
 
 use llamatron_model::commands::availability::Availability;
-use llamatron_ux::actions::bars::{UiBarGroups, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
+use llamatron_model::commands::bars::{Bar, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
 use serde::Deserialize;
 
 use crate::constants::{CLOCK, NAMES};
@@ -197,9 +197,7 @@ fn top_bar_problems(
     let mut problems = Vec::new();
     // Back to Arrange stands first after the sidebar's mode keys, then the set's file name; the rest of the order
     // follows it.
-    let named = |bar: &UiBarGroups| -> Vec<String> {
-        bar.iter().flat_map(|group| group.iter()).map(|id| format!("{id:?}")).collect()
-    };
+    let named = |bar: &Bar| -> Vec<String> { bar.commands().map(|id| format!("{id:?}")).collect() };
     let after_name: Vec<String> =
         TOP_BAR_ORDER.iter().skip(1).take_while(|bar| **bar != TOP_BAR).flat_map(named).collect();
     let leading = [named(&TOP_BAR_ARRANGE), vec![NAMES.to_string()], after_name].concat();

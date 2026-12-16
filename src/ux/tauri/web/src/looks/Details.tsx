@@ -107,7 +107,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       {details.legend.length > 0 && (
         <div class="page-legend">
           {details.legend.map((key) => (
-            <span class="page-legend-key">
+            <span class="page-legend-key" data-action={key.command}>
               <span class="page-legend-keys">{key.keys}</span>
               <span class="page-legend-title" title={key.title}>
                 {key.title}

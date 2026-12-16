@@ -1,13 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's modes, each declared once for every front end, in the order of their icons: its title, its icon, the
-//! list it shows and the group of the pages its rows open.
+//! The sidebar's modes, each declared once for every front end, in the order of their icons: its icon, the list it
+//! shows and the group of the pages its rows open; its title is the text of the command that shows it.
 
 use llamatron_core::editing::icon::Icon;
-use llamatron_strings::text::labels::PageName;
 
 use crate::addresses::scope::ReadScope;
+use crate::commands::action::{CommandAction, Move};
+use crate::commands::command::Command;
 use crate::objects::naming::name_order;
 use crate::pages::lists::{self, ItemList, ListGroup, ListRows, ListedRow};
 use crate::pages::page::PageGroup;
@@ -24,50 +25,29 @@ pub enum SidebarMode {
     Grooves,
 }
 
-/// What a mode is: its title, its icon, the list it shows, and the group of the pages its rows open.
+/// What a mode is: its icon, the list it shows, and the group of the pages its rows open; the command that shows it,
+/// whose text is its title, names it in the commands' table.
 struct ModeDeclaration {
-    title: &'static str,
     icon: Icon,
     list: &'static ItemList,
     group: PageGroup,
 }
 
-static PATTERNS_MODE: ModeDeclaration = ModeDeclaration {
-    title: PageName::PATTERNS,
-    icon: Icon::Table,
-    list: &lists::PATTERNS,
-    group: PageGroup::Patterns,
-};
-static SCALES_MODE: ModeDeclaration = ModeDeclaration {
-    title: PageName::SCALES,
-    icon: Icon::Stairs,
-    list: &lists::SCALES,
-    group: PageGroup::Scales,
-};
-static MIXERS_MODE: ModeDeclaration = ModeDeclaration {
-    title: PageName::MIXERS,
-    icon: Icon::Sliders,
-    list: &lists::MIXERS,
-    group: PageGroup::Mixers,
-};
-static DRAWS_MODE: ModeDeclaration = ModeDeclaration {
-    title: PageName::DRAWS,
-    icon: Icon::Dice,
-    list: &lists::DRAWS,
-    group: PageGroup::Draws,
-};
+static PATTERNS_MODE: ModeDeclaration =
+    ModeDeclaration { icon: Icon::Table, list: &lists::PATTERNS, group: PageGroup::Patterns };
+static SCALES_MODE: ModeDeclaration =
+    ModeDeclaration { icon: Icon::Stairs, list: &lists::SCALES, group: PageGroup::Scales };
+static MIXERS_MODE: ModeDeclaration =
+    ModeDeclaration { icon: Icon::Sliders, list: &lists::MIXERS, group: PageGroup::Mixers };
+static DRAWS_MODE: ModeDeclaration =
+    ModeDeclaration { icon: Icon::Dice, list: &lists::DRAWS, group: PageGroup::Draws };
 static GENERATORS_MODE: ModeDeclaration = ModeDeclaration {
-    title: PageName::GENERATORS,
     icon: Icon::Computer,
     list: &lists::GENERATORS,
     group: PageGroup::Generators,
 };
-static GROOVES_MODE: ModeDeclaration = ModeDeclaration {
-    title: PageName::GROOVES,
-    icon: Icon::Drum,
-    list: &lists::GROOVES,
-    group: PageGroup::Grooves,
-};
+static GROOVES_MODE: ModeDeclaration =
+    ModeDeclaration { icon: Icon::Drum, list: &lists::GROOVES, group: PageGroup::Grooves };
 
 impl SidebarMode {
     /// Every mode, in the order of their icons, the patterns, the most used, first (the user, 2026-12-14).
@@ -97,9 +77,16 @@ impl SidebarMode {
         }
     }
 
-    /// The mode's title.
+    /// The command that shows the mode, as the commands' table names it.
+    pub fn command(self) -> Option<Command> {
+        let shows = |command: &Command| matches!(command.action(), Some(CommandAction::Navigate(Move::Mode(mode))) if *mode == self);
+        Command::in_key_order().find(shows)
+    }
+
+    /// The mode's title: its command's text.
     pub fn title(self) -> &'static str {
-        self.declaration().title
+        let definition = self.command().and_then(Command::definition);
+        definition.map_or("", |definition| definition.text)
     }
 
     /// The list the mode shows.

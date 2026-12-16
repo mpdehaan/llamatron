@@ -20,12 +20,12 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_ux::actions::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
 use llamatron_ux::actions::hint;
-use llamatron_ux::actions::menus::exports;
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
@@ -717,7 +717,7 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is
 /// closed by ESC, and Arrange still opens a track after each.
 fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
-    let actions = TOP_BAR_ORDER.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied());
+    let actions = TOP_BAR_ORDER.into_iter().flat_map(|bar| bar.commands());
     for id in actions.filter(|id| !NEVER_PRESSED.contains(id)) {
         let hint = hint(id);
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
@@ -739,7 +739,7 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     let rows = shown.as_ref().map(|shown| shown.rows.len()).unwrap_or_default();
-    walk.tour.expect(rows == exports().len(), format!("Export opens {shown:?}"));
+    walk.tour.expect(rows == ExportKind::ALL.len(), format!("Export opens {shown:?}"));
     walk.tour.press(&[DOWN, DOWN]);
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Cancel) });
     let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);

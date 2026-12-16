@@ -9,6 +9,7 @@ use llamatron_core::editing::tab_name::TabName;
 
 use crate::commands::operation::Operation;
 use crate::commands::outcome::ProgramRequest;
+use crate::pages::sidebar_modes::SidebarMode;
 
 /// What a command does; nothing yet, for a command not built yet.
 #[derive(Clone)]
@@ -43,9 +44,9 @@ pub enum TargetKind {
 }
 
 /// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the
-/// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen
-/// by the digit pressed, or by the icon under its cursor; the mode before or after the one shown; the section under the
-/// cursor opened or closed.
+/// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen,
+/// or the one whose icon is under its cursor; the mode before or after the one shown; the section under the cursor
+/// opened or closed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
     Back,
@@ -53,7 +54,7 @@ pub enum Move {
     Jump,
     SetPage,
     SongPage,
-    ModeByDigit,
+    Mode(SidebarMode),
     ModeUnderCursor,
     PreviousMode,
     NextMode,

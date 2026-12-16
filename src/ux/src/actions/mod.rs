@@ -2,11 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's commands: performing one, through the session's dispatcher, or the pattern page's own until its
-//! commands' actions are the model's (C2); which bar shows which buttons (`bars`); the menu bar's tree (`menus`); and a
-//! command's title, keys and hint as a button, a menu item and the keys list show them.
+//! commands' actions are the model's (C2); and a command's title, keys and hint as a button, a menu item and the keys
+//! list show them.
 
-pub mod bars;
-pub mod menus;
 pub mod pattern;
 
 #[cfg(test)]
@@ -60,7 +58,7 @@ pub fn is_built(command: Command) -> bool {
 pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
     match pattern_doing(command) {
         Some(does) => does(window, key),
-        None => CommandDispatcher::perform(window, command, key),
+        None => CommandDispatcher::perform(window, command),
     }
 }
 
@@ -69,13 +67,9 @@ pub fn title(command: Command) -> &'static str {
     command.definition().map_or("", |definition| definition.text)
 }
 
-/// The command's keys as a person reads them, a label shared by several keys (such as 1-6) once; none where it has no
-/// key that shows.
+/// The command's keys as a person reads them; none where it has no key that shows.
 pub fn shown_keys(command: Command) -> Option<String> {
     let keys = command_keys(command);
-    if let Some(label) = keys.label {
-        return Some(label.to_string());
-    }
     let mut shown: Vec<String> = keys.keys.iter().filter_map(|key| key.shown()).collect();
     shown.dedup();
     (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))

@@ -7,7 +7,12 @@ use std::collections::HashSet;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
+use llamatron_model::commands::bars::{
+    Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT,
+    TOP_BAR_ORDER, TOP_BAR_WIZARD,
+};
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
@@ -21,10 +26,6 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_NOT_BUILT,
 };
 
-use crate::actions::bars::{
-    bar_actions, ALL_BARS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR_WIZARD,
-};
-use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{hint, is_built, perform, shown_keys, title};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
@@ -54,10 +55,17 @@ fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
     })
 }
 
+/// Every bar of buttons.
+fn all_bars() -> impl Iterator<Item = Bar> {
+    let others = [SIDEBAR_FOOT, DIALOG_BUTTONS, SET_PAGE_BUTTONS, CONFIRM_BUTTONS, LISTEN_BUTTONS];
+    TOP_BAR_ORDER.into_iter().chain(others)
+}
+
 /// Every action a bar, the menu tree or the Export dialog lists, as many times as it lists it.
 fn listed() -> Vec<Command> {
-    let menus = MENU_BAR.iter().flat_map(UiMenu::actions);
-    bar_actions().chain(menus).chain(exports()).collect()
+    let menus = MENU_BAR.iter().flat_map(Menu::commands);
+    let exports = ExportKind::ALL.map(ExportKind::command);
+    all_bars().flat_map(Bar::commands).chain(menus).chain(exports).collect()
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
@@ -67,12 +75,11 @@ fn listed() -> Vec<Command> {
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let bars: Vec<Command> = ALL_BARS
-        .into_iter()
+    let bars: Vec<Command> = all_bars()
         .filter(|bar| *bar != LISTEN_BUTTONS && *bar != SET_PAGE_BUTTONS)
-        .flat_map(|bar| bar.iter().copied().flatten().copied())
+        .flat_map(Bar::commands)
         .collect();
-    let menus: Vec<Command> = MENU_BAR.iter().flat_map(UiMenu::actions).collect();
+    let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();
     for id in &listed {
         for kind in [&bars, &menus] {
             let count = kind.iter().filter(|other| *other == id).count();
@@ -109,9 +116,8 @@ fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
 
 #[test]
 fn a_bar_never_shows_the_actions_of_two_pages() {
-    for bar in ALL_BARS {
-        let mut scopes: Vec<CommandScope> =
-            bar.iter().copied().flatten().filter_map(|id| id.scope()).collect();
+    for bar in all_bars() {
+        let mut scopes: Vec<CommandScope> = bar.commands().filter_map(Command::scope).collect();
         scopes.dedup();
         let is_page = |scope: &CommandScope| {
             !matches!(
@@ -309,7 +315,12 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         MSG_WINDOW_KEYS_OPEN,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
-        ActionTitle::MODE,
+        PageName::PATTERNS,
+        PageName::SCALES,
+        PageName::MIXERS,
+        PageName::DRAWS,
+        PageName::GENERATORS,
+        PageName::GROOVES,
         ActionTitle::LARGER_TYPE,
         ActionTitle::SMALLER_TYPE,
     ];
@@ -373,7 +384,7 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
         .unwrap_or_default();
-    assert!(TOP_BAR_WIZARD.iter().any(|group| group.contains(&Command::SongWizard)));
+    assert!(TOP_BAR_WIZARD.commands().any(|command| command == Command::SongWizard));
     for title in titles {
         assert!(reader.click_mode(&title));
         let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
@@ -426,11 +437,10 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
 }
 
 /// The titles of a menu's entries, in order: an item's its action's, a system item's its action's.
-fn titles(menu: &UiMenu) -> Vec<&'static str> {
+fn titles(menu: &Menu) -> Vec<&'static str> {
     let entries = menu.entries.iter().map(|entry| match entry {
-        UiMenuEntry::Item(id) => title(*id),
-        UiMenuEntry::Under(under) => under.title,
-        UiMenuEntry::System(item) => title(item.action()),
+        MenuEntry::Item(id) => title(*id),
+        MenuEntry::System(item) => title(item.command()),
     });
     entries.collect()
 }
@@ -461,9 +471,6 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     assert_eq!(titles(edit), edits);
     assert!(window.entries.is_empty(), "the system's own");
     assert_eq!(titles(help), [ActionTitle::HELP]);
-    let exported: Vec<&str> = exports().into_iter().map(title).collect();
-    let kinds = ExportKind::ALL.map(ExportKind::label);
-    assert_eq!(exported, kinds, "every kind of export, in its order");
 }
 
 #[test]
@@ -483,7 +490,8 @@ fn save_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
 #[test]
 fn cut_copy_paste_and_delete_are_the_systems_taken_only_where_they_act_on_an_item() {
     let [_, _, edit, _, _] = &MENU_BAR;
-    let system = [UiSystemItem::Cut, UiSystemItem::Copy, UiSystemItem::Paste, UiSystemItem::Delete];
+    let system =
+        [SystemMenuItem::Cut, SystemMenuItem::Copy, SystemMenuItem::Paste, SystemMenuItem::Delete];
     assert_eq!(edit.system_items(), system);
     for (name, mut window) in every_window() {
         let taken = window.description().system_items_taken;

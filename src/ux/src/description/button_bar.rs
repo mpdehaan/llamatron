@@ -5,12 +5,12 @@
 
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::Bar;
 use llamatron_model::commands::command::Command;
 use llamatron_session::commands::dispatcher::CommandDispatcher;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::bars::UiBarGroups;
 use crate::actions::{hint, title};
 
 /// One button: the command it gives, its icon where it has one, its title, what it says under the pointer, whether it
@@ -28,10 +28,10 @@ pub struct UiBarButton {
 
 /// The buttons of some bars where the person is, in each bar's order: a button for each command not hidden, the first
 /// of each group after a bar's first beginning a group.
-pub fn bar_buttons(dispatcher: &CommandDispatcher, bars: &[UiBarGroups]) -> Vec<UiBarButton> {
+pub fn bar_buttons(dispatcher: &CommandDispatcher, bars: &[Bar]) -> Vec<UiBarButton> {
     let mut buttons = Vec::new();
     for bar in bars {
-        for (at, group) in bar.iter().enumerate() {
+        for (at, group) in bar.groups().iter().enumerate() {
             let shown = group.iter().filter_map(|id| action_button(dispatcher, *id));
             for (place, mut button) in shown.enumerate() {
                 button.starts_group = at > 0 && place == 0;
@@ -40,6 +40,11 @@ pub fn bar_buttons(dispatcher: &CommandDispatcher, bars: &[UiBarGroups]) -> Vec<
         }
     }
     buttons
+}
+
+/// A dialog's bar's buttons, each enabled, beginning no group.
+pub fn enabled_buttons(bar: Bar) -> Vec<UiBarButton> {
+    bar.commands().map(|command| UiBarButton::of(command, Availability::Enabled)).collect()
 }
 
 /// A command's button where the person is, beginning no group; none where the command is hidden.

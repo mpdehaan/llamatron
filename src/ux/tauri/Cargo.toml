@@ -46,6 +46,7 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
 
 [dev-dependencies]
+llamatron-exporters = { path = "../../exporters" }
 llamatron-model = { path = "../../model" }
 llamatron-session = { path = "../../session" }
 llamatron-tests = { path = "../../tests" }

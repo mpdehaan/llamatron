@@ -9,7 +9,6 @@ use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, 
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
 
-use crate::input::key::Key;
 use crate::set_session::SetSession;
 
 /// A front end, as the session's command dispatcher performs a command through it.
@@ -23,8 +22,8 @@ pub trait CommandHost {
     /// Run an operation on a request: its prompt shown, or its result applied.
     fn run_operation(&mut self, operation: &'static Operation, request: Request);
 
-    /// Move where the person is, by the key pressed, none where the command was chosen without one.
-    fn navigate(&mut self, to: Move, key: Option<Key>);
+    /// Move where the person is.
+    fn navigate(&mut self, to: Move);
 
     /// Play the song by where the person is.
     fn play_here(&mut self);

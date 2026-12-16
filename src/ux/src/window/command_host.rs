@@ -11,8 +11,6 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::host::CommandHost;
-use llamatron_session::commands::keys::ICON_DIGITS;
-use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 
 use crate::subwindows::confirmation::UiAnswer;
@@ -59,18 +57,14 @@ impl CommandHost for UiWindow {
         UiWindow::run_operation(self, operation, request);
     }
 
-    fn navigate(&mut self, to: Move, key: Option<Key>) {
+    fn navigate(&mut self, to: Move) {
         match to {
             Move::Back => self.escape(),
             Move::ToArrange => self.show_arrange(),
             Move::Jump => self.jump(),
             Move::SetPage => self.open_or_close_set_settings(),
             Move::SongPage => self.open_song_settings(),
-            Move::ModeByDigit => {
-                if let Some(at) = ICON_DIGITS.iter().position(|digit| Some(*digit) == key) {
-                    self.choose_icon(at);
-                }
-            }
+            Move::Mode(mode) => self.choose_mode(mode),
             Move::ModeUnderCursor => self.choose_icon(self.mode_cursor()),
             Move::PreviousMode => self.step_mode(BACK_ONE),
             Move::NextMode => self.step_mode(ON_ONE),

@@ -18,7 +18,6 @@ impl KeyName {
     pub const F3: &'static str = "F3";
     pub const PAGE_UP: &'static str = "PgUp";
     pub const PAGE_DOWN: &'static str = "PgDn";
-    pub const ONE_TO_SIX: &'static str = "1-6";
 }
 
 pub const MSG_FROM_SUBGENRE_WHAT: &str = "from subgenre";

@@ -140,9 +140,9 @@ impl CommandDispatcher {
         self.taking_keys().into_iter().find(|command| presses(*command, key))
     }
 
-    /// Perform a command, pressed with a key or chosen without one: what the session holds done here, the rest through
-    /// the front end; where what it does is not built yet, the status says so.
-    pub fn perform(host: &mut impl CommandHost, command: Command, key: Option<Key>) {
+    /// Perform a command, whether pressed with a key or chosen: what the session holds done here, the rest through the
+    /// front end; where what it does is not built yet, the status says so.
+    pub fn perform(host: &mut impl CommandHost, command: Command) {
         let Some(action) = command.action() else { return };
         match action.clone() {
             CommandAction::NotBuilt => {
@@ -154,7 +154,7 @@ impl CommandDispatcher {
                     host.run_operation(operation, Request::new(target));
                 }
             }
-            CommandAction::Navigate(to) => host.navigate(to, key),
+            CommandAction::Navigate(to) => host.navigate(to),
             CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),
             CommandAction::Playback(PlaybackRequest::Silence) => host.session().silence(),
             CommandAction::Playback(PlaybackRequest::Play) => host.play_here(),

@@ -67,7 +67,6 @@ impl ActionTitle {
     pub const DELETE: &'static str = "Delete";
     pub const BACK: &'static str = "Back";
     pub const CHOOSE: &'static str = "Choose";
-    pub const MODE: &'static str = "Mode";
     pub const PREVIOUS_MODE: &'static str = "Previous mode";
     pub const NEXT_MODE: &'static str = "Next mode";
     pub const JUMP: &'static str = "Jump";

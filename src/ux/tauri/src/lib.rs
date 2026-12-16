@@ -15,7 +15,7 @@ mod menu_bar;
 mod platform;
 pub mod session_thread;
 
-use llamatron_ux::actions::menus::MENU_BAR;
+use llamatron_ux::description::menu_bar::MENU_BAR;
 use llamatron_ux::window::input::{UiDroppedFile, UiUserInput};
 use tauri::{
     Builder, DragDropEvent, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow,

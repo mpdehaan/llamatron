@@ -13,28 +13,17 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::sidebar::SidebarState;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER,
-    MSG_WINDOW_PATTERN_GROUP, MSG_WINDOW_ROW_COLUMN,
+    MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP,
+    MSG_WINDOW_ROW_COLUMN,
 };
 use llamatron_strings::{fill, named};
 
+use crate::actions::hint;
 use crate::description::list::UiListDescription;
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
 use crate::description::subwindow::UiDropdownAnchor;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
-
-/// The key the text UI's main screen opens a mode's page with, which its icon names under the pointer.
-fn text_ui_key(mode: SidebarMode) -> &'static str {
-    match mode {
-        SidebarMode::Patterns => "P",
-        SidebarMode::Scales => "Z",
-        SidebarMode::Mixers => "M",
-        SidebarMode::Draws => "D",
-        SidebarMode::Generators => "G",
-        SidebarMode::Grooves => "V",
-    }
-}
 
 /// The mode shown before one is chosen.
 const FIRST_SHOWN_MODE: SidebarMode = SidebarMode::Patterns;
@@ -64,21 +53,18 @@ fn shown_group(document: &Document, state: &SidebarState) -> ModeRows {
     shown_mode(state).rows_of_group(document.scope(), state.group)
 }
 
-/// The sidebar's mode icons in the model's order, each with its icon, title, hint and group, the mode shown chosen.
+/// The sidebar's mode icons in the model's order, each with its icon, title, its command's hint under the pointer and
+/// group, the mode shown chosen.
 fn sidebar_modes(shown: SidebarMode) -> Vec<UiSidebarMode> {
     let first = UiTargetRange::SidebarModes.first();
-    let modes = SidebarMode::ALL.iter().zip(first..).map(|(mode, target)| {
-        let title = mode.title();
-        let words = [(fill::ACTION, title.into()), (fill::KEY, text_ui_key(*mode).into())];
-        UiSidebarMode {
-            target: UiTargetId(target),
-            id: *mode,
-            icon: mode.icon(),
-            title: title.to_string(),
-            hint: named(MSG_WINDOW_ACTION_HINT, &words),
-            is_chosen: *mode == shown,
-            color: mode.group(),
-        }
+    let modes = SidebarMode::ALL.iter().zip(first..).map(|(mode, target)| UiSidebarMode {
+        target: UiTargetId(target),
+        id: *mode,
+        icon: mode.icon(),
+        title: mode.title().to_string(),
+        hint: mode.command().map(hint).unwrap_or_default(),
+        is_chosen: *mode == shown,
+        color: mode.group(),
     });
     modes.collect()
 }

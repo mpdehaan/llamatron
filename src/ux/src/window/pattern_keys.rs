@@ -219,7 +219,8 @@ impl UiWindow {
     }
 
     /// The short legend at the foot of a pattern's drawing, on its Roll, Grid and Kit tabs alone (the user,
-    /// 2026-12-14): the pattern page's own keys that act there, each its keys and title; none on any other page or tab.
+    /// 2026-12-14): the pattern page's own commands whose keys act there, each its keys and title, a click on it giving
+    /// the command as its keys do (2474); none on any other page or tab.
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
         if !self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS) {
             return Vec::new();
@@ -229,7 +230,8 @@ impl UiWindow {
             .into_iter()
             .filter(|command| command.scope() == Some(CommandScope::Pattern))
             .filter_map(|command| {
-                Some(UiLegendKey { keys: shown_keys(command)?, title: title(command).to_string() })
+                let (keys, title) = (shown_keys(command)?, title(command).to_string());
+                Some(UiLegendKey { command, keys, title })
             })
             .collect()
     }

@@ -249,8 +249,8 @@ fn write_page_types() {
 
 #[test]
 fn a_description_refuses_a_field_it_does_not_declare() {
-    let declared = r#"{"keys":"N","title":"stabs"}"#;
-    let undeclared = r#"{"keys":"N","title":"stabs","color":"red"}"#;
+    let declared = r#"{"command":"Size","keys":"S","title":"Size"}"#;
+    let undeclared = r#"{"command":"Size","keys":"S","title":"Size","color":"red"}"#;
     assert!(serde_json::from_str::<UiLegendKey>(declared).is_ok());
     assert!(serde_json::from_str::<UiLegendKey>(undeclared).is_err());
 }

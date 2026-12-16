@@ -6,13 +6,12 @@
 //! the sidebar's pattern group shown, a choice field's value, a song of the set, or the answer to the prompt the
 //! session waits on.
 
-use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::DIALOG_BUTTONS;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 
-use crate::actions::bars::DIALOG_BUTTONS;
-use crate::description::button_bar::UiBarButton;
+use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
@@ -39,9 +38,7 @@ pub enum UiPickerFrame {
 impl UiPickerFrame {
     /// A dialog over the glass with its title, OK and Cancel under its list.
     pub fn dialog(title: &str) -> UiPickerFrame {
-        let ids = DIALOG_BUTTONS.iter().copied().flatten();
-        let buttons = ids.map(|id| UiBarButton::of(*id, Availability::Enabled));
-        UiPickerFrame::Dialog { title: title.to_string(), buttons: buttons.collect() }
+        UiPickerFrame::Dialog { title: title.to_string(), buttons: enabled_buttons(DIALOG_BUTTONS) }
     }
 }
 

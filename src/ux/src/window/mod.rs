@@ -42,6 +42,8 @@ mod dragging_tests;
 #[cfg(test)]
 mod kit_keys_tests;
 #[cfg(test)]
+mod legend_tests;
+#[cfg(test)]
 mod page_lists_tests;
 #[cfg(test)]
 mod pattern_edits_tests;
@@ -59,6 +61,10 @@ use std::sync::Arc;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::commands::bars::{
+    Bar, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER,
+    TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
@@ -80,15 +86,11 @@ use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_SONG_CORNER};
 
-use crate::actions::bars::{
-    UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
-    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
-};
-use crate::actions::menus::system_items_taken;
 use crate::actions::perform;
 use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
+use crate::description::menu_bar::system_items_taken;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
@@ -300,7 +302,7 @@ impl UiWindow {
         let sidebar = self.described_sidebar();
         let top_bar = self.top_bar();
         let status = self.status();
-        let taken = system_items_taken(self);
+        let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
         let description = UiWindowDescription {
             revision: self.revision,
@@ -384,7 +386,7 @@ impl UiWindow {
 
     /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, then Listen
     /// and Stop where the page has something of its own to listen to.
-    fn page_bars(&self) -> Vec<UiBarGroups> {
+    fn page_bars(&self) -> Vec<Bar> {
         let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
         let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
         saves.into_iter().chain(listens).collect()
@@ -1053,9 +1055,14 @@ impl UiWindow {
     /// Choose a mode icon by its place in their order: its mode is shown, the keys going to its list (1243).
     pub(crate) fn choose_icon(&mut self, at: usize) {
         if let Some(mode) = self.modes().get(at) {
-            self.show_mode(*mode);
-            self.session.navigation.give_keys(KeyRegion::List);
+            self.choose_mode(*mode);
         }
+    }
+
+    /// Choose a mode: it is shown, the keys going to its list (1243).
+    pub(crate) fn choose_mode(&mut self, mode: SidebarMode) {
+        self.show_mode(mode);
+        self.session.navigation.give_keys(KeyRegion::List);
     }
 
     /// Show the mode before or after the one shown, by its icons' order, stopping at either end; the first where

@@ -7,14 +7,13 @@
 //! dialog may also only tell something.
 
 use llamatron_core::editing::control::TextArea;
-use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::bars::CONFIRM_BUTTONS;
-use crate::description::button_bar::UiBarButton;
+use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
@@ -131,8 +130,7 @@ impl UiConfirmation {
 
 /// YES and NO, as a dialog's buttons.
 fn answer_buttons() -> Vec<UiBarButton> {
-    let ids = CONFIRM_BUTTONS.iter().copied().flatten();
-    ids.map(|id| UiBarButton::of(*id, Availability::Enabled)).collect()
+    enabled_buttons(CONFIRM_BUTTONS)
 }
 
 /// YES and NO titled OK and Cancel, as a dialog's buttons where it asks for something typed or picked.
