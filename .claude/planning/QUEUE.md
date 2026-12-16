@@ -331,6 +331,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane3, run 41): 196cb115c B, Velocity (done); abb299305 the FluidSynth limit (done: the dialog "FluidSynth
+   Limit Reached" on the Engine field, unmuting and Paste of a copied track; Load MIDI and Add track unchanged), +8;
+   830b4ce2f the ten sets' typed velocities scaled by 100/127 (1990 B, 1992; in 24_musician 16 pairs of notes 1 to 4
+   apart swap order, from the "plays at 127" stand-ins). Decisions 1995 (the Engine field always offers FluidSynth and
+   refuses it with the dialog), 1996, 1997 (the loudness order is measured against the answers before Velocity), 1998.
+   Gaps: no window test drives the FluidSynth dialog (the per-page test files are lane2's); the "plays at 127"
+   stand-ins (timing.rs twice, guitar.rs, shapes.rs) to become one method on NoteSound, after N4 (which moves the note
+   timing into the engine). Open with the user: 1999 (stepping the Engine with [ and ] onto a full FluidSynth), 1993
+   (generator notes with no velocity of their own still play at 127). lane3 rests until work that touches none of N4's
+   or N5's files is free.
    LANDED (run 40): e46932fa3 the shell command hook refuses git add, git rm, git reset, python3 -c, pgrep, and echo,
    printf or a heredoc redirected into a file (1852 A done); 9514772a0 Mute and a groove or scale dropped on Arrange
    through the one field path (1929), -24; 56c34dca5 git add allowed only while a rebase is stopped (1969 A).
