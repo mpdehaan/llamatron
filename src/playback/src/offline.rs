@@ -19,6 +19,7 @@ use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_document::saving::HOME;
 use llamatron_document::Document;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
@@ -73,10 +74,7 @@ pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
 
 /// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
 pub(crate) fn soundfont_path() -> PathBuf {
-    chosen_soundfont(
-        std::env::var_os(environment::LLAMATRON_SOUNDFONT),
-        std::env::var_os(environment::HOME),
-    )
+    chosen_soundfont(std::env::var_os(environment::LLAMATRON_SOUNDFONT), std::env::var_os(HOME))
 }
 
 /// The SoundFont a given one names, else the one in the soundfonts folder of a home folder.

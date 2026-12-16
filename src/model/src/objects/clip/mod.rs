@@ -14,8 +14,9 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, marks, named, shown};
 
+use self::settings::DEFAULT_REPEAT;
 pub use self::settings::{
     ClipContext, ARTICULATE, BUILT_IN, DENSITY, DIRECTION, FOLLOW_ACTION, GENERATORS, GRAB_TRACK,
     LOOP, MORPH_STYLE, MORPH_TO, NAME, PATTERNS, PATTERN_ORDER, REPEAT, RESET_DRAWS, SCALE,
@@ -134,12 +135,36 @@ impl ClipSlot {
             return names[0].clone();
         }
         named(
-            llamatron_strings::marks::MSG_CLIP_PATTERNS_COUNTED,
+            marks::MSG_CLIP_PATTERNS_COUNTED,
             &[
                 (fill::NAME, self.first_pattern_name().as_str().into()),
                 (fill::MORE, (names.len().saturating_sub(1) as i64).into()),
             ],
         )
+    }
+
+    /// The clip's marks beside its name on Arrange, in order: it plays backward or otherwise, it takes another track's
+    /// notes, it morphs, it loops, and its repeats (those left where it plays and counts down); empty for a clip that
+    /// does none.
+    pub fn marks(&self, repeats_left: Option<i64>) -> String {
+        let mut text = String::new();
+        if self.own(&DIRECTION).is_some() {
+            text.push_str(marks::MSG_DIRECTION_MARK);
+        }
+        if self.own(&GRAB_TRACK).is_some() {
+            text.push_str(marks::MSG_GRAB_MARK);
+        }
+        if self.own(&MORPH_TO).is_some() {
+            text.push_str(marks::MSG_MORPH_MARK);
+        }
+        if self.get(&LOOP) {
+            text.push_str(marks::MSG_LOOP_MARK);
+        }
+        if self.get(&REPEAT) > DEFAULT_REPEAT {
+            let repeat = repeats_left.unwrap_or_else(|| self.get(&REPEAT));
+            text.push_str(&shown::repeat_mark(repeat));
+        }
+        text
     }
 
     /// Refuses to leave the clip with no pattern, as the file reader does.

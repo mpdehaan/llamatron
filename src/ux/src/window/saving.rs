@@ -8,9 +8,9 @@
 //! the window's close button, ask first where the set has unsaved changes.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::set_file::{QUIT, SAVE};
-use llamatron_session::saving::{protected_copy, save_as_offer, typed_set_path};
 
 use crate::description::status::UiStatus;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
@@ -31,7 +31,7 @@ impl UiWindow {
 
     /// Run an operation on the set's file as the session holds it, such as Save or Quit.
     pub(crate) fn run_on_set_file(&mut self, operation: &'static Operation) {
-        let file = self.session.set_file();
+        let file = self.session.document.set_file(self.session.is_drafting());
         self.run_operation(operation, Request::new(Target::File(file)));
     }
 
@@ -79,7 +79,7 @@ impl UiWindow {
 
     /// Write the set to its own file.
     pub(in crate::window) fn write_in_place(&mut self) {
-        let written = self.session.save_in_place();
+        let written = self.session.document.save_in_place();
         self.tell_saved(written);
     }
 
@@ -89,10 +89,10 @@ impl UiWindow {
         let Some(path) = typed_set_path(typed) else {
             return;
         };
-        if let Some(refusal) = protected_copy(&self.session, &path) {
+        if let Some(refusal) = self.session.document.protected_copy(&path) {
             return self.show_refusal(refusal);
         }
-        let written = self.session.save_copy(&path);
+        let written = self.session.document.save_copy(&path);
         self.tell_saved(written);
     }
 

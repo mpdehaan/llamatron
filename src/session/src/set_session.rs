@@ -2,10 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
-//! draft held over the set while one is open, what a random edit draws from, and the operation waiting on a prompt.
+//! draft held over the set while one is open, and the operation waiting on a prompt.
 
 use llamatron_document::Document;
-use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_playback::launches::Playback;
 
 use crate::navigation::Navigation;
@@ -17,8 +16,6 @@ pub struct SetSession {
     pub playback: Playback,
     /// Where the person is: the pages open, the sidebar, the region the keys go to and the bars' cursors.
     pub navigation: Navigation,
-    /// What a munge that shuffles or randomizes draws from.
-    pub random: MersenneTwister,
     /// The operation waiting on a prompt, where one is.
     pub(crate) prompt: Option<PromptState>,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
@@ -32,7 +29,6 @@ impl SetSession {
             document,
             playback: Playback::default(),
             navigation: Navigation::default(),
-            random: MersenneTwister::unseeded(),
             prompt: None,
             behind_draft: None,
         }

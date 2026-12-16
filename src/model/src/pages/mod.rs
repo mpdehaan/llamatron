@@ -4,6 +4,7 @@
 //! What every front end shows of the set, each declared once as data: the pages of the set's objects, a static each,
 //! which Page::of finds for an object; the set's lists; and the sidebar's modes.
 
+pub mod about;
 pub mod lists;
 pub mod matrix_table;
 pub mod page;

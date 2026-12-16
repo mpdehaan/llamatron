@@ -11,7 +11,6 @@ use llamatron_engine::realizer::lengths::Lengths;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::Song;
 use llamatron_playback::clock::clock;
-use llamatron_session::arrange::clip_marks;
 
 use crate::description::arrange::{
     UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
@@ -122,7 +121,7 @@ impl UiArrangedSong<'_> {
                 let target = numbers.target();
                 let clip = scene.clip_slot(*track).map(|clip| UiClipSummary {
                     name: clip.display_name(),
-                    marks: clip_marks(clip, None),
+                    marks: clip.marks(None),
                     play: numbers.target(),
                     light: numbers.light(),
                 });

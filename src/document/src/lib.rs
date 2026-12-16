@@ -1,10 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's open set, the document: the set being edited, with its file, its current song and its undo history,
-//! through which every change of the set passes.
+//! llamatron's open set, the document: the set being edited, with its file, its current song, its undo history and
+//! what its random edits draw from, through which every change of the set passes.
 
 pub mod history;
+pub mod saving;
 #[cfg(any(test, feature = "testing"))]
 #[expect(clippy::expect_used, reason = "a test set that cannot be read fails the test reading it")]
 pub mod testing;
@@ -15,6 +16,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::layout::as_file_layout;
@@ -55,6 +57,8 @@ pub struct Document {
     /// What the set is at, told apart from every other set's, so that what was worked out from it is known to stand
     /// until it changes, even where another set is opened in its place.
     revision: u64,
+    /// What an edit that shuffles or randomizes, such as a munge, draws from.
+    random: MersenneTwister,
 }
 
 /// The next revision of any set the program holds, none the same as another's.
@@ -80,6 +84,7 @@ impl Document {
             continues_last_step: false,
             steps_made: 0,
             revision: next_revision(),
+            random: MersenneTwister::unseeded(),
         }
     }
 
@@ -115,15 +120,6 @@ impl Document {
         self.clean = self.setlist.clone();
         self.saved = Some(without_version(&self.clean.to_data()));
         Ok(())
-    }
-
-    pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
-        if self.setlist.get(&setlist::PROTECTED)
-            && self.path.as_deref().is_some_and(|own| own != path)
-        {
-            self.setlist.unset(&setlist::PROTECTED);
-        }
-        self.save(path)
     }
 
     pub fn file_is_protected(&self, path: Option<&Path>) -> bool {
@@ -221,6 +217,11 @@ impl Document {
 
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// What an edit that shuffles or randomizes draws from.
+    pub fn random(&mut self) -> &mut MersenneTwister {
+        &mut self.random
     }
 
     pub fn change_set(&mut self, change: impl FnOnce(&mut Setlist)) {

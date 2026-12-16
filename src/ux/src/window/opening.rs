@@ -21,7 +21,7 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// Open a set file, asking first where the set open has changes not saved.
     pub(crate) fn open_set_file(&mut self, path: String) {
-        let file = self.session.set_file();
+        let file = self.session.document.set_file(self.session.is_drafting());
         self.run_operation(&OPEN, Request::new(Target::Opening { file, path }));
     }
 

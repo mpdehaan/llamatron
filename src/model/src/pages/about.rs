@@ -4,10 +4,10 @@
 //! What About says, for every front end: the program's version and when it was built, where to read more of it, and its
 //! license and copyright.
 
-use llamatron_model::file::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
-use llamatron_strings::text::about;
+use llamatron_strings::named;
+use llamatron_strings::text::{about, fill};
 
-use crate::prelude::*;
+use crate::file::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 
 /// The dash between a date's year, month and day.
 const DATE_SEPARATOR: char = '-';

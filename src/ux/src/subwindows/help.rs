@@ -2,10 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Help, a dialog on the glass with two tabs: Keyboard Navigation, the keys list of the page it was opened over, and
-//! About, the program's version, addresses and license, as the session words them. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
+//! About, the program's version, addresses and license, as the model words them. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
 //! choose a tab, and ESC or the X in its corner closes it.
 
-use llamatron_session::about::about_lines;
+use llamatron_model::pages::about::about_lines;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS};
 

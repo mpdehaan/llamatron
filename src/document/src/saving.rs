@@ -6,15 +6,18 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::set_file::SetFile;
-use llamatron_playback::constants::environment;
-use llamatron_strings::{errors, messages};
+use llamatron_model::objects::setlist;
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, messages, named};
 
-use crate::prelude::*;
-use crate::set_session::SetSession;
+use crate::Document;
 
+/// The environment variable naming the person's home folder.
+pub const HOME: &str = "HOME";
 /// The name a set with no file yet is offered to save as, in the songs folder.
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";
 /// What a set's file's name ends with; a typed name without one of them is given the first.
@@ -24,33 +27,51 @@ const HOME_MARK: char = '~';
 /// What follows the home mark where it names a folder under it.
 const FOLDER_MARK: char = '/';
 
-impl SetSession {
-    /// The set's file as the session holds it, which Save, Open, New and Quit ask of.
-    pub fn set_file(&self) -> SetFile {
-        let document = &self.document;
+impl Document {
+    /// The set's file as it stands, which Save, Open, New and Quit ask of, with whether a draft is held over the set.
+    pub fn set_file(&self, is_drafting: bool) -> SetFile {
         SetFile {
-            path: document.path().map(|path| path.display().to_string()),
-            is_dirty: document.is_dirty(),
-            is_drafting: self.is_drafting(),
-            is_protected: document.file_is_protected(None),
-            holds_set: document.file_holds_set(),
-            is_changed_elsewhere: document.file_changed_elsewhere(),
+            path: self.path().map(|path| path.display().to_string()),
+            is_dirty: self.is_dirty(),
+            is_drafting,
+            is_protected: self.file_is_protected(None),
+            holds_set: self.file_holds_set(),
+            is_changed_elsewhere: self.file_changed_elsewhere(),
         }
     }
 
     /// Write the set to its own file; what that says, or why it could not.
     pub fn save_in_place(&mut self) -> Result<String, Refused> {
-        let Some(path) = self.document.path().map(Path::to_path_buf) else {
+        let Some(path) = self.path().map(Path::to_path_buf) else {
             return Ok(String::new());
         };
-        let written = self.document.save(&path);
+        let written = self.save(&path);
         said_of(written, &path)
     }
 
-    /// Write the set as a copy at a path, which is not protected; what that says, or why it could not.
+    /// Write the set as a copy at a path, which is not protected where it is not the set's own file; what that says,
+    /// or why it could not.
     pub fn save_copy(&mut self, path: &Path) -> Result<String, Refused> {
-        let written = self.document.save_as(path);
+        if self.setlist.get(&setlist::PROTECTED)
+            && self.path.as_deref().is_some_and(|own| own != path)
+        {
+            self.setlist.unset(&setlist::PROTECTED);
+        }
+        let written = self.save(path);
         said_of(written, path)
+    }
+
+    /// Why a copy of the set cannot be saved at a path: the set's own protected file; none where it can.
+    pub fn protected_copy(&self, path: &Path) -> Option<Refused> {
+        if !self.file_is_protected(Some(path)) {
+            return None;
+        }
+        let path_text = path.display().to_string();
+        let lines = vec![
+            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
+            messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
+        ];
+        Some(Refused::shown(messages::MSG_PROTECTED_TITLE, lines))
     }
 }
 
@@ -91,22 +112,9 @@ pub fn typed_set_path(typed: &str) -> Option<PathBuf> {
     Some(PathBuf::from(path))
 }
 
-/// Why a copy of the set cannot be saved at a path: the set's own protected file; none where it can.
-pub fn protected_copy(session: &SetSession, path: &Path) -> Option<Refused> {
-    if !session.document.file_is_protected(Some(path)) {
-        return None;
-    }
-    let path_text = path.display().to_string();
-    let lines = vec![
-        named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
-        messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
-    ];
-    Some(Refused::shown(messages::MSG_PROTECTED_TITLE, lines))
-}
-
 /// A typed path with the home mark at its start read as the home folder.
 fn expand_home(typed: &str) -> String {
-    match (typed.strip_prefix(HOME_MARK), std::env::var(environment::HOME)) {
+    match (typed.strip_prefix(HOME_MARK), std::env::var(HOME)) {
         (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with(FOLDER_MARK) => {
             format!("{home}{rest}")
         }
