@@ -169,16 +169,21 @@ fn walk_every_setting<O: HasSettings + Clone + 'static, C>(
     }
 }
 
+/// Walks an object's every setting by its layout, as `walk_every_setting` does, the object standing nowhere: read and
+/// written by its file's reader and writer.
+fn walk_object<O: HasLayout<C> + Clone + 'static, C>(
+    new: &O,
+    read: &dyn Fn(&Data) -> O,
+    written: &dyn Fn(&O) -> Data,
+) {
+    walk_every_setting(new, None, O::layout(), &Filing { read, written });
+}
+
 #[test]
 fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Scene::from_data(data, &EveryName).expect("a scene it wrote reads");
     let new = read(&Data::map_of(vec![(FileLayout::ID, WALKED_SCENE.to_data())]));
-    walk_every_setting(
-        &new,
-        None,
-        Scene::layout(),
-        &Filing { read: &read, written: &Scene::to_data },
-    );
+    walk_object(&new, &read, &Scene::to_data);
 }
 
 #[test]
@@ -197,25 +202,15 @@ fn every_scale_setting_comes_back_from_its_file() {
 #[test]
 fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Groove::from_data(data).expect("a groove it wrote reads");
-    let rows = Groove::layout();
-    walk_every_setting(
-        &Groove::straight(1).expect("one cell is a groove"),
-        None,
-        rows,
-        &Filing { read: &read, written: &Groove::to_data },
-    );
+    let new = Groove::straight(1).expect("one cell is a groove");
+    walk_object(&new, &read, &Groove::to_data);
 }
 
 #[test]
 fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Draw::from_data(data).expect("a draw it wrote reads");
     let new = read(&Data::map_of(vec![(SLOTS.name(), Data::List(vec![Data::whole(0)]))]));
-    walk_every_setting(
-        &new,
-        None,
-        Draw::layout(),
-        &Filing { read: &read, written: &Draw::to_data },
-    );
+    walk_object(&new, &read, &Draw::to_data);
 }
 
 #[test]
@@ -223,60 +218,41 @@ fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refus
 {
     let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
     let new = Pattern::blank_for_scale(1, None, TrackType::Normal, None).expect("one blank step");
-    let rows = Pattern::layout();
-    walk_every_setting(&new, None, rows, &Filing { read: &read, written: &Pattern::to_data });
+    walk_object(&new, &read, &Pattern::to_data);
 }
 
 #[test]
 fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits(
 ) {
     let read = |data: &Data| Instrument::from_data(data).expect("an instrument it wrote reads");
-    let rows = Instrument::layout();
-    walk_every_setting(
-        &Instrument::off(),
-        None,
-        rows,
-        &Filing { read: &read, written: &Instrument::to_data },
-    );
+    walk_object(&Instrument::off(), &read, &Instrument::to_data);
 }
 
 #[test]
 fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits() {
-    let rows = NamedKeyswitch::layout();
-    let filing = Filing { read: &NamedKeyswitch::from_data, written: &NamedKeyswitch::to_data };
-    walk_every_setting(&NamedKeyswitch::default(), None, rows, &filing);
+    let new = NamedKeyswitch::default();
+    walk_object(&new, &NamedKeyswitch::from_data, &NamedKeyswitch::to_data);
 }
 
 #[test]
 fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Setlist::from_data(data).expect("a set it wrote reads");
     let new = Setlist::empty().expect("an empty set");
-    let rows = Setlist::layout();
-    walk_every_setting(&new, None, rows, &Filing { read: &read, written: &Setlist::to_data });
+    walk_object(&new, &read, &Setlist::to_data);
 }
 
 #[test]
 fn every_song_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Song::from_data(data, &EveryName).expect("a song it wrote reads");
     let new = read(&Data::map_of(Vec::new()));
-    walk_every_setting(
-        &new,
-        None,
-        Song::layout(),
-        &Filing { read: &read, written: &Song::to_data },
-    );
+    walk_object(&new, &read, &Song::to_data);
 }
 
 #[test]
 fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Track::from_data(data, &EveryName).expect("a track it wrote reads");
     let new = read(&Data::map_of(vec![(FileLayout::ID, WALKED_TRACK.to_data())]));
-    walk_every_setting(
-        &new,
-        None,
-        Track::layout(),
-        &Filing { read: &read, written: &Track::to_data },
-    );
+    walk_object(&new, &read, &Track::to_data);
 }
 
 #[test]
@@ -288,12 +264,7 @@ fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     assert!(new.set_repeat(Some(MIN_MORPH_REPEAT)).is_ok());
     assert!(new.set_morph_to(Some(WALKED_PATTERN.to_string())).is_ok());
     assert!(new.set_morph_style(Some(MorphStyle::Middle)).is_ok());
-    walk_every_setting(
-        &new,
-        None,
-        ClipSlot::layout(),
-        &Filing { read: &read, written: &ClipSlot::to_data },
-    );
+    walk_object(&new, &read, &ClipSlot::to_data);
 }
 
 #[test]
