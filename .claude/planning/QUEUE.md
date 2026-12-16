@@ -331,7 +331,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
-   NOT LANDED (lane2, run 44): e967eb6b0, the track's, scene's, clip's, generator's and set's pages declared in the
+   LANDED (run 45): c9d813370 the hook follows every cd (gap 2007); ea9aa7177 Song::check_clip_kind, one check for a
+   dropped pattern and a pasted clip (gap 1928); 234b30604 the test of git add in a worktree mid-rebase (2030);
+   163c15ebc N4 the playback crate (Playback with private transport and preview, each launch taking &Document; the
+   session holds and stops it in one place), +76; 1416d74a5 2063 A (the backend hands back samples; the exporters
+   alone write the WAV format; read_wave and the backend's WAV writer gone), -110; 500c766b3; 2778f12f9 2066 (no
+   re-export: the window names ExportKind from the exporters, read only, its Today note says so). N4 COMPLETE.
+   Decisions 2060 to 2064, 2066 to 2071. Gaps: 2067 the single play(target) and listen(target) entry points for N8;
+   the session still uses the engine in document/lists.rs (seconds_at), with the lists in N5; the hook does not
+   refuse a command chained with && after cargo fmt, a build or the check (gap 2072).
+   LANDED (lane2, run 44, finished in run 46): 0b84717b9, formerly e967eb6b0, the track's, scene's, clip's, generator's and set's pages declared in the
    model (PageObject, the PAGES registry, TabSource Own/CurrentSong/Generators/List, PageTab::head; the window's
    clip_page.rs, generator_page.rs, listed_generators.rs, set_page.rs deleted), +89 (N5 about -58), its check passed;
    stopped mid-rebase onto daa68223b, its use-line conflicts resolved, because the hook refuses the 1969 A git add in a
