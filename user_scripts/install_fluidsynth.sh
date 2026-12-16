@@ -103,6 +103,6 @@ else
 fi
 
 echo
-echo "FluidSynth is ready. Open an example and play it in real time:"
+echo "FluidSynth is ready. Open an example with Open at the top, or from the command line:"
 echo "    ./llamatron.sh examples/learning/02_pachelbel.yml"
-echo "then press A for Arrange, go to the top left corner with the arrows, and press Space."
+echo "llamatron opens on Arrange: put the cursor on the top left corner and press Space to play."
