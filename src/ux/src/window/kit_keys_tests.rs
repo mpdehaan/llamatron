@@ -5,6 +5,7 @@
 //! each as the model's own edit and one undo step; H plays the voice; I opens the instrument's page.
 
 use llamatron_document::testing::fixtures;
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::constants::tabs::INSTRUMENT_SIDE;
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
@@ -18,7 +19,6 @@ use super::arrange_edits_tests::type_and_answer;
 use super::pattern_edits_tests::{operated, press, set};
 use super::tests::choose;
 use super::*;
-use crate::actions::UiActionId;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::window::history::UiHistoryDirection;
@@ -84,7 +84,7 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_its_instrument_side() {
     let mut window = on_kit();
     press(&mut window, &[HEAR_VOICE_KEY]);
     assert!(!window.status().is_refusal, "H plays the voice: {}", window.status().text);
-    window.perform(choose(UiActionId::Stop));
+    window.perform(choose(Command::Stop));
     press(&mut window, &[INSTRUMENT_KEY]);
     assert!(matches!(window.page_address(), PageAddress::Track { .. }), "I opens a track's page");
     assert_eq!(window.session.navigation.trail().top().tab, Some(INSTRUMENT_SIDE));

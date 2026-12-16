@@ -6,7 +6,8 @@
 //! window then exactly as before; the boot left alone plays to its end, pictured at each stage, as is the shutdown;
 //! and left alone with its clock running, it draws each frame within a budget and ends in the window.
 
-use llamatron_ux::actions::{find, UiActionId};
+use llamatron_model::commands::command::Command;
+use llamatron_ux::actions::find;
 use llamatron_ux::description::boot::{BOOT_TIMES, SHUTDOWN_TIMES};
 use serde::Deserialize;
 use serde_json::Value;
@@ -44,7 +45,7 @@ pub(crate) fn skip_the_boot(door: &mut UiPageDoor) {
 }
 
 fn power_hint() -> String {
-    find(UiActionId::Power).map(|(_, action)| action.hint()).unwrap_or_default()
+    find(Command::Power).map(|(_, action)| action.hint()).unwrap_or_default()
 }
 
 /// Whether the boot is doing what it should, a problem where it is not.

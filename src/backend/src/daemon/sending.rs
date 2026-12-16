@@ -18,7 +18,7 @@ use llamatron_core::data::Data;
 use llamatron_midi::NOTE_ON;
 use llamatron_synthesis::dsp::MILLISECONDS_A_SECOND;
 
-use crate::audio::player::{AudioStream, Command};
+use crate::audio::player::{AudioCommand, AudioStream};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
 use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
@@ -172,7 +172,7 @@ fn load_fluid(
         return Ok(());
     };
     let fluid = loaded_fluid(settings, rate).map_err(|problem| fluid_failure(&problem))?;
-    player.send(Command::Fluid(fluid));
+    player.send(AudioCommand::Fluid(fluid));
     Ok(())
 }
 
@@ -299,7 +299,7 @@ fn set_mixers(mixers: &Data, sender: &mut SenderSession<'_>) {
     let Some(player) = sender.player.as_mut() else {
         return;
     };
-    player.send(Command::Mixers(compiled_mixers(mixers, sender.rate)));
+    player.send(AudioCommand::Mixers(compiled_mixers(mixers, sender.rate)));
 }
 
 /// Give built-in ports' channels their sounds, compiled here and handed to the player.
@@ -317,7 +317,7 @@ fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
         if let Ok(mut hits) = hits.lock() {
             hits.set_instrument(number, &patch);
         }
-        player.send(Command::Instrument { number, patch });
+        player.send(AudioCommand::Instrument { number, patch });
     }
 }
 

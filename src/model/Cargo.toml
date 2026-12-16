@@ -20,6 +20,9 @@ path = "tests/main.rs"
 [features]
 # What only tests reach the model by, such as a track found by the name a person sees.
 testing = []
+# The model's own types a front end's page names, written and read by serde and declared to the page by ts-rs;
+# only the window turns it on (2260, 2228 A).
+typescript = ["dep:serde", "dep:ts-rs"]
 
 [dependencies]
 llamatron-midi = { path = "../midi" }
@@ -29,6 +32,8 @@ llamatron-strings = { path = "../strings" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-synthesis = { path = "../synthesis" }
 yaml-rust2 = "0.10"
+serde = { version = "1", features = ["derive"], optional = true }
+ts-rs = { version = "12", features = ["no-serde-warnings"], optional = true }
 
 [dev-dependencies]
 llamatron-core = { path = "../core", features = ["testing"] }

@@ -21,12 +21,12 @@ use llamatron_model::objects::track;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
+use llamatron_session::commands::keys::ICON_DIGITS;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
 use crate::actions::menus::exports;
-use crate::actions::window::ICON_DIGITS;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
@@ -119,7 +119,7 @@ fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
     window.session.navigation.open(PageAddress::Scene { scene });
     window.perform(key(Key::Escape));
     assert_eq!(window.session.navigation.trail().top().address, clip);
-    window.perform(choose(UiActionId::BackToArrange));
+    window.perform(choose(Command::BackToArrange));
     assert_eq!(window.session.navigation.trail().top().address, PageAddress::Arrange);
 }
 
@@ -130,7 +130,7 @@ fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
 }
 
 /// The standing of the top bar's button for an action; none where the bar has no such button.
-fn top_button(window: &mut UiWindow, action: UiActionId) -> Option<UiActionStanding> {
+fn top_button(window: &mut UiWindow, action: Command) -> Option<UiActionStanding> {
     let bar = top_bar(window);
     let mut buttons = bar.arrange_buttons.iter().chain(&bar.buttons);
     buttons.find(|button| button.action == action).map(|button| button.standing)
@@ -147,7 +147,7 @@ pub(super) fn scene_id(window: &UiWindow, name: &str) -> SceneId {
 }
 
 /// A button pressed, or a menu item chosen.
-pub(super) fn choose(action: UiActionId) -> UiUserInput {
+pub(super) fn choose(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
 }
 
@@ -164,18 +164,17 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
     let mut window = test_window();
     let bar = top_bar(&mut window);
     assert_eq!(bar.set_name, "duck_blur.yml");
-    let set: Vec<UiActionId> = bar.set_buttons.iter().map(|button| button.action).collect();
-    let gear = bar.set_buttons.iter().find(|button| button.action == UiActionId::SetSettings);
+    let set: Vec<Command> = bar.set_buttons.iter().map(|button| button.action).collect();
+    let gear = bar.set_buttons.iter().find(|button| button.action == Command::SetSettings);
     assert_eq!(gear.map(|gear| gear.hint.as_str()), Some(ActionTitle::FILE_SETTINGS));
-    let expected =
-        [UiActionId::Open, UiActionId::Save, UiActionId::SetSettings, UiActionId::Export];
+    let expected = [Command::Open, Command::Save, Command::SetSettings, Command::Export];
     assert_eq!(set, expected);
-    let wizard: Vec<UiActionId> = bar.wizard_buttons.iter().map(|button| button.action).collect();
-    assert_eq!(wizard, [UiActionId::SongWizard]);
+    let wizard: Vec<Command> = bar.wizard_buttons.iter().map(|button| button.action).collect();
+    assert_eq!(wizard, [Command::SongWizard]);
     assert_eq!(bar.song.name, window.session.document.current_song_name());
     let song_parts =
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
-    assert_eq!(song_parts, [Some(UiActionId::SongSettings), Some(UiActionId::Songs)]);
+    assert_eq!(song_parts, [Some(Command::SongSettings), Some(Command::Songs)]);
     assert_eq!(bar.cursor, None, "the keys start on the page");
 }
 
@@ -187,13 +186,13 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
         window.perform(key(Key::Up));
     }
     let first = top_bar(&mut window).cursor;
-    assert_eq!(first, Some(UiActionId::BackToArrange), "the bar's first button first");
-    let gear = window.top_bar_actions().iter().position(|id| *id == UiActionId::SetSettings);
+    assert_eq!(first, Some(Command::BackToArrange), "the bar's first button first");
+    let gear = window.top_bar_actions().iter().position(|id| *id == Command::SetSettings);
     for _ in 0..gear.unwrap_or_default() {
         window.perform(key(Key::Right));
     }
-    assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::SetSettings));
-    for action in [UiActionId::Save, UiActionId::Open] {
+    assert_eq!(top_bar(&mut window).cursor, Some(Command::SetSettings));
+    for action in [Command::Save, Command::Open] {
         window.perform(key(Key::Left));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
     }
@@ -203,14 +202,14 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     window.perform(key(Key::Up));
     assert_eq!(
         top_bar(&mut window).cursor,
-        Some(UiActionId::Save),
+        Some(Command::Save),
         "Up returns to where the keys left"
     );
     window.perform(key(Key::Right));
     window.perform(key(Key::Enter));
     assert_eq!(*window.page_address(), PageAddress::SetFile);
     assert_eq!(window.key_scope(), UiActionScope::Page, "the page opened takes the keys");
-    window.perform(choose(UiActionId::SetSettings));
+    window.perform(choose(Command::SetSettings));
     assert_eq!(
         *window.page_address(),
         PageAddress::Arrange,
@@ -226,10 +225,10 @@ fn the_power_button_switches_the_box_off_for_good_and_the_program_quits() {
     let mut window = test_window();
     window.perform(key(Key::Down));
     let place = window.describe_page();
-    assert_eq!(window.perform(choose(UiActionId::Power)), Vec::new(), "the shutdown plays first");
+    assert_eq!(window.perform(choose(Command::Power)), Vec::new(), "the shutdown plays first");
     assert!(top_bar(&mut window).is_off);
     let target = window.describe_page().places().first().map(|(target, _)| *target);
-    let mut wakes = vec![key(Key::Down), key(Key::Enter), choose(UiActionId::Power)];
+    let mut wakes = vec![key(Key::Down), key(Key::Enter), choose(Command::Power)];
     wakes.extend(target.into_iter().flat_map(|target| click_inputs(target, UiClickCount::Single)));
     for input in wakes {
         assert_eq!(window.perform(input.clone()), Vec::new(), "{input:?} asks nothing");
@@ -246,8 +245,8 @@ fn the_power_button_switches_the_box_off_for_good_and_the_program_quits() {
 #[test]
 fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name() {
     let mut window = test_window();
-    window.perform(choose(UiActionId::Songs));
-    let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
+    window.perform(choose(Command::Songs));
+    let anchor = UiDropdownAnchor::TopBarButton(Command::SongSettings);
     let songs = songs_by_name(window.session.document.setlist());
     let count = songs.len();
     let rows = [songs.clone(), vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
@@ -267,19 +266,19 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
 #[test]
 fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_folder() {
     let mut window = test_window();
-    window.perform(choose(UiActionId::Export));
+    window.perform(choose(Command::Export));
     let UiSubwindowDescription::Open { look, buttons, .. } = window.subwindow.clone() else {
         panic!("Export opens a dialog");
     };
     let UiPageDescription::List(list) = *look else { panic!("the dialog lists the exports") };
     assert_eq!(list.rows.len(), exports().len());
     assert_eq!(list.chosen, None, "no export is marked chosen: only the cursor marks one");
-    let actions: Vec<UiActionId> = buttons.iter().map(|button| button.action).collect();
-    assert_eq!(actions, [UiActionId::ChooseInDialog, UiActionId::Cancel]);
-    window.perform(choose(UiActionId::Cancel));
+    let actions: Vec<Command> = buttons.iter().map(|button| button.action).collect();
+    assert_eq!(actions, [Command::ChooseInDialog, Command::Cancel]);
+    window.perform(choose(Command::Cancel));
     assert!(!window.has_subwindow(), "Cancel closes the dialog");
     for (ok, export) in [(Key::Enter, 0), (Key::Space, 1)] {
-        window.perform(choose(UiActionId::Export));
+        window.perform(choose(Command::Export));
         for _ in 0..export {
             window.perform(key(Key::Down));
         }
@@ -294,12 +293,12 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
 #[test]
 fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     let mut window = test_window();
-    assert_eq!(top_button(&mut window, UiActionId::Play), Some(UiActionStanding::Applies));
-    assert_eq!(top_button(&mut window, UiActionId::Stop), Some(UiActionStanding::Greyed));
-    window.perform(choose(UiActionId::Play));
-    assert_eq!(top_button(&mut window, UiActionId::Play), Some(UiActionStanding::Lit));
-    window.perform(choose(UiActionId::Stop));
-    assert_eq!(top_button(&mut window, UiActionId::Play), Some(UiActionStanding::Applies));
+    assert_eq!(top_button(&mut window, Command::Play), Some(UiActionStanding::Applies));
+    assert_eq!(top_button(&mut window, Command::Stop), Some(UiActionStanding::Greyed));
+    window.perform(choose(Command::Play));
+    assert_eq!(top_button(&mut window, Command::Play), Some(UiActionStanding::Lit));
+    window.perform(choose(Command::Stop));
+    assert_eq!(top_button(&mut window, Command::Play), Some(UiActionStanding::Applies));
 }
 
 #[test]
@@ -316,15 +315,15 @@ fn space_plays_on_arrange_and_stops_while_something_plays() {
 fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a_clips_page() {
     let mut window = test_window();
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
-    let back = |window: &mut UiWindow| top_button(window, UiActionId::BackToArrange);
+    let back = |window: &mut UiWindow| top_button(window, Command::BackToArrange);
     assert_eq!(back(&mut window), Some(UiActionStanding::Greyed));
-    assert_eq!(window.top_bar_actions().first(), Some(&UiActionId::BackToArrange));
+    assert_eq!(window.top_bar_actions().first(), Some(&Command::BackToArrange));
     window.session.navigation.open(PageAddress::Track { track });
     assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
     window.session.navigation.open(PageAddress::Clip { track, scene });
     assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
-    assert_eq!(top_button(&mut window, UiActionId::Listen), Some(UiActionStanding::Applies));
-    assert_eq!(top_button(&mut window, UiActionId::Play), None);
+    assert_eq!(top_button(&mut window, Command::Listen), Some(UiActionStanding::Applies));
+    assert_eq!(top_button(&mut window, Command::Play), None);
 }
 
 #[test]
@@ -345,8 +344,8 @@ fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
 /// and by a click on the glass round it, leaving the page under it.
 #[test]
 fn the_keys_list_closes_every_way_from_every_area() {
-    let keys_button = || UiUserInput::Action(UiChosenAction { action: UiActionId::KeysList });
-    let click_round = UiUserInput::Action(UiChosenAction { action: UiActionId::Back });
+    let keys_button = || UiUserInput::Action(UiChosenAction { action: Command::KeysList });
+    let click_round = UiUserInput::Action(UiChosenAction { action: Command::Back });
     let closers = [key(Key::Escape), key(Key::F1), keys_button(), click_round];
     let regions =
         [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::Modes, KeyRegion::Group];
@@ -371,7 +370,7 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     let mut window = test_window();
     let control_o = key(OPEN_KEY);
     assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(UiFileChoice::Open)]);
-    let wav = window.perform(choose(UiActionId::ExportWav));
+    let wav = window.perform(choose(Command::ExportWav));
     assert_eq!(wav, [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)]);
     assert_eq!(window.perform(key(Key::F3)), Vec::new(), "F3 opens Help on About");
     let Some(UiSubwindowDescription::Open { title, tabs, .. }) = window.description().subwindow
@@ -485,14 +484,14 @@ fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at
 #[test]
 fn a_greyed_action_chosen_does_nothing() {
     let mut window = test_window();
-    window.perform(choose(UiActionId::Stop));
-    window.perform(choose(UiActionId::Play));
+    window.perform(choose(Command::Stop));
+    window.perform(choose(Command::Play));
     assert!(window.is_playing());
-    assert_eq!(window.perform(choose(UiActionId::SceneView)), Vec::new());
+    assert_eq!(window.perform(choose(Command::SceneView)), Vec::new());
 }
 
 /// The confirmation open: its title, its box's text where it has one, and the answer under the keys' cursor.
-fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiActionId>)> {
+fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<Command>)> {
     let UiSubwindowDescription::Open { title, text_box, button_cursor, .. } = &window.subwindow
     else {
         return None;
@@ -505,28 +504,28 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiA
 #[test]
 fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     let mut window = test_window();
-    window.perform(choose(UiActionId::SongSettings));
+    window.perform(choose(Command::SongSettings));
     let deletes = |window: &mut UiWindow| {
         window.described.sidebar = None;
         window.description().sidebar.is_some_and(|sidebar| {
-            sidebar.buttons.iter().any(|button| button.action == UiActionId::Delete)
+            sidebar.buttons.iter().any(|button| button.action == Command::Delete)
         })
     };
     assert!(deletes(&mut window), "the foot's Delete stands for the song the page shows");
-    window.perform(choose(UiActionId::Delete));
+    window.perform(choose(Command::Delete));
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     let is_refused = window.notice.is_refusal && !window.has_subwindow();
     assert!(is_refused, "the last song is refused in the status");
     window.add_song();
     type_and_answer(&mut window, TEST_TRACK);
-    window.perform(choose(UiActionId::SongSettings));
+    window.perform(choose(Command::SongSettings));
     let song = window.session.document.current_song_name().to_string();
-    window.perform(choose(UiActionId::Delete));
+    window.perform(choose(Command::Delete));
     let (title, text, cursor) = confirmation(&window).expect("Delete asks first");
     assert!(title.contains(&song), "{title} names the song");
-    assert_eq!((text, cursor), (None, Some(UiActionId::Yes)));
+    assert_eq!((text, cursor), (None, Some(Command::Yes)));
     window.perform(key(Key::Right));
-    assert_eq!(confirmation(&window).and_then(|(_, _, cursor)| cursor), Some(UiActionId::No));
+    assert_eq!(confirmation(&window).and_then(|(_, _, cursor)| cursor), Some(Command::No));
     window.perform(key(Key::Enter));
     let is_refused = !window.has_subwindow() && window.notice.text.is_empty();
     assert!(is_refused, "NO refuses and does nothing");
@@ -641,12 +640,12 @@ fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
         .expect("the first scene holds a clip");
     let place = Focus::Clip { track: header.id, scene: row.header.id };
     window.session.navigation.trail_mut().top_mut().cursor = Some(place);
-    window.perform(choose(UiActionId::Play));
+    window.perform(choose(Command::Play));
     assert!(!window.notice.is_refusal, "{}", window.notice.text);
     assert!(wait_for_light(&mut window, clip.light, UiLightState::Playing));
     let mut others = row_lights(row).into_iter().skip(1).filter(|light| *light != clip.light);
     assert!(others.all(|light| light_state(&window, light) == Some(UiLightState::Stopped)));
-    window.perform(choose(UiActionId::Silence));
+    window.perform(choose(Command::Silence));
     assert!(!window.is_playing());
     assert!(!window.notice.text.is_empty(), "Silence says what it silenced");
 }
@@ -690,7 +689,7 @@ fn play_where_nothing_can_play_is_refused_in_a_dialog() {
         }
     });
     let mut window = UiWindow::new(SetSession::new(document));
-    window.perform(choose(UiActionId::Play));
+    window.perform(choose(Command::Play));
     let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
         panic!("a dialog says why nothing plays");
     };
@@ -801,7 +800,7 @@ fn press_until(window: &mut UiWindow, pressed: Key, region: KeyRegion) -> bool {
 
 /// The bar's buttons the cursor stands on, pressing Left to the bar's first, Right back onto it where Left went on
 /// past it to the mode keys, and then Right to its last.
-fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<UiActionId> {
+fn walked_along(window: &mut UiWindow, region: KeyRegion) -> Vec<Command> {
     for _ in 0..PRESSES_TO_AN_EDGE {
         window.perform(key(Key::Left));
     }
@@ -828,7 +827,7 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the glass");
     let along = walked_along(&mut window, KeyRegion::TopBar);
     assert_eq!(along, window.top_bar_actions(), "Left and Right reach every top-bar button");
-    assert_eq!(window.top_bar_action(), Some(UiActionId::Power), "the power key is the bar's last");
+    assert_eq!(window.top_bar_action(), Some(Command::Power), "the power key is the bar's last");
     window.perform(key(Key::Down));
     assert_eq!(
         window.session.navigation.region(),
@@ -864,13 +863,8 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
 }
 
 /// The top bar's buttons that sound, or ask the system for a file or switch the box off, which have walks of their own.
-const NOT_PRESSED_BY_ENTER: [UiActionId; 5] = [
-    UiActionId::PreviewPattern,
-    UiActionId::Play,
-    UiActionId::Listen,
-    UiActionId::Open,
-    UiActionId::Power,
-];
+const NOT_PRESSED_BY_ENTER: [Command; 5] =
+    [Command::PreviewPattern, Command::Play, Command::Listen, Command::Open, Command::Power];
 
 /// What a subwindow is, by its title: a dialog's, or a dropdown's anchor; none where none is open. Help's keys list
 /// lists the keys where the keys are, the top bar's by keys and the page's by a click, so only its title is compared.
@@ -903,7 +897,7 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
 }
 
 /// The page buttons a window describes now, by their actions.
-fn page_buttons(window: &mut UiWindow) -> Vec<UiActionId> {
+fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
     window.described.page = None;
     match window.description().page {
         Some(UiPageDescription::Details(details)) => {
@@ -942,21 +936,18 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
             window.session.navigation.trail_mut().top_mut().tab = Some(INSTRUMENT_SIDE);
         }
         let buttons = page_buttons(&mut window);
-        assert!(
-            buttons.ends_with(&[UiActionId::Listen, UiActionId::Stop]),
-            "{address:?}: {buttons:?}"
-        );
-        window.perform(choose(UiActionId::Listen));
+        assert!(buttons.ends_with(&[Command::Listen, Command::Stop]), "{address:?}: {buttons:?}");
+        window.perform(choose(Command::Listen));
         assert!(window.is_playing(), "{address:?}: Listen plays: {}", window.notice.text);
-        window.perform(choose(UiActionId::Stop));
+        window.perform(choose(Command::Stop));
         assert!(!window.is_playing(), "{address:?}: Stop stops");
         walked += 1;
     }
     assert!(walked > tracks.len(), "the walk met every side and the clips and patterns");
     window.show_arrange();
-    window.perform(choose(UiActionId::SongSettings));
+    window.perform(choose(Command::SongSettings));
     let buttons = page_buttons(&mut window);
-    assert!(!buttons.contains(&UiActionId::Listen), "the song's page has nothing to listen to");
+    assert!(!buttons.contains(&Command::Listen), "the song's page has nothing to listen to");
 }
 
 /// The light report says which step of the pattern shown plays: none before Listen, a step while the pattern's Listen
@@ -968,7 +959,7 @@ fn the_light_report_says_the_step_of_the_pattern_shown_that_plays() {
     let pattern = pattern.into_iter().next().expect("the tests' set has a pattern");
     assert!(window.open(PageAddress::Item { mode: SidebarMode::Patterns, name: pattern }));
     assert_eq!(window.lights().playing_step, None, "nothing plays");
-    window.perform(choose(UiActionId::Listen));
+    window.perform(choose(Command::Listen));
     let step = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     let mut is_lit = false;
     for _ in 0..WAIT_STEPS {
@@ -980,12 +971,12 @@ fn the_light_report_says_the_step_of_the_pattern_shown_that_plays() {
         std::thread::sleep(step);
     }
     assert!(is_lit, "a step of the pattern plays");
-    window.perform(choose(UiActionId::Stop));
+    window.perform(choose(Command::Stop));
     assert_eq!(window.lights().playing_step, None, "Stop stops it");
 }
 
 /// What shows the keys' cursor in the window's whole description: the page, the sidebar's list, the top bar.
-fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<UiActionId>) {
+fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<Command>) {
     window.described = UiDescribedRegions::default();
     let shown = window.description();
     let page = shown.page.and_then(|page| page.cursor()).is_some();
@@ -1009,7 +1000,7 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     assert!(!page && top.is_none(), "the keys in the sidebar leave the header dark");
     assert!(press_until(&mut window, Key::Right, KeyRegion::Page));
     assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar));
-    while shown_cursors(&mut window).2 != Some(UiActionId::Power) {
+    while shown_cursors(&mut window).2 != Some(Command::Power) {
         let before = shown_cursors(&mut window).2;
         window.perform(key(Key::Right));
         assert_ne!(
@@ -1018,7 +1009,7 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
             "Right reaches the power key, the top bar's last"
         );
     }
-    assert_eq!(shown_cursors(&mut window), (false, false, Some(UiActionId::Power)));
+    assert_eq!(shown_cursors(&mut window), (false, false, Some(Command::Power)));
     window.perform(key(Key::Down));
     assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
 }
@@ -1038,7 +1029,7 @@ fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrow
         let mut window = UiWindow::new(SetSession::new((fixture.build)()));
         click_mode(&mut window, SidebarMode::Generators);
         let before = listed(&window);
-        window.perform(choose(UiActionId::Add));
+        window.perform(choose(Command::Add));
         while window.has_subwindow() {
             window.perform(key(Key::Enter));
         }
@@ -1132,7 +1123,7 @@ fn shown_details(window: &mut UiWindow) -> Option<UiDetailsDescription> {
 }
 
 /// The action of the page's button the keys' cursor is on, as the window describes it.
-fn button_cursor(window: &mut UiWindow) -> Option<UiActionId> {
+fn button_cursor(window: &mut UiWindow) -> Option<Command> {
     shown_details(window).and_then(|page| page.button_cursor)
 }
 
@@ -1154,15 +1145,15 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
         }
         window.session.navigation.give_keys(KeyRegion::Page);
         assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons), "{address:?}");
-        assert_eq!(button_cursor(&mut window), Some(UiActionId::Listen), "{address:?}: the first");
+        assert_eq!(button_cursor(&mut window), Some(Command::Listen), "{address:?}: the first");
         assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
         window.perform(key(Key::Left));
-        assert_eq!(button_cursor(&mut window), Some(UiActionId::Listen), "{address:?}: Left stops");
+        assert_eq!(button_cursor(&mut window), Some(Command::Listen), "{address:?}: Left stops");
         window.perform(key(Key::Enter));
         assert!(window.is_playing(), "{address:?}: ENTER on Listen listens");
         window.perform(key(Key::Right));
         window.perform(key(Key::Right));
-        assert_eq!(button_cursor(&mut window), Some(UiActionId::Stop), "{address:?}: Right stops");
+        assert_eq!(button_cursor(&mut window), Some(Command::Stop), "{address:?}: Right stops");
         window.perform(key(Key::Enter));
         assert!(!window.is_playing(), "{address:?}: ENTER on Stop stops");
         window.perform(key(Key::Up));
@@ -1174,7 +1165,7 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
         let cursor = shown_details(&mut window).and_then(|page| page.cursor);
         assert!(cursor.is_some(), "{address:?}: the page shows its cursor again");
         assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons), "{address:?}");
-        window.perform(choose(UiActionId::BackToArrange));
+        window.perform(choose(Command::BackToArrange));
         assert_eq!(
             window.session.navigation.region(),
             KeyRegion::Page,
@@ -1339,7 +1330,7 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
             listed,
             "{address:?}: the cursor on the new row"
         );
-        window.perform(choose(UiActionId::Undo));
+        window.perform(choose(Command::Undo));
         assert_eq!(page_rows(&mut window), before, "{address:?}: undo takes it out");
     }
 }

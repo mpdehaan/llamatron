@@ -11,11 +11,11 @@
 //! shows (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::trail::PageVisit;
 
-use crate::actions::UiActionId;
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiTabLabel};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
@@ -82,7 +82,7 @@ fn move_of(
         }
         // One click on a section's heading opens or closes it, as ENTER does; the second of a double click is let be.
         UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
-            UiPageMove::Act(place.clone(), UiActionId::OpenOrCloseSection)
+            UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         UiPageInput::Drag(Focus::Field(name), step) => edit(name, UiFieldInput::Drag(*step)),

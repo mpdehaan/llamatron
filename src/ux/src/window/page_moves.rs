@@ -4,12 +4,12 @@
 //! The moves of a page's cursor: over Arrange's headers and cells, stopping at every edge, and opening a track's, a
 //! scene's or a clip's page; up and down a page's rows and the sidebar's list.
 
+use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs::PATTERNS;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 
-use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{UiDetailsDescription, UiFieldChoices, UiFieldControl};
 use crate::description::list::UiListDescription;
@@ -34,7 +34,7 @@ pub enum UiPageMove {
     /// The cursor goes to a field, which an input changes.
     Edit(FieldId, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
-    Act(Focus, UiActionId),
+    Act(Focus, Command),
     /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
     AddRow(Focus),
     /// The cursor goes to a row of the page's list, which opens what it lists, as a generator on More Generators.
@@ -85,8 +85,8 @@ fn is_button_cell(place: &Focus) -> bool {
 /// The cursor on a `+` cell, which adds a track or a scene there; none on any other place.
 pub fn adding(place: &Focus) -> Option<UiPageMove> {
     let action = match place {
-        Focus::AddTrack { .. } => UiActionId::AddTrack,
-        Focus::AddScene => UiActionId::AddScene,
+        Focus::AddTrack { .. } => Command::AddTrack,
+        Focus::AddScene => Command::AddScene,
         _ => return None,
     };
     Some(UiPageMove::Act(place.clone(), action))
@@ -97,13 +97,13 @@ pub fn adding(place: &Focus) -> Option<UiPageMove> {
 /// nothing for anything else.
 fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
     match place {
-        Focus::Corner => UiPageMove::Act(place.clone(), UiActionId::SongSettings),
+        Focus::Corner => UiPageMove::Act(place.clone(), Command::SongSettings),
         &Focus::TrackHeader(track) => UiPageMove::Open(PageAddress::Track { track }),
         &Focus::SceneHeader(scene) => UiPageMove::Open(PageAddress::Scene { scene }),
         &Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
             UiPageMove::Open(PageAddress::Clip { track, scene })
         }
-        Focus::Clip { .. } => UiPageMove::Act(place.clone(), UiActionId::AddClip),
+        Focus::Clip { .. } => UiPageMove::Act(place.clone(), Command::AddClip),
         _ => adding(place).unwrap_or(UiPageMove::Nothing),
     }
 }

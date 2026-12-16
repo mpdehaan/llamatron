@@ -236,9 +236,10 @@ impl UiWindow {
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
         let is_drawn = self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS);
         let own = UiActionOwner::Pattern.actions();
-        let keys = taking_keys(self).filter(|action| own.iter().any(|each| each.id == action.id));
+        let keys = taking_keys(self)
+            .filter(|action| own.iter().any(|each| each.command == action.command));
         let keys = keys.filter(|_| is_drawn).filter_map(|action| {
-            Some(UiLegendKey { keys: action.shown_keys()?, title: action.title.to_string() })
+            Some(UiLegendKey { keys: action.shown_keys()?, title: action.title().to_string() })
         });
         keys.collect()
     }

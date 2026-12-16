@@ -3,15 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The system's menu bar, built from the window's menu tree: llamatron's menus with their items and shortcuts, the
 //! Window menu and Edit's Cut, Copy, Paste and Delete the system's own, the Help menu where the system puts its search.
-//! Each of llamatron's items is named by its action, sent back to the window as an input when chosen, and greyed
-//! afresh after every input by its action's standing.
+//! Each of llamatron's items is named by its command, sent back to the window as an input when chosen, and greyed
+//! afresh after every input by its command's standing.
 
 use llamatron_ux::actions::menus::{
-    UiMenu, UiMenuEntry, UiMenuKind, UiShortcut, UiSystemItem, MENU_BAR,
+    UiMenu, UiMenuEntry, UiMenuItem, UiMenuKind, UiShortcut, UiSystemItem, MENU_BAR,
 };
-use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
-use llamatron_ux::window::input::{UiChosenAction, UiUserInput};
-use serde_json::Value;
+use llamatron_ux::actions::{standing, UiActionStanding};
 use tauri::menu::{
     IsMenuItem, Menu as SystemMenu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
     HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
@@ -30,9 +28,9 @@ const SLASH: (char, &str) = ('/', "Slash");
 /// A menu can always be opened; only its items are greyed.
 const IS_MENU_ENABLED: bool = true;
 
-/// Every item of the menu bar, by the action it does, to grey after an input.
+/// Every item of the menu bar, as the window describes it, to grey after an input and to send back when chosen.
 pub(crate) struct UiMenuItems<R: Runtime> {
-    items: Vec<(UiActionId, MenuItem<R>)>,
+    items: Vec<(UiMenuItem, MenuItem<R>)>,
 }
 
 /// The menu bar built from the window's menu tree and set as the program's, each item greyed as the window stands.
@@ -54,7 +52,7 @@ pub(crate) fn install_menu_bar<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<
 fn submenu<R: Runtime>(
     app: &AppHandle<R>,
     menu: &UiMenu,
-    items: &mut Vec<(UiActionId, MenuItem<R>)>,
+    items: &mut Vec<(UiMenuItem, MenuItem<R>)>,
 ) -> tauri::Result<Submenu<R>> {
     let built = match menu.kind {
         UiMenuKind::SystemWindow => return window_menu(app, menu.title),
@@ -65,10 +63,11 @@ fn submenu<R: Runtime>(
     };
     for entry in menu.entries {
         match entry {
-            UiMenuEntry::Item(action) => {
-                let made = own_item(app, *action)?;
+            UiMenuEntry::Item(command) => {
+                let item = UiMenuItem::of(*command);
+                let made = own_item(app, item)?;
                 built.append(&made)?;
-                items.push((*action, made));
+                items.push((item, made));
             }
             UiMenuEntry::Under(under) => built.append(&submenu(app, under, items)?)?,
             UiMenuEntry::System(system) => built.append(&system_item(app, *system)?)?,
@@ -77,19 +76,14 @@ fn submenu<R: Runtime>(
     Ok(built)
 }
 
-/// The title of an action's item.
-fn title(action: UiActionId) -> &'static str {
-    find(action).map_or("", |(_, found)| found.title)
-}
-
-/// One of llamatron's own items, named by its action, with its action's Command key as its shortcut.
-fn own_item<R: Runtime>(app: &AppHandle<R>, action: UiActionId) -> tauri::Result<MenuItem<R>> {
+/// One of llamatron's own items, named by its command, with its title and shortcut.
+fn own_item<R: Runtime>(app: &AppHandle<R>, item: UiMenuItem) -> tauri::Result<MenuItem<R>> {
     MenuItem::with_id(
         app,
-        item_id(action),
-        title(action),
+        item_id(item),
+        item.title,
         IS_MENU_ENABLED,
-        UiShortcut::of(action).map(accelerator),
+        item.shortcut.map(accelerator),
     )
 }
 
@@ -99,7 +93,7 @@ fn system_item<R: Runtime>(
     app: &AppHandle<R>,
     system: UiSystemItem,
 ) -> tauri::Result<PredefinedMenuItem<R>> {
-    let title = Some(title(system.action()));
+    let title = Some(UiMenuItem::of(system.action()).title);
     match system {
         UiSystemItem::Cut => PredefinedMenuItem::cut(app, title),
         UiSystemItem::Copy => PredefinedMenuItem::copy(app, title),
@@ -124,25 +118,28 @@ fn window_menu<R: Runtime>(app: &AppHandle<R>, title: &str) -> tauri::Result<Sub
     )
 }
 
-/// An item chosen, sent to the window as the action it names.
+/// An item chosen, sent to the window as the input it sends.
 pub(crate) fn choose_menu_item<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent) {
-    let named = serde_json::from_value::<UiActionId>(Value::String(event.id().0.clone()));
-    if let Ok(action) = named {
-        push(app, UiUserInput::Action(UiChosenAction { action }));
+    let Some(built) = app.try_state::<UiMenuItems<R>>() else {
+        return;
+    };
+    let chosen = built.items.iter().find(|(_, handle)| handle.id() == event.id());
+    if let Some((item, _)) = chosen {
+        push(app, item.chosen());
     }
 }
 
-/// Each item greyed or not as its action now stands; nothing where the program has no menu bar, as in the tests.
+/// Each item greyed or not as its command now stands; nothing where the program has no menu bar, as in the tests.
 pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     let Some(built) = app.try_state::<UiMenuItems<R>>() else {
         return;
     };
-    let actions: Vec<UiActionId> = built.items.iter().map(|(action, _)| *action).collect();
+    let items: Vec<UiMenuItem> = built.items.iter().map(|(item, _)| *item).collect();
     let session = app.state::<UiSessionThread>();
     let asked = session.run(move |window| {
-        actions
+        items
             .iter()
-            .map(|action| standing(window, *action) == UiActionStanding::Applies)
+            .map(|item| standing(window, item.command) == UiActionStanding::Applies)
             .collect::<Vec<_>>()
     });
     let Ok(applying) = asked else {
@@ -153,9 +150,9 @@ pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-/// The item's name: its action's, as the window reads it back.
-fn item_id(action: UiActionId) -> String {
-    let named = serde_json::to_value(action).ok();
+/// The item's name: its command's, as the page names it.
+fn item_id(item: UiMenuItem) -> String {
+    let named = serde_json::to_value(item.command).ok();
     named.and_then(|name| name.as_str().map(str::to_string)).unwrap_or_default()
 }
 

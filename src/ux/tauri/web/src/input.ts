@@ -15,7 +15,7 @@
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
 // dropdown's closing action.
 import { perform } from './bridge';
-import type { UiActionId, UiDragPhase, UiKeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
+import type { Command, UiDragPhase, UiKeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
 import { anchorOf } from './shell/Subwindow';
 import { gridCell } from './widgets/room';
 import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
@@ -44,13 +44,13 @@ function isTextBox(element: EventTarget | null): element is HTMLInputElement | H
 
 /** The system's Edit items, by the clipboard event the web engine raises when each is chosen, and the word before it
  * of the event it raises to ask whether the item is greyed. */
-const SYSTEM_ITEMS: Readonly<Record<string, UiActionId>> = { cut: 'Cut', copy: 'Copy', paste: 'Paste' };
+const SYSTEM_ITEMS: Readonly<Record<string, Command>> = { cut: 'Cut', copy: 'Copy', paste: 'Paste' };
 const ASKING = 'before';
 
 /** The system's items Rust takes where no text box has the caret, as its last description said. */
-let systemItemsTaken: UiActionId[] = [];
+let systemItemsTaken: Command[] = [];
 
-export function takeSystemItems(taken: UiActionId[]): void {
+export function takeSystemItems(taken: Command[]): void {
   systemItemsTaken = taken;
 }
 
@@ -175,12 +175,12 @@ function pressButton(element: Element): boolean {
   // A click on the glass round a dialog, outside the dialog, does the dialog's closing action.
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
   if (closing) {
-    send({ kind: 'Action', action: closing as UiActionId });
+    send({ kind: 'Action', action: closing as Command });
     return true;
   }
   const button = element.closest<HTMLElement>('[data-action]');
   if (!button) return false;
-  send({ kind: 'Action', action: button.dataset.action as UiActionId });
+  send({ kind: 'Action', action: button.dataset.action as Command });
   return true;
 }
 
@@ -245,7 +245,7 @@ function closeLeftDropdown(event: PointerEvent): void {
   if (isOn) dropdown.dataset.entered = '';
   if (isOn || dropdown.dataset.entered === undefined) return;
   dropdown.dataset.left = '';
-  send({ kind: 'Action', action: closing as UiActionId });
+  send({ kind: 'Action', action: closing as Command });
 }
 
 function onPointerMove(event: PointerEvent): void {

@@ -4,18 +4,17 @@
 //! A track's Instrument side's actions, with the tracker's keys: Reset part puts back the part of the sound under the
 //! cursor, after asking, where the cursor is on one; Keyswitch map is not built yet.
 
-use llamatron_session::input::key::Key;
+use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{applies_if, UiActionId, UiUserAction};
+use crate::actions::{applies_if, UiUserAction};
 use crate::description::details::UiTabId;
 use crate::description::page::UiPageDescription;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 2] = [
-    UiUserAction::new(UiActionId::KeyswitchMap, ActionTitle::KEYSWITCH_MAP, &[Key::Character('k')]),
-    UiUserAction::new(UiActionId::ResetPart, ActionTitle::RESET_PART, &[Key::Character('r')])
+    UiUserAction::new(Command::KeyswitchMap),
+    UiUserAction::new(Command::ResetPart)
         .when(|window| applies_if(window.reset_under_cursor().is_some()))
         .doing(|window, _| window.ask_reset_part()),
 ];

@@ -5,26 +5,21 @@
 //! keys (Space and ENTER): the section the cursor is on opens, or closes. It takes Space over the window's Play on a
 //! section's row, as the tracker's pages do.
 
-use llamatron_session::input::key::Key;
+use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{applies_if, UiActionId, UiUserAction};
+use crate::actions::{applies_if, UiUserAction};
 use crate::description::page::UiPageDescription;
 use crate::window::UiWindow;
 
-pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
-    UiActionId::OpenOrCloseSection,
-    ActionTitle::OPEN_OR_CLOSE_SECTION,
-    &[Key::Space, Key::Enter],
-)
-.when(|window| {
-    let place = window.describe_page().cursor_place();
-    applies_if(matches!(place, Some(Focus::Section(_))))
-})
-.doing(|window, _| {
-    window.open_or_close_section();
-})];
+pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(Command::OpenOrCloseSection)
+    .when(|window| {
+        let place = window.describe_page().cursor_place();
+        applies_if(matches!(place, Some(Focus::Section(_))))
+    })
+    .doing(|window, _| {
+        window.open_or_close_section();
+    })];
 
 /// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is described
 /// to tell.

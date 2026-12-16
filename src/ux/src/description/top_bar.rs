@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The bar across the top of the window.
 
+use llamatron_model::commands::command::Command;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::window::glass::UiGlassColor;
 
@@ -26,7 +26,7 @@ pub struct UiTopBarDescription {
     pub wizard_buttons: Vec<UiBarButton>,
     pub buttons: Vec<UiBarButton>,
     pub clock_text: String,
-    pub cursor: Option<UiActionId>,
+    pub cursor: Option<Command>,
     pub glass_color: UiGlassColor,
     /// The size of the glass's type, as a percentage of the size its tokens declare.
     pub type_size_percent: u16,

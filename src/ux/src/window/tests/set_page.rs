@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
@@ -20,7 +21,6 @@ use llamatron_strings::messages::{
 };
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
-use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{NAME_LETTER, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
@@ -36,7 +36,7 @@ fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
 }
 
 /// The actions of the buttons under the page shown.
-fn page_buttons(reader: &UiDescriptionReader) -> Vec<UiActionId> {
+fn page_buttons(reader: &UiDescriptionReader) -> Vec<Command> {
     reader.details().iter().flat_map(|page| &page.buttons).map(|button| button.action).collect()
 }
 
@@ -68,10 +68,10 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
 #[test]
 fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     let mut reader = UiDescriptionReader::new();
-    reader.send(choose(UiActionId::SetSettings));
+    reader.send(choose(Command::SetSettings));
     assert_eq!(tab_titles(&reader), [MSG_SET_TAB, MSG_SONG_TAB]);
     assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
-    let buttons = [UiActionId::NewSet, UiActionId::Open, UiActionId::Save, UiActionId::SaveAs];
+    let buttons = [Command::NewSet, Command::Open, Command::Save, Command::SaveAs];
     assert_eq!(page_buttons(&reader), buttons);
     assert!(reader.click(MSG_SONG_TAB, UiClickCount::Single));
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
@@ -83,7 +83,7 @@ fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
 #[test]
 fn closing_the_sets_page_from_its_buttons_gives_the_keys_to_the_page_shown() {
     let mut reader = UiDescriptionReader::new();
-    reader.send(choose(UiActionId::SetSettings));
+    reader.send(choose(Command::SetSettings));
     let on_buttons = |reader: &UiDescriptionReader| {
         reader.details().is_some_and(|details| details.button_cursor.is_some())
     };
@@ -94,7 +94,7 @@ fn closing_the_sets_page_from_its_buttons_gives_the_keys_to_the_page_shown() {
         }
     }
     assert!(on_buttons(&reader), "Down reaches the set's buttons");
-    reader.send(choose(UiActionId::SetSettings));
+    reader.send(choose(Command::SetSettings));
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     assert!(reader.cursor().is_some(), "Arrange shows its cursor, the keys on it");
 }
@@ -110,7 +110,7 @@ fn the_gear_and_the_top_bars_song_open_the_sets_page_on_its_song_tab() {
     assert_eq!(reader.value(MSG_NAME_LABEL), Some(current.as_str()));
     reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
-    reader.send(choose(UiActionId::SongSettings));
+    reader.send(choose(Command::SongSettings));
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
 }
 
@@ -169,7 +169,7 @@ fn saved_path(name: &str) -> PathBuf {
 #[test]
 fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     let mut window = UiWindow::on_set(None).expect("a new set opens");
-    let asked = window.perform(choose(UiActionId::Save));
+    let asked = window.perform(choose(Command::Save));
     let offer = save_as_offer(None);
     let offered = typed_set_path(&offer.display().to_string());
     assert_eq!(offered.as_ref(), Some(&offer), "the name offered has the set's suffix already");
@@ -186,14 +186,14 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
         window.session.document.file_text(),
         "the file reads back the same"
     );
-    window.perform(choose(UiActionId::Save));
+    window.perform(choose(Command::Save));
     assert!(window.notice.text.contains(&file.display().to_string()), "{}", window.notice.text);
     let song = window.session.document.current_song_name().to_string();
     let renamed = (window.session.document)
         .change_set_in(|scope| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
-    window.perform(choose(UiActionId::Save));
+    window.perform(choose(Command::Save));
     let read = Document::open(&file).expect("the saved set opens");
     assert!(read.setlist().song(NEW_SONG).is_some(), "Save writes the edit");
 }
@@ -203,7 +203,7 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
 #[test]
 fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
     let mut window = test_window();
-    window.perform(choose(UiActionId::Save));
+    window.perform(choose(Command::Save));
     let asked_first = match &window.subwindow {
         UiSubwindowDescription::Open { title, .. } => title == MSG_PROTECTED_TITLE,
         _ => false,
@@ -246,7 +246,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
         .change_set_in(|scope| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
-    for input in [choose(UiActionId::Quit), UiUserInput::Closing, choose(UiActionId::Power)] {
+    for input in [choose(Command::Quit), UiUserInput::Closing, choose(Command::Power)] {
         assert_eq!(window.perform(input), Vec::new(), "unsaved changes ask first");
         let rows = match &window.subwindow {
             UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
@@ -256,9 +256,9 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
         window.perform(key(Key::Escape));
         assert!(!window.has_subwindow(), "Cancel keeps the window");
     }
-    window.perform(choose(UiActionId::Quit));
+    window.perform(choose(Command::Quit));
     assert_eq!(window.perform(key(Key::Enter)), [UiEngineRequest::Quit], "quit without saving");
-    window.perform(choose(UiActionId::Quit));
+    window.perform(choose(Command::Quit));
     window.perform(key(Key::Down));
     let asked = window.perform(key(Key::Enter));
     let offer = save_as_offer(None);
@@ -277,7 +277,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
 #[test]
 fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
     let mut window = test_window();
-    window.perform(choose(UiActionId::NewSet));
+    window.perform(choose(Command::NewSet));
     assert_eq!(window.session.document.path(), None, "a set with no changes gives way at once");
     assert_eq!(window.notice.text, MSG_STARTED_NEW);
     let song = window.session.document.current_song_name().to_string();
@@ -285,11 +285,11 @@ fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
         .change_set_in(|scope| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
-    window.perform(choose(UiActionId::NewSet));
+    window.perform(choose(Command::NewSet));
     window.perform(key(Key::Right));
     window.perform(key(Key::Enter));
     assert!(window.session.document.setlist().song(NEW_SONG).is_some(), "NO keeps the set");
-    window.perform(choose(UiActionId::NewSet));
+    window.perform(choose(Command::NewSet));
     window.perform(key(Key::Enter));
     assert!(window.session.document.setlist().song(NEW_SONG).is_none(), "YES starts a new set");
     assert!(!window.session.document.is_dirty());

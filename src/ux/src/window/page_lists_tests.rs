@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use llamatron_document::Document;
+use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
@@ -15,7 +16,6 @@ use llamatron_strings::text::labels::{
 };
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
-use crate::actions::UiActionId;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{TEST_SCENE, TEST_SET, TEST_TRACK};
 use crate::testing::live_pages::with_every_generator;
@@ -37,7 +37,7 @@ fn listed(reader: &UiDescriptionReader) -> Vec<String> {
 }
 
 fn undo(reader: &mut UiDescriptionReader) {
-    reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::Undo }));
+    reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
 }
 
 /// The reader on the tests' clip's page, its Patterns tab shown.

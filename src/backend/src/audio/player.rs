@@ -54,7 +54,7 @@ const SILENT_RATE: f64 = 48_000.0;
 const SILENT_LATENCY: f64 = 0.0;
 
 /// What the reader thread asks of the callback.
-pub enum Command {
+pub enum AudioCommand {
     Note {
         when: f64,
         kind: i64,
@@ -89,11 +89,11 @@ pub enum Command {
 
 /// The sender's queue of commands to the callback. Only the sender's thread holds it, its ports sharing it, so its lock
 /// is never waited on; the reader has a queue of its own, and the callback reads the other ends without a lock.
-pub(crate) type Commands = Arc<Mutex<rtrb::Producer<Command>>>;
+pub(crate) type Commands = Arc<Mutex<rtrb::Producer<AudioCommand>>>;
 
 /// Hand the callback a command on the sender's queue, waiting while it is full, which only a flood of notes could
 /// cause.
-pub(crate) fn send(commands: &Commands, command: Command) {
+pub(crate) fn send(commands: &Commands, command: AudioCommand) {
     let Ok(mut queue) = commands.lock() else {
         return;
     };
@@ -101,7 +101,7 @@ pub(crate) fn send(commands: &Commands, command: Command) {
 }
 
 /// Push a command onto a queue, waiting a millisecond at a time while it is full.
-fn push_waiting(queue: &mut rtrb::Producer<Command>, mut command: Command) {
+fn push_waiting(queue: &mut rtrb::Producer<AudioCommand>, mut command: AudioCommand) {
     loop {
         match queue.push(command) {
             Ok(()) => return,
@@ -210,7 +210,7 @@ pub(crate) struct AudioStream {
     _stream: Option<cpal::Stream>,
     /// The sender's queue, handed to its ports, and the reader's own.
     pub(crate) commands: Commands,
-    orders: rtrb::Producer<Command>,
+    orders: rtrb::Producer<AudioCommand>,
     pub(crate) statistics: Arc<Statistics>,
     pub(crate) rate: f64,
     pub(crate) block: usize,
@@ -273,7 +273,7 @@ impl AudioStream {
     }
 
     /// Hand the callback a command on the reader's own queue, waiting while it is full.
-    pub(crate) fn send(&mut self, command: Command) {
+    pub(crate) fn send(&mut self, command: AudioCommand) {
         push_waiting(&mut self.orders, command);
     }
 
@@ -452,8 +452,8 @@ fn open_stream(
 struct Callback {
     engine: AudioEngine,
     /// The sender's queue and the reader's.
-    inbox: rtrb::Consumer<Command>,
-    order_inbox: rtrb::Consumer<Command>,
+    inbox: rtrb::Consumer<AudioCommand>,
+    order_inbox: rtrb::Consumer<AudioCommand>,
     statistics: Arc<Statistics>,
     played: i64,
     delay: f64,
@@ -545,13 +545,13 @@ impl Callback {
     }
 
     /// Carry out one command.
-    fn obey(&mut self, command: Command, dac: f64) {
+    fn obey(&mut self, command: AudioCommand, dac: f64) {
         let rate = self.engine.rate;
         let sample_of = |when: f64, played: i64, delay: f64| {
             played + ((when + delay - dac) * rate).round() as i64
         };
         match command {
-            Command::Note { when, kind, instrument, pitch, velocity, hit } => {
+            AudioCommand::Note { when, kind, instrument, pitch, velocity, hit } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.schedule(EngineEvent {
                     sample,
@@ -563,14 +563,14 @@ impl Callback {
                     hit,
                 });
             }
-            Command::Forget { when, first, last } => {
+            AudioCommand::Forget { when, first, last } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.forget(first, last, sample);
             }
-            Command::Instrument { number, patch } => self.engine.set_instrument(number, patch),
-            Command::Mixers(mixers) => self.engine.set_mixers(mixers),
-            Command::Fluid(fluid) => self.engine.set_fluid(fluid),
-            Command::Midi { when, status, first, second } => {
+            AudioCommand::Instrument { number, patch } => self.engine.set_instrument(number, patch),
+            AudioCommand::Mixers(mixers) => self.engine.set_mixers(mixers),
+            AudioCommand::Fluid(fluid) => self.engine.set_fluid(fluid),
+            AudioCommand::Midi { when, status, first, second } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.schedule_midi(FluidMidiEvent {
                     sample,
@@ -580,11 +580,11 @@ impl Callback {
                     second,
                 });
             }
-            Command::ForgetMidi { when } => {
+            AudioCommand::ForgetMidi { when } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.forget_midi(sample);
             }
-            Command::Silence => self.engine.silence(),
+            AudioCommand::Silence => self.engine.silence(),
         }
     }
 
@@ -628,10 +628,10 @@ mod tests {
             AudioStream::start(block, &SoundOutput::Silent).expect("a silent stream starts");
         let sound = llamatron_core::data::Data::Map(Vec::new());
         let patch = Box::new(Patch::compiled(&sound, stream.rate));
-        stream.send(Command::Instrument { number: 0, patch });
+        stream.send(AudioCommand::Instrument { number: 0, patch });
         let note_on = crate::constants::wire::event::NOTE_ON;
         let when = clock::now();
-        stream.send(Command::Note {
+        stream.send(AudioCommand::Note {
             when,
             kind: note_on,
             instrument: 0,

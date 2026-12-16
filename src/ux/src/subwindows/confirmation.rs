@@ -6,12 +6,13 @@
 //! one under it, ESC refuses. YES answers the prompt with the text of its box, or stores the field's value typed. A
 //! dialog may also only tell something.
 
+use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::bars::CONFIRM_BUTTONS;
-use crate::actions::{UiActionId, UiActionStanding};
+use crate::actions::UiActionStanding;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiTextArea;
 use crate::description::list::UiListDescription;
@@ -28,10 +29,10 @@ pub enum UiAnswer {
 
 impl UiAnswer {
     /// The button that gives the answer.
-    fn action(self) -> UiActionId {
+    fn action(self) -> Command {
         match self {
-            UiAnswer::Yes => UiActionId::Yes,
-            UiAnswer::No => UiActionId::No,
+            UiAnswer::Yes => Command::Yes,
+            UiAnswer::No => Command::No,
         }
     }
 }

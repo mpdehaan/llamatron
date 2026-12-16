@@ -7,6 +7,8 @@
 //! dialog's, in this tree's order. A display engine builds the system's menu bar from this tree, an item's title being
 //! its action's and its shortcut its action's key with Command, and greys each item by its action's standing.
 
+use llamatron_model::commands::command::Command;
+use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
 use llamatron_strings::text::window::{
@@ -15,7 +17,8 @@ use llamatron_strings::text::window::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::actions::{find, standing, UiActionId, UiActionStanding};
+use crate::actions::{standing, UiActionStanding};
+use crate::window::input::{UiChosenAction, UiUserInput};
 use crate::window::UiWindow;
 
 /// A menu: its title, whose items it holds, and its entries in order.
@@ -37,7 +40,7 @@ pub enum UiMenuKind {
 /// An entry of a menu: an action's item, with the action's Command key as its shortcut; a menu that opens from it; or
 /// one of the system's own items.
 pub enum UiMenuEntry {
-    Item(UiActionId),
+    Item(Command),
     Under(&'static UiMenu),
     System(UiSystemItem),
 }
@@ -50,14 +53,35 @@ pub struct UiShortcut {
 }
 
 impl UiShortcut {
-    /// An action's shortcut: its key with Command; none where it has none.
-    pub fn of(action: UiActionId) -> Option<UiShortcut> {
-        let keys = find(action).map_or(&[][..], |(_, found)| found.keys);
-        keys.iter().find_map(|key| match *key {
+    /// A command's shortcut: its key with Command; none where it has none.
+    pub fn of(command: Command) -> Option<UiShortcut> {
+        command_keys(command).keys.iter().find_map(|key| match *key {
             Key::Command(key) => Some(UiShortcut { is_shifted: false, key }),
             Key::ShiftCommand(key) => Some(UiShortcut { is_shifted: true, key }),
             _ => None,
         })
+    }
+}
+
+/// An item of the system's menu bar as the window describes it: the command it sends back when chosen, its title and
+/// its shortcut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UiMenuItem {
+    pub command: Command,
+    pub title: &'static str,
+    pub shortcut: Option<UiShortcut>,
+}
+
+impl UiMenuItem {
+    /// A command's item.
+    pub fn of(command: Command) -> UiMenuItem {
+        let title = command.definition().map_or("", |definition| definition.text);
+        UiMenuItem { command, title, shortcut: UiShortcut::of(command) }
+    }
+
+    /// The input the item sends to the window when chosen.
+    pub fn chosen(self) -> UiUserInput {
+        UiUserInput::Action(UiChosenAction { action: self.command })
     }
 }
 
@@ -73,12 +97,12 @@ pub enum UiSystemItem {
 
 impl UiSystemItem {
     /// llamatron's action of the same name.
-    pub fn action(self) -> UiActionId {
+    pub fn action(self) -> Command {
         match self {
-            UiSystemItem::Cut => UiActionId::Cut,
-            UiSystemItem::Copy => UiActionId::Copy,
-            UiSystemItem::Paste => UiActionId::Paste,
-            UiSystemItem::Delete => UiActionId::Delete,
+            UiSystemItem::Cut => Command::Cut,
+            UiSystemItem::Copy => Command::Copy,
+            UiSystemItem::Paste => Command::Paste,
+            UiSystemItem::Delete => Command::Delete,
         }
     }
 }
@@ -87,10 +111,10 @@ static MIDI_EXPORT: UiMenu = UiMenu {
     title: MSG_MIDI_EXPORT_HEADING,
     kind: UiMenuKind::Own,
     entries: &[
-        UiMenuEntry::Item(UiActionId::ExportStems),
-        UiMenuEntry::Item(UiActionId::ExportMultitrack),
-        UiMenuEntry::Item(UiActionId::ExportClips),
-        UiMenuEntry::Item(UiActionId::ExportGeneralMidi),
+        UiMenuEntry::Item(Command::ExportStems),
+        UiMenuEntry::Item(Command::ExportMultitrack),
+        UiMenuEntry::Item(Command::ExportClips),
+        UiMenuEntry::Item(Command::ExportGeneralMidi),
     ],
 };
 
@@ -98,9 +122,9 @@ static EXPORT: UiMenu = UiMenu {
     title: PageName::EXPORT,
     kind: UiMenuKind::Own,
     entries: &[
-        UiMenuEntry::Item(UiActionId::ExportLiveSet),
+        UiMenuEntry::Item(Command::ExportLiveSet),
         UiMenuEntry::Under(&MIDI_EXPORT),
-        UiMenuEntry::Item(UiActionId::ExportWav),
+        UiMenuEntry::Item(Command::ExportWav),
     ],
 };
 
@@ -109,23 +133,23 @@ pub static MENU_BAR: [UiMenu; 5] = [
     UiMenu {
         title: MSG_WINDOW_MENU_APP,
         kind: UiMenuKind::Own,
-        entries: &[UiMenuEntry::Item(UiActionId::Quit)],
+        entries: &[UiMenuEntry::Item(Command::Quit)],
     },
     UiMenu {
         title: MSG_WINDOW_MENU_FILE,
         kind: UiMenuKind::Own,
         entries: &[
-            UiMenuEntry::Item(UiActionId::NewSet),
-            UiMenuEntry::Item(UiActionId::Open),
-            UiMenuEntry::Item(UiActionId::Save),
+            UiMenuEntry::Item(Command::NewSet),
+            UiMenuEntry::Item(Command::Open),
+            UiMenuEntry::Item(Command::Save),
         ],
     },
     UiMenu {
         title: MSG_WINDOW_MENU_EDIT,
         kind: UiMenuKind::Own,
         entries: &[
-            UiMenuEntry::Item(UiActionId::Undo),
-            UiMenuEntry::Item(UiActionId::Redo),
+            UiMenuEntry::Item(Command::Undo),
+            UiMenuEntry::Item(Command::Redo),
             UiMenuEntry::System(UiSystemItem::Cut),
             UiMenuEntry::System(UiSystemItem::Copy),
             UiMenuEntry::System(UiSystemItem::Paste),
@@ -136,13 +160,13 @@ pub static MENU_BAR: [UiMenu; 5] = [
     UiMenu {
         title: MSG_WINDOW_MENU_HELP,
         kind: UiMenuKind::SystemHelp,
-        entries: &[UiMenuEntry::Item(UiActionId::KeysList)],
+        entries: &[UiMenuEntry::Item(Command::KeysList)],
     },
 ];
 
 impl UiMenu {
     /// The actions this menu and the menus under it list, the system's items by their actions.
-    pub fn actions(&self) -> Vec<UiActionId> {
+    pub fn actions(&self) -> Vec<Command> {
         let entries = self.entries.iter().flat_map(|entry| match entry {
             UiMenuEntry::Item(action) => vec![*action],
             UiMenuEntry::Under(under) => under.actions(),
@@ -163,12 +187,12 @@ impl UiMenu {
 }
 
 /// The exports, in the Export menu's order, MIDI's under it included: what the top bar's Export drops down.
-pub fn exports() -> Vec<UiActionId> {
+pub fn exports() -> Vec<Command> {
     EXPORT.actions()
 }
 
 /// The system's Edit items llamatron takes where no text box has the caret: those whose action applies here.
-pub fn system_items_taken(window: &UiWindow) -> Vec<UiActionId> {
+pub fn system_items_taken(window: &UiWindow) -> Vec<Command> {
     let items = MENU_BAR.iter().flat_map(UiMenu::system_items).map(UiSystemItem::action);
     items.filter(|action| standing(window, *action) == UiActionStanding::Applies).collect()
 }

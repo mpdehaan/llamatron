@@ -22,7 +22,7 @@ use llamatron_midi::{
 };
 
 use crate::audio::clock;
-use crate::audio::player::{self, Command, Commands};
+use crate::audio::player::{self, AudioCommand, Commands};
 use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
 use crate::daemon::{DrumHitRequest, HitStore};
 
@@ -38,7 +38,7 @@ pub struct Shared {
 }
 
 impl Shared {
-    fn send(&self, command: Command) {
+    fn send(&self, command: AudioCommand) {
         player::send(&self.commands, command);
     }
 
@@ -92,7 +92,7 @@ impl PortOutput {
             PortOutput::BuiltIn { first, shared } => built_in_note(*first, shared, data, at),
             PortOutput::Fluid { shared } => {
                 let [status, first, second] = padded(data);
-                shared.send(Command::Midi { when: at - shared.delay, status, first, second });
+                shared.send(AudioCommand::Midi { when: at - shared.delay, status, first, second });
             }
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.send_at(data, at),
@@ -110,10 +110,14 @@ impl PortOutput {
             }
             PortOutput::BuiltIn { first, shared } => {
                 let last = *first + INSTRUMENTS_PER_PORT - 1;
-                shared.send(Command::Forget { when: shared.forget_after(), first: *first, last });
+                shared.send(AudioCommand::Forget {
+                    when: shared.forget_after(),
+                    first: *first,
+                    last,
+                });
             }
             PortOutput::Fluid { shared } => {
-                shared.send(Command::ForgetMidi { when: shared.forget_after() });
+                shared.send(AudioCommand::ForgetMidi { when: shared.forget_after() });
             }
             #[cfg(target_os = "macos")]
             PortOutput::CoreMidi(port) => port.flush(),
@@ -171,7 +175,7 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
             hit = hits.hit(&struck, shared.rate);
         }
     }
-    shared.send(Command::Note { when, kind: engine_kind, instrument, pitch, velocity, hit });
+    shared.send(AudioCommand::Note { when, kind: engine_kind, instrument, pitch, velocity, hit });
 }
 
 /// A message's three bytes, a two-byte one, such as a program change, given a zero third.

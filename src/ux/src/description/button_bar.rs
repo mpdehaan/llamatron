@@ -3,19 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A bar of buttons, each an action of the table: the top bar's, a page's, the sidebar's foot.
 
+use llamatron_model::commands::command::{Command, CommandIcon};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::bars::UiBarGroups;
-use crate::actions::{find, standing, UiActionId, UiActionStanding};
+use crate::actions::{find, standing, UiActionStanding};
 use crate::window::UiWindow;
 
-/// One button: the action it does, its title, what it says under the pointer, whether it applies, is lit or is
-/// greyed, and whether it begins a group set apart from the buttons before it.
+/// One button: the command it gives, its icon where it has one, its title, what it says under the pointer, whether it
+/// applies, is lit or is greyed, and whether it begins a group set apart from the buttons before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBarButton {
-    pub action: UiActionId,
+    pub action: Command,
+    pub icon: Option<CommandIcon>,
     pub title: String,
     pub hint: String,
     pub standing: UiActionStanding,
@@ -39,18 +41,19 @@ pub fn bar_buttons(window: &UiWindow, bars: &[UiBarGroups]) -> Vec<UiBarButton> 
 }
 
 /// An action's button where the person is, beginning no group; none where the action is absent.
-pub fn action_button(window: &UiWindow, id: UiActionId) -> Option<UiBarButton> {
+pub fn action_button(window: &UiWindow, id: Command) -> Option<UiBarButton> {
     let standing = standing(window, id);
     (standing != UiActionStanding::Absent).then(|| UiBarButton::of(id, standing)).flatten()
 }
 
 impl UiBarButton {
     /// An action's button standing as given, beginning no group; none for an action the table does not hold.
-    pub fn of(id: UiActionId, standing: UiActionStanding) -> Option<UiBarButton> {
+    pub fn of(id: Command, standing: UiActionStanding) -> Option<UiBarButton> {
         let action = find(id)?.1;
         Some(UiBarButton {
-            action: action.id,
-            title: action.title.to_string(),
+            action: id,
+            icon: id.definition().and_then(|definition| definition.icon),
+            title: action.title().to_string(),
             hint: action.hint(),
             standing,
             starts_group: false,

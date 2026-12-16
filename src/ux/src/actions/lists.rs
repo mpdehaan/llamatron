@@ -9,19 +9,18 @@
 //! Edit menu's, among the window's own actions.
 
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_session::input::key::Key;
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_model::commands::command::Command;
 
-use crate::actions::{present_if, UiActionId, UiUserAction};
+use crate::actions::{present_if, UiUserAction};
 
 pub static ACTIONS: [UiUserAction; 3] = [
-    UiUserAction::new(UiActionId::RenameRow, ActionTitle::RENAME, &[Key::Character('n')])
+    UiUserAction::new(Command::RenameRow)
         .when(|window| present_if(window.offers(ListActionKind::Rename)))
         .doing(|window, _| window.rename_row()),
-    UiUserAction::new(UiActionId::RenameGroup, ActionTitle::RENAME_GROUP, &[Key::Character('n')])
+    UiUserAction::new(Command::RenameGroup)
         .when(|window| present_if(window.is_on_group_name()))
         .doing(|window, _| window.rename_group()),
-    UiUserAction::new(UiActionId::CopyGroup, ActionTitle::COPY_GROUP, &[Key::Character('c')])
+    UiUserAction::new(Command::CopyGroup)
         .when(|window| present_if(window.is_on_group_name()))
         .doing(|window, _| window.copy_group()),
 ];

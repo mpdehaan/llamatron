@@ -408,7 +408,7 @@ fn every_mode_that_adds_ends_its_list_in_add_and_no_other_does() {
         let rows = window.sidebar().list.rows;
         let adding: Vec<&str> =
             rows.iter().filter(|row| row.is_new_item).map(|row| row.name()).collect();
-        let adds = standing(&window, UiActionId::Add) != UiActionStanding::Absent;
+        let adds = standing(&window, Command::Add) != UiActionStanding::Absent;
         let expected: &[&str] = if adds { &[MSG_WINDOW_ADD_ROW] } else { &[] };
         assert_eq!(adding, expected, "{mode:?}");
         assert_eq!(rows.last().is_some_and(|row| row.is_new_item), adds, "{mode:?}: the last row");
@@ -450,7 +450,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
 fn foot_deletes(window: &mut UiWindow) -> bool {
     window.described.sidebar = None;
     let sidebar = window.description().sidebar.expect("a sidebar forgotten is described again");
-    sidebar.buttons.iter().any(|button| button.action == UiActionId::Delete)
+    sidebar.buttons.iter().any(|button| button.action == Command::Delete)
 }
 
 /// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
@@ -467,18 +467,18 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let scale = shown_names(&window).into_iter().find(|name| !shown_before.contains(name));
     let scale = scale.expect("A adds a scale nothing uses");
     click_row(&mut window, &scale);
-    let keyed = |window: &UiWindow, key: Key| action_for(window, key).map(|action| action.id);
-    assert_eq!(keyed(&window, COPY_KEY), Some(UiActionId::Copy));
-    assert_eq!(keyed(&window, Key::Backspace), Some(UiActionId::Delete));
+    let keyed = |window: &UiWindow, key: Key| action_for(window, key).map(|action| action.command);
+    assert_eq!(keyed(&window, COPY_KEY), Some(Command::Copy));
+    assert_eq!(keyed(&window, Key::Backspace), Some(Command::Delete));
     assert!(foot_deletes(&mut window), "the row's scale can be deleted");
     press(&mut window, Key::Enter);
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
-    assert_ne!(keyed(&window, Key::Backspace), Some(UiActionId::Delete), "Backspace is the page's");
-    assert_eq!(standing(&window, UiActionId::Copy), UiActionStanding::Greyed);
+    assert_ne!(keyed(&window, Key::Backspace), Some(Command::Delete), "Backspace is the page's");
+    assert_eq!(standing(&window, Command::Copy), UiActionStanding::Greyed);
     assert!(foot_deletes(&mut window), "the page's scale can be deleted");
     let before = setlist(&window);
-    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Delete }));
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
     assert!(window.has_answer(), "Delete asks first");
     press(&mut window, Key::Enter);
     assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
@@ -495,7 +495,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let used = used.expect("a clip plays a pattern");
     click_row(&mut window, &used);
     press(&mut window, Key::Enter);
-    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Delete }));
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
     let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
         panic!("deleting {used} from its page opens no refusal");
     };

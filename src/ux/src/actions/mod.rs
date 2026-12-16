@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The one table of everything a person can do in the window, a file for each part of the window whose actions they
-//! are: an action is declared once, one line, with its title, the keys it is pressed with (the tracker's own), where
-//! it applies and what it does. Which bar shows which buttons is `bars`, the menu bar's tree is `menus`; what a key
+//! What the window does for each of the model's commands, a file for each part of the window whose actions they are:
+//! an action is declared once, by its command (whose text is the model's and whose keys are the session's key table),
+//! with where it applies and what it does. Which bar shows which buttons is `bars`, the menu bar's tree is `menus`; what a key
 //! does, the button bars, the menu bar and the keys list all come from these.
 
 pub mod arrange;
@@ -20,6 +20,8 @@ pub mod window;
 #[cfg(test)]
 mod tests;
 
+use llamatron_model::commands::command::Command;
+use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
@@ -33,92 +35,6 @@ use ts_rs::TS;
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::sections::has_sections;
 use crate::window::UiWindow;
-
-/// Every action, by the name the menu bar and the page send it back by.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiActionId {
-    About,
-    Power,
-    Quit,
-    Open,
-    Save,
-    ExportLiveSet,
-    ExportStems,
-    ExportMultitrack,
-    ExportClips,
-    ExportGeneralMidi,
-    ExportWav,
-    KeysList,
-    ChooseInDialog,
-    Cancel,
-    Back,
-    Jump,
-    Undo,
-    Redo,
-    Cut,
-    Copy,
-    Paste,
-    Delete,
-    PreviewPattern,
-    Play,
-    Listen,
-    Stop,
-    Silence,
-    InsertScene,
-    InsertTrack,
-    BlankPattern,
-    Fracture,
-    SceneView,
-    SongSettings,
-    KeyswitchMap,
-    ResetPart,
-    NextTab,
-    InsertStep,
-    RemoveStep,
-    Size,
-    Munge,
-    LoadOver,
-    Chord,
-    Keyswitch,
-    Grab,
-    Split,
-    SharpOrFlat,
-    EntrySize,
-    Adjust,
-    SongWizard,
-    SetSettings,
-    Export,
-    Songs,
-    SaveAs,
-    NewSet,
-    Yes,
-    No,
-    Add,
-    Group,
-    OpenOrCloseSection,
-    ChooseIcon,
-    ChooseMode,
-    PreviousMode,
-    NextMode,
-    RenameRow,
-    RenameGroup,
-    CopyGroup,
-    Toggle,
-    AddClip,
-    AddPattern,
-    AddTrack,
-    AddScene,
-    Mute,
-    Solo,
-    RenameTrack,
-    RenameScene,
-    BackToArrange,
-    GlassColor,
-    LargerType,
-    SmallerType,
-    HearVoice,
-    OpenInstrument,
-}
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
 /// greyed; or it is no part of this page, and its button is not shown.
@@ -222,15 +138,10 @@ impl UiActionOwner {
 /// a button.
 pub type UiActionDoing = fn(&mut UiWindow, Option<Key>);
 
-/// Something a person can do: its name, its title, the keys it is pressed with, whether it applies where its owner
-/// is shown, and what it does there, asking the engine for what only the engine can do; none where it is not built
-/// yet.
+/// What the window does for a command: whether the command applies where its owner is shown, and what it does there,
+/// asking the engine for what only the engine can do; none where it is not built yet.
 pub struct UiUserAction {
-    pub id: UiActionId,
-    pub title: &'static str,
-    pub keys: &'static [Key],
-    /// The one name its keys are shown by, where they share one, such as 1-6; none where each shows its own.
-    keys_shown: Option<&'static str>,
+    pub command: Command,
     applies: fn(&UiWindow) -> UiActionStanding,
     pub does: Option<UiActionDoing>,
     /// Whether its keys reach it where it applies; where they do not, it is done only by its button or menu item.
@@ -239,16 +150,8 @@ pub struct UiUserAction {
 
 impl UiUserAction {
     /// An action that applies wherever its owner is shown and is not built yet; `when` and `doing` say otherwise.
-    pub const fn new(id: UiActionId, title: &'static str, keys: &'static [Key]) -> UiUserAction {
-        UiUserAction {
-            id,
-            title,
-            keys,
-            keys_shown: None,
-            applies: applies_everywhere,
-            does: None,
-            keyed: keyed_everywhere,
-        }
+    pub const fn new(command: Command) -> UiUserAction {
+        UiUserAction { command, applies: applies_everywhere, does: None, keyed: keyed_everywhere }
     }
 
     /// The action, applying where `applies` says.
@@ -259,11 +162,6 @@ impl UiUserAction {
     /// The action, its keys reaching it only where `keyed` says, as a tab's own keys on that tab alone.
     pub const fn keyed_when(self, keyed: fn(&UiWindow) -> bool) -> UiUserAction {
         UiUserAction { keyed, ..self }
-    }
-
-    /// The action, its keys shown together by one name.
-    pub const fn shown_as(self, keys_shown: &'static str) -> UiUserAction {
-        UiUserAction { keys_shown: Some(keys_shown), ..self }
     }
 
     /// The action, doing what `perform` does.
@@ -285,18 +183,28 @@ impl UiUserAction {
         UiActionOwner::ALL.into_iter().flat_map(UiActionOwner::actions)
     }
 
-    /// Whether a key presses the action.
-    pub fn is_pressed_by(&self, key: Key) -> bool {
-        self.keys.contains(&key)
+    /// The command's text.
+    pub fn title(&self) -> &'static str {
+        self.command.definition().map_or("", |definition| definition.text)
     }
 
-    /// The action's keys as a person reads them, a name shared by several keys (such as 1-6) once; none where it has no
-    /// key that shows.
+    /// The keys the command is pressed with.
+    pub fn keys(&self) -> &'static [Key] {
+        command_keys(self.command).keys
+    }
+
+    /// Whether a key presses the action.
+    pub fn is_pressed_by(&self, key: Key) -> bool {
+        self.keys().contains(&key)
+    }
+
+    /// The action's keys as a person reads them, a label shared by several keys (such as 1-6) once; none where it has
+    /// no key that shows.
     pub fn shown_keys(&self) -> Option<String> {
-        if let Some(shown) = self.keys_shown {
-            return Some(shown.to_string());
+        if let Some(label) = command_keys(self.command).label {
+            return Some(label.to_string());
         }
-        let mut shown: Vec<String> = self.keys.iter().filter_map(|key| key.shown()).collect();
+        let mut shown: Vec<String> = self.keys().iter().filter_map(|key| key.shown()).collect();
         shown.dedup();
         (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))
     }
@@ -307,9 +215,9 @@ impl UiUserAction {
         let hint = match self.shown_keys() {
             Some(keys) => named(
                 MSG_WINDOW_ACTION_HINT,
-                &[(fill::ACTION, self.title.into()), (fill::KEY, keys.as_str().into())],
+                &[(fill::ACTION, self.title().into()), (fill::KEY, keys.as_str().into())],
             ),
-            None => self.title.to_string(),
+            None => self.title().to_string(),
         };
         match self.does {
             Some(_) => hint,
@@ -319,15 +227,15 @@ impl UiUserAction {
 }
 
 /// The action with a name, and its owner.
-pub fn find(id: UiActionId) -> Option<(UiActionOwner, &'static UiUserAction)> {
+pub fn find(id: Command) -> Option<(UiActionOwner, &'static UiUserAction)> {
     let owned = UiActionOwner::ALL
         .into_iter()
         .flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
-    owned.into_iter().find(|(_, action)| action.id == id)
+    owned.into_iter().find(|(_, action)| action.command == id)
 }
 
 /// An action's standing where the person is: absent where its owner is not shown, else what it says of itself.
-pub fn standing(window: &UiWindow, id: UiActionId) -> UiActionStanding {
+pub fn standing(window: &UiWindow, id: Command) -> UiActionStanding {
     match find(id) {
         Some((owner, action)) if owner.is_shown(window) => (action.applies)(window),
         _ => UiActionStanding::Absent,
@@ -357,7 +265,7 @@ pub fn taking_keys_from(
     let pages_keys: Vec<Key> = applying
         .iter()
         .filter(|(owner, _)| *owner != UiActionOwner::Window)
-        .flat_map(|(_, action)| action.keys.iter().copied())
+        .flat_map(|(_, action)| action.keys().iter().copied())
         .collect();
     let is_taken =
         move |action: &UiUserAction| pages_keys.iter().any(|key| action.is_pressed_by(*key));
@@ -386,7 +294,7 @@ pub fn screens_keys(window: &UiWindow) -> Vec<&'static UiUserAction> {
     });
     for (_, action) in elsewhere {
         let is_taken =
-            listed.iter().any(|each| action.keys.iter().any(|key| each.is_pressed_by(*key)));
+            listed.iter().any(|each| action.keys().iter().any(|key| each.is_pressed_by(*key)));
         if !is_taken {
             listed.push(action);
         }

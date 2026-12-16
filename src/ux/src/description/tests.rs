@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use llamatron_model::commands::command::{Command, CommandIcon};
 use ts_rs::{Config, TS};
 
-use crate::actions::{UiActionId, UiActionStanding};
+use crate::actions::UiActionStanding;
 use crate::description::arrange::{
     UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
     UiTrackGroup, UiTrackHeader,
@@ -49,7 +50,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 75] = [
+const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -59,7 +60,8 @@ const DECLARATIONS: [fn(&Config) -> String; 75] = [
     UiSongButton::decl,
     UiGlassColor::decl,
     UiBarButton::decl,
-    UiActionId::decl,
+    Command::decl,
+    CommandIcon::decl,
     UiActionStanding::decl,
     UiSidebarDescription::decl,
     UiSidebarMode::decl,

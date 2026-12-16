@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A subwindow: a frame over the page, or a dropdown under the thing it opened from; one at a time.
 
+use llamatron_model::commands::command::Command;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::{UiTabLabel, UiTextArea};
 use crate::description::list::UiListDescription;
@@ -25,18 +25,18 @@ pub enum UiSubwindowDescription {
     Closed,
     Open {
         title: String,
-        close: Option<UiActionId>,
+        close: Option<Command>,
         tabs: Vec<UiTabLabel>,
         look: Box<UiPageDescription>,
         unseen_tabs: Vec<UiPageDescription>,
         text_box: Option<UiTextBox>,
         buttons: Vec<UiBarButton>,
-        button_cursor: Option<UiActionId>,
+        button_cursor: Option<Command>,
     },
     Dropdown {
         anchor: UiDropdownAnchor,
         list: UiListDescription,
-        leaving_closes: Option<UiActionId>,
+        leaving_closes: Option<Command>,
     },
 }
 
@@ -50,7 +50,7 @@ impl UiSubwindowDescription {
     ) -> UiSubwindowDescription {
         UiSubwindowDescription::Open {
             title: title.to_string(),
-            close: Some(UiActionId::Back),
+            close: Some(Command::Back),
             tabs: Vec::new(),
             look: Box::new(look),
             unseen_tabs: Vec::new(),
@@ -77,7 +77,7 @@ impl UiSubwindowDescription {
     /// a text.
     pub fn asking(
         mut self,
-        cursor: UiActionId,
+        cursor: Command,
         text_box: Option<UiTextBox>,
     ) -> UiSubwindowDescription {
         if let UiSubwindowDescription::Open { button_cursor, text_box: shown_box, .. } = &mut self {
@@ -91,7 +91,7 @@ impl UiSubwindowDescription {
     /// leaves it and that control (the user, 2026-12-12).
     pub fn dropdown(anchor: UiDropdownAnchor, list: UiListDescription) -> UiSubwindowDescription {
         let leaving_closes =
-            matches!(anchor, UiDropdownAnchor::TopBarButton(_)).then_some(UiActionId::Back);
+            matches!(anchor, UiDropdownAnchor::TopBarButton(_)).then_some(Command::Back);
         UiSubwindowDescription::Dropdown { anchor, list, leaving_closes }
     }
 }
@@ -110,5 +110,5 @@ pub struct UiTextBox {
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiDropdownAnchor {
     Target(UiTargetId),
-    TopBarButton(UiActionId),
+    TopBarButton(Command),
 }

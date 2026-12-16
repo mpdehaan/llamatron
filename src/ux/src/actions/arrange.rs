@@ -8,50 +8,47 @@
 //! and solo the track of the column the cursor is in. Copy, Cut, Paste and Delete are the window's Edit items. Scene view stays greyed until it is built (after
 //! stage 4).
 
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
-use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{applies_if, greyed_everywhere, UiActionId, UiActionStanding, UiUserAction};
+use crate::actions::{applies_if, greyed_everywhere, UiActionStanding, UiUserAction};
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 13] = [
-    UiUserAction::new(UiActionId::InsertScene, ActionTitle::INSERT_SCENE, &[Key::Character('i')])
+    UiUserAction::new(Command::InsertScene)
         .when(on_scene_or_clip)
         .doing(|window, _| window.insert_scene()),
-    UiUserAction::new(UiActionId::InsertTrack, ActionTitle::INSERT_TRACK, &[Key::Character('i')])
+    UiUserAction::new(Command::InsertTrack)
         .when(on_track_heading)
         .doing(|window, _| window.insert_track()),
-    UiUserAction::new(UiActionId::BlankPattern, ActionTitle::BLANK_PATTERN, &[Key::Character('b')])
+    UiUserAction::new(Command::BlankPattern)
         .when(on_empty_cell)
         .doing(|window, _| window.run_on_arranged(&BLANK_CLIP)),
-    UiUserAction::new(UiActionId::Fracture, ActionTitle::FRACTURE, &[Key::Character('f')])
-        .doing(|window, _| window.ask_fracture()),
-    UiUserAction::new(UiActionId::SceneView, ActionTitle::SCENE_VIEW, &[Key::Character('w')])
-        .when(greyed_everywhere),
-    UiUserAction::new(UiActionId::AddClip, ActionTitle::ADD_CLIP, &[Key::Enter])
+    UiUserAction::new(Command::Fracture).doing(|window, _| window.ask_fracture()),
+    UiUserAction::new(Command::SceneView).when(greyed_everywhere),
+    UiUserAction::new(Command::AddClip)
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
         .doing(|window, _| window.run_on_arranged(&ADD_CLIP)),
-    UiUserAction::new(UiActionId::AddPattern, ActionTitle::ADD_PATTERN, &[Key::Character('p')])
+    UiUserAction::new(Command::AddPattern)
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
         .doing(|window, _| window.run_on_arranged(&ADD_CLIP_HERE)),
-    UiUserAction::new(UiActionId::AddTrack, ActionTitle::ADD_TRACK, &[Key::Enter])
+    UiUserAction::new(Command::AddTrack)
         .when(|window| applies_if(matches!(window.arrange_place(), Some(Focus::AddTrack { .. }))))
         .doing(|window, _| window.insert_track()),
-    UiUserAction::new(UiActionId::AddScene, ActionTitle::ADD_SCENE, &[Key::Enter])
+    UiUserAction::new(Command::AddScene)
         .when(|window| applies_if(window.arrange_place() == Some(Focus::AddScene)))
         .doing(|window, _| window.insert_scene()),
-    UiUserAction::new(UiActionId::Mute, ActionTitle::MUTE, &[Key::Character('m')])
+    UiUserAction::new(Command::Mute)
         .when(|window| applies_if(window.cursor_track().is_some()))
         .doing(|window, _| window.switch_mute()),
-    UiUserAction::new(UiActionId::Solo, ActionTitle::SOLO, &[Key::Character('s')])
+    UiUserAction::new(Command::Solo)
         .when(|window| applies_if(window.cursor_track().is_some()))
         .doing(|window, _| window.switch_solo()),
-    UiUserAction::new(UiActionId::RenameTrack, ActionTitle::RENAME_TRACK, &[Key::Character('n')])
+    UiUserAction::new(Command::RenameTrack)
         .when(on_track_heading)
         .doing(|window, _| window.ask_rename()),
-    UiUserAction::new(UiActionId::RenameScene, ActionTitle::RENAME_SCENE, &[Key::Character('n')])
+    UiUserAction::new(Command::RenameScene)
         .when(on_scene_heading)
         .doing(|window, _| window.ask_rename()),
 ];

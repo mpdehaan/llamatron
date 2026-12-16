@@ -40,12 +40,12 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
         .partition(is_screens);
     let cells = |actions: &[&UiUserAction]| -> Vec<UiKeyCells> {
         let cell = |action: &&UiUserAction| {
-            [action.shown_keys().unwrap_or_default(), action.title.to_string()]
+            [action.shown_keys().unwrap_or_default(), action.title().to_string()]
         };
         actions.iter().map(cell).collect()
     };
     let enter = enter_title(window);
-    let is_enter = |action: &&&UiUserAction| action.keys.contains(&Key::Enter);
+    let is_enter = |action: &&&UiUserAction| action.keys().contains(&Key::Enter);
     let screen: Vec<&UiUserAction> =
         screen.iter().filter(|action| enter.is_none() || !is_enter(action)).copied().collect();
     let mut screen = cells(&screen);
@@ -76,7 +76,7 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
 /// What ENTER does where the page or the sidebar takes it, no action acting on it there: opens what the cursor is on,
 /// on Arrange or in the sidebar, or edits the cursor's field on another page; none where an action takes it.
 fn enter_title(window: &UiWindow) -> Option<&'static str> {
-    if taking_keys(window).any(|action| action.keys.contains(&Key::Enter)) {
+    if taking_keys(window).any(|action| action.keys().contains(&Key::Enter)) {
         return None;
     }
     match window.key_scope() {
@@ -98,6 +98,7 @@ fn headings() -> [&'static str; KEY_COLUMNS * CELLS_A_KEY] {
 /// Whether an action's keys act for the screen shown: one of a page's own, or one pressed with ESC, Space or ENTER, whose
 /// act depends on the screen.
 fn is_screens(action: &&UiUserAction) -> bool {
-    let is_windows = UiActionOwner::Window.actions().iter().any(|own| own.id == action.id);
-    !is_windows || action.keys.iter().any(|key| SCREENS_KEYS.contains(key))
+    let is_windows =
+        UiActionOwner::Window.actions().iter().any(|own| own.command == action.command);
+    !is_windows || action.keys().iter().any(|key| SCREENS_KEYS.contains(key))
 }

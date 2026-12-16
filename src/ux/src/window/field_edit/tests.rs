@@ -8,6 +8,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_document::testing::fixtures::{self, FIXTURES};
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
+use llamatron_model::commands::command::Command;
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track;
@@ -17,7 +18,6 @@ use llamatron_strings::text::labels::MSG_DESCRIPTION_LABEL;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
-use crate::actions::UiActionId;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
 use crate::testing::{click_on, key_stroke, press_on};
@@ -228,7 +228,7 @@ fn undo_and_redo_take_an_edit_back_and_again() {
     assert!(window.notice.text.starts_with(undone), "{}", window.notice.text);
     window.perform(key(REDO_KEY));
     assert_eq!(mute(&window), flipped);
-    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Undo }));
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
     assert_eq!(mute(&window), before);
     window.perform(key(UNDO_KEY));
     assert_eq!(window.notice.text, MSG_NOTHING_TO_UNDO);
@@ -334,7 +334,7 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_field_moves_the_cursor_there(
         walk.window.session.navigation.trail().top().cursor,
         Some(Focus::Field(field.clone()))
     );
-    walk.window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Toggle }));
+    walk.window.perform(UiUserInput::Action(UiChosenAction { action: Command::Toggle }));
     assert_ne!(mute(&walk), before, "the square's Toggle flips the switch");
 }
 

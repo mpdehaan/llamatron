@@ -6,12 +6,12 @@
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::grid::{UiCharacterGrid, UiGridMark};
 use crate::description::list::{UiListDescription, UiListHeading};
@@ -36,7 +36,7 @@ pub struct UiDetailsDescription {
     pub groups: Vec<UiColumnGroupDescription>,
     pub cursor: Option<UiTargetId>,
     pub buttons: Vec<UiBarButton>,
-    pub button_cursor: Option<UiActionId>,
+    pub button_cursor: Option<Command>,
     pub table: Option<UiFieldTable>,
     pub legend: Vec<UiLegendKey>,
 }

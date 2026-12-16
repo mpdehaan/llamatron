@@ -6,6 +6,7 @@
 //! box, a step put in and taken out, the step playing lit, and ENTER on the Chord row opening the Chord dialog.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
@@ -21,7 +22,6 @@ use super::pattern_edits_tests::{
 };
 use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
-use crate::actions::UiActionId;
 use crate::description::details::UiPageSection;
 use crate::description::grid::UiGridMark;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -284,7 +284,7 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
         window.live_page().and_then(|page| page.grid)
     };
     window.session.navigation.trail_mut().top_mut().tab = Some(tabs::GRID);
-    window.perform(choose(UiActionId::Listen));
+    window.perform(choose(Command::Listen));
     let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     for _ in 0..WAIT_STEPS {
         if window.lights().playing_step.is_some() {
@@ -300,7 +300,7 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let _ = window.description();
     let roll = window.live_page().and_then(|page| page.grid);
     assert_ne!(roll, silent_roll, "the read head is drawn");
-    window.perform(choose(UiActionId::Stop));
+    window.perform(choose(Command::Stop));
 }
 
 /// A click on a cell of an open section of the steps, on every row of every section, puts the steps' cursor on that

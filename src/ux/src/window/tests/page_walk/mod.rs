@@ -19,6 +19,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
@@ -31,7 +32,6 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::set_session::SetSession;
 
-use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, with_every_generator};
@@ -124,7 +124,7 @@ impl UiPageWalk {
         }
     }
 
-    pub(super) fn choose(&mut self, action: UiActionId) {
+    pub(super) fn choose(&mut self, action: Command) {
         self.perform(UiUserInput::Action(UiChosenAction { action }));
     }
 
@@ -486,10 +486,10 @@ fn space_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     if walk.window.is_playing() && !matches!(address, PageAddress::Scene { .. }) {
         walk.problem(&format!("Space plays: {}", walk.window.notice.text));
     }
-    walk.choose(UiActionId::Silence);
-    walk.choose(UiActionId::Play);
-    walk.choose(UiActionId::Stop);
-    walk.choose(UiActionId::Silence);
+    walk.choose(Command::Silence);
+    walk.choose(Command::Play);
+    walk.choose(Command::Stop);
+    walk.choose(Command::Silence);
 }
 
 /// What a person sees after an input on a place: the page, the tab, what the cursor is on, what is open over the

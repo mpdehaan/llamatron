@@ -20,9 +20,10 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use llamatron_model::commands::command::Command;
 use llamatron_ux::actions::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
 use llamatron_ux::actions::menus::exports;
-use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
+use llamatron_ux::actions::{find, standing, UiActionStanding};
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
@@ -84,13 +85,8 @@ const THIRD_MODE: &str = "3";
 /// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open, which
 /// shows the system's chooser of files, a window of its own; and Power, which switches the box off and has a walk of its
 /// own (boot.rs).
-const NEVER_PRESSED: [UiActionId; 5] = [
-    UiActionId::PreviewPattern,
-    UiActionId::Play,
-    UiActionId::Listen,
-    UiActionId::Open,
-    UiActionId::Power,
-];
+const NEVER_PRESSED: [Command; 5] =
+    [Command::PreviewPattern, Command::Play, Command::Listen, Command::Open, Command::Power];
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]
@@ -123,7 +119,7 @@ impl UiMainPaths<'_> {
 
     /// Whether J applies where the keys are.
     fn can_jump(&mut self) -> bool {
-        let jump = self.tour.door_window(|window| standing(window, UiActionId::Jump));
+        let jump = self.tour.door_window(|window| standing(window, Command::Jump));
         jump == UiActionStanding::Applies
     }
 
@@ -182,8 +178,7 @@ impl UiMainPaths<'_> {
     }
 
     fn can_go_back(&mut self) -> bool {
-        self.tour.door_window(|window| standing(window, UiActionId::Back))
-            == UiActionStanding::Applies
+        self.tour.door_window(|window| standing(window, Command::Back)) == UiActionStanding::Applies
     }
 
     /// Arrange still opens its first track's page, by a double-click, after what was named.
@@ -739,12 +734,12 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'
 /// button closes it (OK is never pressed: it asks the system for a folder).
 fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPaths<'_>) {
     let hint_of = |id| find(id).map(|(_, action)| action.hint()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Export) });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     let rows = shown.as_ref().map(|shown| shown.rows.len()).unwrap_or_default();
     walk.tour.expect(rows == exports().len(), format!("Export opens {shown:?}"));
     walk.tour.press(&[DOWN, DOWN]);
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Cancel) });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Cancel) });
     let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(left.is_none(), "Cancel leaves the Export dialog open");
     walk.arrange_still_opens("the Export dialog");
@@ -754,11 +749,11 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
 /// clicked or by ENTER: Quit from the menu bar, the window's close button and Power. OK clicked quit nothing before,
 /// the click closing the dialog before OK was pressed. The edit made for it is undone after.
 fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMainPaths<'_>) {
-    let ok = find(UiActionId::ChooseInDialog).map(|(_, action)| action.hint()).unwrap_or_default();
-    let power = find(UiActionId::Power).map(|(_, action)| action.hint()).unwrap_or_default();
-    walk.tour.door_window(|window| window.perform(chosen(UiActionId::InsertScene)));
+    let ok = find(Command::ChooseInDialog).map(|(_, action)| action.hint()).unwrap_or_default();
+    let power = find(Command::Power).map(|(_, action)| action.hint()).unwrap_or_default();
+    walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
     let asks = [
-        ("Quit", UiQuitAsked::Input(chosen(UiActionId::Quit))),
+        ("Quit", UiQuitAsked::Input(chosen(Command::Quit))),
         ("the close button", UiQuitAsked::Input(UiUserInput::Closing)),
         ("Power", UiQuitAsked::Button(power)),
     ];
@@ -803,7 +798,7 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
 ) {
     let window = UiWindow::on_set(None).expect("a new set opens");
     let (hint, patterns) = pattern_rows_of(UiDescriptionReader::of(window)).unwrap_or_default();
-    walk.tour.door_window(|window| window.perform(chosen(UiActionId::NewSet)));
+    walk.tour.door_window(|window| window.perform(chosen(Command::NewSet)));
     walk.tour.press(&[NOTHING]);
     // The edits the walk undid leave the set changed since it opened, so that New asks first; YES starts it.
     let asked: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
@@ -836,14 +831,14 @@ enum UiQuitAnswer {
 }
 
 /// An action chosen, as the menu bar and the buttons send it.
-fn chosen(action: UiActionId) -> UiUserInput {
+fn chosen(action: Command) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
 }
 
 /// The song's list, opened by a click on the top bar's song button, stays open while the pointer crosses from the
 /// button onto its rows, and closes once the pointer leaves both; Arrange still opens a track after.
 fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
-    let hint = find(UiActionId::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
+    let hint = find(Command::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
     let leaving: Option<crate::UiPointerLeaving> = walk.tour.ask(&UiDoorStep::PointerLeaves);
     let is_closed =

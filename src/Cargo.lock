@@ -2178,6 +2178,8 @@ dependencies = [
  "llamatron-music-theory",
  "llamatron-strings",
  "llamatron-synthesis",
+ "serde",
+ "ts-rs",
  "yaml-rust2",
 ]
 
@@ -2295,6 +2297,7 @@ dependencies = [
 name = "llamatron-ux-tauri"
 version = "0.1.0"
 dependencies = [
+ "llamatron-model",
  "llamatron-session",
  "llamatron-ux",
  "objc2",

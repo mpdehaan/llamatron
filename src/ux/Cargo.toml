@@ -22,7 +22,7 @@ llamatron-document = { path = "../document" }
 llamatron-drawing = { path = "../drawing" }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
-llamatron-model = { path = "../model" }
+llamatron-model = { path = "../model", features = ["typescript"] }
 llamatron-playback = { path = "../playback" }
 llamatron-session = { path = "../session" }
 llamatron-strings = { path = "../strings" }

@@ -6,9 +6,10 @@
 //! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
 //! items, the system's chooser and a file dropped need a person too.
 
+use llamatron_model::commands::command::Command;
 use llamatron_ux::actions::bars::TOP_BAR_ORDER;
+use llamatron_ux::actions::find;
 use llamatron_ux::actions::menus::{exports, UiSystemItem};
-use llamatron_ux::actions::{find, UiActionId};
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::page::UiPageDescription;
@@ -196,7 +197,7 @@ fn on_top_bar(tour: &mut UiTour) -> Option<String> {
 }
 
 /// What a top bar's button says under the pointer, from the table of actions.
-fn hint_of(id: UiActionId) -> String {
+fn hint_of(id: Command) -> String {
     find(id).map(|(_, action)| action.hint()).unwrap_or_default()
 }
 
@@ -223,16 +224,14 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         again.as_ref() == buttons.get(1),
         format!("Up comes back to {again:?}, not where it was left"),
     );
-    let gear = format!("{:?}", UiActionId::SetSettings);
+    let gear = format!("{:?}", Command::SetSettings);
     let to_gear = buttons.iter().position(|button| *button == gear).unwrap_or_default();
     tour.press(&vec!["ArrowRight"; to_gear.saturating_sub(1)]);
     tour.press(&["Enter"]);
     let by_keys = tour.stop();
     tour.expect(by_keys.names(SET_PAGE), format!("ENTER on the gear opens {:?}", by_keys.covering));
     let _: Value = tour.ask(&UiDoorStep::Back);
-    for (id, name) in
-        [(UiActionId::SetSettings, SET_PAGE), (UiActionId::SongSettings, song.as_str())]
-    {
+    for (id, name) in [(Command::SetSettings, SET_PAGE), (Command::SongSettings, song.as_str())] {
         let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(id) });
         let opened = tour.walk_page(name);
         tour.expect(opened.names(name), format!("{id:?} clicked opens {:?}", opened.covering));
@@ -243,7 +242,7 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
 /// The song's ▾ drops down the songs, the current one, then "+ Add", under the song's button; Export opens a dialog of
 /// every export inside the glass.
 fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
-    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Songs) });
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });
     let songs: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let rows = songs.as_ref().map(|shown| shown.rows.clone()).unwrap_or_default();
     let is_song_then_add = rows.split_last().is_some_and(|(_, songs)| songs == [song]);
@@ -253,7 +252,7 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
         "the songs stand under the song",
     );
     tour.press(&["Escape"]);
-    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Export) });
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let exported: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let is_every_export =
         exported.as_ref().is_some_and(|shown| shown.rows.len() == exports().len());

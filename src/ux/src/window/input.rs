@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the person did, as the page reports it; the page never decides what an input means.
 
+use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::KeyRegion;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::UiActionId;
 use crate::window::targets::UiTargetId;
 
 /// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
@@ -41,7 +41,7 @@ pub struct UiGlassRoom {
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiChosenAction {
-    pub action: UiActionId,
+    pub action: Command,
 }
 
 /// A key as the web engine names it, with the modifiers held, and whether it comes again from being held down.

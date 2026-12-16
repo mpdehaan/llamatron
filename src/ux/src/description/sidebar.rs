@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar, always beside the page.
 
+use llamatron_model::commands::command::Command;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiPageColor;
 use crate::description::list::UiListDescription;
@@ -28,7 +28,7 @@ pub struct UiSidebarDescription {
     pub list: UiListDescription,
     pub group: Option<UiButtonDescription>,
     pub buttons: Vec<UiBarButton>,
-    pub foot_cursor: Option<UiActionId>,
+    pub foot_cursor: Option<Command>,
 }
 
 /// How many mode icons stand in a row, as the page lays them out (one row of the six modes; the page's

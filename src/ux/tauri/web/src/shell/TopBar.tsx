@@ -15,7 +15,7 @@
 // the keys are on the bar, the button under their cursor is ringed in the cursor's color.
 import type { ComponentChildren } from 'preact';
 import type {
-  UiActionId,
+  Command,
   UiBarButton,
   UiPageColor,
   UiSidebarDescription,
@@ -36,7 +36,7 @@ function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
 function SongPart({ part, own, cursor, children }: {
   part: UiBarButton | null;
   own: string;
-  cursor: UiActionId | null;
+  cursor: Command | null;
   children: ComponentChildren;
 }) {
   if (!part) return null;
@@ -47,7 +47,7 @@ function SongPart({ part, own, cursor, children }: {
   );
 }
 
-function Song({ song, cursor }: { song: UiSongButton; cursor: UiActionId | null }) {
+function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) {
   return (
     <span class="song-button">
       <SongPart part={song.settings} own="song-name" cursor={cursor}>

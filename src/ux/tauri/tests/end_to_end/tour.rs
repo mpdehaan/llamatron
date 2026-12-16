@@ -14,7 +14,8 @@ use std::fmt::Display;
 use std::path::PathBuf;
 use std::{env, fs};
 
-use llamatron_ux::actions::{standing, UiActionId};
+use llamatron_model::commands::command::Command;
+use llamatron_ux::actions::standing;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
@@ -185,7 +186,7 @@ impl UiTour {
         self.place = self.place_name(&report);
         self.record_picture();
         let facts = self.door.read_window(|window| UiWindowFacts {
-            preview: standing(window, UiActionId::PreviewPattern),
+            preview: standing(window, Command::PreviewPattern),
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
             self.fault(problem);

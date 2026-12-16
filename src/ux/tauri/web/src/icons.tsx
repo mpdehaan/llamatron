@@ -71,7 +71,7 @@ import {
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import type { UiActionId, UiModeId, UiTabId } from './generated/descriptions';
+import type { CommandIcon, UiModeId, UiTabId } from './generated/descriptions';
 
 /** What an icon is drawn from: its width and height, and its outline's paths, as the free set gives them. */
 type Drawing = Pick<IconDefinition, 'icon'>;
@@ -158,43 +158,37 @@ export const MODE_ICONS: Readonly<Record<UiModeId, Drawing>> = {
   Draws: faDice,
 };
 
-/** The icon of each button that has one (answers 1069 to 1071, 1118, 1120, 1123, 1125); a button with none shows
- * its title. */
-export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
-  PreviewPattern: faCirclePlay,
+/** What each of the commands' icons is drawn from; which command shows which is the model's (answers 1069 to 1071,
+ * 1118, 1120, 1123, 1125). */
+export const COMMAND_ICONS: Readonly<Record<CommandIcon, Drawing>> = {
+  Arrange: BACK_TO_ARRANGE,
+  Burst: faBurst,
+  Cross: faXmark,
+  Divide: faDivide,
+  Expand: faUpRightAndDownLeftFromCenter,
+  Eye: faEye,
+  FileExport: faFileExport,
+  FileImport: faFileImport,
+  Floppy: faFloppyDisk,
+  FolderOpen: faFolderOpen,
+  FolderPlus: faFolderPlus,
+  Gear: faGear,
+  Hand: faHand,
+  Key: faKey,
+  Layers: faLayerGroup,
+  PaintRoller: faPaintRoller,
   Play: faPlay,
-  Listen: faPlay,
-  Stop: faStop,
-  Silence: faXmark,
-  Back: faXmark,
-  BackToArrange: BACK_TO_ARRANGE,
-  InsertScene: faSquarePlus,
-  Fracture: faBurst,
-  SceneView: faEye,
-  // A gear opens a page of settings: the set's File/Global page from the top bar, the song's from Arrange's corner.
-  SetSettings: faGear,
-  SongSettings: faGear,
-  Open: faFolderOpen,
-  Save: faFloppyDisk,
-  Export: faFileExport,
-  KeysList: faCircleQuestion,
+  PlayCircle: faCirclePlay,
+  Plus: faPlus,
   Power: faPowerOff,
-  KeyswitchMap: faKey,
-  ResetPart: faArrowRotateLeft,
-  InsertStep: faSquarePlus,
-  RemoveStep: faSquareMinus,
-  Size: faUpRightAndDownLeftFromCenter,
-  Munge: faShuffle,
-  LoadOver: faFileImport,
-  Chord: faLayerGroup,
-  Keyswitch: faKey,
-  Grab: faHand,
-  Split: faDivide,
-  EntrySize: faRulerHorizontal,
-  Add: faPlus,
-  Group: faFolderPlus,
-  SongWizard: faWandMagicSparkles,
-  GlassColor: faPaintRoller,
+  Question: faCircleQuestion,
+  RotateLeft: faArrowRotateLeft,
+  Ruler: faRulerHorizontal,
+  Shuffle: faShuffle,
+  SquareMinus: faSquareMinus,
+  SquarePlus: faSquarePlus,
+  Stop: faStop,
+  Wand: faWandMagicSparkles,
 };
 
 export function Icon({ icon }: { icon: Drawing }) {

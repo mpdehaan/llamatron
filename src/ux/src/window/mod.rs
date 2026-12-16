@@ -57,6 +57,7 @@ use std::sync::Arc;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::file::exports::EXPORT;
@@ -85,9 +86,7 @@ use crate::actions::bars::{
     TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use crate::actions::menus::system_items_taken;
-use crate::actions::{
-    action_for, find, standing, UiActionId, UiActionScope, UiActionStanding, UiUserAction,
-};
+use crate::actions::{action_for, find, standing, UiActionScope, UiActionStanding, UiUserAction};
 use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::{UiDetailsDescription, UiTabId};
@@ -288,7 +287,7 @@ impl UiWindow {
                 details.legend = self.pattern_legend();
             }
             UiPageDescription::Arrange(arrange) => {
-                arrange.song_settings = action_button(self, UiActionId::SongSettings);
+                arrange.song_settings = action_button(self, Command::SongSettings);
                 arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
                 arrange.play_hint = Some(ActionTitle::PLAY.to_string());
                 arrange.is_carrying = self.is_carrying();
@@ -374,14 +373,14 @@ impl UiWindow {
     }
 
     /// Every button of the top bar, from its left.
-    fn top_bar_actions(&self) -> Vec<UiActionId> {
+    fn top_bar_actions(&self) -> Vec<Command> {
         let buttons = bar_buttons(self, &TOP_BAR_ORDER);
         buttons.into_iter().map(|button| button.action).collect()
     }
 
     /// The action of the top bar's button the keys' cursor is on, the last where fewer buttons show than when it was
     /// put there.
-    fn top_bar_action(&self) -> Option<UiActionId> {
+    fn top_bar_action(&self) -> Option<Command> {
         self.bar_action(KeyRegion::TopBar)
     }
 
@@ -395,7 +394,7 @@ impl UiWindow {
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the
     /// page's own; none in any other region.
-    fn bar_actions(&self, region: KeyRegion) -> Vec<UiActionId> {
+    fn bar_actions(&self, region: KeyRegion) -> Vec<Command> {
         let buttons = match region {
             KeyRegion::TopBar => return self.top_bar_actions(),
             KeyRegion::Foot => bar_buttons(self, &[SIDEBAR_FOOT]),
@@ -407,7 +406,7 @@ impl UiWindow {
 
     /// The action of a bar's button the keys' cursor is on, the last where fewer buttons show than when it was put
     /// there.
-    fn bar_action(&self, region: KeyRegion) -> Option<UiActionId> {
+    fn bar_action(&self, region: KeyRegion) -> Option<Command> {
         let actions = self.bar_actions(region);
         let cursor = self.session.navigation.bar_cursor(region);
         actions.get(cursor.min(actions.len().saturating_sub(1))).copied()
@@ -738,7 +737,7 @@ impl UiWindow {
     }
 
     /// An action chosen from the menu bar or pressed as a button, done where it applies.
-    fn act(&mut self, id: UiActionId) {
+    fn act(&mut self, id: Command) {
         if let Some((_, action)) =
             find(id).filter(|_| standing(self, id) == UiActionStanding::Applies)
         {
@@ -749,7 +748,7 @@ impl UiWindow {
     /// Do an action, pressed with a key or chosen without one; where it is not built yet, the status says so.
     fn perform_action(&mut self, action: &UiUserAction, key: Option<Key>) {
         if action.does.is_none() {
-            self.say_not_built(action.title);
+            self.say_not_built(action.title());
         }
         action.perform(self, key);
     }
@@ -978,7 +977,7 @@ impl UiWindow {
         let current = self.session.document.current_song_name();
         let current = songs.iter().position(|name| name == current);
         let rows = [songs, vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
-        let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
+        let anchor = UiDropdownAnchor::TopBarButton(Command::SongSettings);
         self.open_picker(UiPicker::of_names(
             UiPickerSubject::Songs,
             UiPickerFrame::Dropdown(anchor),

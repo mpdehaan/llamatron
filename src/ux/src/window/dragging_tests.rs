@@ -4,6 +4,7 @@
 //! The mouse on Arrange and the sidebar, as a person uses it: pressed, moved and let go. Each drag reads Arrange or the
 //! page of what it changed, then Undo puts it back as one step.
 
+use llamatron_model::commands::command::Command;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -17,7 +18,6 @@ use llamatron_strings::text::messages::{
 };
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 
-use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_TRACK};
@@ -44,7 +44,7 @@ fn tracks(reader: &UiDescriptionReader) -> Vec<String> {
     arrange(reader).tracks().map(|track| track.name.clone()).collect()
 }
 
-fn act(reader: &mut UiDescriptionReader, action: UiActionId) {
+fn act(reader: &mut UiDescriptionReader, action: Command) {
     reader.send(UiUserInput::Action(UiChosenAction { action }));
 }
 
@@ -111,7 +111,7 @@ fn a_scene_dragged_onto_another_takes_its_place_drawn_as_a_move_one_undo_step() 
     assert_eq!(moved[DROPPED_ON], first, "the scene takes the place of the one it was dropped on");
     assert_eq!(moved[DROPPED_ON - 1], third, "the scenes between close up behind it");
     assert!(!arrange(&reader).is_carrying);
-    act(&mut reader, UiActionId::Undo);
+    act(&mut reader, Command::Undo);
     assert_eq!(scenes(&reader), before);
 }
 
@@ -126,7 +126,7 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     let onto_first = track_header(&reader, &first);
     assert!(reader.drag_onto(&last, &onto_first));
     assert_eq!(tracks(&reader).iter().position(|track| *track == last), Some(0));
-    act(&mut reader, UiActionId::Undo);
+    act(&mut reader, Command::Undo);
     assert_eq!(tracks(&reader), before);
     let onto_kit = track_header(&reader, KIT_TRACK);
     assert!(reader.drag_onto(&first, &onto_kit));
@@ -153,12 +153,12 @@ fn a_pattern_dragged_from_the_sidebar_plays_in_the_cell_it_is_dropped_on() {
         reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone()),
         Some(other.clone())
     );
-    act(&mut reader, UiActionId::Undo);
+    act(&mut reader, Command::Undo);
     assert_eq!(reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone()), held);
     let onto = cell(&reader, TEST_TRACK, &empty);
     assert!(reader.drag_onto(&other, &onto));
     assert_eq!(reader.clip(TEST_TRACK, &empty).map(|clip| clip.name.clone()), Some(other));
-    act(&mut reader, UiActionId::Undo);
+    act(&mut reader, Command::Undo);
     assert!(reader.clip(TEST_TRACK, &empty).is_none());
     let onto = cell(&reader, TEST_TRACK, &empty);
     assert!(reader.drag_onto(&kit_pattern, &onto));
@@ -180,7 +180,7 @@ fn a_groove_dragged_onto_a_scene_sets_its_groove_and_onto_a_clip_is_refused() {
     assert!(reader.drag_onto(&last, &scene));
     let set = value_on_page(&mut reader, &scene, MSG_GROOVE_LABEL);
     assert_ne!(set, before, "the scene plays the groove dropped on it");
-    act(&mut reader, UiActionId::Undo);
+    act(&mut reader, Command::Undo);
     assert_eq!(value_on_page(&mut reader, &scene, MSG_GROOVE_LABEL), before);
     let onto = cell(&reader, TEST_TRACK, TEST_SCENE);
     assert!(reader.drag_onto(&last, &onto));
@@ -199,7 +199,7 @@ fn a_scale_dragged_onto_a_clip_sets_its_scale_and_onto_a_track_is_refused() {
     let scale = scales.first().expect("the set has a scale").clone();
     assert!(reader.drag_onto(&scale, &clip));
     assert!(value_on_page(&mut reader, &clip, MSG_SCALE_LABEL).contains(&scale));
-    act(&mut reader, UiActionId::Undo);
+    act(&mut reader, Command::Undo);
     assert_eq!(value_on_page(&mut reader, &clip, MSG_SCALE_LABEL), before);
     let onto_track = track_header(&reader, TEST_TRACK);
     assert!(reader.drag_onto(&scale, &onto_track));
@@ -215,8 +215,8 @@ fn copy_and_paste_act_on_the_clip_a_click_chose() {
     let empty = added_scene(&mut reader);
     let held = reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone());
     assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Single));
-    act(&mut reader, UiActionId::Copy);
+    act(&mut reader, Command::Copy);
     assert!(reader.click_cell(TEST_TRACK, &empty, UiClickCount::Single));
-    act(&mut reader, UiActionId::Paste);
+    act(&mut reader, Command::Paste);
     assert_eq!(reader.clip(TEST_TRACK, &empty).map(|clip| clip.name.clone()), held);
 }
