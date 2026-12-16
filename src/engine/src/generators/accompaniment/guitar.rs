@@ -14,10 +14,10 @@ use std::collections::HashMap;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::file::constants::file_format::StrokeWords;
 use llamatron_model::objects::choices::guitar::{
     Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
 };
+use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{
     accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, GUITAR_STRINGS, LET_RING,
     LOOSE_TIMING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
@@ -47,6 +47,13 @@ const WRONG_BASS_COST: i64 = 400;
 const INSIDE_MUTE_COST: i64 = 300;
 const MUTED_STRING_COST: i64 = 40;
 const SQUEAL_ABOVE: i64 = 24;
+/// The strokes of one string, each with the string it strikes, counted from the top of the chord.
+const ONE_STRING_STROKES: [(GuitarStroke, usize); 4] = [
+    (GuitarStroke::String1, 1),
+    (GuitarStroke::String2, 2),
+    (GuitarStroke::String3, 3),
+    (GuitarStroke::String4, 4),
+];
 const FOURTH_BELOW: i64 = 5;
 const NINTH_ABOVE: i64 = 14;
 /// The strings a guitar has, and their open notes in each tuning, lowest first.
@@ -84,9 +91,9 @@ struct SoundingSpan<'s> {
 
 /// A stroke of the bar that falls while a chord sounds: when it falls, its kind, whether it is accented, and the
 /// strings it strikes.
-struct StruckCell<'b> {
+struct StruckCell {
     time: Rational,
-    stroke: &'b str,
+    stroke: GuitarStroke,
     accent: bool,
     strings: Vec<NoteSound>,
 }
@@ -109,10 +116,10 @@ fn open_strings(tuning: GuitarTuning) -> [i64; GUITAR_STRINGS] {
 }
 
 /// How long a short stroke rings, as a share of a cell.
-fn short_stroke(stroke: &str) -> Option<Rational> {
+fn short_stroke(stroke: GuitarStroke) -> Option<Rational> {
     match stroke {
-        StrokeWords::MUTE => Some(Rational::new(1, MUTE_RING_DIVISOR)),
-        StrokeWords::STAB | StrokeWords::MUTED_BASS | StrokeWords::SQUEAL => {
+        GuitarStroke::Mute => Some(Rational::new(1, MUTE_RING_DIVISOR)),
+        GuitarStroke::Stab | GuitarStroke::MutedBass | GuitarStroke::Squeal => {
             Some(Rational::new(1, STAB_RING_DIVISOR))
         }
         _ => None,
@@ -137,7 +144,7 @@ pub(crate) struct Guitar {
     color: ChordColor,
     approach: Approach,
     strokes: bool,
-    bar: Vec<String>,
+    bar: Vec<GuitarStroke>,
     accents: Vec<bool>,
     cell: Rational,
     let_ring: bool,
@@ -433,10 +440,10 @@ impl Guitar {
         let SoundingSpan { played, start, end } = sounding;
         let mut strings = crate::positions::notes_of(played);
         strings.sort_by_key(|note| note.midi);
-        let mut struck: Vec<StruckCell<'_>> = Vec::new();
+        let mut struck: Vec<StruckCell> = Vec::new();
         for (time, cell) in self.cells(start, end) {
-            let stroke = self.bar[cell].as_str();
-            if stroke != StrokeWords::NOTHING {
+            let stroke = self.bar[cell];
+            if stroke != GuitarStroke::Nothing {
                 let strings = self.strings_of(stroke, &strings)?;
                 struck.push(StruckCell { time, stroke, accent: self.accents[cell], strings });
             }
@@ -457,7 +464,7 @@ impl Guitar {
                 } else {
                     following
                 };
-                if let Some(share) = short_stroke(stroke) {
+                if let Some(share) = short_stroke(*stroke) {
                     stops = stops.min(*time + self.cell * share);
                 }
                 let begins = *time + delay;
@@ -465,7 +472,7 @@ impl Guitar {
                     continue;
                 }
                 let accented = any_accent.then_some(*accent);
-                let share = stroke_share(stroke, accented)
+                let share = stroke_share(*stroke, accented)
                     * fade_share(self.fade, string as i64, chosen.len() as i64);
                 events.push((
                     begins,
@@ -501,18 +508,19 @@ impl Guitar {
     }
 
     /// The notes a stroke strikes, in the order it strikes them, from a chord's notes given lowest first.
-    fn strings_of(&self, stroke: &str, strings: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
+    fn strings_of(&self, stroke: GuitarStroke, strings: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
         Ok(match stroke {
-            StrokeWords::DOWN | StrokeWords::MUTE | StrokeWords::STAB => strings.to_vec(),
-            StrokeWords::UP => {
+            GuitarStroke::Nothing => Vec::new(),
+            GuitarStroke::Down | GuitarStroke::Mute | GuitarStroke::Stab => strings.to_vec(),
+            GuitarStroke::Up => {
                 let top = match self.upstroke {
                     Some(count) => &strings[strings.len().saturating_sub(count as usize)..],
                     None => strings,
                 };
                 top.iter().rev().copied().collect()
             }
-            StrokeWords::BASS | StrokeWords::MUTED_BASS => strings[..1].to_vec(),
-            StrokeWords::SQUEAL => {
+            GuitarStroke::Bass | GuitarStroke::MutedBass => strings[..1].to_vec(),
+            GuitarStroke::Squeal => {
                 let high = strings[0].midi + SQUEAL_ABOVE;
                 if high > MAX_MIDI_NUMBER {
                     strings[strings.len() - 1..].to_vec()
@@ -520,7 +528,7 @@ impl Guitar {
                     vec![moved(&strings[0], high)?]
                 }
             }
-            StrokeWords::ALT_BASS => {
+            GuitarStroke::AltBass => {
                 let fifth = (strings[0].midi + PERFECT_FIFTH).rem_euclid(HALF_STEPS_PER_OCTAVE);
                 match strings[1..]
                     .iter()
@@ -534,10 +542,13 @@ impl Guitar {
                         .unwrap_or_default(),
                 }
             }
-            other => {
-                let counted: usize = other.trim_start_matches("string_").parse().unwrap_or(1);
-                vec![strings[strings.len().saturating_sub(counted)]]
-            }
+            GuitarStroke::String1
+            | GuitarStroke::String2
+            | GuitarStroke::String3
+            | GuitarStroke::String4 => ONE_STRING_STROKES
+                .iter()
+                .find(|(one, _)| *one == stroke)
+                .map_or_else(Vec::new, |(_, counted)| from_the_top(strings, *counted)),
         })
     }
 
@@ -578,8 +589,13 @@ impl Guitar {
     }
 }
 
+/// The string a stroke of one string strikes: the one so many from the top of a chord's notes given lowest first.
+fn from_the_top(strings: &[NoteSound], counted: usize) -> Vec<NoteSound> {
+    vec![strings[strings.len().saturating_sub(counted)]]
+}
+
 /// When a string left to ring stops: when a later stroke strikes its pitch, or when the chord ends.
-fn rung_until(note: &NoteSound, later: &[StruckCell<'_>], end: Rational) -> Rational {
+fn rung_until(note: &NoteSound, later: &[StruckCell], end: Rational) -> Rational {
     let restruck =
         later.iter().find(|cell| cell.strings.iter().any(|other| other.midi == note.midi));
     restruck.map_or(end, |cell| cell.time)
@@ -603,20 +619,20 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
 
 /// The share of its velocity a note of a stroke keeps for the stroke's kind: a mute and an unaccented muted bass
 /// quieter, and an unaccented stroke quieter in a bar with accents.
-fn stroke_share(stroke: &str, accented: Option<bool>) -> Rational {
-    let mut share = Rational::whole(1);
-    if stroke == StrokeWords::MUTE {
-        share = share * Rational::new(1, MUTE_SHARE_DIVISOR);
-    }
+fn stroke_share(stroke: GuitarStroke, accented: Option<bool>) -> Rational {
     let (kept, of) = UNACCENTED_SHARE;
-    if stroke == StrokeWords::MUTED_BASS {
-        if accented != Some(true) {
-            share = share * Rational::new(kept, of);
+    let unaccented = Rational::new(kept, of);
+    let whole = Rational::whole(1);
+    match stroke {
+        GuitarStroke::Mute if accented == Some(false) => {
+            Rational::new(1, MUTE_SHARE_DIVISOR) * unaccented
         }
-    } else if accented == Some(false) && stroke != StrokeWords::SQUEAL {
-        share = share * Rational::new(kept, of);
+        GuitarStroke::Mute => Rational::new(1, MUTE_SHARE_DIVISOR),
+        GuitarStroke::MutedBass if accented != Some(true) => unaccented,
+        GuitarStroke::MutedBass | GuitarStroke::Squeal => whole,
+        _ if accented == Some(false) => unaccented,
+        _ => whole,
     }
-    share
 }
 
 /// The share of its velocity one string of a stroke keeps, each string after the first faded by a further share of

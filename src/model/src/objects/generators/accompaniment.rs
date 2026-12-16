@@ -25,13 +25,14 @@ use llamatron_strings::text::fill;
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{
-    self, AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
+    AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
     ChordColorWords, SingleNotesWords, StrumDirectionWords, TuningWords,
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::guitar::{
     Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
 };
+use crate::objects::choices::guitar_stroke::GuitarStroke;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::{
@@ -252,8 +253,7 @@ pub static BAR: Setting<CheckedDataKind> =
 
 /// A bar: at least one stroke, each a stroke known by name.
 fn check_bar(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
-    let is_stroke =
-        |stroke: &Data| stroke.as_str().is_some_and(|name| file_format::STROKES.contains(&name));
+    let is_stroke = |stroke: &Data| stroke.as_str().and_then(GuitarStroke::from_word).is_some();
     let fits =
         value.as_list().is_some_and(|strokes| !strokes.is_empty() && strokes.iter().all(is_stroke));
     refused_unless(fits, errors::ERR_BAD_GUITAR_BAR, || as_value_of(value))
@@ -377,11 +377,17 @@ fn written_bar(accompaniment: &GeneratorSettings) -> Option<Vec<Data>> {
     bar.as_list().filter(|bar| !bar.is_empty()).map(<[Data]>::to_vec)
 }
 
-/// Its guitar's bar of strokes, by name: as written, else the folk strum.
-pub fn bar(accompaniment: &GeneratorSettings) -> Vec<String> {
+/// Its guitar's bar of strokes: as written, else the folk strum; every word a stroke's, as the bar's check holds it.
+pub fn bar(accompaniment: &GeneratorSettings) -> Vec<GuitarStroke> {
     match written_bar(accompaniment) {
-        Some(bar) => bar.iter().map(Data::as_written).collect(),
-        None => DEFAULT_READY_BAR.strokes.iter().map(|stroke| stroke.to_string()).collect(),
+        Some(bar) => {
+            bar.iter().filter_map(|stroke| GuitarStroke::from_word(stroke.as_str()?)).collect()
+        }
+        None => DEFAULT_READY_BAR
+            .strokes
+            .iter()
+            .filter_map(|stroke| GuitarStroke::from_word(stroke))
+            .collect(),
     }
 }
 
@@ -404,7 +410,7 @@ pub fn bar_name(accompaniment: &GeneratorSettings) -> &'static str {
     let (strokes, accents) = (bar(accompaniment), accents(accompaniment));
     let cell = accompaniment.get(&CELL).as_written().to_string();
     let is_played = |ready: &&ReadyBar| {
-        ready.strokes.iter().copied().eq(strokes.iter().map(String::as_str))
+        ready.strokes.iter().copied().eq(strokes.iter().map(|stroke| stroke.word()))
             && ready.accents == accents.as_slice()
             && ready.cell == cell
     };

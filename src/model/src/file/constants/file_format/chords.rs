@@ -82,8 +82,6 @@ impl DoublingWords {
     pub const TOP_DOWN: &'static str = "top_down";
 }
 
-pub static DOUBLINGS: &[&str] = &["low_up", "all_up", "all_down", "top_down"];
-
 pub struct Omission;
 
 impl Omission {

@@ -138,22 +138,6 @@ impl StrokeWords {
     pub const STRING_4: &'static str = "string_4";
 }
 
-pub static STROKES: &[&str] = &[
-    "nothing",
-    "down",
-    "up",
-    "mute",
-    "stab",
-    "bass",
-    "muted_bass",
-    "alt_bass",
-    "squeal",
-    "string_1",
-    "string_2",
-    "string_3",
-    "string_4",
-];
-
 pub struct ReadyBarWords;
 
 impl ReadyBarWords {

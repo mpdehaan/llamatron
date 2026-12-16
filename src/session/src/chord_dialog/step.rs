@@ -5,9 +5,11 @@
 //! to the step's chord rows.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_document::Document;
-use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
+use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::notes::{pattern_chord_scale, value};
 use llamatron_model::objects::pattern::rows::INVERSIONS;
@@ -55,7 +57,7 @@ fn step_offer(name: &str, step: usize) -> ChordOffer {
     let mut inversions = vec![None];
     inversions.extend(INVERSIONS.iter().map(|inversion| Some(*inversion)));
     let mut doublings = vec![None];
-    doublings.extend(DOUBLINGS.iter().map(|doubling| Some(doubling.to_string())));
+    doublings.extend(NoteDoubling::WORDS.iter().map(|doubling| Some(doubling.to_string())));
     let where_ = named(
         messages::MSG_CHORD_OF_STEP,
         &[(fill::STEP, (step + 1).into()), (fill::PATTERN, name.into())],

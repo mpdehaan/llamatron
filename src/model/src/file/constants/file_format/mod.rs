@@ -17,7 +17,7 @@ mod song;
 mod track;
 
 pub use chords::{
-    BassNote, ChordSymbol, DoublingWords, Omission, Tension, BASS_NOTES, CHORD_SYMBOLS, DOUBLINGS,
+    BassNote, ChordSymbol, DoublingWords, Omission, Tension, BASS_NOTES, CHORD_SYMBOLS,
     INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, PROGRESSION_CHORDS, SCALE_CHORDS, TENSIONS,
 };
 pub use clip::{ClipSlotWords, FollowActionWords, MorphStyleWords, PatternOrderWords};
@@ -30,7 +30,7 @@ pub use draws::{
 pub use generators::{
     AccompanimentStyle, AccompanimentWords, ChordQualityWords, DriftDirection, DriftValue,
     GeneratorKind, GeneratorRestart, NamedProgressionWords, ReadyBarWords, ShapeThenWords,
-    ShapeWords, StrokeWords, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES, STROKES,
+    ShapeWords, StrokeWords, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES,
 };
 pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,

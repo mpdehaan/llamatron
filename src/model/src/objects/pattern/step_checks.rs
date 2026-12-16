@@ -10,6 +10,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -18,10 +19,11 @@ use llamatron_strings::{errors, named};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    PatternRowWords, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS,
-    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS,
-    STATEMENT_OF_ROW, TENSIONS, VALUE_NAMES,
+    PatternRowWords, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
+    VALUE_NAMES,
 };
+use crate::objects::choices::note_doubling::NoteDoubling;
 use crate::objects::pattern::rows::{
     described, plain_data, INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE,
 };
@@ -84,7 +86,7 @@ fn check_of(row: &str) -> StepCheck {
             on_drums: Some(errors::ERR_INVERSION_ON_DRUMS),
         },
         PatternRowWords::DOUBLE => StepCheck::Choice {
-            problem: named_choices(errors::ERR_NOT_DOUBLING, choices(DOUBLINGS)),
+            problem: named_choices(errors::ERR_NOT_DOUBLING, choices(NoteDoubling::WORDS)),
             on_drums: Some(errors::ERR_DOUBLING_ON_DRUMS),
         },
         PatternRowWords::OMIT => StepCheck::Choice {
