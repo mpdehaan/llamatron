@@ -309,7 +309,10 @@ fn c_copies_a_track_v_pastes_it_after_a_track_of_its_kind_and_bksp_deletes_it_af
     assert_eq!(place_of(&window, copy), after_last, "after the track under the cursor");
     undo_to(&mut window, &before);
     put(&mut window, Focus::TrackHeader(track));
-    press_keys(&mut window, &[Key::Backspace, Key::Enter]);
+    press_keys(&mut window, &[Key::Backspace]);
+    assert!(window.has_answer(), "Bksp on a track's header asks first");
+    assert!(song(&window).track(track).is_some(), "nothing is deleted before the answer");
+    press_keys(&mut window, &[Key::Enter]);
     assert!(song(&window).track(track).is_none());
     undo_to(&mut window, &before);
 }

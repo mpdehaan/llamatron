@@ -30,9 +30,6 @@ use crate::objects::song::clipboard::{take_out, ArrangePlace};
 use crate::objects::song::Song;
 use crate::objects::{clip, scene};
 
-/// The list's edits a track and a scene offer, as Arrange's headers rename and delete them.
-const ARRANGED_ACTIONS: [ListActionKind; 2] = [ListActionKind::Rename, ListActionKind::Delete];
-
 /// An item a list shows, by what reaches it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ListedItem {
@@ -72,12 +69,11 @@ impl ListedItem {
         }
     }
 
-    /// The list's edits offered on the item as the set holds it: a named item's as its section offers them; a track's
-    /// and a scene's Rename and Delete, where the song holds it.
+    /// The list's edits offered on the item as the set holds it: a named item's as its section offers them; none on a
+    /// track or a scene, which Arrange's headers rename and delete.
     pub fn actions(&self, scope: ReadScope<'_>) -> Vec<ListActionKind> {
         match self {
             ListedItem::Named { section, name } => scope.setlist().actions_on(section, name),
-            arranged if arranged.own_name(scope).is_some() => ARRANGED_ACTIONS.to_vec(),
             _ => Vec::new(),
         }
     }

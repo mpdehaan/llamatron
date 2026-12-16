@@ -501,37 +501,6 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     assert_eq!(title, ERR_CANT_DELETE_TITLE);
 }
 
-/// Delete on a track's page or a scene's page deletes the track or the scene as Bksp on its header on Arrange does:
-/// the foot's Delete stands, it asks first, and YES deletes it and closes its page, one step of the history; on the
-/// song's last scene's page it is refused in a dialog, as on Arrange.
-#[test]
-fn delete_on_a_tracks_or_a_scenes_page_deletes_it_as_on_arrange() {
-    let mut window = wizard_window();
-    let song = window.session.document.song();
-    let track = song.track_ids()[0];
-    let scene = song.scenes()[0].id();
-    for page in [PageAddress::Track { track }, PageAddress::Scene { scene }] {
-        assert!(window.open(page.clone()), "{page:?} opens");
-        assert!(foot_deletes(&mut window), "{page:?}'s item can be deleted");
-        let before = setlist(&window);
-        window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
-        assert!(window.has_answer(), "Delete on {page:?} asks first");
-        press_keys(&mut window, &[Key::Enter]);
-        assert_eq!(*window.page_address(), PageAddress::Arrange, "{page:?} closes");
-        assert_one_step(&mut window, &before, "deleting the page's track or scene");
-    }
-    let mut alone = UiWindow::new(SetSession::new(fixtures::empty_set()));
-    let last = alone.session.document.song().scenes()[0].id();
-    assert!(alone.open(PageAddress::Scene { scene: last }), "the last scene's page opens");
-    let before = setlist(&alone);
-    alone.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
-    let UiSubwindowDescription::Open { title, .. } = &alone.subwindow else {
-        panic!("deleting the last scene from its page opens no refusal");
-    };
-    assert_eq!(title, ERR_CANT_DELETE_TITLE);
-    assert_eq!(setlist(&alone), before, "nothing is deleted");
-}
-
 /// A generator's page renames the generator by its Name field, as a scale's page does: ENTER opens the box holding its
 /// name, and the name typed there renames it.
 #[test]
