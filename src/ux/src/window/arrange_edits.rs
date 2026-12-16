@@ -17,12 +17,12 @@ use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
 use llamatron_model::objects::track;
 use llamatron_model::objects::track::solo::SOLO_TRACK;
+use llamatron_session::clipboard::arranged;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiFieldSubject;
 use crate::description::page::UiPageDescription;
-use crate::window::arrange_clipboard::arranged;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -34,14 +34,6 @@ impl UiWindow {
         }
         let page = self.describe_page();
         matches!(*page, UiPageDescription::Arrange(_)).then(|| page.cursor_place()).flatten()
-    }
-
-    /// The scene of the row Arrange's cursor is on, by its place: its header's or a cell's.
-    pub(crate) fn cursor_scene(&self) -> Option<usize> {
-        match self.arrange_place()? {
-            Focus::SceneHeader(scene) | Focus::Clip { scene, .. } => self.scene_index(scene),
-            _ => None,
-        }
     }
 
     /// The track of the column Arrange's cursor is on: its header's or a cell's.

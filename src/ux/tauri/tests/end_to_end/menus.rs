@@ -8,7 +8,7 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_ux::actions::bars::TOP_BAR_ORDER;
-use llamatron_ux::actions::find;
+use llamatron_ux::actions::hint;
 use llamatron_ux::actions::menus::{exports, UiSystemItem};
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
@@ -198,7 +198,7 @@ fn on_top_bar(tour: &mut UiTour) -> Option<String> {
 
 /// What a top bar's button says under the pointer, from the table of actions.
 fn hint_of(id: Command) -> String {
-    find(id).map(|(_, action)| action.hint()).unwrap_or_default()
+    hint(id)
 }
 
 /// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, Back to Arrange; Right
@@ -208,7 +208,7 @@ fn hint_of(id: Command) -> String {
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
     let song = crate::current_song();
     let buttons: Vec<String> = tour
-        .door_window(|window| bar_buttons(window, &TOP_BAR_ORDER))
+        .door_window(|window| bar_buttons(&window.dispatcher(), &TOP_BAR_ORDER))
         .into_iter()
         .map(|button| format!("{:?}", button.action))
         .collect();

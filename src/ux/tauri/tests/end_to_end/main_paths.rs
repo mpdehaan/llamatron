@@ -20,11 +20,12 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_ux::actions::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
+use llamatron_ux::actions::hint;
 use llamatron_ux::actions::menus::exports;
-use llamatron_ux::actions::{find, standing, UiActionStanding};
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
@@ -119,8 +120,8 @@ impl UiMainPaths<'_> {
 
     /// Whether J applies where the keys are.
     fn can_jump(&mut self) -> bool {
-        let jump = self.tour.door_window(|window| standing(window, Command::Jump));
-        jump == UiActionStanding::Applies
+        let jump = self.tour.door_window(|window| window.availability(Command::Jump));
+        jump == Availability::Enabled
     }
 
     /// The thing named so opened one way: a page must open where the way applies, and nothing where it does not
@@ -178,7 +179,7 @@ impl UiMainPaths<'_> {
     }
 
     fn can_go_back(&mut self) -> bool {
-        self.tour.door_window(|window| standing(window, Command::Back)) == UiActionStanding::Applies
+        self.tour.door_window(|window| window.availability(Command::Back)) == Availability::Enabled
     }
 
     /// Arrange still opens its first track's page, by a double-click, after what was named.
@@ -536,7 +537,7 @@ impl UiMainPaths<'_> {
 
 /// The top bar's buttons where the person is, by their actions' names, from its left.
 fn top_bar_actions(walk: &mut UiMainPaths<'_>) -> Vec<String> {
-    let shown = walk.tour.door_window(|window| bar_buttons(window, &TOP_BAR_ORDER));
+    let shown = walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &TOP_BAR_ORDER));
     shown.into_iter().map(|button| format!("{:?}", button.action)).collect()
 }
 
@@ -622,7 +623,8 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     walk.tour.click_row(row.as_deref().unwrap_or_default());
     walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
-    let offered = walk.tour.door_window(|window| bar_buttons(window, &[SIDEBAR_FOOT]));
+    let offered =
+        walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &[SIDEBAR_FOOT]));
     let foot = walk.walk_along(|cursor| cursor.foot.clone());
     let offered: Vec<String> =
         offered.iter().map(|button| format!("{:?}", button.action)).collect();
@@ -717,7 +719,7 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
 fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
     let actions = TOP_BAR_ORDER.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied());
     for id in actions.filter(|id| !NEVER_PRESSED.contains(id)) {
-        let hint = find(id).map(|(_, action)| action.hint()).unwrap_or_default();
+        let hint = hint(id);
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
         let caption = walk.caption();
         if !caption.is_empty() {
@@ -733,7 +735,7 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'
 /// The top bar's Export opens a dialog on the glass listing every export, its cursor moved by the arrows; its Cancel
 /// button closes it (OK is never pressed: it asks the system for a folder).
 fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPaths<'_>) {
-    let hint_of = |id| find(id).map(|(_, action)| action.hint()).unwrap_or_default();
+    let hint_of = hint;
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Export) });
     let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     let rows = shown.as_ref().map(|shown| shown.rows.len()).unwrap_or_default();
@@ -749,8 +751,8 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
 /// clicked or by ENTER: Quit from the menu bar, the window's close button and Power. OK clicked quit nothing before,
 /// the click closing the dialog before OK was pressed. The edit made for it is undone after.
 fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMainPaths<'_>) {
-    let ok = find(Command::ChooseInDialog).map(|(_, action)| action.hint()).unwrap_or_default();
-    let power = find(Command::Power).map(|(_, action)| action.hint()).unwrap_or_default();
+    let ok = hint(Command::ChooseInDialog);
+    let power = hint(Command::Power);
     walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
     let asks = [
         ("Quit", UiQuitAsked::Input(chosen(Command::Quit))),
@@ -838,7 +840,7 @@ fn chosen(action: Command) -> UiUserInput {
 /// The song's list, opened by a click on the top bar's song button, stays open while the pointer crosses from the
 /// button onto its rows, and closes once the pointer leaves both; Arrange still opens a track after.
 fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
-    let hint = find(Command::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
+    let hint = hint(Command::Songs);
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
     let leaving: Option<crate::UiPointerLeaving> = walk.tour.ask(&UiDoorStep::PointerLeaves);
     let is_closed =

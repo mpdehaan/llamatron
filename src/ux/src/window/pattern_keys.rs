@@ -10,6 +10,7 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::notes::note_steps;
@@ -27,7 +28,7 @@ use llamatron_session::pattern_page::rows::edits::{
 };
 use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
 
-use crate::actions::{taking_keys, UiActionOwner};
+use crate::actions::{shown_keys, title};
 use crate::description::details::{UiLegendKey, UiPageSection};
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, view_on, UiShownPattern};
@@ -234,14 +235,17 @@ impl UiWindow {
     /// The short legend at the foot of a pattern's drawing, on its Roll, Grid and Kit tabs alone (the user,
     /// 2026-12-14): the pattern page's own keys that act there, each its keys and title; none on any other page or tab.
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
-        let is_drawn = self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS);
-        let own = UiActionOwner::Pattern.actions();
-        let keys = taking_keys(self)
-            .filter(|action| own.iter().any(|each| each.command == action.command));
-        let keys = keys.filter(|_| is_drawn).filter_map(|action| {
-            Some(UiLegendKey { keys: action.shown_keys()?, title: action.title().to_string() })
-        });
-        keys.collect()
+        if !self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS) {
+            return Vec::new();
+        }
+        self.dispatcher()
+            .taking_keys()
+            .into_iter()
+            .filter(|command| command.scope() == Some(CommandScope::Pattern))
+            .filter_map(|command| {
+                Some(UiLegendKey { keys: shown_keys(command)?, title: title(command).to_string() })
+            })
+            .collect()
     }
 
     /// A click on a cell of a pattern's steps, above their sections or in an open one: the steps' cursor goes to that

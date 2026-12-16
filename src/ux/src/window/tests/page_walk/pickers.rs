@@ -74,7 +74,7 @@ fn picker_problem(walk: &mut UiPageWalk, place: &Focus, label: &str, choices: &F
     let moved = subwindow_marks(&walk.window.subwindow).0;
     walk.press(Key::Enter);
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
-    let said = walk.window.notice.text.clone();
+    let said = walk.window.session.status().text.clone();
     // ENTER on a row that adds, such as a new song, asks its name next.
     let is_closed = walk.window.picker.is_none();
     walk.close_subwindow();

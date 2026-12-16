@@ -10,65 +10,22 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
-use llamatron_session::navigation::focus::Focus;
 
-use crate::actions::{applies_if, greyed_everywhere, UiActionStanding, UiUserAction};
-use crate::window::UiWindow;
+use crate::actions::UiUserAction;
 
 pub static ACTIONS: [UiUserAction; 13] = [
-    UiUserAction::new(Command::InsertScene)
-        .when(on_scene_or_clip)
-        .doing(|window, _| window.insert_scene()),
-    UiUserAction::new(Command::InsertTrack)
-        .when(on_track_heading)
-        .doing(|window, _| window.insert_track()),
-    UiUserAction::new(Command::BlankPattern)
-        .when(on_empty_cell)
-        .doing(|window, _| window.run_on_arranged(&BLANK_CLIP)),
+    UiUserAction::new(Command::InsertScene).doing(|window, _| window.insert_scene()),
+    UiUserAction::new(Command::InsertTrack).doing(|window, _| window.insert_track()),
+    UiUserAction::new(Command::BlankPattern).doing(|window, _| window.run_on_arranged(&BLANK_CLIP)),
     UiUserAction::new(Command::Fracture).doing(|window, _| window.ask_fracture()),
-    UiUserAction::new(Command::SceneView).when(greyed_everywhere),
-    UiUserAction::new(Command::AddClip)
-        .when(|window| applies_if(window.is_on_clip() == Some(false)))
-        .doing(|window, _| window.run_on_arranged(&ADD_CLIP)),
+    UiUserAction::new(Command::SceneView),
+    UiUserAction::new(Command::AddClip).doing(|window, _| window.run_on_arranged(&ADD_CLIP)),
     UiUserAction::new(Command::AddPattern)
-        .when(|window| applies_if(window.is_on_clip() == Some(false)))
         .doing(|window, _| window.run_on_arranged(&ADD_CLIP_HERE)),
-    UiUserAction::new(Command::AddTrack)
-        .when(|window| applies_if(matches!(window.arrange_place(), Some(Focus::AddTrack { .. }))))
-        .doing(|window, _| window.insert_track()),
-    UiUserAction::new(Command::AddScene)
-        .when(|window| applies_if(window.arrange_place() == Some(Focus::AddScene)))
-        .doing(|window, _| window.insert_scene()),
-    UiUserAction::new(Command::Mute)
-        .when(|window| applies_if(window.cursor_track().is_some()))
-        .doing(|window, _| window.switch_mute()),
-    UiUserAction::new(Command::Solo)
-        .when(|window| applies_if(window.cursor_track().is_some()))
-        .doing(|window, _| window.switch_solo()),
-    UiUserAction::new(Command::RenameTrack)
-        .when(on_track_heading)
-        .doing(|window, _| window.ask_rename()),
-    UiUserAction::new(Command::RenameScene)
-        .when(on_scene_heading)
-        .doing(|window, _| window.ask_rename()),
+    UiUserAction::new(Command::AddTrack).doing(|window, _| window.insert_track()),
+    UiUserAction::new(Command::AddScene).doing(|window, _| window.insert_scene()),
+    UiUserAction::new(Command::Mute).doing(|window, _| window.switch_mute()),
+    UiUserAction::new(Command::Solo).doing(|window, _| window.switch_solo()),
+    UiUserAction::new(Command::RenameTrack).doing(|window, _| window.ask_rename()),
+    UiUserAction::new(Command::RenameScene).doing(|window, _| window.ask_rename()),
 ];
-
-fn on_scene_or_clip(window: &UiWindow) -> UiActionStanding {
-    applies_if(matches!(
-        window.arrange_place(),
-        Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)
-    ))
-}
-
-fn on_track_heading(window: &UiWindow) -> UiActionStanding {
-    applies_if(matches!(window.arrange_place(), Some(Focus::TrackHeader(_))))
-}
-
-fn on_scene_heading(window: &UiWindow) -> UiActionStanding {
-    applies_if(matches!(window.arrange_place(), Some(Focus::SceneHeader(_))))
-}
-
-/// Applying where the cursor is on a cell of the grid with no clip in it.
-fn on_empty_cell(window: &UiWindow) -> UiActionStanding {
-    applies_if(window.is_on_clip() == Some(false))
-}

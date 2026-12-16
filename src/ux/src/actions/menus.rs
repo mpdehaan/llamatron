@@ -7,6 +7,7 @@
 //! dialog's, in this tree's order. A display engine builds the system's menu bar from this tree, an item's title being
 //! its action's and its shortcut its action's key with Command, and greys each item by its action's standing.
 
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
@@ -17,7 +18,7 @@ use llamatron_strings::text::window::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::actions::{standing, UiActionStanding};
+use crate::actions::title;
 use crate::window::input::{UiChosenAction, UiUserInput};
 use crate::window::UiWindow;
 
@@ -75,7 +76,7 @@ pub struct UiMenuItem {
 impl UiMenuItem {
     /// A command's item.
     pub fn of(command: Command) -> UiMenuItem {
-        let title = command.definition().map_or("", |definition| definition.text);
+        let title = title(command);
         UiMenuItem { command, title, shortcut: UiShortcut::of(command) }
     }
 
@@ -194,5 +195,6 @@ pub fn exports() -> Vec<Command> {
 /// The system's Edit items llamatron takes where no text box has the caret: those whose action applies here.
 pub fn system_items_taken(window: &UiWindow) -> Vec<Command> {
     let items = MENU_BAR.iter().flat_map(UiMenu::system_items).map(UiSystemItem::action);
-    items.filter(|action| standing(window, *action) == UiActionStanding::Applies).collect()
+    let dispatcher = window.dispatcher();
+    items.filter(|action| dispatcher.availability(*action) == Availability::Enabled).collect()
 }

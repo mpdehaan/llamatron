@@ -17,10 +17,10 @@ import type { ComponentChildren } from 'preact';
 import type {
   Command,
   PageGroup,
+  StatusMessage,
   UiBarButton,
   UiSidebarDescription,
   UiSongButton,
-  UiStatus,
   UiTopBarDescription,
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
@@ -71,7 +71,7 @@ function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) 
 }
 
 /** The status on the stripe, in the glass's type: what the last input told, a refusal lit with its mark. */
-function Status({ status }: { status: UiStatus | null }) {
+function Status({ status }: { status: StatusMessage | null }) {
   const isRefusal = status?.is_refusal ?? false;
   return (
     <span class={isRefusal ? 'status refusal' : 'status'}>
@@ -85,7 +85,7 @@ type Bar = {
   bar: UiTopBarDescription | null;
   color: PageGroup | null;
   sidebar: UiSidebarDescription | null;
-  status: UiStatus | null;
+  status: StatusMessage | null;
 };
 
 export function TopBar({ bar, color, sidebar, status }: Bar) {

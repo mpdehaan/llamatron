@@ -160,8 +160,8 @@ fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
             }
             Ok(_) => {}
             Err(refusal) => {
-                assert!(window.notice.is_refusal, "{label} is refused");
-                assert_eq!(window.notice.text, refusal, "{label}");
+                assert!(window.session.status().is_refusal, "{label} is refused");
+                assert_eq!(window.session.status().text, refusal, "{label}");
             }
         }
     }

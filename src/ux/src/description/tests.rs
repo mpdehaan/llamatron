@@ -4,14 +4,15 @@
 
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::KeyRegion;
+use llamatron_session::status::StatusMessage;
 use ts_rs::{Config, TS};
 
-use crate::actions::UiActionStanding;
 use crate::description::arrange::{
     UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
     UiTrackGroup, UiTrackHeader,
@@ -27,7 +28,6 @@ use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
-use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiTextBox};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
@@ -65,12 +65,12 @@ const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiBarButton::decl,
     Command::decl,
     Icon::decl,
-    UiActionStanding::decl,
+    Availability::decl,
     UiSidebarDescription::decl,
     UiSidebarMode::decl,
     SidebarMode::decl,
     UiButtonDescription::decl,
-    UiStatus::decl,
+    StatusMessage::decl,
     UiPageDescription::decl,
     UiSubwindowDescription::decl,
     UiDropdownAnchor::decl,
@@ -165,12 +165,33 @@ fn tag_constants(declared: &str) -> String {
         })
         .collect();
     let Some((field, _)) = tagged.first() else {
-        return String::new();
+        return value_constants(name, union);
     };
     let tags: String = tagged.iter().map(|(_, tag)| format!("{tag}: \"{tag}\", ")).collect();
     let mut constant = field.to_string();
     constant[..1].make_ascii_uppercase();
     format!("export const {name}{constant}s = {{ {tags}}} as const;\n")
+}
+
+/// What stands between two values of a union of names, as `ts-rs` writes it: `"Enabled" | "Active"`.
+const VALUES_BETWEEN: &str = " | ";
+/// What ends a declaration.
+const DECLARATION_END: char = ';';
+
+/// A union of names, as its declaration `type Availability = "Enabled" | "Active" | ...` writes it: its names as one
+/// constant the page's code reads in place of typing a name again, named after the type (`AvailabilityValues.Enabled`);
+/// nothing for a union of anything else.
+fn value_constants(name: &str, union: &str) -> String {
+    let union = union.trim_end().trim_end_matches(DECLARATION_END);
+    let values: Option<Vec<&str>> = union
+        .split(VALUES_BETWEEN)
+        .map(|value| value.strip_prefix(QUOTE)?.strip_suffix(QUOTE))
+        .collect();
+    let Some(values) = values.filter(|values| values.len() > 1) else {
+        return String::new();
+    };
+    let tags: String = values.iter().map(|value| format!("{value}: \"{value}\", ")).collect();
+    format!("export const {name}Values = {{ {tags}}} as const;\n")
 }
 
 /// The style sheet of the measures a column's parts take, written from the Rust that measures columns.

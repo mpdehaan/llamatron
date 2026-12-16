@@ -12,7 +12,6 @@ use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::set_file::{QUIT, SAVE};
 
-use crate::description::status::UiStatus;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::UiWindow;
 
@@ -99,7 +98,7 @@ impl UiWindow {
     /// Say what a save said in the status, or why it could not in a dialog.
     fn tell_saved(&mut self, written: Result<String, Refused>) {
         match written {
-            Ok(said) => self.notice = UiStatus::new(said),
+            Ok(said) => self.session.tell(said),
             Err(failure) => self.show_refusal(failure),
         }
     }

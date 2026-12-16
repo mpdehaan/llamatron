@@ -8,19 +8,12 @@
 //! `N` renames the group and `C` copies it, as on the tracker's tab of the group. Copy and Delete of a row are the
 //! Edit menu's, among the window's own actions.
 
-use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::commands::command::Command;
 
-use crate::actions::{present_if, UiUserAction};
+use crate::actions::UiUserAction;
 
 pub static ACTIONS: [UiUserAction; 3] = [
-    UiUserAction::new(Command::RenameRow)
-        .when(|window| present_if(window.offers(ListActionKind::Rename)))
-        .doing(|window, _| window.rename_row()),
-    UiUserAction::new(Command::RenameGroup)
-        .when(|window| present_if(window.is_on_group_name()))
-        .doing(|window, _| window.rename_group()),
-    UiUserAction::new(Command::CopyGroup)
-        .when(|window| present_if(window.is_on_group_name()))
-        .doing(|window, _| window.copy_group()),
+    UiUserAction::new(Command::RenameRow).doing(|window, _| window.rename_row()),
+    UiUserAction::new(Command::RenameGroup).doing(|window, _| window.rename_group()),
+    UiUserAction::new(Command::CopyGroup).doing(|window, _| window.copy_group()),
 ];

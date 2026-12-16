@@ -6,13 +6,17 @@
 //! the window's own keys, which work everywhere; and THIS SCREEN, two columns of its own, the keys of the page shown,
 //! ESC and Space or ENTER among them for what they do there (the user, 2026-12-14).
 
+use llamatron_model::commands::availability::CommandScope;
+use llamatron_model::commands::command::Command;
+use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
+use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::window::{
     MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_THIS_SCREEN,
 };
 
-use crate::actions::{screens_keys, taking_keys, UiActionOwner, UiActionScope, UiUserAction};
+use crate::actions::{is_built, shown_keys, title};
 use crate::description::list::UiListDescription;
 use crate::window::targets::UiTargetRange;
 use crate::window::UiWindow;
@@ -34,20 +38,21 @@ type UiKeyCells = [String; CELLS_A_KEY];
 /// cursor is (1508 A), ENTER by the page's or the sidebar's own act where no action acts on it there; each column a
 /// key's keys and its title, a column's heading reaching over its titles where it is the wider.
 pub fn keys_list(window: &UiWindow) -> UiListDescription {
-    let (screen, global): (Vec<&UiUserAction>, Vec<&UiUserAction>) = screens_keys(window)
+    let dispatcher = window.dispatcher();
+    let (screen, global): (Vec<Command>, Vec<Command>) = dispatcher
+        .screens_keys(is_built)
         .into_iter()
-        .filter(|action| action.shown_keys().is_some())
-        .partition(is_screens);
-    let cells = |actions: &[&UiUserAction]| -> Vec<UiKeyCells> {
-        let cell = |action: &&UiUserAction| {
-            [action.shown_keys().unwrap_or_default(), action.title().to_string()]
+        .filter(|command| shown_keys(*command).is_some())
+        .partition(|command| is_screens(*command));
+    let cells = |commands: &[Command]| -> Vec<UiKeyCells> {
+        let cell = |command: &Command| {
+            [shown_keys(*command).unwrap_or_default(), title(*command).to_string()]
         };
-        actions.iter().map(cell).collect()
+        commands.iter().map(cell).collect()
     };
-    let enter = enter_title(window);
-    let is_enter = |action: &&&UiUserAction| action.keys().contains(&Key::Enter);
-    let screen: Vec<&UiUserAction> =
-        screen.iter().filter(|action| enter.is_none() || !is_enter(action)).copied().collect();
+    let enter = enter_title(window, &dispatcher);
+    let screen: Vec<Command> =
+        screen.into_iter().filter(|command| enter.is_none() || !is_entered(*command)).collect();
     let mut screen = cells(&screen);
     if let Some(title) = enter {
         screen.push([Key::Enter.shown().unwrap_or_default(), title.to_string()]);
@@ -75,16 +80,16 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
 
 /// What ENTER does where the page or the sidebar takes it, no action acting on it there: opens what the cursor is on,
 /// on Arrange or in the sidebar, or edits the cursor's field on another page; none where an action takes it.
-fn enter_title(window: &UiWindow) -> Option<&'static str> {
-    if taking_keys(window).any(|action| action.keys().contains(&Key::Enter)) {
+fn enter_title(window: &UiWindow, dispatcher: &CommandDispatcher) -> Option<&'static str> {
+    if dispatcher.taking_keys().into_iter().any(is_entered) {
         return None;
     }
-    match window.key_scope() {
-        UiActionScope::Sidebar => Some(MSG_WINDOW_KEYS_OPEN),
-        UiActionScope::Page if *window.page_address() == PageAddress::Arrange => {
+    match dispatcher.keys_in() {
+        KeyScope::SidebarList => Some(MSG_WINDOW_KEYS_OPEN),
+        KeyScope::Page if *window.page_address() == PageAddress::Arrange => {
             Some(MSG_WINDOW_KEYS_OPEN)
         }
-        UiActionScope::Page => Some(MSG_WINDOW_KEYS_EDIT),
+        KeyScope::Page => Some(MSG_WINDOW_KEYS_EDIT),
         _ => None,
     }
 }
@@ -95,10 +100,14 @@ fn headings() -> [&'static str; KEY_COLUMNS * CELLS_A_KEY] {
     [MSG_WINDOW_KEYS_GLOBAL, "", MSG_WINDOW_KEYS_THIS_SCREEN, "", "", ""]
 }
 
-/// Whether an action's keys act for the screen shown: one of a page's own, or one pressed with ESC, Space or ENTER, whose
-/// act depends on the screen.
-fn is_screens(action: &&UiUserAction) -> bool {
-    let is_windows =
-        UiActionOwner::Window.actions().iter().any(|own| own.command == action.command);
-    !is_windows || action.keys().iter().any(|key| SCREENS_KEYS.contains(key))
+/// Whether a command's keys act for the screen shown: one of a page's own, or one pressed with ESC, Space or ENTER,
+/// whose act depends on the screen.
+fn is_screens(command: Command) -> bool {
+    let is_everywhere = command.scope() == Some(CommandScope::Everywhere);
+    !is_everywhere || command_keys(command).keys.iter().any(|key| SCREENS_KEYS.contains(key))
+}
+
+/// Whether ENTER presses a command.
+fn is_entered(command: Command) -> bool {
+    command_keys(command).keys.contains(&Key::Enter)
 }

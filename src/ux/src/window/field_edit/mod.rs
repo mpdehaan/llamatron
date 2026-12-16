@@ -21,6 +21,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::{DragStart, TypedDigits};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -28,7 +29,6 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
-use crate::actions::UiActionScope;
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::{UiDragPhase, UiDragStep};
@@ -111,7 +111,7 @@ impl UiWindow {
 
     /// The switch the page's cursor is on, where the keys are on the page; none on any other field or place.
     pub(crate) fn toggle_under_cursor(&self) -> Option<FieldId> {
-        if self.key_scope() != UiActionScope::Page {
+        if self.key_scope() != KeyScope::Page {
             return None;
         }
         let (id, field) = self.field_under_cursor()?;

@@ -12,7 +12,6 @@ pub mod grid;
 pub mod list;
 pub mod page;
 pub mod sidebar;
-pub mod status;
 pub mod subwindow;
 pub mod top_bar;
 pub mod window;

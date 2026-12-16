@@ -1,0 +1,44 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The status message: what the last input told, shown until the next input, a refusal lit.
+
+use crate::set_session::SetSession;
+
+/// The status message's text, empty when there is nothing to tell, and whether it is a refusal, which is lit.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+#[cfg_attr(feature = "typescript", serde(deny_unknown_fields))]
+pub struct StatusMessage {
+    pub text: String,
+    pub is_refusal: bool,
+}
+
+impl StatusMessage {
+    /// A text told, unlit.
+    pub fn new(text: String) -> StatusMessage {
+        StatusMessage { text, is_refusal: false }
+    }
+}
+
+impl SetSession {
+    /// The status message.
+    pub fn status(&self) -> &StatusMessage {
+        &self.status
+    }
+
+    /// Tell something in the status, unlit.
+    pub fn tell(&mut self, text: String) {
+        self.status = StatusMessage::new(text);
+    }
+
+    /// Tell a refusal in the status, lit.
+    pub fn tell_refusal(&mut self, text: String) {
+        self.status = StatusMessage { text, is_refusal: true };
+    }
+
+    /// Clear the status, as every input but a press let go does.
+    pub fn clear_status(&mut self) {
+        self.status = StatusMessage::default();
+    }
+}

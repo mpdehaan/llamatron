@@ -1,0 +1,179 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Whether a command can be used where the person is: the facts of where the person is that a command's availability
+//! reads, the part of the program whose commands a command is one of, and the rule each command declares.
+
+/// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
+/// it is shown greyed; or it is no part of what is shown, and its button is not shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+pub enum Availability {
+    Enabled,
+    Active,
+    Disabled,
+    Hidden,
+}
+
+/// A fact of where the person is that a command's availability reads: a dialog open, and which; what the page shown
+/// is; what its cursor is on; what the sidebar shows; what plays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fact {
+    DialogAsks,
+    PickerOpen,
+    CanGoBack,
+    OverArrange,
+    HasJump,
+    CanCut,
+    CanCopy,
+    CanPaste,
+    CanDelete,
+    DeleteKeyReaches,
+    OnToggle,
+    Listens,
+    Playing,
+    FromScene,
+    ModeDigitsFree,
+    OnArrange,
+    OnSceneOrClip,
+    OnTrackHeading,
+    OnSceneHeading,
+    OnEmptyCell,
+    OnAddTrack,
+    OnAddScene,
+    OnTrack,
+    OnInstrumentSide,
+    OnReset,
+    OnPattern,
+    OnGrid,
+    OnRoll,
+    OnKit,
+    CanRemoveStep,
+    HasKitInstrument,
+    HasSections,
+    OnSection,
+    ListAddedTo,
+    InPatternsMode,
+    OnPatternRow,
+    OnModeIcons,
+    OffersRename,
+    OnGroupName,
+}
+
+/// The facts that hold where the person is, which a front end gathers once for every command it asks of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CommandContext {
+    facts: u64,
+}
+
+impl CommandContext {
+    /// Where the given facts hold, and no other.
+    pub fn of(facts: impl IntoIterator<Item = (Fact, bool)>) -> CommandContext {
+        let facts = facts
+            .into_iter()
+            .filter(|(_, holds)| *holds)
+            .fold(0, |held, (fact, _)| held | fact.bit());
+        CommandContext { facts }
+    }
+
+    /// Whether a fact holds.
+    pub fn has(&self, fact: Fact) -> bool {
+        self.facts & fact.bit() != 0
+    }
+}
+
+impl Fact {
+    /// The fact's bit among a context's facts.
+    fn bit(self) -> u64 {
+        1 << self as u32
+    }
+}
+
+/// The part of the program whose commands a command is one of, in the order a key is matched: the program's own,
+/// shown everywhere; Arrange's; a track's Instrument side's; a pattern's page's; a page's with sections that open and
+/// close; the sidebar's list's; the sidebar's modes', reached from its mode icons and its list alike; and the lists'
+/// edits of their rows, reached from the sidebar and from the songs' dropdown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CommandScope {
+    Everywhere,
+    Arrange,
+    InstrumentSide,
+    Pattern,
+    Sections,
+    SidebarList,
+    SidebarModes,
+    Lists,
+}
+
+impl CommandScope {
+    /// The scopes, in the order a key is matched.
+    pub const ALL: [CommandScope; 8] = [
+        CommandScope::Everywhere,
+        CommandScope::Arrange,
+        CommandScope::InstrumentSide,
+        CommandScope::Pattern,
+        CommandScope::Sections,
+        CommandScope::SidebarList,
+        CommandScope::SidebarModes,
+        CommandScope::Lists,
+    ];
+
+    /// Whether its part of the program is shown; the program's own and the sidebar's always are.
+    pub fn is_shown(self, context: &CommandContext) -> bool {
+        match self {
+            CommandScope::Everywhere
+            | CommandScope::SidebarList
+            | CommandScope::SidebarModes
+            | CommandScope::Lists => true,
+            CommandScope::Arrange => context.has(Fact::OnArrange),
+            CommandScope::InstrumentSide => context.has(Fact::OnInstrumentSide),
+            CommandScope::Pattern => context.has(Fact::OnPattern),
+            CommandScope::Sections => context.has(Fact::HasSections),
+        }
+    }
+}
+
+/// A command's rule of availability where its scope is shown: enabled; enabled where a fact holds and hidden where it
+/// does not; enabled where a fact holds and disabled where it does not; disabled until it is built; or decided by its
+/// own function.
+#[derive(Clone, Copy)]
+pub enum AvailabilityRule {
+    Always,
+    ShownWhen(Fact),
+    EnabledWhen(Fact),
+    NotYet,
+    Decided(fn(&CommandContext) -> Availability),
+}
+
+impl AvailabilityRule {
+    /// The availability the rule gives where the person is.
+    pub fn availability(self, context: &CommandContext) -> Availability {
+        match self {
+            AvailabilityRule::Always => Availability::Enabled,
+            AvailabilityRule::ShownWhen(fact) => Availability::shown_if(context.has(fact)),
+            AvailabilityRule::EnabledWhen(fact) => Availability::enabled_if(context.has(fact)),
+            AvailabilityRule::NotYet => Availability::Disabled,
+            AvailabilityRule::Decided(decide) => decide(context),
+        }
+    }
+}
+
+impl Availability {
+    /// Enabled where it can act, hidden where it cannot.
+    pub fn shown_if(can_act: bool) -> Availability {
+        if can_act {
+            Availability::Enabled
+        } else {
+            Availability::Hidden
+        }
+    }
+
+    /// Enabled where it can act, disabled where it cannot.
+    pub fn enabled_if(can_act: bool) -> Availability {
+        if can_act {
+            Availability::Enabled
+        } else {
+            Availability::Disabled
+        }
+    }
+}

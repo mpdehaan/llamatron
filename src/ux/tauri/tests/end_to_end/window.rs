@@ -10,8 +10,8 @@
 //! what it edits above the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
 
+use llamatron_model::commands::availability::Availability;
 use llamatron_ux::actions::bars::{UiBarGroups, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
-use llamatron_ux::actions::UiActionStanding;
 use serde::Deserialize;
 
 use crate::constants::{CLOCK, NAMES};
@@ -116,7 +116,7 @@ pub(crate) struct UiBaseline {
 
 /// What the window itself says a stop should show: where Preview pattern stands.
 pub(crate) struct UiWindowFacts {
-    pub(crate) preview: UiActionStanding,
+    pub(crate) preview: Availability,
 }
 
 impl UiBaseline {
@@ -192,7 +192,7 @@ impl UiStopReport {
 fn top_bar_problems(
     things: &[UiTopBarThing],
     first: &[UiTopBarThing],
-    preview: UiActionStanding,
+    preview: Availability,
 ) -> Vec<String> {
     let mut problems = Vec::new();
     // Back to Arrange stands first after the sidebar's mode keys, then the set's file name; the rest of the order
@@ -209,7 +209,7 @@ fn top_bar_problems(
         problems.push(format!("the top bar's left reads {shown:?}, not {leading:?}"));
     }
     let is_shown = things.iter().any(|thing| thing.name == MOVABLE[0]);
-    if is_shown != (preview != UiActionStanding::Absent) {
+    if is_shown != (preview != Availability::Hidden) {
         problems.push(format!("Preview pattern shown is {is_shown} where it stands {preview:?}"));
     }
     if things.last().map(|thing| thing.name.as_str()) != Some(CLOCK) {

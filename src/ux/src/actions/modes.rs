@@ -8,7 +8,7 @@
 
 use llamatron_model::commands::command::Command;
 
-use crate::actions::{present_if, UiUserAction};
+use crate::actions::UiUserAction;
 use crate::window::UiWindow;
 
 /// Step back one mode, or on one.
@@ -17,7 +17,6 @@ const ON_ONE: isize = 1;
 
 pub static ACTIONS: [UiUserAction; 3] = [
     UiUserAction::new(Command::ChooseIcon)
-        .when(|window| present_if(window.is_on_mode_icons()))
         .doing(|window, _| window.choose_icon(window.mode_cursor())),
     UiUserAction::new(Command::PreviousMode).doing(|window, _| step_mode(window, BACK_ONE)),
     UiUserAction::new(Command::NextMode).doing(|window, _| step_mode(window, ON_ONE)),

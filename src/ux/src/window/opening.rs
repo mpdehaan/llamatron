@@ -15,7 +15,6 @@ use llamatron_model::file::set_file::{NEW_SET, OPEN};
 use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
-use crate::description::status::UiStatus;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -31,7 +30,7 @@ impl UiWindow {
         match open_at_start(Some(Path::new(path))) {
             Ok(LoadedDocument { document, note }) => {
                 self.session.open_set(document);
-                self.notice = note.map_or_else(UiStatus::default, UiStatus::new);
+                self.session.tell(note.unwrap_or_default());
             }
             Err(problem) => self.show_refusal(Refused::said(problem)),
         }
@@ -48,7 +47,7 @@ impl UiWindow {
         match Document::new_set() {
             Ok(document) => {
                 self.session.open_set(document);
-                self.notice = UiStatus::new(MSG_STARTED_NEW.to_string());
+                self.session.tell(MSG_STARTED_NEW.to_string());
             }
             Err(problem) => self.show_refusal(Refused::said(problem)),
         }
@@ -126,7 +125,10 @@ mod tests {
         assert_ne!(scene_names(&mut window), before, "YES opens the file");
         let opened = scene_names(&mut window);
         window.perform(UiUserInput::Dropped(UiDroppedFile { path: NO_SUCH_SET.to_string() }));
-        assert!(window.notice.is_refusal, "a missing file dropped is refused in the status");
+        assert!(
+            window.session.status().is_refusal,
+            "a missing file dropped is refused in the status"
+        );
         assert_eq!(scene_names(&mut window), opened, "the set open is kept");
     }
 }

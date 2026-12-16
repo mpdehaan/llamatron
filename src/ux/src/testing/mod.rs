@@ -20,13 +20,13 @@ use llamatron_document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::set_session::SetSession;
+use llamatron_session::status::StatusMessage;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
-use crate::description::status::UiStatus;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
@@ -56,7 +56,7 @@ pub struct UiDescriptionReader {
     sidebar: Option<UiSidebarDescription>,
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
-    status: Option<UiStatus>,
+    status: Option<StatusMessage>,
 }
 
 impl UiDescriptionReader {
@@ -351,7 +351,7 @@ impl UiDescriptionReader {
     }
 
     /// The status's text, whether it is a refusal, and the page's buttons.
-    pub fn status(&self) -> Option<&UiStatus> {
+    pub fn status(&self) -> Option<&StatusMessage> {
         self.status.as_ref()
     }
 

@@ -4,13 +4,13 @@
 //! The whole window's description, one optional part a region, and the system's Edit items llamatron takes.
 
 use llamatron_model::commands::command::Command;
+use llamatron_session::status::StatusMessage;
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::description::boot::UiBootDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
-use crate::description::status::UiStatus;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 
@@ -28,7 +28,7 @@ pub struct UiWindowDescription {
     pub sidebar: Option<UiSidebarDescription>,
     pub page: Option<UiPageDescription>,
     pub subwindow: Option<UiSubwindowDescription>,
-    pub status: Option<UiStatus>,
+    pub status: Option<StatusMessage>,
     pub system_items_taken: Vec<Command>,
     /// The keys, by the web engine's names, that the window takes with Control or Command held wherever a text box
     /// has the caret; the menu bar takes every other Command chord.

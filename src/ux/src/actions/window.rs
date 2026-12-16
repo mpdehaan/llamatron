@@ -24,17 +24,14 @@
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_session::commands::keys::ICON_DIGITS;
-use llamatron_session::navigation::page_address::PageAddress;
 
-use crate::actions::instrument::is_on_instrument_side;
-use crate::actions::{applies_if, present_if, UiActionScope, UiActionStanding, UiUserAction};
+use crate::actions::UiUserAction;
 use crate::subwindows::confirmation::UiAnswer;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiFileChoice;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::glass::UiTypeSizeStep;
 use crate::window::history::UiHistoryDirection;
-use crate::window::UiWindow;
 
 /// An export of a kind, which asks the system's chooser for the folder it goes to.
 const fn exported(command: Command) -> UiUserAction {
@@ -60,115 +57,55 @@ pub static ACTIONS: [UiUserAction; 42] = [
     UiUserAction::new(Command::SongWizard),
     UiUserAction::new(Command::SongSettings).doing(|window, _| window.open_song_settings()),
     UiUserAction::new(Command::Songs).doing(|window, _| window.open_songs_picker()),
-    UiUserAction::new(Command::Yes)
-        .when(|window| present_if(window.has_answer()))
-        .doing(|window, _| window.answer(UiAnswer::Yes)),
-    UiUserAction::new(Command::No)
-        .when(|window| present_if(window.has_answer()))
-        .doing(|window, _| window.answer(UiAnswer::No)),
+    UiUserAction::new(Command::Yes).doing(|window, _| window.answer(UiAnswer::Yes)),
+    UiUserAction::new(Command::No).doing(|window, _| window.answer(UiAnswer::No)),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
     UiUserAction::new(Command::ChooseInDialog)
-        .when(|window| present_if(window.has_picker_dialog()))
         .doing(|window, _| window.choose_under_picker_cursor()),
-    UiUserAction::new(Command::Cancel)
-        .when(|window| present_if(window.has_picker_dialog()))
-        .doing(|window, _| window.escape()),
+    UiUserAction::new(Command::Cancel).doing(|window, _| window.escape()),
     UiUserAction::new(Command::GlassColor).doing(|window, _| window.step_glass_color()),
     UiUserAction::new(Command::LargerType)
         .doing(|window, _| window.step_type_size(UiTypeSizeStep::Larger)),
     UiUserAction::new(Command::SmallerType)
         .doing(|window, _| window.step_type_size(UiTypeSizeStep::Smaller)),
     UiUserAction::new(Command::KeysList).doing(|window, _| window.open_or_close_help(HELP_KEYS)),
-    UiUserAction::new(Command::Back)
-        .when(|window| present_if(window.can_go_back()))
-        .doing(|window, _| window.escape()),
-    UiUserAction::new(Command::Jump)
-        .when(|window| present_if(window.jump_target().is_some()))
-        .doing(|window, _| window.jump()),
+    UiUserAction::new(Command::Back).doing(|window, _| window.escape()),
+    UiUserAction::new(Command::Jump).doing(|window, _| window.jump()),
     UiUserAction::new(Command::Undo)
         .doing(|window, _| window.step_history(UiHistoryDirection::Undo)),
     UiUserAction::new(Command::Redo)
         .doing(|window, _| window.step_history(UiHistoryDirection::Redo)),
-    UiUserAction::new(Command::Cut)
-        .when(|window| applies_if(window.can_edit_on_page(UiEdit::Cut)))
-        .doing(|window, _| window.edit_on_page(UiEdit::Cut)),
-    UiUserAction::new(Command::Copy)
-        .when(|window| applies_if(window.can_copy() || window.can_edit_on_page(UiEdit::Copy)))
-        .doing(|window, _| {
-            if window.can_copy() {
-                window.copy_row();
-            } else {
-                window.edit_on_page(UiEdit::Copy);
-            }
-        }),
-    UiUserAction::new(Command::Paste)
-        .when(|window| applies_if(window.can_edit_on_page(UiEdit::Paste)))
-        .doing(|window, _| window.edit_on_page(UiEdit::Paste)),
-    // Delete's key reaches it in a list or on what Arrange's cursor is on; on another page Backspace is the page's,
-    // its Delete, of the item the page stands for, its button's and menu item's alone.
-    UiUserAction {
-        command: Command::Delete,
-        applies: |window| {
-            present_if(window.can_delete() || window.can_edit_on_page(UiEdit::Delete))
-        },
-        does: Some(|window, _| {
-            if window.can_edit_on_page(UiEdit::Delete) {
-                window.edit_on_page(UiEdit::Delete);
-            } else {
-                window.delete_row();
-            }
-        }),
-        keyed: |window| {
-            window.key_scope() != UiActionScope::Page || window.can_edit_on_page(UiEdit::Delete)
-        },
-    },
-    UiUserAction::new(Command::PreviewPattern)
-        .when(|window| present_if(is_on_instrument_side(window))),
-    // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
-    UiUserAction::new(Command::Toggle)
-        .when(|window| present_if(window.toggle_under_cursor().is_some()))
-        .doing(|window, _| {
-            if let Some(name) = window.toggle_under_cursor() {
-                window.edit_field(name, UiFieldInput::Flip);
-            }
-        }),
-    UiUserAction::new(Command::Play)
-        .when(|window| play_standing(window, Command::Play))
-        .doing(|window, _| window.play()),
-    UiUserAction::new(Command::Listen)
-        .when(|window| play_standing(window, Command::Listen))
-        .doing(|window, _| window.listen()),
-    UiUserAction::new(Command::Stop)
-        .when(|window| applies_if(window.is_playing()))
-        .doing(|window, _| window.stop()),
+    UiUserAction::new(Command::Cut).doing(|window, _| window.edit_on_page(UiEdit::Cut)),
+    UiUserAction::new(Command::Copy).doing(|window, _| {
+        if window.can_copy() {
+            window.copy_row();
+        } else {
+            window.edit_on_page(UiEdit::Copy);
+        }
+    }),
+    UiUserAction::new(Command::Paste).doing(|window, _| window.edit_on_page(UiEdit::Paste)),
+    UiUserAction::new(Command::Delete).doing(|window, _| {
+        if window.can_edit_on_page(UiEdit::Delete) {
+            window.edit_on_page(UiEdit::Delete);
+        } else {
+            window.delete_row();
+        }
+    }),
+    UiUserAction::new(Command::PreviewPattern),
+    UiUserAction::new(Command::Toggle).doing(|window, _| {
+        if let Some(name) = window.toggle_under_cursor() {
+            window.edit_field(name, UiFieldInput::Flip);
+        }
+    }),
+    UiUserAction::new(Command::Play).doing(|window, _| window.play()),
+    UiUserAction::new(Command::Listen).doing(|window, _| window.listen()),
+    UiUserAction::new(Command::Stop).doing(|window, _| window.stop()),
     UiUserAction::new(Command::Silence).doing(|window, _| window.silence()),
-    UiUserAction::new(Command::ChooseMode)
-        .when(|window| present_if(window.can_choose_mode_by_digit()))
-        .doing(|window, key| {
-            let at = ICON_DIGITS.iter().position(|digit| Some(*digit) == key);
-            if let Some(at) = at {
-                window.choose_icon(at);
-            }
-        }),
-    UiUserAction::new(Command::BackToArrange)
-        .when(|window| applies_if(*window.page_address() != PageAddress::Arrange))
-        .doing(|window, _| window.show_arrange()),
+    UiUserAction::new(Command::ChooseMode).doing(|window, key| {
+        let at = ICON_DIGITS.iter().position(|digit| Some(*digit) == key);
+        if let Some(at) = at {
+            window.choose_icon(at);
+        }
+    }),
+    UiUserAction::new(Command::BackToArrange).doing(|window, _| window.show_arrange()),
 ];
-
-/// The standing of Play or of Listen: on a page that has something of its own to listen to, Listen stands in Play's
-/// place; Play plays only from a scene, on Arrange or a scene's page, and is greyed on every other page, so that Space
-/// starts nothing there (the user, 2026-12-14); lit while something plays.
-fn play_standing(window: &UiWindow, action: Command) -> UiActionStanding {
-    let listens = window.is_listened_to();
-    let is_from_a_scene =
-        matches!(window.page_address(), PageAddress::Arrange | PageAddress::Scene { .. });
-    if listens != (action == Command::Listen) {
-        UiActionStanding::Absent
-    } else if window.is_playing() {
-        UiActionStanding::Lit
-    } else if action == Command::Play && !is_from_a_scene {
-        UiActionStanding::Greyed
-    } else {
-        UiActionStanding::Applies
-    }
-}

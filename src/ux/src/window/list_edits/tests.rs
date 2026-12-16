@@ -10,6 +10,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove::factory::is_factory_groove;
@@ -23,7 +24,6 @@ use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 
-use crate::actions::{action_for, standing, UiActionStanding};
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::{click_on, key_stroke};
@@ -188,7 +188,7 @@ fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: SidebarMode) {
         press(window, RENAME_KEY);
         type_into_box(window, refused);
         press(window, Key::Enter);
-        assert!(window.notice.is_refusal, "{refused} is refused in {mode:?}");
+        assert!(window.session.status().is_refusal, "{refused} is refused in {mode:?}");
         assert_eq!(setlist(window), before);
     }
     press(window, RENAME_KEY);
@@ -407,7 +407,7 @@ fn every_mode_that_adds_ends_its_list_in_add_and_no_other_does() {
         let rows = window.sidebar().list.rows;
         let adding: Vec<&str> =
             rows.iter().filter(|row| row.is_new_item).map(|row| row.name()).collect();
-        let adds = standing(&window, Command::Add) != UiActionStanding::Absent;
+        let adds = window.availability(Command::Add) != Availability::Hidden;
         let expected: &[&str] = if adds { &[MSG_WINDOW_ADD_ROW] } else { &[] };
         assert_eq!(adding, expected, "{mode:?}");
         assert_eq!(rows.last().is_some_and(|row| row.is_new_item), adds, "{mode:?}: the last row");
@@ -465,7 +465,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let scale = shown_names(&window).into_iter().find(|name| !shown_before.contains(name));
     let scale = scale.expect("A adds a scale nothing uses");
     click_row(&mut window, &scale);
-    let keyed = |window: &UiWindow, key: Key| action_for(window, key).map(|action| action.command);
+    let keyed = |window: &UiWindow, key: Key| window.dispatcher().command_for(key);
     assert_eq!(keyed(&window, COPY_KEY), Some(Command::Copy));
     assert_eq!(keyed(&window, Key::Backspace), Some(Command::Delete));
     assert!(foot_deletes(&mut window), "the row's scale can be deleted");
@@ -473,7 +473,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
     assert_ne!(keyed(&window, Key::Backspace), Some(Command::Delete), "Backspace is the page's");
-    assert_eq!(standing(&window, Command::Copy), UiActionStanding::Greyed);
+    assert_eq!(window.availability(Command::Copy), Availability::Disabled);
     assert!(foot_deletes(&mut window), "the page's scale can be deleted");
     let before = setlist(&window);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));

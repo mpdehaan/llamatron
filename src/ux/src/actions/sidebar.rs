@@ -7,25 +7,10 @@
 //! group. The lists stand sorted by name always, so no list has a Sort.
 
 use llamatron_model::commands::command::Command;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 
-use crate::actions::{applies_if, present_if, UiActionStanding, UiUserAction};
-use crate::window::UiWindow;
+use crate::actions::UiUserAction;
 
 pub static ACTIONS: [UiUserAction; 2] = [
-    UiUserAction::new(Command::Add).when(in_added_to).doing(|window, _| window.add_to_list()),
-    UiUserAction::new(Command::Group).when(on_pattern).doing(|window, _| window.group_row()),
+    UiUserAction::new(Command::Add).doing(|window, _| window.add_to_list()),
+    UiUserAction::new(Command::Group).doing(|window, _| window.group_row()),
 ];
-
-/// Applying where the mode's list can be added to; absent in every other mode.
-fn in_added_to(window: &UiWindow) -> UiActionStanding {
-    present_if(window.shown_mode().list().is_added_to)
-}
-
-/// In the Patterns mode, applying where the sidebar's cursor is on a pattern's row.
-fn on_pattern(window: &UiWindow) -> UiActionStanding {
-    match window.shown_mode() {
-        SidebarMode::Patterns => applies_if(window.is_on_pattern_row()),
-        _ => UiActionStanding::Absent,
-    }
-}

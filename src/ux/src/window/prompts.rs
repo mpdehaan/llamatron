@@ -20,7 +20,6 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
-use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::typed_prompt;
@@ -219,7 +218,7 @@ impl UiWindow {
         let Refused { title, lines } = refusal;
         match title {
             Some(title) => self.tell_in_dialog(title, &lines),
-            None => self.notice = UiStatus::from_refusal(lines.into_iter().collect()),
+            None => self.session.tell_refusal(lines.into_iter().collect()),
         }
     }
 

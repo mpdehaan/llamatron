@@ -17,9 +17,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
-use crate::actions::instrument::is_on_instrument_side;
 use crate::description::page::UiPageDescription;
-use crate::description::status::UiStatus;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
@@ -35,7 +33,7 @@ impl UiWindow {
     /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
     /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's on its Instrument side.
     pub(crate) fn is_listened_to(&self) -> bool {
-        self.page_address().is_listened_to() || is_on_instrument_side(self)
+        self.page_address().is_listened_to() || self.is_on_instrument_side()
     }
 
     /// Play the song by where the person is, as the tracker's Space does, never listening: on Arrange, from the scene
@@ -71,7 +69,7 @@ impl UiWindow {
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
                 Some(self.session.playback.listen_to_scale(&self.session.document, &name))
             }
-            PageAddress::Track { track } if is_on_instrument_side(self) => {
+            PageAddress::Track { track } if self.is_on_instrument_side() => {
                 let session = &mut self.session;
                 let document = &session.document;
                 let song = document.current_song_name();
@@ -119,7 +117,7 @@ impl UiWindow {
 
     /// Say something in the status until the next input.
     fn say(&mut self, text: String) {
-        self.notice = UiStatus::new(text);
+        self.session.tell(text);
     }
 
     /// The song from a scene of the current song, by its id; nothing where it has no such scene.

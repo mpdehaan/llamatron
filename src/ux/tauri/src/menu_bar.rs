@@ -9,7 +9,6 @@
 use llamatron_ux::actions::menus::{
     UiMenu, UiMenuEntry, UiMenuItem, UiMenuKind, UiShortcut, UiSystemItem, MENU_BAR,
 };
-use llamatron_ux::actions::{standing, UiActionStanding};
 use tauri::menu::{
     IsMenuItem, Menu as SystemMenu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
     HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
@@ -137,10 +136,7 @@ pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     let items: Vec<UiMenuItem> = built.items.iter().map(|(item, _)| *item).collect();
     let session = app.state::<UiSessionThread>();
     let asked = session.run(move |window| {
-        items
-            .iter()
-            .map(|item| standing(window, item.command) == UiActionStanding::Applies)
-            .collect::<Vec<_>>()
+        items.iter().map(|item| window.is_enabled(item.command)).collect::<Vec<_>>()
     });
     let Ok(applying) = asked else {
         return;

@@ -5,6 +5,7 @@
 //! what a page shows worked out from the set.
 
 pub mod chord_dialog;
+pub mod clipboard;
 pub mod commands;
 pub mod input;
 pub mod keyswitch_dialog;
@@ -14,3 +15,4 @@ pub(crate) mod prelude;
 pub mod program_start;
 pub mod prompts;
 pub mod set_session;
+pub mod status;

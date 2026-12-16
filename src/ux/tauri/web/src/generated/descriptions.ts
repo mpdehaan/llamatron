@@ -7,7 +7,7 @@ export type UiWindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, page: UiPageDescription | null, subwindow: UiSubwindowDescription | null, status: UiStatus | null, system_items_taken: Array<Command>, 
+revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, page: UiPageDescription | null, subwindow: UiSubwindowDescription | null, status: StatusMessage | null, system_items_taken: Array<Command>, 
 /**
  * The keys, by the web engine's names, that the window takes with Control or Command held wherever a text box
  * has the caret; the menu bar takes every other Command chord.
@@ -24,15 +24,20 @@ export type UiTopBarDescription = { is_off: boolean, arrange_buttons: Array<UiBa
 type_size_percent: number, };
 export type UiSongButton = { name: string, settings: UiBarButton | null, songs: UiBarButton | null, };
 export type UiGlassColor = "Green" | "Blue" | "Red" | "White";
-export type UiBarButton = { action: Command, icon: Icon | null, title: string, hint: string, standing: UiActionStanding, starts_group: boolean, };
+export const UiGlassColorValues = { Green: "Green", Blue: "Blue", Red: "Red", White: "White", } as const;
+export type UiBarButton = { action: Command, icon: Icon | null, title: string, hint: string, availability: Availability, starts_group: boolean, };
 export type Command = "About" | "Power" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "ChooseInDialog" | "Cancel" | "Back" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "NextTab" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "SongWizard" | "SetSettings" | "Export" | "Songs" | "SaveAs" | "NewSet" | "Yes" | "No" | "Add" | "Group" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode" | "RenameRow" | "RenameGroup" | "CopyGroup" | "Toggle" | "AddClip" | "AddPattern" | "AddTrack" | "AddScene" | "Mute" | "Solo" | "RenameTrack" | "RenameScene" | "BackToArrange" | "GlassColor" | "LargerType" | "SmallerType" | "HearVoice" | "OpenInstrument";
+export const CommandValues = { About: "About", Power: "Power", Quit: "Quit", Open: "Open", Save: "Save", ExportLiveSet: "ExportLiveSet", ExportStems: "ExportStems", ExportMultitrack: "ExportMultitrack", ExportClips: "ExportClips", ExportGeneralMidi: "ExportGeneralMidi", ExportWav: "ExportWav", KeysList: "KeysList", ChooseInDialog: "ChooseInDialog", Cancel: "Cancel", Back: "Back", Jump: "Jump", Undo: "Undo", Redo: "Redo", Cut: "Cut", Copy: "Copy", Paste: "Paste", Delete: "Delete", PreviewPattern: "PreviewPattern", Play: "Play", Listen: "Listen", Stop: "Stop", Silence: "Silence", InsertScene: "InsertScene", InsertTrack: "InsertTrack", BlankPattern: "BlankPattern", Fracture: "Fracture", SceneView: "SceneView", SongSettings: "SongSettings", KeyswitchMap: "KeyswitchMap", ResetPart: "ResetPart", NextTab: "NextTab", InsertStep: "InsertStep", RemoveStep: "RemoveStep", Size: "Size", Munge: "Munge", LoadOver: "LoadOver", Chord: "Chord", Keyswitch: "Keyswitch", Grab: "Grab", Split: "Split", SharpOrFlat: "SharpOrFlat", EntrySize: "EntrySize", Adjust: "Adjust", SongWizard: "SongWizard", SetSettings: "SetSettings", Export: "Export", Songs: "Songs", SaveAs: "SaveAs", NewSet: "NewSet", Yes: "Yes", No: "No", Add: "Add", Group: "Group", OpenOrCloseSection: "OpenOrCloseSection", ChooseIcon: "ChooseIcon", ChooseMode: "ChooseMode", PreviousMode: "PreviousMode", NextMode: "NextMode", RenameRow: "RenameRow", RenameGroup: "RenameGroup", CopyGroup: "CopyGroup", Toggle: "Toggle", AddClip: "AddClip", AddPattern: "AddPattern", AddTrack: "AddTrack", AddScene: "AddScene", Mute: "Mute", Solo: "Solo", RenameTrack: "RenameTrack", RenameScene: "RenameScene", BackToArrange: "BackToArrange", GlassColor: "GlassColor", LargerType: "LargerType", SmallerType: "SmallerType", HearVoice: "HearVoice", OpenInstrument: "OpenInstrument", } as const;
 export type Icon = "Arrange" | "Bolt" | "Burst" | "ChartLine" | "Clock" | "Computer" | "Cross" | "Curve" | "Dice" | "Divide" | "Drum" | "Ellipsis" | "Expand" | "Eye" | "FileExport" | "FileImport" | "Floppy" | "FolderOpen" | "FolderPlus" | "Gauge" | "Gear" | "Grid" | "Guitar" | "Hand" | "Key" | "Keyboard" | "LargeTable" | "Layers" | "Microphone" | "Mound" | "Mountain" | "Music" | "PaintRoller" | "Paragraph" | "PeopleArrows" | "Person" | "Play" | "PlayCircle" | "Plus" | "Power" | "Question" | "RotateLeft" | "Ruler" | "Shuffle" | "SimpleGauge" | "Sliders" | "SquareMinus" | "SquarePlus" | "SquareWave" | "Stairs" | "Steelpan" | "Stop" | "Table" | "TrendUp" | "Volume" | "Wand" | "Water" | "Wind" | "Wrench";
-export type UiActionStanding = "Applies" | "Lit" | "Greyed" | "Absent";
+export const IconValues = { Arrange: "Arrange", Bolt: "Bolt", Burst: "Burst", ChartLine: "ChartLine", Clock: "Clock", Computer: "Computer", Cross: "Cross", Curve: "Curve", Dice: "Dice", Divide: "Divide", Drum: "Drum", Ellipsis: "Ellipsis", Expand: "Expand", Eye: "Eye", FileExport: "FileExport", FileImport: "FileImport", Floppy: "Floppy", FolderOpen: "FolderOpen", FolderPlus: "FolderPlus", Gauge: "Gauge", Gear: "Gear", Grid: "Grid", Guitar: "Guitar", Hand: "Hand", Key: "Key", Keyboard: "Keyboard", LargeTable: "LargeTable", Layers: "Layers", Microphone: "Microphone", Mound: "Mound", Mountain: "Mountain", Music: "Music", PaintRoller: "PaintRoller", Paragraph: "Paragraph", PeopleArrows: "PeopleArrows", Person: "Person", Play: "Play", PlayCircle: "PlayCircle", Plus: "Plus", Power: "Power", Question: "Question", RotateLeft: "RotateLeft", Ruler: "Ruler", Shuffle: "Shuffle", SimpleGauge: "SimpleGauge", Sliders: "Sliders", SquareMinus: "SquareMinus", SquarePlus: "SquarePlus", SquareWave: "SquareWave", Stairs: "Stairs", Steelpan: "Steelpan", Stop: "Stop", Table: "Table", TrendUp: "TrendUp", Volume: "Volume", Wand: "Wand", Water: "Water", Wind: "Wind", Wrench: "Wrench", } as const;
+export type Availability = "Enabled" | "Active" | "Disabled" | "Hidden";
+export const AvailabilityValues = { Enabled: "Enabled", Active: "Active", Disabled: "Disabled", Hidden: "Hidden", } as const;
 export type UiSidebarDescription = { keys_in: KeyRegion | null, modes: Array<UiSidebarMode>, mode_cursor: number, filter: UiTargetId, filter_placeholder: string, list: UiListDescription, group: UiButtonDescription | null, buttons: Array<UiBarButton>, foot_cursor: Command | null, };
 export type UiSidebarMode = { target: UiTargetId, id: SidebarMode, icon: Icon, title: string, hint: string, is_chosen: boolean, color: PageGroup, };
 export type SidebarMode = "Patterns" | "Scales" | "Mixers" | "Draws" | "Generators" | "Grooves";
+export const SidebarModeValues = { Patterns: "Patterns", Scales: "Scales", Mixers: "Mixers", Draws: "Draws", Generators: "Generators", Grooves: "Grooves", } as const;
 export type UiButtonDescription = { target: UiTargetId, title: string, hint: string, };
-export type UiStatus = { text: string, is_refusal: boolean, };
+export type StatusMessage = { text: string, is_refusal: boolean, };
 export type UiPageDescription = { "look": "Details" } & UiDetailsDescription | { "look": "List" } & UiListDescription | { "look": "Arrange" } & UiArrangeDescription;
 export const UiPageDescriptionLooks = { Details: "Details", List: "List", Arrange: "Arrange", } as const;
 export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, close: Command | null, tabs: Array<UiTabLabel>, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, leaving_closes: Command | null, };
@@ -44,14 +49,17 @@ export type UiPageStripe = { color: PageGroup, caption: string, };
 export type UiCharacterGrid = { lines: Array<string>, target: UiTargetId | null, marks: Array<UiGridSpan>, };
 export type UiGridSpan = { line: number, column: number, width: number, mark: UiGridMark, };
 export type UiGridMark = "Cursor" | "Lit" | "Blocked" | "Inherited";
+export const UiGridMarkValues = { Cursor: "Cursor", Lit: "Lit", Blocked: "Blocked", Inherited: "Inherited", } as const;
 export type UiLegendKey = { keys: string, title: string, };
 export type UiPageSection = { target: UiTargetId, title: string, line: string, is_open: boolean, grid: UiCharacterGrid, };
 export type PageGroup = "Arrange" | "Patterns" | "Generators" | "Scales" | "Grooves" | "Mixers" | "Instruments" | "Draws" | "Set";
+export const PageGroupValues = { Arrange: "Arrange", Patterns: "Patterns", Generators: "Generators", Scales: "Scales", Grooves: "Grooves", Mixers: "Mixers", Instruments: "Instruments", Draws: "Draws", Set: "Set", } as const;
 export type UiTabLabel = { target: UiTargetId, icon: Icon | null, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, };
 export type UiTabBoxMeasure = { rows: number, };
 export type UiColumnGroupDescription = { columns: Array<UiColumnDescription>, };
 export type UiColumnDescription = { heading: string | null, measure: UiColumnMeasure, fields: Array<UiFieldDescription>, fields_above_heading: number, blank_lines_above: number, frame: UiColumnFrame, };
 export type UiColumnFrame = "Unboxed" | "Boxed" | "Joined";
+export const UiColumnFrameValues = { Unboxed: "Unboxed", Boxed: "Boxed", Joined: "Joined", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, };
 export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, };
 export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, rows: Array<UiFieldTableRow>, };
@@ -74,6 +82,7 @@ export type UiArrangeCell = { target: UiTargetId, clip: UiClipSummary | null, };
 export type UiClipSummary = { name: string, marks: string, play: UiTargetId, light: UiLightId, };
 export type UiLightId = number;
 export type UiLightState = "Playing" | "QueuedToStart" | "QueuedToStop" | "Stopped" | "Muted" | "Soloed";
+export const UiLightStateValues = { Playing: "Playing", QueuedToStart: "QueuedToStart", QueuedToStop: "QueuedToStop", Stopped: "Stopped", Muted: "Muted", Soloed: "Soloed", } as const;
 export type UiLightReport = { clock_text: string, lights: Array<UiLightReading>, playing_step: number | null, };
 export type UiLightReading = { light: UiLightId, state: UiLightState, };
 export type UiTargetId = number;
@@ -85,10 +94,14 @@ export type UiPointerPress = { target: UiTargetId, button: UiPointerButton, clic
 export type UiGridCell = { line: number, column: number, };
 export type UiRegionClick = { region: KeyRegion, };
 export type KeyRegion = "Modes" | "Group" | "Filter" | "List" | "Page" | "TopBar" | "Foot" | "PageButtons";
+export const KeyRegionValues = { Modes: "Modes", Group: "Group", Filter: "Filter", List: "List", Page: "Page", TopBar: "TopBar", Foot: "Foot", PageButtons: "PageButtons", } as const;
 export type UiPointerButton = "Main" | "Secondary";
+export const UiPointerButtonValues = { Main: "Main", Secondary: "Secondary", } as const;
 export type UiClickCount = "Single" | "Double";
+export const UiClickCountValues = { Single: "Single", Double: "Double", } as const;
 export type UiDragStep = { target: UiTargetId, phase: UiDragPhase, fraction: number, over: UiTargetId | null, modifiers: UiModifiers, cell: UiGridCell | null, };
 export type UiDragPhase = "Start" | "Move" | "End" | "Cancel";
+export const UiDragPhaseValues = { Start: "Start", Move: "Move", End: "End", Cancel: "Cancel", } as const;
 export type UiTextEntry = { target: UiTargetId, text: string, };
 export type UiChosenAction = { action: Command, };
 export type UiDroppedFile = { path: string, };

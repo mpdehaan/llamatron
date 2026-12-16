@@ -6,24 +6,10 @@
 //! section's row, as the tracker's pages do.
 
 use llamatron_model::commands::command::Command;
-use llamatron_session::navigation::focus::Focus;
 
-use crate::actions::{applies_if, UiUserAction};
-use crate::description::page::UiPageDescription;
-use crate::window::UiWindow;
+use crate::actions::UiUserAction;
 
-pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(Command::OpenOrCloseSection)
-    .when(|window| {
-        let place = window.describe_page().cursor_place();
-        applies_if(matches!(place, Some(Focus::Section(_))))
-    })
-    .doing(|window, _| {
+pub static ACTIONS: [UiUserAction; 1] =
+    [UiUserAction::new(Command::OpenOrCloseSection).doing(|window, _| {
         window.open_or_close_section();
     })];
-
-/// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is described
-/// to tell.
-pub fn has_sections(window: &UiWindow) -> bool {
-    window.page_address().is_pattern()
-        && matches!(&*window.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
-}

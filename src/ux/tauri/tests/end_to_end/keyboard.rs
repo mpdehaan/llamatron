@@ -55,7 +55,7 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
         (None, None) => (track, scene),
     };
     let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    let foot = tour.door_window(|window| bar_buttons(window, &[SIDEBAR_FOOT]).len());
+    let foot = tour.door_window(|window| bar_buttons(&window.dispatcher(), &[SIDEBAR_FOOT]).len());
     UiLayoutPlaces {
         top,
         left,

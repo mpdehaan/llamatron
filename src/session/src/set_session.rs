@@ -2,13 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
-//! draft held over the set while one is open, and the operation waiting on a prompt.
+//! draft held over the set while one is open, the operation waiting on a prompt, the clipboard and the status message.
 
 use llamatron_document::Document;
 use llamatron_playback::launches::Playback;
 
+use crate::clipboard::Clipboard;
 use crate::navigation::Navigation;
 use crate::prompts::PromptState;
+use crate::status::StatusMessage;
 
 /// The set a person has open, with its playback.
 pub struct SetSession {
@@ -18,6 +20,10 @@ pub struct SetSession {
     pub navigation: Navigation,
     /// The operation waiting on a prompt, where one is.
     pub(crate) prompt: Option<PromptState>,
+    /// What was last cut or copied on Arrange.
+    pub(crate) clipboard: Clipboard,
+    /// What the last input told.
+    pub(crate) status: StatusMessage,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
@@ -30,6 +36,8 @@ impl SetSession {
             playback: Playback::default(),
             navigation: Navigation::default(),
             prompt: None,
+            clipboard: Clipboard::default(),
+            status: StatusMessage::default(),
             behind_draft: None,
         }
     }

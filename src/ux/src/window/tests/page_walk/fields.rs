@@ -245,7 +245,7 @@ fn check_change(
         UiExpected::Stored(value) | UiExpected::StoredOrRefused(value) => {
             let stored = row.as_ref().map(|row| stored_value(row, &value));
             if stored.as_ref() != Some(&value) {
-                let said = &walk.window.notice.text;
+                let said = &walk.window.session.status().text;
                 walk.problem(&format!("{at} stores {stored:?}, not {value:?}: {said}"));
             }
         }
@@ -365,7 +365,7 @@ fn step_to_end(walk: &mut UiPageWalk, name: &FieldId, key: Key) {
     walk.put_cursor(name);
     for _ in 0..MOST_STEPS {
         walk.press(key);
-        if walk.window.notice.is_refusal {
+        if walk.window.session.status().is_refusal {
             return;
         }
     }
@@ -478,12 +478,12 @@ fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
     walk.press(Key::Enter);
     let is_opened = walk.window.has_subwindow() || *walk.window.page_address() != address;
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
-    let is_not_built = walk.window.notice.text == not_built;
+    let is_not_built = walk.window.session.status().text == not_built;
     let is_known = NOT_BUILT.contains(&label);
     if !is_opened && !(is_not_built && is_known) {
         walk.problem(&format!(
             "{label}: ENTER opens nothing to edit it in: {}",
-            walk.window.notice.text
+            walk.window.session.status().text
         ));
     }
     if is_opened && is_known {

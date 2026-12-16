@@ -88,7 +88,7 @@ impl UiFieldEditWalk {
     }
 
     fn is_refused(&self) -> bool {
-        self.window.notice.is_refusal
+        self.window.session.status().is_refusal
     }
 
     /// The cursor put on a field, as a click on its label would, nothing open over the page.
@@ -225,13 +225,13 @@ fn undo_and_redo_take_an_edit_back_and_again() {
     window.perform(key(UNDO_KEY));
     assert_eq!(mute(&window), before);
     let undone = MSG_UNDONE.split('{').next().unwrap_or_default();
-    assert!(window.notice.text.starts_with(undone), "{}", window.notice.text);
+    assert!(window.session.status().text.starts_with(undone), "{}", window.session.status().text);
     window.perform(key(REDO_KEY));
     assert_eq!(mute(&window), flipped);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
     assert_eq!(mute(&window), before);
     window.perform(key(UNDO_KEY));
-    assert_eq!(window.notice.text, MSG_NOTHING_TO_UNDO);
+    assert_eq!(window.session.status().text, MSG_NOTHING_TO_UNDO);
 }
 
 /// `N` renames the track a page shows: the box holds its name, YES renames it in the song, the page staying on it, a
@@ -260,7 +260,7 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     window.perform(key(UNDO_KEY));
     assert_eq!(song(&window).track_own_name(track), old);
     rename(&mut window, &other);
-    assert!(!window.notice.is_refusal, "another track's name is taken");
+    assert!(!window.session.status().is_refusal, "another track's name is taken");
     assert_eq!(song(&window).track_own_name(track), other);
     assert_eq!(window.page_address(), &PageAddress::Track { track });
 }

@@ -6,6 +6,7 @@
 
 pub mod arrange_clipboard;
 pub mod arrange_edits;
+pub mod command_context;
 pub mod constants;
 pub mod description_cache;
 pub mod dragging;
@@ -65,6 +66,7 @@ use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
+use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -74,6 +76,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Reply;
 use llamatron_session::set_session::SetSession;
+use llamatron_session::status::StatusMessage;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
@@ -86,13 +89,12 @@ use crate::actions::bars::{
     TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use crate::actions::menus::system_items_taken;
-use crate::actions::{action_for, find, standing, UiActionScope, UiActionStanding, UiUserAction};
+use crate::actions::perform;
 use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
-use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
@@ -108,7 +110,6 @@ use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation, UiConfirmed};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
-use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
@@ -148,12 +149,10 @@ pub struct UiWindow {
     help: Option<UiHelpDialog>,
     confirmation: Option<UiConfirmation>,
     step_dialog: Option<UiStepDialog>,
-    notice: UiStatus,
     described: UiDescribedRegions,
     revision: u64,
     boot: Option<UiBootDescription>,
     is_off: bool,
-    clipboard: UiArrangeClipboard,
     choosing: Option<UiFileChoice>,
     asked: Vec<UiEngineRequest>,
     is_quitting: bool,
@@ -173,7 +172,7 @@ struct UiDescribedRegions {
     sidebar: Option<UiSidebarDescription>,
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
-    status: Option<UiStatus>,
+    status: Option<StatusMessage>,
 }
 
 impl UiWindow {
@@ -188,7 +187,6 @@ impl UiWindow {
             help: None,
             confirmation: None,
             step_dialog: None,
-            notice: UiStatus::default(),
             described: UiDescribedRegions::default(),
             revision: 0,
             boot: Some(UiBootDescription {
@@ -197,7 +195,6 @@ impl UiWindow {
                 splash: UiSplashFrames::default(),
             }),
             is_off: false,
-            clipboard: UiArrangeClipboard::default(),
             choosing: None,
             asked: Vec::new(),
             is_quitting: false,
@@ -235,7 +232,7 @@ impl UiWindow {
         // clicked in a picker stays in sight.
         let is_let_go = matches!(&input, UiUserInput::Drag(step) if step.phase == UiDragPhase::End);
         if !is_let_go && !matches!(input, UiUserInput::Room(_)) {
-            self.notice = UiStatus::default();
+            self.session.clear_status();
         }
         // A second click follows its first's letting go at once; any other input between them makes it a click alone.
         if !is_let_go && !matches!(input, UiUserInput::Pointer(_)) {
@@ -278,7 +275,7 @@ impl UiWindow {
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
-                details.buttons = bar_buttons(self, &self.page_bars());
+                details.buttons = bar_buttons(&self.dispatcher(), &self.page_bars());
                 details.button_cursor = (self.session.navigation.region()
                     == KeyRegion::PageButtons)
                     .then(|| self.bar_action(KeyRegion::PageButtons))
@@ -286,7 +283,7 @@ impl UiWindow {
                 details.legend = self.pattern_legend();
             }
             UiPageDescription::Arrange(arrange) => {
-                arrange.song_settings = action_button(self, Command::SongSettings);
+                arrange.song_settings = action_button(&self.dispatcher(), Command::SongSettings);
                 arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
                 arrange.play_hint = Some(ActionTitle::PLAY.to_string());
                 arrange.is_carrying = self.is_carrying();
@@ -324,7 +321,7 @@ impl UiWindow {
     /// while the keys are on the list, the row whose page is shown having its dot.
     fn described_sidebar(&self) -> UiSidebarDescription {
         let mut sidebar = self.sidebar();
-        sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
+        sidebar.buttons = bar_buttons(&self.dispatcher(), &[SIDEBAR_FOOT]);
         let region = self.session.navigation.region();
         sidebar.keys_in = region.is_in_sidebar().then_some(region);
         sidebar.foot_cursor =
@@ -347,7 +344,8 @@ impl UiWindow {
     /// The top bar as it shows now, with the buttons where the person is, the keys' cursor on one
     /// of them while the keys are on the bar.
     fn top_bar(&self) -> UiTopBarDescription {
-        let song_parts = bar_buttons(self, &[TOP_BAR_SONG]);
+        let dispatcher = self.dispatcher();
+        let song_parts = bar_buttons(&dispatcher, &[TOP_BAR_SONG]);
         let song = UiSongButton {
             name: self.session.document.current_song_name().to_string(),
             settings: song_parts.first().cloned(),
@@ -355,13 +353,13 @@ impl UiWindow {
         };
         UiTopBarDescription {
             is_off: self.is_off,
-            arrange_buttons: bar_buttons(self, &[TOP_BAR_ARRANGE]),
+            arrange_buttons: bar_buttons(&dispatcher, &[TOP_BAR_ARRANGE]),
             set_name: self.set_name(),
             is_set_unsaved: self.session.document.is_dirty(),
-            set_buttons: bar_buttons(self, &[TOP_BAR_SET]),
+            set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
             song,
-            wizard_buttons: bar_buttons(self, &[TOP_BAR_WIZARD]),
-            buttons: bar_buttons(self, &[TOP_BAR]),
+            wizard_buttons: bar_buttons(&dispatcher, &[TOP_BAR_WIZARD]),
+            buttons: bar_buttons(&dispatcher, &[TOP_BAR]),
             clock_text: self.arrangement().length_text.clone(),
             cursor: (self.session.navigation.region() == KeyRegion::TopBar)
                 .then(|| self.top_bar_action())
@@ -373,7 +371,7 @@ impl UiWindow {
 
     /// Every button of the top bar, from its left.
     fn top_bar_actions(&self) -> Vec<Command> {
-        let buttons = bar_buttons(self, &TOP_BAR_ORDER);
+        let buttons = bar_buttons(&self.dispatcher(), &TOP_BAR_ORDER);
         buttons.into_iter().map(|button| button.action).collect()
     }
 
@@ -396,8 +394,8 @@ impl UiWindow {
     fn bar_actions(&self, region: KeyRegion) -> Vec<Command> {
         let buttons = match region {
             KeyRegion::TopBar => return self.top_bar_actions(),
-            KeyRegion::Foot => bar_buttons(self, &[SIDEBAR_FOOT]),
-            KeyRegion::PageButtons => bar_buttons(self, &self.page_bars()),
+            KeyRegion::Foot => bar_buttons(&self.dispatcher(), &[SIDEBAR_FOOT]),
+            KeyRegion::PageButtons => bar_buttons(&self.dispatcher(), &self.page_bars()),
             _ => Vec::new(),
         };
         buttons.into_iter().map(|button| button.action).collect()
@@ -563,21 +561,6 @@ impl UiWindow {
         )
     }
 
-    /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region
-    /// the keys are in: the sidebar above its list (its mode icons, its group's name, its filter box), its list, the
-    /// page or the top bar.
-    pub(crate) fn key_scope(&self) -> UiActionScope {
-        if self.has_subwindow() {
-            return UiActionScope::Window;
-        }
-        match self.session.navigation.region() {
-            KeyRegion::Modes | KeyRegion::Group | KeyRegion::Filter => UiActionScope::Modes,
-            KeyRegion::List => UiActionScope::Sidebar,
-            KeyRegion::Page => UiActionScope::Page,
-            KeyRegion::TopBar | KeyRegion::Foot | KeyRegion::PageButtons => UiActionScope::Bar,
-        }
-    }
-
     /// The sidebar's regions from its top: its mode icons, its group's name where its mode has groups, its filter box
     /// and its list.
     fn sidebar_regions(&self) -> Vec<KeyRegion> {
@@ -667,15 +650,15 @@ impl UiWindow {
     /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
     /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
     fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
-        if let Some(action) = action_for(self, key) {
-            return self.perform_action(action, Some(key));
+        if let Some(command) = self.dispatcher().command_for(key) {
+            return perform(self, command, Some(key));
         }
         match self.key_scope() {
-            UiActionScope::Window => self.press_in_subwindow(key),
-            UiActionScope::Bar => self.press_on_bar(key),
-            UiActionScope::Modes => self.press_above_list(key, crossing),
-            UiActionScope::Sidebar if key == Key::Enter => self.open_sidebar_row(),
-            UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
+            KeyScope::Dialog => self.press_in_subwindow(key),
+            KeyScope::Bar => self.press_on_bar(key),
+            KeyScope::AboveList => self.press_above_list(key, crossing),
+            KeyScope::SidebarList if key == Key::Enter => self.open_sidebar_row(),
+            KeyScope::SidebarList => match sidebar_step(&self.sidebar().list, key) {
                 UiPageMove::Cursor(place) => self.browse_sidebar(place),
                 _ if key == Key::Up => self.step_sidebar_region(UPWARD),
                 _ if key == Key::Down && !self.bar_actions(KeyRegion::Foot).is_empty() => {
@@ -686,7 +669,7 @@ impl UiWindow {
                 }
                 _ => {}
             },
-            UiActionScope::Page => {
+            KeyScope::Page => {
                 let is_moved =
                     self.press_on_pattern(key) || self.perform_on_page(&UiPageInput::Key(key));
                 match key {
@@ -737,25 +720,15 @@ impl UiWindow {
 
     /// An action chosen from the menu bar or pressed as a button, done where it applies.
     fn act(&mut self, id: Command) {
-        if let Some((_, action)) =
-            find(id).filter(|_| standing(self, id) == UiActionStanding::Applies)
-        {
-            self.perform_action(action, None);
+        if self.is_enabled(id) {
+            perform(self, id, None);
         }
-    }
-
-    /// Do an action, pressed with a key or chosen without one; where it is not built yet, the status says so.
-    fn perform_action(&mut self, action: &UiUserAction, key: Option<Key>) {
-        if action.does.is_none() {
-            self.say_not_built(action.title());
-        }
-        action.perform(self, key);
     }
 
     /// Say in the status that what a title names is not built yet.
-    fn say_not_built(&mut self, title: &str) {
+    pub(crate) fn say_not_built(&mut self, title: &str) {
         let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, title.into())]);
-        self.notice = UiStatus::new(text);
+        self.session.tell(text);
     }
 
     /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
@@ -939,12 +912,12 @@ impl UiWindow {
     /// where the cursor is on nothing with a page.
     pub(crate) fn jump_target(&self) -> Option<PageAddress> {
         match self.key_scope() {
-            UiActionScope::Sidebar => self.sidebar_row(),
-            UiActionScope::Page => {
+            KeyScope::SidebarList => self.sidebar_row(),
+            KeyScope::Page => {
                 let cursor = self.describe_page().cursor_place();
                 self.page_address().jump_target(self.session.document.song(), cursor.as_ref())
             }
-            UiActionScope::Window | UiActionScope::Modes | UiActionScope::Bar => None,
+            KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
         }
     }
 
@@ -1297,7 +1270,7 @@ impl UiWindow {
         let LoadedDocument { document, note } = open_at_start(path)?;
         let mut window = UiWindow::new(SetSession::new(document));
         if let Some(text) = note {
-            window.notice = UiStatus::new(text);
+            window.session.tell(text);
         }
         Ok(window)
     }
@@ -1339,8 +1312,8 @@ impl UiWindow {
 
     /// What the top bar's stripe tells: what the last input told, else, while the keys are on the sidebar's list, the
     /// columns of the row under its cursor (1035).
-    fn status(&self) -> UiStatus {
-        let columns = (self.notice.text.is_empty()
+    fn status(&self) -> StatusMessage {
+        let columns = (self.session.status().text.is_empty()
             && self.session.navigation.region() == KeyRegion::List)
             .then(|| {
                 row_columns(
@@ -1350,7 +1323,7 @@ impl UiWindow {
                 )
             })
             .flatten();
-        columns.map_or_else(|| self.notice.clone(), UiStatus::new)
+        columns.map_or_else(|| self.session.status().clone(), StatusMessage::new)
     }
 
     /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in

@@ -15,6 +15,7 @@ use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::constants::tabs::{
     ABOUT, HELP_KEYS, INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE,
 };
@@ -133,10 +134,10 @@ fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
 }
 
 /// The standing of the top bar's button for an action; none where the bar has no such button.
-fn top_button(window: &mut UiWindow, action: Command) -> Option<UiActionStanding> {
+fn top_button(window: &mut UiWindow, action: Command) -> Option<Availability> {
     let bar = top_bar(window);
     let mut buttons = bar.arrange_buttons.iter().chain(&bar.buttons);
-    buttons.find(|button| button.action == action).map(|button| button.standing)
+    buttons.find(|button| button.action == action).map(|button| button.availability)
 }
 
 /// The id of a track of the window's song, by the name a person sees it by.
@@ -211,7 +212,7 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     window.perform(key(Key::Right));
     window.perform(key(Key::Enter));
     assert_eq!(*window.page_address(), PageAddress::SetFile);
-    assert_eq!(window.key_scope(), UiActionScope::Page, "the page opened takes the keys");
+    assert_eq!(window.key_scope(), KeyScope::Page, "the page opened takes the keys");
     window.perform(choose(Command::SetSettings));
     assert_eq!(
         *window.page_address(),
@@ -296,12 +297,12 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
 #[test]
 fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     let mut window = test_window();
-    assert_eq!(top_button(&mut window, Command::Play), Some(UiActionStanding::Applies));
-    assert_eq!(top_button(&mut window, Command::Stop), Some(UiActionStanding::Greyed));
+    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
+    assert_eq!(top_button(&mut window, Command::Stop), Some(Availability::Disabled));
     window.perform(choose(Command::Play));
-    assert_eq!(top_button(&mut window, Command::Play), Some(UiActionStanding::Lit));
+    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Active));
     window.perform(choose(Command::Stop));
-    assert_eq!(top_button(&mut window, Command::Play), Some(UiActionStanding::Applies));
+    assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
 }
 
 #[test]
@@ -319,13 +320,13 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a
     let mut window = test_window();
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
     let back = |window: &mut UiWindow| top_button(window, Command::BackToArrange);
-    assert_eq!(back(&mut window), Some(UiActionStanding::Greyed));
+    assert_eq!(back(&mut window), Some(Availability::Disabled));
     assert_eq!(window.top_bar_actions().first(), Some(&Command::BackToArrange));
     window.session.navigation.open(PageAddress::Track { track });
-    assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
+    assert_eq!(back(&mut window), Some(Availability::Enabled));
     window.session.navigation.open(PageAddress::Clip { track, scene });
-    assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
-    assert_eq!(top_button(&mut window, Command::Listen), Some(UiActionStanding::Applies));
+    assert_eq!(back(&mut window), Some(Availability::Enabled));
+    assert_eq!(top_button(&mut window, Command::Listen), Some(Availability::Enabled));
     assert_eq!(top_button(&mut window, Command::Play), None);
 }
 
@@ -402,11 +403,11 @@ fn held(key: Key) -> UiUserInput {
 fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_the_edge() {
     let mut window = test_window();
     window.perform(held(Key::Left));
-    assert_eq!(window.key_scope(), UiActionScope::Page, "a held Left stops at the glass's edge");
+    assert_eq!(window.key_scope(), KeyScope::Page, "a held Left stops at the glass's edge");
     window.perform(key(Key::Left));
     assert_eq!(
         window.key_scope(),
-        UiActionScope::Sidebar,
+        KeyScope::SidebarList,
         "Left past the glass goes to the sidebar's list"
     );
     for _ in [KeyRegion::List, KeyRegion::Filter, KeyRegion::Group] {
@@ -437,7 +438,7 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
     window.perform(key(Key::Enter));
     let chosen = || window.sidebar().modes.iter().position(|mode| mode.is_chosen);
     assert_eq!(chosen(), Some(1), "ENTER shows the mode of the icon under the cursor");
-    assert_eq!(window.key_scope(), UiActionScope::Sidebar);
+    assert_eq!(window.key_scope(), KeyScope::SidebarList);
 }
 
 /// The sidebar's modes stand Patterns first, shown as the window opens, then Scales, Mixers, Draws, Generators and
@@ -481,7 +482,7 @@ fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at
     window.perform(digit(first));
     window.perform(key(Key::Character('[')));
     assert_eq!(chosen(&window), Some(first), "[ stops at the first mode");
-    assert_eq!(window.key_scope(), UiActionScope::Sidebar);
+    assert_eq!(window.key_scope(), KeyScope::SidebarList);
 }
 
 #[test]
@@ -517,7 +518,7 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     assert!(deletes(&mut window), "the foot's Delete stands for the song the page shows");
     window.perform(choose(Command::Delete));
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
-    let is_refused = window.notice.is_refusal && !window.has_subwindow();
+    let is_refused = window.session.status().is_refusal && !window.has_subwindow();
     assert!(is_refused, "the last song is refused in the status");
     window.add_song();
     type_and_answer(&mut window, TEST_TRACK);
@@ -530,7 +531,7 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     window.perform(key(Key::Right));
     assert_eq!(confirmation(&window).and_then(|(_, _, cursor)| cursor), Some(Command::No));
     window.perform(key(Key::Enter));
-    let is_refused = !window.has_subwindow() && window.notice.text.is_empty();
+    let is_refused = !window.has_subwindow() && window.session.status().text.is_empty();
     assert!(is_refused, "NO refuses and does nothing");
     assert!(window.session.document.setlist().song(&song).is_some(), "the song stays");
 }
@@ -611,8 +612,11 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     window.session.navigation.trail_mut().top_mut().cursor =
         Some(Focus::SceneHeader(row.header.id));
     window.perform(key(Key::Space));
-    assert!(!window.notice.is_refusal, "{}", window.notice.text);
-    assert!(window.notice.text.is_empty(), "the strip says nothing of a scene started at once");
+    assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
+    assert!(
+        window.session.status().text.is_empty(),
+        "the strip says nothing of a scene started at once"
+    );
     assert!(window.is_playing());
     let starting = [UiLightState::QueuedToStart, UiLightState::Playing].map(Some);
     assert!(starting.contains(&light_state(&window, row.header.light)));
@@ -626,7 +630,7 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     window.perform(key(Key::Space));
     assert!(!window.is_playing());
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
-    assert_eq!(window.notice.text, llamatron_strings::text::messages::MSG_STOPPED);
+    assert_eq!(window.session.status().text, llamatron_strings::text::messages::MSG_STOPPED);
     assert_eq!(window.lights().clock_text, stopped.clock_text);
 }
 
@@ -644,13 +648,13 @@ fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
     let place = Focus::Clip { track: header.id, scene: row.header.id };
     window.session.navigation.trail_mut().top_mut().cursor = Some(place);
     window.perform(choose(Command::Play));
-    assert!(!window.notice.is_refusal, "{}", window.notice.text);
+    assert!(!window.session.status().is_refusal, "{}", window.session.status().text);
     assert!(wait_for_light(&mut window, clip.light, UiLightState::Playing));
     let mut others = row_lights(row).into_iter().skip(1).filter(|light| *light != clip.light);
     assert!(others.all(|light| light_state(&window, light) == Some(UiLightState::Stopped)));
     window.perform(choose(Command::Silence));
     assert!(!window.is_playing());
-    assert!(!window.notice.text.is_empty(), "Silence says what it silenced");
+    assert!(!window.session.status().text.is_empty(), "Silence says what it silenced");
 }
 
 /// A muted track's light is muted and a soloed one's soloed, whether or not anything plays.
@@ -744,7 +748,7 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
     click(&mut window, target);
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(second));
     assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
-    assert_eq!(window.key_scope(), UiActionScope::Sidebar, "the keys stay on the list");
+    assert_eq!(window.key_scope(), KeyScope::SidebarList, "the keys stay on the list");
 }
 
 #[test]
@@ -775,7 +779,7 @@ fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
     }
     window.perform(key(Key::Up));
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(&rows[1]));
-    assert_eq!(window.key_scope(), UiActionScope::Sidebar);
+    assert_eq!(window.key_scope(), KeyScope::SidebarList);
     window.perform(key(Key::Escape));
     assert_eq!(
         window.session.navigation.trail().top().address,
@@ -892,7 +896,7 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
         assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
         let kinds = (subwindow_kind(&by_keys.subwindow), subwindow_kind(&clicked.subwindow));
         assert_eq!(kinds.0, kinds.1, "{id:?}");
-        assert_eq!(by_keys.notice, clicked.notice, "{id:?}");
+        assert_eq!(by_keys.session.status(), clicked.session.status(), "{id:?}");
     }
 }
 
@@ -938,7 +942,7 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
         let buttons = page_buttons(&mut window);
         assert!(buttons.ends_with(&[Command::Listen, Command::Stop]), "{address:?}: {buttons:?}");
         window.perform(choose(Command::Listen));
-        assert!(window.is_playing(), "{address:?}: Listen plays: {}", window.notice.text);
+        assert!(window.is_playing(), "{address:?}: Listen plays: {}", window.session.status().text);
         window.perform(choose(Command::Stop));
         assert!(!window.is_playing(), "{address:?}: Stop stops");
         walked += 1;
@@ -1310,7 +1314,10 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
     let clip = PageAddress::Clip { track, scene };
     let (track, scene) = (PageAddress::Track { track }, PageAddress::Scene { scene });
     enter_on_the_more_generators_add_row(&mut window, &track);
-    assert!(!window.has_picker_dialog() && window.notice.is_refusal, "no generators: refused");
+    assert!(
+        !window.has_picker_dialog() && window.session.status().is_refusal,
+        "no generators: refused"
+    );
     let path = std::path::Path::new(TEST_SET);
     let document = Document::open(path).expect("the tests' set opens");
     let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
@@ -1319,7 +1326,7 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
         assert!(
             window.has_picker_dialog(),
             "{address:?}: ENTER opens the picker: {:?}",
-            window.notice
+            window.session.status()
         );
         window.perform(key(Key::Enter));
         let after = page_rows(&mut window);

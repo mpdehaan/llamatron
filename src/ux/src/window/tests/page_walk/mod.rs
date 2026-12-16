@@ -193,7 +193,8 @@ impl UiPageWalk {
 
     /// Whether the last input was refused with a reason in the status.
     pub(super) fn is_refused_with_reason(&self) -> bool {
-        self.window.notice.is_refusal && !self.window.notice.text.trim().is_empty()
+        self.window.session.status().is_refusal
+            && !self.window.session.status().text.trim().is_empty()
     }
 
     pub(super) fn problem(&mut self, text: &str) {
@@ -481,10 +482,10 @@ fn space_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     walk.take_back(change);
     let session = &walk.window.session;
     if session.playback.transport().is_previewing() || session.playback.preview().is_playing() {
-        walk.problem(&format!("Space listens: {}", walk.window.notice.text));
+        walk.problem(&format!("Space listens: {}", walk.window.session.status().text));
     }
     if walk.window.is_playing() && !matches!(address, PageAddress::Scene { .. }) {
-        walk.problem(&format!("Space plays: {}", walk.window.notice.text));
+        walk.problem(&format!("Space plays: {}", walk.window.session.status().text));
     }
     walk.choose(Command::Silence);
     walk.choose(Command::Play);

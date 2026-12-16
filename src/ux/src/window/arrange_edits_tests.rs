@@ -343,8 +343,8 @@ fn x_cuts_a_track_and_v_pastes_it_among_its_kind_refusing_the_other_kind() {
     let place = Focus::TrackHeader(drum_track(&window));
     put(&mut window, place);
     press(&mut window, &[PASTE_KEY]);
-    assert!(window.notice.is_refusal);
-    assert_eq!(window.notice.text, MSG_PASTE_TRACK_AMONG_ITS_KIND);
+    assert!(window.session.status().is_refusal);
+    assert_eq!(window.session.status().text, MSG_PASTE_TRACK_AMONG_ITS_KIND);
     assert_eq!(set(&window), cut, "nothing is pasted");
     put(&mut window, Focus::TrackHeader(last));
     press(&mut window, &[PASTE_KEY]);
@@ -372,8 +372,8 @@ fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cel
     let place = cell(&window, empty, drums);
     put(&mut window, place);
     press(&mut window, &[PASTE_KEY]);
-    assert!(window.notice.is_refusal);
-    assert_eq!(window.notice.text, MSG_PASTE_CLIP_AMONG_ITS_KIND);
+    assert!(window.session.status().is_refusal);
+    assert_eq!(window.session.status().text, MSG_PASTE_CLIP_AMONG_ITS_KIND);
     assert_eq!(set(&window), before);
     let place = cell(&window, with_clip, track);
     put(&mut window, place);
@@ -500,7 +500,7 @@ fn n_renames_a_track_or_a_scene_and_tracks_sharing_a_name_show_apart() {
     put(&mut window, Focus::TrackHeader(tracks[0]));
     press(&mut window, &[RENAME_KEY]);
     type_and_answer(&mut window, &other);
-    assert!(!window.notice.is_refusal, "a name another track has is taken");
+    assert!(!window.session.status().is_refusal, "a name another track has is taken");
     let shown = |track| song(&window).track_name(track);
     let sharing = |place: usize| {
         named(

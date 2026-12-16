@@ -6,7 +6,10 @@
 use std::collections::HashSet;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::command::Command;
+use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
@@ -22,10 +25,7 @@ use crate::actions::bars::{
     bar_actions, ALL_BARS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR_WIZARD,
 };
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
-use crate::actions::{
-    action_for, find, screens_keys, standing, taking_keys, UiActionOwner, UiActionScope,
-    UiActionStanding, UiUserAction,
-};
+use crate::actions::{find, hint, is_built, perform, shown_keys, title};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -43,8 +43,8 @@ fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
     let pages = every_page_window().into_iter().zip(every_page_window()).zip(every_page_window());
     pages.flat_map(|(((name, window), (_, mut playing)), (_, mut listing))| {
         playing.play();
-        if let Some(keys_list) = action_for(&listing, Key::F1) {
-            keys_list.perform(&mut listing, None);
+        if let Some(keys_list) = listing.dispatcher().command_for(Key::F1) {
+            perform(&mut listing, keys_list, None);
         }
         [
             (format!("{name}, playing"), playing),
@@ -80,19 +80,21 @@ fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_k
             assert!(count <= 1, "{id:?} is listed twice");
         }
     }
-    for action in UiUserAction::all() {
-        let is_listed = listed.contains(&action.command);
-        assert!(is_listed || !action.keys().is_empty(), "{:?} cannot be reached", action.command);
+    for command in Command::in_key_order() {
+        let is_listed = listed.contains(&command);
+        let has_keys = !command_keys(command).keys.is_empty();
+        assert!(is_listed || has_keys, "{command:?} cannot be reached");
+        assert!(find(command).is_some(), "{command:?} has no action of the window's");
     }
 }
 
 #[test]
 fn no_two_actions_share_a_name_and_every_one_has_a_title() {
     let mut names = Vec::new();
-    for action in UiUserAction::all() {
-        assert!(!names.contains(&action.command), "{:?} is in the table twice", action.command);
-        names.push(action.command);
-        assert!(!action.title().is_empty(), "{:?} has no title", action.command);
+    for command in Command::in_key_order() {
+        assert!(!names.contains(&command), "{command:?} is in the table twice");
+        names.push(command);
+        assert!(!title(command).is_empty(), "{command:?} has no title");
     }
 }
 
@@ -100,7 +102,8 @@ fn no_two_actions_share_a_name_and_every_one_has_a_title() {
 fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
     for (name, window) in every_window() {
         let mut taken = HashSet::new();
-        for key in taking_keys(&window).flat_map(|action| action.keys()) {
+        let taking = window.dispatcher().taking_keys();
+        for key in taking.into_iter().flat_map(|command| command_keys(command).keys) {
             assert!(taken.insert(*key), "{name}: two actions take {key:?}");
         }
     }
@@ -109,25 +112,20 @@ fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
 #[test]
 fn a_bar_never_shows_the_actions_of_two_pages() {
     for bar in ALL_BARS {
-        let mut owners: Vec<UiActionOwner> = bar
-            .iter()
-            .copied()
-            .flatten()
-            .filter_map(|id| find(*id))
-            .map(|(owner, _)| owner)
-            .collect();
-        owners.dedup();
-        let is_page = |owner: &UiActionOwner| {
+        let mut scopes: Vec<CommandScope> =
+            bar.iter().copied().flatten().filter_map(|id| id.scope()).collect();
+        scopes.dedup();
+        let is_page = |scope: &CommandScope| {
             !matches!(
-                owner,
-                UiActionOwner::Window
-                    | UiActionOwner::Sidebar
-                    | UiActionOwner::Modes
-                    | UiActionOwner::Lists
+                scope,
+                CommandScope::Everywhere
+                    | CommandScope::SidebarList
+                    | CommandScope::SidebarModes
+                    | CommandScope::Lists
             )
         };
-        owners.retain(is_page);
-        assert!(owners.len() <= 1, "{owners:?}");
+        scopes.retain(is_page);
+        assert!(scopes.len() <= 1, "{scopes:?}");
     }
 }
 
@@ -145,24 +143,24 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         assert!(enters <= 1, "{name}: ENTER is listed {enters} times");
         let [global, first, second] = listed_titles(&list);
         let screen: Vec<&String> = first.iter().chain(&second).collect();
-        for action in
-            screens_keys(&window).into_iter().filter(|action| action.shown_keys().is_some())
-        {
-            let is_acting = taking_keys(&window).any(|acting| acting.command == action.command);
-            if action.keys().contains(&Key::Enter) && !is_acting {
+        let dispatcher = window.dispatcher();
+        let screens = dispatcher.screens_keys(is_built);
+        let taking = dispatcher.taking_keys();
+        for command in screens.iter().copied().filter(|command| shown_keys(*command).is_some()) {
+            let keys = command_keys(command).keys;
+            if keys.contains(&Key::Enter) && !taking.contains(&command) {
                 // ENTER is listed once, as what it does where the cursor is (1508 A).
                 continue;
             }
-            let title = action.title().to_string();
-            let is_windows =
-                UiActionOwner::Window.actions().iter().any(|own| own.command == action.command);
+            let title = title(command).to_string();
+            let is_windows = command.scope() == Some(CommandScope::Everywhere);
             let is_screens_key =
-                action.keys().iter().any(|key| [Key::Escape, Key::Space, Key::Enter].contains(key));
+                keys.iter().any(|key| [Key::Escape, Key::Space, Key::Enter].contains(key));
             let column = if is_windows && !is_screens_key { &global } else { &first };
             let is_listed =
                 column.contains(&title) || (column == &first && second.contains(&title));
             assert!(is_listed, "{name}: {title} is not in its column of the keys list");
-            is_esc_listed |= action.keys().contains(&Key::Escape) && screen.contains(&&title);
+            is_esc_listed |= keys.contains(&Key::Escape) && screen.contains(&&title);
         }
         let mut titles: Vec<&String> = global.iter().chain(screen.iter().copied()).collect();
         let count = titles.len();
@@ -172,11 +170,12 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         assert!(first.len() - second.len() <= 1, "{name}: THIS SCREEN's columns are uneven");
         let is_enter_listed = screen.iter().any(|title| {
             [MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_EDIT].contains(&title.as_str())
-                || screens_keys(&window).iter().any(|action| {
-                    action.keys().contains(&Key::Enter) && action.title() == title.as_str()
+                || screens.iter().any(|command| {
+                    command_keys(*command).keys.contains(&Key::Enter)
+                        && self::title(*command) == title.as_str()
                 })
         });
-        if window.key_scope() == UiActionScope::Page {
+        if window.key_scope() == KeyScope::Page {
             assert!(is_enter_listed, "{name}: ENTER is not listed");
         }
     }
@@ -409,14 +408,13 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
 
 #[test]
 fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_does_something() {
-    let not_built = |action: &UiUserAction| {
-        action.hint().ends_with(&named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, "".into())]))
+    let not_built = |command: Command| {
+        hint(command).ends_with(&named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, "".into())]))
     };
-    for action in UiUserAction::all() {
-        assert_eq!(not_built(action), action.does.is_none(), "{:?}", action.command);
+    for command in Command::in_key_order() {
+        assert_eq!(not_built(command), !is_built(command), "{command:?}");
     }
-    let scene_view = find(Command::SceneView).expect("Scene view is in the table").1;
-    assert!(not_built(scene_view));
+    assert!(not_built(Command::SceneView));
 }
 
 #[test]
@@ -431,7 +429,6 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
 
 /// The titles of a menu's entries, in order: an item's its action's, a system item's its action's.
 fn titles(menu: &UiMenu) -> Vec<&'static str> {
-    let title = |id: Command| find(id).map_or("", |(_, action)| action.title());
     let entries = menu.entries.iter().map(|entry| match entry {
         UiMenuEntry::Item(id) => title(*id),
         UiMenuEntry::Under(under) => under.title,
@@ -466,8 +463,7 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     assert_eq!(titles(edit), edits);
     assert!(window.entries.is_empty(), "the system's own");
     assert_eq!(titles(help), [ActionTitle::HELP]);
-    let exported: Vec<&str> =
-        exports().into_iter().filter_map(|id| Some(find(id)?.1.title())).collect();
+    let exported: Vec<&str> = exports().into_iter().map(title).collect();
     let kinds = ExportKind::ALL.map(ExportKind::label);
     assert_eq!(exported, kinds, "every kind of export, in its order");
 }
@@ -475,13 +471,13 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 #[test]
 fn save_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
     let window = test_window();
-    assert_eq!(standing(&window, Command::Save), UiActionStanding::Applies);
-    assert_eq!(standing(&window, Command::Open), UiActionStanding::Applies);
+    assert_eq!(window.availability(Command::Save), Availability::Enabled);
+    assert_eq!(window.availability(Command::Open), Availability::Enabled);
     let on_scene = [Command::Undo, Command::Redo, Command::Cut, Command::Copy, Command::Delete];
     for id in on_scene {
-        assert_eq!(standing(&window, id), UiActionStanding::Applies, "{id:?} on a scene");
+        assert_eq!(window.availability(id), Availability::Enabled, "{id:?} on a scene");
     }
-    assert_ne!(standing(&window, Command::Paste), UiActionStanding::Applies, "nothing to paste");
+    assert_ne!(window.availability(Command::Paste), Availability::Enabled, "nothing to paste");
 }
 
 /// The system's Edit items are taken only where their actions act: Copy and Delete on a list's item where the keys are

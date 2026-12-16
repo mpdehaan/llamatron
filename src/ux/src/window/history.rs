@@ -14,7 +14,6 @@ use llamatron_strings::text::messages::{
     MSG_NOTHING_TO_REDO, MSG_NOTHING_TO_UNDO, MSG_RESTORED, MSG_UNDONE,
 };
 
-use crate::description::status::UiStatus;
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::window::UiWindow;
 
@@ -38,12 +37,12 @@ impl UiWindow {
             }
         };
         let Some(HistoryStep { what, renames }) = step else {
-            self.notice = UiStatus::new(nothing.to_string());
+            self.session.tell(nothing.to_string());
             return;
         };
         self.follow_set_change(&was_live, &renames);
         let text = named(done, &[(fill::WHAT, what.as_str().into())]);
-        self.notice = UiStatus::new(text);
+        self.session.tell(text);
     }
 
     /// Every page open following a change of the set: each following what it renamed, and the first page that was

@@ -7,7 +7,7 @@
 mod common;
 mod constants;
 
-use llamatron_ux::description::status::UiStatus;
+use llamatron_session::status::StatusMessage;
 use llamatron_ux::lights::UiLightReport;
 use llamatron_ux::testing::test_window;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
@@ -28,7 +28,7 @@ struct UiWindowAnswer {
     sidebar: Option<IgnoredAny>,
     page: Option<IgnoredAny>,
     subwindow: Option<IgnoredAny>,
-    status: Option<UiStatus>,
+    status: Option<StatusMessage>,
 }
 
 #[cfg(test)]

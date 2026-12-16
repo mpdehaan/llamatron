@@ -23,12 +23,11 @@ use llamatron_model::objects::setlist::pattern_groups::{
 };
 use llamatron_model::pages::lists::{songs_by_name, ListGroupKind};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 
-use crate::actions::UiActionScope;
-use crate::description::status::UiStatus;
 use crate::looks::lists::{pattern_group_place, shown_mode, shown_named_group};
 use crate::window::picker::UiPickerSubject;
 use crate::window::UiWindow;
@@ -43,7 +42,7 @@ impl UiWindow {
         {
             return Some(ListedItem::song(songs_by_name(document.setlist()).get(picker.cursor)?));
         }
-        if self.has_subwindow() || self.key_scope() == UiActionScope::Modes {
+        if self.has_subwindow() || self.key_scope() == KeyScope::AboveList {
             return None;
         }
         let list = self.sidebar().list;
@@ -71,7 +70,7 @@ impl UiWindow {
     /// keys are on its list; none on the glass or the top bar.
     fn item_in_list(&self) -> Option<ListedItem> {
         let scope = self.key_scope();
-        let in_list = matches!(scope, UiActionScope::Sidebar | UiActionScope::Window);
+        let in_list = matches!(scope, KeyScope::SidebarList | KeyScope::Dialog);
         self.listed_item().filter(|_| in_list)
     }
 
@@ -95,7 +94,7 @@ impl UiWindow {
     /// stands, the list's row's; else the one the keys are on in a list.
     fn deleted_item(&self) -> Option<ListedItem> {
         match (self.key_scope(), self.session.navigation.region()) {
-            (UiActionScope::Page, _) => self.page_item(),
+            (KeyScope::Page, _) => self.page_item(),
             (_, KeyRegion::Foot) => self.listed_item(),
             _ => self.item_in_list(),
         }
@@ -249,6 +248,6 @@ impl UiWindow {
 
     /// Say what an edit did in the status.
     pub(in crate::window) fn tell(&mut self, text: String) {
-        self.notice = UiStatus::new(text);
+        self.session.tell(text);
     }
 }
