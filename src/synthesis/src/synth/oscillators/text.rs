@@ -27,6 +27,9 @@ pub(crate) static MSG_SWEEP_DIRECTION_NAMES: &[(&str, &str)] =
 pub(crate) const MSG_NOISE: &str = "Noise";
 pub(crate) const MSG_MACHINE: &str = "Machine";
 pub(crate) const MSG_CHOKE: &str = "Choke";
+/// A Choke as its picker shows it: no group, or one of the groups.
+pub(crate) const MSG_CHOKE_NONE: &str = "none";
+pub(crate) const MSG_CHOKE_GROUP: &str = "group {number}";
 pub(crate) const MSG_OVERLAP: &str = "Overlap";
 pub(crate) const MSG_KNOBS: &str = "Knobs";
 pub(crate) const MSG_GRAIN: &str = "Grain";

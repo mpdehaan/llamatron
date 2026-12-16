@@ -6,14 +6,13 @@
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
-use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::listed_word::ListedWordKind;
-use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_midi::MAX_CC_VALUE;
-use llamatron_strings::synths;
+use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use super::text;
@@ -21,8 +20,9 @@ use crate::constants::spec;
 use crate::declared;
 use crate::drums::machines::{machine, machine_names, model_names};
 
-/// The highest choke group; and where each knob starts, in the middle of its range.
-const MOST_CHOKE: i64 = 16;
+/// Every Choke a voice may take, as the file writes it: none, then the groups 1 to 16.
+static CHOKE_GROUPS: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+/// Where each knob starts, in the middle of its range.
 const KNOB_START: i64 = 64;
 const KNOB_COUNT: usize = text::MSG_KNOB_LABELS.len();
 
@@ -48,12 +48,17 @@ const fn model(
     Setting::new(name, text::MSG_MODEL, ListedWordKind::built(models))
 }
 
-/// The group whose drums choke it, none shown by its word.
-pub static CHOKE: Setting<WholeKind> =
-    declared::bounded(spec::CHOKE, text::MSG_CHOKE, (0, MOST_CHOKE), synths::MSG_NUMBER_SHOWN)
-        .formatted_as(
-            Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER).with_zero(Some(spec::NONE)),
-        );
+/// A Choke as its picker shows it: "none", or its group, such as "group 3".
+fn choke_shown(group: i64) -> String {
+    if group == 0 {
+        return text::MSG_CHOKE_NONE.to_string();
+    }
+    named(text::MSG_CHOKE_GROUP, &[(fill::NUMBER, group.into())])
+}
+
+/// The group whose drums choke it, chosen among none and each group.
+pub static CHOKE: Setting<ListedNumberKind> =
+    declared::steps(spec::CHOKE, text::MSG_CHOKE, &CHOKE_GROUPS, choke_shown);
 pub static OVERLAP: Setting<FlagKind> = Setting::new(spec::OVERLAP, text::MSG_OVERLAP, FlagKind);
 /// The machine's knobs, each a gauge.
 pub static KNOBS: Setting<WholeListKind> =
@@ -98,7 +103,9 @@ pub(crate) fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
+    use llamatron_core::editing::allowed::KindValues;
     use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+    use llamatron_core::editing::kind::ValueKind;
 
     use super::*;
     use crate::synth::oscillators::drum::DrumOscillators;
@@ -117,6 +124,23 @@ mod tests {
         assert_eq!(model_of(&snare), spec::GATED);
         let hats = part_of(spec::DRUM, &[(spec::MACHINE, Data::text(spec::HATS))]);
         assert_eq!(model_of(&DrumOscillators::from_data(&hats)), "", "the hats have no Model");
+    }
+
+    /// Choke is chosen among none and the groups, each written to the file as its number, as before it was a choice.
+    #[test]
+    fn a_drums_choke_offers_none_then_each_group_written_as_its_number() {
+        let KindValues::Listed(offered) = CHOKE.kind().offered() else {
+            panic!("Choke offers a list");
+        };
+        let shown: Vec<&str> = offered.iter().map(|choice| choice.label.as_str()).collect();
+        let (first_group, last_group) = ("group 1", "group 16");
+        assert_eq!(shown.first(), Some(&text::MSG_CHOKE_NONE));
+        assert_eq!(shown.get(1), Some(&first_group));
+        assert_eq!(shown.last(), Some(&last_group));
+        let third = 3;
+        assert_eq!(CHOKE.taken(&Data::whole(third)).ok(), Some(third));
+        assert!(CHOKE.taken(&Data::whole(CHOKE_GROUPS.len() as i64)).is_err());
+        assert_eq!(CHOKE.default_value(), 0, "none is where a voice starts");
     }
 
     #[test]
