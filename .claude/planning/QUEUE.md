@@ -53,6 +53,13 @@ that change the program go to the user as designs; fixes inside tests build at o
   question 1618); the track and scene tour (36 s) and the boot test (18 s), not profiled further.
 
 ### R. The window review's cleanup: before ALL other work but T and P (the user, 2026-12-15)
+Lanes (1907 A, 1909 A): up to three lanes at once, each on work that touches none of another's files, sharing 15
+cores; they keep running while the user is away. First item of lane2, before any second lane lands anything else:
+land.sh made safe for several lanes: one landing at a time (a lock in scratch/, a second landing waiting for the
+first), the branch rebased onto main before the integration tests so that what lands is what was tested, and main
+moved forward only if it has not moved since the rebase (else the landing runs again). Then lane2 takes N5 while lane
+takes the rest of N3 and then N4; a third lane starts once N5's first page has landed, on N5 pages or N6, chosen so
+that no two lanes touch the same files.
 The user: "I want all of these items done before any other work in the queue, it is vital that we cleanup errors made
 in the UX port implementation." T and P (test speedups) may come first. The review: scratch/reviews/window_efficiency.md
 (E1 to E15, M1 to M10), checked in part by the coordinator; its line numbers may be off by a few.
@@ -456,6 +463,12 @@ Built once; pictures on green, blue, red and white glass sent before landing.
 - On the "+" scene row under a track: a new scene, with the clip. Where both cross: both.
 - One undo step; the drop place drawn as for other drops; each case tested as a person drags it, with undo.
 
+### Order of the port's pages (1908 A)
+No page of the port is built by hand before the design's N5 (the model declaring pages, tabs, blocks, tables, lists,
+modes, bars and menus) has landed; each page of E, I, J, L, M, N and the wiring plan's steps is then built on those
+declarations. The design's N9 is dropped (the text UI is not built; legacy/ is deleted in Z) and N11 is folded into
+LCD.
+
 ### N. Smaller items
 1. A test that [ and ] step through the bar lengths a shape's Over and a generator's Every offer.
 2. Labels that read as raw text (e.g. Multitap's "FX {number} tap {tap} time"), fixed with the text UI's words; one test
@@ -516,6 +529,8 @@ later item is built on it. The agreed design is "The graphic LCD glass" (LCD.1â€
   press (1569 A); a note ending partway through a step first moves to the nearest step boundary in that direction
   (with 1/16 steps, a note 1Â¼ steps long becomes 2 steps with `]` and 1 step with `[`). Never write "whole step"
   for a step of the pattern: it means an interval in music.
+- Folded into it (1908 A): the design's N11, the roles in the drawing crate, each front end mapping a role to its
+  style in one place, built as each drawing is redrawn.
 - Folded into it: F (the play head is LCD.2's beam) and K (the glow), both drawn the new way.
 
 
