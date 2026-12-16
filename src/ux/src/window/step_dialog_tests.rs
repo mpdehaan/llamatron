@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The dialogs of a pattern's step, as a person opens and answers them on the wizard's song: H on the Roll opens the
 //! Chord dialog on the note under the cursor, the step following each change, OK keeping the chord as one undo step and
-//! ESC putting it back; a click flips a tension and opens a Borrow scale row's fly-out, which ESC closes alone; K opens
-//! the Keyswitch dialog, a click flipping a slot.
+//! ESC putting it back; a click flips a tension and opens a Borrow scale row's fly-out, which ESC closes alone, and one
+//! click on a fly-out's row borrows it; K opens the Keyswitch dialog, a click flipping a slot; a double click flips a
+//! tension or a slot once; and the Chord dialog keeps its size as its values change.
 
 use llamatron_core::data::Data;
+use llamatron_drawing::chord_dialog::FLYOUT_TITLE_LINES;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_session::input::key::Key;
@@ -60,8 +62,19 @@ fn found_in_dialog(window: &mut UiWindow, text: &str, from: usize) -> UiGridCell
 
 /// A click on a character of the open dialog's drawing.
 fn click_in_dialog(window: &mut UiWindow, cell: UiGridCell) {
+    press_in_dialog(window, cell, UiClickCount::Single);
+}
+
+/// A double click on a character of the open dialog's drawing, as a person makes it: a click, then a second one.
+fn double_click_in_dialog(window: &mut UiWindow, cell: UiGridCell) {
+    press_in_dialog(window, cell, UiClickCount::Single);
+    press_in_dialog(window, cell, UiClickCount::Double);
+}
+
+/// A press of the main button, once or twice, on a character of the open dialog's drawing.
+fn press_in_dialog(window: &mut UiWindow, cell: UiGridCell, clicks: UiClickCount) {
     let (target, _) = dialog_drawing(window).expect("a dialog");
-    let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
+    let button = UiPointerButton::Main;
     window.perform(UiUserInput::Pointer(UiPointerPress {
         target,
         button,
@@ -183,4 +196,72 @@ fn k_opens_the_keyswitch_dialog_a_click_flips_a_slot_and_ok_writes_it() {
     window.answer(UiAnswer::Yes);
     let written = row_at(&window, &name, PatternRowWords::KEYSWITCH, step);
     assert_eq!(written, Some(Data::List(vec![Data::Whole(0)])), "OK writes the slot picked");
+}
+
+/// The row of the fly-out under its title, counted from its first scale type, that the test clicks.
+const FLYOUT_ROW_CLICKED: usize = 1;
+
+/// One click on a row of a Borrow scale row's fly-out borrows that row's scale type and closes the fly-out (2554).
+#[test]
+fn one_click_on_a_flyout_row_borrows_its_scale_type() {
+    let mut window = on_roll();
+    press(&mut window, &[CHORD_KEY]);
+    let (name, step) = roll_note(&window);
+    let borrowed = found_in_dialog(&mut window, CLOSED_CATEGORY, 0);
+    click_in_dialog(&mut window, borrowed);
+    let title = found_in_dialog(&mut window, FLYOUT_TITLE, 0);
+    let below = u32::try_from(FLYOUT_TITLE_LINES + FLYOUT_ROW_CLICKED).expect("a few lines");
+    let line = title.line + below;
+    click_in_dialog(&mut window, UiGridCell { line, ..title });
+    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
+    assert!(!lines.iter().any(|line| line.contains(FLYOUT_TITLE)), "the fly-out closes");
+    let scale = row_at(&window, &name, PatternRowWords::CHORD_SCALE, step);
+    assert!(scale.is_some(), "the step borrows the scale type clicked");
+}
+
+/// The Chord dialog keeps its size as its values change: on a step with no chord, its drawing has as many lines, as
+/// wide, as once a quality is chosen and the keyboard shows the chord (2566).
+#[test]
+fn the_chord_dialog_keeps_its_size_as_its_values_change() {
+    let mut window = on_roll();
+    press(&mut window, &[CHORD_KEY]);
+    let size = |window: &mut UiWindow| {
+        let (_, lines) = dialog_drawing(window).expect("the dialog is open");
+        let widest = lines.iter().map(|line| line.chars().count()).max();
+        (lines.len(), widest)
+    };
+    let (name, step) = roll_note(&window);
+    assert_eq!(chord_at(&window, &name, step), None, "the step starts with no chord");
+    let before = size(&mut window);
+    click_in_dialog(&mut window, SECOND_QUALITY);
+    assert!(chord_at(&window, &name, step).is_some(), "a quality is chosen");
+    assert_eq!(size(&mut window), before, "the dialog keeps its size");
+}
+
+/// A double click on a tension of the Chord dialog flips it once, as one click does (2554).
+#[test]
+fn a_double_click_on_a_tension_flips_it_once() {
+    let mut window = on_roll();
+    press(&mut window, &[CHORD_KEY]);
+    click_in_dialog(&mut window, SECOND_QUALITY);
+    let tension = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
+    double_click_in_dialog(&mut window, tension);
+    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
+    let line = &lines[tension.line as usize];
+    let flipped: String = line.chars().skip(tension.column as usize).take(1).collect();
+    assert_eq!(flipped, MSG_TOGGLE_ON, "a double click flips the tension once: {line:?}");
+}
+
+/// A double click on a slot of the Keyswitch dialog flips it once, as one click does (2554).
+#[test]
+fn a_double_click_on_a_slot_flips_it_once() {
+    let mut window = on_roll();
+    press(&mut window, &[KEYSWITCH_KEY]);
+    let slot = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
+    double_click_in_dialog(&mut window, slot);
+    let (_, lines) = dialog_drawing(&mut window).expect("the dialog stays open");
+    assert!(
+        lines[slot.line as usize].contains(MSG_TOGGLE_ON),
+        "a double click flips the slot once"
+    );
 }

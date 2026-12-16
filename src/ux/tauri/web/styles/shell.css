@@ -489,7 +489,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  padding: var(--glass-padding);
+  /* Three of the glass's cells of room at its left and right (2478 B). */
+  padding: var(--glass-padding) calc(3 * var(--glass-cell));
   box-sizing: border-box;
   background-color: var(--glass-backlight);
   background-image: var(--glass-scanlines);
@@ -580,6 +581,15 @@ body {
   overflow: auto;
 }
 
+/* Under a dialog's tabs, as Help's, its text starts in the column of its first tab's label: the list's cursor mark and
+   the gap after it stand left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
+   edge (2478 B). */
+.subwindow .tabs-row + .tab-looks {
+  margin-left: calc(
+    var(--hairline) + var(--tab-size) * var(--glass-advance) - var(--cursor-mark-width) - var(--table-gap)
+  );
+}
+
 .subwindow .tab-look {
   grid-area: 1 / 1;
   display: flex;
@@ -643,7 +653,15 @@ body {
 
 /* The dialog's title. */
 .subwindow-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   text-transform: uppercase;
+}
+
+/* The button in a dialog's upper right corner that closes it, as Help's X: its icon alone, its word under the pointer. */
+.close-corner .button-word {
+  display: none;
 }
 
 .page-frame {

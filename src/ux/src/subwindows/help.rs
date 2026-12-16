@@ -3,14 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Help, a dialog on the glass with two tabs: Keyboard Navigation, the keys list of the page it was opened over, and
 //! About, the program's version, addresses and license, as the model words them. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
-//! choose a tab, and ESC or the X in its corner closes it.
+//! choose a tab, and ESC, the X in its upper right corner or a click outside it closes it.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
 use llamatron_model::pages::about::about_lines;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
+use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
@@ -61,7 +64,9 @@ impl UiHelpDialog {
             UiPageDescription::List(list),
             Vec::new(),
         );
-        dialog.with_tabs(tabs.collect(), vec![UiPageDescription::List(unseen)])
+        dialog
+            .with_tabs(tabs.collect(), vec![UiPageDescription::List(unseen)])
+            .with_close_button(Some(UiBarButton::of(Command::Back, Availability::Enabled)))
     }
 
     /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false

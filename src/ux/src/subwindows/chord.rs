@@ -159,18 +159,9 @@ impl UiChordDialog {
         None
     }
 
-    /// A click on the dialog's drawing: on a row of the fly-out its cursor goes there; on a list's row the cursor goes
-    /// there, a tension flipping and a Borrow scale row opening. Whether it was on the dialog's drawing.
-    pub fn click(
-        &mut self,
-        session: &mut SetSession,
-        target: UiTargetId,
-        cell: Option<UiGridCell>,
-    ) -> bool {
-        if target != UiTargetId(UiTargetRange::ChordDrawing.first()) {
-            return false;
-        }
-        let Some(cell) = cell else { return true };
+    /// A click on a character of the dialog's drawing: on a row of the fly-out it borrows that row's scale type, as
+    /// ENTER there does (2554); on a list's row the cursor goes there, a tension flipping and a Borrow scale row opening.
+    pub fn click(&mut self, session: &mut SetSession, cell: UiGridCell) {
         let (line, column) = (cell.line as usize, cell.column as usize);
         let drawing = self.drawing();
         let flyout_row = line.checked_sub(BOX_TOP).and_then(|line| drawing.flyout_row_at(line));
@@ -178,6 +169,7 @@ impl UiChordDialog {
         if self.picker.has_flyout() {
             if let Some(row) = flyout_row {
                 self.picker.choose_flyout_row(row);
+                self.picker.choose_in_flyout();
             }
         } else if let Some((list, row)) = list_row {
             self.picker.choose_row(list, row);
@@ -188,7 +180,6 @@ impl UiChordDialog {
             }
         }
         self.follow(session);
-        true
     }
 
     /// ESC with the fly-out open closes it alone; whether it was open.

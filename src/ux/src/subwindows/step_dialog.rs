@@ -19,8 +19,8 @@ use crate::looks::bespoke::{character_grid, drawn_page};
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::confirmation::{ok_cancel_buttons, UiAnswer};
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
-use crate::window::input::UiGridCell;
-use crate::window::targets::UiTargetId;
+use crate::window::input::{UiClickCount, UiPointerPress};
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// A dialog of a pattern's step, open.
 #[derive(Clone, Debug, PartialEq)]
@@ -80,17 +80,29 @@ impl UiStepDialog {
         }
     }
 
-    /// A click in the dialog; whether it was on its drawing.
-    pub fn click(
-        &mut self,
-        session: &mut SetSession,
-        target: UiTargetId,
-        cell: Option<UiGridCell>,
-    ) -> bool {
-        match self {
-            UiStepDialog::Chord(chord) => chord.click(session, target, cell),
-            UiStepDialog::Keyswitch(keyswitch) => keyswitch.click(target, cell),
+    /// A click in the dialog, on a character of its drawing; whether it was on its drawing. The second click of a double
+    /// click does nothing more, so that a double click flips a tension or a slot once (2554).
+    pub fn click(&mut self, session: &mut SetSession, press: &UiPointerPress) -> bool {
+        if press.target != self.target() {
+            return false;
         }
+        let Some(cell) = press.cell.filter(|_| press.clicks == UiClickCount::Single) else {
+            return true;
+        };
+        match self {
+            UiStepDialog::Chord(chord) => chord.click(session, cell),
+            UiStepDialog::Keyswitch(keyswitch) => keyswitch.click(cell),
+        }
+        true
+    }
+
+    /// The target the dialog's drawing is clicked by.
+    fn target(&self) -> UiTargetId {
+        let range = match self {
+            UiStepDialog::Chord(_) => UiTargetRange::ChordDrawing,
+            UiStepDialog::Keyswitch(_) => UiTargetRange::KeyswitchDrawing,
+        };
+        UiTargetId(range.first())
     }
 
     /// ESC: closes the Chord dialog's fly-out alone, where it is open; whether it did.

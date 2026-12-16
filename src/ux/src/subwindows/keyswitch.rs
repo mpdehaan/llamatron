@@ -104,16 +104,11 @@ impl UiKeyswitchDialog {
         None
     }
 
-    /// A click on the dialog's drawing flips the slot clicked; whether it was on the dialog's drawing.
-    pub fn click(&mut self, target: UiTargetId, cell: Option<UiGridCell>) -> bool {
-        if target != UiTargetId(UiTargetRange::KeyswitchDrawing.first()) {
-            return false;
-        }
-        let slot = cell.and_then(|cell| (cell.line as usize).checked_sub(LINES_ABOVE_SLOTS));
-        if let Some(slot) = slot {
+    /// A click on a character of the dialog's drawing flips the slot clicked.
+    pub fn click(&mut self, cell: UiGridCell) {
+        if let Some(slot) = (cell.line as usize).checked_sub(LINES_ABOVE_SLOTS) {
             self.picker.toggle_slot(slot);
         }
-        true
     }
 
     /// The dialog answered: YES gives back the slots picked as written to the step; NO leaves it as it was.

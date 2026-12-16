@@ -38,7 +38,7 @@ use crate::testing::constants::{
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
-    click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, test_window,
+    click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, press_on, test_window,
 };
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::UiChosenAction;
@@ -382,6 +382,34 @@ fn the_keys_list_closes_every_way_from_every_area() {
             assert!(!window.has_subwindow(), "{region:?} {closer:?}");
             assert_ne!(window.session.navigation.trail().top().address, PageAddress::Arrange);
         }
+    }
+}
+
+/// Help closes as ESC does by a click outside it, on a row of the sidebar's list or on the page's caption, the row's
+/// page left unshown; and by its X, the button in its upper right corner, Back's (2559).
+#[test]
+fn help_closes_by_a_click_outside_it_and_by_its_x() {
+    let outside_row = |window: &UiWindow| {
+        let row = window.sidebar().list.rows.first().map(|row| row.target);
+        press_on(row.expect("the sidebar lists a row"), UiClickCount::Single)
+    };
+    let caption = UiUserInput::Region(UiRegionClick { region: KeyRegion::Page });
+    let x = UiUserInput::Action(UiChosenAction { action: Command::Back });
+    for closer in [None, Some(caption), Some(x)] {
+        let mut window = test_window();
+        let track = track_id(&window, TEST_TRACK);
+        window.session.navigation.open(PageAddress::Track { track });
+        window.perform(key(Key::F1));
+        let Some(UiSubwindowDescription::Open { close_button, .. }) =
+            window.description().subwindow
+        else {
+            panic!("F1 opens Help");
+        };
+        assert_eq!(close_button.map(|button| button.action), Some(Command::Back), "Help's X");
+        let closer = closer.unwrap_or_else(|| outside_row(&window));
+        window.perform(closer.clone());
+        assert!(!window.has_subwindow(), "{closer:?} closes Help");
+        assert_eq!(window.session.navigation.trail().top().address, PageAddress::Track { track });
     }
 }
 

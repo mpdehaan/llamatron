@@ -14,8 +14,8 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
 
-/// Whether a subwindow is open: a dialog with its title, the action a click on the glass round it closes it by, its
-/// tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
+/// Whether a subwindow is open: a dialog with its title, the action a click on the glass round it closes it by, the
+/// button in its upper right corner that closes it where it has one (Help's), its tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
 /// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
 /// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
 /// or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was, with the
@@ -27,6 +27,7 @@ pub enum UiSubwindowDescription {
     Open {
         title: String,
         close: Option<Command>,
+        close_button: Option<UiBarButton>,
         tabs: Vec<UiTabLabel>,
         look: Box<UiPageDescription>,
         unseen_tabs: Vec<UiPageDescription>,
@@ -52,6 +53,7 @@ impl UiSubwindowDescription {
         UiSubwindowDescription::Open {
             title: title.to_string(),
             close: Some(Command::Back),
+            close_button: None,
             tabs: Vec::new(),
             look: Box::new(look),
             unseen_tabs: Vec::new(),
@@ -59,6 +61,14 @@ impl UiSubwindowDescription {
             buttons,
             button_cursor: None,
         }
+    }
+
+    /// The dialog with a button in its upper right corner that closes it, where there is one, such as Help's X.
+    pub fn with_close_button(mut self, button: Option<UiBarButton>) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { close_button, .. } = &mut self {
+            *close_button = button;
+        }
+        self
     }
 
     /// The dialog with a row of tabs over its look, such as Help's, and the looks of the tabs not shown.

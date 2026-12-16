@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A subwindow: a dialog drawn on the page's glass, centered over it, as a text screen draws a box, so that the window
 // stays one piece of hardware: its title above its tabs, where it has them (Help's), and one of the looks and its
-// buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, with no button of its own in a corner;
+// buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, and by the button in its upper right
+// corner where it has one (Help's X);
 // or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more room there, the page under it left
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
@@ -17,7 +18,9 @@ import { GlassTabs } from '../widgets/GlassTabs';
 import { keepInView } from '../widgets/scrolling';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
-const SHADE = 'subwindow-shade';
+export const SHADE = 'subwindow-shade';
+/** The upper right corner of a dialog's title line, where the button that closes it stands, its icon alone (Help's X). */
+const CLOSE_CORNER = 'close-corner';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
 
@@ -28,7 +31,14 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
   return (
     <div class={SHADE} data-closing-action={subwindow.close ?? undefined}>
       <div class="subwindow">
-        <div class="subwindow-title">{subwindow.title}</div>
+        <div class="subwindow-title">
+          {subwindow.title}
+          {subwindow.close_button && (
+            <span class={CLOSE_CORNER}>
+              <ButtonBar buttons={[subwindow.close_button]} />
+            </span>
+          )}
+        </div>
         {subwindow.tabs.length > 0 && <GlassTabs labels={subwindow.tabs} kind="tabs" cursor={null} />}
         <div class="glass tab-looks">
           <div class="tab-look">

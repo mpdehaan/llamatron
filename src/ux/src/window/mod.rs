@@ -248,7 +248,7 @@ impl UiWindow {
             }
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
-            UiUserInput::Region(_) if self.picker.is_some() => self.escape(),
+            UiUserInput::Region(_) if self.has_subwindow() => self.escape(),
             UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
                 self.session.navigation.click_sidebar(region);
             }
@@ -732,7 +732,8 @@ impl UiWindow {
         }
     }
 
-    /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
+    /// A click while a dialog is open goes to the dialog (`click_in_dialog`). A click with the main button: while a
+    /// picker is open, on one of its rows it chooses that row, anywhere else it
     /// closes the picker and does nothing more; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
@@ -744,15 +745,9 @@ impl UiWindow {
             return;
         }
         let is_main = press.button == UiPointerButton::Main;
-        if let Some(dialog) = self.step_dialog.as_mut() {
-            if is_main && dialog.click(&mut self.session, press.target, press.cell) {
-                self.subwindow = dialog.subwindow(&self.session.document);
-            }
-            return;
-        }
-        if let Some(help) = self.help.as_mut() {
-            if is_main && help.click(press.target) {
-                self.subwindow = help.subwindow();
+        if self.picker.is_none() && self.has_subwindow() {
+            if is_main {
+                self.click_in_dialog(press);
             }
             return;
         }
@@ -786,6 +781,25 @@ impl UiWindow {
                 self.begin_press(UiPressOrigin::Page(place.clone()));
             }
             self.perform_on_page(&UiPageInput::Click(place, press.clicks));
+        }
+    }
+
+    /// A click with the main button while a dialog is open: on what the dialog takes, its drawing or its tabs, it acts
+    /// there; anywhere else it closes the dialog as ESC does, as a click on the glass round it does (2559).
+    fn click_in_dialog(&mut self, press: &UiPointerPress) {
+        let is_taken = if let Some(dialog) = self.step_dialog.as_mut() {
+            let is_taken = dialog.click(&mut self.session, press);
+            self.subwindow = dialog.subwindow(&self.session.document);
+            is_taken
+        } else if let Some(help) = self.help.as_mut() {
+            let is_taken = help.click(press.target);
+            self.subwindow = help.subwindow();
+            is_taken
+        } else {
+            false
+        };
+        if !is_taken {
+            self.escape();
         }
     }
 

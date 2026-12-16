@@ -21,6 +21,11 @@
   position: relative;
 }
 
+/* One blank line of the glass between a page's sides and its tabs, which the tab box under them gives up (2555). */
+.sides-row {
+  margin-bottom: var(--glass-line);
+}
+
 .tab-row .scroll-area {
   display: flex;
   align-items: stretch;

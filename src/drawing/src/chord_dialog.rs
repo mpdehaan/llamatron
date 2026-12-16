@@ -38,7 +38,7 @@ const LINES_AROUND_LISTS: usize = 4;
 /// The fly-out's lines above its sentences, level with the dialog's title, lists and the lines around them.
 const FLYOUT_LINES: usize = VISIBLE_ROWS + LINES_AROUND_LISTS;
 /// The fly-out's title and the blank line under it.
-const FLYOUT_TITLE_LINES: usize = 2;
+pub const FLYOUT_TITLE_LINES: usize = 2;
 /// A row the cursor is not on, which the cursor's mark leaves blank.
 const UNSELECTED: bool = false;
 

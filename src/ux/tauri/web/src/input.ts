@@ -24,7 +24,7 @@ import {
   type UiUserInput,
   UiUserInputKinds,
 } from './generated/descriptions';
-import { anchorOf } from './shell/Subwindow';
+import { SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell } from './widgets/room';
 import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
 
@@ -234,10 +234,11 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   // A click on a target is sent alone, Rust giving the keys to its region; anywhere else the region is sent first, but
-  // inside an open subwindow, where a region's click would close it before its own button, such as OK, is pressed.
+  // inside an open subwindow, where a region's click would close it before its own button, such as OK, is pressed, and
+  // on the glass round a dialog, whose own closing action closes it.
   const region = clickedRegion(event, target);
   const element = targetElement(target);
-  const isInSubwindow = target.closest(OPEN_SUBWINDOW) !== null;
+  const isInSubwindow = target.closest(`${OPEN_SUBWINDOW}, .${SHADE}`) !== null;
   if (region && !isInSubwindow && (!element || isTextBox(target))) {
     send({ kind: 'Region', region });
   }
