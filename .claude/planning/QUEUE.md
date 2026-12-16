@@ -340,7 +340,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    position: with N8), 2212 (PageVisit and SidebarState public fields: with N7), 2213 (the window still opens pages
    and moves the cursor itself: N7). Left of N6: a field's focus by identity; page opening and closing in Navigation;
    private visit and sidebar state; bar cursors by identity with N8. The refactoring's measured growth so far: N3
-   +732, N4 about -34, N5 +339, N6 so far +248 (question 2214 to the user).
+   +732, N4 about -34, N5 +339, N6 so far +248. 2214 C (the user): the growth is accepted as the cost of the new
+   structure; the refactoring goes on.
    LANDED (lane2, run 52): 8cbc3c959 1999 B: when FluidSynth is full, [ and ] on a track's Engine step over Sampled
    (FluidSynth) by the general rule that stepping skips a row's unavailable choices (the Engine now declares
    .unavailable(unavailable_engines)); choosing it in the picker still opens the dialog. +11. Decision 2180 (the
