@@ -237,9 +237,8 @@ fn next_quote(quote: Option<char>, character: char) -> Option<char> {
     }
 }
 
-/// Why a build, the check, a format, a fix or a commit is followed by another command after `;` or `||`, or the check
-/// by a pipe; None where it is not. `&&`, which runs the next command only after it succeeds, passes, and so does a
-/// pipe after anything but the check.
+/// Why a build, the check, a format, a fix or a commit is followed by another command after any chaining separator
+/// (`;`, `&&`, `||`), or the check by a pipe; None where it is not. A pipe after anything but the check passes.
 fn followed(line: &str) -> Option<String> {
     let bare = unquoted(line);
     let (alone, at) = ALONE
@@ -698,6 +697,35 @@ mod tests {
     /// Why the hook refuses a command run from the top folder.
     fn refusal_at_top(command: &str) -> Option<String> {
         refusal(command, &repository())
+    }
+
+    /// Why the hook refuses cargo fmt chained to another command by a separator.
+    fn chained_format_refusal(separator: &str) -> Option<String> {
+        refusal_at_top(&format!("cargo fmt {separator} git status"))
+    }
+
+    /// The refusal of cargo fmt followed by another command.
+    fn followed_format() -> Option<String> {
+        let format = "cargo fmt";
+        Some(named(MSG_FOLLOWED, &[(fill::NAME, format.into())]))
+    }
+
+    #[test]
+    fn a_format_chained_by_a_semicolon_is_refused() {
+        let separator = ";";
+        assert_eq!(chained_format_refusal(separator), followed_format());
+    }
+
+    #[test]
+    fn a_format_chained_by_and_is_refused() {
+        let separator = "&&";
+        assert_eq!(chained_format_refusal(separator), followed_format());
+    }
+
+    #[test]
+    fn a_format_chained_by_or_is_refused() {
+        let separator = "||";
+        assert_eq!(chained_format_refusal(separator), followed_format());
     }
 
     /// The text of a refusal naming the file written.

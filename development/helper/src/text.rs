@@ -57,13 +57,13 @@ pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
 Rust file.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
-check, a format or a commit followed by ; or ||, the check piped, git add outside a rebase stopped mid-way, git rm, \
+check, a format or a commit followed by ;, && or ||, the check piped, git add outside a rebase stopped mid-way, git rm, \
 git reset, python3 -c and pgrep, \
 echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
 files, and an inline script that writes files; reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
 pub(crate) const MSG_FOLLOWED: &str =
-    "'{name}' is followed by another command after ; or ||, or the \
+    "'{name}' is followed by another command after ;, && or ||, or the \
 check by a pipe: run it in a call of its own";
 pub(crate) const MSG_WRITES_INTO: &str =
     "it writes {file} in the repository from the shell: edit it with the editing tool";

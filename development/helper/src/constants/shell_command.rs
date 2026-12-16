@@ -49,8 +49,9 @@ pub(crate) const ALONE: [&str; 14] = [
     "make -f Makefile.dev push",
     "git commit",
 ];
-/// What may not follow one of them: a command run whatever it did. A pipe *may* follow, but for the check (CHK1).
-pub(crate) const FOLLOWERS: [&str; 2] = [";", "||"];
+/// The separators that chain another command after one of them, none of which may follow it (2072). A pipe *may*
+/// follow, but for the check (CHK1).
+pub(crate) const FOLLOWERS: [&str; 3] = [";", "&&", "||"];
 pub(crate) const PIPE: &str = "|";
 /// The commands the check is, whose output is never piped (CHK1).
 pub(crate) const THE_CHECK: [&str; 3] = [
