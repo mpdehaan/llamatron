@@ -20,10 +20,12 @@ brighter.
 
 ## MechaDrum Kit
 
+![The Oscillators tab of a MechaDrum kit](../../screenshots/kit_oscillators.png)
 
-The Oscillators tab lists the kit's twelve voices. Move along the list to see a
-voice's settings beside it. `ENTER` renames the voice, and `Bksp` gives it back
-its own name. The names are the rows of a [drum kit pattern](../../PATTERNS.md#kit-grid).
+The Oscillators tab lists the kit's twelve voices under VOICES. Move along the
+list to see a voice's settings beside it, headed by its name. The arrow at the
+right edge shows the rest of the voice's settings. The names are the rows of a
+[drum kit pattern](../../PATTERNS.md#kit-grid).
 
 By default, the voices are Kick, Kick 2, Snare, Karplus, Low tom, Mid tom, High
 tom, Closed hat, Open hat, Rim, Clap and Cowbell. Any voice can be changed to

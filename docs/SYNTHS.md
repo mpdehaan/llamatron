@@ -7,9 +7,11 @@ sound through a low-pass gate.
 
 ## Choosing a Synth
 
-On Arrange, press `ENTER` on a track's name, then `I` for its instrument. Set
-Engine to Synth on the Instrument Settings tab. On the Oscillators tab, choose
-a synth with Type.
+On Arrange, press `ENTER` on a track's name, and choose the Instrument tab at
+the top of the track's page. Set Engine to Synth on the Instrument Settings
+tab. On the Oscillators tab, choose a synth with Type.
+
+![The Oscillators tab of an instrument](screenshots/instrument_oscillators.png)
 
 Choosing a synth changes only the oscillators. The envelopes, the filter, the
 Amp and the effects stay as they are. A part still as a new instrument starts
@@ -46,11 +48,12 @@ kit on a drum kit track.
 | [Envelopes](synths/ENVELOPES.md) | How a note rises and falls |
 | [Filter](synths/FILTERS.md) | Darker or brighter |
 | [Amp](synths/AMP.md) | Loudness, and the instrument's Volume |
-| [FX](synths/EFFECTS.md) | Four effects in order |
+| [FX](synths/EFFECTS.md) | Two effects in order |
 | [Modulators](synths/MODULATORS.md) | LFOs and slow random movement |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what |
 
-`[` and `]` change a gauge, and `ENTER` types its value.
+`[` and `]` change a gauge, and `ENTER` types its value. A gauge can also be
+dragged with the mouse, and with `Shift` it moves a tenth as far.
 
 ## How a Voice Is Wired
 
@@ -66,9 +69,6 @@ Mod Matrix.
 The sound plays through the computer's default audio output. llamatron is used
 mostly on macOS, so sound problems on Linux or Windows are most likely in the
 sound card's driver.
-
-How busy the synths are shows beside the clock while a song plays
-([Playback Lights](PLAYING_LIVE.md#playback-lights)).
 
 Very loud sounds are limited to protect ears and speakers. `Ctrl+T` silences
 everything.

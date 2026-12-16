@@ -3,6 +3,8 @@
 The amp controls how loud each note is. By default Env 1 opens and closes it.
 Each type adds a different character to loud notes.
 
+![The Amp tab of an instrument](../screenshots/instrument_amp.png)
+
 | Setting | What it does |
 | --- | --- |
 | Type | Clean, Transistor, OTA or the low-pass gate. Asheville uses Transistor by default, and the others use Clean. |

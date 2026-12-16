@@ -4,6 +4,8 @@ The oscillator makes the raw tone that the filter, envelopes and effects
 shape. Choose one with Type on the Oscillators tab.
 [Synthesizers](../SYNTHS.md) lists them all.
 
+![The Oscillators tab of an instrument](../screenshots/instrument_oscillators.png)
+
 ## Basic
 
 One plain oscillator. See [Basic](oscillators/BASIC.md).

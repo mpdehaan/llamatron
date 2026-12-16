@@ -5,6 +5,8 @@ sweep. The Modulators tab has four modulators, and each can be an LFO or a
 [Snail](#snail), which moves slowly and never repeats. Choose what they move
 in the [Mod Matrix](MOD_MATRIX.md).
 
+![The Modulators tab of an instrument](../screenshots/instrument_modulators.png)
+
 ## LFO
 
 See [LFO](modulators/LFO.md).

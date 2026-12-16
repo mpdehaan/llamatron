@@ -1,15 +1,13 @@
 # Importing
 
 Import a MIDI file as a new song. llamatron works out its tracks, patterns and
-scenes, and keeps every note it can.
+scenes, and keeps every note it can. (not available in the application yet,
+porting in progress)
 
 ## Starting an Import
 
-Press `L` on the main screen and choose a `.mid` file. The dialog shows what
-the file holds and what the import will make. Change the settings, then press
-`ENTER` on Import. `ESC` cancels.
-
-The new song becomes the current song. `Ctrl+Z` removes it.
+The import dialog shows what the file holds and what the import will make.
+The new song becomes the current song.
 
 The files in `examples/midi/` are public domain tunes to try.
 

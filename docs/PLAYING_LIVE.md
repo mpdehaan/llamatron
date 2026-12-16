@@ -9,16 +9,18 @@ Ableton Live.
 
 | Where on Arrange | What `Space` does |
 | --- | --- |
-| The top left corner, `▶ song` | Plays the song from the top, or stops everything |
-| A scene's name | Plays the song from that scene, or stops everything |
-| A clip | Plays that clip in place of whatever its track was playing, or stops the track |
+| The top left corner, a track's name | Plays the song from the first scene, or stops it |
+| A scene's name | Plays the song from this scene, or stops it |
+| A clip | Plays this clip once on its own, or stops it |
 
-The controls appear when at least one track can sound. `Ctrl+T` stops
-everything from any page.
+A click on a scene's or a clip's play button does the same. Play and Stop in
+the top bar play the song and stop it from any page. `Space` stops the song
+only on Arrange. Elsewhere, `L` starts and stops a listen to the clip,
+pattern, scale or instrument on the page ([Arrange](ARRANGE.md#keys) lists
+every key). `Ctrl+T` silences everything from any page.
 
-While something plays, a launch waits for the next bar, and the status line
-says `scene 2 starts at the next bar`. With nothing playing, it starts at once.
-A scene or clip shorter than a bar hands over at its end.
+While something plays, a launch waits for the next bar. With nothing playing,
+it starts at once. A scene or clip shorter than a bar hands over at its end.
 
 When a scene is done, the next one starts. Change this for one clip with
 [Follow action](CLIPS.md#follow-action). A scene whose clips all loop plays on
@@ -31,15 +33,15 @@ MIDI device is not connected, a dialog names it. Choose another on the
 
 ## Playback Lights
 
-| On Arrange | What it means |
-| --- | --- |
-| `■ song` in the corner | Something is playing |
-| A red `■` on a clip | The clip is playing. Its mark counts down the repeats left. |
-| A green `●` after a track's name | A note is sounding on that track |
-| A bar filling from the left | How far the scene or clip has played |
-| `▶ 0:22 / 3:00` at the top | The time, and the song's length |
-| `synth 12%` at the top | How busy the built-in synths are |
-| `2 dropouts` at the top | How many times the computer was too slow and the sound was interrupted |
+A track's light and the play buttons of scenes and clips show what plays:
+green while playing, green and blinking while waiting to start, amber and
+blinking while waiting to stop, red for a muted track and blue for a soloed
+one. [Lights](ARRANGE.md#lights) describes them in full. The clock at the
+right of the top bar shows the time.
+
+How busy the built-in synths are, and how often the sound was interrupted
+because the computer was too slow: (not available in the application yet,
+porting in progress)
 
 ## Live Editing
 

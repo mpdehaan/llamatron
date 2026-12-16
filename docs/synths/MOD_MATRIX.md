@@ -3,6 +3,8 @@
 The Mod Matrix connects a source, such as an LFO, to a setting that it moves,
 as patch cables do on a modular synth. There are six slots.
 
+![The Mod Matrix tab of an instrument](../screenshots/instrument_mod_matrix.png)
+
 | Cell | What it does |
 | --- | --- |
 | Source | What does the moving |

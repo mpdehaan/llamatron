@@ -187,13 +187,13 @@ performance stays in time. The protections of the
 [built-in synths](SYNTHS.md#how-the-sound-is-made) and `Ctrl+T`, which
 silences everything, keep ears and speakers safe.
 
-## Text Interface
+## Interface
 
 The interface is a tracker's in spirit, a grid of steps edited from the
-keyboard, but meant to be found by looking rather than learned. Every key that
-works on a screen is shown there or in its F1 help, and the same few keys do
-the same things everywhere: ESC goes back, F1 explains the page, ENTER
-chooses, and Space plays, stops and toggles.
+keyboard or the mouse, but meant to be found by looking rather than learned.
+Every key that works on a page is shown in its legend or in the keys list that
+F1 opens, and the same few keys do the same things everywhere: ESC goes back,
+ENTER chooses, and Space plays, stops and toggles.
 
 On Arrange, scenes are rows and tracks columns, as in Session View, so the
 whole song shows as one grid rather than a list of pattern changes.

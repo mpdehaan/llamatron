@@ -1,7 +1,8 @@
 # Recording
 
 This page covers what to install and set up before recording a first video.
-[Recording](RECORDING.md) covers making the videos.
+[Recording](RECORDING.md) covers making the videos. (not available in the
+application yet, porting in progress)
 
 ## Requirements
 

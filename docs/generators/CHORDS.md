@@ -36,7 +36,7 @@ Generators field.
 | --- | --- | --- |
 | Mode | All | How chords are chosen |
 | Every | Progression | How long each chord lasts. The default is `1 bar`. |
-| Chords | Progression | The chords. `ENTER` opens the [chord editor](#chord-editor). |
+| Chords | Progression | The chords, written in the [chord editor](#chord-editor) |
 | Chords from | Follow Progression | The track to follow |
 | Chord | AutoChord | The chord to build. The default, From scale, uses the clip's scale. The others are Major, Minor, Augmented, Diminished and Power. |
 | Note on top | AutoChord | Puts the written note at the top of the chord, so that a melody stays the same. It is off by default. |

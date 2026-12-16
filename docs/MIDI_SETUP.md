@@ -17,16 +17,18 @@ The bus is named `IAC Driver Bus 1`. Add more with `+`.
 
 ## llamatron Setup
 
-1. On Arrange, press `ENTER` on a track's name, then `I` for its instrument.
-2. On the Settings tab, set **Engine** to MIDI.
+1. On Arrange, press `ENTER` on a track's name, and choose the Instrument tab
+   at the top of the track's page.
+2. On the Instrument Settings tab, set **Engine** to MIDI.
 3. Set **Device** to the synthesizer's port, or to `IAC Driver Bus 1` for a
    DAW.
 4. Set **Channel** to the channel the synthesizer or the DAW's track listens
    on.
-5. On Arrange, move to `▶ song` in the top left corner and press `Space`. A
-   green `●` shows after a track's name while it sends a note.
+5. On Arrange, put the cursor on the top left corner and press `Space`. The
+   track's light is green while it plays.
 
-To list the MIDI ports, run `./llamatron.sh --list-midi-ports`.
+Listing the MIDI ports from the command line: (not available in the
+application yet, porting in progress)
 
 ## Ableton Live Setup
 

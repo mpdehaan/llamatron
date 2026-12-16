@@ -3,6 +3,8 @@
 A filter makes a sound darker or brighter by removing part of it. The Filter
 tab has one filter, the low-pass gate, or none.
 
+![The Filter tab of an instrument](../screenshots/instrument_filter.png)
+
 | Setting | What it does |
 | --- | --- |
 | Cutoff | Where the filter starts removing sound |

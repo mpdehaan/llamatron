@@ -6,14 +6,15 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 
 ## Opening the Settings
 
-On Arrange, press `ENTER` on a track's name, then `I` for the Instrument side.
+On Arrange, press `ENTER` on a track's name, or double click it, to open the
+track's page. Its Instrument tab, beside the Track tab at the top, shows the
+instrument's settings.
+
+![The Instrument Settings tab of a track's instrument](screenshots/instrument_settings.png)
 
 | Key | What it does |
 | --- | --- |
-| `I` | Goes to the Track side |
-| `P` | Opens the preview pattern, for trying out the sound |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
-| `K` | Opens the [Keyswitch Map](#keyswitch-map) |
 | `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
 
 ## Engine
@@ -70,9 +71,11 @@ A FluidSynth instrument's Instrument Settings tab holds where its sound goes:
 
 Its Voice tab holds the sound it plays:
 
+![The Voice tab of a FluidSynth instrument](screenshots/fluidsynth_voice.png)
+
 | Setting | What it does |
 | --- | --- |
-| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens them in sixteen families. `Space` or `ENTER` opens a family, `/` searches, and `L` plays the sound under the cursor when FluidSynth is installed. `Bksp` sets none. |
+| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker, which searches as a name is typed. `Bksp` sets none. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 
 Its FX tab has the same two effect slots a built-in synth has (see
@@ -87,15 +90,13 @@ for one more. There is no limit on drum tracks.
 
 ## Preview Pattern
 
-Press `P` to write a short pattern for designing the sound, before there is
-any music. It does not appear in any list of patterns, and any note can be
-used.
-
-By default it is a run up and down C major from middle C. For a synth made for
-chords it is the chords C, F, G and C. For a drum it is a hit on each quarter
-note, and for a kit it is a beat. Press `O` to load another pattern of the same
-kind over it. The preview then plays in that pattern's scale. Edits are heard
-while Listen plays. Listen is refused when the Engine is Off.
+`L` on the Instrument side plays a short preview pattern, for designing the
+sound before there is any music. By default it is a run up and down C major
+from middle C. For a synth made for chords it is the chords C, F, G and C. For
+a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
+heard while Listen plays. Listen is refused when the Engine is Off. Writing
+the preview pattern: (not available in the application yet, porting in
+progress)
 
 ## Keyswitches
 
@@ -106,25 +107,9 @@ each step ([Patterns](PATTERNS.md)), so one pattern works with any library.
 
 ### Keyswitch Map
 
-Press `K` on the Instrument side.
-
-| Key | What it does |
-| --- | --- |
-| Up, Down | Move between slots, and to the OK and CANCEL buttons |
-| Left, Right | Move between the slot's name and its note |
-| `N` | Names the slot |
-| `ENTER` | Edits the name or note, or presses a button |
-| `Bksp` | Empties the slot |
-| `O` | Accepts the changes |
-| `ESC` | Cancels them |
-
-A note is shown as `C0 (24)`, with its MIDI number. A slot with no note sends
-nothing.
-
-### Note Picker
-
-Left and Right choose a key, and Up and Down choose an octave. `ENTER` accepts
-and `ESC` cancels.
+The Keyswitch Map names each slot and gives it a note, such as `C0 (24)` with
+its MIDI number. A slot with no note sends nothing. Editing the Keyswitch Map:
+(not available in the application yet, porting in progress)
 
 ### How Keyswitches Play
 

@@ -76,33 +76,18 @@ make serve-docs OPTIONS="--port 8080 --no-browser"
 
 ### `make demos-midi`
 
-Exports demos as General MIDI files in `output/previews/`. With no set named,
-it exports every demo.
-
-```
-make demos-midi
-make demos-midi OPTIONS=examples/learning/02_pachelbel.yml
-```
+Exports demos as General MIDI files in `output/previews/`. (not available in
+the application yet, porting in progress)
 
 ### `make demos-wav`
 
-Turns demos into WAV files in `output/previews/`, through FluidSynth. With no
-preview named, it makes every demo. The synth demos also use FluidSynth's
-sounds here. To hear them on the built-in synths, export them with `--to wav`.
-
-```
-make demos-wav
-make demos-wav OPTIONS=output/previews/pachelbel.mid
-```
+Turns demos into WAV files in `output/previews/`, through FluidSynth. (not
+available in the application yet, porting in progress)
 
 ### `make demos-live`
 
-Exports every demo as an Ableton Live set beside it, replacing earlier
-exports.
-
-```
-make demos-live
-```
+Exports every demo as an Ableton Live set beside it. (not available in the
+application yet, porting in progress)
 
 ## The Corpus
 
@@ -130,26 +115,5 @@ Installing). [Recording](RECORDING.md) describes making videos.
 
 ### `make record`
 
-Records a video of a set playing.
-
-```
-make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
-make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --go"
-make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own --interactive"
-make record SET=my_set.yml OPTIONS='--sound daw --use-driver "My Synth" --track-assign 1,1,2 --max-seconds 60'
-```
-
-| Option | What it does |
-| --- | --- |
-| `--sound SOUND` | Needed. `own` plays each track's own instrument. `daw` sends the notes to a DAW over MIDI. |
-| `--interactive` | Performs the take by hand |
-| `--clips` | Records the clips. This is the default. |
-| `--detail` | Records the clips with Details View open |
-| `--audio-device DEVICE` | The audio input to record |
-| `--max-seconds SECONDS` | The longest the take can be |
-| `--window-id ID` | The window to record |
-| `--go` | Starts at once, without waiting for `ENTER` |
-| `--use-driver PORT` | With `daw`, the MIDI port to use |
-| `--track-assign-auto` | With `daw`, the first track on channel 1, the second on 2 and so on. This is the default. |
-| `--track-assign CHANNELS` | With `daw`, a channel for each track, such as `1,1,2` |
-| `--sound-output DEVICE` | With `own`, the audio output to play to |
+Records a video of a set playing. (not available in the application yet,
+porting in progress)

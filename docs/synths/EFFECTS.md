@@ -7,6 +7,8 @@ sound passes through to the next effect unchanged. It is off by default. The
 [mixers](../MIXERS.md) and FluidSynth instruments have the same effects and
 Bypass.
 
+![The FX tab of an instrument](../screenshots/instrument_fx.png)
+
 ## Drive
 
 Distorts the sound.
