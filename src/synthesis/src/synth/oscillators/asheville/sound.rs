@@ -424,6 +424,16 @@ mod tests {
         compiled(&AshevilleOscillators::from_data(&data))
     }
 
+    /// The loudest sample the oscillators make in a tenth of a second of middle C.
+    fn loudest(asheville: &Asheville, state: &mut OscillatorState) -> f64 {
+        (0..TENTH_SECOND)
+            .map(|place| {
+                let note = SampledNote::unmoved(crate::dsp::MIDDLE_C).at(place as f64 / RATE);
+                asheville.sample(state, note).abs()
+            })
+            .fold(0.0, f64::max)
+    }
+
     /// Every oscillator switched off, each at a footage.
     fn all_off(footage: i64) -> Vec<(&'static str, Data)> {
         ONS.iter()
@@ -451,17 +461,7 @@ mod tests {
         assert!(highest - lowest > 1.0, "Osc 3 swings for the matrix");
         let mut noisy = all_off(four_octaves_down);
         noisy.push((spec::NOISE_LEVEL, Data::whole(FULL_PERCENT)));
-        let asheville = panel(&noisy);
-        let most = (0..TENTH_SECOND)
-            .map(|place| {
-                asheville
-                    .sample(
-                        &mut state,
-                        SampledNote::unmoved(crate::dsp::MIDDLE_C).at(place as f64 / RATE),
-                    )
-                    .abs()
-            })
-            .fold(0.0, f64::max);
+        let most = loudest(&panel(&noisy), &mut state);
         let heard = 0.1;
         assert!(most > heard, "{most}");
     }
@@ -472,18 +472,8 @@ mod tests {
     fn ring_sounds_alone_and_snap_pulls_toward_fifths() {
         let mut ringing = all_off(LOW_RANGE);
         ringing.push((spec::RING, Data::whole(FULL_PERCENT)));
-        let asheville = panel(&ringing);
         let mut state = OscillatorState::default();
-        let most = (0..TENTH_SECOND)
-            .map(|place| {
-                asheville
-                    .sample(
-                        &mut state,
-                        SampledNote::unmoved(crate::dsp::MIDDLE_C).at(place as f64 / RATE),
-                    )
-                    .abs()
-            })
-            .fold(0.0, f64::max);
+        let most = loudest(&panel(&ringing), &mut state);
         let heard = 0.05;
         assert!(most > heard, "{most}");
         let (near_fifth, fifth, far) = (690.0, 700.0, 350.0);
