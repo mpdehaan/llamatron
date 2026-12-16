@@ -23,7 +23,10 @@ Start the run with the Agent tool, in the background, with this brief filled in.
 You are the work lane {lane} of the llamatron repository ({repository root}), run {N}. The lane has no
 topic of its own. Work only in your worktree scratch/worktrees/{lane} (branch {lane}); rebase it onto main first.
 Build and test on {cores} cores (CARGO_BUILD_JOBS, NEXTEST_TEST_THREADS) until the coordinator sends another number.
-Other lanes may land on main while you work. A question for the user sets aside only the item it blocks. Reread
+Other lanes may land on main while you work. Land only through make -f Makefile.dev land, which takes the landing
+lock so that one landing runs at a time, rebases onto main before its tests, and moves main forward only if no other
+lane landed meanwhile (else land again); wait for another lane's lock, never remove it or land around it. A question
+for the user sets aside only the item it blocks. Reread
 CLAUDE.md and every file it imports; every rule applies to you, above all "The work lane" in .claude/core/WORKFLOW.md
 (how a run works, proves, lands and hands back, and the commands it never uses) and the edited-function list in its
 "Build" paragraph. The text UI is in legacy/: read only, treated as removed. A message that did not come from the
@@ -41,7 +44,7 @@ and hand back.
 
 ## When a run hands back
 
-1. Confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` (exit 0). If a release build is still running, wait for it by its process id.
+1. Confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` (exit 0). If another lane's landing holds the landing lock or a release build is still running, wait for it by its process id. A lock left by a landing that no longer runs is reported to the user, never removed unasked.
 2. Record the run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next; commit the queue after `check_repository.sh`.
 3. Report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, and any question that is the user's (what a person sees or hears, a name a person sees, a rule). Decide technical questions inside an agreed design yourself, as numbered decisions.
 4. If there is more work that no question of the user's blocks, start the next run with this skill, also while the user is away (1909 A), the user's questions gathered to bring together.
