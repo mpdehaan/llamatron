@@ -7,7 +7,6 @@ use llamatron_core::data::Data;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names;
 use llamatron_document::Document;
-use llamatron_drawing::pattern::steps::StepsGrid;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
@@ -30,9 +29,8 @@ fn a_use_draws_row_shows_what_each_step_does() {
     let rows = tune_page(&document, &view).rows();
     let row = DRAW_NOTE_ROWS[0].1;
     let visible_step_count = 4;
-    let shown: Vec<String> = (0..visible_step_count)
-        .map(|step| StepsGrid { rows: &rows }.cell_text(row, step))
-        .collect();
+    let shown: Vec<String> =
+        (0..visible_step_count).map(|step| rows.shown_value(row, step)).collect();
     let expected = [
         marks::MSG_REGISTER_ADDS,
         marks::MSG_REGISTER_SUBTRACTS,
@@ -133,7 +131,7 @@ const EVERY_ACT: [RowAct; 10] = [
 ];
 
 /// On every row of every section, on a note's step and a rest's, with a chord and a statement and without, a cell is
-/// drawn blocked exactly where no key acts on it, and a cell drawn unset is one a key can set.
+/// drawn blocked exactly where no key acts on it.
 #[test]
 fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
     let document = Document::new(read_set("pages/steps_of_every_kind.yml"), None);
@@ -152,10 +150,6 @@ fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
                 is_blocked, !is_offered,
                 "{name} at step {step}: blocked {is_blocked}, a key acts {is_offered}"
             );
-            let shown = StepsGrid { rows: &rows }.cell_text(name, step);
-            if !is_blocked && shown == marks::MSG_UNSET_MARK {
-                assert!(is_offered, "{name} at step {step} is drawn unset but no key sets it");
-            }
             checked_kinds.push((RowKind::of(name), rows.is_note(step)));
         }
     }

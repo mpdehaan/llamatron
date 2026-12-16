@@ -7,7 +7,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
-use llamatron_drawing::toggle_mark;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::named_keyswitch::{NAME, NOTE};
@@ -69,15 +68,6 @@ impl KeyswitchPicker {
     /// The slot the cursor is on.
     pub fn cursor(&self) -> usize {
         self.cursor
-    }
-
-    /// The cells a slot's row begins with: its number and whether it is picked.
-    pub fn slot_lead(&self, slot: usize) -> String {
-        let toggle = toggle_mark(self.is_picked(slot));
-        named(
-            marks::MSG_KEYSWITCH_SLOT_ROW,
-            &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.into())],
-        )
     }
 
     /// Up and Down: the cursor moved by some slots, stopping at either end.

@@ -8,11 +8,12 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::text::{cell_width, Text};
-use llamatron_drawing::{fit, Styles};
+use llamatron_drawing::{fit, toggle_mark, Styles};
 use llamatron_model::objects::pattern::step_rows::StepWrite;
 use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use llamatron_strings::labels::ColumnHeadings;
+use llamatron_strings::{fill, marks, named};
 
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::confirmation::UiAnswer;
@@ -39,10 +40,19 @@ impl UiKeyswitchDialog {
         UiKeyswitchDialog { picker, pattern: pattern.to_string(), step }
     }
 
+    /// The cells a slot's row begins with: its number and whether it is picked.
+    fn slot_lead(&self, slot: usize) -> String {
+        let toggle = toggle_mark(self.picker.is_picked(slot));
+        named(
+            marks::MSG_KEYSWITCH_SLOT_ROW,
+            &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.into())],
+        )
+    }
+
     fn lines(&self) -> Vec<Text> {
         let picker = &self.picker;
         let slots = 0..picker.slot_count();
-        let lead = slots.clone().map(|slot| cell_width(&picker.slot_lead(slot))).max().unwrap_or(0);
+        let lead = slots.clone().map(|slot| cell_width(&self.slot_lead(slot))).max().unwrap_or(0);
         let names = slots.clone().map(|slot| cell_width(picker.name(slot)));
         let name_width = names.chain([cell_width(ColumnHeadings::NAME)]).max().unwrap_or(0);
         let mut lines = vec![Text::styled(picker.instrument_text(), Styles::DIM), Text::default()];
@@ -54,7 +64,7 @@ impl UiKeyswitchDialog {
         );
         lines.push(Text::styled(&headings, Styles::BOLD));
         lines.extend(slots.map(|slot| {
-            let mut line = Text::plain(&fit(&picker.slot_lead(slot), lead));
+            let mut line = Text::plain(&fit(&self.slot_lead(slot), lead));
             line.append(&fit(picker.name(slot), name_width), Styles::PLAIN);
             line.append(&format!("{COLUMN_GAP}{}", picker.note(slot)), Styles::DIM);
             line
