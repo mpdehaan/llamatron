@@ -345,8 +345,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    In the commit that completes C6 (the user): CODE.md's "Today" notes on the session's and ux's lines in "Crates"
    are brought up to date, each note naming only what still stands, and removed where nothing does; each of C2 to C6
    also takes out of those notes what it settles, in its own commit.
-   The user: no struct may only translate between the model and the window without adding anything; a read-only
-   review lists any.
+   The user: no struct may only translate between the model and the window without adding anything; the read-only
+   review (scratch/reviews/translation_layers.md) found 9, about 232 lines. 2228 A (the user: remove every redundant
+   translation layer): core, model and session derive Serialize and TS for their own small types behind a feature
+   only ux turns on, and the window's copies go: UiTabId with looks/tab_ids.rs (the window's tab table, a tab missing
+   from it silently left off); UiKeyRegion (window/input.rs, the session's KeyRegion); UiModeId and the window's
+   MODES order (the model's sidebar modes and their order); UiPageColor (the model's PageGroup; the page's own Home
+   kept only if nothing in the model can carry it); UiFieldChoice and UiFieldChoices (the model's PickerChoice and
+   FieldPicker); UiTextArea (core's TextArea); UiListCell; UiListGroup; and the FocusAfter-to-Focus translation in
+   window/prompts.rs moves into the session with C2. Decisions 2132, 2201 and 2202, which kept mapping tables, are
+   withdrawn. With it, character_grid (looks/bespoke/mod.rs) stops working out a drawing's cell marks from style
+   strings and cell text and reads the drawing crate's TextRole. lane does it as its own batch right after C1.
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
    first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
    TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
