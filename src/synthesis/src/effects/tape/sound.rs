@@ -133,6 +133,7 @@ mod tests {
     use super::*;
     use crate::dsp::spectrum::harmonic_decibels;
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::effects::settings_given_else_zero;
 
     const SPEEDS: [&str; 3] = [constants::IPS_7, constants::IPS_15, constants::IPS_30];
     const LEVELS: [f64; 3] = [0.05, 0.3, 0.8];
@@ -152,13 +153,7 @@ mod tests {
 
     /// A tape as a set holds it: every amount none but those given, in percent.
     fn tape_of(pairs: &[(&str, Data)]) -> Tape {
-        let mut spec: Vec<(Data, Data)> =
-            AMOUNTS.iter().map(|key| (Data::from(*key), Data::whole(0))).collect();
-        for (key, value) in pairs {
-            spec.retain(|(held, _)| held.as_str() != Some(*key));
-            spec.push(((*key).into(), value.clone()));
-        }
-        Tape::compiled(&TapeEffect::from_data(&Data::Map(spec)), RATE)
+        Tape::compiled(&TapeEffect::from_data(&settings_given_else_zero(&AMOUNTS, pairs)), RATE)
     }
 
     fn tape(drive: i64, bump: i64, speed: &str) -> Tape {

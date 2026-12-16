@@ -8,8 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject;
 
 use super::*;
-use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
-use crate::dsp::DECIBELS_A_POWER_DECADE;
+use crate::dsp::testing::{level_change, sine, HALF_SECOND, RATE, TENTH_SECOND};
 use crate::effects::frequency_steps::OFF_HERTZ;
 
 fn cut_filter(pairs: &[(&str, Data)]) -> CutFilter {
@@ -21,16 +20,7 @@ fn cut_filter(pairs: &[(&str, Data)]) -> CutFilter {
 /// The level in decibels of a steady sine through a Cut Filter, once it has settled.
 fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {
     let mut filter = cut_filter(pairs);
-    let (mut before, mut after) = (0.0, 0.0);
-    for place in 0..SECOND {
-        let input = sine(hertz, 1.0, place);
-        let out = filter.process(input);
-        if place >= HALF_SECOND {
-            before += input * input;
-            after += out * out;
-        }
-    }
-    DECIBELS_A_POWER_DECADE * (after / before).log10()
+    level_change(hertz, 1.0, |input| filter.process(input))
 }
 
 /// A new Cut Filter, its low cut at 20 Hz and its high cut at 20 kHz, leaves the band from 50 Hz to 15 kHz within a

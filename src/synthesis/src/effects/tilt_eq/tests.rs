@@ -8,8 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject;
 
 use super::*;
-use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
-use crate::dsp::DECIBELS_A_POWER_DECADE;
+use crate::dsp::testing::{level_change, sine, HALF_SECOND, RATE, TENTH_SECOND};
 use crate::effects::knobs::{Knob, KNOB_COUNT};
 
 /// The Tilt as the set file writes it, in half decibels: +6 dB, the most.
@@ -25,16 +24,7 @@ fn tilt_eq(pairs: &[(&str, Data)]) -> TiltEq {
 fn level_moved(pairs: &[(&str, Data)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
     let mut eq = tilt_eq(pairs);
     eq.move_knobs(moved);
-    let (mut before, mut after) = (0.0, 0.0);
-    for place in 0..SECOND {
-        let input = sine(hertz, 1.0, place);
-        let out = eq.process(input);
-        if place >= HALF_SECOND {
-            before += input * input;
-            after += out * out;
-        }
-    }
-    DECIBELS_A_POWER_DECADE * (after / before).log10()
+    level_change(hertz, 1.0, |input| eq.process(input))
 }
 
 fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {

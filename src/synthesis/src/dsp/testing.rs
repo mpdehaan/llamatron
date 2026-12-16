@@ -60,6 +60,22 @@ pub(crate) fn plucked_level(mut process: impl FnMut(StereoPair) -> StereoPair) -
     super::DECIBELS_A_POWER_DECADE * (wet / dry).log10()
 }
 
+/// How many decibels a processor raises or lowers a steady sine at a frequency and a level, once it has settled: the
+/// second half of a second of it against the sine's own.
+#[cfg(test)]
+pub(crate) fn level_change(hertz: f64, level: f64, mut process: impl FnMut(f64) -> f64) -> f64 {
+    let (mut before, mut after) = (0.0, 0.0);
+    for place in 0..SECOND {
+        let input = sine(hertz, level, place);
+        let out = process(input);
+        if place >= HALF_SECOND {
+            before += input * input;
+            after += out * out;
+        }
+    }
+    super::DECIBELS_A_POWER_DECADE * (after / before).log10()
+}
+
 /// A naive saw at a frequency and a level, at a sample of the tests' rate, rich in harmonics for a filter to work on.
 pub fn saw(hertz: f64, level: f64, place: usize) -> f64 {
     let phase = (hertz * place as f64 / RATE).fract();

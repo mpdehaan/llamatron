@@ -9,8 +9,7 @@ use llamatron_core::editing::edited::SavedObject;
 
 use super::steps::HIGH_STEPS;
 use super::*;
-use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
-use crate::dsp::DECIBELS_A_POWER_DECADE;
+use crate::dsp::testing::{level_change, sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
 use crate::effects::knobs::{Knob, KNOB_COUNT};
 
 /// A quiet level, under where the color bends the sound, and a knob turned all the way, in percent as a set holds it.
@@ -35,11 +34,7 @@ fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {
 fn level_moved(pairs: &[(&str, Data)], moved: &[f64; KNOB_COUNT], hertz: f64) -> f64 {
     let mut eq = program_eq(pairs);
     eq.move_knobs(moved);
-    let input: Vec<f64> = (0..SECOND).map(|place| sine(hertz, QUIET, place)).collect();
-    let output: Vec<f64> = input.iter().map(|sample| eq.process(*sample)).collect();
-    let before: f64 = input[HALF_SECOND..].iter().map(|sample| sample * sample).sum();
-    let after: f64 = output[HALF_SECOND..].iter().map(|sample| sample * sample).sum();
-    DECIBELS_A_POWER_DECADE * (after / before).log10()
+    level_change(hertz, QUIET, |input| eq.process(input))
 }
 
 /// Each boost and cut knob spreads its decibels over its turn: at half a turn it gives between a quarter and three

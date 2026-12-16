@@ -415,6 +415,19 @@ pub(crate) fn compiled_effect(pairs: &[(&str, Data)]) -> Effect {
     compiled(&[spec], crate::dsp::testing::RATE).remove(0)
 }
 
+/// An effect's data with the settings given, and each of the others named at zero, as a set holds an effect whose
+/// other amounts are none.
+#[cfg(test)]
+pub(crate) fn settings_given_else_zero(others: &[&str], given: &[(&str, Data)]) -> Data {
+    let mut spec: Vec<(Data, Data)> =
+        others.iter().map(|key| (Data::from(*key), Data::whole(0))).collect();
+    for (key, value) in given {
+        spec.retain(|(held, _)| held.as_str() != Some(*key));
+        spec.push(((*key).into(), value.clone()));
+    }
+    Data::Map(spec)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

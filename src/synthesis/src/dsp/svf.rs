@@ -101,8 +101,8 @@ impl Svf {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND};
-    use crate::dsp::{BUTTERWORTH_Q, DECIBELS_A_POWER_DECADE};
+    use crate::dsp::testing::{level_change, RATE};
+    use crate::dsp::BUTTERWORTH_Q;
 
     /// Which of the filter's outputs a test hears.
     #[derive(Clone, Copy, PartialEq, Eq)]
@@ -115,20 +115,13 @@ mod tests {
     fn level(hertz: f64, corner: f64, heard: SvfOutput) -> f64 {
         let coefficients = SvfCoefficients::new(integrator_gain(corner, RATE), 1.0 / BUTTERWORTH_Q);
         let mut filter = Svf::default();
-        let (mut before, mut after) = (0.0, 0.0);
-        for place in 0..SECOND {
-            let input = sine(hertz, 1.0, place);
+        level_change(hertz, 1.0, |input| {
             let outputs = filter.process(input, &coefficients);
-            let out = match heard {
+            match heard {
                 SvfOutput::Low => outputs.low,
                 SvfOutput::High => outputs.high,
-            };
-            if place >= HALF_SECOND {
-                before += input * input;
-                after += out * out;
             }
-        }
-        DECIBELS_A_POWER_DECADE * (after / before).log10()
+        })
     }
 
     /// At a Q of a Butterworth's, the low and the high outputs are 3 dB down at the corner and pass the band away from

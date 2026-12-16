@@ -9,7 +9,7 @@ use llamatron_core::editing::edited::SavedObject;
 
 use super::gentle::{circuit_power, End};
 use super::*;
-use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};
+use crate::dsp::testing::{level_change, sine, HALF_SECOND, RATE, TENTH_SECOND};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, DECIBEL_BASE};
 use crate::effects::knobs::{Knob, KNOB_COUNT};
 
@@ -37,16 +37,7 @@ fn level_moved(pairs: &[(&str, Data)], moved: &[f64; KNOB_COUNT], hertz: f64) ->
     let mut eq = shelf_eq(pairs);
     eq.move_knobs(moved);
     let level = 0.5;
-    let (mut before, mut after) = (0.0, 0.0);
-    for place in 0..SECOND {
-        let input = sine(hertz, level, place);
-        let out = eq.process(input);
-        if place >= HALF_SECOND {
-            before += input * input;
-            after += out * out;
-        }
-    }
-    DECIBELS_A_POWER_DECADE * (after / before).log10()
+    level_change(hertz, level, |input| eq.process(input))
 }
 
 fn level_through(pairs: &[(&str, Data)], hertz: f64) -> f64 {

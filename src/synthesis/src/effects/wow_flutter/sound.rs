@@ -56,6 +56,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{sine, RATE, SECOND};
+    use crate::effects::settings_given_else_zero;
     use crate::effects::wow_flutter::constants;
 
     const TONE_HERTZ: f64 = 1_000.0;
@@ -72,13 +73,8 @@ mod tests {
 
     /// Wow & Flutter as a set holds it: every movement still but those given, in percent.
     fn effect_of(pairs: &[(&str, Data)]) -> WowFlutter {
-        let mut spec: Vec<(Data, Data)> =
-            MOVEMENTS.iter().map(|key| (Data::from(*key), Data::whole(0))).collect();
-        for (key, value) in pairs {
-            spec.retain(|(held, _)| held.as_str() != Some(*key));
-            spec.push(((*key).into(), value.clone()));
-        }
-        WowFlutter::compiled(&WowFlutterEffect::from_data(&Data::Map(spec)), RATE)
+        let spec = settings_given_else_zero(&MOVEMENTS, pairs);
+        WowFlutter::compiled(&WowFlutterEffect::from_data(&spec), RATE)
     }
 
     /// The most the pitch is bent, as a share of it.
