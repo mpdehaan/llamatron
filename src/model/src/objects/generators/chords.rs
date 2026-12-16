@@ -29,6 +29,7 @@ use crate::file::constants::file_format::{
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::progression::{progression_of, ProgressionChord};
 use crate::objects::generators::{
     enabled_entry, every_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext,
     CHORDS_FROM, EVERY, RESTART,
@@ -74,8 +75,6 @@ pub const MSG_PROGRESSION_NAME: &str = "Progression";
 pub const MSG_AUTOCHORD_NAME: &str = "AutoChord";
 pub const MSG_FOLLOW_PROGRESSION_NAME: &str = "Follow Progression";
 
-/// The degree a progression plays where it names no chord.
-const FIRST_DEGREE: i64 = 1;
 /// The octaves a Chords voices its chords between where it names none: from 4 to 6.
 const DEFAULT_LOWEST_OCTAVE: i64 = 4;
 const DEFAULT_HIGHEST_OCTAVE: i64 = 6;
@@ -153,12 +152,12 @@ static AUTO_CHORD_NAMES: &[(&str, &str)] = &[
 ];
 
 /// The accidentals a chord of a progression may name.
-static ACCIDENTAL_VALUES: &[Plain] =
+pub(crate) static ACCIDENTAL_VALUES: &[Plain] =
     &[Plain::Text(Accidental::SHARP), Plain::Text(Accidental::FLAT)];
 /// The inversions a chord of a progression may name: its first and its second.
-static INVERSION_VALUES: &[Plain] = &[Plain::Whole(1), Plain::Whole(2)];
+pub(crate) static INVERSION_VALUES: &[Plain] = &[Plain::Whole(1), Plain::Whole(2)];
 /// The scale types a chord of a progression may borrow.
-static SCALE_VALUES: &[Plain] = &[
+pub(crate) static SCALE_VALUES: &[Plain] = &[
     Plain::Text(ScaleTypeWords::ALTERED),
     Plain::Text(ScaleTypeWords::AUGMENTED),
     Plain::Text(ScaleTypeWords::BEBOP_DOMINANT),
@@ -208,7 +207,7 @@ static SCALE_VALUES: &[Plain] = &[
     Plain::Text(ScaleTypeWords::YO),
 ];
 /// The qualities a chord of a progression may name.
-static QUALITY_VALUES: &[Plain] = &[
+pub(crate) static QUALITY_VALUES: &[Plain] = &[
     Plain::Text(ChordSymbol::MAJOR),
     Plain::Text(ChordSymbol::MINOR),
     Plain::Text(ChordSymbol::SUS2),
@@ -359,70 +358,9 @@ pub static ROOT_IN_BASS: Setting<FlagKind> =
         .defaulting_to(false)
         .error_text(errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE);
 
-/// The progression's chords, by degree; the first degree alone where it names none.
-pub fn progression_chords(chords: &GeneratorSettings) -> Vec<i64> {
-    let written = chords.own(&PROGRESSION).unwrap_or(Data::Null);
-    let degrees = written.as_list().unwrap_or(&[]).iter().filter_map(Data::as_whole);
-    let degrees: Vec<i64> = degrees.map(|degree| degree as i64).collect();
-    if degrees.is_empty() {
-        return vec![FIRST_DEGREE];
-    }
-    degrees
-}
-
-/// One value for each of a progression's chords from a row, None where the row leaves a chord out.
-fn chord_row(
-    chords: &GeneratorSettings,
-    row: &Setting<CheckedDataKind>,
-    count: usize,
-) -> Vec<Option<Data>> {
-    let written = chords.own(row).unwrap_or(Data::Null);
-    let values = written.as_list().unwrap_or(&[]);
-    (0..count).map(|place| values.get(place).filter(|value| !value.is_null()).cloned()).collect()
-}
-
-/// Each chord's accidental, by its name; None for a chord with none.
-pub fn accidentals(chords: &GeneratorSettings, count: usize) -> Vec<Option<String>> {
-    let row = chord_row(chords, &ACCIDENTALS, count);
-    row.into_iter().map(|value| value?.as_str().map(str::to_string)).collect()
-}
-
-/// Each chord's inversion; None for a chord with none.
-pub fn inversions(chords: &GeneratorSettings, count: usize) -> Vec<Option<i64>> {
-    let row = chord_row(chords, &INVERSIONS, count);
-    row.into_iter().map(|value| value?.as_i64()).collect()
-}
-
-/// Each chord's scale type, as written; None for a chord with none.
-pub fn scale_names(chords: &GeneratorSettings, count: usize) -> Vec<Option<String>> {
-    let row = chord_row(chords, &SCALES, count);
-    row.into_iter().map(|value| value.as_ref().map(Data::as_written)).collect()
-}
-
-/// Each chord's quality, as written; None for a chord with none.
-pub fn qualities(chords: &GeneratorSettings, count: usize) -> Vec<Option<String>> {
-    let row = chord_row(chords, &QUALITIES, count);
-    row.into_iter().map(|value| value.as_ref().map(Data::as_written)).collect()
-}
-
-/// Each chord's tensions, by name; None for a chord with none.
-pub fn tensions(chords: &GeneratorSettings, count: usize) -> Vec<Option<Vec<String>>> {
-    let row = chord_row(chords, &TENSIONS, count);
-    let names = |value: Data| value.as_list().unwrap_or(&[]).iter().map(Data::as_written).collect();
-    row.into_iter().map(|value| value.map(names)).collect()
-}
-
-/// A progression's row as the file writes it, one value for each chord and nothing for a chord the row leaves out;
-/// None where no chord names anything.
-pub fn row_data<T>(row: Vec<Option<T>>, value: impl Fn(T) -> Data) -> Option<Data> {
-    let is_named = row.iter().any(Option::is_some);
-    let values = row.into_iter().map(|each| each.map_or(Data::Null, &value));
-    is_named.then(|| Data::List(values.collect()))
-}
-
-/// A chord's tensions as the file writes them, a list of names.
-pub fn tension_names(tensions: Vec<String>) -> Data {
-    Data::List(tensions.into_iter().map(Data::Text).collect())
+/// The progression's chords, each with what it names; the first degree alone where it names none.
+pub fn progression(chords: &GeneratorSettings) -> Vec<ProgressionChord> {
+    progression_of(|setting| chords.own(setting))
 }
 
 /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.

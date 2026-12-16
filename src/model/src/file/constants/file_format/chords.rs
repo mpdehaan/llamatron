@@ -51,12 +51,6 @@ impl ChordSymbol {
 
 pub static INTERVAL_CHORDS: &[&str] = &["+P8", "+m3", "+M3", "+P4", "+m6", "+M6"];
 
-pub static PROGRESSION_CHORDS: &[&str] = &[
-    "M", "m", "sus2", "sus4", "dim", "aug", "pow", "M6", "m6", "dom7", "M7", "m7", "mM7", "dim7",
-    "m7b5", "aug7", "augM7", "7sus4", "add9", "madd9", "dom9", "M9", "m9", "dom11", "M11", "m11",
-    "dom13", "M13", "m13",
-];
-
 pub static SCALE_CHORDS: &[(&str, &[i64])] = &[
     ("5", &[0, 4]),
     ("3", &[0, 2, 4]),

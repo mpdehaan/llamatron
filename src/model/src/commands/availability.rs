@@ -60,6 +60,7 @@ pub enum Fact {
     CanRemoveStep,
     HasCellLength,
     HasReadyMade,
+    HasReadyProgressions,
     HasKitInstrument,
     HasSections,
     OnSection,

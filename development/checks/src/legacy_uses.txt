@@ -3,12 +3,9 @@
 # line whose item the program uses again or no longer defines, so that the line goes when the port reaches its item
 # (1684 A).
 src/core/src/editing/facts.rs choice_values
-src/model/src/file/constants/file_format/chords.rs PROGRESSION_CHORDS
 src/model/src/objects/generators/accompaniment.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/arp.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/chords.rs MAX_PROGRESSION_INVERSION
 src/model/src/objects/generators/chords.rs MSG_CAPTION_WORD
-src/model/src/objects/generators/chords.rs row_data
 src/model/src/objects/generators/drift.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/drift.rs versions_of
 src/model/src/objects/generators/hocket.rs MSG_CAPTION_WORD

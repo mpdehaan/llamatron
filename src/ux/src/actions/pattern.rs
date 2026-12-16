@@ -25,7 +25,7 @@ use llamatron_session::input::key::Key;
 use crate::actions::UiUserAction;
 use crate::window::UiWindow;
 
-pub static ACTIONS: [UiUserAction; 17] = [
+pub static ACTIONS: [UiUserAction; 18] = [
     UiUserAction::new(Command::NextTab).doing(|window, _| {
         window.show_next_tab();
     }),
@@ -43,6 +43,7 @@ pub static ACTIONS: [UiUserAction; 17] = [
         window.edit_own_steps(|_| StepRowEdit::NextCellLength);
     }),
     UiUserAction::new(Command::ReadyMade).doing(|window, _| window.pick_ready_made()),
+    UiUserAction::new(Command::PickProgression).doing(|window, _| window.pick_ready_made()),
     UiUserAction::new(Command::Size).doing(|window, _| window.run_on_pattern(&SIZE)),
     UiUserAction::new(Command::Munge).doing(|window, _| window.run_on_pattern(&MUNGE)),
     UiUserAction::new(Command::LoadOver).doing(|window, _| window.run_on_pattern(&LOAD_OVER)),

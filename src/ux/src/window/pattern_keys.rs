@@ -17,6 +17,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::TypedDigits;
@@ -192,7 +193,8 @@ impl UiWindow {
     /// Ask what a row asks before it changes, by the prompt it asks; a chord in the Chord dialog.
     fn ask_on_row(&mut self, at: &StepRowPlace, question: RowQuestion) {
         if let RowQuestion::Chord { opens_on } = question {
-            return self.pick_chord(&at.name, at.step, opens_on);
+            let home = ChordHome::Step { pattern: at.name.clone(), step: at.step };
+            return self.pick_chord(home, opens_on);
         }
         if let Some(prompt) = question.prompt() {
             self.ask_on_page(PageQuestion::Row { at: at.clone(), question }, prompt);

@@ -84,32 +84,33 @@ impl<'a> ChordsPlan<'a> {
             Some(BarsOrLength::Length(length)) => length,
             None => bar,
         };
-        let degrees = chords::progression_chords(self.settings);
-        let count = degrees.len();
-        let accidentals = chords::accidentals(self.settings, count)
-            .into_iter()
-            .map(|value| {
-                value
-                    .and_then(|name| ACCIDENTALS.iter().find(|(found, _)| *found == name))
+        let chords = chords::progression(self.settings);
+        let accidentals = chords
+            .iter()
+            .map(|chord| {
+                let name = chord.accidental.as_deref();
+                name.and_then(|name| ACCIDENTALS.iter().find(|(found, _)| *found == name))
                     .map(|(_, steps)| *steps)
             })
             .collect();
-        let inversions = chords::inversions(self.settings, count);
-        let scale_names = chords::scale_names(self.settings, count);
+        let inversions = chords.iter().map(|chord| chord.inversion).collect();
         let scales =
-            scale_names.iter().map(|value| value.as_deref().and_then(scale_type_named)).collect();
-        let tension_names = chords::tensions(self.settings, count);
+            chords.iter().map(|chord| chord.scale.as_deref().and_then(scale_type_named)).collect();
+        let tension_names: Vec<Option<&[String]>> = chords
+            .iter()
+            .map(|chord| (!chord.tensions.is_empty()).then_some(chord.tensions.as_slice()))
+            .collect();
         let tensions: Vec<Option<Vec<i64>>> =
-            tension_names.iter().map(|names| names.as_deref().map(tensions_in_order)).collect();
-        let qualities = chords::qualities(self.settings, count);
-        let replaced: Vec<Vec<(i64, i64)>> = qualities
+            tension_names.iter().map(|names| names.map(tensions_in_order)).collect();
+        let replaced: Vec<Vec<(i64, i64)>> = chords
             .iter()
             .zip(&tension_names)
-            .map(|(quality, added)| replaced_places(quality.as_deref(), added.as_deref()))
+            .map(|(chord, added)| replaced_places(chord.quality.as_deref(), *added))
             .collect();
-        let plain = scale_names.iter().all(Option::is_none) && replaced.iter().all(Vec::is_empty);
+        let plain =
+            chords.iter().all(|chord| chord.scale.is_none()) && replaced.iter().all(Vec::is_empty);
         Progression {
-            chords: degrees,
+            chords: chords.iter().map(|chord| chord.degree).collect(),
             accidentals,
             inversions,
             scales,

@@ -4,6 +4,7 @@
 //! The pages open, one over another, Arrange always first.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::pages::own_editors::StepPlace;
 
 use crate::navigation::focus::Focus;
 use crate::navigation::gesture::{DragStart, TypedDigits};
@@ -23,7 +24,7 @@ pub struct PageTrail {
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
-/// Instrument side the voice whose settings it shows, by its number from 1, on a setting's own editor the step its
+/// Instrument side the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
 /// cursor is on, and the digits being typed into a field or the drag along a gauge going on, where one is.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
@@ -32,7 +33,7 @@ pub struct PageVisit {
     pub tab: Option<TabName>,
     pub pattern: PatternView,
     pub kit_voice: usize,
-    pub editor_step: usize,
+    pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
     pub drag: Option<DragStart>,
 }
@@ -46,7 +47,7 @@ impl PageVisit {
             tab: None,
             pattern: PatternView::default(),
             kit_voice: FIRST_VOICE,
-            editor_step: 0,
+            editor_place: StepPlace::from_step(0),
             typed: None,
             drag: None,
         }

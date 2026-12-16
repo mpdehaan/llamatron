@@ -7,7 +7,7 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
-use llamatron_model::pages::own_editors::EditedSetting;
+use llamatron_model::pages::own_editors::{EditedSetting, StepPlace};
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::own_editor::EditorPage;
 
@@ -22,18 +22,18 @@ use crate::window::targets::UiTargetId;
 /// The target the editor's drawing stands for, the page's only one.
 const DRAWING: UiTargetId = UiTargetId(1);
 
-/// A setting's own editor, its cursor on a step, drawn in the room the glass has: the stripe of the page of what the
+/// A setting's own editor, its cursor on a place, drawn in the room the glass has: the stripe of the page of what the
 /// setting is of, over the row's drawing, the cursor in it as the page opens; none where the set holds no such
 /// setting.
 pub fn describe_own_editor(
     document: &Document,
     edited: &EditedSetting,
-    step: usize,
+    place: StepPlace,
     room: Option<UiGlassRoom>,
 ) -> Option<UiDetailsDescription> {
     let object = PageObject::showing(&edited.rows.address())?;
     let stripe = object_page(&object, document)?.stripe;
-    let page = EditorPage { document, edited, step };
+    let page = EditorPage { document, edited, place };
     let lines = with_drawing(&page, room, |drawing| drawing.lines())?;
     let grid = UiCharacterGrid { target: Some(DRAWING), ..character_grid(&lines) };
     let mut described = drawn_page(stripe, grid);
@@ -41,17 +41,17 @@ pub fn describe_own_editor(
     Some(described)
 }
 
-/// The step of an editor's row drawn at a character of a target, and the level of its gauge there; none off the row's
-/// cells or off its drawing.
-pub(crate) fn step_on_cell(
+/// The place of an editor's row drawn at a character of a target, and the level of its gauge there; none off the
+/// row's cells or off its drawing.
+pub(crate) fn place_on_cell(
     page: &EditorPage<'_>,
     room: Option<UiGlassRoom>,
     target: UiTargetId,
     cell: UiGridCell,
-) -> Option<(usize, Option<i64>)> {
+) -> Option<(StepPlace, Option<i64>)> {
     let (line, column) = (cell.line as usize, cell.column as usize);
     let found = with_drawing(page, room, |drawing| {
-        Some((drawing.step_on_cell(line, column)?, drawing.level_on_line(line)))
+        Some((drawing.place_on_cell(line, column)?, drawing.level_on_line(line)))
     });
     found.flatten().filter(|_| target == DRAWING)
 }
@@ -77,5 +77,5 @@ fn with_drawing<T>(
     let held = page.held()?;
     let lock = page.lock();
     let width = drawing_room(room).width;
-    Some(read(&StepRowDrawing { editor, held: &held, step: page.cursor_step(), lock, width }))
+    Some(read(&StepRowDrawing { editor, held: &held, place: page.cursor(), lock, width }))
 }

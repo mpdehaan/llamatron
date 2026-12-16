@@ -86,8 +86,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 ## Own Editors
 
-A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets and an Accompaniment's bar,
-opened by `ENTER` on their fields, and a groove's page, its cells.
+A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets, an Accompaniment's bar and a
+Chords generator's progression, opened by `ENTER` on their fields, and a groove's page, its cells.
 
 - Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
 - `I` Insert step · `D` Remove step (never fewer than the row's fewest)
@@ -96,6 +96,11 @@ opened by `ENTER` on their fields, and a groove's page, its cells.
   (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen written whole)
 - A groove's cells: `[` and `]` step the amount, digits type it · `S` Cell length, after the longest the shortest ·
   `Bksp` puts the cell length back · a factory groove takes no edit
+- A Chords generator's progression (`ENTER` on Chords): Up and Down move between its lines (Degree, `#/b`, Quality,
+  Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·
+  digits type a degree · `Space` steps the accidental, inversion, quality, tensions or scale on · `ENTER` on Quality,
+  Tens. or Scale opens the Chord dialog on the chord · `Bksp` clears a part · `H` Pick progression (a picker of the
+  named progressions, the one chosen matched to the song's scale)
 - More Generators tabs: `ENTER` opens the generator · `A` adds one of the set's · `Bksp` takes it out
 - A track's Instrument side: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · not built: Preview pattern, Keyswitch map

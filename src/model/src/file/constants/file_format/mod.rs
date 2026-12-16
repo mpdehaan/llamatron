@@ -18,7 +18,7 @@ mod track;
 
 pub use chords::{
     BassNote, ChordSymbol, DoublingWords, Omission, Tension, BASS_NOTES, CHORD_SYMBOLS,
-    INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, PROGRESSION_CHORDS, SCALE_CHORDS, TENSIONS,
+    INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, SCALE_CHORDS, TENSIONS,
 };
 pub use clip::{ClipSlotWords, FollowActionWords, MorphStyleWords, PatternOrderWords};
 pub use draws::{

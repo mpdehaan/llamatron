@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog of a pattern's step, the session's (`ChordPicker`), drawn on the glass as the text UI draws it: its
+//! The Chord dialog of a pattern's step or a progression's chord, the session's (`ChordPicker`), drawn on the glass as
+//! the text UI draws it: its
 //! five lists side by side, the Borrow scale fly-out over them, the sentence and the keyboard, with OK and Cancel at
 //! its foot (1551 A). The arrows move along a list and between lists, Tab goes to the next list, Space flips a tension
 //! and opens a Borrow scale row, ENTER opens a Borrow scale row and chooses on any other list, and in the fly-out the
 //! arrows move, Left and ESC close it and ENTER borrows the type under its cursor. A click on a row does what the arrows
-//! would to reach it, on a tension flipping it and on a Borrow scale row opening it (1552 A). The step follows the
+//! would to reach it, on a tension flipping it and on a Borrow scale row opening it (1552 A). The chord follows the
 //! choice as it changes; OK keeps it, as one undo step, and Cancel, ESC or a click outside puts it back.
 
 use llamatron_document::Document;
@@ -16,12 +17,10 @@ use llamatron_drawing::frame::{Frame, FrameEdge};
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
-use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::pattern::notes::{scale_half_steps, scale_root, scales_of_pattern};
-use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::chord_lists::ChordList;
-use llamatron_session::chord_dialog::step::{step_chord_dialog, step_chord_words};
+use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
@@ -42,24 +41,18 @@ const BOX_TOP: usize = 1;
 /// The lines the fly-out's box covers at least: the lists' heading, their rows and the blank line under them.
 const FLYOUT_LINES: usize = 1 + VISIBLE_ROWS + 1;
 
-/// The Chord dialog open on a step of a pattern.
+/// The Chord dialog open on a step of a pattern or a chord of a progression.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiChordDialog {
     picker: ChordPicker,
-    pattern: String,
-    step: usize,
+    home: ChordHome,
 }
 
 impl UiChordDialog {
-    /// The dialog on a step of a pattern, its cursor on a list; none where the set holds no such pattern.
-    pub fn of(
-        document: &Document,
-        pattern: &str,
-        step: usize,
-        opens_on: ChordList,
-    ) -> Option<UiChordDialog> {
-        let picker = step_chord_dialog(document, pattern, step, opens_on)?;
-        Some(UiChordDialog { picker, pattern: pattern.to_string(), step })
+    /// The dialog on a chord, its cursor on a list; none where the set holds no such chord.
+    pub fn of(document: &Document, home: ChordHome, opens_on: ChordList) -> Option<UiChordDialog> {
+        let picker = home.picker(document, opens_on)?;
+        Some(UiChordDialog { picker, home })
     }
 
     /// The dialog's lists, cursor and fly-out as the drawing reads them.
@@ -82,21 +75,23 @@ impl UiChordDialog {
 
     fn choice_lines(&self, document: &Document) -> Vec<Text> {
         let choice = self.picker.choice();
-        let sentences = step_chord_words(document, &self.pattern, self.step, &choice).sentences();
+        let words = self.home.words(document, &choice);
+        let sentences = words.map(|words| words.sentences()).unwrap_or_default();
         let keyboard = self.keyboard(document, &choice);
         self.drawing().lines(&sentences, keyboard)
     }
 
-    /// The keyboard holding a choice of the step's chord, on a melodic pattern of one scale; none on any other, or
-    /// where the choice names no notes.
+    /// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, on a
+    /// progression's chord, or where the choice names no notes.
     fn keyboard(&self, document: &Document, choice: &ChordChoice) -> Option<Vec<Text>> {
         let setlist = document.setlist();
-        if setlist.pattern(&self.pattern).is_none_or(Pattern::is_drum) {
+        let pattern = self.home.pattern()?;
+        if setlist.pattern(pattern).is_none_or(Pattern::is_drum) {
             return None;
         }
-        let scales = scales_of_pattern(setlist, document.song(), &self.pattern);
+        let scales = scales_of_pattern(setlist, document.song(), pattern);
         let [scale]: [_; 1] = scales.try_into().ok()?;
-        let names = step_chord_words(document, &self.pattern, self.step, choice).note_names();
+        let names = self.home.words(document, choice)?.note_names();
         if names.is_empty() {
             return None;
         }
@@ -138,7 +133,7 @@ impl UiChordDialog {
         }
     }
 
-    /// A key: what it does to the dialog, which the step follows; YES where it chooses the chord.
+    /// A key: what it does to the dialog, which the chord follows; YES where it chooses the chord.
     pub fn press(&mut self, session: &mut SetSession, key: Key) -> Option<UiAnswer> {
         let by = |key: Key| if key == Key::Up || key == Key::Left { -1 } else { 1 };
         let picker = &mut self.picker;
@@ -190,33 +185,21 @@ impl UiChordDialog {
         was_open
     }
 
-    /// The step follows a change of the choice, every change after the first continuing its undo step.
+    /// The chord follows a change of the choice, every change after the first continuing its undo step.
     fn follow(&mut self, session: &mut SetSession) {
         let continues = self.picker.has_shown_change();
         if let Some(now) = self.picker.shown_change() {
-            self.write(session, &now, continues);
+            self.home.write(session, &now, continues);
         }
     }
 
-    /// A choice written to the step's chord rows by the model's write of a step, joining the dialog's undo step where it
-    /// continues one.
-    fn write(&self, session: &mut SetSession, choice: &ChordChoice, continues: bool) {
-        if continues {
-            session.document.continue_edit();
-        }
-        let write =
-            StepWrite { name: self.pattern.clone(), step: self.step, rows: choice.step_rows() };
-        // A choice the lists offer is one the step's rows take, so nothing is refused.
-        session.run(&WRITE_STEP, Request::new(Target::Step(write)));
-    }
-
-    /// The dialog answered: YES keeps the choice, written as the one undo step of its changes; NO puts the step back as
-    /// it was, where it followed a change.
+    /// The dialog answered: YES keeps the choice, written as the one undo step of its changes; NO puts the chord back
+    /// as it was, where it followed a change.
     pub fn answer(&self, session: &mut SetSession, answer: UiAnswer) {
         let continues = self.picker.has_shown_change();
         match answer {
-            UiAnswer::Yes => self.write(session, &self.picker.choice(), continues),
-            UiAnswer::No if continues => self.write(session, self.picker.first(), continues),
+            UiAnswer::Yes => self.home.write(session, &self.picker.choice(), continues),
+            UiAnswer::No if continues => self.home.write(session, self.picker.first(), continues),
             UiAnswer::No => {}
         }
     }

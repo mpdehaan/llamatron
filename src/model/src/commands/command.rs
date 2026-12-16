@@ -94,6 +94,7 @@ pub enum Command {
     RemoveStep,
     CellLength,
     ReadyMade,
+    PickProgression,
     Size,
     Munge,
     LoadOver,
@@ -210,7 +211,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 89] = [
+static DEFINITIONS: [(Command, CommandDefinition); 90] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
@@ -519,6 +520,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 89] = [
         CommandDefinition::new(ActionTitle::READY_MADE_BAR, None, Steps, &NotBuilt)
             .when(ShownWhen(Fact::HasReadyMade))
             .keyed_when(Fact::HasReadyMade),
+    ),
+    (
+        Command::PickProgression,
+        CommandDefinition::new(ActionTitle::PICK_PROGRESSION, None, Steps, &NotBuilt)
+            .when(ShownWhen(Fact::HasReadyProgressions))
+            .keyed_when(Fact::HasReadyProgressions),
     ),
     (
         Command::Size,

@@ -90,6 +90,7 @@ impl ActionTitle {
     pub const REMOVE_STEP: &'static str = "Remove step";
     pub const CELL_LENGTH: &'static str = "Cell length";
     pub const READY_MADE_BAR: &'static str = "Ready-made bar";
+    pub const PICK_PROGRESSION: &'static str = "Pick progression";
     pub const HEAR_VOICE: &'static str = "Hear voice";
     pub const INSTRUMENT: &'static str = "Instrument";
     pub const SIZE: &'static str = "Size";

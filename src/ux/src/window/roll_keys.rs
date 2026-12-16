@@ -15,6 +15,7 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_playback::realtime::preview::PatternToHear;
+use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
 use crate::subwindows::chord::UiChordDialog;
@@ -33,13 +34,14 @@ impl UiWindow {
         }
         let roll = Roll::of(self.session.document.scope(), &shown.name);
         if let Some(start) = roll.covering.get(&place.step).copied() {
-            self.pick_chord(&shown.name, start, ChordList::Quality);
+            let home = ChordHome::Step { pattern: shown.name.clone(), step: start };
+            self.pick_chord(home, ChordList::Quality);
         }
     }
 
-    /// The Chord dialog on a step of a pattern, its cursor on a list.
-    pub(crate) fn pick_chord(&mut self, pattern: &str, step: usize, opens_on: ChordList) {
-        if let Some(chord) = UiChordDialog::of(&self.session.document, pattern, step, opens_on) {
+    /// The Chord dialog on a pattern's step or a progression's chord, its cursor on a list.
+    pub(crate) fn pick_chord(&mut self, home: ChordHome, opens_on: ChordList) {
+        if let Some(chord) = UiChordDialog::of(&self.session.document, home, opens_on) {
             self.open_step_dialog(UiStepDialog::Chord(Box::new(chord)));
         }
     }

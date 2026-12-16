@@ -18,6 +18,7 @@ use llamatron_strings::{labels, messages, named};
 
 use crate::addresses::addressed::SharedRows;
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::command::Command;
 use crate::commands::operation::Operation;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::guitar_stroke::GuitarStroke;
@@ -25,7 +26,14 @@ use crate::objects::generators::accompaniment::{
     self, accents_of, bar_of, ACCENTS, BAR, CELL, MOST_BAR_CELLS,
 };
 use crate::objects::generators::arp::{self, MOST_OFFSET_STEPS, OFFSETS};
+use crate::objects::generators::chords::{
+    MAX_PROGRESSION_CHORDS, MIN_PROGRESSION_CHORDS, PROGRESSION,
+};
+use crate::objects::generators::progression::{
+    self, progression_of, ChordPart, HeldProgression, ProgressionChord, NEW_CHORD,
+};
 use crate::objects::generators::ready_bars::READY_BAR;
+use crate::objects::generators::ready_progressions::READY_PROGRESSION;
 use crate::objects::generators::timing::{
     self, DRAG_STEPS, GLIDE_STEPS, MAX_STEP_ROW, MIN_STEP_ROW, RUSH_STEPS, SHORTEN_STEPS,
 };
@@ -50,6 +58,9 @@ const BAR_CELL_COUNTS: StepCounts = StepCounts { fewest: 1, most: MOST_BAR_CELLS
 /// The fewest and the most cells a groove holds.
 const GROOVE_CELL_COUNTS: StepCounts =
     StepCounts { fewest: MIN_GROOVE_CELLS as usize, most: MAX_GROOVE_CELLS as usize };
+/// The fewest and the most chords a progression holds.
+const PROGRESSION_CHORD_COUNTS: StepCounts =
+    StepCounts { fewest: MIN_PROGRESSION_CHORDS as usize, most: MAX_PROGRESSION_CHORDS as usize };
 
 /// A setting's own editor: the row its value is edited as, the row's label and the label of the steps' numbers over
 /// it, the remarks above it saying what a step does, the fewest and most steps it holds, the setting saying how long its
@@ -62,7 +73,15 @@ pub struct OwnEditor {
     pub remarks: &'static [&'static str],
     pub counts: StepCounts,
     pub cell: Option<CellLengths>,
-    pub ready_made: Option<&'static Operation>,
+    pub ready_made: Option<ReadyMade>,
+}
+
+/// A choice of ready-made rows an editor offers: the command that asks it, and the operation writing the one chosen
+/// over the row.
+#[derive(Clone, Copy)]
+pub struct ReadyMade {
+    pub command: Command,
+    pub operation: &'static Operation,
 }
 
 /// The setting saying how long a row's cells last, and the lengths Cell length steps it through, in order, as written.
@@ -75,23 +94,26 @@ pub struct CellLengths {
 /// What an editor edits a setting's value as: a row of switches, one a step, kept as its data, such as a Timing part's
 /// steps; a row of numbers, each blank or between its kind's limits, drawn as a vertical gauge, such as an Arp's
 /// offsets; a row of numbers never blank, each between its kind's limits, drawn as a line of them, such as a groove's
-/// cells; or an Accompaniment's bar, a cell a stroke each accented or not, its Bar and its Accents.
+/// cells; an Accompaniment's bar, a cell a stroke each accented or not, its Bar and its Accents; or a Chords
+/// generator's progression, a chord a step with a line for each of its parts.
 #[derive(Clone, Copy)]
 pub enum EditedRow {
     Switches(&'static Setting<CheckedDataKind>),
     Gauge(&'static Setting<OptionalListKind<WholeKind>>),
     Amounts(&'static Setting<WholeListKind>),
     Bar,
+    Progression,
 }
 
 /// The steps of an editor's row as its setting holds them: switches, each on or off; numbers, each blank or a number;
-/// numbers never blank, with how long each cell is; or a guitar's bar.
+/// numbers never blank, with how long each cell is; a guitar's bar; or a progression's chords.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HeldSteps {
     Switches(Vec<bool>),
     Numbers(Vec<Option<i64>>),
     Amounts(HeldAmounts),
     Bar(HeldBar),
+    Progression(HeldProgression),
 }
 
 /// A row of numbers never blank, such as a groove's cells: the numbers, and the length each cell lasts as written.
@@ -122,22 +144,38 @@ pub struct StepCounts {
     pub most: usize,
 }
 
-/// A person's edit of a row of steps, each on a step: a switch flipped, or a number switched between blank and none; a
-/// number set, blank by none; a number stepped by an amount; a step put in before a step, or a step taken out; and of
-/// the length its cells last, made the next it may be, after the last the first, or put back to what it plays left out.
+/// A person's edit of a row of steps, each on a step's line: a switch flipped, or a number switched between blank and
+/// none; a number set, blank by none; a number stepped by an amount; a step put in before a step, or a step taken out;
+/// and of the length its cells last, made the next it may be, after the last the first, or put back to what it plays
+/// left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepRowEdit {
-    Flip(usize),
-    Set(usize, Option<i64>),
-    Step(usize, i64),
+    Flip(StepPlace),
+    Set(StepPlace, Option<i64>),
+    Step(StepPlace, i64),
     Insert(usize),
     Remove(usize),
     NextCellLength,
     ClearCellLength,
 }
 
+/// A place on a row: its step, and the line of the step edited, from 0, where a step has several, such as a
+/// progression's chord's parts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StepPlace {
+    pub step: usize,
+    pub line: usize,
+}
+
+impl StepPlace {
+    /// A step's first line, the only line of a row whose steps have one.
+    pub const fn from_step(step: usize) -> StepPlace {
+        StepPlace { step, line: 0 }
+    }
+}
+
 /// Every setting edited on a page of its own, a line each.
-static OWN_EDITORS: [OwnEditor; 7] = [
+static OWN_EDITORS: [OwnEditor; 8] = [
     timing_part(
         &RUSH_STEPS,
         timing::MSG_RUSH_ROW_NAME,
@@ -174,7 +212,19 @@ static OWN_EDITORS: [OwnEditor; 7] = [
         remarks: &[accompaniment::MSG_GUITAR_BAR_NOTE],
         counts: BAR_CELL_COUNTS,
         cell: Some(CellLengths { setting: CELL.id(), lengths: &accompaniment::CELL_LENGTHS }),
-        ready_made: Some(&READY_BAR),
+        ready_made: Some(ReadyMade { command: Command::ReadyMade, operation: &READY_BAR }),
+    },
+    OwnEditor {
+        row: EditedRow::Progression,
+        label: progression::MSG_DEGREE_ROW_LABEL,
+        numbers_label: progression::MSG_CHORD_ROW_LABEL,
+        remarks: &[progression::MSG_CHORDS_NOTE],
+        counts: PROGRESSION_CHORD_COUNTS,
+        cell: None,
+        ready_made: Some(ReadyMade {
+            command: Command::PickProgression,
+            operation: &READY_PROGRESSION,
+        }),
     },
     OwnEditor {
         row: EditedRow::Amounts(&CELLS),
@@ -240,6 +290,7 @@ impl OwnEditor {
             EditedRow::Gauge(setting) => setting.id(),
             EditedRow::Amounts(setting) => setting.id(),
             EditedRow::Bar => BAR.id(),
+            EditedRow::Progression => PROGRESSION.id(),
         }
     }
 
@@ -261,6 +312,10 @@ impl OwnEditor {
                 cell: self.held_cell(rows, scope)?,
             }),
             EditedRow::Bar => HeldSteps::Bar(held_bar(rows, scope, self.held_cell(rows, scope)?)),
+            EditedRow::Progression => {
+                let chords = progression_of(|setting| rows.data(scope, setting));
+                HeldSteps::Progression(HeldProgression::new(chords, scope))
+            }
         })
     }
 
@@ -299,8 +354,11 @@ impl OwnEditor {
     }
 
     /// The line under the remark saying what the cursor's step plays: a bar's cell's stroke and whether it is
-    /// accented; none for any other row.
+    /// accented; a progression's chord in the song's scale; none for any other row.
     pub fn step_note(&self, held: &HeldSteps, step: usize) -> Option<String> {
+        if let HeldSteps::Progression(held) = held {
+            return Some(held.summary(step));
+        }
         let HeldSteps::Bar(bar) = held else { return None };
         let held = bar.strokes.get(step)?;
         let note = if held.is_accented {
@@ -315,12 +373,13 @@ impl OwnEditor {
         ))
     }
 
-    /// The lowest and highest number a step of a row of numbers takes; none for a row of switches or a bar.
+    /// The lowest and highest number a step of a row of numbers takes; none for a row of switches, a bar or a
+    /// progression.
     pub fn limits(&self) -> Option<(i64, i64)> {
         let offered = match self.row {
             EditedRow::Gauge(setting) => setting.kind().offered(),
             EditedRow::Amounts(setting) => setting.kind().offered(),
-            EditedRow::Switches(_) | EditedRow::Bar => return None,
+            EditedRow::Switches(_) | EditedRow::Bar | EditedRow::Progression => return None,
         };
         match offered {
             KindValues::Between(lowest, highest) => Some((lowest, highest)),
@@ -348,6 +407,10 @@ impl OwnEditor {
             HeldSteps::Bar(bar) => {
                 let strokes = edited_strokes(&bar.strokes, self.counts, edit)?;
                 Some(HeldSteps::Bar(HeldBar { strokes, cell: bar.cell.clone() }))
+            }
+            HeldSteps::Progression(held) => {
+                let chords = edited_chords(&held.chords, self.counts, edit)?;
+                Some(HeldSteps::Progression(HeldProgression { chords, scale: held.scale.clone() }))
             }
         }
     }
@@ -422,8 +485,9 @@ impl OwnEditor {
     }
 
     /// A row's steps stored in the setting of the rows: switches as their data; a gauge's numbers through its row,
-    /// none leaving it out; numbers never blank through their row; a bar's strokes and accents as their data.
-    fn write(
+    /// none leaving it out; numbers never blank through their row; a bar's strokes and accents as their data; a
+    /// progression's chords as its six settings.
+    pub fn write(
         &self,
         rows: &SharedRows,
         edited: &mut EditScope<'_>,
@@ -449,9 +513,35 @@ impl OwnEditor {
                 rows.write_data(edited, &BAR, Some(Data::List(strokes.collect())))?;
                 rows.write_data(edited, &ACCENTS, Some(Data::List(accents.collect())))
             }
+            (EditedRow::Progression, HeldSteps::Progression(held)) => {
+                for (setting, value) in progression::written(&held.chords) {
+                    rows.write_data(edited, setting, value)?;
+                }
+                Ok(())
+            }
             _ => Ok(()),
         }
     }
+}
+
+/// A progression's chords with an edit made: a part of a chord, the one on the edit's line, stepped, typed or
+/// cleared, a chord put in naming nothing.
+fn edited_chords(
+    chords: &[ProgressionChord],
+    counts: StepCounts,
+    edit: StepRowEdit,
+) -> Option<Vec<ProgressionChord>> {
+    let changed = |chord: Option<&ProgressionChord>| match (chord, edit) {
+        (None, _) => Some(NEW_CHORD),
+        (Some(chord), StepRowEdit::Step(place, by)) => {
+            Some(chord.stepped(ChordPart::on_line(place.line)?, by))
+        }
+        (Some(chord), StepRowEdit::Set(place, number)) => {
+            Some(chord.set(ChordPart::on_line(place.line)?, number))
+        }
+        _ => None,
+    };
+    edited_steps(chords, counts, edit, changed)
 }
 
 /// A bar's strokes with an edit made: a cell's accent flipped, its stroke stepped round the strokes, a cell put in
@@ -495,6 +585,16 @@ impl HeldSteps {
             HeldSteps::Numbers(steps) => steps.len(),
             HeldSteps::Amounts(held) => held.amounts.len(),
             HeldSteps::Bar(bar) => bar.strokes.len(),
+            HeldSteps::Progression(held) => held.chords.len(),
+        }
+    }
+
+    /// How many lines of each step the row edits: a progression's a line for each part of a chord, any other row's
+    /// one.
+    pub fn line_count(&self) -> usize {
+        match self {
+            HeldSteps::Progression(_) => ChordPart::ALL.len(),
+            _ => 1,
         }
     }
 
@@ -504,7 +604,7 @@ impl HeldSteps {
             HeldSteps::Bar(HeldBar { cell, .. }) | HeldSteps::Amounts(HeldAmounts { cell, .. }) => {
                 Some(cell)
             }
-            HeldSteps::Switches(_) | HeldSteps::Numbers(_) => None,
+            HeldSteps::Switches(_) | HeldSteps::Numbers(_) | HeldSteps::Progression(_) => None,
         }
     }
 
@@ -514,7 +614,7 @@ impl HeldSteps {
         match self {
             HeldSteps::Numbers(numbers) => numbers.get(step).copied(),
             HeldSteps::Amounts(held) => held.amounts.get(step).copied().map(Some),
-            HeldSteps::Switches(_) | HeldSteps::Bar(_) => None,
+            HeldSteps::Switches(_) | HeldSteps::Bar(_) | HeldSteps::Progression(_) => None,
         }
     }
 }
@@ -524,8 +624,8 @@ impl StepCounts {
     /// an edit of its cells' length, whatever its count.
     pub fn allows(&self, count: usize, edit: StepRowEdit) -> bool {
         match edit {
-            StepRowEdit::Flip(step) | StepRowEdit::Set(step, _) | StepRowEdit::Step(step, _) => {
-                step < count
+            StepRowEdit::Flip(place) | StepRowEdit::Set(place, _) | StepRowEdit::Step(place, _) => {
+                place.step < count
             }
             StepRowEdit::Insert(step) => count < self.most && step <= count,
             StepRowEdit::Remove(step) => count > self.fewest && step < count,
@@ -558,8 +658,8 @@ fn edited_steps<T: Clone + PartialEq>(
         StepRowEdit::Remove(step) => {
             edited.remove(step);
         }
-        StepRowEdit::Flip(step) | StepRowEdit::Set(step, _) | StepRowEdit::Step(step, _) => {
-            edited[step] = changed(Some(&edited[step]))?;
+        StepRowEdit::Flip(place) | StepRowEdit::Set(place, _) | StepRowEdit::Step(place, _) => {
+            edited[place.step] = changed(Some(&edited[place.step]))?;
         }
         StepRowEdit::NextCellLength | StepRowEdit::ClearCellLength => return None,
     }
@@ -588,12 +688,12 @@ mod tests {
         let rush = editor(RUSH_STEPS.id());
         let new = switch_row(&[false; NEW_SWITCH_STEPS]);
         let step = 1;
-        let flipped = rush.edited(&new, StepRowEdit::Flip(step));
+        let flipped = rush.edited(&new, StepRowEdit::Flip(StepPlace::from_step(step)));
         assert_eq!(flipped, Some(switch_row(&[false, true, false, false])));
-        let past_the_end = StepRowEdit::Flip(NEW_SWITCH_STEPS);
+        let past_the_end = StepRowEdit::Flip(StepPlace::from_step(NEW_SWITCH_STEPS));
         assert_eq!(rush.edited(&new, past_the_end), None, "no step past the end");
         assert_eq!(
-            rush.edited(&new, StepRowEdit::Set(step, None)),
+            rush.edited(&new, StepRowEdit::Set(StepPlace::from_step(step), None)),
             None,
             "a switch takes no number"
         );
@@ -628,15 +728,24 @@ mod tests {
         let before = HeldSteps::Numbers(vec![None]);
         let numbers = |steps: &[Option<i64>]| Some(HeldSteps::Numbers(steps.to_vec()));
         assert_eq!(
-            offsets.edited(&before, StepRowEdit::Set(step, Some(set))),
+            offsets.edited(&before, StepRowEdit::Set(StepPlace::from_step(step), Some(set))),
             numbers(&[Some(set)])
         );
-        assert_eq!(offsets.edited(&before, StepRowEdit::Step(step, by)), numbers(&[Some(by)]));
-        assert_eq!(offsets.edited(&before, StepRowEdit::Flip(step)), numbers(&[Some(NEW_NUMBER)]));
-        let past = StepRowEdit::Set(step, Some(arp::MOST_OFFSET + 1));
+        assert_eq!(
+            offsets.edited(&before, StepRowEdit::Step(StepPlace::from_step(step), by)),
+            numbers(&[Some(by)])
+        );
+        assert_eq!(
+            offsets.edited(&before, StepRowEdit::Flip(StepPlace::from_step(step))),
+            numbers(&[Some(NEW_NUMBER)])
+        );
+        let past = StepRowEdit::Set(StepPlace::from_step(step), Some(arp::MOST_OFFSET + 1));
         assert_eq!(offsets.edited(&before, past), numbers(&[Some(arp::MOST_OFFSET)]), "held");
         let silent = HeldSteps::Numbers(vec![Some(set)]);
-        assert_eq!(offsets.edited(&silent, StepRowEdit::Flip(step)), numbers(&[None]));
+        assert_eq!(
+            offsets.edited(&silent, StepRowEdit::Flip(StepPlace::from_step(step))),
+            numbers(&[None])
+        );
     }
 
     #[test]
@@ -662,14 +771,21 @@ mod tests {
         let editor = editor(BAR.id());
         let step = 0;
         let before = bar(&[(GuitarStroke::Down, false)]);
-        let stepped = editor.edited(&before, StepRowEdit::Step(step, 1));
+        let stepped = editor.edited(&before, StepRowEdit::Step(StepPlace::from_step(step), 1));
         assert_eq!(stepped, Some(bar(&[(GuitarStroke::Up, false)])));
         let first = bar(&[(GuitarStroke::Nothing, false)]);
         let last = *GuitarStroke::ALL.last().expect("a stroke");
-        assert_eq!(editor.edited(&first, StepRowEdit::Step(step, -1)), Some(bar(&[(last, false)])));
-        let flipped = editor.edited(&before, StepRowEdit::Flip(step));
+        assert_eq!(
+            editor.edited(&first, StepRowEdit::Step(StepPlace::from_step(step), -1)),
+            Some(bar(&[(last, false)]))
+        );
+        let flipped = editor.edited(&before, StepRowEdit::Flip(StepPlace::from_step(step)));
         assert_eq!(flipped, Some(bar(&[(GuitarStroke::Down, true)])));
-        assert_eq!(editor.edited(&before, StepRowEdit::Set(step, None)), None, "no number");
+        assert_eq!(
+            editor.edited(&before, StepRowEdit::Set(StepPlace::from_step(step), None)),
+            None,
+            "no number"
+        );
     }
 
     #[test]

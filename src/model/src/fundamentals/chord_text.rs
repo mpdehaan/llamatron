@@ -40,7 +40,7 @@ const BLACK_KEYS_WITHOUT_SCALE: [(i64, (i64, Option<AccidentalSign>)); 5] = [
     (10, (7, Some(AccidentalSign::Flat))),
 ];
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChordScale {
     pub(crate) root: String,
     pub(crate) kind: String,
@@ -499,5 +499,38 @@ impl ChordInWords {
             return self.name();
         }
         self.spelled(self.kind.as_deref()).notes.join(marks::MSG_NOTES_SEPARATOR)
+    }
+
+    /// The chord in one line after the place it stands, in the scale it is drawn from with its notes, and in the
+    /// scale it stands in where it borrows another's; nothing where no scale is known or it is one note.
+    pub fn summary(&self, place: &str) -> String {
+        let Some(scale) = self.scale.as_ref().filter(|_| !self.is_one_note()) else {
+            return String::new();
+        };
+        let source_scale =
+            borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
+        let degree = degree_text(self.degree, self.accidental.as_deref());
+        let long_name = self.spelled(self.kind.as_deref()).long_name;
+        let mut text = named(
+            messages::MSG_CHORD_RESTING,
+            &[
+                (fill::WHERE, place.into()),
+                (fill::SCALE, scale_text(&source_scale).as_str().into()),
+                (fill::DEGREE, degree.as_str().into()),
+                (fill::NAME, long_name.as_str().into()),
+                (fill::NOTES, self.notes().as_str().into()),
+            ],
+        );
+        if self.kind.is_some() {
+            let own_name = self.spelled(None).long_name;
+            text.push_str(&named(
+                messages::MSG_CHORD_RESTING_OWN,
+                &[
+                    (fill::SCALE, scale_text(scale).as_str().into()),
+                    (fill::NAME, own_name.as_str().into()),
+                ],
+            ));
+        }
+        text
     }
 }

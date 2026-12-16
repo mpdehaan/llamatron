@@ -47,7 +47,7 @@ pub fn describe_live_page(
     let visit = &shown.visit;
     let tab = visit.tab;
     if let Some(edited) = visit.address.edited_setting() {
-        return describe_own_editor(document, &edited, visit.editor_step, shown.room);
+        return describe_own_editor(document, &edited, visit.editor_place, shown.room);
     }
     match &visit.address {
         PageAddress::Item { mode: SidebarMode::Generators, name } => {

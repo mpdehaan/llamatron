@@ -1,9 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog, which picks a chord's quality, inversion, tensions and borrowed scale, and on a pattern's step the
-//! note that it doubles: its lists, its cursor and the Borrow scale fly-out, shared by every front end.
+//! The Chord dialog, which picks a chord's quality, inversion, tensions and borrowed scale, of a pattern's step or a
+//! progression's chord, and on a pattern's step the note that it doubles: its lists, its cursor and the Borrow scale
+//! fly-out, shared by every front end.
 
+pub mod home;
+pub mod progression;
 pub mod step;
 
 use llamatron_model::file::constants::file_format::TENSIONS;

@@ -114,7 +114,8 @@ impl UiWindow {
             (Fact::OnKit, self.pattern_tab() == Some(tabs::KIT)),
             (Fact::CanRemoveStep, self.can_remove_step()),
             (Fact::HasCellLength, self.has_cell_length()),
-            (Fact::HasReadyMade, self.ready_made().is_some()),
+            (Fact::HasReadyMade, self.offers_ready_made(Command::ReadyMade)),
+            (Fact::HasReadyProgressions, self.offers_ready_made(Command::PickProgression)),
             (Fact::HasKitInstrument, self.has_kit_instrument()),
         ]
     }
