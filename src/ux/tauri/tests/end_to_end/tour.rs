@@ -367,7 +367,6 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     tour.reach();
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
-    arrange::each_plus_stands_in_the_middle_of_its_cell(&mut tour);
     arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
         &mut tour,
     );
@@ -376,6 +375,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     );
     arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
     menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
+    arrange::on_every_set_each_kind_of_track_has_its_plus_in_view_and_its_cells_middle(&mut tour);
     tour.finish();
 }
 

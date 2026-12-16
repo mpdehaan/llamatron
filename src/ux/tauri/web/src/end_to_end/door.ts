@@ -5,7 +5,8 @@
 // reaches, times a key from its press to the frame that shows its change, and reads what is shown for the layout
 // rules.
 import { onDoorStep } from '../bridge';
-import { lastAnswer } from '../input';
+import { UiUserInputKinds } from '../generated/descriptions';
+import { lastAnswer, send } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { characterSize } from '../widgets/room';
@@ -56,6 +57,7 @@ const STEP = {
   ClickToggle: 'ClickToggle',
   GlassType: 'GlassType',
   Focused: 'Focused',
+  DropFile: 'DropFile',
 } as const;
 
 type DoorStep =
@@ -100,7 +102,8 @@ type DoorStep =
   | { step: typeof STEP.DoubleClick; text: string }
   | { step: typeof STEP.ClickToggle; label: string }
   | { step: typeof STEP.GlassType }
-  | { step: typeof STEP.Focused };
+  | { step: typeof STEP.Focused }
+  | { step: typeof STEP.DropFile; path: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
@@ -671,10 +674,12 @@ function names(): object[] {
 }
 
 /** Each of Arrange's cells that add a track or a scene: how far its "+" stands from its cell's middle, across and
- * down, in pixels. */
+ * down, in pixels, and whether scrolling the grid brings it whole into view; the grid scrolled back after. */
 function pluses(): object[] {
   const cells = [...(shownGlass()?.querySelectorAll<HTMLElement>('.add[data-target]') ?? [])];
-  return cells.map((cell) => {
+  const shown = cells.map((cell) => {
+    const grid = cell.closest<HTMLElement>(`.${SCROLL_AREA}`);
+    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const text = document.createRange();
     text.selectNodeContents(cell);
     const plus = text.getBoundingClientRect();
@@ -684,8 +689,18 @@ function pluses(): object[] {
       cell: cell.className,
       across: middle(plus.left, plus.width) - middle(box.left, box.width),
       down: middle(plus.top, plus.height) - middle(box.top, box.height),
+      is_seen: !!grid && isInside(box, grid.getBoundingClientRect()),
     };
   });
+  for (const cell of cells) cell.closest(`.${SCROLL_AREA}`)?.scrollTo(0, 0);
+  return shown;
+}
+
+/** A set file dropped on the window, sent as the window sends a person's drop, once its answer is applied. */
+async function dropFile(path: string): Promise<null> {
+  send({ kind: UiUserInputKinds.Dropped, path });
+  await lastAnswer;
+  return null;
 }
 
 /** The button or icon a person would point at by what it says under the pointer. */
@@ -1118,6 +1133,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(names());
     case STEP.Pluses:
       return JSON.stringify(pluses());
+    case STEP.DropFile:
+      return JSON.stringify(await dropFile(step.path));
     case STEP.Sections:
       return JSON.stringify(
         [...(shownGlass()?.querySelectorAll('.sections .section-heading .cell') ?? [])].map((row) => row.textContent ?? ''),

@@ -16,6 +16,7 @@ use crate::test_names::SETS_FOLDER;
 
 pub mod accompaniments;
 pub mod loudness;
+pub mod sets;
 pub mod sounds;
 pub mod test_names;
 

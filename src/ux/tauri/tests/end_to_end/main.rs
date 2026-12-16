@@ -262,6 +262,7 @@ pub enum UiDoorStep {
     ClickToggle { label: String },
     GlassType,
     Focused,
+    DropFile { path: PathBuf },
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

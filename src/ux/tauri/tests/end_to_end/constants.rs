@@ -34,6 +34,8 @@ pub(crate) const NAMES: &str = "set-name";
 pub(crate) const LIT: &str = "lit";
 /// Undo's key, by the web engine's name, which puts the set back as a test found it.
 pub(crate) const UNDO: &str = "Control+z";
+/// ENTER, by the web engine's name, which answers a dialog with the answer the cursor is on.
+pub(crate) const ENTER: &str = "Enter";
 /// The clipboard events the web engine raises for the system's Copy, Cut and Paste, in the order that leaves a clip
 /// where it was.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];

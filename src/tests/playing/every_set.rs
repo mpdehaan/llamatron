@@ -6,62 +6,15 @@
 //! its default, and played into clips without a problem. What lasts of a change to the layout or a
 //! new setting is held here, by every set, rather than by a test of the change.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_playback::testing::rendered_song;
-use llamatron_tests::{from_top, test_names};
+use llamatron_tests::sets::every_set;
 
-/// The folders of sets the tests and the comparisons start from, from the repository's top folder.
-const SET_FOLDERS: [&str; 5] = [
-    "src/tests/data/opening",
-    "src/tests/data/playing",
-    "src/tests/data/exporting",
-    "src/tests/data/pages",
-    "development/comparisons/sets",
-];
 /// What the test reports of a thread whose set panicked as it played.
 const PANICKED: &str = "a set panicked as it opened or played";
-
-/// Every set file in the folders.
-fn every_set() -> Vec<PathBuf> {
-    let mut sets = Vec::new();
-    for folder in SET_FOLDERS {
-        let entries = std::fs::read_dir(from_top(folder))
-            .unwrap_or_else(|problem| panic!("{folder}: {problem}"));
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if is_set(&path) {
-                sets.push(path);
-            }
-        }
-    }
-    // The demos stand in folders of their own, every one read.
-    sets_within(&from_top(test_names::DEMOS_FOLDER), &mut sets);
-    sets.sort();
-    sets
-}
-
-/// Whether a path is a set file.
-fn is_set(path: &Path) -> bool {
-    path.extension().and_then(|extension| extension.to_str()) == Some(test_names::YML)
-}
-
-/// Every set file in a folder and the folders inside it.
-fn sets_within(folder: &Path, sets: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            sets_within(&path, sets);
-        } else if is_set(&path) {
-            sets.push(path);
-        }
-    }
-}
 
 /// Why a set does not open or play its songs into clips, or None where it does.
 fn problem_of(path: &Path) -> Option<String> {

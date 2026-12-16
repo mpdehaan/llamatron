@@ -12,11 +12,10 @@ use llamatron_ux::description::boot::{BOOT_TIMES, SHUTDOWN_TIMES};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{BOOTING, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
+use crate::constants::{BOOTING, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
 use crate::tour::{picture_path, UiTour};
 use crate::{UiDoorStep, UiPageDoor};
 
-const ENTER: &str = "Enter";
 const A_KEY: &str = "ArrowDown";
 /// The longest a frame of the boot may wait for the next, in ms: past its longest measured, about 80, with room for
 /// a busy computer, and far under the seconds a board costly to draw stalls the boot on its first frame.

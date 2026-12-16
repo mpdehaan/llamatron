@@ -2,14 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
-//! every row, the row that adds a scene among them, is drawn whole; each "+" stands in its cell's middle; the gear at
+//! every row, the row that adds a scene among them, is drawn whole; on every set each kind of track has its "+" column,
+//! each "+" in its cell's middle; the gear at
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…"; a scene's header dragged onto another scene takes its place.
 
+use std::path::Path;
+
+use llamatron_tests::sets::every_set;
+use llamatron_ux::testing::constants::TEST_SET;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::UNDO;
+use crate::constants::{ENTER, UNDO};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox};
 
@@ -60,12 +65,13 @@ struct UiShownName {
 }
 
 /// A cell that adds a track or a scene, by its classes, and how far its "+" stands from the cell's middle, across and
-/// down, in pixels.
+/// down, in pixels, and whether scrolling the grid shows it whole.
 #[derive(Deserialize, Debug)]
 struct UiPlus {
     cell: String,
     across: f64,
     down: f64,
+    is_seen: bool,
 }
 
 /// A scene dragged by the pointer: whether the glass drew the drop place as a move while over it, and the scenes'
@@ -112,15 +118,41 @@ pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_eve
     tour.expect(is_followed, format!("the headers do not follow the grid across: {scrolled:?}"));
 }
 
-pub(crate) fn each_plus_stands_in_the_middle_of_its_cell(tour: &mut UiTour) {
-    let pluses: Vec<UiPlus> = tour.ask(&UiDoorStep::Pluses);
-    let kinds = pluses.iter().filter(|plus| plus.cell.contains(TRACK_HEADER)).count();
-    tour.expect(kinds == TRACK_KINDS && pluses.len() > kinds, format!("{pluses:?}"));
-    let off: Vec<&UiPlus> = pluses
-        .iter()
-        .filter(|plus| plus.across.abs() > ONE_PIXEL || plus.down.abs() > ONE_PIXEL)
-        .collect();
-    tour.expect(off.is_empty(), format!("a \"+\" stands off its cell's middle: {off:?}"));
+/// Every set, each demo and each of the tests' sets, dropped on the window in turn: its Arrange shows a "+" column for
+/// each kind of track and a "+" row, each "+" in its cell's middle; the tests' set dropped again after.
+pub(crate) fn on_every_set_each_kind_of_track_has_its_plus_in_view_and_its_cells_middle(
+    tour: &mut UiTour,
+) {
+    for set in every_set() {
+        open_dropped(tour, &set);
+        let pluses: Vec<UiPlus> = tour.ask(&UiDoorStep::Pluses);
+        let kinds = pluses.iter().filter(|plus| plus.cell.contains(TRACK_HEADER)).count();
+        let set = set.display();
+        tour.expect(kinds == TRACK_KINDS && pluses.len() > kinds, format!("{set}: {pluses:?}"));
+        let unseen: Vec<&UiPlus> = pluses.iter().filter(|plus| !plus.is_seen).collect();
+        tour.expect(
+            unseen.is_empty(),
+            format!("{set}: scrolling never shows a \"+\" whole: {unseen:?}"),
+        );
+        let off: Vec<&UiPlus> = pluses
+            .iter()
+            .filter(|plus| plus.across.abs() > ONE_PIXEL || plus.down.abs() > ONE_PIXEL)
+            .collect();
+        tour.expect(
+            off.is_empty(),
+            format!("{set}: a \"+\" stands off its cell's middle: {off:?}"),
+        );
+    }
+    open_dropped(tour, Path::new(TEST_SET));
+}
+
+/// A set file dropped on the window and opened, the question whether to go on without saving the set open answered
+/// with its first answer, Yes, where it asks.
+fn open_dropped(tour: &mut UiTour, set: &Path) {
+    let _: Value = tour.ask(&UiDoorStep::DropFile { path: set.to_path_buf() });
+    if tour.ask::<Option<Value>>(&UiDoorStep::Subwindow).is_some() {
+        tour.press(&[ENTER]);
+    }
 }
 
 pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: &mut UiTour) {
