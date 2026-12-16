@@ -26,10 +26,10 @@ use llamatron_core::data::Data;
 use llamatron_strings::errors;
 
 use crate::constants::{environment, playback};
+use crate::offline::{fluidsynth_path, soundfont_path};
 use crate::prelude::*;
 use crate::realtime::player::Sender;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
-use crate::wav::{fluidsynth_path, soundfont_path};
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
 pub(crate) type RouteSound = ((String, i64), Data);

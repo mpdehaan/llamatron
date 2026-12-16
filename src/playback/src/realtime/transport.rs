@@ -40,13 +40,13 @@ use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
 use crate::clock::clock;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
+use crate::offline::fluidsynth_installed;
 use crate::prelude::*;
 use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
 use crate::realtime::score::PlayableSong;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
 use crate::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
-use crate::wav::fluidsynth_installed;
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;

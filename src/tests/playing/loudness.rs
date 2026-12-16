@@ -10,7 +10,7 @@ use std::f64::consts::TAU;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_playback::wav::fluidsynth_installed;
+use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
 use llamatron_tests::loudness::integrated_loudness;
@@ -35,9 +35,9 @@ const MOST_APART: f64 = 1.0;
 const STEREO: usize = 2;
 
 /// A set's text exported: the loudness of its first scenes and of the scenes after them, in LUFS, a scene count each.
-fn loudness_before_and_after(text: &str, scenes: usize, file_name: &str) -> (f64, f64) {
+fn loudness_before_and_after(text: &str, scenes: usize) -> (f64, f64) {
     let setlist = Setlist::read_text(text).expect("the set is valid");
-    let (rate, samples) = exported_set(&setlist, file_name);
+    let (rate, samples) = exported_set(&setlist);
     let half = (SCENE_SECONDS * f64::from(rate)) as usize * STEREO * scenes;
     let end = (half * 2).min(samples.len());
     let rate = f64::from(rate);
@@ -56,15 +56,14 @@ fn engine_apart(entry: &OscillatorEntry) -> f64 {
         .replace(SYNTH_TUNE, tune)
         .replace(SYNTH_CHORD, chord);
     let scenes = 2;
-    let (piano, engine) =
-        loudness_before_and_after(&text, scenes, &format!("loudness_{}.wav", entry.name));
+    let (piano, engine) = loudness_before_and_after(&text, scenes);
     engine - piano
 }
 
 /// How much louder a saw's chord comes out of an effect at its defaults than it goes in, in LU.
 fn effect_apart(name: &str) -> f64 {
     let text = set_text(EFFECTS).replace(EFFECT, &format!("effect: {name}"));
-    let (dry, wet) = loudness_before_and_after(&text, 1, &format!("loudness_{name}.wav"));
+    let (dry, wet) = loudness_before_and_after(&text, 1);
     wet - dry
 }
 

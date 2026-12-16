@@ -4,13 +4,11 @@
 //! The WAV export plays a FluidSynth track as playing the song does: through the submixer its instrument chose and the
 //! effects on its own FX tab, so that a darkening effect in either makes the exported file darker.
 
-use std::path::PathBuf;
-
 use llamatron_document::Document;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_playback::constants::spec;
-use llamatron_playback::wav::{export, fluidsynth_installed, read_wave};
+use llamatron_playback::offline::{fluidsynth_installed, render_song};
 use llamatron_tests::read_set;
 /// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens
 /// it, and the same with a darkening effect on its own FX tab.
@@ -20,22 +18,20 @@ const OWN_EFFECT: &str = "playing/fluidsynth_wav_own_effect.yml";
 /// How much less bright a tilt of 6 dB down at least leaves the flute, as a share of the plain flute's brightness.
 const DARKER_BY: f64 = 0.9;
 
-/// A set's song exported to a WAV file and read back: its rate, and its samples from -1 to 1, two to a frame.
+/// A set's song played offline as the WAV export plays it: its rate, and its samples from -1 to 1, two to a frame.
 fn exported(set: &str) -> (u32, Vec<f64>) {
-    exported_set(&read_set(set), &set.replace('/', "_").replace(".yml", ".wav"))
+    exported_set(&read_set(set))
 }
 
-/// A set's song exported to a WAV file of a name and read back: its rate, and its samples from -1 to 1, two to a frame.
-pub(crate) fn exported_set(setlist: &Setlist, file_name: &str) -> (u32, Vec<f64>) {
+/// A set's song played offline as the WAV export plays it, before the export writes it: its rate, and its samples
+/// from -1 to 1, two to a frame.
+pub(crate) fn exported_set(setlist: &Setlist) -> (u32, Vec<f64>) {
     let song = setlist.song(spec::SONG).expect("the song");
     let grid =
         SongRealizer::new(setlist, song, Some(TEST_SEED)).render().expect("the song renders");
     let document = Document::new(setlist.clone(), None);
-    let path: PathBuf = std::env::temp_dir().join(format!("{}_{file_name}", std::process::id()));
-    export(&document, &grid, &path).expect("the WAV export");
-    let read = read_wave(&path).expect("the WAV file reads back");
-    let _ = std::fs::remove_file(&path);
-    read
+    let sound = render_song(&document, &grid).expect("the song plays offline");
+    (sound.rate, sound.samples)
 }
 
 /// How bright a sound is: the power of its changes from one sample to the next, as a share of its own power.

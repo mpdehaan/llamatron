@@ -46,7 +46,7 @@ pub const FLUID_CHANNELS: usize = 16;
 /// The buffers of FluidSynth's own effects, each a stereo pair: its reverb's, then its chorus's.
 const EFFECT_BUFFERS: usize = 4;
 
-use crate::constants::wav::STEREO;
+use crate::constants::audio::STEREO;
 
 /// Why FluidSynth could not be made ready.
 #[derive(Debug, thiserror::Error)]

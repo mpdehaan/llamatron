@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tracker asks of the offline renderer, which plays a WAV export's built-in and FluidSynth tracks into a
-//! file: the instruments' sounds, the mixers, notes and MIDI timed from zero, FluidSynth, the render and closing.
+//! What the tracker asks of the offline renderer, which plays a WAV export's built-in and FluidSynth tracks into
+//! samples: the instruments' sounds, the mixers, notes and MIDI timed from zero, FluidSynth, the render and closing.
 
 use llamatron_core::data::Data;
 
@@ -19,9 +19,8 @@ pub enum RenderRequest {
     Notes(Vec<ScheduledNote>),
     SoundFont(FluidSetup),
     Midi(Vec<TimedMidi>),
-    /// Render everything scheduled into a WAV file at a path, for a number of seconds.
+    /// Render everything scheduled for a number of seconds, the samples handed back.
     Render {
-        path: String,
         seconds: f64,
     },
     Close,

@@ -4,6 +4,7 @@
 //! The kinds of export, each with its label in the Export menu and the files it writes, and the letter a scene takes in
 //! a file's name.
 
+use llamatron_model::file::exports::ExportOffer;
 use llamatron_strings::text::labels::ExportLabel;
 
 use crate::constants::name_templates;
@@ -50,6 +51,12 @@ impl ExportKind {
         ExportKind::GeneralMidi,
         ExportKind::Wav,
     ];
+
+    /// Every kind, as Export offers it, in the Export menu's order.
+    pub fn offers() -> Vec<ExportOffer> {
+        let offers = Self::ALL.map(|kind| ExportOffer { label: kind.label(), key: kind.key() });
+        offers.to_vec()
+    }
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {

@@ -1,15 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The WAV export: the song's built-in and FluidSynth tracks, read back in seconds and rendered by the backend's renderer
-//! here through the song's mixers as playing it does, into one 16-bit file, then normalized, its loudest moment 1 dB
-//! below full scale, as the demos' WAV files are.
+//! The song played offline, for the WAV export: its built-in and FluidSynth tracks, read back in seconds and rendered by
+//! the backend's renderer here through the song's mixers as playing it does, into samples, its tail ended gently; and
+//! where FluidSynth and its SoundFont are found.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use llamatron_backend::constants::wav;
-use llamatron_backend::constants::wav::STEREO;
+use llamatron_backend::constants::audio::STEREO;
 use llamatron_backend::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
@@ -32,7 +31,6 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::errors;
-use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 use crate::constants::environment;
 use crate::prelude::*;
@@ -48,7 +46,7 @@ const SOUNDFONT: &str = "soundfonts/GeneralUser-GS.sf2";
 /// What turns FluidSynth off for a computer where it does not work.
 const DISABLED_VARIABLE: &str = "NO_FLUIDSYNTH";
 const SWITCHED_ON: &str = "1";
-/// The rate the WAV export renders at.
+/// The rate the song is rendered at.
 const SAMPLE_RATE: u32 = 44100;
 /// The longest the sound rings on after the song's end, its level fading to nothing over that time, so that a tail
 /// never ends in a click; it is cut sooner, right after the last sample still heard.
@@ -56,15 +54,11 @@ const TAIL_SECONDS: f64 = 10.0;
 /// Quieter than this, a 16-bit file's last step below a half, a sample of the tail is no longer heard.
 const HEARD_LEVEL: f64 = 1.0 / 65536.0;
 
-/// A 16-bit sample's most, and the level a normalized file peaks at, 1 dB below full scale.
-const HIGHEST_SAMPLE: f64 = 32767.0;
-const LOWEST_SAMPLE: f64 = -32768.0;
-const PEAK_DECIBELS: f64 = -1.0;
-/// The bytes of a 16-bit sample, a 32-bit float sample and a rate; and decibels as an amplitude, ten to the power of a
-/// twentieth of them.
-const PCM_BYTES: usize = 2;
-const FLOAT_BYTES: usize = 4;
-const RATE_BYTES: usize = 4;
+/// A song played offline: its rate, and its samples from -1 to 1, left and right in turn.
+pub struct RenderedSound {
+    pub rate: u32,
+    pub samples: Vec<f64>,
+}
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
 pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
@@ -102,8 +96,9 @@ pub fn fluidsynth_installed() -> bool {
     fluidsynth_library().is_some() && soundfont_path().is_file()
 }
 
-/// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
-pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(), String> {
+/// The current song played offline: its FluidSynth tracks and its built-in tracks through its mixers, its tail ended
+/// gently.
+pub fn render_song(document: &Document, grid: &ExportedSong) -> Result<RenderedSound, String> {
     let setlist = document.setlist();
     let instrument_of = |track: TrackId| instrument_of(document, track);
     let sounding: Vec<TrackId> =
@@ -144,12 +139,9 @@ pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(
         mixers: mixers.map_err(ValueError::into_message)?,
         seconds: song_seconds + TAIL_SECONDS,
     };
-    let scratch = Scratch::new()?;
-    let rendered = scratch.folder.join("song.wav");
-    render_offline(&song, &rendered)?;
-    let (rate, mut samples) = read_wave(&rendered)?;
-    end_tail_gently(&mut samples, rate, song_seconds);
-    write_mix(path, &[(rate, samples)])
+    let mut samples = render_offline(&song)?;
+    end_tail_gently(&mut samples, SAMPLE_RATE, song_seconds);
+    Ok(RenderedSound { rate: SAMPLE_RATE, samples })
 }
 
 /// Fade what rings on after the song's end smoothly to nothing over the tail's longest time, and cut the samples right
@@ -237,37 +229,6 @@ fn refusal(error: RenderError) -> String {
     }
 }
 
-/// A folder of the export's own for its passing files, removed when the export is done.
-struct Scratch {
-    folder: PathBuf,
-}
-
-impl Scratch {
-    /// A new, empty folder in the computer's temporary folder.
-    fn new() -> Result<Scratch, String> {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |since| since.as_nanos());
-        let folder = std::env::temp_dir().join(named(
-            crate::constants::files::WAV_SCRATCH_FOLDER,
-            &[
-                (fill::PROCESS, (std::process::id()).to_string().into()),
-                (fill::STAMP, (stamp).to_string().into()),
-            ],
-        ));
-        std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-        Ok(Scratch { folder })
-    }
-}
-
-impl Drop for Scratch {
-    /// Remove the folder and what is left in it.
-    fn drop(&mut self) {
-        // Nothing is left to report a failure to on the way out; the folder is the temporary folder's to clear.
-        let _ = std::fs::remove_dir_all(&self.folder);
-    }
-}
-
 /// What the WAV export plays, as the backend's renderer takes it: the built-in tracks' sounds and notes, the FluidSynth
 /// tracks' MIDI, the song's mixers and how long to render.
 struct OfflineSong {
@@ -288,9 +249,9 @@ fn needs_fluidsynth() -> String {
     errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()
 }
 
-/// The requests that tell the backend's renderer the song and render it into a file: the mixers, each built-in track's
-/// sound and notes, FluidSynth with its SoundFont and MIDI, then the render.
-fn offline_requests(song: &OfflineSong, path: &Path) -> Vec<RenderRequest> {
+/// The requests that tell the backend's renderer the song and render it: the mixers, each built-in track's sound and
+/// notes, FluidSynth with its SoundFont and MIDI, then the render.
+fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
     let mut requests = vec![RenderRequest::Mixers(song.mixers.clone())];
     for (number, (sound, timed)) in song.built_in.iter().enumerate() {
         requests.push(RenderRequest::Instrument { number, sound: sound.clone() });
@@ -304,20 +265,19 @@ fn offline_requests(song: &OfflineSong, path: &Path) -> Vec<RenderRequest> {
         }));
         requests.push(RenderRequest::Midi(fluid.midi.clone()));
     }
-    requests
-        .push(RenderRequest::Render { path: path.display().to_string(), seconds: song.seconds });
+    requests.push(RenderRequest::Render { seconds: song.seconds });
     requests.push(RenderRequest::Close);
     requests
 }
 
-/// Render the song through the backend's renderer, run here on this thread, into a WAV file of floats, as fast as it
-/// can; refused if the renderer answers that anything failed.
-fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
+/// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
+/// right in turn; refused if the renderer answers that anything failed.
+fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, String> {
     let failed = |answer: &str| {
         named(errors::ERR_SYNTH_DAEMON_RENDER_FAILED, &[(fill::ANSWER, answer.into())])
     };
     let (to_renderer, inbox) = std::sync::mpsc::channel::<RenderRequest>();
-    for request in offline_requests(song, path) {
+    for request in offline_requests(song) {
         let _ = to_renderer.send(request);
     }
     drop(to_renderer);
@@ -334,11 +294,12 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     if let Some(failure) = answers.iter().find_map(failure_of) {
         return Err(failed(&failure.reason));
     }
-    let rendered = answers.iter().any(|answer| matches!(answer, BackendAnswer::Rendered(_)));
-    if !rendered {
-        return Err(failed(""));
-    }
-    Ok(())
+    let rendered = answers.iter().find_map(|answer| match answer {
+        BackendAnswer::Rendered(report) => Some(report.samples()),
+        _ => None,
+    });
+    let samples = rendered.ok_or_else(|| failed(""))?;
+    Ok(samples.iter().map(|sample| f64::from(*sample)).collect())
 }
 
 /// The failure an answer of the renderer reports, or None for an answer that reports none.
@@ -456,109 +417,6 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
         notes.push(note(*when, TEMPO_FINE, 0, fine));
     }
     notes
-}
-
-/// A WAV file's rate and samples as floats from -1 to 1, two to a frame: 16-bit PCM, as FluidSynth writes, or 32-bit
-/// float, as llamatron-backend writes.
-pub fn read_wave(path: &Path) -> Result<(u32, Vec<f64>), String> {
-    let data = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    let find = |tag: &[u8]| data.windows(wav::CHUNK_ID_BYTES).position(|window| window == tag);
-    let (Some(format), Some(body)) = (find(wav::FORMAT_CHUNK), find(wav::DATA_CHUNK)) else {
-        return Err(named(
-            errors::ERR_NOT_A_WAV_FILE,
-            &[(fill::PATH, (path.display()).to_string().into())],
-        ));
-    };
-    let read_u16 = |at: usize| u16::from_le_bytes([data[at], data[at + 1]]);
-    let channels = read_u16(format + wav::CHANNELS_AT) as usize;
-    let rate_at = format + wav::RATE_AT;
-    let mut rate_bytes = [0u8; RATE_BYTES];
-    rate_bytes.copy_from_slice(&data[rate_at..rate_at + RATE_BYTES]);
-    let rate = u32::from_le_bytes(rate_bytes);
-    let bits = read_u16(format + wav::BITS_AT);
-    let samples: Vec<f64> = match bits {
-        wav::FLOAT_BITS => data[body + wav::CHUNK_HEADER_BYTES..]
-            .as_chunks::<FLOAT_BYTES>()
-            .0
-            .iter()
-            .map(|bytes| f32::from_le_bytes(*bytes) as f64)
-            .collect(),
-        wav::PCM_BITS => data[body + wav::CHUNK_HEADER_BYTES..]
-            .as_chunks::<PCM_BYTES>()
-            .0
-            .iter()
-            .map(|bytes| i16::from_le_bytes(*bytes) as f64 / HIGHEST_SAMPLE)
-            .collect(),
-        _ => {
-            let words = [
-                (fill::PATH, path.display().to_string().as_str().into()),
-                (fill::BITS, (bits as i64).into()),
-            ];
-            return Err(named(errors::ERR_NOT_16_BIT_WAVE, &words));
-        }
-    };
-    // A mono file is spread to both sides, so that every part mixes as two channels.
-    let samples = if channels == 1 {
-        samples.iter().flat_map(|sample| [*sample, *sample]).collect()
-    } else {
-        samples
-    };
-    Ok((rate, samples))
-}
-
-/// Write the parts' mix as a 16-bit stereo WAV file at full level, then normalize it so that its loudest moment is 1 dB below
-/// full scale: the whole file moves by one amount, so that its quiet and loud parts keep their difference.
-fn write_mix(path: &Path, parts: &[(u32, Vec<f64>)]) -> Result<(), String> {
-    let rate = parts.first().map_or(SAMPLE_RATE, |(rate, _)| *rate);
-    let length = parts.iter().map(|(_, samples)| samples.len()).max().unwrap_or(0);
-    let mut mix = vec![0.0; length - length % STEREO];
-    for (_, samples) in parts {
-        for (place, sample) in samples.iter().enumerate().take(mix.len()) {
-            mix[place] += sample;
-        }
-    }
-    let loudest = mix.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
-    if loudest > 1.0 {
-        for sample in mix.iter_mut() {
-            *sample /= loudest;
-        }
-    }
-    let whole: Vec<i16> =
-        mix.iter().map(|sample| (sample * HIGHEST_SAMPLE).round_ties_even() as i16).collect();
-    let peak = whole.iter().map(|sample| (*sample as i32).abs()).max().unwrap_or(0);
-    let normalized: Vec<i16> = if peak == 0 {
-        whole
-    } else {
-        let factor =
-            HIGHEST_SAMPLE * DECIBEL_BASE.powf(PEAK_DECIBELS / DECIBELS_A_DECADE) / peak as f64;
-        whole
-            .iter()
-            .map(|sample| {
-                (*sample as f64 * factor).round_ties_even().clamp(LOWEST_SAMPLE, HIGHEST_SAMPLE)
-                    as i16
-            })
-            .collect()
-    };
-    let mut bytes = Vec::with_capacity(wav::HEADER_BYTES + normalized.len() * PCM_BYTES);
-    let body = (normalized.len() * PCM_BYTES) as u32;
-    bytes.extend(wav::RIFF_CHUNK);
-    bytes.extend((wav::HEADER_AFTER_SIZE + body).to_le_bytes());
-    bytes.extend(wav::WAVE_AND_FORMAT_CHUNK);
-    bytes.extend(wav::FORMAT_CHUNK_SIZE.to_le_bytes());
-    bytes.extend(wav::PCM_FORMAT.to_le_bytes());
-    bytes.extend((STEREO as u16).to_le_bytes());
-    bytes.extend(rate.to_le_bytes());
-    bytes.extend((rate * STEREO as u32 * PCM_BYTES as u32).to_le_bytes());
-    bytes.extend((STEREO as u16 * PCM_BYTES as u16).to_le_bytes());
-    bytes.extend(wav::PCM_BITS.to_le_bytes());
-    bytes.extend(wav::DATA_CHUNK);
-    bytes.extend(body.to_le_bytes());
-    for sample in normalized {
-        bytes.extend(sample.to_le_bytes());
-    }
-    let partial = path.with_extension("wav.part");
-    std::fs::write(&partial, bytes).map_err(|error| format!("{}: {error}", partial.display()))?;
-    std::fs::rename(&partial, path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 #[cfg(test)]

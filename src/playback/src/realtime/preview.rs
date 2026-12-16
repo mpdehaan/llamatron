@@ -44,12 +44,12 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
+use crate::offline::fluidsynth_installed;
 use crate::prelude::*;
 use crate::realtime::backend::output_port_names;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
-use crate::wav::fluidsynth_installed;
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;

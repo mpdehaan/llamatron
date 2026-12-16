@@ -140,9 +140,10 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
 /// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
 /// one for the step.
 pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
-    use llamatron_playback::wav;
+    use llamatron_playback::offline;
     let document = llamatron_document::Document::open(std::path::Path::new(path))?;
-    if !wav::fluidsynth_tracks(&document).is_empty() || wav::built_in_tracks(&document).is_empty() {
+    let has_fluidsynth_tracks = !offline::fluidsynth_tracks(&document).is_empty();
+    if has_fluidsynth_tracks || offline::built_in_tracks(&document).is_empty() {
         return Err(StepError::DoesNotApply);
     }
     let grid = llamatron_engine::realizer::SongRealizer::new(
@@ -157,7 +158,7 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
         std::process::id(),
         wav_count()
     ));
-    let exported = wav::export(&document, &grid, &written);
+    let exported = llamatron_exporters::wav::export(&document, &grid, &written);
     let bytes =
         exported.and_then(|()| std::fs::read(&written).map_err(|problem| problem.to_string()));
     // The file is the temporary folder's to clear where it cannot be removed.

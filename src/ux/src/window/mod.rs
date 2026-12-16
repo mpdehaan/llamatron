@@ -63,7 +63,7 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_playback::realtime::backend::choose_sound_output;
-use llamatron_session::exporting::export_offers;
+use llamatron_session::exporting::ExportKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Reply;
@@ -1009,7 +1009,7 @@ impl UiWindow {
 
     /// Choose what to export among every kind the program offers, in the Export menu's order.
     pub(crate) fn choose_export(&mut self) {
-        self.run_operation(&EXPORT, Request::new(Target::Exports(export_offers())));
+        self.run_operation(&EXPORT, Request::new(Target::Exports(ExportKind::offers())));
     }
 
     /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it

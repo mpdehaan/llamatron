@@ -90,11 +90,11 @@ flowchart TD
     model["model"]
     drawing["drawing"]
     engine["engine"]
-    exporters["exporters"]
     importers["importers"]
     song_writing["song-writing"]
     document["document"]
     playback["playback"]
+    exporters["exporters"]
     session["session"]
     ux["ux"]
     helper["helper"]
@@ -123,7 +123,6 @@ flowchart TD
     ux --> playback
     ux --> session
     ux --> strings
-    session --> backend
     session --> core
     session --> document
     session --> drawing
@@ -136,6 +135,14 @@ flowchart TD
     session --> playback
     session --> strings
     session --> synthesis
+    exporters --> document
+    exporters --> engine
+    exporters --> math
+    exporters --> midi
+    exporters --> model
+    exporters --> playback
+    exporters --> strings
+    exporters --> synthesis
     playback --> backend
     playback --> core
     playback --> document
@@ -163,11 +170,6 @@ flowchart TD
     importers --> model
     importers --> music_theory
     importers --> strings
-    exporters --> engine
-    exporters --> math
-    exporters --> midi
-    exporters --> model
-    exporters --> strings
     engine --> core
     engine --> math
     engine --> midi
@@ -214,11 +216,11 @@ flowchart TD
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
 | drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with. | `boxes`, `constants`, `frame`, `geometry`, `groove_cells`, `keyboard`, `map`, `open_headings`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `style`, `text`, `theme`, `title_card`, `vertical_gauge`, `viewport` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `clip`, `error`, `generators`, `groove`, `order`, `positions`, `realizer`, `registers`, `shapes`, `song_events`, `sound`, `timing`, `units` |
-| exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `reading`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `subgenre`, `touch`, `verse_tune`, `writing` |
 | document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song and its undo history, through which every change of the set passes. | `history`, `testing`, `whole_pattern` |
-| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `realtime`, `sound_spec`, `testing`, `wav` |
+| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `offline`, `realtime`, `sound_spec`, `testing` |
+| exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline. | `constants`, `live`, `midi`, `wav`, `xml` |
 | session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, the export kinds offered, and what a page shows worked out from the set. | `about`, `arrange`, `chord_dialog`, `document`, `exporting`, `input`, `keyswitch_dialog`, `pattern_page`, `program_start`, `prompts`, `saving`, `set_session` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `title_screen`, `workspace` |
@@ -273,7 +275,9 @@ clip for other DAWs, or a General MIDI file (`src/exporters/src/midi.rs`).
 They know only the grid, which is why every kind lays the scenes out the same
 way. The grid carries the time signature, and the writers put it in each file,
 so a DAW draws its bars where the song's beats are. The WAV export plays the
-song through the built-in synths and FluidSynth (`src/playback/src/wav.rs`).
+song through the built-in synths and FluidSynth
+(`src/playback/src/offline.rs`), then writes the samples as a 16-bit file
+(`src/exporters/src/wav.rs`).
 
 The MIDI import (`src/importers/src/import.rs`) reads a MIDI file, finds its
 keys and chords, cuts it into patterns and writes a song of tracks, patterns
@@ -399,7 +403,7 @@ and sends it requests through a channel:
 
 - **`send`** plays in real time, through MIDI ports, the built-in synths and
   FluidSynth (`src/backend/src/sender/`, `src/backend/src/daemon/sending.rs`).
-- **`render`** plays a WAV export's built-in tracks into a file, as fast as
+- **`render`** plays a WAV export's built-in tracks into samples, as fast as
   possible, with no sound card.
 
 | Direction | Message | What it carries |
@@ -411,7 +415,7 @@ and sends it requests through a channel:
 | to the sender | `Sounds`, `Mixers` | Each built-in instrument's sound, and the song's mixers |
 | to the renderer | `Instrument` | An instrument's number and every setting of its sound |
 | to the renderer | `Notes` | Notes, each with a time, a kind, an instrument, a pitch and a velocity. The kinds are start, end, every note ending, a clip starting, and taking notes back. |
-| to the renderer | `Render` | Render what was sent into a WAV file |
+| to the renderer | `Render` | Render what was sent, handing back the samples |
 | to either | `Close` | End |
 | from the sender | `Ready` | The sample rate, and how long every note is delayed |
 | from either | `Failed` | What failed, and why |
@@ -477,7 +481,7 @@ heard together.
 | `src/backend/src/protocol/` | The tracker's requests and the backend's answers, as typed values |
 | `src/backend/src/daemon/` | The two ways of running, live and offline, and the drum hits rendered as notes arrive |
 | `src/backend/src/sender/` | The real-time sender, and on macOS its use of CoreMIDI |
-| `src/backend/src/audio/` | The sound card's stream and callback, the clock, and WAV files |
+| `src/backend/src/audio/` | The sound card's stream and callback, and the clock |
 | `src/backend/src/engine/` | Notes and MIDI at exact samples, the mix, and the safety guard |
 | `src/backend/src/instrument/` | The patch that plays an instrument's parts together |
 | `src/backend/src/mixers/` | The submixers and the master |
@@ -549,7 +553,8 @@ Any other problem is reported to the tracker.
 
 For a WAV export, the tracker runs the renderer on its own thread. It sends the
 instruments and every note, timed from the song's start. The engine plays them
-through the same voices and safety guard into a file.
+through the same voices and safety guard and hands back the samples, which the
+exporters write as the WAV file.
 
 ## Code Rules
 

@@ -5,12 +5,11 @@
 //! a channel and answering through a callback (protocol/):
 //!
 //! - Rendering: no sound card; instruments and notes timed from zero arrive, and `Render` plays them through the very
-//!   same engine and safety guard into a WAV file, as fast as it can, for the WAV export.
+//!   same engine and safety guard, handing back the samples, as fast as it can, for the WAV export.
 //! - Sending: the real-time sender (sending.rs), sending llamatron's events on time through MIDI and the built-in
 //!   synths alike.
 
 use crate::audio::player::AudioStream;
-use crate::audio::wav;
 
 pub mod sending;
 
@@ -26,6 +25,7 @@ use llamatron_synthesis::dsp::{
     MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
 };
 
+use crate::constants::audio::STEREO;
 use crate::constants::wire::event;
 use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent};
 use crate::fluid::{Fluid, FluidError};
@@ -194,9 +194,7 @@ pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRe
             RenderRequest::Notes(notes) => renderer.schedule_notes(&notes),
             RenderRequest::SoundFont(settings) => tell(answers, renderer.set_soundfont(&settings)),
             RenderRequest::Midi(midi) => renderer.schedule_midi(&midi),
-            RenderRequest::Render { path, seconds } => {
-                tell(answers, renderer.render_wav(&path, seconds));
-            }
+            RenderRequest::Render { seconds } => tell(answers, renderer.render_samples(seconds)),
         }
     }
     0
@@ -271,38 +269,34 @@ impl OfflineRenderer {
         }
     }
 
-    /// Everything scheduled rendered into a WAV file, answering what was written; the engine then starts afresh.
-    fn render_wav(&mut self, path: &str, seconds: f64) -> BackendAnswer {
-        let answer = render_file(&mut self.engine, path, seconds);
+    /// Everything scheduled rendered, answering with the samples; the engine then starts afresh.
+    fn render_samples(&mut self, seconds: f64) -> BackendAnswer {
+        let answer = render_seconds(&mut self.engine, seconds);
         self.engine = AudioEngine::new(self.rate, None);
         answer
     }
 }
 
-fn render_file(engine: &mut AudioEngine, path: &str, seconds: f64) -> BackendAnswer {
+/// Render everything scheduled in an engine for some seconds, answering with the samples, left and right in turn,
+/// their loudest, and the voices and faults the safety guard stopped.
+fn render_seconds(engine: &mut AudioEngine, seconds: f64) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
-    let (mut left, mut right) = (Vec::with_capacity(frames), Vec::with_capacity(frames));
+    let mut samples = Vec::with_capacity(frames * STEREO);
     let (mut chunk_left, mut chunk_right) = (vec![0.0; OFFLINE_CHUNK], vec![0.0; OFFLINE_CHUNK]);
     let mut start = 0;
     while start < frames {
         engine.render(start as i64, &mut chunk_left, &mut chunk_right);
         let take = OFFLINE_CHUNK.min(frames - start);
-        left.extend_from_slice(&chunk_left[..take]);
-        right.extend_from_slice(&chunk_right[..take]);
+        let pairs = chunk_left[..take].iter().zip(&chunk_right[..take]);
+        samples.extend(pairs.flat_map(|(left, right)| [*left, *right]));
         start += OFFLINE_CHUNK;
     }
-    let peak = left.iter().chain(right.iter()).fold(0.0_f32, |most, sample| most.max(sample.abs()));
-    if let Err(problem) = wav::write_stereo(path, engine.rate as u32, &left, &right) {
-        log::error!("could not write the rendered file: {problem}");
-        return BackendAnswer::Failed(BackendError {
-            kind: BackendErrorKind::Write,
-            reason: problem.to_string(),
-        });
-    }
+    let peak = samples.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
     BackendAnswer::Rendered(RenderReport {
         frames,
         peak: peak as f64,
         runaways: engine.counts.runaways,
         faults: engine.guard.faults,
+        samples,
     })
 }

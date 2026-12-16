@@ -25,7 +25,7 @@ use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use crate::audio::clock;
-use crate::constants::wav::STEREO;
+use crate::constants::audio::STEREO;
 use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;

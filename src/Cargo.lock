@@ -2109,11 +2109,14 @@ name = "llamatron-exporters"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "llamatron-document",
  "llamatron-engine",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-model",
+ "llamatron-playback",
  "llamatron-strings",
+ "llamatron-synthesis",
 ]
 
 [[package]]

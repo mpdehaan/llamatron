@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and
-//! a General MIDI file, and as an Ableton Live set.
+//! a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline.
 
 pub mod constants;
 pub mod live;
 pub mod midi;
+pub mod wav;
 pub mod xml;

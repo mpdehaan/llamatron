@@ -26,8 +26,8 @@ pub struct BackendError {
     pub reason: String,
 }
 
-/// What failed: the sound output (no such device, its settings, its stream, too slow to start), a MIDI port,
-/// FluidSynth, or writing a rendered file.
+/// What failed: the sound output (no such device, its settings, its stream, too slow to start), a MIDI port, or
+/// FluidSynth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BackendErrorKind {
     NoDevice,
@@ -36,7 +36,6 @@ pub enum BackendErrorKind {
     TooSlow,
     Port,
     FluidSynth,
-    Write,
 }
 
 /// The audio callback's load over the last half second: the share of the time it was busy, its longest chunk against
@@ -86,11 +85,20 @@ pub(crate) struct PlayStatistics {
     pub(crate) dropped_notes: u64,
 }
 
-/// What a render wrote: its frames, its loudest sample, and the voices and faults the safety guard stopped.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// What a render made: its frames, its loudest sample, the voices and faults the safety guard stopped, and its
+/// samples, left and right in turn.
+#[derive(Clone, Debug, PartialEq)]
 pub struct RenderReport {
     pub(crate) frames: usize,
     pub(crate) peak: f64,
     pub(crate) runaways: u64,
     pub(crate) faults: u64,
+    pub(crate) samples: Vec<f32>,
+}
+
+impl RenderReport {
+    /// The rendered samples, left and right in turn.
+    pub fn samples(&self) -> &[f32] {
+        &self.samples
+    }
 }

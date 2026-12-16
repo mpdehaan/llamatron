@@ -25,7 +25,7 @@ The checks hold the numbers (nesting, parameters, named values, unused items, im
 - `synthesis`: every built-in sound part, its settings and layout declared. Uses `core`, `math`, `midi`, `music_theory`, `strings`. Never a page or a command.
 - `model`: declares everything that exists and every operation on it: the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. Uses `core`, `synthesis`, `music_theory`, `midi`, `math`, `strings`. Never UI state, a key, playback, a size or a position on the glass.
 - `engine`: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). Uses `model` and the crates below it. Never UI state, a file format or sound.
-- `importers`, `exporters`: files in and files out; `exporters` holds the one table of export kinds. Use `engine`, `model` and the crates below them. Never UI state.
+- `importers`, `exporters`: files in and files out; `exporters` holds the one table of export kinds and alone the WAV file's format. Use `engine`, `model` and the crates below them; `exporters` also `playback` and `document`, for the sound the WAV file holds. Never UI state.
 - `song_writing`: the song wizard's music. Uses `model` and the crates below it. Never UI state.
 - `backend`: makes sound, on the sound card and offline. Uses `synthesis` and the crates below it. Never UI state.
 - `drawing`: what no standard widget shows, drawn in character cells, each cell with its role. Uses `model`, `music_theory`, `core`, `math`, `strings`. Never a key, an edit, or which page owns a cursor.
