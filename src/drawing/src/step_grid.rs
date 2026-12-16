@@ -193,10 +193,8 @@ mod tests {
         let grid = grid_with_cursor();
         let mut map = Map::default();
         let lines = grid.draw(&mut map);
-        let cell = map.cursor().expect("the cursor's cell is reported");
-        let line = lines[cell.top].text();
-        let drawn: String = line.chars().skip(cell.left).take(cell.size.width).collect();
-        assert_eq!(drawn.trim(), "7", "{line}");
+        let drawn = map.cursor_text(&lines);
+        assert_eq!(drawn.trim(), "7", "{drawn}");
     }
 
     #[test]

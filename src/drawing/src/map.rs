@@ -72,4 +72,12 @@ impl Map {
     pub fn spots(&self) -> &[Spot] {
         &self.spots
     }
+
+    /// The text drawn in the cell the cursor is reported on, among the lines drawn.
+    #[cfg(test)]
+    pub(crate) fn cursor_text(&self, lines: &[Text]) -> String {
+        let cell = self.cursor.expect("the cursor's cell is reported");
+        let line = lines[cell.top].text();
+        line.chars().skip(cell.left).take(cell.size.width).collect()
+    }
 }

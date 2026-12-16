@@ -163,10 +163,8 @@ mod tests {
         let width = 40;
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        let cell = map.cursor().expect("the cursor's cell is reported");
-        let row = lines[cell.top].text();
-        let drawn: String = row.chars().skip(cell.left).take(cell.size.width).collect();
-        assert_eq!(drawn.trim(), VALUE, "{row}");
+        let drawn = map.cursor_text(&lines);
+        assert_eq!(drawn.trim(), VALUE, "{drawn}");
         let heading = lines[0].text();
         assert!(heading.ends_with(STEPS_SHOWN), "{heading}");
         assert_eq!(lines[0].cell_len(), width);
