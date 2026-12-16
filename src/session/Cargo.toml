@@ -21,7 +21,6 @@ llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
 llamatron-document = { path = "../document" }
 llamatron-playback = { path = "../playback" }
-llamatron-engine = { path = "../engine" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-drawing = { path = "../drawing" }
 

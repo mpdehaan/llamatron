@@ -1,0 +1,15 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Written by `cargo test -p llamatron-ux -- --ignored write_page_types` from src/ux/src/looks/measures.rs; never edited by hand. */
+
+:root,
+.glass-stack {
+  --glass-cell-gap: 1ch;
+  --glass-column-gap: 4ch;
+  --cursor-mark-width: 1ch;
+  --marks-width: 6ch;
+  --value-gap: 1ch;
+  --toggle-size: 1.5ch;
+  --gauge-cells: 10;
+}

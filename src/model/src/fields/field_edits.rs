@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person's edit of a setting's field stores, worked out from the row's facts for every front end: a number
-//! stepped by its strides, a choice, a switch flipped, a text typed, or the setting given back to what it plays when
+//! stepped by its strides, a choice, chosen or stepped to in its picker's order, a switch flipped, a text typed, or the setting given back to what it plays when
 //! left out. A value equal to what the object plays when it leaves the setting out is left out.
 
 use llamatron_core::data::Data;
@@ -14,6 +14,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_STEPPED_PAST_LIMIT;
 use llamatron_strings::text::fill;
 
+use crate::fields::picker::FieldPicker;
 use crate::fields::shown_numbers::{held_number, held_text, numbered, whole_part};
 use crate::objects::setlist::Setlist;
 
@@ -43,11 +44,14 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
         return Edited::Keeps;
     }
     match edit {
-        FieldEdit::Step(offset) => stepped(row, offset, setlist),
-        FieldEdit::Choose(None) => Edited::Stores(None),
-        FieldEdit::Choose(Some(key)) => {
-            Edited::Stores(unless_left_out(row, chosen_value(row, key)))
+        FieldEdit::Step(offset) if row.choices.is_some() => {
+            match FieldPicker::of(row).stepped_key(row, offset) {
+                Some(key) => chosen(row, key.as_deref()),
+                None => Edited::Keeps,
+            }
         }
+        FieldEdit::Step(offset) => stepped(row, offset, setlist),
+        FieldEdit::Choose(key) => chosen(row, key),
         FieldEdit::Flip if row.control == ControlKind::Toggle => {
             Edited::Stores(unless_left_out(row, Data::Bool(!is_on(row))))
         }
@@ -58,10 +62,15 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
     }
 }
 
+/// What a choice by its key stores, none leaving the setting out.
+fn chosen(row: &ResolvedRow, key: Option<&str>) -> Edited {
+    Edited::Stores(key.and_then(|key| unless_left_out(row, chosen_value(row, key))))
+}
+
 /// A number stepped by its gauge's strides, else by ones, in the numbering its field shows, from the value in effect;
 /// a step past either end of its range is refused and keeps the value, one that ends short of it stops at the end.
 fn stepped(row: &ResolvedRow, offset: i64, setlist: &Setlist) -> Edited {
-    let Some((lowest, highest)) = row.range.filter(|_| row.choices.is_none()) else {
+    let Some((lowest, highest)) = row.range else {
         return Edited::Keeps;
     };
     let strides = row.gauge().map_or(Strides::ONES, |gauge| gauge.strides);

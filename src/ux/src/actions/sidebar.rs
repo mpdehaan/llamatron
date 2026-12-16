@@ -24,7 +24,7 @@ pub static ACTIONS: [UiUserAction; 2] = [
 
 /// Applying where the mode's list can be added to; absent in every other mode.
 fn in_added_to(window: &UiWindow) -> UiActionStanding {
-    present_if(window.shown_mode().adds())
+    present_if(window.shown_mode().list().is_added_to)
 }
 
 /// In the Patterns mode, applying where the sidebar's cursor is on a pattern's row.

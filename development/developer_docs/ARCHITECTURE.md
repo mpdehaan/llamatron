@@ -127,7 +127,6 @@ flowchart TD
     session --> core
     session --> document
     session --> drawing
-    session --> engine
     session --> math
     session --> midi
     session --> model
@@ -221,7 +220,7 @@ flowchart TD
 | document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song and its undo history, through which every change of the set passes. | `history`, `testing`, `whole_pattern` |
 | playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `offline`, `realtime`, `sound_spec`, `testing` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline. | `constants`, `live`, `midi`, `wav`, `xml` |
-| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, and what a page shows worked out from the set. | `about`, `arrange`, `chord_dialog`, `document`, `input`, `keyswitch_dialog`, `pattern_page`, `program_start`, `prompts`, `saving`, `set_session` |
+| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, and what a page shows worked out from the set. | `about`, `arrange`, `chord_dialog`, `input`, `keyswitch_dialog`, `pattern_page`, `program_start`, `prompts`, `saving`, `set_session` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `title_screen`, `workspace` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |

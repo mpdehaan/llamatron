@@ -7,7 +7,6 @@
 pub mod about;
 pub mod arrange;
 pub mod chord_dialog;
-pub mod document;
 pub mod input;
 pub mod keyswitch_dialog;
 pub mod pattern_page;

@@ -15,9 +15,8 @@ use llamatron_model::objects::instrument::listened_instrument::{
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
-use llamatron_strings::{messages, shown};
+use llamatron_strings::{fill, messages, named, shown};
 
-use crate::prelude::*;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::preview::{PatternPreview, PatternToHear};
 use crate::realtime::transport::{cannot_play, Transport};

@@ -14,6 +14,20 @@ use crate::objects::pattern::keyswitches::note_name;
 use crate::objects::setlist::shown::{exact_text, shown_octave};
 use crate::objects::setlist::Setlist;
 
+/// A time in whole seconds as a clock shows it, in minutes and seconds, such as 3:05.
+pub fn clock_text(seconds: i64) -> String {
+    let minute = llamatron_math::constants::units::SECONDS_A_MINUTE;
+    named(
+        marks::MSG_CLOCK,
+        &[(fill::MINUTES, (seconds / minute).into()), (fill::SECONDS, (seconds % minute).into())],
+    )
+}
+
+/// A time in seconds as a clock shows it, rounded half to even.
+pub fn clock_from_rational(seconds: Rational) -> String {
+    clock_text(i64::try_from(seconds.round()).unwrap_or(i64::MAX))
+}
+
 /// A number as the field shows it, from the number the object holds.
 pub fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
     shown_measured(format, ReadoutNumber { held, measured: None }, setlist)

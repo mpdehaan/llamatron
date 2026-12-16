@@ -266,7 +266,7 @@
 .field .marks {
   display: flex;
   align-items: center;
-  gap: var(--glass-cell);
+  gap: var(--value-gap);
 }
 
 /* Text of several lines, whole, in a box of the glass's characters as many rows tall and columns wide as its field

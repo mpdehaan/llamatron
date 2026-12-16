@@ -5,6 +5,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
@@ -14,7 +15,7 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
+use llamatron_strings::text::errors::{ERR_CANT_DELETE_TITLE, ERR_FLUIDSYNTH_LIMIT_TITLE};
 use llamatron_strings::text::messages::{
     MSG_NEW_PATTERN_CHOICE, MSG_PASTE_CLIP_AMONG_ITS_KIND, MSG_PASTE_TRACK_AMONG_ITS_KIND,
 };
@@ -24,6 +25,7 @@ use llamatron_strings::{fill, named};
 use super::*;
 use crate::testing::constants::{RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED};
 use crate::testing::key_stroke;
+use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 
 /// The keys this file presses, each by what it does here.
 const ADD_PATTERN_KEY: Key = Key::Character('p');
@@ -406,6 +408,37 @@ fn enter_or_p_on_an_empty_cell_asks_its_pattern_and_b_makes_a_blank_one_and_open
         window.show_arrange();
         undo_to(&mut window, &before);
     }
+}
+
+/// M unmuting a melodic FluidSynth track while FluidSynth plays as many melodic tracks as it has channels opens the
+/// limit's dialog, and the track stays muted; once FluidSynth has a channel free, M unmutes it.
+#[test]
+fn m_unmuting_one_more_fluidsynth_track_opens_the_limits_dialog() {
+    let mut full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
+    let (first, more) = (full.first, full.more);
+    let is_muted = |window: &UiWindow, id: TrackId| {
+        song(window).track(id).is_some_and(|found| found.get(&track::MUTE))
+    };
+    put(&mut full.window, UiCursorPlace::TrackHeader(first));
+    press(&mut full.window, &[MUTE_KEY]);
+    assert!(is_muted(&full.window, first), "M mutes a track, freeing its channel");
+    full.give_engine(more, SoundEngine::Fluidsynth).expect("the free channel is taken");
+    press(&mut full.window, &[MUTE_KEY]);
+    assert_eq!(subwindow_title(&full.window).as_deref(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
+    assert!(is_muted(&full.window, first), "the track stays muted");
+}
+
+/// V pasting a copy of a melodic FluidSynth track while FluidSynth plays as many melodic tracks as it has channels opens
+/// the limit's dialog before asking anything, and no track is added.
+#[test]
+fn v_pasting_a_copy_of_a_fluidsynth_track_past_the_limit_opens_the_limits_dialog() {
+    let mut full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
+    let window = &mut full.window;
+    let tracks_before = song(window).track_ids().len();
+    put(window, UiCursorPlace::TrackHeader(full.first));
+    press(window, &[COPY_KEY, PASTE_KEY]);
+    assert_eq!(subwindow_title(window).as_deref(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
+    assert_eq!(song(window).track_ids().len(), tracks_before, "no track is added");
 }
 
 #[test]

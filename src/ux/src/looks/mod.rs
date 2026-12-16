@@ -7,6 +7,7 @@ pub mod arrange;
 pub mod bespoke;
 pub mod details;
 pub mod lists;
+pub mod measures;
 pub mod mixers_page;
 pub mod pages;
 pub mod sound_page;

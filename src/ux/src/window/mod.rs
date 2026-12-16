@@ -65,6 +65,7 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
+use llamatron_model::pages::lists::songs_by_name;
 use llamatron_playback::realtime::backend::choose_sound_output;
 use llamatron_session::input::key::Key;
 use llamatron_session::program_start::open_at_start;
@@ -100,7 +101,6 @@ use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern::{self, UiPatternTab};
 use crate::looks::lists::{
     describe_sidebar, group_picker, group_target, mode_of, place_cursors, row_columns,
-    songs_by_name,
 };
 use crate::looks::pages::describe_live_page;
 use crate::looks::stress_table::describe_stress_table;
@@ -995,7 +995,7 @@ impl UiWindow {
     /// Open the picker of the set's songs under the song's button, by name in the order of the alphabet whatever
     /// their letters' case, the current one current, and last the row that adds a song.
     pub(crate) fn open_songs_picker(&mut self) {
-        let songs = songs_by_name(&self.session.document);
+        let songs = songs_by_name(self.session.document.setlist());
         let current = self.session.document.current_song_name();
         let current = songs.iter().position(|name| name == current);
         let rows = [songs, vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
@@ -1171,7 +1171,9 @@ impl UiWindow {
                 self.sidebar.show_group(row);
             }
             UiPickerSubject::Field(name) => self.choose_for_field(&name, row),
-            UiPickerSubject::Songs if row < songs_by_name(&self.session.document).len() => {
+            UiPickerSubject::Songs
+                if row < songs_by_name(self.session.document.setlist()).len() =>
+            {
                 self.load_song(row);
             }
             UiPickerSubject::Songs => self.add_song(),
@@ -1331,7 +1333,7 @@ impl UiWindow {
     /// Make a song of the set current, by its place among the songs by name: Arrange shows it, and where the set's page
     /// was shown, it stays, on its Song tab.
     pub(crate) fn load_song(&mut self, row: usize) {
-        if let Some(name) = songs_by_name(&self.session.document).get(row).cloned() {
+        if let Some(name) = songs_by_name(self.session.document.setlist()).get(row).cloned() {
             self.turn_to_song(&name);
         }
     }

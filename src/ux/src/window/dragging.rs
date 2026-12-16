@@ -221,7 +221,7 @@ impl UiWindow {
     /// The field of the object a place stands for whose setting names an item of a list's kind; refused where the
     /// place names nothing of that kind.
     fn naming_field(&self, mode: UiModeId, place: &UiCursorPlace) -> Result<UiFieldEdit, Refused> {
-        let section = mode.section().unwrap_or_default();
+        let section = mode.list().section().unwrap_or_default();
         let named_by = self.place_rows(place).and_then(|rows| {
             let setting: SettingId = rows.setting_naming(self.session.document.scope(), section)?;
             Some(UiFieldEdit::Setting { rows, setting })

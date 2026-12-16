@@ -126,6 +126,11 @@ impl PageTab {
         }
     }
 
+    /// The tabs of an object's rows, each placed as its layout places it.
+    pub fn all_placed(placed: fn() -> Vec<SettingsTab>, rows: &SharedRows) -> Vec<PageTab> {
+        placed().into_iter().map(|tab| PageTab::from_placed(tab, rows)).collect()
+    }
+
     /// A tab of an object's rows, placed as its layout places them.
     pub fn from_placed(placed: SettingsTab, rows: &SharedRows) -> PageTab {
         let column = |(heading, settings): (Option<&str>, Vec<SettingId>)| {

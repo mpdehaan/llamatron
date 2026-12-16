@@ -31,15 +31,15 @@ llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model", features = ["testing"] }
 llamatron-engine = { path = "../engine" }
-llamatron-exporters = { path = "../exporters" }
 llamatron-backend = { path = "../backend", features = ["testing"] }
 llamatron-playback = { path = "../playback", features = ["testing"] }
 llamatron-document = { path = "../document", features = ["testing"] }
 llamatron-song-writing = { path = "../song_writing" }
 llamatron-music-theory = { path = "../music_theory" }
 
-# Only the tests read MIDI files and an import's choices; the shared support does not.
+# Only the tests read MIDI files and an import's choices and write exports; the shared support does not.
 [dev-dependencies]
+llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
 
 [lints]

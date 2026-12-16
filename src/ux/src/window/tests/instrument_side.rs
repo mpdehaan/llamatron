@@ -9,7 +9,8 @@
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
+use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
+use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_FX_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
@@ -22,11 +23,12 @@ use crate::description::details::{
 };
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
-    CHOSEN_VOICE, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
+    CHOSEN_VOICE, ENGINE_FIELD, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
+use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
@@ -286,4 +288,19 @@ fn each_effect_block_and_modulators_slot_stands_in_a_box_of_its_own() {
     assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
     let filter: Vec<UiColumnFrame> = frames(&reader).concat();
     assert!(filter.iter().all(|frame| *frame == UiColumnFrame::Unboxed), "{filter:?}");
+}
+
+/// FluidSynth chosen in a track's Engine picker while FluidSynth plays as many melodic tracks as it has channels opens
+/// the limit's dialog, and the Engine stays as it was.
+#[test]
+fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog() {
+    let full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
+    let mut reader = UiDescriptionReader::of(full.window);
+    let track = UiCursorPlace::TrackHeader(full.more);
+    assert!(reader.click_place(&track, UiClickCount::Double), "the track opens");
+    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+    assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is offered");
+    assert_eq!(dialog_title(&reader).as_deref(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
+    assert_eq!(reader.value(ENGINE_FIELD), Some(MSG_OFF_ENGINE), "the Engine stays as it was");
 }

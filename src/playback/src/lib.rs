@@ -8,7 +8,6 @@ pub mod clock;
 pub mod constants;
 pub mod launches;
 pub mod offline;
-pub(crate) mod prelude;
 pub mod realtime;
 pub mod sound_spec;
 #[cfg(feature = "testing")]

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::saving::{save_as_offer, typed_set_path};
 use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
@@ -20,7 +21,6 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::looks::lists::songs_by_name;
 use crate::testing::constants::{NAME_LETTER, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
 use crate::testing::{field_place, test_window, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
@@ -102,7 +102,7 @@ fn the_gear_and_the_top_bars_song_open_the_sets_page_on_its_song_tab() {
 #[test]
 fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_name_asked() {
     let mut reader = on_song_tab();
-    let songs = songs_by_name(&test_window().session.document);
+    let songs = songs_by_name(test_window().session.document.setlist());
     open_song_choice(&mut reader);
     let listed = reader.subwindow_rows();
     assert_eq!(listed, [songs.clone(), vec![MSG_WINDOW_NEW_SONG_ROW.to_string()]].concat());
@@ -122,7 +122,10 @@ fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_na
 /// they were.
 #[test]
 fn a_new_songs_name_is_refused_empty_too_long_or_in_use() {
-    let first = songs_by_name(&test_window().session.document).first().cloned().unwrap_or_default();
+    let first = songs_by_name(test_window().session.document.setlist())
+        .first()
+        .cloned()
+        .unwrap_or_default();
     let too_long = NAME_LETTER.repeat(usize::try_from(MAX_NAME_LENGTH).unwrap_or_default() + 1);
     for name in ["", too_long.as_str(), first.as_str()] {
         let mut reader = on_song_tab();

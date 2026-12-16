@@ -99,7 +99,7 @@ impl UiPageAddress {
     /// id through a rename.
     pub fn follow_renames(&mut self, renames: &Renames) {
         if let UiPageAddress::Item { mode, name } = self {
-            if let Some(section) = mode.section() {
+            if let Some(section) = mode.list().section() {
                 renames.follow(name, section);
             }
         }

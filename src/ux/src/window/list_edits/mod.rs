@@ -21,14 +21,12 @@ use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
+use llamatron_model::pages::lists::songs_by_name;
 
 use crate::actions::UiActionScope;
 use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
-use crate::looks::lists::{
-    pattern_group_place, row_section, shown_mode, shown_pattern_group, songs_by_name,
-    UNGROUPED_PLACE,
-};
+use crate::looks::lists::{pattern_group_place, shown_mode, shown_pattern_group, UNGROUPED_PLACE};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
@@ -43,7 +41,7 @@ impl UiWindow {
         if let Some(picker) =
             self.picker.as_ref().filter(|picker| picker.subject == UiPickerSubject::Songs)
         {
-            return Some(ListedItem::song(songs_by_name(document).get(picker.cursor)?));
+            return Some(ListedItem::song(songs_by_name(document.setlist()).get(picker.cursor)?));
         }
         if self.has_subwindow() || self.key_scope() == UiActionScope::Modes {
             return None;
@@ -52,7 +50,7 @@ impl UiWindow {
         let row =
             list.rows.iter().find(|row| Some(row.target) == list.cursor && !row.is_new_item)?;
         let name = row.name().to_string();
-        let section = row_section(document, self.shown_mode(), &name)?;
+        let section = self.shown_mode().list().row_section(document.scope(), &name)?;
         Some(ListedItem::Named { section, name })
     }
 
@@ -86,7 +84,7 @@ impl UiWindow {
                 Some(ListedItem::song(document.current_song_name()))
             }
             UiPageAddress::Item { mode, name } => {
-                let section = row_section(document, *mode, name)?;
+                let section = mode.list().row_section(document.scope(), name)?;
                 Some(ListedItem::Named { section, name: name.clone() })
             }
             _ => None,

@@ -23,7 +23,7 @@ use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 
 use crate::actions::{action_for, standing, UiActionStanding};
-use crate::looks::lists::{pattern_group_place, row_section, shown_mode};
+use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::{click_on, key_stroke};
 use crate::window::input::{UiChosenAction, UiTextEntry};
@@ -98,7 +98,7 @@ fn is_refused_in_dialog(document: &Document, item: ListedItem, is_playing: bool)
 
 /// The section of a row the list shows in the mode shown.
 fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
-    row_section(&window.session.document, shown_mode(&window.sidebar), name)
+    shown_mode(&window.sidebar).list().row_section(window.session.document.scope(), name)
 }
 
 /// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
@@ -113,7 +113,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
     let mut refused = Vec::new();
     for (at, mode) in modes.into_iter().enumerate() {
         window.choose_icon(at);
-        if !mode.adds() {
+        if !mode.list().is_added_to {
             let before = setlist(&window);
             assert!(window.sidebar().list.rows.iter().all(|row| !row.is_new_item), "{mode:?}");
             for key in [ADD_KEY, RENAME_KEY, COPY_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
@@ -198,7 +198,7 @@ fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: UiModeId) {
 fn assert_in_name_order(window: &UiWindow, mode: UiModeId) {
     let names = shown_names(window);
     let mut sorted = names.clone();
-    sorted.sort_by_key(|name| name_order(mode.label(name)));
+    sorted.sort_by_key(|name| name_order((mode.list().label)(name)));
     assert_eq!(names, sorted, "the list stands in name order in {mode:?}");
     let last = window.sidebar().list.rows.last().map(|row| row.is_new_item);
     assert_eq!(last, Some(true), "the row that adds is last in {mode:?}");
@@ -347,7 +347,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     assert_one_step(&mut window, &before, "adding a song");
 
     let at = |window: &UiWindow, name: &str| {
-        songs_by_name(&window.session.document).iter().position(|each| each == name)
+        songs_by_name(window.session.document.setlist()).iter().position(|each| each == name)
     };
     let open_on = |window: &mut UiWindow, name: &str| {
         window.open_songs_picker();

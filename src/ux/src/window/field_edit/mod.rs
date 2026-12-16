@@ -9,16 +9,17 @@
 //! value kept.
 
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_document::{Document, GestureStart};
 use llamatron_model::addresses::listed_item::{rename_title, ListedItem, RENAME};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::lists::songs_by_name;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
@@ -26,8 +27,6 @@ use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 use crate::actions::UiActionScope;
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
 use crate::description::sidebar::UiModeId;
-use crate::looks::details::{picker_of, UiPickerChoices};
-use crate::looks::lists::songs_by_name;
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::input::{UiDragPhase, UiDragStep};
@@ -108,10 +107,7 @@ impl UiWindow {
         }
         match input {
             UiFieldInput::Prompt => self.open_prompt(name, &field, &edit),
-            UiFieldInput::Step(by) => match self.stepped_choice(&edit, by) {
-                Some(key) => self.change_field(&edit, FieldEdit::Choose(key.as_deref())),
-                None => self.change_field(&edit, FieldEdit::Step(by)),
-            },
+            UiFieldInput::Step(by) => self.change_field(&edit, FieldEdit::Step(by)),
             UiFieldInput::Clear => self.change_field(&edit, FieldEdit::Clear),
             UiFieldInput::Flip => self.change_field(&edit, FieldEdit::Flip),
             UiFieldInput::Digit(digit) => self.type_digit(name, &edit, digit),
@@ -129,7 +125,7 @@ impl UiWindow {
         }
         let key = self
             .field_row(&edit)
-            .and_then(|row_facts| picker_of(&row_facts).keys.get(row).cloned());
+            .and_then(|row_facts| FieldPicker::of(&row_facts).keys.get(row).cloned());
         if let Some(key) = key {
             self.change_field(&edit, FieldEdit::Choose(key.as_deref()));
         }
@@ -217,7 +213,7 @@ impl UiWindow {
 
     /// Make the song of a row of the set's songs by name current, or, on the row past them, add a song.
     fn choose_song(&mut self, row: usize) {
-        if row < songs_by_name(&self.session.document).len() {
+        if row < songs_by_name(self.session.document.setlist()).len() {
             self.load_song(row);
         } else {
             self.add_song();
@@ -226,7 +222,7 @@ impl UiWindow {
 
     /// Make the song before or after the current one current, among the set's songs by name, stopping at either end.
     fn step_song(&mut self, by: i64) {
-        let songs = songs_by_name(&self.session.document);
+        let songs = songs_by_name(self.session.document.setlist());
         let current = self.session.document.current_song_name();
         let Some(at) = songs.iter().position(|name| name == current) else {
             return;
@@ -236,27 +232,6 @@ impl UiWindow {
         if stepped != at {
             self.load_song(stepped);
         }
-    }
-
-    /// The key of the choice a step moves a choice field to, in its picker's order, past the choices that cannot be
-    /// taken, stopping at either end, or going round where its picker does; none for a field of no choices.
-    fn stepped_choice(&self, edit: &UiFieldEdit, by: i64) -> Option<Option<String>> {
-        let row = self.field_row(edit).filter(|row| row.choices.is_some())?;
-        let UiPickerChoices { shown, keys } = picker_of(&row);
-        let current = usize::try_from(shown.current).unwrap_or_default();
-        let is_taken = |key: &Option<String>| {
-            let mut unavailable = row.unavailable.iter().filter_map(PlainValue::choice_key);
-            key.as_ref().is_none_or(|key| !unavailable.any(|each| each == *key))
-        };
-        let places: Vec<usize> =
-            (0..keys.len()).filter(|at| *at == current || is_taken(&keys[*at])).collect();
-        let at = places.iter().position(|place| *place == current)? as i64;
-        let count = places.len() as i64;
-        let moved = match row.picker.ends {
-            EndBehavior::Stop => (at + by).clamp(0, count - 1),
-            EndBehavior::Wrap => (at + by).rem_euclid(count),
-        };
-        keys.get(*places.get(usize::try_from(moved).ok()?)?).cloned()
     }
 
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the

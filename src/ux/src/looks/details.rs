@@ -11,22 +11,22 @@ use std::sync::Arc;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Growth};
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
-use llamatron_model::objects::naming::name_order;
+use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page_tab::{
     PageBlock, PageColumn, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
     TabHead,
 };
+use llamatron_strings::labels;
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
-use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
@@ -35,16 +35,9 @@ use crate::description::details::{
     UiTextArea,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
-use crate::looks::lists::songs_by_name;
+use crate::looks::measures::{toggle_cells, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::{UiTargetId, UiTargetRange};
-
-/// The cells a switch's square takes, a character and a half wide on the glass (`--toggle-size`), in whole cells.
-const TOGGLE_CELLS: u32 = 2;
-/// The cells a gauge takes before its value: its ten segments (`--gauge-cells`) and the cell after them.
-const GAUGE_CELLS: u32 = 11;
-/// The cell between a value and where it comes from (`.field .value`'s gap).
-const SOURCE_GAP_CELLS: u32 = 1;
 
 /// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
 /// Song tab, the choice of the current song among the set's.
@@ -67,7 +60,7 @@ impl UiHeadFields {
 
 /// The set's songs by name, the current one current, and last the row that adds a song.
 fn song_choices(document: &Document) -> UiFieldChoices {
-    let songs = songs_by_name(document);
+    let songs = songs_by_name(document.setlist());
     let current = songs.iter().position(|name| name == document.current_song_name());
     let rows = songs.into_iter().chain(std::iter::once(MSG_WINDOW_NEW_SONG_ROW.to_string()));
     let choices = rows.map(|name| UiFieldChoice { name, description: None }).collect();
@@ -104,7 +97,7 @@ impl UiDetailsNumbers {
 /// A page's row of sides, such as a track's Track and Instrument, each by its name, and the side shown.
 pub struct UiSides {
     pub names: &'static [TabName],
-    pub chosen: usize,
+    pub chosen: TabName,
 }
 
 /// A page of the model's tabs: its stripe, its sides where it has them, and its tabs.
@@ -243,7 +236,7 @@ fn shown_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>
 fn side_labels(sides: &UiSides, numbers: &mut UiDetailsNumbers) -> Vec<UiTabLabel> {
     let label = |(place, name): (usize, &TabName)| {
         let label = numbers.tab_label(*name)?;
-        Some(UiTabLabel { is_chosen: place == sides.chosen, is_group_start: place == 0, ..label })
+        Some(UiTabLabel { is_chosen: *name == sides.chosen, is_group_start: place == 0, ..label })
     };
     sides.names.iter().enumerate().filter_map(label).collect()
 }
@@ -412,75 +405,20 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
             UiFieldControl::TextArea(UiTextArea { rows: area.rows, columns: area.columns })
         }
         _ if row.choices.is_some() => {
-            UiFieldControl::Choice { choices: Some(picker_of(row).shown) }
+            UiFieldControl::Choice { choices: Some(shown_choices(FieldPicker::of(row))) }
         }
         ControlKind::Typed => UiFieldControl::Typed,
         _ => UiFieldControl::Stepped,
     }
 }
 
-/// A choice field's picker as the text UI lists it: a field that gives its setting back to the level above lists that
-/// choice first, then every choice; any other lists its word for none first where it has one, then the value from above
-/// marked with where it comes from, then each choice, the value from above not listed twice unless the object holds it.
-/// Each choice shows by its name with the text beside it; the picker opens on the object's own choice, else on its first,
-/// or on what the object plays where nothing is listed before the choices. Each choice keeps the key it stores, none for
-/// those that leave the setting out.
-pub fn picker_of(row: &ResolvedRow) -> UiPickerChoices {
-    let choice = |name: String, description: Option<String>| UiFieldChoice { name, description };
-    let mut choices = Vec::new();
-    let own = row.own.choice_key();
-    let above =
-        row.inherited.as_ref().and_then(|(source, value)| Some((*source, value.choice_key()?)));
-    match row.picker.reset {
-        Some(reset) => {
-            let described = Some(reset.description).filter(|text| !text.is_empty());
-            choices.push(choice(reset.label.to_string(), described.map(str::to_string)));
-        }
-        None => {
-            if let Some(none) = row.picker.none_label {
-                choices.push(choice(none.to_string(), None));
-            }
-            if let Some((source, key)) = &above {
-                let text = row.value_label(key).unwrap_or_else(|| key.clone());
-                let marked = named(source.template(), &[(fill::VALUE, text.as_str().into())]);
-                choices.push(choice(marked, None));
-            }
-        }
-    }
-    // Left out with nothing above and no choice for none, the picker opens on what the object then plays.
-    let plays = row.default.as_ref().unwrap_or(&row.effective).choice_key();
-    let opens_on = own.clone().or(plays.filter(|_| choices.is_empty()));
-    let mut current = None;
-    let mut listed_keys = Vec::new();
-    // A row of names lists them in name order, as every picker of names does, unless they have an order of their own.
-    let mut listed: Vec<_> = row.choices.iter().flatten().enumerate().collect();
-    if row.control == ControlKind::Picked && row.picker.order == PickerOrder::ByName {
-        listed.sort_by_key(|(_, choice)| name_order(&choice.label));
-    }
-    for (place, offered) in listed {
-        let key = offered.value.choice_key();
-        let is_above = above.as_ref().is_some_and(|(_, above)| Some(above) == key.as_ref());
-        if row.picker.reset.is_none() && is_above && own != key {
-            continue;
-        }
-        if opens_on.is_some() && opens_on == key {
-            current = Some(choices.len());
-        }
-        let detail = row.choice_details.as_ref().and_then(|details| details.get(place).cloned());
-        let described =
-            key.as_deref().and_then(|key| row.picker.descriptions.and_then(|text| text(key)));
-        choices.push(choice(offered.label.clone(), detail.or(described.map(str::to_string))));
-        listed_keys.push(key);
-    }
-    let current = u32::try_from(current.unwrap_or_default()).unwrap_or_default();
-    // Every choice listed before the row's own stands for the setting left out.
-    let mut keys = vec![None; choices.len() - listed_keys.len()];
-    keys.extend(listed_keys);
-    UiPickerChoices { shown: UiFieldChoices { choices, current }, keys }
+/// A choice field's picker as its field shows it, the choice it opens on current.
+pub fn shown_choices(picker: FieldPicker) -> UiFieldChoices {
+    let choice =
+        |choice: PickerChoice| UiFieldChoice { name: choice.name, description: choice.description };
+    let choices = picker.choices.into_iter().map(choice).collect();
+    UiFieldChoices { choices, current: u32::try_from(picker.current).unwrap_or_default() }
 }
-
-/// The segments a gauge is drawn in: few enough for the eye to read.
-pub const GAUGE_SEGMENTS: usize = 10;
 
 /// A gauge's segments, each lit or not: those between where it fills from and its number, the level above's where the
 /// object leaves it out, else the one in effect, else what it shows while left out, as far along as its growth puts it.
@@ -496,8 +434,8 @@ fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
     let share = |at: i64| growth.share(at, (lowest, highest));
     let (from, to) = (share(origin.min(number)), share(origin.max(number)));
     let lit = (0..GAUGE_SEGMENTS).map(|segment| {
-        let (start, end) = (segment as f64, (segment + 1) as f64);
-        let segments = GAUGE_SEGMENTS as f64;
+        let (start, end) = (f64::from(segment), f64::from(segment + 1));
+        let segments = f64::from(GAUGE_SEGMENTS);
         from < to && from < end / segments && to > start / segments
     });
     UiFieldControl::Gauge { lit: lit.collect() }
@@ -511,7 +449,7 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
     // An area of text takes its own columns, whatever its lines hold; a switch its square; a gauge its segments too.
     let widest_value = |field: &UiFieldDescription| {
         let source =
-            field.source_text.as_deref().map_or(0, |source| SOURCE_GAP_CELLS + cells(source));
+            field.source_text.as_deref().map_or(0, |source| VALUE_GAP_CELLS + cells(source));
         let shown = cells(&field.value_text) + source;
         match &field.control {
             UiFieldControl::Choice { choices: Some(choices) } => {
@@ -519,8 +457,8 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
                 shown.max(widest.unwrap_or(0))
             }
             UiFieldControl::TextArea(area) => area.columns,
-            UiFieldControl::Toggle { .. } => shown.max(TOGGLE_CELLS),
-            UiFieldControl::Gauge { .. } => shown + GAUGE_CELLS,
+            UiFieldControl::Toggle { .. } => shown.max(toggle_cells()),
+            UiFieldControl::Gauge { .. } => shown + GAUGE_SEGMENTS + VALUE_GAP_CELLS,
             _ => shown,
         }
     };
@@ -541,12 +479,6 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
 /// The lines a group of columns takes: its tallest column's.
 fn group_lines(group: &UiColumnGroupDescription) -> u32 {
     group.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0)
-}
-
-/// A choice field's picker: its choices as shown, and the key each stores, none for one that leaves the setting out.
-pub struct UiPickerChoices {
-    pub shown: UiFieldChoices,
-    pub keys: Vec<Option<String>>,
 }
 
 /// A setting of the rows a tab shows.

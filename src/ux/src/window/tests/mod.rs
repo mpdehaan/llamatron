@@ -2,6 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+pub(super) mod fluidsynth_full;
 mod instrument_side;
 mod page_walk;
 mod pages;
@@ -246,7 +247,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
     let mut window = test_window();
     window.perform(choose(UiActionId::Songs));
     let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
-    let songs = songs_by_name(&window.session.document);
+    let songs = songs_by_name(window.session.document.setlist());
     let count = songs.len();
     let rows = [songs.clone(), vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
     assert_eq!(dropdown(&window), Some((rows, anchor)));
@@ -255,7 +256,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
     }
     window.perform(key(Key::Enter));
     window.perform(key(Key::Enter));
-    let names = songs_by_name(&window.session.document);
+    let names = songs_by_name(window.session.document.setlist());
     assert_eq!(names.len(), count + 1, "the last row asks a song's name, OK adding it");
     let current = window.session.document.current_song_name().to_string();
     assert!(!songs.contains(&current), "the song added is current: {current}");

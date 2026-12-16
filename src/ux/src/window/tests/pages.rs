@@ -172,7 +172,7 @@ fn names_of(address: &UiPageAddress, arrange: &UiArrangeDescription) -> Vec<Stri
         UiPageAddress::Scene { scene: id } => vec![scene(*id)],
         UiPageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
         UiPageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
-        UiPageAddress::Item { mode, name } => vec![Some(mode.label(name).to_string())],
+        UiPageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
         UiPageAddress::Arrange | UiPageAddress::StressTable => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()

@@ -17,17 +17,9 @@ pub(crate) const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 /// The two halves a thing is cut into, in the exact numbers the engine reckons in.
 pub(crate) const HALVES: i128 = units::HALVES as i128;
 
-/// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.
+/// A whole note's seconds at one quarter note a minute, in the exact numbers the engine reckons in.
 pub(crate) const WHOLE_NOTE_SECONDS_AT_ONE: i128 =
-    QUARTERS_A_WHOLE_NOTE * units::SECONDS_A_MINUTE as i128;
-
-/// The seconds a length in whole notes lasts at a tempo in quarter notes a minute.
-pub fn seconds_at(
-    length: llamatron_math::Rational,
-    tempo: llamatron_math::Rational,
-) -> llamatron_math::Rational {
-    length * llamatron_math::Rational::whole(WHOLE_NOTE_SECONDS_AT_ONE) / tempo
-}
+    llamatron_music_theory::constants::units::WHOLE_NOTE_SECONDS_AT_ONE as i128;
 /// The milliseconds a whole note lasts at one beat a minute, four beats of sixty thousand; a tempo is read to a thousandth
 /// of a beat a minute.
 const MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE: i128 = 240_000;

@@ -14,11 +14,12 @@ use llamatron_document::history::Renames;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
 use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
 use crate::description::status::UiStatus;
-use crate::looks::details::picker_of;
+use crate::looks::details::shown_choices;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
@@ -96,7 +97,7 @@ impl UiWindow {
         let Some(row) = self.prompted_row(setting) else { return };
         let (title, text) = typed_prompt(&row, self.session.document.setlist());
         if row.choices.is_some() {
-            self.open_picker(UiPicker::asking_field(&title, &picker_of(&row).shown));
+            self.open_picker(UiPicker::asking_field(&title, &shown_choices(FieldPicker::of(&row))));
         } else {
             self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(text)));
         }
@@ -108,8 +109,9 @@ impl UiWindow {
         let Some(Prompt::Field(setting)) = asked else {
             return self.answer_prompt(Reply::Row(row));
         };
-        let key =
-            self.prompted_row(setting).and_then(|facts| picker_of(&facts).keys.get(row).cloned());
+        let key = self
+            .prompted_row(setting)
+            .and_then(|facts| FieldPicker::of(&facts).keys.get(row).cloned());
         if let Some(key) = key {
             self.answer_prompt(Reply::Choice(key.as_deref()));
         }

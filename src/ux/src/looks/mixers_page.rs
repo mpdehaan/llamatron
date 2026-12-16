@@ -6,8 +6,8 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
+use llamatron_model::pages::lists::mixer_tab_named;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
-use llamatron_strings::text::labels::PageName;
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
@@ -28,10 +28,9 @@ pub fn describe_mixers_page(
 ) -> Option<UiDetailsDescription> {
     let tabs = mixer_tabs(document.scope());
     let is_tab = |name: &TabName| tabs.iter().any(|tab| tab.name == *name);
-    let of_row = tabs.iter().find(|tab| tab.name.label() == row).map(|tab| tab.name);
-    let shown = tab.filter(is_tab).or(of_row);
-    let stripe =
-        UiPageStripe { color: UiPageColor::Mixers, caption: PageName::MIXERS.to_uppercase() };
+    let shown = tab.filter(is_tab).or_else(|| mixer_tab_named(row));
+    let caption = UiModeId::Mixers.mode().title.to_uppercase();
+    let stripe = UiPageStripe { color: UiPageColor::Mixers, caption };
     let page = UiSourcedPage { stripe, sides: None, tabs };
     describe_sourced_page(page, shown, document)
 }

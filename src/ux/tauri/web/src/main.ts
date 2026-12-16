@@ -4,6 +4,7 @@
 // The page: the window's description, asked for once and then after every input, drawn as it is given. The tests'
 // door is in the tests' build of the page alone (`npm run build-for-tests`), left out of the program's.
 import '../styles/tokens.css';
+import './generated/measures.css';
 import '../styles/glass.css';
 import '../styles/shell.css';
 import '../styles/widgets.css';

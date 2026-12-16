@@ -7,6 +7,9 @@
 /// The half steps of an octave, which are also the twelve pitch classes.
 pub const HALF_STEPS_PER_OCTAVE: i64 = 12;
 pub const QUARTERS_A_WHOLE_NOTE: i64 = 4;
+/// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.
+pub const WHOLE_NOTE_SECONDS_AT_ONE: i64 =
+    QUARTERS_A_WHOLE_NOTE * llamatron_math::constants::units::SECONDS_A_MINUTE;
 
 /// The intervals above a root, in half steps, by the names a musician gives them.
 pub const MAJOR_SECOND: i64 = 2;

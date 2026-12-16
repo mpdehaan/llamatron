@@ -48,23 +48,21 @@ pub fn describe_live_page(
 }
 
 /// An object's page as the model declares it, under its stripe, on the tab of a name, else its first; None for an object
-/// no page shows, or one the set does not hold.
+/// the set does not hold.
 fn describe_object_page(
     object: &PageObject,
     tab: Option<TabName>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
-    describe_sourced_page(object_page(object, None, document)?, tab, document)
+    describe_sourced_page(object_page(object, document)?, tab, document)
 }
 
-/// An object's page as the model declares it, under its stripe, with its sides where it has them; None for an object no
-/// page shows, or one the set does not hold.
-pub fn object_page(
-    object: &PageObject,
-    sides: Option<UiSides>,
-    document: &Document,
-) -> Option<UiSourcedPage> {
-    let tabs = Page::of(object)?.tabs(object, document.scope());
+/// An object's page as the model declares it, under its stripe, on its first side where it has sides; None for an
+/// object the set does not hold.
+pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
+    let page = Page::of(object);
+    let sides = page.sides().first().map(|first| UiSides { names: page.sides(), chosen: *first });
+    let tabs = page.tabs(object, document.scope());
     Some(UiSourcedPage { stripe: stripe_of(object, document)?, sides, tabs })
 }
 

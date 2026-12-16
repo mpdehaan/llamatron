@@ -10,26 +10,43 @@ use llamatron_core::editing::tab_name::TabName;
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::SongRef;
-use crate::pages::page_object::{PageKind, PageObject};
+use crate::addresses::{GeneratorOwner, SongRef};
+use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageList, PageTab, TabHead};
-use crate::pages::PAGES;
+use crate::pages::{CLIP_PAGE, GENERATOR_PAGE, SCENE_PAGE, SET_PAGE, TRACK_PAGE};
 
-/// A page: the kind of object it shows, what stands above its tabs, and the sources of its tabs in order.
+/// A page: what stands above its tabs, its sides where it has them, each a row of tabs of its own, the first the one
+/// its tabs are on, and the sources of its tabs in order.
 pub struct Page {
-    kind: PageKind,
     head: PageHead,
+    sides: &'static [TabName],
     tabs: &'static [TabSource],
 }
 
 impl Page {
-    pub const fn new(kind: PageKind, head: PageHead, tabs: &'static [TabSource]) -> Page {
-        Page { kind, head, tabs }
+    pub const fn new(head: PageHead, tabs: &'static [TabSource]) -> Page {
+        Page { head, sides: &[], tabs }
     }
 
-    /// The page that shows an object, from the registry; None for a kind no page shows yet.
-    pub fn of(object: &PageObject) -> Option<&'static Page> {
-        PAGES.iter().find(|page| page.kind == object.kind())
+    /// The page with sides, its tabs on the first.
+    pub const fn with_sides(self, sides: &'static [TabName]) -> Page {
+        Page { sides, ..self }
+    }
+
+    /// The page that shows an object, from the registry.
+    pub fn of(object: &PageObject) -> &'static Page {
+        match object {
+            PageObject::Holder(GeneratorOwner::Track(_)) => &TRACK_PAGE,
+            PageObject::Holder(GeneratorOwner::Scene(_)) => &SCENE_PAGE,
+            PageObject::Holder(GeneratorOwner::Clip(_)) => &CLIP_PAGE,
+            PageObject::Generator(_) => &GENERATOR_PAGE,
+            PageObject::Set => &SET_PAGE,
+        }
+    }
+
+    /// Its sides, none for a page of one row of tabs.
+    pub fn sides(&self) -> &'static [TabName] {
+        self.sides
     }
 
     /// The page's tabs for an object as it stands, in order, its name above the first where the page shows it there.
@@ -66,14 +83,9 @@ impl TabSource {
     /// object.
     fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         match self {
-            TabSource::Own(placed) => {
-                placed().into_iter().map(|tab| PageTab::from_placed(tab, &object.rows())).collect()
-            }
+            TabSource::Own(placed) => PageTab::all_placed(*placed, &object.rows()),
             TabSource::CurrentSong(placed) => {
-                let mut tabs: Vec<PageTab> = placed()
-                    .into_iter()
-                    .map(|tab| PageTab::from_placed(tab, &SongRef.shared()))
-                    .collect();
+                let mut tabs = PageTab::all_placed(*placed, &SongRef.shared());
                 if let Some(first) = tabs.first_mut() {
                     first.head = Some(TabHead::CurrentSong(scope.song_name().to_string()));
                 }

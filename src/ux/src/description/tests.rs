@@ -28,6 +28,10 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, Ui
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
+use crate::looks::measures::{
+    CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, GAUGE_SEGMENTS, HALVES_A_CELL,
+    MARKS_CELLS, TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
+};
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
@@ -166,19 +170,57 @@ fn tag_constants(declared: &str) -> String {
     format!("export const {name}{constant}s = {{ {tags}}} as const;\n")
 }
 
-#[test]
-fn the_page_types_are_the_ones_generated_from_the_descriptions() {
-    assert_eq!(
-        page_types(),
-        COMMITTED_TYPES,
-        "run: cargo test -p llamatron-ux -- --ignored write_page_types"
-    );
+/// The style sheet of the measures a column's parts take, written from the Rust that measures columns.
+const COMMITTED_MEASURES: &str = include_str!("../../tauri/web/src/generated/measures.css");
+const MEASURES_PATH: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tauri/web/src/generated/measures.css");
+const MEASURES_HEADER: &str = "/* llamatron: a music program */\n/* Copyright (C) 2026  Michael DeHaan */\n\
+/* SPDX-License-Identifier: GPL-3.0-or-later */\n/* Written by `cargo test -p llamatron-ux -- --ignored \
+write_page_types` from src/ux/src/looks/measures.rs; never edited by hand. */\n\n";
+/// The unit of the style sheet's measures in character cells, and what stands around the tokens: every token is declared
+/// on the page and again on its glass.
+mod test_names {
+    pub(super) const CELLS_UNIT: &str = "ch";
+}
+use test_names::CELLS_UNIT;
+const TOKENS_OPEN: &str = ":root,\n.glass-stack {\n";
+const TOKENS_CLOSE: &str = "}\n";
+
+/// The tokens of the measures, each by its name in the style sheet and its measure in cells, with its unit where it
+/// has one.
+fn measure_tokens() -> Vec<(&'static str, String)> {
+    let cells = |count: u32| format!("{count}{CELLS_UNIT}");
+    let halves = f64::from(TOGGLE_HALF_CELLS) / f64::from(HALVES_A_CELL);
+    vec![
+        ("--glass-cell-gap", cells(CELL_GAP_CELLS)),
+        ("--glass-column-gap", cells(COLUMN_GAP_CELLS)),
+        ("--cursor-mark-width", cells(CURSOR_MARK_CELLS)),
+        ("--marks-width", cells(MARKS_CELLS)),
+        ("--value-gap", cells(VALUE_GAP_CELLS)),
+        ("--toggle-size", format!("{halves}{CELLS_UNIT}")),
+        ("--gauge-cells", GAUGE_SEGMENTS.to_string()),
+    ]
+}
+
+/// The style sheet of the measures, after its header.
+fn measures_css() -> String {
+    let lines: String =
+        measure_tokens().iter().map(|(name, value)| format!("  {name}: {value};\n")).collect();
+    format!("{MEASURES_HEADER}{TOKENS_OPEN}{lines}{TOKENS_CLOSE}")
 }
 
 #[test]
-#[ignore = "writes the page's generated types; run after a description type changes"]
+fn the_page_types_and_measures_are_the_ones_generated_from_the_rust() {
+    let hint = "run: cargo test -p llamatron-ux -- --ignored write_page_types";
+    assert_eq!(page_types(), COMMITTED_TYPES, "{hint}");
+    assert_eq!(measures_css(), COMMITTED_MEASURES, "{hint}");
+}
+
+#[test]
+#[ignore = "writes the page's generated types and measures; run after a description type or a measure changes"]
 fn write_page_types() {
     std::fs::write(GENERATED_PATH, page_types()).expect("the generated types are written");
+    std::fs::write(MEASURES_PATH, measures_css()).expect("the generated measures are written");
 }
 
 #[test]

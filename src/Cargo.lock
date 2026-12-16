@@ -2211,7 +2211,6 @@ dependencies = [
  "llamatron-core",
  "llamatron-document",
  "llamatron-drawing",
- "llamatron-engine",
  "llamatron-math",
  "llamatron-midi",
  "llamatron-model",

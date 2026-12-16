@@ -125,24 +125,18 @@
      cells line up in columns across its lines. */
   --page-legend-lines: 3;
   --page-legend-cell: calc(var(--glass-cell) * 18);
-  /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. */
+  /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. The measures a column's
+     parts take in cells (the gaps between its cells and between columns, the cursor's mark, the marks beside a value,
+     the gap after a value, a toggle's square and a gauge's segments) are Rust's, in generated/measures.css. */
   --glass-cell: 1ch;
-  --glass-cell-gap: 1ch;
   /* Between a field's label and its value, more than the cell gap, so that a column's values read apart from its
      labels; and the line at each column's left edge, which shows where a column starts. */
   --label-value-gap: 5ch;
   --column-rule: var(--hairline) solid var(--glass-ink);
-  --glass-column-gap: 4ch;
   /* The margin each side of a tab box where a row of columns' chevrons stand. */
   --column-chevron-width: 2ch;
-  --cursor-mark-width: 1ch;
-  /* Beside a value: the marks of a value from above, a lock and a picker. */
-  --marks-width: 6ch;
   --mark-size: 0.4em;
   --chevron-stroke: 2px;
-  /* A toggle's square, a character and a half wide, large enough to click and to see its mark. */
-  --toggle-size: 1.5ch;
-  --gauge-cells: 10;
   --gauge-segment-gap: 2px;
   --gauge-height: calc(var(--glass-size) * 0.6);
   /* How long a page's glass takes to slide in or away: under a fifth of a second. */

@@ -16,6 +16,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::generators::{accompaniment, arp, chords, musician, timing};
@@ -30,7 +31,6 @@ use super::{UiChange, UiPageWalk};
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::looks::details::picker_of;
 use crate::testing::subwindow_list;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::input::{UiClickCount, UiTextEntry, UiUserInput};
@@ -402,7 +402,7 @@ fn clear(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
 /// Every row of a choice's picker clicked, each storing its choice, one that cannot be taken refused with its reason;
 /// the picker lists exactly the choices the setting offers; `]` moves it one choice.
 fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
-    let picker = picker_of(row);
+    let picker = FieldPicker::of(row);
     let offered: BTreeSet<String> = row.choice_values().unwrap_or_default().into_iter().collect();
     let above = row.inherited.as_ref().and_then(|(_, value)| value.choice_key());
     let listed: BTreeSet<String> = picker.keys.iter().flatten().cloned().chain(above).collect();
@@ -518,7 +518,7 @@ pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<St
     let choice =
         UiWalkedSetting { name: choice.name.clone(), rows: choice.rows.clone(), setting: effect };
     let Some(row) = walk.row(&choice) else { return };
-    let (keys, empty) = (picker_of(&row).keys, row.effective.choice_key());
+    let (keys, empty) = (FieldPicker::of(&row).keys, row.effective.choice_key());
     // The effects are walked where the block starts empty, as on a new set.
     if keys.first() != Some(&empty) {
         return;
