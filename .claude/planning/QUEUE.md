@@ -331,6 +331,15 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 40): e46932fa3 the shell command hook refuses git add, git rm, git reset, python3 -c, pgrep, and echo,
+   printf or a heredoc redirected into a file (1852 A done); 9514772a0 Mute and a groove or scale dropped on Arrange
+   through the one field path (1929), -24; 56c34dca5 git add allowed only while a rebase is stopped (1969 A).
+   Decisions 1930 to 1933. Gaps: 1934 commands_of does not split at newlines, so a second line's forbidden command is
+   missed; 1935 the field path's change and undo step (change_field) and the choice of the field a dropped groove or
+   scale sets (naming_field) are in the window: 1938 (coordinator) they move with N7's field input handler; 1936
+   inline_writes still lists python3 (harmless). 1937 (coordinator): N4 starts in lane's next run once lane3's
+   Velocity is on main, leaving in place every file lane2 holds (sound_tabs.rs, matrix_columns.rs and the sound
+   page's describing code), lane2 asked for its list first.
    LANDED (lane2, run 39): 4e1922e15 one page walk (describe_sourced_page for every page of fields; describe_layout_page
    and UiLayoutPage gone), -63; 021182c8c the track and scene tour stops on the Instrument side under Off, MIDI, the
    General MIDI player and another track's instrument (6 new pictures), +5; 81e676c34 the Engine's column counted
