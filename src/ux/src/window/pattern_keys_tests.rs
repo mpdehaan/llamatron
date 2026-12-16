@@ -11,10 +11,10 @@ use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
+use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
-use llamatron_session::pattern_page::rows::RowName;
 use llamatron_strings::marks;
 
 use super::pattern_edits_tests::{
@@ -78,7 +78,7 @@ fn open_every_section(window: &mut UiWindow) {
         let shown =
             shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
         if !shown.page(document).rows().is_open(section.word()) {
-            window.session.navigation.trail_mut().top_mut().pattern.open_or_close(section.word());
+            window.session.navigation.trail_mut().top_mut().pattern.open_or_close(section);
         }
     }
 }

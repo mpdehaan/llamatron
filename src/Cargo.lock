@@ -2223,7 +2223,6 @@ dependencies = [
  "llamatron-playback",
  "llamatron-song-writing",
  "llamatron-strings",
- "llamatron-synthesis",
  "serde",
  "ts-rs",
 ]

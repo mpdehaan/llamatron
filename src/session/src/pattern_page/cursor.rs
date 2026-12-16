@@ -9,19 +9,10 @@ use llamatron_drawing::viewport::{ScrollingList, VariableSizeList};
 use llamatron_drawing::LABEL_GAP;
 use llamatron_model::objects::pattern::notes;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 
 use crate::pattern_page::constants::LINES_AROUND_ROWS;
-use crate::pattern_page::rows::{RowName, RowsViewInputs};
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
-
-/// The steps view's cursor: the row it is on, the first row on screen under the pinned ones, and the rows of the Degree
-/// gauge that fit.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct RowsCursor {
-    pub(super) row: usize,
-    pub(super) first_row: usize,
-    pub(super) gauge_rows: usize,
-}
 
 /// The piano roll's cursor: the pitch it is on, and the highest pitch on screen; none until the page first places them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -89,9 +80,9 @@ impl PatternView {
         roll.snap_to_row(roll.clamp_pitch(pitch), rows)
     }
 
-    pub fn row_cursor(&self, rows: &RowsViewInputs<'_>) -> (usize, RowName) {
+    pub fn row_cursor(&self, rows: &PatternRows<'_>) -> (usize, RowName) {
         let reachable_rows = rows.reachable_rows();
-        let place = self.rows.row.min(reachable_rows.len() - 1);
+        let place = self.row.min(reachable_rows.len() - 1);
         (place, reachable_rows[place].clone())
     }
 
@@ -115,9 +106,8 @@ impl PatternPage<'_> {
         self.view.step.min(self.step_count().saturating_sub(1))
     }
 
-    /// The view with its cursor on the pattern and scrolled to show it in a body of a size, the Degree gauge fitted to
-    /// the lines of the screen there are for the steps' grid.
-    pub fn laid_out(&self, body: Size, gauge_room: usize) -> PatternView {
+    /// The view with its cursor on the pattern and scrolled to show it in a body of a size.
+    pub fn laid_out(&self, body: Size) -> PatternView {
         let clamped = PatternView { step: self.cursor_step(), ..self.view.clone() };
         let page = PatternPage { view: &clamped, ..*self };
         let mut view = clamped.clone();
@@ -131,21 +121,10 @@ impl PatternPage<'_> {
         let count = roll.pattern.step_count() as usize;
         let steps_shown = visible_step_count(body.width, label_width);
         view.first_step = clamped.steps_window(count, steps_shown).visible_items().start;
-        match shown {
-            PatternShown::Steps => page.scroll_rows_to_cursor(&mut view, body.height, gauge_room),
-            PatternShown::PianoRoll => scroll_roll_to_cursor(&mut view, &roll, body.height),
-            PatternShown::KitGrid => {}
+        if shown == PatternShown::PianoRoll {
+            scroll_roll_to_cursor(&mut view, &roll, body.height);
         }
         view
-    }
-
-    fn scroll_rows_to_cursor(&self, view: &mut PatternView, room: usize, gauge_room: usize) {
-        let mut rows = self.rows();
-        rows.fit_gauge(gauge_room);
-        view.rows.gauge_rows = rows.gauge_rows;
-        let (place, _) = self.view.row_cursor(&rows);
-        view.rows.row = place;
-        view.rows.first_row = rows.scroll_to_row(room, place, self.view.rows.first_row);
     }
 }
 

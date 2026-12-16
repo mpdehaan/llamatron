@@ -19,11 +19,11 @@ use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::shown::shown_octave;
+use llamatron_model::pages::pattern_rows::{data_text, described, PatternRows};
 use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_strings::{errors, fill, messages};
 
 use super::statements::StatementQuestion;
-use super::{data_text, described, RowsViewInputs};
 use crate::chord_dialog::ChordList;
 use crate::input::key::Key;
 use crate::prelude::*;
@@ -168,7 +168,7 @@ impl RowKind {
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
             _ if chords.contains(&name) => RowKind::Chord,
             _ if name == PatternRowWords::GATE => RowKind::Gate,
-            _ if RowsViewInputs::statement_place(name).is_some() => RowKind::Statement,
+            _ if PatternRows::statement_place(name).is_some() => RowKind::Statement,
             _ => RowKind::Number,
         }
     }
@@ -190,7 +190,7 @@ pub struct RowCell<'a> {
 
 /// A pattern's rows, as the steps' keys read and change them.
 pub struct RowKeys<'a> {
-    pub rows: RowsViewInputs<'a>,
+    pub rows: PatternRows<'a>,
 }
 
 impl RowKeys<'_> {
@@ -409,7 +409,7 @@ impl RowKeys<'_> {
         if row == PatternRowWords::GATE {
             return RowEdit::write(row, Some(Data::text(&self.next_gate(held.as_ref(), offset))));
         }
-        if RowsViewInputs::statement_place(row).is_some() {
+        if PatternRows::statement_place(row).is_some() {
             return self.nudge_statement(row, step, offset);
         }
         if row == PatternRowWords::CHORD

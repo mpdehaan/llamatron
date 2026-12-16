@@ -15,29 +15,25 @@ pub mod questions;
 pub mod roll_edits;
 pub mod rows;
 
+use std::collections::BTreeSet;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
-use llamatron_drawing::geometry::Size;
-use llamatron_drawing::map::PageImage;
-use llamatron_drawing::open_headings::OpenHeadings;
+use llamatron_drawing::pattern::steps::StepsGrid;
 use llamatron_drawing::text::cell_width;
 use llamatron_drawing::LABEL_GAP;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::keyswitches::{
-    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
-};
-use llamatron_model::objects::pattern::notes::pattern_scale;
-use llamatron_model::objects::pattern::roll::{Roll, DIATONIC_NOTES};
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
 use self::constants::OPEN_AT_START;
-use self::cursor::{RollCursor, RowsCursor};
+use self::cursor::RollCursor;
 use self::kit::KitCursor;
-use self::rows::{RowName, RowsViewInputs};
 
 /// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
 /// or a line of a section, counted from the first under its heading.
@@ -53,10 +49,10 @@ pub enum StepsLine {
 pub struct PatternView {
     step: usize,
     first_step: usize,
-    rows: RowsCursor,
+    row: usize,
     roll: RollCursor,
     kit: KitCursor,
-    open: OpenHeadings,
+    open: BTreeSet<RowSection>,
     melodic: MelodicView,
 }
 
@@ -80,10 +76,10 @@ impl Default for PatternView {
         PatternView {
             step: 0,
             first_step: 0,
-            rows: RowsCursor { gauge_rows: DIATONIC_NOTES, ..RowsCursor::default() },
+            row: 0,
             roll: RollCursor::default(),
             kit: KitCursor::default(),
-            open: OpenHeadings::of(&OPEN_AT_START),
+            open: BTreeSet::from(OPEN_AT_START),
             melodic: MelodicView::PianoRoll,
         }
     }
@@ -102,13 +98,12 @@ impl PatternView {
 
     /// Put the steps' cursor on a row.
     pub fn go_to_row(&mut self, row: usize) {
-        self.rows.row = row;
+        self.row = row;
     }
 
-    /// Put the steps' cursor on their first row, scrolled to the top.
+    /// Put the steps' cursor on their first row.
     pub fn go_to_top(&mut self) {
-        self.rows.row = 0;
-        self.rows.first_row = 0;
+        self.row = 0;
     }
 
     /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
@@ -116,9 +111,11 @@ impl PatternView {
         self.roll.pitch = pitch;
     }
 
-    /// Open a section of the steps by its word, or close it where it is open.
-    pub fn open_or_close(&mut self, section: &str) {
-        self.open.toggle(section);
+    /// Open a section of the steps, or close it where it is open.
+    pub fn open_or_close(&mut self, section: RowSection) {
+        if !self.open.remove(&section) {
+            self.open.insert(section);
+        }
     }
 
     /// A kit's grid's cursor.
@@ -180,30 +177,13 @@ impl<'a> PatternPage<'a> {
     }
 
     /// The rows of the steps view, read from the pattern.
-    pub fn rows(&self) -> RowsViewInputs<'a> {
-        let setlist = self.document.setlist();
-        let song = self.document.song();
-        let pattern = self.pattern();
-        let (keyswitch_slots, keyswitch_hint) =
-            slot_rows(self.document.scope(), self.name, self.opened_track);
-        let (instrument, _) =
-            keyswitch_instrument(self.document.scope(), self.name, self.opened_track);
-        let keyswitches = instrument_keyswitches(self.document.scope(), instrument.as_deref());
-        let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
-        RowsViewInputs {
-            setlist,
-            song,
-            pattern,
-            name: self.name.to_string(),
-            scale: pattern_scale(setlist, song, self.name),
-            open: &self.view.open,
-            gauge_rows: self.view.rows.gauge_rows,
-            default_octave: setlist.pattern_default_octave(pattern),
-            default_velocity: song.default_velocity_of(self.opened_track),
-            keyswitch_slots,
-            slot_names,
-            keyswitch_hint,
-        }
+    #[expect(
+        clippy::expect_used,
+        reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
+    )]
+    pub fn rows(&self) -> PatternRows<'a> {
+        PatternRows::new(self.document.scope(), (self.name, self.opened_track), &self.view.open)
+            .expect("the page's pattern is in the set")
     }
 
     /// Whether a step can be taken out where the steps' cursor is: never the last step, nor on a drum's notes, whose
@@ -216,7 +196,7 @@ impl<'a> PatternPage<'a> {
     }
 
     pub fn label_width(&self, roll: &Roll<'_>) -> usize {
-        let rows_width = self.rows().widest_label();
+        let rows_width = StepsGrid { rows: &self.rows() }.widest_label();
         if roll.pattern.is_drum() {
             return rows_width;
         }
@@ -232,14 +212,5 @@ impl<'a> PatternPage<'a> {
         (0..pattern.step_count() as usize)
             .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
             .collect()
-    }
-
-    /// The page drawn in the view it shows, in a body of a size, the step sounding where one is.
-    pub fn drawn(&self, body: Size, sounding: Option<usize>) -> PageImage {
-        match self.shown() {
-            PatternShown::Steps => self.rows_body(body, sounding),
-            PatternShown::PianoRoll => self.roll_body(body, sounding),
-            PatternShown::KitGrid => self.kit_body(self.pattern(), body, sounding),
-        }
     }
 }

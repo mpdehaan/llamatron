@@ -5,6 +5,7 @@
 
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::map::{Map, PageImage};
+use llamatron_drawing::pattern::steps::{RowsGridView, StepsGrid};
 use llamatron_drawing::pattern_grid::{
     self as grid, CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind,
     CELL_WIDTH,
@@ -17,6 +18,7 @@ use llamatron_math::Rational;
 use llamatron_model::constants::row_sections::KEYSWITCH_SECTION;
 use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::pattern_rows::{PatternRows, RowName, PINNED_ROWS};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_strings::marks;
 
@@ -24,7 +26,6 @@ use crate::pattern_page::constants::LINES_AROUND_ROWS;
 use crate::pattern_page::cursor::{visible_step_count, PitchSpan};
 use crate::pattern_page::describing::append_description;
 use crate::pattern_page::header::PatternHeader;
-use crate::pattern_page::rows::{RowName, RowsGridView, RowsViewInputs, PINNED_ROWS};
 use crate::pattern_page::{PatternPage, PatternView, StepsLine};
 
 #[derive(Clone, Copy)]
@@ -176,27 +177,11 @@ impl PatternPage<'_> {
         (lines, RollGrid { parts, first, last, beats, sounding, keyswitched, label_width })
     }
 
-    pub fn rows_body(&self, body: Size, sounding: Option<usize>) -> PageImage {
-        let rows = self.rows();
-        let shown = rows.visible_rows_from(body.height, self.view.rows.first_row);
-        let (mut lines, mut grid) = self.steps_drawn(&rows, &shown, body.width);
-        grid.sounding = sounding;
-        let above = lines.len();
-        let mut map = Map::default();
-        lines.extend(grid.draw(&mut map));
-        let roll = Roll::of(self.document.scope(), self.name);
-        PageImage {
-            lines: append_description(lines, &self.describe(&roll), body),
-            map: map.below(above),
-        }
-    }
-
     /// The steps with every row of every section, the Degree gauge whole, across a width, the step sounding where one
     /// is: the lines above the first section's heading, each section's lines below it, and the closing rule, which
     /// stands under the last section open or closed, its joints drawn only under rows.
     pub fn steps_sections(&self, width: usize, sounding: Option<usize>) -> StepsDrawing {
-        let mut rows = self.rows();
-        rows.gauge_rows = rows.full_rows();
+        let rows = self.rows();
         let every_row = rows.every_row();
         let (header, mut grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
         grid.sounding = sounding;
@@ -231,8 +216,7 @@ impl PatternPage<'_> {
         line: StepsLine,
         column: usize,
     ) -> Option<PatternView> {
-        let mut rows = self.rows();
-        rows.gauge_rows = rows.full_rows();
+        let rows = self.rows();
         let every_row = rows.every_row();
         let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
         let grid_line = match line {
@@ -256,7 +240,7 @@ impl PatternPage<'_> {
     /// The header over the steps, and the grid of the rows shown, across a width, no step sounding.
     fn steps_drawn(
         &self,
-        rows: &RowsViewInputs<'_>,
+        rows: &PatternRows<'_>,
         shown: &[RowName],
         width: usize,
     ) -> (Vec<Text>, StepGrid) {
@@ -268,20 +252,23 @@ impl PatternPage<'_> {
         let (_, cursor) = self.view.row_cursor(rows);
         let section = rows.section_of(&cursor);
         let hint = match section {
-            Some(section) if section == KEYSWITCH_SECTION => Some(rows.keyswitch_hint.clone()),
+            Some(section) if section == KEYSWITCH_SECTION => {
+                Some(rows.keyswitch_hint().to_string())
+            }
             _ => section.and_then(RowSection::named).and_then(RowSection::hint).map(str::to_string),
         };
         let extra = vec![hint.unwrap_or_else(|| self.scale_text(&roll))];
         let header = PatternHeader { roll: &roll, width, steps: (first, last), extra };
         let lines = self.header_lines(header);
         let beats = self.beats(roll.pattern);
+        let grid = StepsGrid { rows };
         let view = RowsGridView {
             span: grid::StepSpan { first, last, beats: &beats },
             step: self.view.step,
-            label_width: label_width.max(rows.widest_label()),
+            label_width: label_width.max(grid.widest_label()),
             sounding: None,
         };
-        (lines, rows.grid(shown, &cursor, &view))
+        (lines, grid.grid(shown, &cursor, &view))
     }
 }
 

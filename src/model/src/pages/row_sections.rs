@@ -14,7 +14,7 @@ use crate::file::constants::file_format::TrackWords;
 use crate::objects::generators::constants::generators;
 
 /// A section of the rows view, in the order the view lists them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RowSection {
     Basics,
     Chord,

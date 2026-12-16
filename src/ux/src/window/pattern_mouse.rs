@@ -71,7 +71,7 @@ impl UiWindow {
         let Some(cell) = press.cell else { return false };
         let room = drawing_room(self.room);
         let page = shown.page(&self.session.document);
-        let laid_out = page.laid_out(room, room.height);
+        let laid_out = page.laid_out(room);
         let page = PatternPage { view: &laid_out, ..page };
         let Some(view) = page.kit_view_on_cell(room, cell.line as usize, cell.column as usize)
         else {
@@ -89,7 +89,7 @@ impl UiWindow {
     fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
         let room = drawing_room(self.room);
         let page = shown.page(&self.session.document);
-        let laid_out = page.laid_out(room, room.height);
+        let laid_out = page.laid_out(room);
         let page = PatternPage { view: &laid_out, ..page };
         page.roll_spot(room, cell.line as usize, cell.column as usize)
     }

@@ -7,14 +7,15 @@ use llamatron_core::data::Data;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names;
 use llamatron_document::Document;
+use llamatron_drawing::pattern::steps::StepsGrid;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
+use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_strings::text::marks;
 
 use super::*;
 use crate::pattern_page::rows::statements::StatementQuestion;
-use crate::pattern_page::rows::RowName;
 use crate::pattern_page::{PatternPage, PatternView};
 
 /// A set's tune, as its page reads it.
@@ -29,8 +30,9 @@ fn a_use_draws_row_shows_what_each_step_does() {
     let rows = tune_page(&document, &view).rows();
     let row = DRAW_NOTE_ROWS[0].1;
     let visible_step_count = 4;
-    let shown: Vec<String> =
-        (0..visible_step_count).map(|step| rows.cell_text(row, step)).collect();
+    let shown: Vec<String> = (0..visible_step_count)
+        .map(|step| StepsGrid { rows: &rows }.cell_text(row, step))
+        .collect();
     let expected = [
         marks::MSG_REGISTER_ADDS,
         marks::MSG_REGISTER_SUBTRACTS,
@@ -150,7 +152,8 @@ fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
                 is_blocked, !is_offered,
                 "{name} at step {step}: blocked {is_blocked}, a key acts {is_offered}"
             );
-            if !is_blocked && rows.cell_text(name, step) == marks::MSG_UNSET_MARK {
+            let shown = StepsGrid { rows: &rows }.cell_text(name, step);
+            if !is_blocked && shown == marks::MSG_UNSET_MARK {
                 assert!(is_offered, "{name} at step {step} is drawn unset but no key sets it");
             }
             checked_kinds.push((RowKind::of(name), rows.is_note(step)));

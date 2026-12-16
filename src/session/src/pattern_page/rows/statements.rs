@@ -13,11 +13,11 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
 use llamatron_model::objects::pattern::step_rows::StepRows;
+use llamatron_model::pages::pattern_rows::{data_text, PatternRows};
 use llamatron_strings::text::marks;
 use llamatron_strings::{errors, fill, messages};
 
 use super::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
-use super::{data_text, RowsViewInputs};
 use crate::prelude::*;
 
 fn parts_of(operator: &str) -> &'static [&'static str] {
@@ -198,7 +198,7 @@ const STATEMENT_PART_NAMES: [&str; 5] = [
 
 impl<'a> RowKeys<'a> {
     pub(super) fn nudge_statement(&self, row: &str, step: usize, offset: i64) -> RowEdit {
-        let Some((kind, place)) = RowsViewInputs::statement_place(row) else {
+        let Some((kind, place)) = PatternRows::statement_place(row) else {
             return RowEdit::default();
         };
         let statement = self.whole_statement(kind, step);
@@ -236,7 +236,7 @@ impl<'a> RowKeys<'a> {
     }
 
     pub(super) fn statement_part(&self, row: &str, step: usize, chosen: Option<Data>) -> RowEdit {
-        let Some((kind, place)) = RowsViewInputs::statement_place(row) else {
+        let Some((kind, place)) = PatternRows::statement_place(row) else {
             return RowEdit::default();
         };
         let change = StatementChange {
@@ -248,7 +248,7 @@ impl<'a> RowKeys<'a> {
     }
 
     pub(super) fn statement_prompt(&self, place: RowCell<'_>) -> RowEdit {
-        let Some((kind, spot)) = RowsViewInputs::statement_place(place.row) else {
+        let Some((kind, spot)) = PatternRows::statement_place(place.row) else {
             return RowEdit::default();
         };
         let part = STATEMENT_PART_NAMES[spot];

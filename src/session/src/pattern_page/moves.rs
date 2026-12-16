@@ -6,9 +6,9 @@
 
 use llamatron_model::objects::pattern::kit_lanes::LANES;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::pattern_rows::RowName;
 
 use crate::pattern_page::kit::{voice_line, KitFocus};
-use crate::pattern_page::rows::RowName;
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
 /// A move of a pattern page's cursor.
@@ -62,7 +62,7 @@ impl PatternPage<'_> {
         match self.shown() {
             PatternShown::Steps => {
                 let count = self.rows().reachable_rows().len();
-                view.rows.row = stepped(self.view.rows.row.min(count - 1), count, by);
+                view.row = stepped(self.view.row.min(count - 1), count, by);
             }
             PatternShown::PianoRoll => {
                 let roll = Roll::of(self.document.scope(), self.name);
@@ -107,7 +107,7 @@ impl PatternPage<'_> {
         if self.shown() != PatternShown::Steps {
             return;
         }
-        let row = self.view.rows.row;
+        let row = self.view.row;
         let rows = self.rows().reachable_rows();
         let is_heading = |place: &usize| matches!(rows[*place], RowName::Section(_));
         let found = if by < 0 {
@@ -116,7 +116,7 @@ impl PatternPage<'_> {
             (row + 1..rows.len()).find(is_heading)
         };
         if let Some(place) = found {
-            view.rows.row = place;
+            view.row = place;
         }
     }
 }

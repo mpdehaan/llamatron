@@ -93,7 +93,7 @@ pub(crate) fn lay_out_roll(document: &Document, room: Option<UiGlassRoom>, visit
         return;
     };
     let room = drawing_room(room);
-    visit.pattern = shown.page(document).laid_out(room, room.height);
+    visit.pattern = shown.page(document).laid_out(room);
 }
 
 /// The pattern a visit's page shows, the tab shown and the view it draws; none for another page.
@@ -160,9 +160,14 @@ fn draw(
     let mut targets = (last.0 + 1..).map(UiTargetId);
     let mut drawing =
         |lines: &[Text]| UiCharacterGrid { target: targets.next(), ..character_grid(lines) };
-    if page.shown() != PatternShown::Steps {
-        let laid_out = page.laid_out(body, body.height);
-        let drawn = PatternPage { view: &laid_out, ..*page }.drawn(body, sounding);
+    let shown = page.shown();
+    if shown != PatternShown::Steps {
+        let laid_out = page.laid_out(body);
+        let page = PatternPage { view: &laid_out, ..*page };
+        let drawn = match shown {
+            PatternShown::KitGrid => page.kit_body(page.pattern(), body, sounding),
+            _ => page.roll_body(body, sounding),
+        };
         described.grid = Some(drawing(&drawn.lines));
         return;
     }
@@ -196,7 +201,7 @@ pub fn open_or_close_section(
     if pattern_name(document, visit).is_none() {
         return false;
     }
-    visit.pattern.open_or_close(section.word());
+    visit.pattern.open_or_close(section);
     true
 }
 

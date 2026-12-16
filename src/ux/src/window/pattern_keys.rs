@@ -15,6 +15,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -24,7 +25,6 @@ use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::rows::edits::{
     RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,
 };
-use llamatron_session::pattern_page::rows::RowName;
 use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
 
 use crate::actions::{taking_keys, UiActionOwner};

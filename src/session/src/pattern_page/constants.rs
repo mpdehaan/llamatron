@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sections of a pattern's steps open at first, and the measures of its drawing.
 
-use llamatron_model::constants::row_sections::BASICS;
-use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::pages::row_sections::RowSection;
 
 /// The sections of the steps open as the program starts.
-pub const OPEN_AT_START: [&str; 2] = [BASICS, generators::TIMING];
+pub const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
 /// The lines of the piano roll's body besides its pitch rows.
 pub const LINES_AROUND_ROWS: usize = 7;

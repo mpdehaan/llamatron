@@ -11,7 +11,7 @@ pub mod geometry;
 pub mod groove_cells;
 pub mod keyboard;
 pub mod map;
-pub mod open_headings;
+pub mod pattern;
 pub mod pattern_grid;
 pub mod roll_grid;
 pub mod row_grid;

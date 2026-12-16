@@ -10,6 +10,7 @@ pub mod matrix_table;
 pub mod page;
 pub mod page_object;
 pub mod page_tab;
+pub mod pattern_rows;
 pub mod row_sections;
 pub mod sidebar_modes;
 pub mod sound_tabs;
