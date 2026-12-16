@@ -2,7 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The cursor moved over a grid of cells, the same for every grid: along its steps and up and down its lines, stopping
-//! at every edge; what a grid's lines are, and the sections it jumps between, are each grid's own.
+//! at every edge; what a grid's lines are, the sections it jumps between and what a key does on its cells are each
+//! grid's own.
+
+use crate::input::key::Key;
 
 /// A move of the cursor over a grid.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,9 +52,18 @@ pub trait Grid {
     /// The cursor put on a place of the grid.
     fn cursor_at(&self, place: GridPlace) -> Self::Cursor;
 
+    /// What a key does on the cell under the cursor, the one thing each grid declares of its cells.
+    type Act;
+
     /// The line of the section before or after the cursor's line, as far as a move goes; none on a grid without
     /// sections, or past its first or last.
     fn section_line(&self, _by: isize) -> Option<usize> {
+        None
+    }
+
+    /// What a key does on the cell under the cursor, with the digits typed on it so far; none for a key the cell takes
+    /// nothing from.
+    fn act(&self, _key: Key, _typed: &str) -> Option<Self::Act> {
         None
     }
 
@@ -92,6 +104,7 @@ mod tests {
 
     impl Grid for Cells {
         type Cursor = GridPlace;
+        type Act = ();
 
         fn step_count(&self) -> usize {
             self.steps

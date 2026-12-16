@@ -1,72 +1,26 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit's grid by keys, on a kit pattern's Kit tab, as the tracker's kit grid takes them. On the voices, Space and
-//! ENTER put a hit of the last velocity stepped to on the cursor's step or take it away, `Bksp` takes it away, and `[`
-//! and `]` step its velocity; on the lanes, `[` and `]` step the lane's number, ENTER asks it in a box, Space and ENTER
-//! flip Accent, and `Bksp` clears Chance. H plays the cursor's voice and I opens the instrument that plays the pattern on its
-//! Instrument side, both the pattern page's actions. Each change is the model's operation, one step of the set's
-//! history; a refusal is shown as every refusal is.
+//! A kit's grid's commands, on a kit pattern's Kit tab, as the tracker's kit grid takes them (what a key does on a
+//! cell is the session's): the velocity a hit is stepped to kept for the next hit, a lane's number asked in a box and
+//! typed into its hit. H plays the cursor's voice and I opens the instrument that plays the pattern on its Instrument
+//! side, both the pattern page's actions. Each change is the model's operation, one step of the set's history; a
+//! refusal is shown as every refusal is.
 
-use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
-use llamatron_model::objects::pattern::hit_edits::{
-    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
-};
-use llamatron_model::objects::pattern::kit_lanes::KitLane;
-use llamatron_model::pages::pattern_cursor::KitCursorRow;
+use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_playback::realtime::preview::PatternToHear;
-use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::bespoke::pattern::UiShownPattern;
 use crate::window::UiWindow;
 
-/// What a key does on a kit's grid where the cursor's part and lane are: an edit of the hit, one stepping its number,
-/// whose velocity the next hit put in starts at, or the lane's number asked.
-enum UiKitKey {
-    Edit(&'static Operation),
-    Step(&'static Operation),
-    AskNumber,
-}
-
-/// What a key does on a kit's grid, by the row the cursor is on; none for a key it takes no act from.
-fn kit_key_of(row: KitCursorRow, key: Key) -> Option<UiKitKey> {
-    Some(match (row.lane(), key) {
-        (_, Key::Character('[')) => UiKitKey::Step(&LOWER_HIT),
-        (_, Key::Character(']')) => UiKitKey::Step(&RAISE_HIT),
-        (None, Key::Space | Key::Enter) => UiKitKey::Edit(&PUT_OR_TAKE_HIT),
-        (None, Key::Backspace) => UiKitKey::Edit(&ERASE_HIT),
-        (Some(KitLane::Accent), Key::Space | Key::Enter) => UiKitKey::Edit(&FLIP_ACCENT),
-        (Some(KitLane::Chance), Key::Backspace) => UiKitKey::Edit(&CLEAR_CHANCE),
-        (Some(KitLane::Velocity | KitLane::Chance), Key::Enter) => UiKitKey::AskNumber,
-        _ => return None,
-    })
-}
-
 impl UiWindow {
-    /// A key on a kit's grid, its edit the model's operation on the hit under the cursor, one undo step; false for a
-    /// key the grid takes nothing from.
-    pub(crate) fn press_on_kit(&mut self, shown: &UiShownPattern, key: Key) -> bool {
-        let Some(kit_key) = kit_key_of(shown.view.kit(), key) else { return false };
-        let target = Target::Hit(shown.page(&self.session.document).kit_place());
-        match kit_key {
-            UiKitKey::Edit(operation) => {
-                self.run_on_cell(operation, target);
-            }
-            UiKitKey::Step(operation) => {
-                self.run_on_cell(operation, target);
-                self.keep_stepped_velocity();
-            }
-            UiKitKey::AskNumber => self.ask_lane_number(shown),
-        }
-        true
-    }
-
     /// The velocity of the hit under the cursor, just stepped, is the next hit's.
-    fn keep_stepped_velocity(&mut self) {
+    pub(crate) fn keep_stepped_velocity(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         if let Some(hit) = shown.page(&self.session.document).hit() {
             self.session.navigation.trail_mut().top_mut().pattern.keep_velocity(hit.velocity);
@@ -74,7 +28,7 @@ impl UiWindow {
     }
 
     /// ENTER on a lane's number: the number asked in a box holding it.
-    fn ask_lane_number(&mut self, shown: &UiShownPattern) {
+    pub(crate) fn ask_lane_number(&mut self, shown: &UiShownPattern) {
         if let Some(prompt) = shown.page(&self.session.document).lane_prompt() {
             self.ask_on_page(PageQuestion::Lane, prompt);
         }

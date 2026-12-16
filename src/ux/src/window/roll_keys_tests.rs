@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::note_edits::{
     ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
 };
@@ -24,7 +25,6 @@ use super::*;
 use crate::description::grid::UiGridMark;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
-use crate::window::constants::NOTE_LETTERS;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetTable;
@@ -206,7 +206,7 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
         let is_note = parts
             .next()
             .and_then(|note| note.chars().next())
-            .is_some_and(|letter| NOTE_LETTERS.contains(letter.to_ascii_lowercase()));
+            .is_some_and(|letter| NOTE_LETTERS.contains(letter.to_ascii_uppercase()));
         let is_pitch = is_note && parts.next().is_some_and(|degree| degree.parse::<u8>().is_ok());
         is_pitch.then(|| words.trim().to_string())
     };

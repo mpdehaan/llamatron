@@ -1,23 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The piano roll by keys, on a pattern's Roll tab, as the tracker's piano roll takes them: Space and ENTER put a note
-//! of the entry size where the cursor is or take the note there away, `Bksp` takes it away, `[` and `]` shorten and
-//! lengthen it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G
+//! The piano roll's commands, on a pattern's Roll tab, as the tracker's piano roll takes them (what a key does on the
+//! roll's cell is the session's): a note put of the entry size where the cursor is and heard once, `[` and `]` shorten
+//! and lengthen it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G
 //! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.
 //! Each change is the model's operation, one step of the set's history; a refusal is shown as every refusal is.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::pattern::note_edits::{
-    NotePlace, ERASE_NOTE, PLACE_NOTE, SHARP_OR_FLAT,
-};
+use llamatron_model::objects::pattern::note_edits::{NotePlace, PLACE_NOTE, SHARP_OR_FLAT};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_playback::realtime::preview::PatternToHear;
-use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
 use crate::subwindows::chord::UiChordDialog;
@@ -26,19 +23,6 @@ use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// A key on the piano roll where no action of the page takes it: Space and ENTER put a note or take it away, `Bksp`
-    /// takes it away; false for any other key.
-    pub(crate) fn press_on_roll(&mut self, key: Key) -> bool {
-        match key {
-            Key::Space | Key::Enter => self.place_note(),
-            Key::Backspace => {
-                self.act_on_roll(&ERASE_NOTE);
-            }
-            _ => return false,
-        }
-        true
-    }
-
     /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first, unheard,
     /// where there is none.
     pub(crate) fn pick_chord_on_roll(&mut self) {

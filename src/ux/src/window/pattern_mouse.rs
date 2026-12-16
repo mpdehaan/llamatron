@@ -70,7 +70,7 @@ impl UiWindow {
         let Some(cell) = press.cell else { return false };
         let room = drawing_room(self.room);
         let document = &self.session.document;
-        let pattern = shown.page(document).pattern();
+        let Some(pattern) = shown.page(document).pattern() else { return false };
         let laid = shown.drawing(document, self.pattern_scroll()).kit_laid_out(room, pattern);
         let at = (cell.line as usize, cell.column as usize);
         let Some((row, step)) = laid.kit_view_on_cell(pattern, room, at) else {
@@ -85,7 +85,7 @@ impl UiWindow {
         visit.pattern = view.clone();
         visit.cursor = Some(Focus::GridCell);
         visit.typed = None;
-        self.press_on_kit(&UiShownPattern { view, ..shown }, Key::Space);
+        self.press_on_cell(&UiShownPattern { view, ..shown }, Key::Space);
         true
     }
 

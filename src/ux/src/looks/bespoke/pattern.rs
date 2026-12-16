@@ -190,10 +190,9 @@ fn draw(
     let mut grid_of =
         |lines: &[Text]| UiCharacterGrid { target: targets.next(), ..character_grid(lines) };
     let drawn = match page.shown() {
-        PatternShown::KitGrid => {
-            let laid = pattern.kit_laid_out(body, page.pattern());
-            Some(laid.kit_body(page.pattern(), body, sounding))
-        }
+        PatternShown::KitGrid => page
+            .pattern()
+            .map(|held| pattern.kit_laid_out(body, held).kit_body(held, body, sounding)),
         PatternShown::PianoRoll => Some(pattern.roll_laid_out(body).roll_body(body, sounding)),
         PatternShown::Steps => None,
     };

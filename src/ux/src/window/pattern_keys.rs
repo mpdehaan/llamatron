@@ -17,22 +17,19 @@ use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::navigation::grid::GridMove;
+use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
-use llamatron_session::pattern_page::rows::edits::{
-    RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,
-};
-use llamatron_session::pattern_page::{PatternPage, PatternShown};
+use llamatron_session::pattern_page::rows::edits::{RowEdit, RowQuestion};
+use llamatron_session::pattern_page::PatternPage;
 
 use crate::actions::{shown_keys, title};
 use crate::description::details::{UiLegendKey, UiPageSection};
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, lay_out_roll, shown_pattern, UiShownPattern};
-use crate::window::constants::NOTE_LETTERS;
 use crate::window::input::UiPointerPress;
 use crate::window::UiWindow;
 
@@ -47,28 +44,6 @@ fn move_of(key: Key) -> Option<GridMove> {
         Key::End => GridMove::LastStep,
         Key::PageUp => GridMove::SectionBefore,
         Key::PageDown => GridMove::SectionAfter,
-        _ => return None,
-    })
-}
-
-/// The act a key makes on a row of a kind, as the tracker's keys of that kind make it.
-fn act_of(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
-    let typed = key.character();
-    let is_digit = typed.is_some_and(|character| character.is_ascii_digit());
-    let is_letter = typed.is_some_and(|character| NOTE_LETTERS.contains(character));
-    Some(match (kind, key) {
-        (_, Key::Character('[')) => RowAct::Less,
-        (_, Key::Character(']')) => RowAct::More,
-        (_, Key::Backspace) => RowAct::Clear,
-        (RowKind::Degree | RowKind::Octave | RowKind::Number, _) if is_digit => RowAct::Digit,
-        (RowKind::Degree, _) if is_letter => RowAct::Note,
-        (RowKind::Degree, Key::Space | Key::Enter) if is_drum => RowAct::PlaceNote,
-        (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
-        (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
-        (RowKind::Cycle, Key::Space | Key::Enter)
-        | (RowKind::Chord | RowKind::Statement, Key::Space) => RowAct::More,
-        (RowKind::Chord | RowKind::Statement, Key::Enter) => RowAct::Choose,
-        (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
         _ => return None,
     })
 }
@@ -132,9 +107,7 @@ impl UiWindow {
             }
             Some(Focus::GridCell | Focus::Section(_)) => match move_of(key) {
                 Some(way) => self.move_on_pattern(&shown, way),
-                None if shown.tab == tabs::KIT => self.press_on_kit(&shown, key),
-                None if shown.tab == tabs::ROLL => self.press_on_roll(key),
-                None => self.press_on_row(&shown, key),
+                None => self.press_on_cell(&shown, key),
             },
             _ => false,
         }
@@ -163,27 +136,27 @@ impl UiWindow {
         true
     }
 
-    /// A key on the steps' row the cursor is on: what its kind does with it, made as one undo step; nothing on a section's
-    /// heading, where the page's own action opens or closes it.
-    fn press_on_row(&mut self, shown: &UiShownPattern, key: Key) -> bool {
-        let page = shown.page(&self.session.document);
-        if page.shown() != PatternShown::Steps {
-            return false;
-        }
-        let rows = page.rows();
-        let (_, RowName::Row(row)) = rows.reachable_row(shown.view.row()) else {
-            return false;
-        };
-        let Some(act) = act_of(RowKind::of(row), rows.is_drum(), key) else {
-            return false;
-        };
+    /// A key on the cell under the grid's cursor: what the session says the cell does with it, made as one undo step;
+    /// false for a key the cell takes nothing from.
+    pub(crate) fn press_on_cell(&mut self, shown: &UiShownPattern, key: Key) -> bool {
         let visit = self.session.navigation.trail().top();
         let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&Focus::GridCell));
         let typed = typed.unwrap_or_default().to_string();
-        let place = RowCell { row, step: page.cursor_step() };
-        let edit = RowKeys { rows }.edit(place, &RowInput { act, key, typed: &typed });
-        let at = StepRowPlace { name: shown.name.clone(), step: place.step, row: row.to_string() };
-        self.make_row_edit(&at, edit);
+        let Some(act) = shown.page(&self.session.document).cell_act(key, &typed) else {
+            return false;
+        };
+        match act {
+            CellAct::Row(at, edit) => self.make_row_edit(&at, *edit),
+            CellAct::PlaceNote => self.place_note(),
+            CellAct::Edit(operation, target) => {
+                self.run_on_cell(operation, target);
+            }
+            CellAct::StepHit(operation, target) => {
+                self.run_on_cell(operation, target);
+                self.keep_stepped_velocity();
+            }
+            CellAct::AskLaneNumber => self.ask_lane_number(shown),
+        }
         true
     }
 

@@ -4,8 +4,8 @@
 //! A pattern's page as every front end holds it while it is open: the view shown, its cursors and its sections open,
 //! read with the pattern from the set.
 
+pub mod grids;
 pub mod kit;
-pub mod moves;
 pub mod questions;
 pub mod roll_edits;
 pub mod rows;
@@ -168,13 +168,9 @@ pub struct PatternPage<'a> {
 }
 
 impl<'a> PatternPage<'a> {
-    /// The pattern, which the page closes on when it is gone and follows through renames.
-    #[expect(
-        clippy::expect_used,
-        reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
-    )]
-    pub fn pattern(&self) -> &'a Pattern {
-        self.document.setlist().pattern(self.name).expect("the page's pattern is in the set")
+    /// The pattern; none where the set no longer has it, before the page closes on it.
+    pub fn pattern(&self) -> Option<&'a Pattern> {
+        self.document.setlist().pattern(self.name)
     }
 
     pub fn step_count(&self) -> usize {
