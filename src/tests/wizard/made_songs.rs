@@ -8,6 +8,7 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -17,9 +18,9 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{
     FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
-use llamatron_session::document::Document;
 use llamatron_session::testing::fixtures::{arena_rock, wizard_song};
 use llamatron_session::testing::found::track_named;
+use llamatron_session::testing::rendered::rendered_song;
 use llamatron_session::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::WizardChoices;
@@ -46,8 +47,7 @@ fn arena_rock_choices(seed: i64) -> WizardChoices {
 #[cfg(test)]
 fn assert_made_song_plays(subgenre: &'static Subgenre, seed: i64, label: &str) {
     let chart = Chart::write(&WizardChoices::new(subgenre, seed));
-    let grid = wizard_song(subgenre, seed)
-        .rendered(Some(TEST_SEED))
+    let grid = rendered_song(&wizard_song(subgenre, seed), Some(TEST_SEED))
         .unwrap_or_else(|problem| panic!("{label}: {problem}"));
     assert_eq!(grid.rows.len(), chart.sections.len(), "{label}");
     for (row, section) in grid.rows.iter().zip(&chart.sections) {
@@ -85,8 +85,8 @@ fn assert_subgenres_songs_play(subgenre: &'static Subgenre) {
 
 #[test]
 fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
-    let grid =
-        wizard_song(arena_rock(), SEEDS[0]).rendered(Some(TEST_SEED)).expect("the song plays");
+    let made = wizard_song(arena_rock(), SEEDS[0]);
+    let grid = rendered_song(&made, Some(TEST_SEED)).expect("the song plays");
     let first = grid.columns.first().expect("the song has tracks");
     assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
     assert!(first.mute);

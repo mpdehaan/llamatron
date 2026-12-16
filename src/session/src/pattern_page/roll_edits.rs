@@ -5,11 +5,11 @@
 //! the cursor is on, and a note dragged to another step and pitch or stretched.
 
 use llamatron_core::data::Data;
+use llamatron_document::Document;
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
 use llamatron_model::objects::pattern::notes::{NoteMove, StepNote};
 use llamatron_model::objects::pattern::Pattern;
 
-use crate::document::Document;
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 

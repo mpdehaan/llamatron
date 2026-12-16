@@ -5,12 +5,12 @@
 //! keyboard.
 
 use llamatron_core::editing::described::SettingsTab;
+use llamatron_document::Document;
 use llamatron_drawing::scale_keyboard::scale_remarks;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::ScaleRef;
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::pages::page_tab::PageTab;
-use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_SCALE_CAPTION;
 use llamatron_strings::{fill, named};
 

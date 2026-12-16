@@ -6,7 +6,7 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::pattern::Pattern;
 
-use crate::document::Document;
+use crate::Document;
 
 impl Document {
     /// Changes a pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set

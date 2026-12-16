@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A groove's page: its name, what its cells mean, and every one of its cells over its amount.
 
+use llamatron_document::Document;
 use llamatron_drawing::groove_cells::groove_lines;
 use llamatron_drawing::map::Map;
 use llamatron_drawing::pattern_grid::CELL_WIDTH;
@@ -10,7 +11,6 @@ use llamatron_drawing::row_grid::{RowGrid, RowGridLine, VisibleRowSteps};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::groove::factory::groove_cells;
-use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_GROOVE_CAPTION;
 use llamatron_strings::{fill, named};
 

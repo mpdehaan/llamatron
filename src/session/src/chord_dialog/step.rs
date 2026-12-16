@@ -5,6 +5,7 @@
 //! it, and a choice written to the step's chord rows.
 
 use llamatron_core::data::Data;
+use llamatron_document::Document;
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
@@ -19,7 +20,6 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::{marks, messages};
 
 use crate::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};
-use crate::document::Document;
 use crate::prelude::*;
 
 impl ChordChoice {
@@ -92,71 +92,73 @@ fn step_choice(pattern: &Pattern, step: usize) -> ChordChoice {
     }
 }
 
-impl Document {
-    /// The Chord dialog on a step of a pattern, its cursor on a list; none where the set holds no such pattern.
-    pub fn step_chord_dialog(
-        &self,
-        name: &str,
-        step: usize,
-        opens_on: ChordList,
-    ) -> Option<ChordPicker> {
-        let pattern = self.setlist().pattern(name)?;
-        Some(ChordPicker::new(step_offer(name, step), step_choice(pattern, step), opens_on))
-    }
+/// The Chord dialog on a step of a pattern, its cursor on a list; none where the set holds no such pattern.
+pub fn step_chord_dialog(
+    document: &Document,
+    name: &str,
+    step: usize,
+    opens_on: ChordList,
+) -> Option<ChordPicker> {
+    let pattern = document.setlist().pattern(name)?;
+    Some(ChordPicker::new(step_offer(name, step), step_choice(pattern, step), opens_on))
+}
 
-    /// The scale a melodic pattern's chords are spelled in, where it is known.
-    fn known_chord_scale(&self, name: &str) -> Option<ChordScale> {
-        let setlist = self.setlist();
-        if setlist.pattern(name).is_none_or(Pattern::is_drum) {
-            return None;
-        }
-        pattern_chord_scale(setlist, self.song(), name)
+/// The scale a melodic pattern's chords are spelled in, where it is known.
+fn known_chord_scale(document: &Document, name: &str) -> Option<ChordScale> {
+    let setlist = document.setlist();
+    if setlist.pattern(name).is_none_or(Pattern::is_drum) {
+        return None;
     }
+    pattern_chord_scale(setlist, document.song(), name)
+}
 
-    /// A choice of a step's chord in words.
-    pub fn step_chord_words(&self, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
-        let pattern = self.setlist().pattern(name);
-        let row = |row: &str| pattern.and_then(|pattern| value(pattern, row, step));
-        let degree = row(PatternRowWords::DEGREE).and_then(Data::as_whole);
-        let accidental =
-            row(PatternRowWords::ACCIDENTAL).and_then(Data::as_str).map(str::to_string);
-        ChordInWords {
-            scale: self.known_chord_scale(name).filter(|_| degree.is_some()),
-            degree: degree.unwrap_or(1) as i64,
-            accidental,
-            kind: choice.kind.clone(),
-            symbol: choice.quality.clone(),
-            tensions: choice.tensions.clone().unwrap_or_default(),
-            own_degree: None,
-            single_note: true,
-            doubling: choice.doubling.clone(),
-        }
+/// A choice of a step's chord in words.
+pub fn step_chord_words(
+    document: &Document,
+    name: &str,
+    step: usize,
+    choice: &ChordChoice,
+) -> ChordInWords {
+    let pattern = document.setlist().pattern(name);
+    let row = |row: &str| pattern.and_then(|pattern| value(pattern, row, step));
+    let degree = row(PatternRowWords::DEGREE).and_then(Data::as_whole);
+    let accidental = row(PatternRowWords::ACCIDENTAL).and_then(Data::as_str).map(str::to_string);
+    ChordInWords {
+        scale: known_chord_scale(document, name).filter(|_| degree.is_some()),
+        degree: degree.unwrap_or(1) as i64,
+        accidental,
+        kind: choice.kind.clone(),
+        symbol: choice.quality.clone(),
+        tensions: choice.tensions.clone().unwrap_or_default(),
+        own_degree: None,
+        single_note: true,
+        doubling: choice.doubling.clone(),
     }
+}
 
-    /// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, or where
-    /// the choice names no notes.
-    pub fn step_chord_keyboard(
-        &self,
-        name: &str,
-        step: usize,
-        choice: &ChordChoice,
-    ) -> Option<Vec<Text>> {
-        let setlist = self.setlist();
-        if setlist.pattern(name).is_none_or(Pattern::is_drum) {
-            return None;
-        }
-        let [scale]: [_; 1] = scales_of_pattern(setlist, self.song(), name).try_into().ok()?;
-        let names = self.step_chord_words(name, step, choice).note_names();
-        if names.is_empty() {
-            return None;
-        }
-        let inversion =
-            choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
-        let keyboard = Keyboard {
-            root: scale_root(setlist, &scale),
-            half_steps: scale_half_steps(setlist, &scale),
-            chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
-        };
-        Some(KeyboardView { rows: keyboard.rows() }.lines())
+/// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, or where
+/// the choice names no notes.
+pub fn step_chord_keyboard(
+    document: &Document,
+    name: &str,
+    step: usize,
+    choice: &ChordChoice,
+) -> Option<Vec<Text>> {
+    let setlist = document.setlist();
+    if setlist.pattern(name).is_none_or(Pattern::is_drum) {
+        return None;
     }
+    let [scale]: [_; 1] = scales_of_pattern(setlist, document.song(), name).try_into().ok()?;
+    let names = step_chord_words(document, name, step, choice).note_names();
+    if names.is_empty() {
+        return None;
+    }
+    let inversion =
+        choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
+    let keyboard = Keyboard {
+        root: scale_root(setlist, &scale),
+        half_steps: scale_half_steps(setlist, &scale),
+        chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
+    };
+    Some(KeyboardView { rows: keyboard.rows() }.lines())
 }

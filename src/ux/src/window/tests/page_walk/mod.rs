@@ -16,10 +16,10 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::FIXTURES;

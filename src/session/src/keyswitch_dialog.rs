@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_drawing::toggle_mark;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
@@ -17,7 +18,6 @@ use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_strings::{marks, messages};
 
-use crate::document::Document;
 use crate::prelude::*;
 
 /// The Keyswitch dialog open on a step: its title, the line naming the instrument, each slot's name and note, the
@@ -110,37 +110,35 @@ impl KeyswitchPicker {
     }
 }
 
-impl Document {
-    /// The Keyswitch dialog on a step of a pattern: the slots of the instrument playing it, from the track it was
-    /// opened from where it was; those the step presses picked.
-    pub fn step_keyswitch_dialog(
-        &self,
-        pattern: &str,
-        opened_track: Option<TrackId>,
-        step: usize,
-    ) -> KeyswitchPicker {
-        let (instrument, instrument_text) =
-            keyswitch_instrument(self.scope(), pattern, opened_track);
-        let keyswitches = instrument_keyswitches(self.scope(), instrument.as_deref());
-        let none = || marks::MSG_NONE_SHOWN.to_string();
-        let names = keyswitches.iter().map(|keyswitch| keyswitch.own(&NAME).unwrap_or_else(none));
-        let notes = keyswitches.iter().map(|keyswitch| {
-            keyswitch.own(&NOTE).map_or(String::new(), |note| note_text(self.setlist(), note))
-        });
-        let written = self
-            .setlist()
-            .pattern(pattern)
-            .and_then(|held| value(held, PatternRowWords::KEYSWITCH, step).and_then(Data::as_list));
-        let picked = written.map_or(Vec::new(), |slots| {
-            slots.iter().filter_map(|slot| slot.as_whole().map(|slot| slot as usize)).collect()
-        });
-        KeyswitchPicker {
-            title: named(messages::MSG_KEYSWITCH_DIALOG_TITLE, &[(fill::STEP, (step + 1).into())]),
-            instrument_text,
-            names: names.collect(),
-            notes: notes.collect(),
-            picked,
-            cursor: 0,
-        }
+/// The Keyswitch dialog on a step of a pattern: the slots of the instrument playing it, from the track it was
+/// opened from where it was; those the step presses picked.
+pub fn step_keyswitch_dialog(
+    document: &Document,
+    pattern: &str,
+    opened_track: Option<TrackId>,
+    step: usize,
+) -> KeyswitchPicker {
+    let (instrument, instrument_text) =
+        keyswitch_instrument(document.scope(), pattern, opened_track);
+    let keyswitches = instrument_keyswitches(document.scope(), instrument.as_deref());
+    let none = || marks::MSG_NONE_SHOWN.to_string();
+    let names = keyswitches.iter().map(|keyswitch| keyswitch.own(&NAME).unwrap_or_else(none));
+    let notes = keyswitches.iter().map(|keyswitch| {
+        keyswitch.own(&NOTE).map_or(String::new(), |note| note_text(document.setlist(), note))
+    });
+    let written = document
+        .setlist()
+        .pattern(pattern)
+        .and_then(|held| value(held, PatternRowWords::KEYSWITCH, step).and_then(Data::as_list));
+    let picked = written.map_or(Vec::new(), |slots| {
+        slots.iter().filter_map(|slot| slot.as_whole().map(|slot| slot as usize)).collect()
+    });
+    KeyswitchPicker {
+        title: named(messages::MSG_KEYSWITCH_DIALOG_TITLE, &[(fill::STEP, (step + 1).into())]),
+        instrument_text,
+        names: names.collect(),
+        notes: notes.collect(),
+        picked,
+        cursor: 0,
     }
 }

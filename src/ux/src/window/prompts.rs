@@ -10,10 +10,10 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_document::history::Renames;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
 use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
-use llamatron_session::document::history::Renames;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 

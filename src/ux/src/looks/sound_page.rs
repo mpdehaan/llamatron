@@ -4,10 +4,10 @@
 //! A track's Instrument side drawn from the open set: the instrument's tabs as the model gives them, a kit's voice the
 //! cursor was last on chosen, under the track's sides.
 
+use llamatron_document::Document;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::pages::sound_tabs::instrument_tabs;
-use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_INSTRUMENT_CAPTION;
 use llamatron_strings::{fill, named};
 

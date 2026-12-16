@@ -11,6 +11,7 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_document::{Document, GestureStart};
 use llamatron_model::addresses::listed_item::{rename_title, ListedItem, RENAME};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
@@ -18,7 +19,6 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;

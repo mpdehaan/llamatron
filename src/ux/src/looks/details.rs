@@ -14,6 +14,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_document::Document;
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::shown_numbers::whole_part;
@@ -22,7 +23,6 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::pages::page_tab::{
     PageBlock, PageColumn, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
 };
-use llamatron_session::document::Document;
 use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{

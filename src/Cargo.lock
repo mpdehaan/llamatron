@@ -2071,6 +2071,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-document"
+version = "0.1.0"
+dependencies = [
+ "llamatron-core",
+ "llamatron-model",
+ "llamatron-strings",
+]
+
+[[package]]
 name = "llamatron-drawing"
 version = "0.1.0"
 dependencies = [
@@ -2114,6 +2123,7 @@ dependencies = [
  "llamatron-backend",
  "llamatron-checks",
  "llamatron-core",
+ "llamatron-document",
  "llamatron-drawing",
  "llamatron-engine",
  "llamatron-exporters",
@@ -2180,6 +2190,7 @@ version = "0.1.0"
 dependencies = [
  "llamatron-backend",
  "llamatron-core",
+ "llamatron-document",
  "llamatron-drawing",
  "llamatron-engine",
  "llamatron-exporters",
@@ -2230,6 +2241,7 @@ version = "0.1.0"
 dependencies = [
  "llamatron-backend",
  "llamatron-core",
+ "llamatron-document",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",
@@ -2248,6 +2260,7 @@ name = "llamatron-ux"
 version = "0.1.0"
 dependencies = [
  "llamatron-core",
+ "llamatron-document",
  "llamatron-drawing",
  "llamatron-engine",
  "llamatron-model",

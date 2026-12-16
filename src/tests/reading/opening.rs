@@ -6,20 +6,24 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords};
 use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::clip::{MORPH_STYLE, MORPH_TO};
+use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
+use llamatron_session::testing::rendered::rendered_song;
+use llamatron_strings::messages;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit;
-use llamatron_tests::{set_text, test_names, track_id};
+use llamatron_tests::{set_path, set_text, test_names, track_id};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
 const BORROWER: &str = "answer track";
@@ -188,4 +192,36 @@ fn a_row_of_the_wrong_length_opens_with_as_many_steps_as_its_pattern() {
     let degrees =
         row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees, (1..=PATTERN_STEPS).map(Data::whole).collect::<Vec<_>>());
+}
+
+/// A set an older version wrote opens converted, saying so, and with unsaved changes; a current one says nothing.
+#[test]
+fn an_older_file_opens_converted_and_unsaved() {
+    let older = Document::open_with_note(&set_path("opening/older_version.yml"))
+        .expect("the older set opens");
+    assert!(
+        older.note.as_deref().is_some_and(|note| note.starts_with(messages::MSG_CONVERTED)),
+        "{:?}",
+        older.note
+    );
+    assert!(older.document.is_dirty());
+    let current = Document::open_with_note(&set_path("pages/clip_of_two_patterns.yml"))
+        .expect("the set opens");
+    assert_eq!(current.note, None);
+}
+
+/// A set with a generator of a kind llamatron does not know opens without it, keeps the clip's other generator,
+/// plays, and writes a file that opens again.
+#[test]
+fn a_set_opened_without_an_unknown_kind_plays_and_opens_again() {
+    let path = set_path("opening/generator_of_unknown_kind.yml");
+    let opened = Document::open_with_note(&path).expect("the set opens without the unknown kind");
+    let song = opened.document.setlist().song(test_names::SONG).expect("the song stays");
+    let lead = track_id(song, test_names::LEAD);
+    let clip = song.scenes()[0].clip_slot(lead).expect("the clip stays");
+    let known = vec![test_names::CLIMB.to_string()];
+    assert_eq!(clip.get(&clip::GENERATORS), known, "the clip's other generator stays");
+    assert!(rendered_song(&opened.document, Some(TEST_SEED)).is_ok());
+    let text = opened.document.file_text();
+    assert!(Setlist::read_text(&text).is_ok());
 }

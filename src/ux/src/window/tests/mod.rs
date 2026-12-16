@@ -8,11 +8,11 @@ mod pages;
 mod set_page;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
 use llamatron_session::testing::found::{scene_named, track_named};

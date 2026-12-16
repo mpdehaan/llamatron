@@ -11,10 +11,10 @@ mod groove;
 pub mod pattern;
 mod scale;
 
+use llamatron_document::Document;
 use llamatron_drawing::style::Style;
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
-use llamatron_session::document::Document;
 use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 
 use crate::description::details::{UiDetailsDescription, UiPageStripe};

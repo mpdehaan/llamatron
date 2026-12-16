@@ -5,6 +5,7 @@
 //! first, the generators built into it, then the generators it lists.
 
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_document::Document;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner};
@@ -12,7 +13,6 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::scene::generators_tab;
 use llamatron_model::pages::page_tab::PageTab;
-use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_CLIP_CAPTION;
 use llamatron_strings::{fill, labels, named};
 

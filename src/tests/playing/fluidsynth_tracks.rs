@@ -7,6 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::Document;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::MidiImport;
@@ -24,7 +25,6 @@ use llamatron_model::objects::song::clipboard::{
 };
 use llamatron_model::objects::track::Track;
 use llamatron_session::constants::spec;
-use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::transport::routes;
 use llamatron_tests::{read_set, track_id};
 const FULL_SET: &str = "playing/as_many_melodic_tracks_as_fluidsynth_plays.yml";

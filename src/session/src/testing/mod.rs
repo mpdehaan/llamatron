@@ -6,5 +6,6 @@
 
 pub mod fixtures;
 pub mod found;
+pub mod rendered;
 pub mod sets;
 pub mod test_names;

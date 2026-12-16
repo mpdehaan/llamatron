@@ -6,10 +6,10 @@
 
 use std::path::PathBuf;
 
+use llamatron_document::Document;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::constants::spec;
-use llamatron_session::document::Document;
 use llamatron_session::playback::wav::{export, fluidsynth_installed, read_wave};
 use llamatron_tests::read_set;
 /// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens

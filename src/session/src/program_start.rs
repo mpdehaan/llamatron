@@ -7,8 +7,8 @@
 use std::path::Path;
 
 use llamatron_backend::protocol::live::SoundOutput;
+use llamatron_document::{Document, LoadedDocument};
 
-use crate::document::{Document, LoadedDocument};
 use crate::playback::realtime::backend::send_sound_to;
 
 /// Send the run's sound and MIDI to the computer's outputs: the sound to the output named, else the default one. The
@@ -53,7 +53,7 @@ mod tests {
         assert_eq!(opened.document.file_text(), saved.file_text());
         assert_eq!(opened.note, None);
         let new = open_at_start(None).expect("a new set");
-        let songs = |document: &crate::document::Document| document.setlist().song_names().len();
+        let songs = |document: &llamatron_document::Document| document.setlist().song_names().len();
         assert_eq!(songs(&new.document), songs(&empty_set()));
         assert_eq!(new.document.path(), None);
     }

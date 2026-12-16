@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -15,7 +16,6 @@ use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
@@ -213,7 +213,7 @@ fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: UiModeId) -> bool {
         let section = section_of(window, name);
         section.is_some_and(|section| {
             let item = ListedItem::Named { section, name: name.clone() };
-            let offered = document.actions_on(section, name);
+            let offered = document.setlist().actions_on(section, name);
             !uses_of(document.setlist(), section, name).is_empty()
                 && is_refused_in_dialog(document, item, is_playing)
                 && offered.contains(&ListActionKind::Delete)

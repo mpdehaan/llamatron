@@ -232,13 +232,13 @@ pub(super) fn live_edit_lines(
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
     use llamatron_session::playback::realtime::player::{PlayableSongUpdate, Player};
     use llamatron_session::playback::realtime::score::PlayableSong;
-    let mut document = llamatron_session::document::Document::new(setlist.clone(), None);
+    let mut document = llamatron_document::Document::new(setlist.clone(), None);
     document.select_song(name);
     let mut sender = RecordingSender::new(document.song());
     if document.song().scenes().is_empty() {
         return Ok(sender.lines);
     }
-    let score_now = |document: &llamatron_session::document::Document| {
+    let score_now = |document: &llamatron_document::Document| {
         let routes = made_up_routes(&document.song().track_ids());
         PlayableSong::new(
             document.setlist(),

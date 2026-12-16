@@ -66,6 +66,19 @@ impl Setlist {
         }
     }
 
+    /// What a list of a section offers to do to an item: a copy of anything the section shows, such as a factory
+    /// groove, and the rest only to an item the set holds.
+    pub fn actions_on(&self, section: &str, name: &str) -> Vec<ListActionKind> {
+        let is_held = self.item(section, name).is_some();
+        let is_shown = is_held || self.names_of(section).iter().any(|each| each == name);
+        let offered = |kind: &ListActionKind| match kind {
+            ListActionKind::Add => false,
+            ListActionKind::Copy => is_shown,
+            _ => is_held,
+        };
+        Setlist::actions(section).iter().map(|action| action.kind).filter(offered).collect()
+    }
+
     /// What deleting an item of a section that something uses does: a generator is taken out of the lists of generators
     /// and songs that use it, and anything else is refused until nothing uses it.
     pub fn deletion_of_used(section: &str) -> UsedItemDeletion {

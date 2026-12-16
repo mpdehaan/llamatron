@@ -3,7 +3,7 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What it does: raise llamatron's build number, in src/session/src/version.rs, with today's date and the time now.
+# What it does: raise llamatron's build number, in src/model/src/file/version.rs, with today's date and the time now.
 #
 #     sh development/scripts/bump_version.sh                 # 1.1.1 becomes 1.1.2
 #     sh development/scripts/bump_version.sh --before-push   # the same, where Rust under src/ changed since the last
@@ -19,7 +19,7 @@ set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
 cd "$(dirname "$0")/../.."
 
-VERSION_FILE='src/session/src/version.rs'
+VERSION_FILE='src/model/src/file/version.rs'
 TEMPLATE='development/scripts/templates/version.rs.template'
 PUSHED='origin/main'
 # How a diff marks the line that sets a new version.

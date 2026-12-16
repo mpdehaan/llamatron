@@ -4,6 +4,7 @@
 //! The sets tests start from, built through the program's own objects: the set the program opens, and a song the
 //! wizard writes.
 
+use llamatron_document::Document;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::choices::WizardChoices;
@@ -11,7 +12,6 @@ use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 
-use crate::document::Document;
 use crate::testing::test_names::{EMPTY_SET, MADE_BY_THE_WIZARD, WIZARD_SONG};
 
 /// A fixture by its name, and the function that builds it.
@@ -56,6 +56,7 @@ mod tests {
     use llamatron_engine::realizer::TEST_SEED;
 
     use super::{Fixture, FIXTURES};
+    use crate::testing::rendered::rendered_song;
 
     /// Where the walk saves each fixture, in the top folder's scratch folder, which git ignores.
     const WORKING_FOLDER: &str = "../../scratch/fixtures_tests";
@@ -69,7 +70,7 @@ mod tests {
     fn every_fixture_plays_saves_and_reads_back_as_the_set_it_holds() {
         for Fixture { name, build } in FIXTURES {
             let mut document = build();
-            if let Err(problem) = document.rendered(Some(TEST_SEED)) {
+            if let Err(problem) = rendered_song(&document, Some(TEST_SEED)) {
                 panic!("{name} does not play: {problem}");
             }
             let path = saved_path(name);

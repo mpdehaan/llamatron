@@ -8,8 +8,9 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
-use llamatron_session::document::Document;
+use llamatron_session::testing::rendered::rendered_song;
 use llamatron_tests::{from_top, test_names};
 
 /// The folders of sets the tests and the comparisons start from, from the repository's top folder.
@@ -65,9 +66,7 @@ fn sets_within(folder: &Path, sets: &mut Vec<PathBuf>) {
 /// Why a set does not open or play its songs into clips, or None where it does.
 fn problem_of(path: &Path) -> Option<String> {
     match Document::open_with_note(path) {
-        Ok(opened) => opened
-            .document
-            .rendered(Some(TEST_SEED))
+        Ok(opened) => rendered_song(&opened.document, Some(TEST_SEED))
             .err()
             .map(|problem| format!("{} does not play: {problem}", path.display())),
         Err(problem) => Some(format!("{} does not open: {problem}", path.display())),

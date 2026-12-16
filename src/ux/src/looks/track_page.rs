@@ -5,6 +5,7 @@
 //! into it after a gap, then the generators it lists.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{GeneratorOwner, TrackRef};
@@ -13,7 +14,6 @@ use llamatron_model::objects::scene::generators_tab;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::pages::page_tab::PageTab;
-use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_TRACK_CAPTION;
 use llamatron_strings::{fill, labels, named};
 

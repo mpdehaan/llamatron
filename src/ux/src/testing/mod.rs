@@ -15,7 +15,7 @@ mod tests;
 
 use std::path::Path;
 
-use llamatron_session::document::Document;
+use llamatron_document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 

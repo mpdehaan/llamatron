@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
+use llamatron_document::history::Renames;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner, SceneRef, TrackRef};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
-use llamatron_session::document::history::Renames;
 
 use crate::description::sidebar::UiModeId;
 

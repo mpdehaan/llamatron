@@ -2,8 +2,8 @@
 # development/scripts/test_scope.sh reads: a folder's tests run before a commit where one of its crates, or a crate one
 # of them depends on, changed. Every folder of src/tests/main.rs has its line, and test_scope.sh refuses where one has
 # none.
-playing llamatron-core llamatron-engine llamatron-exporters llamatron-importers llamatron-math llamatron-midi llamatron-model llamatron-music-theory llamatron-session llamatron-synthesis
-reading llamatron-core llamatron-math llamatron-midi llamatron-model llamatron-session llamatron-strings llamatron-synthesis
+playing llamatron-core llamatron-document llamatron-engine llamatron-exporters llamatron-importers llamatron-math llamatron-midi llamatron-model llamatron-music-theory llamatron-session llamatron-synthesis
+reading llamatron-core llamatron-document llamatron-engine llamatron-math llamatron-midi llamatron-model llamatron-session llamatron-strings llamatron-synthesis
 registries llamatron-core llamatron-importers llamatron-math llamatron-model llamatron-session llamatron-song-writing llamatron-synthesis
 synths llamatron-backend llamatron-core llamatron-math llamatron-midi llamatron-model llamatron-session llamatron-strings llamatron-synthesis
-wizard llamatron-core llamatron-engine llamatron-math llamatron-model llamatron-music-theory llamatron-session llamatron-song-writing llamatron-strings llamatron-synthesis
+wizard llamatron-core llamatron-document llamatron-engine llamatron-math llamatron-model llamatron-music-theory llamatron-session llamatron-song-writing llamatron-strings llamatron-synthesis

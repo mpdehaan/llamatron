@@ -6,7 +6,7 @@ name = "llamatron-session"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's session: the set being edited with its undo history, its playing and previewing, its exports and the music worked out from it, shared by every front end"
+description = "llamatron's session: the open set's playing and previewing, its exports and the music worked out from it, shared by every front end"
 publish = false
 
 [lib]
@@ -23,6 +23,7 @@ llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
+llamatron-document = { path = "../document" }
 llamatron-engine = { path = "../engine" }
 llamatron-backend = { path = "../backend" }
 llamatron-music-theory = { path = "../music_theory" }

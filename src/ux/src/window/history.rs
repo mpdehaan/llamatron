@@ -5,8 +5,8 @@
 //! status says what was undone or restored, or that there is nothing to; every page open follows what the step
 //! renamed, and a page drawn from the set whose object the step took away closes, with every page over it.
 
-use llamatron_session::document::history::Renames;
-use llamatron_session::document::HistoryStep;
+use llamatron_document::history::Renames;
+use llamatron_document::HistoryStep;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{

@@ -4,13 +4,13 @@
 //! A draw's page, AD to HD, each its own, on one screen: the draw's settings as fields, then the strip of its slots.
 
 use llamatron_core::editing::described::SettingsTab;
+use llamatron_document::Document;
 use llamatron_drawing::slot_strip::SlotStrip;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::DrawRef;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::song::Draw;
 use llamatron_model::pages::page_tab::PageTab;
-use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_DRAW_CAPTION;
 use llamatron_strings::{fill, named};
 

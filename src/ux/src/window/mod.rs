@@ -58,10 +58,10 @@ mod tests;
 
 use std::sync::Arc;
 
+use llamatron_document::LoadedDocument;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
-use llamatron_session::document::LoadedDocument;
 use llamatron_session::input::key::Key;
 use llamatron_session::playback::exporting::export_offers;
 use llamatron_session::program_start::{choose_sound_output, open_at_start};

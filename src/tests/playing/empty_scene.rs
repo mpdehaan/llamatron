@@ -6,6 +6,7 @@
 //! its longest clip. Played in real time, it stops playback: nothing of the scenes after it is sent, whether the song
 //! reaches it or it is launched by hand.
 
+use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::song_events::{song_seconds, timed_track};
@@ -14,7 +15,6 @@ use llamatron_exporters::midi::{song_file, stems, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_session::constants::spec;
-use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::player::{Player, Sender};
 use llamatron_session::playback::realtime::score::PlayableSong;
 use llamatron_session::playback::realtime::timeline::{ClipTag, TimelineEvent};

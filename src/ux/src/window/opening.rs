@@ -9,9 +9,9 @@
 use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::{Document, LoadedDocument};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::set_file::{NEW_SET, OPEN};
-use llamatron_session::document::{Document, LoadedDocument};
 use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
@@ -73,7 +73,7 @@ impl UiWindow {
 mod tests {
     use std::path::Path;
 
-    use llamatron_session::document::Document;
+    use llamatron_document::Document;
 
     use crate::description::page::UiPageDescription;
     use crate::description::subwindow::UiSubwindowDescription;

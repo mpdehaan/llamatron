@@ -6,15 +6,15 @@
 //! the generators, and the grooves; the columns of the row under the cursor, which the status shows; and
 //! the set's songs, which the top bar's song button drops down.
 
+use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::kind_of;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::naming::name_order;
 use llamatron_session::document::lists::{
-    draw_rows, mixer_rows, ListedRow, GENERATOR_HEADINGS, GROOVE_HEADINGS, PATTERN_HEADINGS,
-    SCALE_HEADINGS,
+    draw_rows, mixer_rows, ListedRow, ListedRows as _, GENERATOR_HEADINGS, GROOVE_HEADINGS,
+    PATTERN_HEADINGS, SCALE_HEADINGS,
 };
-use llamatron_session::document::Document;
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{

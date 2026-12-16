@@ -5,6 +5,7 @@
 //! headings beside them, the first column the name as shown.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::registry::section_label;
@@ -20,7 +21,6 @@ use llamatron_strings::text::labels::{self, ColumnHeadings};
 use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
 
-use crate::document::Document;
 use crate::playback::clock::clock_from_rational;
 
 pub const SCALE_HEADINGS: [&str; 4] = [
@@ -85,9 +85,21 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
     shown.join(marks::MSG_NUMBER_ROW_GAP)
 }
 
-impl Document {
+/// The rows of the set's lists of scales, patterns, grooves and generators, worked out from the open set.
+pub trait ListedRows {
     /// The set's scales in its order, the current song's marked: its notes, how many, and how many things use it.
-    pub fn scale_rows(&self) -> Vec<ListedRow> {
+    fn scale_rows(&self) -> Vec<ListedRow>;
+    /// Patterns by name: each one's kind, steps, time at the song's tempo and how many things use it.
+    fn pattern_rows(&self, names: &[String]) -> Vec<ListedRow>;
+    /// The factory grooves, then the set's own: where each comes from, its cells, a cell's length and how many things
+    /// use it.
+    fn groove_rows(&self) -> Vec<ListedRow>;
+    /// The set's generators in its order: each one's kind and how many things use it.
+    fn generator_rows(&self) -> Vec<ListedRow>;
+}
+
+impl ListedRows for Document {
+    fn scale_rows(&self) -> Vec<ListedRow> {
         let setlist = self.setlist();
         let song_scale = self.song().own(&song::SCALE);
         let scales =
@@ -113,8 +125,7 @@ impl Document {
             .collect()
     }
 
-    /// Patterns by name: each one's kind, steps, time at the song's tempo and how many things use it.
-    pub fn pattern_rows(&self, names: &[String]) -> Vec<ListedRow> {
+    fn pattern_rows(&self, names: &[String]) -> Vec<ListedRow> {
         let setlist = self.setlist();
         let tempo = self.song().get(&song::TEMPO);
         let use_counts = pattern_use_counts(setlist);
@@ -140,9 +151,7 @@ impl Document {
             .collect()
     }
 
-    /// The factory grooves, then the set's own: where each comes from, its cells, a cell's length and how many things
-    /// use it.
-    pub fn groove_rows(&self) -> Vec<ListedRow> {
+    fn groove_rows(&self) -> Vec<ListedRow> {
         let names = self.setlist().names_of(SetSectionWords::GROOVES);
         names
             .into_iter()
@@ -166,8 +175,7 @@ impl Document {
             .collect()
     }
 
-    /// The set's generators in its order: each one's kind and how many things use it.
-    pub fn generator_rows(&self) -> Vec<ListedRow> {
+    fn generator_rows(&self) -> Vec<ListedRow> {
         let setlist = self.setlist();
         setlist
             .generators_in_order()

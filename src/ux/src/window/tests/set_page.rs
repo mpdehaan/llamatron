@@ -6,9 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::saving::{save_as_offer, typed_set_path};
 use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};

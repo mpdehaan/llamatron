@@ -5,6 +5,7 @@
 //! session's own act there does, as one undo step, and E asks the entry size.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::note_edits::{
     ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
@@ -12,7 +13,6 @@ use llamatron_model::objects::pattern::note_edits::{
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 

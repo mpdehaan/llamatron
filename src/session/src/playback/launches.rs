@@ -193,7 +193,8 @@ impl SetSession {
 
 #[cfg(test)]
 mod tests {
-    use crate::document::Document;
+    use llamatron_document::Document;
+
     use crate::set_session::SetSession;
     use crate::testing::found::track_named;
     use crate::testing::sets::read_set;

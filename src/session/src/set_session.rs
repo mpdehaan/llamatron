@@ -5,9 +5,9 @@
 //! a draft held over the set while one is open, whether FluidSynth is installed here, what a random edit draws from, and
 //! the operation waiting on a prompt.
 
+use llamatron_document::Document;
 use llamatron_math::mersenne_twister::MersenneTwister;
 
-use crate::document::Document;
 use crate::playback::realtime::preview::PatternPreview;
 use crate::playback::realtime::transport::Transport;
 use crate::playback::wav::fluidsynth_installed;

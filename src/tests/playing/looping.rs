@@ -4,8 +4,8 @@
 //! Arrange's Loop on the song: the song plays from its first scene again each time it ends, until it is stopped or
 //! played as usual.
 
+use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
-use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::player::{Player, Sender};
 use llamatron_session::playback::realtime::score::PlayableSong;
 use llamatron_session::playback::realtime::timeline::{ClipTag, TimelineEvent};

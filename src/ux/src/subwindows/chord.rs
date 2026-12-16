@@ -9,14 +9,17 @@
 //! would to reach it, on a tension flipping it and on a Borrow scale row opening it (1552 A). The step follows the
 //! choice as it changes; OK keeps it, as one undo step, and Cancel, ESC or a click outside puts it back.
 
+use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
 use llamatron_drawing::frame::{Frame, FrameEdge};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
+use llamatron_session::chord_dialog::step::{
+    step_chord_dialog, step_chord_keyboard, step_chord_words,
+};
 use llamatron_session::chord_dialog::{ChordChoice, ChordList, ChordPicker};
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 
@@ -52,14 +55,14 @@ impl UiChordDialog {
         step: usize,
         opens_on: ChordList,
     ) -> Option<UiChordDialog> {
-        let picker = document.step_chord_dialog(pattern, step, opens_on)?;
+        let picker = step_chord_dialog(document, pattern, step, opens_on)?;
         Some(UiChordDialog { picker, pattern: pattern.to_string(), step })
     }
 
     fn choice_lines(&self, document: &Document) -> Vec<Text> {
         let choice = self.picker.choice();
-        let sentences = document.step_chord_words(&self.pattern, self.step, &choice).sentences();
-        let keyboard = document.step_chord_keyboard(&self.pattern, self.step, &choice);
+        let sentences = step_chord_words(document, &self.pattern, self.step, &choice).sentences();
+        let keyboard = step_chord_keyboard(document, &self.pattern, self.step, &choice);
         self.picker.lines(&sentences, keyboard, self.picker.width())
     }
 

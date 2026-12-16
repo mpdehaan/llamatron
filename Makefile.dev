@@ -103,7 +103,7 @@ on-main:
 
 bump:  ## raise the version where the program's Rust changed since the last push, committing it
 	sh development/scripts/bump_version.sh --before-push
-	git diff --quiet -- src/session/src/version.rs || git commit -q -m 'The version is raised for the push.' -- src/session/src/version.rs
+	git diff --quiet -- src/model/src/file/version.rs || git commit -q -m 'The version is raised for the push.' -- src/model/src/file/version.rs
 
 bump-now:  ## raise the version's build number by hand, with today's date and the time now
 	sh development/scripts/bump_version.sh

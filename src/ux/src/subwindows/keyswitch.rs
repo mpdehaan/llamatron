@@ -6,12 +6,12 @@
 //! and Cancel at its foot. Up and Down move the cursor, Space or a click on a slot flips it, a digit flips its slot,
 //! and ENTER or OK writes the slots picked to the step; Cancel, ESC or a click outside leaves the step as it was.
 
+use llamatron_document::Document;
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, Styles};
 use llamatron_model::objects::pattern::step_rows::StepWrite;
-use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
-use llamatron_session::keyswitch_dialog::KeyswitchPicker;
+use llamatron_session::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use llamatron_strings::labels::ColumnHeadings;
 
 use crate::description::subwindow::UiSubwindowDescription;
@@ -35,7 +35,7 @@ pub struct UiKeyswitchDialog {
 impl UiKeyswitchDialog {
     /// The dialog on a step of a pattern, the slots of the instrument playing it offered.
     pub fn of(document: &Document, pattern: &str, step: usize) -> UiKeyswitchDialog {
-        let picker = document.step_keyswitch_dialog(pattern, None, step);
+        let picker = step_keyswitch_dialog(document, pattern, None, step);
         UiKeyswitchDialog { picker, pattern: pattern.to_string(), step }
     }
 

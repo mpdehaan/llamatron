@@ -4,13 +4,13 @@
 //! The steps' rows: what a draw's row shows, and what ENTER on a statement's part asks and writes.
 
 use llamatron_core::data::Data;
+use llamatron_document::Document;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
 use llamatron_strings::text::marks;
 
 use super::*;
-use crate::document::Document;
 use crate::pattern_page::rows::statements::StatementQuestion;
 use crate::pattern_page::rows::RowName;
 use crate::pattern_page::{PatternPage, PatternView};

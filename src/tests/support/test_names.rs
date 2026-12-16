@@ -7,6 +7,7 @@ pub const AFTER: &str = "after";
 pub const BASS: &str = "bass";
 pub const BEAT: &str = "beat";
 pub const BEFORE: &str = "before";
+pub const CLIMB: &str = "climb";
 pub const C_MAJOR: &str = "c_major";
 pub const DEMOS_FOLDER: &str = "examples";
 pub const EARLY: &str = "early";

@@ -29,10 +29,10 @@ The checks hold the numbers (nesting, parameters, named values, unused items, im
 - `song_writing`: the song wizard's music. Uses `model` and the crates below it. Never UI state.
 - `backend`: makes sound, on the sound card and offline. Uses `synthesis` and the crates below it. Never UI state.
 - `drawing`: what no standard widget shows, drawn in character cells, each cell with its role. Uses `model`, `music_theory`, `core`, `math`, `strings`. Never a key, an edit, or which page owns a cursor.
-- `document` (*coming*, N4): the open set, its file and its undo history; every change passes through it. Uses `model` and below. Never UI state or playback.
+- `document`: the open set, its file and its undo history; every change passes through it. Uses `model`, `core`, `strings`. Never UI state or playback.
 - `playback` (*coming*, N4): turns the open set into sound: the transport, the player, the preview, the offline renderer. Uses `document` (read only), `engine`, `backend`, `model` and below. Never UI state or a change of the set.
-- `session`: UI state and input handling only: the open pages and focus, modal and prompt state, the command table and its dispatcher, an input handler for each kind of widget, the clipboard, the status. Uses `document`, `playback`, `exporters`, `importers`, `song_writing`, `model`, `core`. Never an edit's logic, a text layout, a character, a width, the backend or the engine. *Today* it still holds the open set, playback and pattern editing until N4 to N8.
-- `ux`: describes and places for the page what the session and the model say. Uses `session`, `drawing`, `model`, `core`, `strings`. Never what an input means or a change of the set. *Today* it also uses `engine` (a gap until N6).
+- `session`: UI state and input handling only: the open pages and focus, modal and prompt state, the command table and its dispatcher, an input handler for each kind of widget, the clipboard, the status. Uses `document`, `playback`, `exporters`, `importers`, `song_writing`, `model`, `core`. Never an edit's logic, a text layout, a character, a width, the backend or the engine. *Today* it still holds playback, the lists' rows and pattern editing until N4 to N8.
+- `ux`: describes and places for the page what the session and the model say. Uses `session`, `drawing`, `model`, `core`, `strings`. Never what an input means or a change of the set. *Today* it also uses `engine` (a gap until N6), and `document`, read only, until N8 routes it through the session.
 - `ux_tauri`: the window program. Uses `ux`. Never behavior.
 - `tests`: tests that read sets or use several crates. `development/helper`, `development/checks`: development tools.
 

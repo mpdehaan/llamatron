@@ -66,7 +66,7 @@ impl UiWindow {
         let Some(ListedItem::Named { section, name }) = item else {
             return false;
         };
-        self.session.document.actions_on(section, &name).contains(&kind)
+        self.session.document.setlist().actions_on(section, &name).contains(&kind)
     }
 
     /// The item the keys are on in a list: the song under the songs' dropdown's cursor, or the sidebar's row while the

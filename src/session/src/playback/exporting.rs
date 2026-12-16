@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 pub use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::file::exports::ExportOffer;
@@ -15,7 +16,6 @@ use llamatron_model::objects::clip;
 use llamatron_model::objects::setlist::uses::scene_label;
 use llamatron_strings::errors;
 
-use crate::document::Document;
 use crate::prelude::*;
 
 /// How many never-ending scenes the loop errors dialog lists, the rest counted.

@@ -1,0 +1,25 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-document"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "llamatron's open set, the document: the set being edited, with its file, its current song and its undo history, through which every change of the set passes"
+publish = false
+
+[lib]
+doctest = false
+
+[features]
+# What only tests ask of the open set, such as how many undo steps it has made.
+testing = []
+
+[dependencies]
+llamatron-core = { path = "../core" }
+llamatron-model = { path = "../model" }
+llamatron-strings = { path = "../strings" }
+
+[lints]
+workspace = true

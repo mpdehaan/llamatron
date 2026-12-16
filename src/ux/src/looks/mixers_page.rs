@@ -4,8 +4,8 @@
 //! The Mixers page drawn from the open set, which each of the sidebar's Mixers rows opens on its mixer's tab: a tab a
 //! mixer, its settings above its effect blocks.
 
+use llamatron_document::Document;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
-use llamatron_session::document::Document;
 use llamatron_strings::text::labels::PageName;
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};

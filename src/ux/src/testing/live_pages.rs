@@ -6,10 +6,10 @@
 
 use std::path::Path;
 
+use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
-use llamatron_session::document::Document;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::details::UiDetailsDescription;

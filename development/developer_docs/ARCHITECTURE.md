@@ -88,22 +88,22 @@ flowchart TD
     synthesis["synthesis"]
     backend["backend"]
     model["model"]
+    document["document"]
+    drawing["drawing"]
     engine["engine"]
     exporters["exporters"]
     importers["importers"]
     song_writing["song-writing"]
     session["session"]
-    helper["helper"]
     ux["ux"]
+    helper["helper"]
     ux_tauri["ux-tauri"]
     ux_tauri --> ux
-    ux --> core
-    ux --> model
-    ux --> session
-    ux --> strings
     helper --> backend
     helper --> checks
     helper --> core
+    helper --> document
+    helper --> drawing
     helper --> engine
     helper --> exporters
     helper --> importers
@@ -113,11 +113,20 @@ flowchart TD
     helper --> session
     helper --> strings
     helper --> synthesis
+    helper --> ux
+    ux --> core
+    ux --> document
+    ux --> drawing
+    ux --> engine
+    ux --> model
+    ux --> session
+    ux --> strings
     session --> backend
     session --> core
+    session --> document
+    session --> drawing
     session --> engine
     session --> exporters
-    session --> importers
     session --> math
     session --> midi
     session --> model
@@ -149,6 +158,14 @@ flowchart TD
     engine --> model
     engine --> music_theory
     engine --> strings
+    drawing --> core
+    drawing --> math
+    drawing --> model
+    drawing --> music_theory
+    drawing --> strings
+    document --> core
+    document --> model
+    document --> strings
     model --> core
     model --> math
     model --> midi
@@ -181,14 +198,16 @@ flowchart TD
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the tracker draws. | `data`, `editing`, `units` |
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `song_mixers`, `synth` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
-| model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `file`, `fundamentals`, `kinds`, `objects`, `schema`, `values` |
-| engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `clip`, `error`, `generators`, `groove`, `order`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `tables`, `timing`, `units` |
+| model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
+| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song and its undo history, through which every change of the set passes. | `history`, `testing`, `whole_pattern` |
+| drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with. | `boxes`, `constants`, `frame`, `geometry`, `groove_cells`, `keyboard`, `map`, `open_headings`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `style`, `text`, `theme`, `title_card`, `vertical_gauge`, `viewport` |
+| engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `clip`, `error`, `generators`, `groove`, `order`, `positions`, `realizer`, `registers`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `reading`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `subgenre`, `touch`, `verse_tune`, `writing` |
-| session | `src/session/` | llamatron's session, shared by every front end: the set being edited with its undo history, its playing and previewing, its exports, and the music worked out from it for a page to show. | `about`, `arrange`, `chord_dialog`, `constants`, `document`, `drawing`, `keyswitch_dialog`, `music`, `pattern_page`, `playback`, `program_start`, `saving`, `set_session`, `testing`, `version` |
-| helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `title_screen`, `workspace` |
+| session | `src/session/` | llamatron's session, shared by every front end: the open set's playing and previewing, its exports, and the music worked out from it for a page to show. | `about`, `arrange`, `chord_dialog`, `constants`, `document`, `input`, `keyswitch_dialog`, `pattern_page`, `playback`, `program_start`, `prompts`, `saving`, `set_session`, `testing` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
+| helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `title_screen`, `workspace` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
 <!-- end of the generated diagram -->
 
@@ -294,12 +313,10 @@ only its fields, tabs and buttons and what each edit stores; the settings page
 (`legacy/tracker/src/fields/field_page/mod.rs`) draws it and moves its cursor, so
 every settings page behaves alike.
 
-The document (`src/session/src/document/`) holds the set, the file it came
-from, the current song and whether there are unsaved changes; each page reads
-and changes the set only through it. Its edits are a file a subject: anything
-with a name, the current song's scenes, tracks and clips, the patterns, and
-what is added new. Undo and redo keep the set as each key left it
-(`src/session/src/document/history.rs`). Every key binding is in one table, a
+The document (the `document` crate, `src/document/`) holds the set, the file it
+came from, the current song and whether there are unsaved changes; each page
+reads and changes the set only through it. Undo and redo keep the set as each
+key left it (`src/document/src/history.rs`). Every key binding is in one table, a
 class for each page, dialog and component
 (`legacy/tracker/src/keys/bindings/`).
 

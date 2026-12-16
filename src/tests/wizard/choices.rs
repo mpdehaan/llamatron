@@ -9,6 +9,7 @@ use std::thread::{spawn, JoinHandle};
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::musician::LOOSENESS;
@@ -16,8 +17,8 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
-use llamatron_session::document::Document;
 use llamatron_session::testing::found::track_named;
+use llamatron_session::testing::rendered::rendered_song;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{member, WizardChoices, ARC, CONTRAST, SCALE};
@@ -91,7 +92,7 @@ fn a_persons_own_form_is_the_songs_scenes() {
     choices.set_form(Some(own));
     let mut document = Document::new(made_set(&choices), None);
     document.select_song(SONG);
-    let grid = document.rendered(Some(TEST_SEED)).expect("the song plays");
+    let grid = rendered_song(&document, Some(TEST_SEED)).expect("the song plays");
     let lengths: Vec<Rational> =
         grid.rows.iter().map(|row| row.length().expect("a length")).collect();
     let bars = [VERSE_BARS, CHORUS_BARS].map(|bars| Rational::whole(bars as i128));
