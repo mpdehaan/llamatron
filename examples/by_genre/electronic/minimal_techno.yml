@@ -80,7 +80,7 @@ patterns:
     degree: [~, F, ~, F]
     accidental: [~, "#", ~, "#"]
     octave: [~, 3, ~, 3]
-    velocity: [~, 110, ~, 80]
+    velocity: [~, 87, ~, 63]
     probability: [~, 100, ~, 70]
 
 songs:

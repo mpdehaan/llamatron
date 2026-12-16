@@ -73,7 +73,7 @@ patterns:
     step_size: 1/16
     degree: [1, ~, 1, 1, ~, 3, 1, ~, 5, ~, 7, 1, ~, 4, ~, 5, 1, ~, 1, 1, ~, 3, 1, ~, 6, ~, 5, ~, 4, 3, ~, 7]
     octave: [2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, ~, 2, 2, ~, 1]
-    velocity: [120, ~, 85, 85, ~, 85, 120, ~, 120, ~, 85, 85, ~, 85, ~, 85, 120, ~, 85, 85, ~, 85, 120, ~, 120, ~, 85, ~, 120, 85, ~, 85]
+    velocity: [94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, 67, ~, 67, ~, 67, 94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, ~, 94, 67, ~, 67]
     glide: [false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false]
     cc1: [127, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: acid filtered
@@ -82,7 +82,7 @@ patterns:
     step_size: 1/16
     degree: [1, ~, 1, 1, ~, 3, 1, ~, 5, ~, 7, 1, ~, 4, ~, 5, 1, ~, 1, 1, ~, 3, 1, ~, 6, ~, 5, ~, 4, 3, ~, 7]
     octave: [2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, ~, 2, 2, ~, 2, 3, ~, 2, 2, ~, 2, ~, 2, ~, 2, 2, ~, 1]
-    velocity: [120, ~, 85, 85, ~, 85, 120, ~, 120, ~, 85, 85, ~, 85, ~, 85, 120, ~, 85, 85, ~, 85, 120, ~, 120, ~, 85, ~, 120, 85, ~, 85]
+    velocity: [94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, 67, ~, 67, ~, 67, 94, ~, 67, 67, ~, 67, 94, ~, 94, ~, 67, ~, 94, 67, ~, 67]
     glide: [false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false]
     cc1: [100, ~, ~, ~, ~, ~, 127, ~, ~, ~, 92, ~, ~, ~, ~, ~, 120, ~, ~, ~, ~, ~, 86, ~, ~, ~, ~, ~, 127, ~, ~, 105]
     slide: [true, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false]
@@ -101,7 +101,7 @@ patterns:
     degree: [1, ~, ~, ~, 6, ~, ~, ~]
     octave: [4, ~, ~, ~, 4, ~, ~, ~]
     chord: [7, ~, ~, ~, 7, ~, ~, ~]
-    velocity: [70, ~, ~, ~, 70, ~, ~, ~]
+    velocity: [55, ~, ~, ~, 55, ~, ~, ~]
     tie: [false, true, true, true, false, true, true, true]
 
 generators:

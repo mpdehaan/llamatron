@@ -52,7 +52,7 @@ patterns:
     step_size: 1/8
     degree: [5, 6, 1, 6, 5, 3, 5, 6]
     octave: [5, 5, 6, 5, 5, 5, 5, 5]
-    velocity: [100, 84, 104, 84, 96, 84, 92, 88]
+    velocity: [79, 66, 82, 66, 76, 66, 72, 69]
   - name: strum
     steps: 8
     group: rhythm guitar
@@ -60,7 +60,7 @@ patterns:
     degree: [1, 1, 1, 1, 1, 1, 1, 1]
     octave: [4, 4, 4, 4, 4, 4, 4, 4]
     chord: [3, 3, 3, 3, 3, 3, 3, 3]
-    velocity: [96, 70, 84, 70, 92, 70, 84, 74]
+    velocity: [76, 55, 66, 55, 72, 55, 66, 58]
   - name: organ
     steps: 4
     group: organ
@@ -68,14 +68,14 @@ patterns:
     degree: [1, ~, 1, ~]
     octave: [4, ~, 4, ~]
     chord: [3, ~, 3, ~]
-    velocity: [76, ~, 70, ~]
+    velocity: [60, ~, 55, ~]
   - name: bass
     steps: 8
     group: bass
     step_size: 1/8
     degree: [1, ~, 1, 1, 5, ~, 1, 5]
     octave: [3, ~, 3, 3, 3, ~, 3, 3]
-    velocity: [104, ~, 88, 92, 96, ~, 88, 92]
+    velocity: [82, ~, 69, 72, 76, ~, 69, 72]
   - name: kick
     steps: 8
     track_type: drum
@@ -98,7 +98,7 @@ patterns:
     degree: [F, F, F, F, F, F, F, F]
     accidental: ["#", "#", "#", "#", "#", "#", "#", "#"]
     octave: [3, 3, 3, 3, 3, 3, 3, 3]
-    velocity: [90, 60, 80, 60, 90, 60, 80, 60]
+    velocity: [71, 47, 63, 47, 71, 47, 63, 47]
 
 generators:
   - { name: rhythm guitar, kind: musician, chords_from: 1, tune_from: 9, accents: backbeat, by_section: { verse: { played: softer }, breakdown: { played: muted } } }
