@@ -1,9 +1,9 @@
 # MechaDrum
 
 MechaDrum is a drum machine of eight drums, several of them in more than one
-version. On a Drum (Single Voice) track it is MechaDrum (Voice), one drum that
-the pattern's notes tune. On a Kit track it is MechaDrum (Kit), twelve drums at
-once.
+version. On a drum voice track it is MechaDrum (Voice), one drum that the
+pattern's notes tune. On a drum kit track it is MechaDrum (Kit), twelve drums
+at once.
 
 ## MechaDrum Voice
 
@@ -27,7 +27,7 @@ brighter.
 
 The Oscillators tab lists the kit's twelve voices. Move along the list to see a
 voice's settings beside it. `ENTER` renames the voice, and `Bksp` gives it back
-its own name. The names are the rows of a [Kit pattern](../../PATTERNS.md#kit-grid).
+its own name. The names are the rows of a [drum kit pattern](../../PATTERNS.md#kit-grid).
 
 By default, the voices are Kick, Kick 2, Snare, Karplus, Low tom, Mid tom, High
 tom, Closed hat, Open hat, Rim, Clap and Cowbell. Any voice can be changed to

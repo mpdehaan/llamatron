@@ -13,9 +13,9 @@ settings of each. [Playing Live](PLAYING_LIVE.md) describes playing the song.
 
 Press `A` on the main screen. Move the double-lined box with the arrows.
 
-Normal tracks come first, then drum tracks, with a green double line between
-them. A drum track is either Drum (Single Voice), which plays one drum, or Kit,
-which plays a whole kit. A track's kind is chosen when it is made, and cannot
+Melodic tracks come first, then drum tracks, with a green double line between
+them. A drum track is either a drum voice track, which plays one drum, or a
+drum kit track, which plays a whole kit. A track's kind is chosen when it is made, and cannot
 be changed. A track plays only
 [patterns of its kind](PATTERNS.md#pattern-kinds).
 
@@ -25,21 +25,21 @@ against the scene.
 
 ## Adding Tracks and Scenes
 
-Press `ENTER` on the `+` after the Normal tracks to add a Normal track. Press
+Press `ENTER` on the `+` after the melodic tracks to add a melodic track. Press
 `ENTER` on the `+` after the drum tracks to add a drum track, and choose Drum
-(Single Voice) or Kit. A new song has one Normal track and no drum tracks.
+voice or Drum kit. A new song has one melodic track and no drum tracks.
 
 Press `I` on a track's name to add a track of its group after it. Press `I` on a
 scene's row to add a scene after it.
 
-By default, a new Normal track uses the Synth engine with the Basic
+By default, a new melodic track uses the Synth engine with the Basic
 oscillators. A new drum track uses the Synth engine with MechaDrum, the drum
-machine. MechaDrum is set to a kick drum on a Drum (Single Voice) track, and to
-a kit of twelve drums on a Kit track. Change the sound on the Instrument side of
+machine. MechaDrum is set to a kick drum on a drum voice track, and to a kit of
+twelve drums on a drum kit track. Change the sound on the Instrument side of
 the [track page](TRACKS.md#track-page).
 
 Copying a track also copies its instrument settings. At most 15 unmuted
-Normal tracks can play through FluidSynth. Pasting a copy past that opens the
+melodic tracks can play through FluidSynth. Pasting a copy past that opens the
 dialog FluidSynth Limit Reached, and nothing is pasted.
 
 A song needs at least one scene, so the last scene cannot be deleted.
@@ -67,7 +67,7 @@ scene's own settings.
 | A track's name | `C` | Copies the track and its clips |
 | A track's name | `X` | Cuts the track. `V` on another track of its kind pastes it after that track, and `ESC` cancels. |
 | A track's name | `Bksp` | Deletes the track and its clips |
-| A track's column | `M` | Mutes or unmutes the track. A muted track is dim and shows an amber `M`. |
+| A track's column | `M` | Mutes or unmutes the track. A muted track shows a red ban sign before its name. |
 | A track's column | `S` | Solos the track, in playback and in exports, or ends its solo. It shows a green `S`. |
 | A scene's name | `ENTER` | Opens the Scene page |
 | A scene's row | `I` | Adds a scene after it |
@@ -91,6 +91,8 @@ Copying a track or a scene asks whether the copy plays the same patterns or
 copies of them.
 
 ## Clip Marks
+
+A clip's marks stand together at the right edge of its cell.
 
 | Mark | Meaning |
 | --- | --- |

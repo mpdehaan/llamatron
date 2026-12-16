@@ -44,15 +44,15 @@ kind cannot be changed.
 
 | Kind | What it plays | Where it opens |
 | --- | --- | --- |
-| Normal | Notes and chords of a scale | The [piano roll](#piano-roll) |
-| Drum (Single Voice) | One drum, whose notes tune it | The [rows](#rows-view) |
-| Kit | All the drums of a kit | The [kit grid](#kit-grid) |
+| Melodic | Notes and chords of a scale | The [piano roll](#piano-roll) |
+| Drum voice | One drum, whose notes tune it | The [rows](#rows-view) |
+| Drum kit | All the drums of a kit | The [kit grid](#kit-grid) |
 
 A pattern made from a clip is of its track's kind.
 
 ## Piano Roll
 
-Normal patterns open on the piano roll. Each column is a step, and each row
+Melodic patterns open on the piano roll. Each column is a step, and each row
 is a note of the scale. `E3   3` is the E in octave 3, the scale's third
 degree.
 
@@ -103,8 +103,8 @@ note names.
 
 ## Rows View
 
-Press `Tab` to see the pattern as rows of values. Drum (Single Voice) patterns
-always use this view.
+Press `Tab` to see the pattern as rows of values. Drum voice patterns always
+use this view.
 
 ![The pattern editor's rows, on a bass
 pattern](screenshots/pattern_editor_rows.svg)
@@ -124,7 +124,7 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 
 ## Kit Grid
 
-A Kit pattern is a grid of drum hits. Each row is a drum, and each column is a
+A drum kit pattern is a grid of drum hits. Each row is a drum, and each column is a
 step. Several drums can hit on one step.
 
 The rows are the voices of the track's
@@ -168,10 +168,10 @@ The lanes under the grid show the hits of one drum, the one marked with `❯` or
 | `PgUp`, `PgDn` | Go to the previous or next section |
 | `Tab` | Switches to the piano roll |
 | `I` | Inserts a step before the cursor |
-| `D` | Removes the cursor's step. On the Note row of a Drum (Single Voice) pattern, `D` types the note D, so move to another row first. |
+| `D` | Removes the cursor's step. On the Note row of a drum voice pattern, `D` types the note D, so move to another row first. |
 | `S` | Sets the number of steps, from 1 to 4096 |
 | `O` | Loads another pattern of the same kind over this one |
-| `M` | [Munges](#munge) a Normal pattern |
+| `M` | [Munges](#munge) a melodic pattern |
 | `L` | [Listens](#listen) to the pattern |
 | `Space` on Degree | Adds or removes a note |
 | `Space` or `ENTER` on an empty step of Note | Writes a C, as typing `C` does |
@@ -193,7 +193,7 @@ instrument cannot sound, the status line says why.
 
 ### Munge
 
-Press `M` for a list of ways to transform a Normal pattern. Press `Space` or
+Press `M` for a list of ways to transform a melodic pattern. Press `Space` or
 `ENTER` to open a heading, or type to search. `Ctrl+Z` undoes a munge.
 
 `(cursor)` means the cursor's step matters, `(N)` asks for a number, and

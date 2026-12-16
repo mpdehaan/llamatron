@@ -415,9 +415,9 @@ impl ExportLabel {
     pub const GENERAL_MIDI: &'static str = "General MIDI, one file with sounds";
     pub const WAV: &'static str = "WAV";
 }
-pub const MSG_NORMAL_KIND: &str = "Normal";
-pub const MSG_DRUM_KIND: &str = "Drum (Single Voice)";
-pub const MSG_KIT_KIND: &str = "Kit";
+pub const MSG_NORMAL_KIND: &str = "Melodic";
+pub const MSG_DRUM_KIND: &str = "Drum voice";
+pub const MSG_KIT_KIND: &str = "Drum kit";
 pub const MSG_DRUM_KIND_COLUMN: &str = "drum";
 pub const MSG_KIT_KIND_COLUMN: &str = "kit";
 pub const MSG_CHANCE_LANE: &str = "Chance";

@@ -13,7 +13,7 @@ use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_APP,
+    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN,
     MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
     MSG_WINDOW_NOT_BUILT,
 };
@@ -444,7 +444,7 @@ fn titles(menu: &UiMenu) -> Vec<&'static str> {
 fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     let on_bar: Vec<&str> = MENU_BAR.iter().map(|menu| menu.title).collect();
     let expected = [
-        MSG_WINDOW_MENU_APP,
+        MSG_PROGRAM_NAME,
         MSG_WINDOW_MENU_FILE,
         MSG_WINDOW_MENU_EDIT,
         MSG_WINDOW_MENU_WINDOW,

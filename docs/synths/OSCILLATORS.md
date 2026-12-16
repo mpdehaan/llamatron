@@ -79,7 +79,7 @@ track. See [MechaDrum](oscillators/MECHADRUM.md).
 
 ![The Oscillators tab of MechaDrum, a whole kit](../screenshots/oscillators_kit.svg)
 
-MechaDrum (Kit) plays a whole kit on a Kit track. See
+MechaDrum (Kit) plays a whole kit on a drum kit track. See
 [MechaDrum Kit](oscillators/MECHADRUM.md#mechadrum-kit).
 
 ## Glitch1

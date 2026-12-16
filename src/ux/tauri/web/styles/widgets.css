@@ -476,8 +476,8 @@
   cursor: pointer;
 }
 
-/* A status light: dark when stopped, green while playing, blinking green or amber while queued, red muted, blue
-   soloed. */
+/* A status light: dark when stopped, green while playing, blinking green or amber while queued, the red ban icon
+   muted, blue soloed. */
 .light {
   display: inline-block;
   width: var(--light-size);
@@ -502,8 +502,21 @@
   animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
 }
 
+/* A muted light is the red ban icon in place of the light, as large as the play buttons' icons beside it. */
+.light > .icon {
+  display: none;
+}
+
 .light[data-state='Muted'] {
-  background: var(--red-hot);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: 0;
+  background: none;
+  color: var(--red-hot);
+}
+
+.light[data-state='Muted'] > .icon {
+  display: block;
 }
 
 .light[data-state='Soloed'] {
@@ -584,6 +597,11 @@
   margin-left: auto;
 }
 
+/* A clip's marks stand together at its cell's right edge, a cell's more room before them. */
+.arrange-grid .marks {
+  margin-left: auto;
+  padding-left: var(--glass-cell);
+}
 /* A scene's or a clip's cell: its play button at the left edge, its words inset beside it on the first line. A track's
    header: its light in the same place, its name inset as the words. */
 .arrange-grid > .playable {

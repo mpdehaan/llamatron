@@ -11,6 +11,7 @@ import {
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
+  faBan,
   faBezierCurve,
   faBolt,
   faBorderAll,
@@ -104,6 +105,7 @@ export const ICONS = {
   fromAbove: faArrowTurnDown,
   play: faPlay,
   stop: faStop,
+  muted: faBan,
   before: faChevronLeft,
   after: faChevronRight,
 } as const;

@@ -31,9 +31,9 @@ These play notes, for leads, basses, pads and chords.
 | Chip | [SID](synths/oscillators/SID.md), [Pocket](synths/oscillators/POCKET.md) and [PowerCart](synths/oscillators/POWERCART.md) |
 | Noise and Glitch | [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) |
 
-These play drums. One whose name ends in (Voice) plays one drum on a Drum
-(Single Voice) track, and the note tunes it. One whose name ends in (Kit) plays
-a whole kit on a Kit track.
+These play drums. One whose name ends in (Voice) plays one drum on a drum
+voice track, and the note tunes it. One whose name ends in (Kit) plays a whole
+kit on a drum kit track.
 
 | Kind | Synths |
 | --- | --- |

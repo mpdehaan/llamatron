@@ -34,9 +34,9 @@ changed back.
 | Synth | One of the [built-in synths](SYNTHS.md), which adds seven more tabs |
 | Use from other track | Another track's instrument settings |
 
-By default, a new Normal track uses Synth with the Basic oscillators. A new
+By default, a new melodic track uses Synth with the Basic oscillators. A new
 drum track uses Synth with MechaDrum, the drum machine, set to a kick drum on a
-Drum (Single Voice) track and to a kit on a Kit track.
+drum voice track and to a kit on a drum kit track.
 
 ### Use From Other Track
 
@@ -84,9 +84,9 @@ its submixer.
 
 FluidSynth can be used on at most 15 melodic tracks. Muted tracks are not
 counted. Past that, choosing Sampled (FluidSynth) or unmuting a muted track
-that uses it opens the dialog FluidSynth Limit Reached, and nothing changes. Muting another Normal
-track on FluidSynth, or changing its Engine, makes room for one more. There
-is no limit on drum tracks.
+that uses it opens the dialog FluidSynth Limit Reached, and nothing changes.
+Muting another melodic track on FluidSynth, or changing its Engine, makes room
+for one more. There is no limit on drum tracks.
 
 ## Preview Pattern
 

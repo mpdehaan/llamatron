@@ -12,7 +12,7 @@ use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
 use llamatron_strings::text::window::{
-    MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP,
+    MSG_PROGRAM_NAME, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP,
     MSG_WINDOW_MENU_WINDOW,
 };
 use serde::{Deserialize, Serialize};
@@ -131,7 +131,7 @@ static EXPORT: UiMenu = UiMenu {
 /// The menus on the bar, in its order.
 pub static MENU_BAR: [UiMenu; 5] = [
     UiMenu {
-        title: MSG_WINDOW_MENU_APP,
+        title: MSG_PROGRAM_NAME,
         kind: UiMenuKind::Own,
         entries: &[UiMenuEntry::Item(Command::Quit)],
     },

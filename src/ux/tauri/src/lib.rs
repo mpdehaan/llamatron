@@ -15,6 +15,7 @@ mod menu_bar;
 mod platform;
 pub mod session_thread;
 
+use llamatron_ux::actions::menus::MENU_BAR;
 use llamatron_ux::window::input::{UiDroppedFile, UiUserInput};
 use tauri::{
     Builder, DragDropEvent, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow,
@@ -37,7 +38,7 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) 
     ])
 }
 
-/// The window, shown once the program has started, with the menu bar, the system's chooser and the files dropped on
+/// The window, shown once the program has started under the program's name, with the menu bar, the system's chooser and the files dropped on
 /// it, the first of which the window is told of, its close button asking the window first; in a build with the test door, off the visible screen with the door
 /// open.
 pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
@@ -62,6 +63,11 @@ pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             install_menu_bar(app.handle())?;
             let window =
                 app.get_webview_window(MAIN_WINDOW).ok_or(tauri::Error::WebviewNotFound)?;
+            // The window bears the program's name, the title of the bar's first menu, which the system makes the
+            // program's own.
+            if let Some(program_menu) = MENU_BAR.first() {
+                window.set_title(program_menu.title)?;
+            }
             fit_to_screen(&window)?;
             #[cfg(feature = "end-to-end")]
             end_to_end::open(app.handle(), &window)?;

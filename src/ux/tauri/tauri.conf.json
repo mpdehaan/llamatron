@@ -8,7 +8,6 @@
     "windows": [
       {
         "label": "main",
-        "title": "llamatron",
         "width": 1280,
         "height": 800,
         "visible": false

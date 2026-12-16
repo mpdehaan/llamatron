@@ -46,8 +46,9 @@ pub const MSG_WINDOW_TRACK_CAPTION: &str = "EDITING TRACK: {name}";
 /// The caption of a clip's own page.
 pub const MSG_WINDOW_CLIP_CAPTION: &str = "EDITING CLIP: ({scene}, {track})";
 
-/// The menus' titles.
-pub const MSG_WINDOW_MENU_APP: &str = "llamatron";
+/// The program's name: the window's title and its menu's on the bar.
+pub const MSG_PROGRAM_NAME: &str = "llamatron";
+/// The other menus' titles.
 pub const MSG_WINDOW_MENU_FILE: &str = "File";
 pub const MSG_WINDOW_MENU_EDIT: &str = "Edit";
 pub const MSG_WINDOW_MENU_WINDOW: &str = "Window";
@@ -136,7 +137,7 @@ pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 pub const MSG_WINDOW_DRAW_CAPTION: &str = "EDITING DRAW: {name}";
 /// The caption of a pattern's own page, and of a kit pattern's with its count of voices.
 pub const MSG_WINDOW_PATTERN_CAPTION: &str = "EDITING PATTERN: {name}";
-pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "EDITING KIT PATTERN: {name}   {count} VOICES";
+pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "EDITING DRUM KIT PATTERN: {name}   {count} VOICES";
 /// The word after the gear in Arrange's upper-left cell, which opens the song's settings.
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 /// What the sidebar's filter box shows, dim, while it is empty.

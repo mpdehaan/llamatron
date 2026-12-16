@@ -196,8 +196,8 @@ to the list.
 
 ### 3. Drum Pattern
 
-Press `A` again and name this pattern `kick`. Set Kind to `Drum (Single
-Voice)` and press `ENTER`. This kind of pattern takes note letters, because
+Press `A` again and name this pattern `kick`. Set Kind to `Drum voice` and
+press `ENTER`. This kind of pattern takes note letters, because
 drums do not follow a scale.
 
 Type `C` on steps 1, 5, 9 and 13. By default, a drum note goes in octave 1, so
@@ -211,11 +211,11 @@ A new song has a main track, `main1`, and one scene, `scene-1`.
 
 1. Press Up onto `main1`'s name and press `ENTER`. Rename it `lead` on the
    Name field, and press `ESC`.
-2. Press Right to the last `+` and press `ENTER`. Choose `Drum (Single Voice)`.
+2. Press Right to the last `+` and press `ENTER`. Choose `Drum voice`.
    The new track is `drum1`.
 3. Rename `drum1` to `drums` the same way.
 
-To add another track, press `ENTER` on a `+`. By default, a new Normal track
+To add another track, press `ENTER` on a `+`. By default, a new melodic track
 uses the Synth engine with the Basic oscillators. A new drum track uses the
 Synth engine with MechaDrum, the drum machine, as one drum or as a kit. Change
 the sound on the Instrument side of the track page.
