@@ -331,8 +331,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
-   LANDED (run 43): 9e25916de gap 1934 (the hook splits commands at newlines; heredoc bodies skipped). NOT LANDED, on
-   branch lane rebased onto ca0d70ff6: N4's first batch, 261b5865e (the shared note timing into
+   LANDED (run 43): 9e25916de gap 1934 (the hook splits commands at newlines; heredoc bodies skipped). LANDED after the go-ahead
+   as b7856dadf and 545d4c03d: N4's first batch, 261b5865e (the shared note timing into
    engine/src/song_events.rs, SongEventKind an enum; exporters::midi only writes bytes; +9, gap 2028) and da426b835
    (the document crate: Document, history, whole_pattern; Document::rendered to the session's testing/ as
    rendered_song, 2022; version.rs to model/src/file/, 2024 accepted by the coordinator; the list rows a ListedRows
