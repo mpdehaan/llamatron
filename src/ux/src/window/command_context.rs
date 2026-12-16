@@ -57,7 +57,7 @@ impl UiWindow {
                 self.key_scope() != KeyScope::Page || self.can_edit_on_page(UiEdit::Delete),
             ),
             (Fact::OnToggle, self.toggle_under_cursor().is_some()),
-            (Fact::Listens, self.is_listened_to()),
+            (Fact::Listens, self.session.is_listened_to()),
             (Fact::Playing, self.is_playing()),
             (Fact::FromScene, matches!(address, PageAddress::Arrange | PageAddress::Scene { .. })),
             (Fact::ModeDigitsFree, self.can_choose_mode_by_digit()),
@@ -72,7 +72,7 @@ impl UiWindow {
             (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
             (Fact::OnAddScene, place == Some(Focus::AddScene)),
             (Fact::OnTrack, self.cursor_track().is_some()),
-            (Fact::OnInstrumentSide, self.is_on_instrument_side()),
+            (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
             (Fact::OnReset, self.reset_under_cursor().is_some()),
             (Fact::OnPattern, address.is_pattern()),
             (Fact::OnGrid, self.pattern_tab() == Some(tabs::GRID) || self.own_editor().is_some()),
@@ -94,19 +94,6 @@ impl UiWindow {
     /// Where the page's cursor is, as the page is described.
     fn page_cursor(&self) -> Option<Focus> {
         self.describe_page().cursor_place()
-    }
-
-    /// Whether the page shown is a track's, on its Instrument side; no other page is described to tell.
-    pub(crate) fn is_on_instrument_side(&self) -> bool {
-        if !matches!(self.page_address(), PageAddress::Track { .. }) {
-            return false;
-        }
-        let UiPageDescription::Details(details) = &*self.describe_page() else {
-            return false;
-        };
-        details.sides.iter().any(|side| {
-            side.is_chosen && side.name.is_some_and(|name| name.is_named(tabs::INSTRUMENT_SIDE))
-        })
     }
 
     /// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is

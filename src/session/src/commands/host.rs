@@ -9,6 +9,7 @@ use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, 
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
 
+use crate::playing::Started;
 use crate::set_session::SetSession;
 
 /// A front end, as the session's command dispatcher performs a command through it.
@@ -25,11 +26,8 @@ pub trait CommandHost {
     /// Move where the person is.
     fn navigate(&mut self, to: Move);
 
-    /// Play the song by where the person is.
-    fn play_here(&mut self);
-
-    /// Listen to what the page shows.
-    fn listen_here(&mut self);
+    /// Show what starting to play says, a refusal as every refusal is shown.
+    fn say_started(&mut self, started: Started);
 
     /// Carry out what only the program can do.
     fn carry_out(&mut self, request: ProgramRequest);

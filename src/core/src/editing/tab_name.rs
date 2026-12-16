@@ -38,11 +38,6 @@ impl TabName {
         TabName { place: Some(place), ..self }
     }
 
-    /// Whether it is a tab of a name, at any place.
-    pub fn is_named(&self, name: TabName) -> bool {
-        self.key == name.key
-    }
-
     /// The label a front end shows, a place's number from 1 filled in where it has one.
     pub fn label(&self) -> String {
         match self.place {
@@ -74,12 +69,10 @@ mod tests {
         assert_eq!(OTHER.label(), "Master");
     }
 
-    /// Tabs of one name at two places are two tabs, each of that name, and of no other.
+    /// Tabs of one name at two places are two tabs.
     #[test]
-    fn tabs_of_one_name_at_two_places_differ_but_share_the_name() {
+    fn tabs_of_one_name_at_two_places_differ() {
         let (first, second) = (NUMBERED.at(0), NUMBERED.at(1));
         assert_ne!(first, second);
-        assert!(first.is_named(NUMBERED) && second.is_named(NUMBERED));
-        assert!(!first.is_named(OTHER));
     }
 }

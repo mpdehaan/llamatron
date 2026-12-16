@@ -43,7 +43,7 @@ use crate::window::UiWindow;
 fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
     let pages = every_page_window().into_iter().zip(every_page_window()).zip(every_page_window());
     pages.flat_map(|(((name, window), (_, mut playing)), (_, mut listing))| {
-        playing.play();
+        perform(&mut playing, Command::Play, None);
         if let Some(keys_list) = listing.dispatcher().command_for(Key::F1) {
             perform(&mut listing, keys_list, None);
         }

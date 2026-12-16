@@ -162,8 +162,14 @@ impl CommandDispatcher {
             }
             CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),
             CommandAction::Playback(PlaybackRequest::Silence) => host.session().silence(),
-            CommandAction::Playback(PlaybackRequest::Play) => host.play_here(),
-            CommandAction::Playback(PlaybackRequest::Listen) => host.listen_here(),
+            CommandAction::Playback(PlaybackRequest::Play) => {
+                let started = host.session().play();
+                host.say_started(started);
+            }
+            CommandAction::Playback(PlaybackRequest::Listen) => {
+                let started = host.session().listen();
+                host.say_started(started);
+            }
             CommandAction::HostRequest(request) => host.carry_out(request),
             CommandAction::OpenModal(modal) => host.open_modal(modal),
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),

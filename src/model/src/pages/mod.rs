@@ -31,11 +31,12 @@ use llamatron_strings::text::window::{
 use llamatron_strings::{fill, labels, named};
 
 use crate::addresses::scope::ReadScope;
-use crate::addresses::GeneratorOwner;
+use crate::addresses::{GeneratorOwner, TrackRef};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::generators::registry::{kind_of, listed_generator};
+use crate::objects::ids::TrackId;
 use crate::objects::pattern::kit_rows::kit_rows;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
@@ -77,6 +78,14 @@ pub static TRACK_PAGE: Page = Page::new(
         },
     },
 ]);
+
+/// Whether a track's page on a tab of a name shows its Instrument side: a name that is neither its Track side's nor
+/// one of that side's tabs; false for a track the set does not hold.
+pub fn shows_instrument_side(track: TrackId, tab: Option<TabName>, scope: ReadScope<'_>) -> bool {
+    let object = PageObject::Holder(GeneratorOwner::Track(TrackRef { id: track }));
+    let Some(name) = tab.filter(|name| *name != tabs::TRACK_SIDE) else { return false };
+    object.exists(scope) && !TRACK_PAGE.tabs(&object, scope).iter().any(|tab| tab.name == name)
+}
 
 /// A scene's: its name above its own tabs, then the generators it lists.
 pub static SCENE_PAGE: Page = Page::new(

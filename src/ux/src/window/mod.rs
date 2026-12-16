@@ -394,7 +394,7 @@ impl UiWindow {
     /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, then Listen
     /// and Stop where the page has something of its own to listen to.
     fn page_bars(&self) -> Vec<Bar> {
-        let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
+        let listens = self.session.is_listened_to().then_some(LISTEN_BUTTONS);
         let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
         saves.into_iter().chain(listens).collect()
     }

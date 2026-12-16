@@ -12,6 +12,7 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::host::CommandHost;
+use llamatron_session::playing::Started;
 use llamatron_session::set_session::SetSession;
 
 use crate::subwindows::confirmation::UiAnswer;
@@ -75,12 +76,14 @@ impl CommandHost for UiWindow {
         }
     }
 
-    fn play_here(&mut self) {
-        self.play();
-    }
-
-    fn listen_here(&mut self) {
-        self.listen();
+    /// What starting to play says in the status, a refusal lit.
+    fn say_started(&mut self, started: Started) {
+        match started {
+            Some(Ok(said)) if said.is_empty() => {}
+            Some(Ok(said)) => self.session.tell(said),
+            Some(Err(refusal)) => self.show_refusal(refusal),
+            None => {}
+        }
     }
 
     /// Carry out what only the program can do: the box switched off; the system's chooser asked for a set file, where to

@@ -12,6 +12,7 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_playback::realtime::preview::PatternToHear;
+use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 

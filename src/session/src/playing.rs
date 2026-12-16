@@ -1,11 +1,28 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Stopping what plays, and the emergency stop, each with what the status then says.
+//! Playing by where the person is: Play and Listen by the page shown and its cursor, Stop and the emergency stop, each
+//! with what the status then says.
 
+use llamatron_core::editing::refused::Refused;
+use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::instrument::listened_instrument::instrument_key;
+use llamatron_model::pages::shows_instrument_side;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_playback::launches::Playback;
+use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
+use crate::navigation::focus::Focus;
+use crate::navigation::page_address::PageAddress;
 use crate::set_session::SetSession;
+
+/// The first scene, which the song plays from.
+const FIRST_SCENE: usize = 0;
+
+/// What starting to play says: the status's text, empty where it says nothing, or the refusal; none where nothing
+/// started.
+pub type Started = Option<Result<String, Refused>>;
 
 impl SetSession {
     /// Stop everything playing: the song, a clip and the pattern preview.
@@ -19,5 +36,91 @@ impl SetSession {
     pub fn silence(&mut self) {
         let said = self.playback.silence(&self.document);
         self.tell(said);
+    }
+
+    /// Whether the page shown is a track's, on its Instrument side.
+    pub fn is_on_instrument_side(&self) -> bool {
+        let visit = self.navigation.trail().top();
+        match visit.address {
+            PageAddress::Track { track } => {
+                shows_instrument_side(track, visit.tab, self.document.scope())
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
+    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's on its Instrument side.
+    pub fn is_listened_to(&self) -> bool {
+        self.navigation.trail().top().address.is_listened_to() || self.is_on_instrument_side()
+    }
+
+    /// Play the song by where the person is, as Space does, never listening: on Arrange, from the scene the cursor is
+    /// on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else on Arrange, from its
+    /// first scene. On a scene's page, from that scene; nothing on any other page.
+    pub fn play(&mut self) -> Started {
+        let visit = self.navigation.trail().top();
+        match (visit.address.clone(), visit.cursor.clone()) {
+            (PageAddress::Arrange, Some(Focus::SceneHeader(scene))) => {
+                self.play_from_scene_of(scene)
+            }
+            (PageAddress::Arrange, Some(Focus::Clip { track, scene })) => {
+                let index = self.clip_scene(scene, track)?;
+                Some(self.playback.play_clip(&self.document, index, track))
+            }
+            (PageAddress::Arrange, _) => self.play_scene(FIRST_SCENE),
+            (PageAddress::Scene { scene }, _) => self.play_from_scene_of(scene),
+            _ => None,
+        }
+    }
+
+    /// Listen to what the page shows, as L does: on a clip's page, the clip looped on its own, refused where its
+    /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
+    /// the way up; on a track's Instrument side, its instrument through its preview pattern; nothing on any other page.
+    pub fn listen(&mut self) -> Started {
+        let document = &self.document;
+        match self.navigation.trail().top().address.clone() {
+            PageAddress::Clip { track, scene } => {
+                let index = self.clip_scene(scene, track)?;
+                match Playback::clip_refusal(document, track) {
+                    Some(refusal) => Some(Err(refusal)),
+                    None => Some(self.playback.listen_to_clip(document, index, track)),
+                }
+            }
+            PageAddress::Item { mode: SidebarMode::Patterns, name } => {
+                let listened = PatternToHear { pattern: name, opened_track: None };
+                Some(self.playback.listen_to_pattern(document, &listened))
+            }
+            PageAddress::Item { mode: SidebarMode::Scales, name } => {
+                Some(self.playback.listen_to_scale(document, &name))
+            }
+            PageAddress::Track { track } if self.is_on_instrument_side() => {
+                let song = document.current_song_name();
+                let instrument = instrument_key(document.setlist(), song, track)?;
+                Some(self.playback.listen_to_instrument(document, &instrument))
+            }
+            _ => None,
+        }
+    }
+
+    /// The song from a scene of the current song, by its id; nothing where it has no such scene.
+    fn play_from_scene_of(&mut self, scene: SceneId) -> Started {
+        let index = self.document.song().scene_index(scene)?;
+        self.play_scene(index)
+    }
+
+    /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
+    /// bar's strip shows no "playing from" (the user, 2026-12-15); a scene waiting for the next bar says so.
+    fn play_scene(&mut self, index: usize) -> Started {
+        let started = self.playback.play_from_scene(&self.document, index);
+        let at_once = Playback::playing_from(index);
+        Some(started.map(|said| if said == at_once { String::new() } else { said }))
+    }
+
+    /// The place of a scene, by its id, where it holds a clip on a track.
+    pub fn clip_scene(&self, scene: SceneId, track: TrackId) -> Option<usize> {
+        let index = self.document.song().scene_index(scene)?;
+        let held = self.document.song().scenes().get(index)?.clip_slot(track);
+        held.map(|_| index)
     }
 }

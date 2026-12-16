@@ -12,6 +12,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sound_tabs::instrument_tabs;
 use llamatron_session::navigation::trail::PageVisit;
 
@@ -29,11 +30,10 @@ pub fn describe_track_page(
     let object = PageObject::Holder(GeneratorOwner::Track(TrackRef { id: track }));
     let page = object_page(&object, document)?;
     let name = visit.tab.filter(|name| *name != TRACK_SIDE);
-    let is_on_track_side = name.is_none_or(|name| page.tabs.iter().any(|tab| tab.name == name));
-    if is_on_track_side {
+    let scope = document.scope();
+    if !shows_instrument_side(track, visit.tab, scope) {
         return describe_sourced_page(page, name, document);
     }
-    let scope = document.scope();
     let key = InstrumentOwner { song: document.current_song_name(), track }.key();
     let stripe = UiPageStripe::of(Page::of(&object).stripe(Some(INSTRUMENT_SIDE)), &object, scope)?;
     let sides = page.sides.map(|sides| UiSides { chosen: INSTRUMENT_SIDE, ..sides });
