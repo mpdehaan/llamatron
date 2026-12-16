@@ -5,6 +5,7 @@
 //! Size and Load over, each read back from the set and undone as one step.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::{Answer, Prompt};
@@ -15,7 +16,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::input::key::Key;
-use llamatron_session::testing::fixtures;
 
 use super::*;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};

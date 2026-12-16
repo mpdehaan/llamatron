@@ -8,9 +8,9 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
-use llamatron_session::playback::realtime::preview::PreviewSource;
 
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -146,7 +146,7 @@ fn a_click_on_an_empty_cell_puts_a_note_as_space_does_and_plays_it() {
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
     assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
     assert_eq!(window.trail.top().pattern.step(), spot.step, "the cursor on the cell clicked");
-    let heard = window.session.preview.playing();
+    let heard = window.session.playback.preview().playing();
     assert_eq!(heard, Some(&PreviewSource::Note(roll_name(&window))), "the note is heard");
     let before = set(&window);
     click(&mut window, cell);

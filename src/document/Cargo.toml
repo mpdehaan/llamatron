@@ -13,13 +13,19 @@ publish = false
 doctest = false
 
 [features]
-# What only tests ask of the open set, such as how many undo steps it has made.
-testing = []
+# What only tests ask of the open set, such as how many undo steps it has made, and the sets the tests of every crate
+# above it start from, one of them by the wizard.
+testing = ["dep:llamatron-song-writing", "llamatron-model/testing"]
 
 [dependencies]
 llamatron-core = { path = "../core" }
 llamatron-model = { path = "../model" }
 llamatron-strings = { path = "../strings" }
+llamatron-song-writing = { path = "../song_writing", optional = true }
+
+[dev-dependencies]
+llamatron-song-writing = { path = "../song_writing" }
+llamatron-model = { path = "../model", features = ["testing"] }
 
 [lints]
 workspace = true

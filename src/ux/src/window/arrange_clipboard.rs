@@ -84,14 +84,14 @@ impl UiWindow {
     /// Run an operation of what Arrange's cursor is on, where it is on a scene, a track or a cell.
     pub(crate) fn run_on_arranged(&mut self, operation: &'static Operation) {
         let Some(place) = self.arrange_place().as_ref().and_then(arranged) else { return };
-        let is_playing = self.session.transport.is_playing();
+        let is_playing = self.session.playback.transport().is_playing();
         self.run_operation(operation, Request::new(Target::Arranged { place, is_playing }));
     }
 
     /// Take the scene, track or clip under the cursor out and put it on the clipboard.
     fn cut(&mut self) {
         let Some((place, item)) = self.item_under_cursor() else { return };
-        let is_playing = self.session.transport.is_playing();
+        let is_playing = self.session.playback.transport().is_playing();
         let was_live = self.live_pages();
         let result = self.session.run(&CUT, Request::new(Target::Arranged { place, is_playing }));
         if matches!(result, Some(Ok(_))) {

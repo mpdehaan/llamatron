@@ -13,10 +13,10 @@ use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, PLACE_NOTE, SHARP_OR_FLAT,
 };
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
+use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
-use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
 use crate::looks::bespoke::pattern::UiPatternTab;
@@ -98,7 +98,7 @@ impl UiWindow {
     /// such as where no sound can play, says nothing, so that putting notes never stops for it.
     fn hear_note(&mut self, name: &str, start: usize) {
         let listened = PatternToHear { pattern: name.to_string(), opened_track: None };
-        self.session.hear_note(&listened, start).ok();
+        self.session.playback.hear_note(&self.session.document, &listened, start).ok();
     }
 
     /// E: the entry size asked as the pattern's Entry size field asks it.

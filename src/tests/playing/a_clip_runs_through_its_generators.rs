@@ -5,7 +5,7 @@
 //! generators out once and reads what it stored each time the clip asks again, for each scene and track.
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario: a chord held for a bar, played plain in the first scene and through an Arp in eighth notes in the

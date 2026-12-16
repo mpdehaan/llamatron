@@ -6,10 +6,10 @@
 
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
-use llamatron_session::playback::realtime::player::{Player, Sender};
-use llamatron_session::playback::realtime::score::PlayableSong;
-use llamatron_session::playback::realtime::timeline::{ClipTag, TimelineEvent};
-use llamatron_session::playback::realtime::transport::routes;
+use llamatron_playback::realtime::player::{Player, Sender};
+use llamatron_playback::realtime::score::PlayableSong;
+use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
+use llamatron_playback::realtime::transport::routes;
 use llamatron_tests::read_set;
 /// The scenario's set: one pattern, played by the same track in two scenes of one song, which lasts two seconds.
 const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";

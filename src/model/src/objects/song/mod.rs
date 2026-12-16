@@ -9,6 +9,7 @@ pub mod clip_patterns;
 pub mod clipboard;
 pub mod constants;
 pub mod draw_settings;
+pub mod endless_scenes;
 #[rustfmt::skip]
 pub(crate) mod genres;
 mod grabs;

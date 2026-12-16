@@ -9,6 +9,7 @@ use std::thread::{spawn, JoinHandle};
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_document::testing::found::track_named;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
@@ -17,8 +18,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
-use llamatron_session::testing::found::track_named;
-use llamatron_session::testing::rendered::rendered_song;
+use llamatron_playback::testing::rendered_song;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{member, WizardChoices, ARC, CONTRAST, SCALE};

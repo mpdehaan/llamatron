@@ -1,0 +1,15 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time
+//! through the transport, the player and the pattern preview, or offline through the renderer of the WAV export.
+
+pub mod clock;
+pub mod constants;
+pub mod launches;
+pub(crate) mod prelude;
+pub mod realtime;
+pub mod sound_spec;
+#[cfg(feature = "testing")]
+pub mod testing;
+pub mod wav;

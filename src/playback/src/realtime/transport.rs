@@ -29,6 +29,7 @@ use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER};
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, marks, messages};
@@ -37,18 +38,15 @@ use llamatron_synthesis::dsp::{
 };
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
+use crate::clock::clock;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
-use crate::playback::clock::clock;
-use crate::playback::exporting::loop_error_lines;
-use crate::playback::realtime::backend::{output_port_names, BackendSender, RouteSound};
-use crate::playback::realtime::player::{
-    ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender,
-};
-use crate::playback::realtime::score::PlayableSong;
-use crate::playback::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
-use crate::playback::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
-use crate::playback::wav::fluidsynth_installed;
 use crate::prelude::*;
+use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
+use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
+use crate::realtime::score::PlayableSong;
+use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
+use crate::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
+use crate::wav::fluidsynth_installed;
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
@@ -140,7 +138,7 @@ impl Transport {
         {
             return Some(cannot_play(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string()));
         }
-        let lines = loop_error_lines(document);
+        let lines = loop_error_lines(document.setlist(), document.song());
         if !lines.is_empty() {
             return Some(Refused::shown(errors::ERR_LOOP_SCENES_TITLE, lines));
         }
@@ -839,9 +837,10 @@ fn program_changes(
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::sets::read_set;
+    use llamatron_document::testing::test_names::LEAD;
+
     use super::*;
-    use crate::testing::sets::read_set;
-    use crate::testing::test_names::LEAD;
 
     /// A track that uses another track's settings plays a synth of its own with them, so that neither track's notes cut
     /// the other's, as in the WAV export.

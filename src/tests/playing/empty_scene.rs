@@ -14,11 +14,11 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, stems, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
-use llamatron_session::constants::spec;
-use llamatron_session::playback::realtime::player::{Player, Sender};
-use llamatron_session::playback::realtime::score::PlayableSong;
-use llamatron_session::playback::realtime::timeline::{ClipTag, TimelineEvent};
-use llamatron_session::playback::realtime::transport::routes;
+use llamatron_playback::constants::spec;
+use llamatron_playback::realtime::player::{Player, Sender};
+use llamatron_playback::realtime::score::PlayableSong;
+use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
+use llamatron_playback::realtime::transport::routes;
 use llamatron_tests::{exported_track_id, read_set, test_names};
 /// The scenario's tune lasts two quarter notes, and a bar four.
 const TUNE_QUARTERS: i128 = 2;

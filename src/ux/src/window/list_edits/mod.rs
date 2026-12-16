@@ -179,7 +179,7 @@ impl UiWindow {
 
     /// Run an operation of an item a list shows, or a track or a scene, such as Rename or Delete.
     pub(crate) fn run_on_listed(&mut self, operation: &'static Operation, item: ListedItem) {
-        let is_playing = self.session.transport.is_playing();
+        let is_playing = self.session.playback.transport().is_playing();
         self.run_operation(operation, Request::new(Target::Listed { item, is_playing }));
     }
 

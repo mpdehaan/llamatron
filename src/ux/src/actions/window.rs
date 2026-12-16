@@ -21,8 +21,8 @@
 //! page's switch, which flips it as ENTER does. Undo and Redo step the set's history; until the window holds a set, Save
 //! and Cut, Copy, Paste and Delete are greyed and an export asks only for its folder, which the status then names.
 
+use llamatron_session::exporting::ExportKind;
 use llamatron_session::input::key::Key;
-use llamatron_session::playback::exporting::ExportKind;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
     PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,

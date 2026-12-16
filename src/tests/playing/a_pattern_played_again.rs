@@ -5,7 +5,7 @@
 //! and every time after, when the render reads the values it kept.
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario: a song whose one track plays the same eight-step pattern in its first scene and in its second.

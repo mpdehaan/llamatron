@@ -6,7 +6,7 @@
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::sound::Playable;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario: a pattern of the degrees one to eight, a step each, played in C Major.

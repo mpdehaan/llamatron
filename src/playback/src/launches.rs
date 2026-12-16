@@ -1,0 +1,289 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a person starts playing, as every front end starts it: the song from a scene, a clip on its own once or looped
+//! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
+//! with what to say; what plays now; and the ticks that keep what plays ahead. One `Playback` holds the song's
+//! transport and the pattern preview, reading the open set and never changing it.
+
+use llamatron_core::editing::refused::Refused;
+use llamatron_document::Document;
+use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::listened_instrument::{
+    instrument_key, scale_instrument, ListenInstrument,
+};
+use llamatron_model::objects::instrument::owner::instrument_label;
+use llamatron_model::objects::instrument::previews::preview_instrument;
+use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_strings::{messages, shown};
+
+use crate::prelude::*;
+use crate::realtime::player::ClipLaunch;
+use crate::realtime::preview::{PatternPreview, PatternToHear};
+use crate::realtime::transport::{cannot_play, Transport};
+
+/// The open set's playback: the song's transport and the pattern preview, which plays beside it.
+#[derive(Default)]
+pub struct Playback {
+    transport: Transport,
+    preview: PatternPreview,
+}
+
+impl Playback {
+    /// The song's transport, for what it plays now.
+    pub fn transport(&self) -> &Transport {
+        &self.transport
+    }
+
+    /// The pattern preview, for what it plays now.
+    pub fn preview(&self) -> &PatternPreview {
+        &self.preview
+    }
+
+    /// Whether anything plays: the song, a clip or the pattern preview.
+    pub fn is_playing(&self) -> bool {
+        self.transport.is_playing() || self.preview.is_playing()
+    }
+
+    /// The step of a pattern that plays now: in the pattern's Listen, else in a playing clip that plays it.
+    pub fn playing_step(&self, document: &Document, pattern: &str) -> Option<usize> {
+        let step = self.preview.playing_step(pattern);
+        step.or_else(|| self.transport.playing_step(document, pattern))
+    }
+
+    /// Start something playing: refused where nothing can play or it does not start; else every preview stopped and
+    /// `play` run, which says whether it waits for the next bar, answered with what to say: that `what` starts at the
+    /// next bar, or `message`.
+    fn play_through(
+        &mut self,
+        document: &Document,
+        said: (&str, &str),
+        play: impl FnOnce(&mut Transport) -> Result<bool, String>,
+    ) -> Result<String, Refused> {
+        if let Some(refusal) = self.transport.refusal(document) {
+            return Err(refusal);
+        }
+        self.stop_every_preview();
+        let (what, message) = said;
+        match play(&mut self.transport).map_err(cannot_play)? {
+            true => Ok(named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
+            false => Ok(message.to_string()),
+        }
+    }
+
+    /// Play the current song from a scene, by its place.
+    pub fn play_from_scene(
+        &mut self,
+        document: &Document,
+        index: usize,
+    ) -> Result<String, Refused> {
+        let scene = shown::scene_by_number(index + 1);
+        let message = Playback::playing_from(index);
+        self.play_through(document, (&scene, &message), |transport| {
+            transport.play_scene(document, index)
+        })
+    }
+
+    /// What playing from a scene, by its place, says once it starts at once.
+    pub fn playing_from(index: usize) -> String {
+        let scene = shown::scene_by_number(index + 1);
+        named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())])
+    }
+
+    /// Play a scene's clip on a track on its own, once, as its scene would.
+    pub fn play_clip(
+        &mut self,
+        document: &Document,
+        index: usize,
+        track: TrackId,
+    ) -> Result<String, Refused> {
+        let clip = Playback::clip_on_track(document, index, track);
+        let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
+        let launch = ClipLaunch { scene: index, tracks: vec![track], forever: false };
+        self.play_through(document, (&clip, &message), |transport| {
+            transport.play_clips(document, launch)
+        })
+    }
+
+    /// Loop a scene's clip on a track on its own, to listen to it; a front end asks `clip_refusal` first.
+    pub fn listen_to_clip(
+        &mut self,
+        document: &Document,
+        index: usize,
+        track: TrackId,
+    ) -> Result<String, Refused> {
+        let clip = Playback::clip_on_track(document, index, track);
+        let words = [
+            (fill::NAME, clip_name(document, index, track).into()),
+            (fill::TRACK, document.song().track_name(track).into()),
+        ];
+        let message = named(messages::MSG_LISTENING, &words);
+        let launch = ClipLaunch { scene: index, tracks: vec![track], forever: true };
+        self.play_through(document, (&clip, &message), |transport| {
+            transport.play_clips(document, launch)
+        })
+    }
+
+    /// Why a track's clips cannot be listened to, by its instrument, or None where they can.
+    pub fn clip_refusal(document: &Document, track: TrackId) -> Option<Refused> {
+        let key = instrument_key(document.setlist(), document.current_song_name(), track)?;
+        PatternPreview::instrument_refusal(document, &key)
+    }
+
+    /// A scene's clip on a track as a message names it, by its name and its track.
+    pub fn clip_on_track(document: &Document, index: usize, track: TrackId) -> String {
+        let name = document.song().track_name(track);
+        let words =
+            [(fill::NAME, clip_name(document, index, track).into()), (fill::TRACK, name.into())];
+        named(messages::MSG_CLIP_ON_TRACK, &words)
+    }
+
+    /// Listen to a pattern on its own, again and again, as every front end's Listen does: an instrument's preview pattern
+    /// through its instrument, any other through the instrument it is heard on; answered with what to say.
+    pub fn listen_to_pattern(
+        &mut self,
+        document: &Document,
+        listened: &PatternToHear,
+    ) -> Result<String, Refused> {
+        let pattern = listened.pattern.as_str();
+        if let Some(instrument) = preview_instrument(pattern) {
+            return self.listen_to_instrument(document, instrument);
+        }
+        if let Some(refusal) = PatternPreview::refusal(document, listened) {
+            return Err(refusal);
+        }
+        self.preview.play_pattern(document, listened).map_err(cannot_play)?;
+        Ok(match self.preview.scale() {
+            None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
+            Some(scale) => named(
+                messages::MSG_LISTENING_IN_SCALE,
+                &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
+            ),
+        })
+    }
+
+    /// Hear one voice of a kit pattern's instrument at a velocity, as the pattern's Listen would play it; refused where
+    /// the pattern cannot be heard.
+    pub fn hear_voice(
+        &mut self,
+        document: &Document,
+        listened: &PatternToHear,
+        voice: (i64, i64),
+    ) -> Result<(), Refused> {
+        if let Some(refusal) = PatternPreview::refusal(document, listened) {
+            return Err(refusal);
+        }
+        self.preview.play_voice(document, listened, voice).map_err(cannot_play)
+    }
+
+    /// Hear one note of a melodic pattern once, by the step it starts on, as the pattern's Listen would play it; refused
+    /// where the pattern cannot be heard.
+    pub fn hear_note(
+        &mut self,
+        document: &Document,
+        listened: &PatternToHear,
+        start: usize,
+    ) -> Result<(), Refused> {
+        if let Some(refusal) = PatternPreview::refusal(document, listened) {
+            return Err(refusal);
+        }
+        let setlist = document.setlist();
+        let span = setlist
+            .pattern(&listened.pattern)
+            .map_or(1, |pattern| note_span(pattern, start, setlist.pattern_step_size(pattern)));
+        let steps: Vec<usize> = (start..start + span).collect();
+        self.preview.play_note(document, listened, &steps).map_err(cannot_play)
+    }
+
+    /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
+    /// Preview Instrument (1485 B); answered with what to say, in the words a pattern's Listen says.
+    pub fn listen_to_scale(&mut self, document: &Document, scale: &str) -> Result<String, Refused> {
+        let instrument = scale_instrument(document.scope());
+        if let ListenInstrument::Held(key) = &instrument {
+            if let Some(refusal) = PatternPreview::instrument_refusal(document, key) {
+                return Err(refusal);
+            }
+        }
+        let played = self.preview.play_scale(document, scale, &instrument);
+        played.map_err(cannot_play)?;
+        Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
+    }
+
+    /// Listen to an instrument through its preview pattern, again and again; answered with what to say.
+    pub fn listen_to_instrument(
+        &mut self,
+        document: &Document,
+        instrument: &str,
+    ) -> Result<String, Refused> {
+        if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
+            return Err(refusal);
+        }
+        let played = self.preview.play_instrument(document, instrument);
+        played.map_err(cannot_play)?;
+        let name = instrument_label(document.setlist(), instrument);
+        Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
+    }
+
+    /// Stop every preview, leaving a song that plays from Arrange alone.
+    pub fn stop_every_preview(&mut self) {
+        if self.preview.playing().is_some() {
+            self.preview.stop();
+        }
+        if self.transport.is_previewing() {
+            self.transport.stop_all();
+        }
+    }
+
+    /// Stop everything playing: the song, a clip and the pattern preview.
+    pub fn stop(&mut self) {
+        self.preview.stop();
+        self.transport.stop_all();
+    }
+
+    /// The emergency stop: everything stopped, and every channel the instruments use silenced; what to say of it.
+    pub fn silence(&mut self, document: &Document) -> String {
+        self.stop();
+        self.transport.silence_everything(document)
+    }
+
+    /// Whether playback ended by itself since last asked, which only a bug does.
+    pub fn take_ended(&mut self) -> bool {
+        self.transport.take_ended()
+    }
+
+    /// Keep what plays and what the preview plays ahead, hearing the edits made meanwhile; what to say of an edit that
+    /// cannot be heard, if anything.
+    pub fn tick(&mut self, document: &Document) -> Option<String> {
+        let song_message = self.transport.tick(document);
+        let preview_message = self.preview.tick(document);
+        song_message.or(preview_message)
+    }
+}
+
+/// The name a scene's clip on a track shows; empty where the cell holds none.
+fn clip_name(document: &Document, index: usize, track: TrackId) -> String {
+    let scene = document.song().scenes().get(index);
+    let clip = scene.and_then(|scene| scene.clip_slot(track));
+    clip.map(|clip| clip.display_name()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_document::testing::found::track_named;
+    use llamatron_document::testing::sets::read_set;
+    use llamatron_document::testing::test_names::LEAD;
+    use llamatron_document::Document;
+
+    use super::Playback;
+
+    /// A clip whose track's instrument is off cannot be listened to; one whose instrument sounds can.
+    #[test]
+    fn a_clip_whose_track_is_off_is_refused() {
+        let document = Document::new(read_set("pages/listening.yml"), None);
+        let song = document.song();
+        let track_that_is_off = track_named(song, "bass track").expect("the bass track");
+        let lead = track_named(song, LEAD).expect("the lead");
+        assert!(Playback::clip_refusal(&document, track_that_is_off).is_some());
+        assert!(Playback::clip_refusal(&document, lead).is_none());
+    }
+}

@@ -205,7 +205,7 @@ impl UiWindow {
         self.trail.top_mut().cursor = Some(place.clone());
         if let (UiModeId::Patterns, &UiCursorPlace::Clip { track, scene }) = (mode, place) {
             let place = ArrangePlace::Cell { scene, track };
-            let is_playing = self.session.transport.is_playing();
+            let is_playing = self.session.playback.transport().is_playing();
             let request = Request {
                 target: Target::Arranged { place, is_playing },
                 answers: vec![Answer::Name(name.to_string())],

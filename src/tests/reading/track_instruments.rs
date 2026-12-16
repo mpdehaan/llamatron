@@ -10,7 +10,7 @@ use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::test_names::LEAD;
 use llamatron_tests::{set_text, track_id};
 

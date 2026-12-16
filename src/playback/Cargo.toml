@@ -1,0 +1,35 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-playback"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "llamatron's playback: the open set turned into sound, in real time through the transport, the player and the preview, or offline through the renderer"
+publish = false
+
+[lib]
+doctest = false
+
+[features]
+# What only tests ask of playback: the current song rendered into clips.
+testing = []
+
+[dependencies]
+llamatron-backend = { path = "../backend" }
+llamatron-core = { path = "../core" }
+llamatron-document = { path = "../document" }
+llamatron-engine = { path = "../engine" }
+llamatron-math = { path = "../math" }
+llamatron-midi = { path = "../midi" }
+llamatron-model = { path = "../model" }
+llamatron-music-theory = { path = "../music_theory" }
+llamatron-strings = { path = "../strings" }
+llamatron-synthesis = { path = "../synthesis" }
+
+[dev-dependencies]
+llamatron-document = { path = "../document", features = ["testing"] }
+
+[lints]
+workspace = true

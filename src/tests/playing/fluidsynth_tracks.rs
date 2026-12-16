@@ -24,8 +24,8 @@ use llamatron_model::objects::song::clipboard::{
     ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
 };
 use llamatron_model::objects::track::Track;
-use llamatron_session::constants::spec;
-use llamatron_session::playback::realtime::transport::routes;
+use llamatron_playback::constants::spec;
+use llamatron_playback::realtime::transport::routes;
 use llamatron_tests::{read_set, track_id};
 const FULL_SET: &str = "playing/as_many_melodic_tracks_as_fluidsynth_plays.yml";
 const SILENT_TRACK: &str = "silent melody";

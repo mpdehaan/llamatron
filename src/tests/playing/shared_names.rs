@@ -8,7 +8,7 @@ use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_model::objects::naming::display_name;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario: a lead and a bass, each playing a clip in the one scene.

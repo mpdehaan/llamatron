@@ -16,13 +16,13 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
-use llamatron_session::testing::fixtures::FIXTURES;
 
 use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
@@ -474,7 +474,7 @@ fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     walk.press(Key::Space);
     walk.take_back(change);
     let session = &walk.window.session;
-    if session.transport.is_previewing() || session.preview.is_playing() {
+    if session.playback.transport().is_previewing() || session.playback.preview().is_playing() {
         walk.problem(&format!("Space listens: {}", walk.window.notice.text));
     }
     if walk.window.is_playing() && !matches!(address, UiPageAddress::Scene { .. }) {

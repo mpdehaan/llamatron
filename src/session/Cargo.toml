@@ -6,15 +6,11 @@ name = "llamatron-session"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's session: the open set's playing and previewing, its exports and the music worked out from it, shared by every front end"
+description = "llamatron's session: the open set with its playback, the export kinds offered, and what a page shows worked out from the set, shared by every front end"
 publish = false
 
 [lib]
 doctest = false
-
-[features]
-# The sets the tests of this crate and of every front end read, and those built by code, one of them by the wizard.
-testing = ["dep:llamatron-song-writing", "llamatron-model/testing"]
 
 [dependencies]
 llamatron-synthesis = { path = "../synthesis" }
@@ -24,16 +20,16 @@ llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
 llamatron-document = { path = "../document" }
+llamatron-playback = { path = "../playback" }
 llamatron-engine = { path = "../engine" }
-llamatron-backend = { path = "../backend" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-drawing = { path = "../drawing" }
-llamatron-song-writing = { path = "../song_writing", optional = true }
 
 [dev-dependencies]
 llamatron-song-writing = { path = "../song_writing" }
 llamatron-model = { path = "../model", features = ["testing"] }
+llamatron-document = { path = "../document", features = ["testing"] }
 
 [lints]
 workspace = true

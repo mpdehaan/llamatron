@@ -14,10 +14,10 @@ use llamatron_model::objects::pattern::hit_edits::{
     CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
+use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::questions::PageQuestion;
-use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
@@ -96,7 +96,9 @@ impl UiWindow {
         let sound = page.kit_row().sound;
         let velocity = page.hit().map_or(shown.view.kit().velocity(), |hit| hit.velocity);
         let listened = PatternToHear { pattern: shown.name.clone(), opened_track: None };
-        let heard = self.session.hear_voice(&listened, (sound, velocity)).map(|()| String::new());
+        let session = &mut self.session;
+        let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));
+        let heard = heard.map(|()| String::new());
         self.say_started(Some(heard));
     }
 

@@ -6,7 +6,8 @@
 
 pub mod history;
 #[cfg(any(test, feature = "testing"))]
-mod testing;
+#[expect(clippy::expect_used, reason = "a test set that cannot be read fails the test reading it")]
+pub mod testing;
 pub mod whole_pattern;
 
 use std::path::{Path, PathBuf};

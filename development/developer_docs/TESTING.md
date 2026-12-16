@@ -73,7 +73,7 @@ away, its MIDI and FluidSynth ports only record what they are sent, and it
 lists no MIDI ports, so no screen depends on the computer. The walk counts a
 key that starts something playing as a key that acts. `llamatron-helper
 check-sound-outputs` fails where a sound output device is chosen anywhere but
-`src/session/src/program_start.rs`, or where the libraries that open the sound
+`choose_sound_output` in `src/playback/src/realtime/backend.rs`, or where the libraries that open the sound
 card and MIDI ports are named outside the backend's files that open them.
 
 ## The Comparisons
@@ -91,7 +91,7 @@ file:
 | `timeline`, `player` | Real-time playback's events, played from the top and through launches, stops and edits made while playing. |
 | `midi`, `live` | Every MIDI file and each Live set, byte for byte. |
 | `import` | Each MIDI export and each MIDI example imported again. |
-| `wav` | The WAV export of each song played only on the built-in synths, byte for byte, run when the synths, the exporters or the examples change. |
+| `wav` | The WAV export of each song played only on the built-in synths, byte for byte, run when the synths, playback, the exporters or the examples change. |
 
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers the sets on a

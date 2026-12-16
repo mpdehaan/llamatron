@@ -161,6 +161,7 @@ impl SetSession {
 #[cfg(test)]
 mod tests {
     use llamatron_core::editing::refused::Refused;
+    use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::commands::operation::{Change, Operation, Request, Target};
     use llamatron_model::commands::outcome::ProgramRequest;
     use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -168,7 +169,6 @@ mod tests {
     use llamatron_strings::text::window::ActionTitle;
 
     use crate::set_session::SetSession;
-    use crate::testing::fixtures::empty_set;
 
     /// An operation that copies each of the set's patterns, then is refused.
     static COPIES_THEN_REFUSES: Operation = Operation::immediate(

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
-use llamatron_session::testing::rendered::rendered_song;
+use llamatron_playback::testing::rendered_song;
 use llamatron_tests::{from_top, test_names};
 
 /// The folders of sets the tests and the comparisons start from, from the repository's top folder.

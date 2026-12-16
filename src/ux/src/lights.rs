@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
-use llamatron_session::playback::realtime::player::PlayPlace;
+use llamatron_playback::realtime::player::PlayPlace;
 use llamatron_session::set_session::SetSession;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -74,19 +74,13 @@ impl UiLightReport {
             });
             lights.extend(clips);
         }
-        let clock_text = session.transport.playing_clock();
+        let clock_text = session.playback.transport().playing_clock();
         let playing_step = pattern
-            .and_then(|pattern| playing_step(session, pattern))
+            .and_then(|pattern| session.playback.playing_step(&session.document, pattern))
             .and_then(|step| u32::try_from(step).ok());
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
         UiLightReport { clock_text, lights, playing_step }
     }
-}
-
-/// The step of a pattern that plays now: in the pattern's Listen, else in a playing clip that plays it.
-pub(crate) fn playing_step(session: &SetSession, pattern: &str) -> Option<usize> {
-    let step = session.preview.playing_step(pattern);
-    step.or_else(|| session.transport.playing_step(&session.document, pattern))
 }
 
 /// What the session plays now, asked once for every light: the scenes and clips queued to start and to stop, and the
@@ -100,7 +94,7 @@ struct UiPlayingNow<'s> {
 
 impl<'s> UiPlayingNow<'s> {
     fn of(session: &'s SetSession) -> UiPlayingNow<'s> {
-        let transport = &session.transport;
+        let transport = session.playback.transport();
         UiPlayingNow {
             session,
             starting: transport.queued_to_start(),
@@ -129,7 +123,7 @@ impl<'s> UiPlayingNow<'s> {
 
     /// A clip's light, queued to start with its scene too.
     fn clip_state(&self, index: usize, track: TrackId, scene_state: UiLightState) -> UiLightState {
-        let is_playing = self.session.transport.is_clip_playing(index, track);
+        let is_playing = self.session.playback.transport().is_clip_playing(index, track);
         match self.state(&PlayPlace::clip(index, track), is_playing) {
             UiLightState::Stopped if scene_state == UiLightState::QueuedToStart => scene_state,
             state => state,
@@ -143,7 +137,7 @@ impl<'s> UiPlayingNow<'s> {
             UiLightState::Muted
         } else if track.is_some_and(|track| track.get(&SOLO)) {
             UiLightState::Soloed
-        } else if self.session.transport.is_track_sounding(id) {
+        } else if self.session.playback.transport().is_track_sounding(id) {
             UiLightState::Playing
         } else {
             UiLightState::Stopped

@@ -20,15 +20,12 @@ use crate::constants::commands;
 /// other track, a built-in sound on every fourth and a device's latency on every fifth.
 pub(super) fn made_up_routes(
     tracks: &[TrackId],
-) -> Vec<(
-    TrackId,
-    llamatron_session::playback::realtime::timeline::TrackOutput,
-)> {
+) -> Vec<(TrackId, llamatron_playback::realtime::timeline::TrackOutput)> {
     tracks
         .iter()
         .enumerate()
         .map(|(place, track)| {
-            let route = llamatron_session::playback::realtime::timeline::TrackOutput {
+            let route = llamatron_playback::realtime::timeline::TrackOutput {
                 port: format!("port{}", place % MADE_UP_PORTS),
                 channel: (place % CHANNELS) as i64,
                 program: (place % PROGRAM_EVERY == 1).then_some(place as i64),
@@ -65,9 +62,9 @@ pub(super) fn name_of(names: &[(TrackId, String)], track: TrackId) -> &str {
 /// Whether an event is the song's tempo or playback starting or stopping, told to a built-in instrument for its
 /// modulators beyond what the retired Python sent, and so left out of what the timeline and player steps hold to it.
 pub(super) fn is_tempo_message(
-    event: &llamatron_session::playback::realtime::timeline::TimelineEvent,
+    event: &llamatron_playback::realtime::timeline::TimelineEvent,
 ) -> bool {
-    use llamatron_session::playback::realtime::timeline::{
+    use llamatron_playback::realtime::timeline::{
         CONTROL_CHANGE, PLAY_STARTED, PLAY_STOPPED, TEMPO_COARSE, TEMPO_FINE,
     };
     let beyond_python = [TEMPO_COARSE, TEMPO_FINE, PLAY_STARTED, PLAY_STOPPED];
@@ -95,8 +92,8 @@ impl RecordingSender {
     }
 }
 
-impl llamatron_session::playback::realtime::player::Sender for RecordingSender {
-    fn add(&mut self, events: Vec<llamatron_session::playback::realtime::timeline::TimelineEvent>) {
+impl llamatron_playback::realtime::player::Sender for RecordingSender {
+    fn add(&mut self, events: Vec<llamatron_playback::realtime::timeline::TimelineEvent>) {
         for event in events.into_iter().filter(|event| !is_tempo_message(event)) {
             self.lines.push(format!(
                 "add {} {} {} {} {} {} {} {} {} {}",
@@ -114,11 +111,7 @@ impl llamatron_session::playback::realtime::player::Sender for RecordingSender {
         }
     }
 
-    fn forget(
-        &mut self,
-        tag: &llamatron_session::playback::realtime::timeline::ClipTag,
-        after: f64,
-    ) {
+    fn forget(&mut self, tag: &llamatron_playback::realtime::timeline::ClipTag, after: f64) {
         let after = if after == f64::NEG_INFINITY {
             "-inf".to_string()
         } else {
@@ -133,7 +126,7 @@ impl llamatron_session::playback::realtime::player::Sender for RecordingSender {
         self.lines.push(line);
     }
 
-    fn stop_tag(&mut self, tag: &llamatron_session::playback::realtime::timeline::ClipTag) {
+    fn stop_tag(&mut self, tag: &llamatron_playback::realtime::timeline::ClipTag) {
         let line = format!("stop {} {} {}", tag.scene, self.name(tag.track), tag.play);
         self.lines.push(line);
     }
@@ -156,7 +149,7 @@ pub(super) const PLAYER_STOP_STEP: usize = 20;
 pub(super) fn players(
     setlist: &llamatron_model::objects::setlist::Setlist,
 ) -> llamatron_engine::error::Rendered<String> {
-    use llamatron_session::playback::realtime::player::{ClipLaunch, Player};
+    use llamatron_playback::realtime::player::{ClipLaunch, Player};
     let mut texts = Vec::new();
     for name in setlist.song_names() {
         let Some(song) = setlist.song(name) else {
@@ -164,7 +157,7 @@ pub(super) fn players(
         };
         texts.push(format!("song {name}"));
         let routes = made_up_routes(&song.track_ids());
-        let score = llamatron_session::playback::realtime::score::PlayableSong::new(
+        let score = llamatron_playback::realtime::score::PlayableSong::new(
             setlist,
             song,
             &routes,
@@ -230,8 +223,8 @@ pub(super) fn live_edit_lines(
     setlist: &llamatron_model::objects::setlist::Setlist,
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
-    use llamatron_session::playback::realtime::player::{PlayableSongUpdate, Player};
-    use llamatron_session::playback::realtime::score::PlayableSong;
+    use llamatron_playback::realtime::player::{PlayableSongUpdate, Player};
+    use llamatron_playback::realtime::score::PlayableSong;
     let mut document = llamatron_document::Document::new(setlist.clone(), None);
     document.select_song(name);
     let mut sender = RecordingSender::new(document.song());

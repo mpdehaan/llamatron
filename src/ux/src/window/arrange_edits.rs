@@ -111,7 +111,7 @@ impl UiWindow {
     /// Solo, or unsolo, the track of the column the cursor is in; only one track is soloed at a time.
     pub(crate) fn switch_solo(&mut self) {
         if let Some(track) = self.cursor_track() {
-            let is_playing = self.session.transport.is_playing();
+            let is_playing = self.session.playback.transport().is_playing();
             let place = ArrangePlace::Track(track);
             self.run_operation(&SOLO_TRACK, Request::new(Target::Arranged { place, is_playing }));
         }

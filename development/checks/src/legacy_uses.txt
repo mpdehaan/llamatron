@@ -33,8 +33,8 @@ src/model/src/objects/setlist/mod.rs groove_mut
 src/model/src/objects/song/mod.rs melodic_count
 src/model/src/fundamentals/chord_text.rs of_degree
 src/model/src/fundamentals/numerals.rs wizard_numeral
-src/session/src/playback/realtime/preview.rs play_copy
-src/session/src/playback/realtime/preview.rs playing_copy
+src/playback/src/realtime/preview.rs play_copy
+src/playback/src/realtime/preview.rs playing_copy
 src/session/src/set_session.rs close_draft
 src/session/src/set_session.rs open_draft
 src/song_writing/src/choices/composition.rs draw_another_take

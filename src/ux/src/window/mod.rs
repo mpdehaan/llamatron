@@ -62,9 +62,10 @@ use llamatron_document::LoadedDocument;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
+use llamatron_playback::realtime::backend::choose_sound_output;
+use llamatron_session::exporting::export_offers;
 use llamatron_session::input::key::Key;
-use llamatron_session::playback::exporting::export_offers;
-use llamatron_session::program_start::{choose_sound_output, open_at_start};
+use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Reply;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
@@ -92,7 +93,7 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
 use crate::keys::key_names::{chord_keys, key_of};
-use crate::lights::{playing_step, UiLightReport};
+use crate::lights::UiLightReport;
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern::{self, UiPatternTab};
 use crate::looks::lists::{
@@ -275,7 +276,9 @@ impl UiWindow {
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
         let pattern = self.page_address().pattern_name();
-        let sounding = pattern.and_then(|pattern| playing_step(&self.session, pattern));
+        let session = &self.session;
+        let sounding =
+            pattern.and_then(|pattern| session.playback.playing_step(&session.document, pattern));
         self.trail.top_mut().sounding = sounding;
         pattern::lay_out_roll(&self.session.document, self.trail.top_mut());
         let mut page = UiPageDescription::clone(&self.describe_page());
@@ -1303,12 +1306,10 @@ impl UiWindow {
     }
 
     /// The window at Arrange on the set named, else a new set, the note an older file's conversion gives in the info
-    /// bar, and FluidSynth found where it is installed. Refused with the set's path where it does not open.
+    /// bar. Refused with the set's path where it does not open.
     pub fn on_set(path: Option<&std::path::Path>) -> Result<UiWindow, String> {
         let LoadedDocument { document, note } = open_at_start(path)?;
-        let mut session = SetSession::new(document);
-        session.find_fluidsynth();
-        let mut window = UiWindow::new(session);
+        let mut window = UiWindow::new(SetSession::new(document));
         if let Some(text) = note {
             window.notice = UiStatus::new(text);
         }

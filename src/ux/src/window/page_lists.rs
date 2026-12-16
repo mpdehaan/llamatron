@@ -74,7 +74,7 @@ impl UiWindow {
     pub(crate) fn add_on_page(&mut self) {
         let Some((list, _)) = self.page_list(None) else { return };
         let (add, _) = list.operations();
-        let target = list.into_target(self.session.transport.is_playing());
+        let target = list.into_target(self.session.playback.transport().is_playing());
         self.run_operation(add, Request::new(target));
     }
 
@@ -92,7 +92,7 @@ impl UiWindow {
     pub(crate) fn remove_listed(&mut self, place: &UiCursorPlace) {
         let Some((list, Some(row))) = self.page_list(Some(place)) else { return };
         let (_, remove) = list.operations();
-        let list = Box::new(list.into_target(self.session.transport.is_playing()));
+        let list = Box::new(list.into_target(self.session.playback.transport().is_playing()));
         self.run_operation(remove, Request::new(Target::Row { list, row }));
     }
 }

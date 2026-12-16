@@ -44,14 +44,12 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
-use crate::playback::realtime::backend::output_port_names;
-use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::timeline::TrackOutput;
-use crate::playback::realtime::transport::{
-    device_of, fluidsynth_port, instrument, routes, Transport,
-};
-use crate::playback::wav::fluidsynth_installed;
 use crate::prelude::*;
+use crate::realtime::backend::output_port_names;
+use crate::realtime::player::ClipLaunch;
+use crate::realtime::timeline::TrackOutput;
+use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
+use crate::wav::fluidsynth_installed;
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
@@ -742,6 +740,9 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::found::track_named;
+    use llamatron_document::testing::sets::read_set;
+    use llamatron_document::testing::test_names::LEAD;
     use llamatron_model::file::constants::file_format::ChordQualityWords;
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::preview_key;
@@ -750,12 +751,9 @@ mod tests {
     use llamatron_model::objects::{song, track};
 
     use super::*;
-    use crate::playback::realtime::score::PlayableSong;
-    use crate::playback::realtime::timeline::NOTE_ON;
-    use crate::set_session::SetSession;
-    use crate::testing::found::track_named;
-    use crate::testing::sets::read_set;
-    use crate::testing::test_names::LEAD;
+    use crate::launches::Playback;
+    use crate::realtime::score::PlayableSong;
+    use crate::realtime::timeline::NOTE_ON;
 
     /// G, and G major's notes on the way up from the G above middle C, as MIDI numbers.
     const G: &str = "G";
@@ -887,11 +885,11 @@ mod tests {
         let notes: Vec<i64> =
             events.iter().filter(|event| event.kind == NOTE_ON).map(|event| event.number).collect();
         assert_eq!(notes, G_MAJOR_RUN, "G A B C D E F# G");
-        let mut session = SetSession::new(document);
-        session.listen_to_scale(scale).expect("the scale plays");
-        assert!(session.preview.is_playing(), "Listen plays the scale");
-        session.preview.stop();
-        assert!(!session.preview.is_playing(), "Stop ends it");
+        let mut playback = Playback::default();
+        playback.listen_to_scale(&document, scale).expect("the scale plays");
+        assert!(playback.preview().is_playing(), "Listen plays the scale");
+        playback.stop();
+        assert!(!playback.preview().is_playing(), "Stop ends it");
     }
 
     #[test]

@@ -33,8 +33,8 @@ llamatron-model = { path = "../model", features = ["testing"] }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-backend = { path = "../backend", features = ["testing"] }
-llamatron-session = { path = "../session", features = ["testing"] }
-llamatron-document = { path = "../document" }
+llamatron-playback = { path = "../playback", features = ["testing"] }
+llamatron-document = { path = "../document", features = ["testing"] }
 llamatron-song-writing = { path = "../song_writing" }
 llamatron-music-theory = { path = "../music_theory" }
 

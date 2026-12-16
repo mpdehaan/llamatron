@@ -337,7 +337,7 @@ impl UiWindow {
     /// Rename what the page shows by the name typed, as Rename does.
     fn rename(&mut self, typed: &str) {
         if let Some(item) = renamed_item(self.page_address(), &self.session.document) {
-            let is_playing = self.session.transport.is_playing();
+            let is_playing = self.session.playback.transport().is_playing();
             let request = Request {
                 target: Target::Listed { item, is_playing },
                 answers: vec![Answer::Text(typed.to_string())],

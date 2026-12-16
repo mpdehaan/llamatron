@@ -1,16 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Playing from the window, through the session's transport and pattern preview as the tracker plays: Play and Listen
+//! Playing from the window, through the session's playback as the tracker plays: Play and Listen
 //! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the status
 //! then says, a refusal lit.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
-use llamatron_session::playback::realtime::player::PlayPlace;
-use llamatron_session::playback::realtime::preview::PatternToHear;
-use llamatron_session::set_session::SetSession;
+use llamatron_playback::launches::Playback;
+use llamatron_playback::realtime::player::PlayPlace;
+use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
@@ -29,7 +29,7 @@ const FIRST_SCENE: usize = 0;
 impl UiWindow {
     /// Whether anything plays: the song, a clip or the pattern preview.
     pub(crate) fn is_playing(&self) -> bool {
-        self.session.transport.is_playing() || self.session.preview.is_playing()
+        self.session.playback.is_playing()
     }
 
     /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
@@ -46,7 +46,9 @@ impl UiWindow {
             UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
                 Some(UiCursorPlace::SceneHeader(scene)) => self.play_from_scene_of(scene),
                 Some(UiCursorPlace::Clip { track, scene }) => {
-                    self.clip_scene(scene, track).map(|index| self.session.play_clip(index, track))
+                    let index = self.clip_scene(scene, track);
+                    let session = &mut self.session;
+                    index.map(|index| session.playback.play_clip(&session.document, index, track))
                 }
                 _ => self.play_scene(FIRST_SCENE),
             },
@@ -64,16 +66,17 @@ impl UiWindow {
             UiPageAddress::Clip { track, scene } => self.listen_to_clip(scene, track),
             UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
                 let listened = PatternToHear { pattern: name, opened_track: None };
-                Some(self.session.listen_to_pattern(&listened))
+                Some(self.session.playback.listen_to_pattern(&self.session.document, &listened))
             }
             UiPageAddress::Item { mode: UiModeId::Scales, name } => {
-                Some(self.session.listen_to_scale(&name))
+                Some(self.session.playback.listen_to_scale(&self.session.document, &name))
             }
             UiPageAddress::Track { track } if is_on_instrument_side(self) => {
-                let document = &self.session.document;
+                let session = &mut self.session;
+                let document = &session.document;
                 let song = document.current_song_name();
                 let instrument = instrument_key(document.setlist(), song, track);
-                instrument.map(|key| self.session.listen_to_instrument(&key))
+                instrument.map(|key| session.playback.listen_to_instrument(document, &key))
             }
             _ => None,
         };
@@ -92,27 +95,24 @@ impl UiWindow {
 
     /// Stop everything playing: the song, a clip and the pattern preview.
     pub(crate) fn stop(&mut self) {
-        self.session.preview.stop();
-        self.session.transport.stop_all();
+        self.session.playback.stop();
         self.say(MSG_STOPPED.to_string());
     }
 
     /// The emergency stop: everything stopped, even where no channel needs silencing, and every channel the
     /// instruments use silenced, as the status says.
     pub(crate) fn silence(&mut self) {
-        self.session.preview.stop();
-        self.session.transport.stop_all();
-        let said = self.session.transport.silence_everything(&self.session.document);
+        let said = self.session.playback.silence(&self.session.document);
         self.say(said);
     }
 
     /// Keep what plays ahead between inputs, hearing the edits made meanwhile; what the session says of them, and
     /// playback that ended by itself, which only a bug does, go to the status.
     pub fn tick(&mut self) {
-        if self.session.transport.take_ended() {
+        if self.session.playback.take_ended() {
             self.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }
-        if let Some(said) = self.session.tick() {
+        if let Some(said) = self.session.playback.tick(&self.session.document) {
             self.say(said);
         }
     }
@@ -131,8 +131,8 @@ impl UiWindow {
     /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
     /// bar's strip shows no "playing from" (the user, 2026-12-15); a scene waiting for the next bar says so.
     fn play_scene(&mut self, index: usize) -> Option<Result<String, Refused>> {
-        let started = self.session.play_from_scene(index);
-        let at_once = SetSession::playing_from(index);
+        let started = self.session.playback.play_from_scene(&self.session.document, index);
+        let at_once = Playback::playing_from(index);
         Some(started.map(|said| if said == at_once { String::new() } else { said }))
     }
 
@@ -143,11 +143,11 @@ impl UiWindow {
         track: TrackId,
     ) -> Option<Result<String, Refused>> {
         let index = self.clip_scene(scene, track)?;
-        if let Some(refusal) = self.session.clip_refusal(track) {
+        if let Some(refusal) = Playback::clip_refusal(&self.session.document, track) {
             self.show_refusal(refusal);
             return None;
         }
-        Some(self.session.listen_to_clip(index, track))
+        Some(self.session.playback.listen_to_clip(&self.session.document, index, track))
     }
 
     /// The place of a scene of the current song, by its id.
@@ -159,7 +159,7 @@ impl UiWindow {
     /// stop, and it stops;
     /// else the cursor goes to its scene or clip, which plays as Space plays it there.
     pub(crate) fn press_play_button(&mut self, place: UiCursorPlace) {
-        let transport = &self.session.transport;
+        let transport = self.session.playback.transport();
         let starting = transport.queued_to_start();
         let is_playing = match place {
             UiCursorPlace::SceneHeader(scene) => self.scene_index(scene).is_some_and(|index| {

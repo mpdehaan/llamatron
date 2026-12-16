@@ -25,7 +25,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::test_names;
 
 /// What the small set names its things.

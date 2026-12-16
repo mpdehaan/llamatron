@@ -27,7 +27,7 @@ use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
 use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 
 use crate::{test_names, track_id};
 

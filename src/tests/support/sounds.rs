@@ -11,7 +11,7 @@ use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_session::playback::sound_spec::synth_spec;
+use llamatron_playback::sound_spec::synth_spec;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::offered::offered;

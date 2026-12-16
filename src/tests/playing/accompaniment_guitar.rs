@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, chords_track, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };

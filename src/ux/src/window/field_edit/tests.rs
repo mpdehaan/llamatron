@@ -5,6 +5,7 @@
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_document::testing::fixtures::{self, FIXTURES};
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
@@ -12,7 +13,6 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
-use llamatron_session::testing::fixtures::{self, FIXTURES};
 use llamatron_strings::text::labels::MSG_DESCRIPTION_LABEL;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 

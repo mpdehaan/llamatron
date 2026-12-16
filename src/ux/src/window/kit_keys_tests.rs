@@ -4,6 +4,7 @@
 //! A kit pattern's grid by keys on its Kit tab, on a new set: a hit put, its velocity stepped and taken away,
 //! each as the model's own edit and one undo step; H plays the voice; I opens the instrument's page.
 
+use llamatron_document::testing::fixtures;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
 use llamatron_model::objects::pattern::kit_hits::KitHit;
@@ -11,7 +12,6 @@ use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::KitFocus;
-use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use super::arrange_edits_tests::type_and_answer;

@@ -4,6 +4,7 @@
 //! Arrange's edits by keys on the wizard's song, each read back from the set and undone as one step.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
@@ -13,7 +14,6 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
 use llamatron_session::input::key::Key;
-use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::messages::{
     MSG_NEW_PATTERN_CHOICE, MSG_PASTE_CLIP_AMONG_ITS_KIND, MSG_PASTE_TRACK_AMONG_ITS_KIND,

@@ -10,8 +10,8 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::lengths::Lengths;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::Song;
+use llamatron_playback::clock::clock;
 use llamatron_session::arrange::clip_marks;
-use llamatron_session::playback::clock::clock;
 
 use crate::description::arrange::{
     UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,

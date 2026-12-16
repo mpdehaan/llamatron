@@ -26,8 +26,8 @@ use llamatron_model::objects::song::{self, Song};
 
 #[cfg(test)]
 use crate::constants::spec;
-use crate::playback::realtime::row_clock::RowClock;
-use crate::playback::realtime::timeline::{
+use crate::realtime::row_clock::RowClock;
+use crate::realtime::timeline::{
     clip_timeline, clock_of, ClipTag, ScenePlace, TimelineEvent, TrackOutput, NOTE_OFF, NOTE_ON,
     PROGRAM_CHANGE,
 };
@@ -424,8 +424,9 @@ fn in_time_order(event: &TimelineEvent) -> (Rational, i64) {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::sets::read_set;
+
     use super::*;
-    use crate::testing::sets::read_set;
 
     /// Each step that draws lights the slot it took, from the step's time on, and nothing is lit before the first draw.
     #[test]

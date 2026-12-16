@@ -17,11 +17,10 @@ use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::values::scale::ScaleType;
+use llamatron_playback::clock::clock_from_rational;
 use llamatron_strings::text::labels::{self, ColumnHeadings};
 use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
-
-use crate::playback::clock::clock_from_rational;
 
 pub const SCALE_HEADINGS: [&str; 4] = [
     ColumnHeadings::SELECT_SCALE,

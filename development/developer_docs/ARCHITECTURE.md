@@ -88,12 +88,13 @@ flowchart TD
     synthesis["synthesis"]
     backend["backend"]
     model["model"]
-    document["document"]
     drawing["drawing"]
     engine["engine"]
     exporters["exporters"]
     importers["importers"]
     song_writing["song-writing"]
+    document["document"]
+    playback["playback"]
     session["session"]
     ux["ux"]
     helper["helper"]
@@ -110,7 +111,7 @@ flowchart TD
     helper --> math
     helper --> model
     helper --> music_theory
-    helper --> session
+    helper --> playback
     helper --> strings
     helper --> synthesis
     helper --> ux
@@ -119,6 +120,7 @@ flowchart TD
     ux --> drawing
     ux --> engine
     ux --> model
+    ux --> playback
     ux --> session
     ux --> strings
     session --> backend
@@ -131,9 +133,23 @@ flowchart TD
     session --> midi
     session --> model
     session --> music_theory
-    session --> song_writing
+    session --> playback
     session --> strings
     session --> synthesis
+    playback --> backend
+    playback --> core
+    playback --> document
+    playback --> engine
+    playback --> math
+    playback --> midi
+    playback --> model
+    playback --> music_theory
+    playback --> strings
+    playback --> synthesis
+    document --> core
+    document --> model
+    document --> song_writing
+    document --> strings
     song_writing --> core
     song_writing --> math
     song_writing --> model
@@ -163,9 +179,6 @@ flowchart TD
     drawing --> model
     drawing --> music_theory
     drawing --> strings
-    document --> core
-    document --> model
-    document --> strings
     model --> core
     model --> math
     model --> midi
@@ -199,13 +212,14 @@ flowchart TD
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `song_mixers`, `synth` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
 | model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
-| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song and its undo history, through which every change of the set passes. | `history`, `testing`, `whole_pattern` |
 | drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with. | `boxes`, `constants`, `frame`, `geometry`, `groove_cells`, `keyboard`, `map`, `open_headings`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `style`, `text`, `theme`, `title_card`, `vertical_gauge`, `viewport` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `clip`, `error`, `generators`, `groove`, `order`, `positions`, `realizer`, `registers`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `reading`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `subgenre`, `touch`, `verse_tune`, `writing` |
-| session | `src/session/` | llamatron's session, shared by every front end: the open set's playing and previewing, its exports, and the music worked out from it for a page to show. | `about`, `arrange`, `chord_dialog`, `constants`, `document`, `input`, `keyswitch_dialog`, `pattern_page`, `playback`, `program_start`, `prompts`, `saving`, `set_session`, `testing` |
+| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song and its undo history, through which every change of the set passes. | `history`, `testing`, `whole_pattern` |
+| playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `realtime`, `sound_spec`, `testing`, `wav` |
+| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, the export kinds offered, and what a page shows worked out from the set. | `about`, `arrange`, `chord_dialog`, `document`, `exporting`, `input`, `keyswitch_dialog`, `pattern_page`, `program_start`, `prompts`, `saving`, `set_session` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `title_screen`, `workspace` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
@@ -259,7 +273,7 @@ clip for other DAWs, or a General MIDI file (`src/exporters/src/midi.rs`).
 They know only the grid, which is why every kind lays the scenes out the same
 way. The grid carries the time signature, and the writers put it in each file,
 so a DAW draws its bars where the song's beats are. The WAV export plays the
-song through the built-in synths and FluidSynth (`src/session/src/playback/wav.rs`).
+song through the built-in synths and FluidSynth (`src/playback/src/wav.rs`).
 
 The MIDI import (`src/importers/src/import.rs`) reads a MIDI file, finds its
 keys and chords, cuts it into patterns and writes a song of tracks, patterns
@@ -267,15 +281,16 @@ and scenes.
 
 ### Real Time
 
-The session's transport (`src/session/src/playback/realtime/transport.rs`) is real
-time's one door: it works out where each track plays, renders the song into a
-score (`src/session/src/playback/realtime/score.rs`), and hands it to the player
-(`src/session/src/playback/realtime/player.rs`), which launches scenes and clips as
+The playback crate's transport
+(`src/playback/src/realtime/transport.rs`) is real time's one door: it works
+out where each track plays, renders the song into a score
+(`src/playback/src/realtime/score.rs`), and hands it to the player
+(`src/playback/src/realtime/player.rs`), which launches scenes and clips as
 each clip's Follow action and each scene's Launch together say. An edit made
 while a song plays is rendered again with the same seed once the keys settle,
 and taken from the moment the song's live response says. The pattern preview,
 which plays Listen, has its own transport
-(`src/session/src/playback/realtime/preview.rs`), so it plays beside the song.
+(`src/playback/src/realtime/preview.rs`), so it plays beside the song.
 
 The score's notes then go to the sound engine, the backend (`src/backend/`),
 which sends each event at its moment on threads of its own, so drawing a page

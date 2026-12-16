@@ -10,7 +10,7 @@ use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, keys_band, strum, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };

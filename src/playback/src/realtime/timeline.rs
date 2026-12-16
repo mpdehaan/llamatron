@@ -17,7 +17,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
 
-use crate::playback::realtime::row_clock::RowClock;
+use crate::realtime::row_clock::RowClock;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.

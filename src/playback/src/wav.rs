@@ -35,11 +35,11 @@ use llamatron_strings::errors;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 use crate::constants::environment;
-use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
-use crate::playback::realtime::timeline::{tempo_parts, TrackOutput};
-use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
-use crate::playback::sound_spec::{mixers_spec, synth_spec};
 use crate::prelude::*;
+use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
+use crate::realtime::timeline::{tempo_parts, TrackOutput};
+use crate::realtime::transport::{fluid_channels, fluidsynth_port, routes};
+use crate::sound_spec::{mixers_spec, synth_spec};
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -594,9 +594,11 @@ mod tests {
 
     #[test]
     fn an_export_where_nothing_can_sound_is_refused_saying_why() {
-        let only_fluidsynth_missing = what_sounds(true, false, false);
+        let (fluidsynth_tracks, built_in_tracks, installed) = (true, false, false);
+        let only_fluidsynth_missing = what_sounds(fluidsynth_tracks, built_in_tracks, installed);
         assert_eq!(only_fluidsynth_missing, Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()));
-        let no_instrument_sounds = what_sounds(false, false, true);
+        let (fluidsynth_tracks, built_in_tracks, installed) = (false, false, true);
+        let no_instrument_sounds = what_sounds(fluidsynth_tracks, built_in_tracks, installed);
         assert_eq!(no_instrument_sounds, Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()));
     }
 

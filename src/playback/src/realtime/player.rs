@@ -22,9 +22,9 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
 use llamatron_model::objects::ids::TrackId;
 
-use crate::playback::realtime::clip_notes::{self, NoteId};
-use crate::playback::realtime::score::{PlayableSong, Replay};
-use crate::playback::realtime::timeline::{
+use crate::realtime::clip_notes::{self, NoteId};
+use crate::realtime::score::{PlayableSong, Replay};
+use crate::realtime::timeline::{
     ClipTag, TimelineEvent, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
 };
 
@@ -973,11 +973,11 @@ impl Player {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::fixtures::{arena_rock, wizard_song};
     use llamatron_engine::realizer::TEST_SEED;
 
     use super::*;
-    use crate::playback::realtime::transport::routes;
-    use crate::testing::fixtures::{arena_rock, wizard_song};
+    use crate::realtime::transport::routes;
 
     /// How far ahead of now a launch from silence starts; a moment after a launch's start.
     const LEAD: f64 = 0.1;

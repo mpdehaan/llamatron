@@ -10,7 +10,7 @@ use std::f64::consts::TAU;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_session::playback::wav::fluidsynth_installed;
+use llamatron_playback::wav::fluidsynth_installed;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::{self, OscillatorEntry, Suitability};
 use llamatron_tests::loudness::integrated_loudness;

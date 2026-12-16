@@ -4,7 +4,7 @@
 //! A clip's notes as they sound, read from its events counted from its scene's start: what the green light after a
 //! track's name asks, and what sounds at a moment where a clip is cut.
 
-use crate::playback::realtime::timeline::{TimelineEvent, NOTE_OFF, NOTE_ON};
+use crate::realtime::timeline::{TimelineEvent, NOTE_OFF, NOTE_ON};
 
 /// A note of a clip as it sounds: its start and end in seconds from the scene's start.
 #[derive(Clone, Copy, Debug, PartialEq)]

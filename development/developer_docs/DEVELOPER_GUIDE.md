@@ -65,7 +65,7 @@ as in any Rust project.
 | A page or a dialog | `legacy/tracker/src/pages/`, in folders by what the page edits |
 | A key | `legacy/tracker/src/keys/bindings/` |
 | A word the program shows | `src/strings/src/text/` |
-| Real-time playback | `src/session/src/playback/realtime/` and `src/backend/` |
+| Real-time playback | `src/playback/src/realtime/` and `src/backend/` |
 
 ## How a Page Works
 

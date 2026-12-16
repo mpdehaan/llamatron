@@ -60,9 +60,7 @@ impl UiWindow {
     /// Hold a set in place of the one open, whatever played of it stopped, the window back on Arrange of its first song,
     /// its sidebar and its songs read from it.
     fn take_set(&mut self, document: Document) {
-        self.session.preview.stop();
-        self.session.transport.stop_all();
-        self.session.document = document;
+        self.session.open_set(document);
         self.trail = UiPageTrail::at_arrange();
         self.sidebar = UiSidebarState::default();
         self.give_keys(UiKeyRegion::Page);

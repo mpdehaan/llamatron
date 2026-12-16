@@ -4,6 +4,8 @@
 //! The steps' rows: what a draw's row shows, and what ENTER on a statement's part asks and writes.
 
 use llamatron_core::data::Data;
+use llamatron_document::testing::sets::read_set;
+use llamatron_document::testing::test_names;
 use llamatron_document::Document;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::file::constants::file_format;
@@ -14,8 +16,6 @@ use super::*;
 use crate::pattern_page::rows::statements::StatementQuestion;
 use crate::pattern_page::rows::RowName;
 use crate::pattern_page::{PatternPage, PatternView};
-use crate::testing::sets::read_set;
-use crate::testing::test_names;
 
 /// A set's tune, as its page reads it.
 fn tune_page<'a>(document: &'a Document, view: &'a PatternView) -> PatternPage<'a> {

@@ -12,7 +12,7 @@ use llamatron_importers::reading::read_midi;
 use llamatron_midi::MIN_VELOCITY;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY};
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::{read_set, set_text};
 
 const DEFAULT_VELOCITY_SET: &str = "playing/default_velocity.yml";

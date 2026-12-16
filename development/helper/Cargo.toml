@@ -25,7 +25,7 @@ llamatron-model = { path = "../../src/model" }
 llamatron-engine = { path = "../../src/engine" }
 llamatron-exporters = { path = "../../src/exporters" }
 llamatron-importers = { path = "../../src/importers" }
-llamatron-session = { path = "../../src/session" }
+llamatron-playback = { path = "../../src/playback" }
 llamatron-document = { path = "../../src/document" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }

@@ -8,6 +8,9 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::{arena_rock, wizard_song};
+use llamatron_document::testing::found::track_named;
+use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
@@ -18,10 +21,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{
     FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
-use llamatron_session::testing::fixtures::{arena_rock, wizard_song};
-use llamatron_session::testing::found::track_named;
-use llamatron_session::testing::rendered::rendered_song;
-use llamatron_session::testing::test_names::MADE_BY_THE_WIZARD;
+use llamatron_playback::testing::rendered_song;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};

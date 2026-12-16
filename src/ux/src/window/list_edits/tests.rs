@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
 use llamatron_model::commands::operation::{Request, Target};
@@ -17,7 +18,6 @@ use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
-use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
@@ -208,7 +208,7 @@ fn assert_in_name_order(window: &UiWindow, mode: UiModeId) {
 /// its uses, and the set stays as it was; whether the mode lists one.
 fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: UiModeId) -> bool {
     let document = &window.session.document;
-    let is_playing = window.session.transport.is_playing();
+    let is_playing = window.session.playback.transport().is_playing();
     let used = shown_names(window).into_iter().find(|name| {
         let section = section_of(window, name);
         section.is_some_and(|section| {
@@ -481,7 +481,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let used = shown_names(&window).into_iter().find(|name| {
         let document = &window.session.document;
         let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };
-        let is_playing = window.session.transport.is_playing();
+        let is_playing = window.session.playback.transport().is_playing();
         is_refused_in_dialog(document, item, is_playing)
     });
     let used = used.expect("a clip plays a pattern");

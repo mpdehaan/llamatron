@@ -16,7 +16,7 @@ use syn::{ExprPath, Ident, Path, UseTree};
 use crate::{every_rust_file, exit_code, read_trees, rust_names, BUILT, RUST_SUFFIX, SAMPLES};
 
 /// The one file that chooses a device, and the files that open the sound card and MIDI ports by their libraries.
-const CHOOSES_A_DEVICE: &str = "src/session/src/program_start.rs";
+const CHOOSES_A_DEVICE: &str = "src/playback/src/realtime/backend.rs";
 const OPEN_OUTPUTS: [&str; 4] = [
     "src/backend/src/audio/player.rs",
     "src/backend/src/daemon/sending.rs",

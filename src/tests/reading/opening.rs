@@ -18,7 +18,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
-use llamatron_session::testing::rendered::rendered_song;
+use llamatron_playback::testing::rendered_song;
 use llamatron_strings::messages;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};

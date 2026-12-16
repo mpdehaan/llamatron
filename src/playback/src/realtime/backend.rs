@@ -25,12 +25,11 @@ use llamatron_backend::sender::engine::TimedEvent;
 use llamatron_core::data::Data;
 use llamatron_strings::errors;
 
-use crate::constants::environment;
-use crate::playback::constants::playback;
-use crate::playback::realtime::player::Sender;
-use crate::playback::realtime::timeline::{ClipTag, TimelineEvent};
-use crate::playback::wav::{fluidsynth_path, soundfont_path};
+use crate::constants::{environment, playback};
 use crate::prelude::*;
+use crate::realtime::player::Sender;
+use crate::realtime::timeline::{ClipTag, TimelineEvent};
+use crate::wav::{fluidsynth_path, soundfont_path};
 
 /// A built-in route's port and channel, with the sound it plays as the backend compiles it.
 pub(crate) type RouteSound = ((String, i64), Data);
@@ -356,9 +355,11 @@ fn start_refusal(answer: Option<&BackendAnswer>) -> String {
 /// them, is silent.
 static SOUND_OUTPUT: OnceLock<SoundOutput> = OnceLock::new();
 
-/// Send the run's sound to an output for the rest of the run; the first output set stands.
-pub fn send_sound_to(output: SoundOutput) {
-    let _ = SOUND_OUTPUT.set(output);
+/// Send the run's sound and MIDI to the computer's outputs for the rest of the run: the sound to the output named, else
+/// the default one; the first output set stands. The one place a sound output device is chosen, which only a program's
+/// own start calls, so that tests and tools play silently.
+pub fn choose_sound_output(name: Option<String>) {
+    let _ = SOUND_OUTPUT.set(SoundOutput::Device(name));
 }
 
 /// Where the run's sound goes: silent until the program's start chooses a device.
@@ -369,12 +370,12 @@ fn sound_output() -> SoundOutput {
 #[cfg(test)]
 mod tests {
     use llamatron_backend::protocol::answers::{BackendError, BackendErrorKind};
+    use llamatron_document::testing::test_names;
     use llamatron_math::Rational;
     use llamatron_model::objects::ids::TrackId;
 
     use super::*;
-    use crate::playback::realtime::transport::{built_in_route, opened_port};
-    use crate::testing::test_names;
+    use crate::realtime::transport::{built_in_route, opened_port};
 
     /// A failed start says the backend's own reason; a start with no answer says the general text.
     #[test]
@@ -403,14 +404,14 @@ mod tests {
             seconds: soon,
             port: test_names::NOWHERE.to_string(),
             channel: 0,
-            kind: crate::playback::realtime::timeline::NOTE_ON,
+            kind: crate::realtime::timeline::NOTE_ON,
             number: pitch,
             value: velocity,
             tag: tag.clone(),
             switch: false,
         };
         sender.add(vec![event]);
-        sender.forget(&tag, crate::playback::realtime::player::BEFORE_EVERYTHING);
+        sender.forget(&tag, crate::realtime::player::BEFORE_EVERYTHING);
         sender.stop_tag(&tag);
         sender.silence(&[]);
         sender.stop_all();

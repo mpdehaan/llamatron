@@ -24,7 +24,7 @@ pub(super) fn timelines(
                 .render()?;
         let routes = made_up_routes(&song.track_ids());
         let names = track_names(song);
-        for event in llamatron_session::playback::realtime::timeline::song_timeline(&grid, &routes)?
+        for event in llamatron_playback::realtime::timeline::song_timeline(&grid, &routes)?
             .into_iter()
             .filter(|event| !is_tempo_message(event))
         {

@@ -11,7 +11,7 @@ use llamatron_model::objects::choices::musician::{Activity, BandPlayer};
 use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, MUSICIAN};
 use llamatron_model::objects::generators::musician::{ACTIVITY, PLAYER};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_session::constants::spec;
+use llamatron_playback::constants::spec;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
 use llamatron_tests::track_id;
 /// The octave the clip's chords are written in.
