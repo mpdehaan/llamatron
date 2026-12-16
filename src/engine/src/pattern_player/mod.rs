@@ -503,6 +503,7 @@ impl<'a> PatternPlayer<'a> {
         let effects = self.effects_at(now.moment);
         let play = HitAdditions {
             length: plan.step_length.min(plan.pass_length - now.time),
+            default_velocity: self.default_velocity,
             accent: self.accent,
             velocity_added: effects.velocity,
             counting: plan.counting,

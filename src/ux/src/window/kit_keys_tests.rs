@@ -9,11 +9,12 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::constants::tabs::INSTRUMENT_SIDE;
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
-use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_session::input::key::Key;
+use llamatron_strings::marks;
 
 use super::pattern_edits_tests::{operated, press, set};
 use super::tests::choose;
@@ -137,14 +138,21 @@ fn kit_bottom_voice() -> usize {
     KitCursorRow::Voice(0).voice()
 }
 
+/// The lines of the kit's grid as its page draws them.
+fn kit_lines(window: &UiWindow) -> Vec<String> {
+    let page = window.live_page().expect("the pattern's page");
+    page.grid.iter().flat_map(|grid| grid.lines.clone()).collect()
+}
+
 /// The hit under the kit's cursor.
 fn hit(window: &UiWindow) -> Option<KitHit> {
     let document = &window.session.document;
     shown_pattern(document, window.session.navigation.trail().top())?.page(document).hit()
 }
 
-/// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane and holding it; a number in the
-/// lane's range is written to the hit as one undo step, and one outside it refused, the hit as it was.
+/// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane, empty for a hit at the Default
+/// velocity; a number in the lane's range is written to the hit as one undo step, and one outside it refused, the hit
+/// as it was.
 #[test]
 fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let mut window = on_kit();
@@ -153,19 +161,51 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
         press(&mut window, &[DOWN_KEY]);
     }
     let held = hit(&window).expect("a hit").velocity;
+    assert_eq!(held, HitVelocity::Default, "Space puts a hit at the Default velocity");
     press(&mut window, &[Key::Enter]);
     let UiSubwindowDescription::Open { title, text_box: Some(text_box), .. } = &window.subwindow
     else {
         panic!("ENTER asks in a box");
     };
     assert_eq!(title, KitLane::Velocity.title());
-    assert_eq!(text_box.text, held.to_string());
+    assert_eq!(text_box.text, String::new(), "the hit has no velocity of its own");
     let (lowest, highest) = KitLane::Velocity.range();
     type_and_answer(&mut window, &(highest + 1).to_string());
     assert_eq!(hit(&window).expect("a hit").velocity, held, "a number past the lane is refused");
     press(&mut window, &[Key::Enter]);
     type_and_answer(&mut window, &lowest.to_string());
-    assert_eq!(hit(&window).expect("a hit").velocity, lowest);
+    assert_eq!(hit(&window).expect("a hit").velocity, HitVelocity::Own(lowest));
     window.step_history(UiHistoryDirection::Undo);
     assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
+}
+
+/// A hit at the Default velocity shows "?" in the Velocity lane and the hard hit's block on its voice; Space on the
+/// Velocity lane and on the Chance lane of a step with no hit puts one there, as Space on Accent puts an accented one.
+#[test]
+fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_one() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY, Key::Right]);
+    let is_hard = |line: &String| line.contains(marks::MSG_HARD_HIT);
+    assert!(kit_lines(&window).iter().any(is_hard), "a full block off the cursor");
+    press(&mut window, &[Key::Left]);
+    while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
+        press(&mut window, &[DOWN_KEY]);
+    }
+    let velocity_lane = KitLane::Velocity.label();
+    let lane_line = kit_lines(&window).into_iter().find(|line| line.contains(&velocity_lane));
+    let lane_line = lane_line.expect("the Velocity lane");
+    assert!(lane_line.contains(marks::MSG_INHERITED_CELL), "{lane_line}");
+    for lane in LANES {
+        while window.session.navigation.trail().top().pattern.kit().lane().is_some() {
+            press(&mut window, &[UP_KEY]);
+        }
+        press(&mut window, &[BACKSPACE_KEY]);
+        assert_eq!(hit(&window), None, "the hit is taken away");
+        while window.session.navigation.trail().top().pattern.kit().lane() != Some(lane) {
+            press(&mut window, &[DOWN_KEY]);
+        }
+        press(&mut window, &[SPACE_KEY]);
+        let put = KitHit { accent: lane == KitLane::Accent, ..NEW_HIT };
+        assert_eq!(hit(&window), Some(put), "Space on {lane:?} puts a hit");
+    }
 }

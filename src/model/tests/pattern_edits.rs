@@ -18,9 +18,9 @@ use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::hit_edits::{
-    KitPlace, FLIP_ACCENT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
+    KitPlace, FLIP_ACCENT, PUT_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
-use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE,
@@ -133,14 +133,48 @@ fn a_one_step_note_is_neither_shortened_nor_split_and_is_lengthened_into_a_rest(
 }
 
 #[test]
-fn a_hit_is_put_at_the_kits_velocity_stepped_and_accented() {
+fn a_hit_is_put_at_the_default_velocity_stepped_from_the_places_and_accented() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
     apply(&mut set, &PUT_OR_TAKE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
-    assert_eq!(first_hit(&set).map(|hit| hit.velocity), Some(VELOCITY));
+    assert_eq!(first_hit(&set), Some(NEW_HIT), "a hit at the Default velocity");
     apply(&mut set, &RAISE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
-    assert!(first_hit(&set).is_some_and(|hit| hit.velocity > VELOCITY), "the velocity is higher");
+    let raised = first_hit(&set).map(|hit| hit.velocity);
+    let is_higher = matches!(raised, Some(HitVelocity::Own(velocity)) if velocity > VELOCITY);
+    assert!(is_higher, "a velocity of its own, above the place's: {raised:?}");
     apply(&mut set, &FLIP_ACCENT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
     assert!(first_hit(&set).is_some_and(|hit| hit.accent), "the hit is accented");
+}
+
+/// Space on the Velocity or the Chance lane of a step with no hit puts one at the Default velocity, and changes
+/// nothing where a hit is.
+#[test]
+fn put_hit_puts_a_hit_only_where_none_is() {
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    apply(&mut set, &PUT_HIT, hit_at(KitLane::Chance), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set), Some(NEW_HIT));
+    apply(&mut set, &FLIP_ACCENT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
+    let accented = first_hit(&set);
+    apply(&mut set, &PUT_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set), accented, "the hit there stays as it was");
+}
+
+/// An accent or a chance set on a step with no hit puts a hit at the Default velocity there (2570 A); a velocity
+/// stepped there puts none.
+#[test]
+fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set), None, "a velocity stepped puts no hit");
+    apply(&mut set, &FLIP_ACCENT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set), Some(KitHit { accent: true, ..NEW_HIT }));
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    let chance = 50;
+    let typed = vec![Answer::Text(chance.to_string())];
+    apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Chance), typed).expect(PUT);
+    assert_eq!(first_hit(&set), Some(KitHit { chance: Some(chance), ..NEW_HIT }));
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Chance), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set), Some(NEW_HIT), "a chance stepped up from always is always");
 }
 
 #[test]
@@ -152,7 +186,7 @@ fn a_lane_number_typed_outside_its_range_is_refused_and_one_inside_is_written() 
     let refused = apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(too_loud));
     assert!(refused.is_err(), "{too_loud} is past the lane's range");
     apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(MAX_VELOCITY)).expect(PUT);
-    assert_eq!(first_hit(&set).map(|hit| hit.velocity), Some(MAX_VELOCITY));
+    assert_eq!(first_hit(&set).map(|hit| hit.velocity), Some(HitVelocity::Own(MAX_VELOCITY)));
 }
 
 #[test]

@@ -18,10 +18,11 @@ use crate::sound::{NoteGlide, NoteSound, Playable};
 /// The notes that a kit sends in place of its sounds' own numbers, by sound.
 pub(super) struct KitNotes(Vec<(i64, i64)>);
 
-/// What a step adds to its hits: how long they last, the velocity of an accent, and the velocity drifts add. A pass that
-/// only counts plays every hit, whatever its chance.
+/// What a step adds to its hits: how long they last, the velocity a hit with none of its own plays at, the velocity of
+/// an accent, and the velocity drifts add. A pass that only counts plays every hit, whatever its chance.
 pub(super) struct HitAdditions {
     pub(super) length: Rational,
+    pub(super) default_velocity: i64,
     pub(super) accent: i64,
     pub(super) velocity_added: i64,
     pub(super) counting: bool,
@@ -42,7 +43,8 @@ impl KitNotes {
     fn note(&self, sound: i64, hit: &KitHit, play: &HitAdditions) -> NoteSound {
         let midi = self.note_of(sound);
         let accent = if hit.accent { play.accent } else { 0 };
-        let velocity = hit.velocity + accent + play.velocity_added;
+        let velocity =
+            hit.velocity.or_default(play.default_velocity) + accent + play.velocity_added;
         NoteSound {
             length: Some(play.length),
             midi,

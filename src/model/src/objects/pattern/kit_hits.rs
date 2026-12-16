@@ -18,22 +18,52 @@ use crate::objects::pattern::step_checks::taken_step_at;
 /// A sound's rows are checked as a drum pattern's are.
 const ON_DRUMS: bool = true;
 
+/// How loud a hit plays: at the Default velocity its track inherits, or at a velocity of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HitVelocity {
+    Default,
+    Own(i64),
+}
+
+impl HitVelocity {
+    /// The velocity the hit plays at, the Default velocity given for a hit with none of its own.
+    pub fn or_default(self, default: i64) -> i64 {
+        match self {
+            HitVelocity::Default => default,
+            HitVelocity::Own(velocity) => velocity,
+        }
+    }
+
+    /// The velocity as a file writes it in the drum's place: `true` for the Default velocity, else its number.
+    fn to_data(self) -> Data {
+        match self {
+            HitVelocity::Default => Data::Bool(true),
+            HitVelocity::Own(velocity) => Data::whole(velocity),
+        }
+    }
+}
+
 /// One hit: its velocity, whether it is accented, and its chance of playing in percent, or None for always.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KitHit {
-    pub velocity: i64,
+    pub velocity: HitVelocity,
     pub accent: bool,
     pub chance: Option<i64>,
 }
+
+/// A hit put where none was: at the Default velocity, unaccented, always playing.
+pub const NEW_HIT: KitHit = KitHit { velocity: HitVelocity::Default, accent: false, chance: None };
 
 /// The velocities are shown in thirds, each as a block of its own.
 const BLOCKS: i64 = 3;
 
 impl KitHit {
-    /// The block a hit shows on its voice's row: soft, medium or hard, by the third of the velocities it is in.
+    /// The block a hit shows on its voice's row: soft, medium or hard, by the third of the velocities its own is in;
+    /// hard for a hit at the Default velocity, whose lane's "?" tells it apart.
     pub fn shown_block(self) -> &'static str {
         let blocks = [marks::MSG_SOFT_HIT, marks::MSG_MEDIUM_HIT, marks::MSG_HARD_HIT];
-        let place = (self.velocity * BLOCKS / (MAX_VELOCITY + 1)).clamp(0, BLOCKS - 1);
+        let HitVelocity::Own(velocity) = self.velocity else { return marks::MSG_HARD_HIT };
+        let place = (velocity * BLOCKS / (MAX_VELOCITY + 1)).clamp(0, BLOCKS - 1);
         blocks[place as usize]
     }
 }
@@ -87,11 +117,18 @@ fn sound_of(voice: &Data) -> Result<i64, NearestValueError> {
 impl SoundHits {
     fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, NearestValueError> {
         let sound = sound_of(voice)?;
+        let written = voice.get(PatternRowWords::VELOCITY).and_then(Data::as_list);
         let velocities = taken_row(voice, PatternRowWords::VELOCITY, step_count)?;
         let accents = taken_row(voice, PatternRowWords::ACCENT, step_count)?;
         let chances = taken_row(voice, PatternRowWords::PROBABILITY, step_count)?;
+        let velocity = |step: usize| {
+            if value_at(written, step).is_some_and(Data::is_true) {
+                return Some(HitVelocity::Default);
+            }
+            value_at(velocities.as_deref(), step)?.as_i64().map(HitVelocity::Own)
+        };
         let hit = |step: usize| {
-            let velocity = value_at(velocities.as_deref(), step)?.as_i64()?;
+            let velocity = velocity(step)?;
             Some(KitHit {
                 velocity,
                 accent: value_at(accents.as_deref(), step).is_some_and(Data::is_true),
@@ -115,7 +152,7 @@ impl SoundHits {
     }
 
     fn to_data(&self) -> Data {
-        let velocities = self.row(|hit| Data::whole(hit.velocity), &Data::Null);
+        let velocities = self.row(|hit| hit.velocity.to_data(), &Data::Null);
         let mut pairs = vec![
             (KitVoiceWords::SOUND, Data::whole(self.sound)),
             (PatternRowWords::VELOCITY, velocities),

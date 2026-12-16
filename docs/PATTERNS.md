@@ -192,12 +192,14 @@ The rows are the voices of the track's
 at the top. When the track plays FluidSynth or a MIDI device, they are the
 drums of General MIDI, the lowest note at the bottom.
 
-A light, medium or full block is a soft, medium or hard hit.
+A light, medium or full block is a soft, medium or hard hit. A hit added by
+`Space` plays at the track's Default velocity until its own velocity is set.
+Such a hit shows a full block, and its Velocity lane shows `?`.
 
 | Key | What it does |
 | --- | --- |
 | Arrows | Move along the steps, and up and down the drums and the lanes |
-| `Space` or `ENTER` | Adds a hit, as hard as the last one, or removes it |
+| `Space` or `ENTER` | Adds a hit at the Default velocity, or removes it |
 | `[`, `]` | Make the hit softer or harder |
 | `Bksp` | Removes the hit |
 | `H` | Plays the drum under the cursor |
@@ -214,9 +216,13 @@ over other drums does not change it.
 
 | Lane | What it does | Keys |
 | --- | --- | --- |
-| Velocity | How hard the hit is, from 1 to 127 | `[`, `]`, `ENTER` to type |
+| Velocity | How hard the hit is, from 1 to 127; `?` is the track's Default velocity | `[`, `]`, `ENTER` to type |
 | Accent | Adds the track's Accent to the velocity | `Space` or `ENTER` |
 | Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
+
+On a step with no hit, `Space` or a click on the Velocity or Chance lane adds
+a hit at the Default velocity, and an Accent or a Chance set there adds one
+with it.
 
 ## Listen
 

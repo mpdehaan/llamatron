@@ -126,9 +126,10 @@ and last step; `PgUp`, `PgDn` the section before and after.
   `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the
   cursor, and on the cell the cursor is on flips a toggle or steps a row of choices; a double click does what `ENTER`
   does, a row of choices opening a picker; a right click does what `Bksp` does.
-- **Kit**: `Space` or `ENTER` puts or takes a hit · `[`, `]` softer, harder (the velocity kept for the next hit) ·
-  `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips; Velocity and Chance `ENTER` asks the number; Chance
-  `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument side). Mouse: a click does what `Space`
+- **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
+  Default velocity from the velocity last stepped to) · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
+  putting an accented hit on a step with none; Velocity and Chance `Space` puts a hit on a step with none, `ENTER`
+  asks the number (a chance on a step with none putting a hit); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument side). Mouse: a click does what `Space`
   does, a double click what `ENTER` does, a right click what `Bksp` does.
 - A click on an entry of the legend at the foot gives its command.
 

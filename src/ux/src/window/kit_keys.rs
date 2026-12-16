@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit's grid's commands, on a kit pattern's Kit tab (what a key does on a
-//! cell is the session's): the velocity a hit is stepped to kept for the next hit, a lane's number asked in a box and
+//! cell is the session's): the velocity a hit is stepped to kept for stepping a hit at the Default velocity, a lane's
+//! number asked in a box and
 //! typed into its hit. H plays the cursor's voice and I opens the instrument that plays the pattern on its Instrument
 //! side, both the pattern page's actions. Each change is the model's operation, one step of the set's history; a
 //! refusal is shown as every refusal is.
@@ -11,6 +12,7 @@ use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
+use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -20,11 +22,12 @@ use crate::looks::bespoke::pattern::UiShownPattern;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The velocity of the hit under the cursor, just stepped, is the next hit's.
+    /// The velocity of the hit under the cursor, just stepped, is the one a hit at the Default velocity steps from next.
     pub(crate) fn keep_stepped_velocity(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
-        if let Some(hit) = shown.page(&self.session.document).hit() {
-            self.session.navigation.trail_mut().top_mut().pattern.keep_velocity(hit.velocity);
+        let velocity = shown.page(&self.session.document).hit().map(|hit| hit.velocity);
+        if let Some(HitVelocity::Own(velocity)) = velocity {
+            self.session.navigation.trail_mut().top_mut().pattern.keep_velocity(velocity);
         }
     }
 
@@ -52,12 +55,13 @@ impl UiWindow {
         self.answer_on_cell(&TYPE_HIT_NUMBER, Request { target, answers });
     }
 
-    /// H: the cursor's voice played once at its hit's velocity, or the last stepped to.
+    /// H: the cursor's voice played once at its hit's own velocity, or the last stepped to.
     pub(crate) fn hear_voice(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
         let sound = page.kit_row().sound;
-        let velocity = page.hit().map_or(shown.view.velocity(), |hit| hit.velocity);
+        let stepped = shown.view.velocity();
+        let velocity = page.hit().map_or(stepped, |hit| hit.velocity.or_default(stepped));
         let listened = PatternToHear { pattern: shown.name.clone(), opened_track: None };
         let session = &mut self.session;
         let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));

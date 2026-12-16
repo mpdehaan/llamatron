@@ -7,7 +7,7 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::{labels, marks, messages, shown};
 
 use crate::file::constants::file_format::PatternRowWords;
-use crate::objects::pattern::kit_hits::KitHit;
+use crate::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use crate::objects::pattern::rows::{row_label, MAX_PROBABILITY, MIN_PROBABILITY};
 
 const VELOCITY_STRIDE: i64 = 5;
@@ -57,10 +57,12 @@ impl KitLane {
         }
     }
 
-    pub fn number(self, hit: KitHit) -> i64 {
-        match self {
-            KitLane::Chance => hit.chance.unwrap_or(MAX_PROBABILITY),
-            KitLane::Velocity | KitLane::Accent => hit.velocity,
+    /// The hit's number in the lane; none for the velocity of a hit at the Default velocity.
+    pub fn number(self, hit: KitHit) -> Option<i64> {
+        match (self, hit.velocity) {
+            (KitLane::Chance, _) => Some(hit.chance.unwrap_or(MAX_PROBABILITY)),
+            (KitLane::Velocity | KitLane::Accent, HitVelocity::Own(velocity)) => Some(velocity),
+            (KitLane::Velocity | KitLane::Accent, HitVelocity::Default) => None,
         }
     }
 
@@ -70,13 +72,29 @@ impl KitLane {
             KitLane::Chance => {
                 KitHit { chance: (number < MAX_PROBABILITY).then_some(number), ..hit }
             }
-            KitLane::Velocity | KitLane::Accent => KitHit { velocity: number, ..hit },
+            KitLane::Velocity | KitLane::Accent => {
+                KitHit { velocity: HitVelocity::Own(number), ..hit }
+            }
         }
     }
 
+    /// The hit a change of the lane's number acts on: the step's, or a new hit where a chance set on a step with none
+    /// puts one (2570 A); none for a velocity on a step with no hit.
+    pub fn edited_hit(self, hit: Option<KitHit>) -> Option<KitHit> {
+        match self {
+            KitLane::Chance => Some(hit.unwrap_or(NEW_HIT)),
+            KitLane::Velocity | KitLane::Accent => hit,
+        }
+    }
+
+    /// The hit's number as its cell in the lane shows it: a velocity of its own, or "?" for the Default velocity; the
+    /// accent's mark; the chance in percent.
     pub fn cell(self, hit: KitHit) -> String {
         match self {
-            KitLane::Velocity => hit.velocity.to_string(),
+            KitLane::Velocity => match hit.velocity {
+                HitVelocity::Default => marks::MSG_INHERITED_CELL.to_string(),
+                HitVelocity::Own(velocity) => velocity.to_string(),
+            },
             KitLane::Accent if hit.accent => marks::MSG_TOGGLE_ON.to_string(),
             KitLane::Accent => String::new(),
             KitLane::Chance => hit.chance.map_or(String::new(), shown::percent),

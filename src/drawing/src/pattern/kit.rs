@@ -137,7 +137,7 @@ impl<'a> PatternDrawing<'a> {
         let step = self.cursor.step;
         drawn.selected = Some((step, line));
         if let Some(hit) = pattern.hits().at(voice.sound, step) {
-            drawn.cells[step - steps.first] = vec![hit.velocity.to_string()];
+            drawn.cells[step - steps.first] = vec![KitLane::Velocity.cell(hit)];
         }
         drawn
     }

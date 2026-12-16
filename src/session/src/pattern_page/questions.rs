@@ -82,10 +82,12 @@ impl RowQuestion {
 }
 
 impl PatternPage<'_> {
-    /// The number in the lane under a kit's cursor asked in a box holding it, titled as the lane; none off a hit.
+    /// The number in the lane under a kit's cursor asked in a box holding it, empty for the velocity of a hit at the
+    /// Default velocity, titled as the lane; none off a hit.
     pub fn lane_prompt(&self) -> Option<Dialog> {
         let hit = self.hit()?;
         let lane = self.view.kit().stepped_lane();
-        Some(text_prompt(lane.title(), lane.number(hit).to_string()))
+        let number = lane.number(hit).map_or(String::new(), |number| number.to_string());
+        Some(text_prompt(lane.title(), number))
     }
 }

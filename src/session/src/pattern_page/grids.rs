@@ -8,7 +8,7 @@
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::hit_edits::{
-    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, RAISE_HIT,
+    CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_HIT, RAISE_HIT,
 };
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::voice_line;
@@ -29,8 +29,8 @@ use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 /// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
 /// size and heard once, or the note there taken away; the Chord dialog on the note under the cursor; an edit of the
 /// note or the hit under the cursor; a hit put on a kit's voice, whose hits the lanes then show, or the hit there taken
-/// away; a hit's number stepped, whose velocity the next hit put in starts at; or the number in the lane under the
-/// cursor asked.
+/// away; a hit's number stepped, whose velocity a hit at the Default velocity is stepped from next; or the number in the
+/// lane under the cursor asked.
 pub enum CellAct {
     Row(StepRowPlace, Box<RowEdit>),
     PlaceNote,
@@ -250,16 +250,20 @@ impl Grid for KitCells<'_> {
     }
 
     /// `[` and `]` step the hit's velocity or the lane's number; on a voice Space and ENTER put a hit or take it away
-    /// and `Bksp` erases it; on a lane Accent's Space and ENTER flip it, Chance's `Bksp` clears it, and ENTER asks
-    /// Velocity's and Chance's number.
+    /// and `Bksp` erases it; on a lane Accent's Space and ENTER flip it, Velocity's and Chance's Space put a hit on a
+    /// step with none, Chance's `Bksp` clears it, and ENTER asks Velocity's and Chance's number.
     fn act(&self, key: Key, _typed: &str) -> Option<CellAct> {
         let hit = || Target::Hit(self.0.kit_place());
+        let is_empty = self.0.hit().is_none();
         Some(match (self.0.view.kit().lane(), key) {
             (_, Key::Character('[')) => CellAct::StepHit(&LOWER_HIT, hit()),
             (_, Key::Character(']')) => CellAct::StepHit(&RAISE_HIT, hit()),
             (None, Key::Space | Key::Enter) => CellAct::PutOrTakeHit(hit()),
             (None, Key::Backspace) => CellAct::Edit(&ERASE_HIT, hit()),
             (Some(KitLane::Accent), Key::Space | Key::Enter) => CellAct::Edit(&FLIP_ACCENT, hit()),
+            (Some(KitLane::Velocity | KitLane::Chance), Key::Space) if is_empty => {
+                CellAct::Edit(&PUT_HIT, hit())
+            }
             (Some(KitLane::Chance), Key::Backspace) => CellAct::Edit(&CLEAR_CHANCE, hit()),
             (Some(KitLane::Velocity | KitLane::Chance), Key::Enter) => CellAct::AskLaneNumber,
             _ => return None,

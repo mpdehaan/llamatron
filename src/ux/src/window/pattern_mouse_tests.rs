@@ -10,7 +10,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::dialog::DialogInput;
 use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords};
-use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
@@ -558,7 +558,19 @@ fn a_double_click_on_a_kits_velocity_lane_asks_its_number_in_a_box() {
     assert!(is_box_open(&window), "two clicks ask the lane's number in a box");
     let answered = 90;
     type_and_answer(&mut window, &answered.to_string());
-    assert_eq!(cursor_hit(&window).map(|hit| hit.velocity), Some(answered));
+    assert_eq!(cursor_hit(&window).map(|hit| hit.velocity), Some(HitVelocity::Own(answered)));
+}
+
+/// A click on the Velocity lane of a step with no hit puts a hit at the Default velocity there, as Space does.
+#[test]
+fn a_click_on_a_kits_empty_velocity_lane_puts_a_hit_at_the_default_velocity() {
+    let mut window = on_kit();
+    let voice = window.session.navigation.trail().top().pattern.lanes_voice();
+    let lane = KitCursorRow::Lane { voice, lane: KitLane::Velocity };
+    let (target, cell) = kit_cell(&mut window, lane);
+    window.perform(pressed_by(target, cell, UiPointerButton::Main, UiClickCount::Single));
+    window.perform(dragged(target, UiDragPhase::End, cell));
+    assert_eq!(cursor_hit(&window), Some(NEW_HIT));
 }
 
 #[test]
