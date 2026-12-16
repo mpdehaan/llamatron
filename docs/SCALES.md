@@ -44,13 +44,14 @@ changes. Any other name stays the same.
 
 ## Scale Keyboard
 
-The keyboard under the settings shows the notes of the scale as `███`. The
-root is in brackets.
+The keyboard under the settings shows three octaves, each starting at C. The
+notes of the scale show as `███` in the middle octave only. The root is in
+brackets, once, in the middle octave. F major shows as follows.
 
 ```
-      ░░░ ░░░     ░░░ ░░░ ███     ░░░ ░░░     ░░░ ░░░ ███
-    ███ ███ ███ ███ ███ ███ ░░░ ███ ███ ███ ███ ███ ███ ░░░
-     C   D   E  [F]  G   A   B   C   D   E  [F]  G   A   B
+      ░░░ ░░░     ░░░ ░░░ ░░░     ░░░ ░░░     ░░░ ░░░ ███     ░░░ ░░░     ░░░ ░░░ ░░░
+    ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ███ ███ ███ ███ ███ ███ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░ ░░░
+     C   D   E   F   G   A   B   C   D   E  [F]  G   A   B   C   D   E   F   G   A   B
 ```
 
 ## Root Picker

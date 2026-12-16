@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a keyboard that shows the notes of a scale or a chord: two octaves for a chord, and one run of a scale, from
-//! its root to the root an octave above, for a scale's page.
+//! Draws a keyboard that shows the notes of a scale or a chord: two octaves for a chord, and three octaves from C for a
+//! scale's page, only the middle octave's notes of the scale lit and its root named once.
 
 use llamatron_math::constants::units;
 use llamatron_model::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
@@ -20,6 +20,9 @@ use crate::{fit_aligned, Align};
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_KEY_AFTER: [(i64, i64); 5] = [(0, 1), (2, 3), (5, 6), (7, 8), (9, 10)];
 const OCTAVES: usize = 2;
+/// The octaves a scale's page draws, and the scale's own among them by its place from 0.
+const SCALE_OCTAVES: i64 = 3;
+const SCALE_OCTAVE: i64 = 1;
 const KEY_WIDTH: usize = 3;
 const KEY_GAP: usize = 1;
 const KEY_STRIDE: usize = KEY_WIDTH + KEY_GAP;
@@ -35,11 +38,17 @@ pub struct Keyboard {
     pub chord: Vec<i64>,
 }
 
-/// The keys a keyboard draws, its lowest and its highest, counted up from the lowest C.
+/// The keys a keyboard draws, or lights, its lowest and its highest, counted up from the lowest C.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct KeySpan {
     lowest: i64,
     highest: i64,
+}
+
+impl KeySpan {
+    fn contains(self, key: i64) -> bool {
+        (self.lowest..=self.highest).contains(&key)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -130,8 +139,10 @@ impl Keyboard {
         self.half_steps.iter().map(|step| (root + step).rem_euclid(HALF_STEPS_PER_OCTAVE)).collect()
     }
 
-    fn key_text(&self, pitch_class: i64) -> &'static str {
-        if self.pitch_classes().contains(&pitch_class) {
+    /// A key drawn lit where it is lit and of the scale, dark otherwise.
+    fn key_text(&self, key: i64, lit: KeySpan) -> &'static str {
+        let is_of_scale = self.pitch_classes().contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE));
+        if lit.contains(key) && is_of_scale {
             marks::MSG_KEY_IN_SCALE
         } else {
             marks::MSG_KEY_OUT_OF_SCALE
@@ -143,32 +154,36 @@ impl Keyboard {
         KeySpan { lowest: 0, highest: KEY_COUNT - 1 }
     }
 
-    /// One run of the scale: from its root's key, or the white key under it where the root is black, to the root an
-    /// octave above.
-    fn scale_run(&self) -> KeySpan {
-        let root = self.root_pitch_class();
-        let lowest = if WHITE_KEYS.contains(&root) { root } else { root - 1 };
-        KeySpan { lowest, highest: root + HALF_STEPS_PER_OCTAVE }
+    /// The scale's page's three octaves, each from C: an octave before and one after the scale's own.
+    fn scale_octaves() -> KeySpan {
+        KeySpan { lowest: 0, highest: SCALE_OCTAVES * HALF_STEPS_PER_OCTAVE - 1 }
     }
 
-    /// The white keys of a span by their pitch classes, each with its column.
+    /// The scale's own octave, the middle of the three, whose keys alone are lit and whose root alone is named so.
+    fn scale_octave() -> KeySpan {
+        let lowest = SCALE_OCTAVE * HALF_STEPS_PER_OCTAVE;
+        KeySpan { lowest, highest: lowest + HALF_STEPS_PER_OCTAVE - 1 }
+    }
+
+    /// The white keys of a span, each with its column.
     fn white_keys(span: KeySpan) -> Vec<(i64, usize)> {
         let white = (span.lowest..=span.highest)
             .filter(|key| WHITE_KEYS.contains(&key.rem_euclid(HALF_STEPS_PER_OCTAVE)));
         let columns = (0..).map(|position| WHITE_ROW_INDENT + position * KEY_STRIDE);
-        white.map(|key| key.rem_euclid(HALF_STEPS_PER_OCTAVE)).zip(columns).collect()
+        white.zip(columns).collect()
     }
 
-    fn black_row(&self, span: KeySpan) -> String {
+    /// The black key after a white key, where one stands there.
+    fn black_key_after(white: i64) -> Option<i64> {
+        let pitch_class = white.rem_euclid(HALF_STEPS_PER_OCTAVE);
+        black_after(pitch_class).map(|black| white - pitch_class + black)
+    }
+
+    fn black_row(&self, span: KeySpan, lit: KeySpan) -> String {
         let mut line = " ".repeat(WHITE_ROW_INDENT + BLACK_KEY_SHIFT);
-        let keys = Keyboard::white_keys(span);
-        let last = keys.len().saturating_sub(1);
-        for (position, (pitch_class, _)) in keys.into_iter().enumerate() {
-            // The black key after the span's last white key lies past the span's end, but where the span ends on it.
-            let is_past_the_end = position == last
-                && black_after(pitch_class) != Some(span.highest.rem_euclid(HALF_STEPS_PER_OCTAVE));
-            match black_after(pitch_class).filter(|_| !is_past_the_end) {
-                Some(black) => line.push_str(self.key_text(black)),
+        for (white, _) in Keyboard::white_keys(span) {
+            match Keyboard::black_key_after(white).filter(|black| span.contains(*black)) {
+                Some(black) => line.push_str(self.key_text(black, lit)),
                 None => line.push_str(&" ".repeat(KEY_WIDTH)),
             }
             line.push_str(&" ".repeat(KEY_GAP));
@@ -176,17 +191,23 @@ impl Keyboard {
         line.trim_end().to_string()
     }
 
-    fn white_row(&self, span: KeySpan) -> String {
+    fn white_row(&self, span: KeySpan, lit: KeySpan) -> String {
         let mut line = " ".repeat(WHITE_ROW_INDENT);
-        for (pitch_class, _) in Keyboard::white_keys(span) {
-            line.push_str(self.key_text(pitch_class));
+        for (white, _) in Keyboard::white_keys(span) {
+            line.push_str(self.key_text(white, lit));
             line.push_str(&" ".repeat(KEY_GAP));
         }
         line.trim_end().to_string()
     }
 
-    fn names_row(&self, span: KeySpan) -> String {
-        let root = self.root_pitch_class();
+    /// Whether a key is the root where the root is named so: of the root's pitch class, within the keys lit.
+    fn is_named_root(&self, key: i64, lit: KeySpan) -> bool {
+        lit.contains(key) && key.rem_euclid(HALF_STEPS_PER_OCTAVE) == self.root_pitch_class()
+    }
+
+    /// Each white key's name under it, the root's marked within the keys lit; a black root's name between the two white
+    /// keys beside it, which then show none.
+    fn names_row(&self, span: KeySpan, lit: KeySpan) -> String {
         let keys = Keyboard::white_keys(span);
         let mut characters: Vec<char> =
             " ".repeat(WHITE_ROW_INDENT + keys.len() * KEY_STRIDE).chars().collect();
@@ -199,22 +220,23 @@ impl Keyboard {
                 }
             }
         };
-        for (position, (pitch_class, column)) in keys.iter().enumerate() {
-            let note_name = SHARP_NAMES[*pitch_class as usize];
-            let mut name = if *pitch_class == root {
+        let is_black_root = |white: i64| {
+            Keyboard::black_key_after(white).is_some_and(|black| self.is_named_root(black, lit))
+        };
+        for (position, (white, column)) in keys.iter().enumerate() {
+            let note_name = SHARP_NAMES[white.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
+            let mut name = if self.is_named_root(*white, lit) {
                 named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, note_name.into())])
             } else {
                 centered(note_name, KEY_WIDTH)
             };
-            if black_after(*pitch_class) == Some(root)
-                || (position > 0 && black_after(keys[position - 1].0) == Some(root))
-            {
+            if is_black_root(*white) || (position > 0 && is_black_root(keys[position - 1].0)) {
                 name = String::new();
             }
             write_text(&mut characters, *column, &name);
         }
-        for (pitch_class, column) in &keys {
-            if black_after(*pitch_class) == Some(root) {
+        for (white, column) in &keys {
+            if is_black_root(*white) {
                 let name =
                     named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, self.root.as_str().into())]);
                 let start = (*column as i64
@@ -227,10 +249,11 @@ impl Keyboard {
         characters.into_iter().collect::<String>().trim_end().to_string()
     }
 
-    /// The keys of one run of the scale, as a scale's page draws them, without the kinds' styles.
+    /// The scale's three octaves, as a scale's page draws them, without the kinds' styles: only the middle octave's
+    /// keys of the scale lit, and its root alone named as the root.
     pub fn plain_rows(&self) -> Vec<KeyRow> {
-        let run = self.scale_run();
-        [self.black_row(run), self.white_row(run), self.names_row(run)]
+        let (span, lit) = (Keyboard::scale_octaves(), Keyboard::scale_octave());
+        [self.black_row(span, lit), self.white_row(span, lit), self.names_row(span, lit)]
             .into_iter()
             .map(|line| vec![(line, None)])
             .collect()
@@ -271,7 +294,8 @@ impl Keyboard {
                 white.push((" ".repeat(KEY_GAP), None));
             }
         }
-        vec![black, white, vec![(self.names_row(Keyboard::both_octaves()), None)]]
+        let both = Keyboard::both_octaves();
+        vec![black, white, vec![(self.names_row(both, both), None)]]
     }
 }
 
@@ -350,32 +374,71 @@ mod tests {
         rows[row].iter().map(|(text, _)| text.as_str()).collect()
     }
 
-    /// A scale's page draws one run of its scale: from its root's key, dark, to the root an octave above, and no key
-    /// past it; a black root starts from the white key under it.
-    #[test]
-    fn a_scales_keyboard_runs_from_its_root_to_the_root_an_octave_above() {
-        let white_row = 1;
-        let major = WHITE_KEYS.iter().map(|key| key - WHITE_KEYS[0]).collect::<Vec<_>>();
-        let d = SHARP_NAMES[D];
-        let d_major = Keyboard { root: d.to_string(), half_steps: major, chord: Vec::new() };
-        let rows = d_major.plain_rows();
-        let whites = line(&rows, white_row);
-        assert!(whites.trim_start().starts_with(marks::MSG_KEY_IN_SCALE), "{whites}");
-        let a_run = WHITE_KEYS.len() + 1;
-        assert_eq!(whites.trim().split(KEY_GAP_TEXT).count(), a_run, "{whites}");
-        let root_name = named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, d.into())]);
-        let names = line(&rows, NAMES_ROW);
-        assert!(names.trim_start().starts_with(&root_name), "{names}");
-        assert!(names.trim_end().ends_with(&root_name), "{names}");
-        let black_root = SHARP_NAMES[C_SHARP].to_string();
-        let c_sharp = Keyboard { root: black_root, half_steps: vec![0], chord: Vec::new() };
-        let whites = line(&c_sharp.plain_rows(), white_row);
-        assert!(whites.trim_start().starts_with(marks::MSG_KEY_OUT_OF_SCALE), "{whites}");
+    /// A major scale's keyboard on a root, by its place among the sharp names.
+    fn major_on(root: usize) -> Keyboard {
+        let major = WHITE_KEYS.to_vec();
+        Keyboard { root: SHARP_NAMES[root].to_string(), half_steps: major, chord: Vec::new() }
     }
 
-    /// The gap between two keys of a row, as drawn.
-    const KEY_GAP_TEXT: &str = " ";
-    /// The pitch classes of the roots the walk draws from, counted up from C.
+    /// The keys of a row of plain keys, left to right, black rows' gaps where no black key stands left out.
+    fn keys(rows: &[KeyRow], row: usize) -> Vec<String> {
+        line(rows, row).split_whitespace().map(str::to_string).collect()
+    }
+
+    /// A scale's page draws three octaves, each from C: an octave before and one after the scale's own.
+    #[test]
+    fn a_scales_keyboard_is_three_octaves_each_from_c() {
+        let rows = major_on(G).plain_rows();
+        let whites = keys(&rows, WHITE_ROW);
+        assert_eq!(whites.len(), WHITE_KEYS.len() * SCALE_OCTAVES as usize, "{whites:?}");
+        let names = keys(&rows, NAMES_ROW);
+        let c = SHARP_NAMES[C];
+        let octave_starts: Vec<&String> = names.iter().step_by(WHITE_KEYS.len()).collect();
+        assert!(octave_starts.iter().all(|name| name.as_str() == c), "{names:?}");
+    }
+
+    /// Only the middle octave's keys of the scale are lit: G major's seven, its F sharp among them, and none in the
+    /// octaves around it.
+    #[test]
+    fn only_the_scales_own_octave_is_lit() {
+        let octave = WHITE_KEYS.len();
+        for root in [C, G] {
+            let rows = major_on(root).plain_rows();
+            let whites = keys(&rows, WHITE_ROW);
+            let lit =
+                |keys: &[String]| keys.iter().filter(|key| *key == marks::MSG_KEY_IN_SCALE).count();
+            assert_eq!(lit(&whites[..octave]), 0, "{whites:?}");
+            assert_eq!(lit(&whites[octave * 2..]), 0, "{whites:?}");
+            let blacks = keys(&rows, BLACK_ROW);
+            let shown = lit(&whites) + lit(&blacks);
+            assert_eq!(shown, WHITE_KEYS.len(), "{root}: {whites:?} {blacks:?}");
+        }
+        let blacks_of_g = keys(&major_on(G).plain_rows(), BLACK_ROW);
+        let black_lit = blacks_of_g.iter().position(|key| key == marks::MSG_KEY_IN_SCALE);
+        let f_sharp_of_the_middle_octave = BLACK_KEYS + F_SHARP_AMONG_BLACK_KEYS;
+        assert_eq!(black_lit, Some(f_sharp_of_the_middle_octave), "{blacks_of_g:?}");
+    }
+
+    /// The root is named as the root once, in the middle octave, a white root and a black one alike.
+    #[test]
+    fn the_root_is_named_once() {
+        for root in [G, C_SHARP] {
+            let rows = major_on(root).plain_rows();
+            let names = line(&rows, NAMES_ROW);
+            let root_name =
+                named(marks::MSG_ROOT_KEY_NAME, &[(fill::NAME, SHARP_NAMES[root].into())]);
+            assert_eq!(names.matches(&root_name).count(), 1, "{names}");
+        }
+    }
+
+    /// The rows of a scale's keyboard: its black keys, its white keys.
+    const BLACK_ROW: usize = 0;
+    const WHITE_ROW: usize = 1;
+    /// The black keys of an octave, and F sharp's place among them from 0.
+    const BLACK_KEYS: usize = 5;
+    const F_SHARP_AMONG_BLACK_KEYS: usize = 2;
+    /// The pitch classes of the roots the tests draw from, counted up from C.
+    const C: usize = 0;
     const C_SHARP: usize = 1;
-    const D: usize = 2;
+    const G: usize = 7;
 }
