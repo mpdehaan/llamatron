@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders
-//! and the session edits.
+//! llamatron's model: everything that exists and every operation on it, the set's objects, their settings and layouts,
+//! the pages, lists, bars, commands, prompts and addresses.
 
 pub mod addresses;
 pub mod commands;
