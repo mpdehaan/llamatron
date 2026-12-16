@@ -99,7 +99,7 @@ impl CommandDispatcher {
     /// none.
     pub fn taking_keys(&self) -> Vec<Command> {
         let mut enabled: Vec<Command> =
-            self.reached().filter(|command| takes_keys(self.availability(*command))).collect();
+            self.reached().filter(|command| self.availability(*command).can_act()).collect();
         enabled.sort_by_key(|command| is_everywhere(*command));
         let pages_keys: Vec<Key> = enabled
             .iter()
@@ -187,12 +187,6 @@ fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
         TargetKind::Exports => Some(Target::Exports(ExportKind::offers())),
         _ => host.target(kind),
     }
-}
-
-/// Whether a command of an availability takes its keys: where it is enabled, and where it is on, pressing it again
-/// turning it off (2568 A).
-fn takes_keys(availability: Availability) -> bool {
-    matches!(availability, Availability::Enabled | Availability::Active)
 }
 
 /// Whether a command is the program's own, reached from everywhere.

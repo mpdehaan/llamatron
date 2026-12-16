@@ -13,6 +13,7 @@ mod set_page;
 use std::path::PathBuf;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
@@ -30,6 +31,7 @@ use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_session::input::key::Key;
+use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
@@ -385,6 +387,41 @@ fn the_keys_list_closes_every_way_from_every_area() {
             assert_ne!(window.session.navigation.trail().top().address, PageAddress::Arrange);
         }
     }
+}
+
+/// A click on Play while the song plays stops it, as Space does; on a pattern's page, a click on Listen while it plays
+/// stops it, as L does (2713 A).
+#[test]
+fn a_click_on_an_active_play_or_listen_button_stops_it() {
+    let song = test_window().session.document.song().clone();
+    let mut clips = song.scenes().iter().flat_map(|scene| scene.clip_slots());
+    let pattern = clips.next().map(|(_, clip)| clip.first_pattern_name());
+    let pattern = pattern.expect("the song plays a pattern");
+    let pages = [PageAddress::Arrange, PageAddress::pattern(&pattern)];
+    for (page, button) in pages.into_iter().zip([Command::Play, Command::Listen]) {
+        let mut window = test_window();
+        window.open(page);
+        window.perform(choose(button));
+        assert!(window.is_playing(), "{button:?} plays");
+        assert_eq!(window.availability(button), Availability::Active, "{button:?} is on");
+        window.perform(choose(button));
+        assert!(!window.is_playing(), "a click on the active {button:?} stops it");
+    }
+}
+
+/// A titled refusal shows in a dialog under its title with OK under its lines, which closes it as ESC does (2860 B).
+#[test]
+fn a_titled_refusal_closes_by_its_ok() {
+    let mut window = test_window();
+    let problem = "the folder is not there".to_string();
+    window.show_refusal(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem]));
+    let Some(UiSubwindowDescription::Open { buttons, .. }) = window.description().subwindow else {
+        panic!("a titled refusal opens a dialog");
+    };
+    let actions: Vec<Command> = buttons.iter().map(|button| button.action).collect();
+    assert_eq!(actions, [Command::CloseNotice], "OK alone stands under its lines");
+    window.perform(choose(Command::CloseNotice));
+    assert!(!window.has_subwindow(), "OK closes it");
 }
 
 /// Help closes as ESC does by a click outside it, on a row of the sidebar's list or on the page's caption, the row's

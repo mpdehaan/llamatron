@@ -28,9 +28,10 @@ impl UiWindow {
         command.availability(&self.command_context())
     }
 
-    /// Whether a command is enabled where the person is, so that choosing it from the menu bar does it.
-    pub fn is_enabled(&self, command: Command) -> bool {
-        self.availability(command) == Availability::Enabled
+    /// Whether a command acts where the person is, so that its button or its item of the menu bar does what its key
+    /// does, an active one included.
+    pub fn can_act(&self, command: Command) -> bool {
+        self.availability(command).can_act()
     }
 
     /// Where the keys go now: to the dialog open, else to the region the keys are in.

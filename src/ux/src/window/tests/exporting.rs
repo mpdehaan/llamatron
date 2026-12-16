@@ -41,7 +41,7 @@ fn files_in(folder: &Path) -> Vec<String> {
 }
 
 /// Each kind chosen in the Export dialog, then a folder chosen, writes the current song's export of that kind into the
-/// folder, and the status says where it went.
+/// folder, and the status names the kind by its short word and the folder it went to.
 #[test]
 fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
     for (place, kind) in ExportKind::ALL.into_iter().enumerate() {
@@ -57,6 +57,9 @@ fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
         }));
         assert!(!files_in(&folder).is_empty(), "{kind:?} writes its files into the folder");
         assert!(!window.session.status().is_refusal, "{kind:?} is not refused");
+        let folder = folder.display().to_string();
+        let said = &window.session.status().text;
+        assert!(said.contains(kind.word()) && said.ends_with(&folder), "{kind:?} says {said}");
         assert_eq!(
             window.session.document.path(),
             test_window().session.document.path(),

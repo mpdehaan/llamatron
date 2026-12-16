@@ -739,9 +739,10 @@ impl UiWindow {
         }
     }
 
-    /// An action chosen from the menu bar or pressed as a button, done where it applies.
+    /// An action chosen from the menu bar or pressed as a button, done where it acts, as its key does: an active one,
+    /// such as Play while playing, turned off (2713 A).
     fn act(&mut self, id: Command) {
-        if self.is_enabled(id) {
+        if self.can_act(id) {
             perform(self, id, None);
         }
     }

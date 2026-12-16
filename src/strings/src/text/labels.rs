@@ -397,6 +397,18 @@ impl ExportLabel {
     pub const GENERAL_MIDI: &'static str = "General MIDI, one file with sounds";
     pub const WAV: &'static str = "WAV";
 }
+
+/// Each kind of export as the status names what an export wrote (2708 A).
+pub struct ExportWord;
+
+impl ExportWord {
+    pub const LIVE_SET: &'static str = "Live set";
+    pub const STEMS: &'static str = "stems";
+    pub const MULTITRACK: &'static str = "MIDI file";
+    pub const CLIPS: &'static str = "clips";
+    pub const GENERAL_MIDI: &'static str = "General MIDI file";
+    pub const WAV: &'static str = "WAV file";
+}
 pub const MSG_MELODIC_KIND: &str = "Melodic";
 pub const MSG_DRUM_VOICE_KIND: &str = "Drum voice";
 pub const MSG_DRUM_KIT_KIND: &str = "Drum kit";

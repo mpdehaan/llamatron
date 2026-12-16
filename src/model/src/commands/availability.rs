@@ -15,6 +15,14 @@ pub enum Availability {
     Hidden,
 }
 
+impl Availability {
+    /// Whether a command of this availability acts when its key, its button or its menu item is pressed: where it is
+    /// enabled, and where it is on, pressing it again turning it off (2568 A, 2713 A).
+    pub fn can_act(self) -> bool {
+        matches!(self, Availability::Enabled | Availability::Active)
+    }
+}
+
 /// A fact of where the person is that a command's availability reads: a dialog open, and which; what the page shown
 /// is; what its cursor is on; what the sidebar shows; what plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -104,13 +104,12 @@ impl UiWindow {
         self.tell_saved(written);
     }
 
-    /// Write the current song's export of a kind into a folder: where it went said in the status, or why it could not
-    /// in a dialog.
+    /// Write the current song's export of a kind into a folder: the kind and the folder said in the status, or why it
+    /// could not in a dialog.
     fn export_to(&mut self, kind: ExportKind, folder: &str) {
         match kind.write(&self.session.document, Path::new(folder)) {
-            Ok(path) => {
-                let path = path.display().to_string();
-                let words = [(fill::NAME, kind.label().into()), (fill::PATH, path.as_str().into())];
+            Ok(_) => {
+                let words = [(fill::KIND, kind.word().into()), (fill::PATH, folder.into())];
                 self.session.tell(named(MSG_EXPORTED, &words));
             }
             Err(problem) => self.show_refusal(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem])),

@@ -67,6 +67,7 @@ pub enum Command {
     KeysList,
     ChooseInDialog,
     Cancel,
+    CloseNotice,
     Back,
     Jump,
     Undo,
@@ -207,7 +208,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 86] = [
+static DEFINITIONS: [(Command, CommandDefinition); 87] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
@@ -261,6 +262,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 86] = [
         Command::Cancel,
         everywhere(ActionTitle::CANCEL, None, &Navigate(Back)).when(ShownWhen(Fact::PickerOpen)),
     ),
+    // A notice's OK, a button under its lines only, closing it as ESC does (2860 B).
+    (Command::CloseNotice, everywhere(ActionTitle::OK, None, &Navigate(Back))),
     (
         Command::GlassColor,
         everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),

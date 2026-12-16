@@ -65,8 +65,8 @@ pub static SIDEBAR_FOOT: Bar = Bar::new(&[&[Command::Add, Command::Group, Comman
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: Bar = Bar::new(&[&[Command::ChooseInDialog, Command::Cancel]]);
 
-/// The buttons under a notice, a titled refusal included: none, ESC closing it (2860 A).
-pub static NOTICE_BUTTONS: Bar = Bar::new(&[]);
+/// The buttons under a notice, a titled refusal included: OK, which closes it as ESC does (2860 B).
+pub static NOTICE_BUTTONS: Bar = Bar::new(&[&[Command::CloseNotice]]);
 
 /// The buttons under the set's page's Set tab, as the text UI's File page has them: New, Open and Save, as the top
 /// bar's, and Save As (the user, 2026-12-14).

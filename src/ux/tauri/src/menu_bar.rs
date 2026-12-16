@@ -135,7 +135,7 @@ pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     let items: Vec<UiMenuItem> = built.items.iter().map(|(item, _)| *item).collect();
     let session = app.state::<UiSessionThread>();
     let asked = session.run(move |window| {
-        items.iter().map(|item| window.is_enabled(item.command)).collect::<Vec<_>>()
+        items.iter().map(|item| window.can_act(item.command)).collect::<Vec<_>>()
     });
     let Ok(applying) = asked else {
         return;

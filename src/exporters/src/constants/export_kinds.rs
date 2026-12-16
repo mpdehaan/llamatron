@@ -7,6 +7,7 @@
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::export_keys as keys;
 use llamatron_model::file::exports::ExportOffer;
+use llamatron_strings::labels::ExportWord;
 
 use crate::constants::name_templates;
 
@@ -24,12 +25,13 @@ pub enum ExportKind {
     Wav,
 }
 
-/// A kind of export as the table holds it: its key, its command, and the file it writes, by the song's name, or its
-/// files' pattern where it writes several.
+/// A kind of export as the table holds it: its key, its command, the file it writes, by the song's name, or its files'
+/// pattern where it writes several, and the word the status names it by.
 struct ExportRow {
     key: &'static str,
     command: Command,
     files: &'static str,
+    word: &'static str,
 }
 
 impl ExportKind {
@@ -56,25 +58,47 @@ impl ExportKind {
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {
-        let (key, command, files) = match self {
-            ExportKind::LiveSet => {
-                (keys::LIVE_SET, Command::ExportLiveSet, name_templates::LIVE_SET_FILE)
+        let (key, command, files, word) = match self {
+            ExportKind::LiveSet => (
+                keys::LIVE_SET,
+                Command::ExportLiveSet,
+                name_templates::LIVE_SET_FILE,
+                ExportWord::LIVE_SET,
+            ),
+            ExportKind::Stems => (
+                keys::STEMS,
+                Command::ExportStems,
+                name_templates::MIDI_STEM_FILES,
+                ExportWord::STEMS,
+            ),
+            ExportKind::Multitrack => (
+                keys::MULTITRACK,
+                Command::ExportMultitrack,
+                name_templates::MIDI_SONG_FILE,
+                ExportWord::MULTITRACK,
+            ),
+            ExportKind::Clips => (
+                keys::CLIPS,
+                Command::ExportClips,
+                name_templates::MIDI_CLIP_FILES,
+                ExportWord::CLIPS,
+            ),
+            ExportKind::GeneralMidi => (
+                keys::GENERAL_MIDI,
+                Command::ExportGeneralMidi,
+                name_templates::MIDI_GM_FILE,
+                ExportWord::GENERAL_MIDI,
+            ),
+            ExportKind::Wav => {
+                (keys::WAV, Command::ExportWav, name_templates::WAV_FILE, ExportWord::WAV)
             }
-            ExportKind::Stems => {
-                (keys::STEMS, Command::ExportStems, name_templates::MIDI_STEM_FILES)
-            }
-            ExportKind::Multitrack => {
-                (keys::MULTITRACK, Command::ExportMultitrack, name_templates::MIDI_SONG_FILE)
-            }
-            ExportKind::Clips => {
-                (keys::CLIPS, Command::ExportClips, name_templates::MIDI_CLIP_FILES)
-            }
-            ExportKind::GeneralMidi => {
-                (keys::GENERAL_MIDI, Command::ExportGeneralMidi, name_templates::MIDI_GM_FILE)
-            }
-            ExportKind::Wav => (keys::WAV, Command::ExportWav, name_templates::WAV_FILE),
         };
-        ExportRow { key, command, files }
+        ExportRow { key, command, files, word }
+    }
+
+    /// The word the status names the kind by, after an export of it.
+    pub const fn word(self) -> &'static str {
+        self.row().word
     }
 
     /// The key the kind is found by.
