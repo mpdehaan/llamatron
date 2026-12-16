@@ -10,8 +10,11 @@ use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::shown_numbers::whole_part;
+use llamatron_model::objects::generators::shapes::SWELL;
+use llamatron_model::objects::generators::EVERY;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::objects::scene::settings::{ARTICULATE, DENSITY};
 use llamatron_model::objects::track;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
@@ -231,6 +234,86 @@ impl UiFieldEditWalk {
 
 /// The steps of `]` across a percentage's range.
 const PERCENT_STEPS: i64 = 20;
+
+/// The key that steps a value down.
+const STEP_DOWN: Key = Key::Character('[');
+
+/// A generator's Every and every shape's Over, on every page drawn from a set with a generator of every kind, a
+/// scene's among them, are stepped by `]` through each bar length they offer, in order, and by `[` back through each
+/// (N.1).
+#[test]
+fn every_and_over_step_through_the_bar_lengths_they_offer() {
+    let lengths = [EVERY.id(), DENSITY.over.id(), SWELL.over.id(), ARTICULATE.over.id()];
+    let document = with_every_generator((FIXTURES[0].build)());
+    let mut walk = UiFieldEditWalk { window: UiWindow::new(SetSession::new(document)) };
+    let mut walked = Vec::new();
+    for address in live_addresses(&walk.window.session.document) {
+        walk.window.show_arrange();
+        assert!(walk.window.open(address.clone()), "{address:?} opens");
+        for tab in every_tab(&mut walk.window) {
+            walk.window.session.navigation.trail_mut().top_mut().tab = tab;
+            let page = format!("{address:?} {tab:?}");
+            walked.extend(walk.step_through_lengths(&lengths, &page));
+        }
+    }
+    for length in lengths {
+        assert!(walked.contains(&length), "the walk met {length:?}");
+    }
+}
+
+impl UiFieldEditWalk {
+    /// Every field of the tab shown whose setting is one of the lengths stepped through its choices, and the settings
+    /// of those met.
+    fn step_through_lengths(&mut self, lengths: &[SettingId], page: &str) -> Vec<SettingId> {
+        let mut met = walked_fields(&self.window);
+        met.retain(|field| lengths.contains(&field.setting));
+        for field in &met {
+            self.step_through_choices(field, page);
+        }
+        met.into_iter().map(|field| field.setting).collect()
+    }
+
+    /// The values a field's setting holds before and as a key is pressed on it a count and one more times, each value
+    /// where it changed.
+    fn values_stepped(
+        &mut self,
+        field: &UiWalkedField,
+        step: &Key,
+        count: usize,
+    ) -> Vec<PlainValue> {
+        let mut values: Vec<PlainValue> = self.row(field).map(|row| row.own).into_iter().collect();
+        for _ in 0..=count {
+            self.put_cursor(field);
+            press_keys(&mut self.window, std::slice::from_ref(step));
+            let Some(value) = self.row(field).map(|row| row.own) else { continue };
+            if values.last() != Some(&value) {
+                values.push(value);
+            }
+        }
+        values
+    }
+
+    /// `[` pressed on a field until it reaches its first choice, then `]` steps through each choice in order to its
+    /// last, and `[` from there back through each to its first.
+    fn step_through_choices(&mut self, field: &UiWalkedField, page: &str) {
+        let at = format!("{page}: {}", field.label);
+        let steps = self.steps();
+        let choices = self.row(field).and_then(|row| row.choices).unwrap_or_default();
+        let values: Vec<PlainValue> = choices.into_iter().map(|choice| choice.value).collect();
+        assert!(values.len() > 1, "{at} offers bar lengths");
+        let count = values.len();
+        self.values_stepped(field, &STEP_DOWN, count);
+        let up = self.values_stepped(field, &STEP_UP, count);
+        let from_first: Vec<PlainValue> =
+            up.into_iter().skip_while(|value| Some(value) != values.first()).take(count).collect();
+        assert_eq!(from_first, values, "{at}: `]` steps through each length in order");
+        let down: Vec<PlainValue> =
+            self.values_stepped(field, &STEP_DOWN, count).into_iter().take(count).collect();
+        let backward: Vec<PlainValue> = values.iter().rev().cloned().collect();
+        assert_eq!(down, backward, "{at}: `[` steps back through each length");
+        self.undo_since(steps);
+    }
+}
 
 /// A track's page on the wizard's song, its Track side's first tab.
 fn on_track_page() -> (UiWindow, TrackId) {
