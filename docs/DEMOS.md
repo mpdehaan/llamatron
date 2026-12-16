@@ -34,20 +34,19 @@ Protected, on the Set tab, turns this off.
 
 ## Exporting a Demo to Live
 
-Exporting a demo as an Ableton Live set, from the application or from the
-command line: (not available in the application yet, porting in progress)
-
-Open the exported set in Live and add an instrument to each track. Launch the
-scenes from the top.
+Open the demo, click Export at the top, choose Ableton Live set and then a
+folder. From the command line, `make demos-live` exports every demo beside it
+([Exporting](EXPORTING.md#command-line-export)). Open the exported set in Live
+and add an instrument to each track. Launch the scenes from the top.
 
 A track with SILENT in its name is muted. Other tracks grab notes from it.
 Turn it on to hear it.
 
 ## Exporting Every Demo
 
-Exporting every demo as General MIDI with `make demos-midi`, or as WAV files
-with `make demos-wav`: (not available in the application yet, porting in
-progress) See [User Scripts](USER_SCRIPTS.md#listening-to-the-demos).
+`make demos-midi` exports every demo as General MIDI, and `make demos-wav` as
+WAV files, into `output/previews/`. See
+[User Scripts](USER_SCRIPTS.md#listening-to-the-demos).
 
 ## MIDI Files for Import
 

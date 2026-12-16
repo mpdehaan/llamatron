@@ -76,18 +76,35 @@ make serve-docs OPTIONS="--port 8080 --no-browser"
 
 ### `make demos-midi`
 
-Exports demos as General MIDI files in `output/previews/`. (not available in
-the application yet, porting in progress)
+Exports demos as General MIDI files in `output/previews/`, replacing earlier
+exports. With no set named, it exports every demo.
+
+```
+make demos-midi
+make demos-midi OPTIONS=examples/learning/02_pachelbel.yml
+```
 
 ### `make demos-wav`
 
-Turns demos into WAV files in `output/previews/`, through FluidSynth. (not
-available in the application yet, porting in progress)
+Turns General MIDI files into WAV files beside them, through FluidSynth. With
+no file named, it exports every demo as General MIDI first and turns each
+file in `output/previews/` into a WAV file. The synth demos also use
+FluidSynth's sounds here. To hear them on the built-in synths, export them
+with `--to wav` ([Exporting](EXPORTING.md#command-line-export)).
+
+```
+make demos-wav
+make demos-wav OPTIONS=output/previews/02_pachelbel_pachelbel_gm.mid
+```
 
 ### `make demos-live`
 
-Exports every demo as an Ableton Live set beside it. (not available in the
-application yet, porting in progress)
+Exports every demo as an Ableton Live set beside it, replacing earlier
+exports.
+
+```
+make demos-live
+```
 
 ## The Corpus
 

@@ -24,6 +24,14 @@ off. They can be turned on again.
 
 Choose a kind of envelope with Type. Any synth can use any of them.
 
+## Acid Gate
+
+The envelope of an acid bass. Notes with velocity at or above Accent at are
+accented. An accent is louder and opens the filter further, and several in a
+row open it more each time.
+
+See [Acid Gate](envelopes/ACID_GATE.md).
+
 ## ADSR
 
 See [ADSR](envelopes/ADSR.md).
@@ -42,6 +50,19 @@ it for organs.
 
 See [ASR](envelopes/ASR.md).
 
+## Chip Fall
+
+The volume envelope of an early home console. The level falls in sixteen
+steps.
+
+See [Chip Fall](envelopes/CHIP_FALL.md).
+
+## Chip Steps
+
+The volume envelope of a 4-bit chip.
+
+See [Chip Steps](envelopes/CHIP_STEPS.md).
+
 ## SID ADSR
 
 The ADSR of an 8-bit sound chip. Its settings are the chip's own steps, shown
@@ -55,27 +76,6 @@ A vactrol is a light and a light sensor, used in low-pass gates. Hard hits are
 quick and soft ones linger, so repeated notes sound alive.
 
 See [Vactrol](envelopes/VACTROL.md).
-
-## Acid Gate
-
-The envelope of an acid bass. Notes with velocity at or above Accent at are
-accented. An accent is louder and opens the filter further, and several in a
-row open it more each time.
-
-See [Acid Gate](envelopes/ACID_GATE.md).
-
-## Chip Steps
-
-The volume envelope of a 4-bit chip.
-
-See [Chip Steps](envelopes/CHIP_STEPS.md).
-
-## Chip Fall
-
-The volume envelope of an early home console. The level falls in sixteen
-steps.
-
-See [Chip Fall](envelopes/CHIP_FALL.md).
 
 ## Off
 

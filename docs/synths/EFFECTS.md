@@ -9,12 +9,6 @@ Bypass.
 
 ![The FX tab of an instrument](../screenshots/instrument_fx.png)
 
-## Drive
-
-Distorts the sound.
-
-See [Drive](effects/DRIVE.md).
-
 ## Bitcrush
 
 Makes a sound lo-fi.
@@ -35,20 +29,18 @@ what lies outside hearing goes.
 
 See [Cut Filter](effects/CUT_FILTER.md).
 
-## Tilt EQ
+## Drive
 
-Tips the whole sound around a center, the Pivot. Turned up, it lifts the
-treble and lowers the bass by the same amount, so the sound gets brighter.
-Turned down, it gets darker and fuller.
+Distorts the sound.
 
-See [Tilt EQ](effects/TILT_EQ.md).
+See [Drive](effects/DRIVE.md).
 
-## Shelf EQ
+## MultiTap
 
-Lifts or cuts the bass and the treble, each from a frequency of its own. By
-default it is the classic hi-fi tone control, at 100 Hz and 10 kHz.
+A delay with four echoes, or taps, each with its own time and level. By
+default they are on 1/8, 1/4, 1/4d and 1/2.
 
-See [Shelf EQ](effects/SHELF_EQ.md).
+See [MultiTap](effects/MULTITAP.md).
 
 ## Program EQ
 
@@ -59,13 +51,6 @@ after the equalizer adds a gentle color. Boosting makes the sound louder, and
 cutting makes it quieter.
 
 See [Program EQ](effects/PROGRAM_EQ.md).
-
-## MultiTap
-
-A delay with four echoes, or taps, each with its own time and level. By
-default they are on 1/8, 1/4, 1/4d and 1/2.
-
-See [MultiTap](effects/MULTITAP.md).
 
 ## Reverb 1
 
@@ -90,11 +75,26 @@ differently.
 
 See [Rotary](effects/ROTARY.md).
 
+## Shelf EQ
+
+Lifts or cuts the bass and the treble, each from a frequency of its own. By
+default it is the classic hi-fi tone control, at 100 Hz and 10 kHz.
+
+See [Shelf EQ](effects/SHELF_EQ.md).
+
 ## Tape
 
 A reel-to-reel tape machine.
 
 See [Tape](effects/TAPE.md).
+
+## Tilt EQ
+
+Tips the whole sound around a center, the Pivot. Turned up, it lifts the
+treble and lowers the bass by the same amount, so the sound gets brighter.
+Turned down, it gets darker and fuller.
+
+See [Tilt EQ](effects/TILT_EQ.md).
 
 ## Wow & Flutter
 

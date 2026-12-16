@@ -59,6 +59,7 @@ FluidSynth.
 | [Electronic](demos/ELECTRONIC.md) | The electronic demo songs. |
 | [Folk](demos/FOLK.md) | The folk demo songs. |
 | [Gospel](demos/GOSPEL.md) | The gospel demo songs. |
+| [Mashups](demos/MASHUPS.md) | Well-known tunes played by bands of another genre. |
 | [Metal](demos/METAL.md) | The metal demo songs. |
 | [Pop](demos/POP.md) | The pop demo songs. |
 | [Ragtime](demos/RAGTIME.md) | The ragtime demo songs. |
@@ -66,18 +67,6 @@ FluidSynth.
 | [Soundtrack](demos/SOUNDTRACK.md) | The soundtrack demo songs. |
 | [TV Theme](demos/TV_THEME.md) | The TV theme demo songs. |
 | [Video Game](demos/VIDEO_GAME.md) | The video game demo songs. |
-
-## Mashup Demos
-
-| Page | What it covers |
-| --- | --- |
-| [Blues](demos/BLUES_MASHUP.md) | Well-known tunes played by blues bands. |
-| [Electronic](demos/ELECTRONIC_MASHUP.md) | Well-known tunes played by electronic bands. |
-| [Funk](demos/FUNK_MASHUP.md) | Well-known tunes played by funk bands. |
-| [Jazz](demos/JAZZ_MASHUP.md) | Well-known tunes played by jazz bands. |
-| [Metal](demos/METAL_MASHUP.md) | Well-known tunes played by metal bands. |
-| [Rock](demos/ROCK_MASHUP.md) | Well-known tunes played by rock bands. |
-| [World](demos/WORLD_MASHUP.md) | Well-known tunes played by world bands. |
 
 ## Model
 
@@ -129,32 +118,32 @@ llamatron's built-in synthesizers.
 | Page | What it covers |
 | --- | --- |
 | [Oscillators](synths/OSCILLATORS.md) | Every type of oscillators, voices and glide. |
-| [Basic](synths/oscillators/BASIC.md) | One plain oscillator. |
-| [Oh3](synths/oscillators/OH3.md) | An acid bass. |
 | [Asheville](synths/oscillators/ASHEVILLE.md) | Three oscillators and a ladder filter. |
-| [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
-| [Stringy](synths/oscillators/STRINGY.md) | The 1970s divide-down string ensemble. |
+| [Basic](synths/oscillators/BASIC.md) | One plain oscillator. |
+| [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
+| [Glitch1](synths/oscillators/GLITCH1.md) | Six tones struck together, for kicks, toms and metal. |
+| [MechaDrum](synths/oscillators/MECHADRUM.md) | A drum machine of eight drums, as one drum or a whole kit. |
+| [Oh3](synths/oscillators/OH3.md) | An acid bass. |
 | [Organ](synths/oscillators/ORGAN.md) | The tonewheel organ and its drawbars. |
-| [SID](synths/oscillators/SID.md) | An 8-bit sound chip's voice. |
 | [Pocket](synths/oscillators/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
 | [PowerCart](synths/oscillators/POWERCART.md) | An early home console's pulse, triangle and noise. |
-| [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) | Digital tones from patterns of bits. |
-| [MechaDrum](synths/oscillators/MECHADRUM.md) | A drum machine of eight drums, as one drum or a whole kit. |
-| [Glitch1](synths/oscillators/GLITCH1.md) | Six tones struck together, for kicks, toms and metal. |
+| [SID](synths/oscillators/SID.md) | An 8-bit sound chip's voice. |
+| [Stringy](synths/oscillators/STRINGY.md) | The 1970s divide-down string ensemble. |
+| [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
 
 ### Envelopes
 
 | Page | What it covers |
 | --- | --- |
 | [Envelopes](synths/ENVELOPES.md) | How a note rises and falls, and every type of envelope. |
+| [Acid Gate](synths/envelopes/ACID_GATE.md) | The envelope of an acid bass. |
 | [ADSR](synths/envelopes/ADSR.md) | Attack, decay, sustain and release. |
 | [AR](synths/envelopes/AR.md) | Attack and release, for struck sounds. |
 | [ASR](synths/envelopes/ASR.md) | Attack, sustain and release, for organs. |
+| [Chip Fall](synths/envelopes/CHIP_FALL.md) | The volume envelope of an early home console. |
+| [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of a 4-bit chip. |
 | [SID ADSR](synths/envelopes/SID_ADSR.md) | The ADSR of an 8-bit sound chip. |
 | [Vactrol](synths/envelopes/VACTROL.md) | The light and sensor of a low-pass gate. |
-| [Acid Gate](synths/envelopes/ACID_GATE.md) | The envelope of an acid bass. |
-| [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of a 4-bit chip. |
-| [Chip Fall](synths/envelopes/CHIP_FALL.md) | The volume envelope of an early home console. |
 
 ### Modulators
 
@@ -169,10 +158,10 @@ llamatron's built-in synthesizers.
 | Page | What it covers |
 | --- | --- |
 | [Filters](synths/FILTERS.md) | Darker or brighter, and every type of filter. |
-| [Ladder](synths/filters/LADDER.md) | The warm filter of classic monosynths. |
-| [Multimode](synths/filters/MULTIMODE.md) | Low-pass, high-pass, band-pass or notch. |
 | [Diode](synths/filters/DIODE.md) | The squelchy filter of acid bass lines. |
+| [Ladder](synths/filters/LADDER.md) | The warm filter of classic monosynths. |
 | [Low-pass Gate](synths/filters/LOW_PASS_GATE.md) | A filter and an amp in one. |
+| [Multimode](synths/filters/MULTIMODE.md) | Low-pass, high-pass, band-pass or notch. |
 
 ### Amp
 
@@ -180,27 +169,27 @@ llamatron's built-in synthesizers.
 | --- | --- |
 | [Amp](synths/AMP.md) | Loudness and its character, and every type of Amp. |
 | [Clean](synths/amp/CLEAN.md) | No color. |
-| [Transistor](synths/amp/TRANSISTOR.md) | The amp of classic monosynths. |
-| [OTA](synths/amp/OTA.md) | The amp of polysynths and modular synths. |
 | [Low-pass Gate](synths/amp/LOW_PASS_GATE.md) | Closes and darkens the sound together. |
+| [OTA](synths/amp/OTA.md) | The amp of polysynths and modular synths. |
+| [Transistor](synths/amp/TRANSISTOR.md) | The amp of classic monosynths. |
 
 ### Effects
 
 | Page | What it covers |
 | --- | --- |
 | [Effects](synths/EFFECTS.md) | The FX tab and every effect. |
-| [Drive](synths/effects/DRIVE.md) | Distorts the sound. |
 | [Bitcrush](synths/effects/BITCRUSH.md) | Makes a sound lo-fi. |
 | [Chorus](synths/effects/CHORUS.md) | Thickens a sound with copies whose delays sway. |
 | [Cut Filter](synths/effects/CUT_FILTER.md) | Takes away rumble and treble. |
-| [Tilt EQ](synths/effects/TILT_EQ.md) | Tips the whole sound around a center. |
-| [Shelf EQ](synths/effects/SHELF_EQ.md) | Lifts or cuts the bass and the treble. |
-| [Program EQ](synths/effects/PROGRAM_EQ.md) | A passive program equalizer. |
+| [Drive](synths/effects/DRIVE.md) | Distorts the sound. |
 | [MultiTap](synths/effects/MULTITAP.md) | A delay with four echoes. |
+| [Program EQ](synths/effects/PROGRAM_EQ.md) | A passive program equalizer. |
 | [Reverb 1](synths/effects/REVERB1.md) | Halls, rooms and plates with a dark tail. |
 | [Reverb 2](synths/effects/REVERB2.md) | A dense, smooth room or plate. |
 | [Rotary](synths/effects/ROTARY.md) | A rotating speaker cabinet. |
+| [Shelf EQ](synths/effects/SHELF_EQ.md) | Lifts or cuts the bass and the treble. |
 | [Tape](synths/effects/TAPE.md) | A reel-to-reel tape machine. |
+| [Tilt EQ](synths/effects/TILT_EQ.md) | Tips the whole sound around a center. |
 | [Wow & Flutter](synths/effects/WOW_FLUTTER.md) | Bends the pitch as an unsteady tape machine does. |
 
 ## File Operations

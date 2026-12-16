@@ -6,47 +6,23 @@ shape. Choose one with Type on the Oscillators tab.
 
 ![The Oscillators tab of an instrument](../screenshots/instrument_oscillators.png)
 
-## Basic
-
-One plain oscillator. See [Basic](oscillators/BASIC.md).
-
-## Oh3
-
-An acid bass. See [Oh3](oscillators/OH3.md).
-
 ## Asheville
 
 Three oscillators and a ladder filter. See [Asheville](oscillators/ASHEVILLE.md).
 
-## Ultrasawrus
+## Basic
 
-Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
-
-## Stringy
-
-The 1970s divide-down string ensemble. See [Stringy](oscillators/STRINGY.md).
-
-## Organ
-
-The tonewheel organ and its drawbars. See [Organ](oscillators/ORGAN.md).
-
-## SID
-
-An 8-bit sound chip's voice. See [SID](oscillators/SID.md).
-
-## Pocket
-
-A 4-bit chip's pulse, drawn wave and noise. See [Pocket](oscillators/POCKET.md).
-
-## PowerCart
-
-An early home console's pulse, triangle and noise. See
-[PowerCart](oscillators/POWERCART.md).
+One plain oscillator. See [Basic](oscillators/BASIC.md).
 
 ## Glitch Computer
 
 Digital tones from patterns of bits. See
 [Glitch Computer](oscillators/GLITCH_COMPUTER.md).
+
+## Glitch1
+
+Six tones struck together, for kicks, toms and metal. See
+[Glitch1](oscillators/GLITCH1.md).
 
 ## MechaDrum
 
@@ -58,10 +34,34 @@ track. See [MechaDrum](oscillators/MECHADRUM.md).
 MechaDrum (Kit) plays a whole kit on a drum kit track. See
 [MechaDrum Kit](oscillators/MECHADRUM.md#mechadrum-kit).
 
-## Glitch1
+## Oh3
 
-Six tones struck together, for kicks, toms and metal. See
-[Glitch1](oscillators/GLITCH1.md).
+An acid bass. See [Oh3](oscillators/OH3.md).
+
+## Organ
+
+The tonewheel organ and its drawbars. See [Organ](oscillators/ORGAN.md).
+
+## Pocket
+
+A 4-bit chip's pulse, drawn wave and noise. See [Pocket](oscillators/POCKET.md).
+
+## PowerCart
+
+An early home console's pulse, triangle and noise. See
+[PowerCart](oscillators/POWERCART.md).
+
+## SID
+
+An 8-bit sound chip's voice. See [SID](oscillators/SID.md).
+
+## Stringy
+
+The 1970s divide-down string ensemble. See [Stringy](oscillators/STRINGY.md).
+
+## Ultrasawrus
+
+Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
 
 ## Voice Settings
 

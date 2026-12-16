@@ -13,7 +13,6 @@
 export const GROUPED = [
   'Intro',
   'Demo Songs',
-  'Mashup Demos',
   'Model',
   'Generators',
   'Song Wizard',

@@ -1,14 +1,20 @@
 # Exporting
 
 Export a song as an Ableton Live set, as MIDI files, or as a WAV file, to
-finish it in a DAW or to share it. (not available in the application yet,
-porting in progress)
+finish it in a DAW or to share it.
 
 ## Export Dialog
 
 Click Export at the top. A list titled Export offers each kind of export.
 Choose one with the arrow keys and `ENTER`, or by clicking it, and then choose
 the folder the files go to. `ESC` closes the list without exporting.
+
+The current song is exported into that folder, and a file of the same name
+there is replaced. The status line then names the kind and the file, such as
+`exported the Ableton Live set to /Users/me/exports/foo_bar.als`. A song with
+no track or no scene is not exported, and a dialog titled Cannot export says
+why. llamatron does not answer keys or clicks while it exports, which for a
+WAV file takes a few seconds.
 
 A song called `bar` in a set saved as `foo.yml` exports as:
 
@@ -45,11 +51,40 @@ ramps while launching scenes, play the song from llamatron into Live over MIDI
 
 ## Command-Line Export
 
-Exporting every song of a set without opening llamatron, with `--to`, `--out`
-and `--replace`: (not available in the application yet, porting in progress)
+`--to` exports every song of a set without opening llamatron. Each song's
+files are named as in the Export dialog, and a line says where each went, such
+as `wrote midi output for song (tie) to examples/learning/08_tie_tie.mid`. By
+default the files go beside the set and the kind is a Live set. Name another
+kind after `--to`:
+
+| Kind | In the Export dialog |
+| --- | --- |
+| `ableton` | Ableton Live set |
+| `stems` | Stems, a file for each track |
+| `midi` | Multitrack, one file |
+| `cliptree` | Clips, a file for each clip |
+| `gm` | General MIDI, one file with sounds |
+| `wav` | WAV |
+
+```
+./llamatron.sh examples/by_genre/electronic/minimal_techno.yml --to
+./llamatron.sh examples/by_genre/electronic/minimal_techno.yml --to midi
+./llamatron.sh examples/by_genre/electronic/minimal_techno.yml --to wav --out exports
+./llamatron.sh examples/by_genre/electronic/minimal_techno.yml --to ableton --replace
+```
+
+| Option | What it does |
+| --- | --- |
+| `--to KIND` | Exports every song of the set as that kind |
+| `--out FOLDER` | Writes the files into that folder, making it if needed |
+| `--replace` | Writes over an earlier export. Without it, llamatron stops before writing anything when a song's export is already there. |
 
 ## Batch Export Scripts
 
-`make demos-live`, `make demos-midi` and `make demos-wav` export every demo as
-a Live set, as General MIDI or as a WAV file. (not available in the
-application yet, porting in progress)
+| Command | What it does |
+| --- | --- |
+| `make demos-live` | Exports every demo as a Live set beside it, replacing earlier exports |
+| `make demos-midi` | Exports every demo as General MIDI, into `output/previews/` |
+| `make demos-wav` | Turns every demo into a WAV file through FluidSynth, into `output/previews/` |
+
+[User Scripts](USER_SCRIPTS.md#listening-to-the-demos) gives their options.

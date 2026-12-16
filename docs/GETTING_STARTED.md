@@ -130,7 +130,7 @@ flowchart TD
 | Save under another name | Click the gear at the top and choose **Save As** on the Set tab. |
 | Open | Press `Ctrl+O`, or click Open, and choose a file. A set file dropped on llamatron also opens. |
 | Start a new set | Click the gear at the top and choose **New** on the Set tab. |
-| Export | (not available in the application yet, porting in progress) ([Exporting](EXPORTING.md)) |
+| Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
 | Import a MIDI file | (not available in the application yet, porting in progress) ([Importing](IMPORTING.md)) |
 
 Opening, starting a new set and quitting ask first when there are unsaved
@@ -225,8 +225,8 @@ while it is edited, on any page. Press `Space` again, or click Stop, to stop.
 
 Press `Ctrl+S` and choose a name such as `songs/first.yml`.
 
-Exporting the song as an Ableton Live set, to finish it in a DAW: (not
-available in the application yet, porting in progress)
+To finish the song in a DAW, click Export at the top, choose Ableton Live set
+and then a folder ([Exporting](EXPORTING.md)).
 
 The demos in `examples/learning/` are numbered in learning order, and
 [About Demos](DEMOS.md) lists them.
