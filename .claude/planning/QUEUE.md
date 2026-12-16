@@ -353,8 +353,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    switching tracks past 15 to Off with the summary); 1968 A (unmuting a 16th opens the same dialog). 1990 B (the user):
    the 10 sets whose typed velocities now sound above blank parts (edm_density, minimal_techno, learning 07, 09, 12,
    13, 16, 18, 24, 28) are lowered now to keep their loudness order; 1992 (coordinator): every typed velocity in them
-   multiplied by 100/127, rounded, at least 1, by lane3 after Velocity lands. Open: 1991 (the text under the dialog's
-   title).
+   multiplied by 100/127, rounded, at least 1, by lane3 after Velocity lands. 1991 (the user, replacing 1966's title):
+   the title "FluidSynth Limit Reached", the text under it "FluidSynth can be used on at most 15 melodic tracks".
    Earlier open with the user: 1966 (the FluidSynth dialog's title), 1967 (Load MIDI past 15 melodic tracks), 1968 (unmuting a
    16th: the same dialog).
    LANDED (lane2, run 36, continued): fda3d73dc the Effects tab as a block (the core's TabBlock: head rows choosing
