@@ -32,7 +32,7 @@ fn choice_fields(reader: &UiDescriptionReader) -> Vec<UiChoiceField> {
             };
             let choices: Vec<String> =
                 shown.choices.iter().map(|choice| choice.name.clone()).collect();
-            let current = choices.get(usize::try_from(shown.current).ok()?)?.clone();
+            let current = choices.get(shown.current)?.clone();
             Some(UiChoiceField { id: field.id()?.clone(), choices, current })
         })
         .collect()
