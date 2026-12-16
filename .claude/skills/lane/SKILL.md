@@ -44,7 +44,7 @@ and hand back.
 
 ## When a run hands back
 
-1. Confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` (exit 0). If another lane's landing holds the landing lock or a release build is still running, wait for it by its process id. A lock left by a landing that no longer runs is reported to the user, never removed unasked.
+1. Confirm what landed: `git log` on `main`, and `src/target/release/llamatron-helper check-stale-build` (exit 0). If another lane's landing holds the landing lock or a release build is still running, wait for it by its process id. A lock left by a landing that no longer runs (no `land.sh` process) is removed by the coordinator, with one plain command on its exact path, and named in the report.
 2. Record the run in the queue: what landed (commit ids), its decisions by number, its gaps, and what comes next; commit the queue after `check_repository.sh`.
 3. Report to the user in plain words: what landed and what it does, how it was proven, the decisions, rules broken, and any question that is the user's (what a person sees or hears, a name a person sees, a rule). Decide technical questions inside an agreed design yourself, as numbered decisions.
 4. If there is more work that no question of the user's blocks, start the next run with this skill, also while the user is away (1909 A), the user's questions gathered to bring together.
