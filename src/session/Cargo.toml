@@ -23,7 +23,6 @@ llamatron-document = { path = "../document" }
 llamatron-playback = { path = "../playback" }
 llamatron-engine = { path = "../engine" }
 llamatron-music-theory = { path = "../music_theory" }
-llamatron-exporters = { path = "../exporters" }
 llamatron-drawing = { path = "../drawing" }
 
 [dev-dependencies]

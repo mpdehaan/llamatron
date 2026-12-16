@@ -59,11 +59,11 @@ mod tests;
 use std::sync::Arc;
 
 use llamatron_document::LoadedDocument;
+use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_playback::realtime::backend::choose_sound_output;
-use llamatron_session::exporting::ExportKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Reply;
