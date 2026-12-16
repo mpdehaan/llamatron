@@ -15,7 +15,15 @@
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
 // dropdown's closing action.
 import { perform } from './bridge';
-import type { Command, UiDragPhase, KeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
+import {
+  type Command,
+  type UiDragPhase,
+  type KeyRegion,
+  type UiModifiers,
+  type UiTargetId,
+  type UiUserInput,
+  UiUserInputKinds,
+} from './generated/descriptions';
 import { anchorOf } from './shell/Subwindow';
 import { gridCell } from './widgets/room';
 import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
@@ -57,11 +65,15 @@ export function takeSystemItems(taken: Command[]): void {
 /** Whether a system's item is greyed, asked by the web engine: an answer refused means it is not. */
 function onSystemItemAsked(event: Event): void {
   const action = SYSTEM_ITEMS[event.type.slice(ASKING.length)];
-  if (!isTextBox(document.activeElement) && systemItemsTaken.includes(action)) event.preventDefault();
+  if (!isTextBox(document.activeElement) && systemItemsTaken.includes(action)) {
+    event.preventDefault();
+  }
 }
 
 function onSystemItem(event: Event): void {
-  if (isTextBox(document.activeElement)) return;
+  if (isTextBox(document.activeElement)) {
+    return;
+  }
   event.preventDefault();
   send({ kind: 'Action', action: SYSTEM_ITEMS[event.type] });
 }
@@ -104,8 +116,12 @@ function onKey(event: KeyboardEvent): void {
   const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
   const isAnswering = !isArea && event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
   const isLeavingBox = (!isArea && LEAVING_KEYS.includes(event.key)) || isClosing || isAnswering;
-  if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
-  if (isTextBox(event.target)) event.target.blur();
+  if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) {
+    return;
+  }
+  if (isTextBox(event.target)) {
+    event.target.blur();
+  }
   event.preventDefault();
   send({ kind: 'Key', key: event.key, modifiers: modifiers(event), is_held: event.repeat });
 }
@@ -131,11 +147,11 @@ type Drag = {
 };
 let drag: Drag | null = null;
 
-function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
-  const { element, box } = drag!;
+/** A step of a drag under way, as Rust takes it. */
+function dragStep({ element, box }: Drag, phase: UiDragPhase, event: PointerEvent): UiUserInput {
   const over = targetElement(document.elementFromPoint(event.clientX, event.clientY));
   return {
-    kind: 'Drag',
+    kind: UiUserInputKinds.Drag,
     target: targetId(element),
     phase,
     // A target drawn with no width or height, such as one scrolled out of its area, has no track to measure along.
@@ -149,23 +165,33 @@ function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
 /** The pointer's latest move, sent at most once a frame and only when the last step's answer has come, so that the
  * steps never queue behind Rust. */
 function sendLatestMove(): void {
-  if (!drag) return;
+  if (!drag) {
+    return;
+  }
   drag.isFrameAsked = false;
   const event = drag.waiting;
-  if (!event || drag.isWaiting) return;
+  if (!event || drag.isWaiting) {
+    return;
+  }
   drag.waiting = null;
   drag.isWaiting = true;
-  send(dragStep(drag.isMoving ? 'Move' : 'Start', event));
+  send(dragStep(drag, drag.isMoving ? 'Move' : 'Start', event));
   drag.isMoving = true;
   void lastAnswer.then(() => {
-    if (!drag) return;
+    if (!drag) {
+      return;
+    }
     drag.isWaiting = false;
-    if (drag.waiting) askFrame();
+    if (drag.waiting) {
+      askFrame();
+    }
   });
 }
 
 function askFrame(): void {
-  if (!drag || drag.isFrameAsked) return;
+  if (!drag || drag.isFrameAsked) {
+    return;
+  }
   drag.isFrameAsked = true;
   requestAnimationFrame(sendLatestMove);
 }
@@ -179,21 +205,29 @@ function pressButton(element: Element): boolean {
     return true;
   }
   const button = element.closest<HTMLElement>('[data-action]');
-  if (!button) return false;
+  if (!button) {
+    return false;
+  }
   send({ kind: 'Action', action: button.dataset.action as Command });
   return true;
 }
 
 /** The region a click with the main button gives the keys, where it is in one. */
 function clickedRegion(event: PointerEvent, target: Element): KeyRegion | undefined {
-  if (event.button !== MAIN_BUTTON) return undefined;
+  if (event.button !== MAIN_BUTTON) {
+    return undefined;
+  }
   return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as KeyRegion | undefined;
 }
 
 function onPointerDown(event: PointerEvent): void {
-  if (!(event.target instanceof Element)) return;
+  if (!(event.target instanceof Element)) {
+    return;
+  }
   const target = event.target;
-  if (isTextBox(document.activeElement) && target !== document.activeElement) document.activeElement.blur();
+  if (isTextBox(document.activeElement) && target !== document.activeElement) {
+    document.activeElement.blur();
+  }
   const isScrolled = [scrollByArrow, scrollTabsByChevron, scrollColumnsByChevron].some((scroll) => scroll(target));
   if (isScrolled) {
     event.preventDefault();
@@ -204,14 +238,21 @@ function onPointerDown(event: PointerEvent): void {
   const region = clickedRegion(event, target);
   const element = targetElement(target);
   const isInSubwindow = target.closest(OPEN_SUBWINDOW) !== null;
-  if (region && !isInSubwindow && (!element || isTextBox(target))) send({ kind: 'Region', region });
-  if (isTextBox(target)) return;
-  const isButtonOnTarget = event.button === MAIN_BUTTON && (element?.contains(target.closest('[data-action]')) ?? false);
+  if (region && !isInSubwindow && (!element || isTextBox(target))) {
+    send({ kind: 'Region', region });
+  }
+  if (isTextBox(target)) {
+    return;
+  }
+  const isButtonOnTarget =
+    event.button === MAIN_BUTTON && (element?.contains(target.closest('[data-action]')) ?? false);
   if (!isButtonOnTarget && pressButton(target)) {
     event.preventDefault();
     return;
   }
-  if (!element) return;
+  if (!element) {
+    return;
+  }
   event.preventDefault();
   const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
   const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';
@@ -222,7 +263,9 @@ function onPointerDown(event: PointerEvent): void {
     return;
   }
   // A double click opens what it opens, a gauge's box among them, and starts no drag.
-  if (event.button !== MAIN_BUTTON || clicks === 'Double') return;
+  if (event.button !== MAIN_BUTTON || clicks === 'Double') {
+    return;
+  }
   const box = element.getBoundingClientRect();
   drag = { element, box, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
   element.setPointerCapture(event.pointerId);
@@ -234,7 +277,9 @@ function onPointerDown(event: PointerEvent): void {
 function closeLeftDropdown(event: PointerEvent): void {
   const dropdown = document.querySelector<HTMLElement>('.dropdown[data-leaving-closes]');
   const closing = dropdown?.dataset.leavingCloses;
-  if (!dropdown || !closing || dropdown.dataset.left !== undefined) return;
+  if (!dropdown || !closing || dropdown.dataset.left !== undefined) {
+    return;
+  }
   const anchor = dropdown.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
   const boxes = [dropdown, anchor].flatMap((element) => (element ? [element.getBoundingClientRect()] : []));
   const isOn =
@@ -242,15 +287,21 @@ function closeLeftDropdown(event: PointerEvent): void {
     event.clientX <= Math.max(...boxes.map((box) => box.right)) &&
     event.clientY >= Math.min(...boxes.map((box) => box.top)) &&
     event.clientY <= Math.max(...boxes.map((box) => box.bottom));
-  if (isOn) dropdown.dataset.entered = '';
-  if (isOn || dropdown.dataset.entered === undefined) return;
+  if (isOn) {
+    dropdown.dataset.entered = '';
+  }
+  if (isOn || dropdown.dataset.entered === undefined) {
+    return;
+  }
   dropdown.dataset.left = '';
   send({ kind: 'Action', action: closing as Command });
 }
 
 function onPointerMove(event: PointerEvent): void {
   closeLeftDropdown(event);
-  if (!drag) return;
+  if (!drag) {
+    return;
+  }
   drag.waiting = event;
   askFrame();
 }
@@ -258,14 +309,18 @@ function onPointerMove(event: PointerEvent): void {
 /** A press let go: sent whether it moved or not, so that Rust tells a click let go where it began, such as a slow
  * second click, from a drag dropped. */
 function onPointerEnd(event: PointerEvent): void {
-  if (drag) send(dragStep(event.type === 'pointercancel' ? 'Cancel' : 'End', event));
+  if (drag) {
+    send(dragStep(drag, event.type === 'pointercancel' ? 'Cancel' : 'End', event));
+  }
   drag = null;
 }
 
 /** Text typed into a box, sent as it stands after each change. */
 function onTyped(event: Event): void {
   const box = event.target;
-  if (!isTextBox(box) || !box.dataset.target) return;
+  if (!isTextBox(box) || !box.dataset.target) {
+    return;
+  }
   send({ kind: 'Text', target: targetId(box), text: box.value });
 }
 
@@ -276,7 +331,9 @@ export function listenForInputs(): void {
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerEnd);
   window.addEventListener('pointercancel', onPointerEnd);
-  window.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+  });
   for (const item of Object.keys(SYSTEM_ITEMS)) {
     window.addEventListener(item, onSystemItem);
     window.addEventListener(`${ASKING}${item}`, onSystemItemAsked);

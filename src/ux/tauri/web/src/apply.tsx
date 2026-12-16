@@ -46,6 +46,8 @@ function Window({ regions }: { regions: Regions }) {
 
 /** The property of the glass's type size, as a share of the size its tokens declare. */
 const GLASS_SCALE = '--page-glass-scale';
+/** The page's element the window is drawn in (index.html). */
+export const WINDOW_ID = 'window';
 const PERCENT = 100;
 
 function showTypeSize(percent: number): void {
@@ -59,9 +61,14 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? 'Green';
-  if (shown.top_bar) showTypeSize(shown.top_bar.type_size_percent);
+  if (shown.top_bar) {
+    showTypeSize(shown.top_bar.type_size_percent);
+  }
   takeSystemItems(description.system_items_taken);
   takeChordKeys(description.chord_keys);
-  render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
+  const root = document.getElementById(WINDOW_ID);
+  if (root) {
+    render(<Window regions={{ ...shown }} />, root);
+  }
   power(description.boot, shown.top_bar?.is_off ?? false);
 }

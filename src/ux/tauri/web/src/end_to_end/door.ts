@@ -4,6 +4,7 @@
 // The test door's half in the page: runs each step it is sent through the same listeners a person's key or pointer
 // reaches, times a key from its press to the frame that shows its change, and reads what is shown for the layout
 // rules.
+import { WINDOW_ID } from '../apply';
 import { onDoorStep } from '../bridge';
 import { UiUserInputKinds } from '../generated/descriptions';
 import { lastAnswer, send } from '../input';
@@ -188,7 +189,7 @@ function spread(values: number[]): object {
 }
 
 /** What the window draws, marks such as the cursor's included. */
-const shownText = () => document.getElementById('window')?.innerHTML ?? '';
+const shownText = () => document.getElementById(WINDOW_ID)?.innerHTML ?? '';
 
 /** The words of a thing on the page. */
 function words(element: Element | null | undefined): string | null {

@@ -77,12 +77,16 @@ import type { Icon as IconName } from './generated/descriptions';
 /** What an icon is drawn from: its width and height, and its outline's paths, as the free set gives them. */
 type Drawing = Pick<IconDefinition, 'icon'>;
 
+/** The free set's square every icon is drawn on, and where a drawing's outline stands among its parts. */
+const SQUARE = 512;
+const OUTLINE_PART = 4;
+
 /** A piano keyboard: a frame round seven white keys parted by lines, with the five black keys of an octave hanging
- * between them, on the set's square of 512. */
+ * between them, on the set's square. */
 const PIANO_KEYBOARD: Drawing = {
   icon: [
-    512,
-    512,
+    SQUARE,
+    SQUARE,
     [],
     '',
     'M48 64H464A48 48 0 0 1 512 112V400A48 48 0 0 1 464 448H48A48 48 0 0 1 0 400V112A48 48 0 0 1 48 64Z' +
@@ -96,8 +100,13 @@ const PIANO_KEYBOARD: Drawing = {
 /** A capital A, as tall as the free set's icons, drawn in their solid style, its counter cut out. */
 const LETTER_A = 'M488 480L640 32H720L872 480H796L762 380H598L564 480Z M618 316H742L680 128Z';
 
+/** How far the A reaches across: its right foot's edge. */
+const LETTER_A_RIGHT = 872;
+
 /** Back to Arrange: the free set's left arrow, then an A beside it, on one drawing as wide as both. */
-const BACK_TO_ARRANGE: Drawing = { icon: [872, 512, [], '', [String(faArrowLeft.icon[4]), LETTER_A]] };
+const BACK_TO_ARRANGE: Drawing = {
+  icon: [LETTER_A_RIGHT, SQUARE, [], '', [String(faArrowLeft.icon[OUTLINE_PART]), LETTER_A]],
+};
 
 export const ICONS = {
   refusal: faTriangleExclamation,

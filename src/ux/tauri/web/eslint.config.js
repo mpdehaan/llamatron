@@ -16,19 +16,8 @@ const MOST_BRANCHES = 47;
 /** The numbers a value may be written as without a name: none, one, and one back. */
 const PLAIN_NUMBERS = [0, 1, -1];
 
-/** Files another lane is changing, linted once its batch lands (2307 A). */
-const WAITING = [
-  'src/apply.tsx',
-  'src/icons.tsx',
-  'src/input.ts',
-  'src/shell/Sidebar.tsx',
-  'src/shell/TopBar.tsx',
-  'src/widgets/ButtonBar.tsx',
-  'src/widgets/GlassTabs.tsx',
-];
-
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'src/generated/**', '*.js', '*.mjs', ...WAITING] },
+  { ignores: ['dist/**', 'node_modules/**', 'src/generated/**', '*.js', '*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

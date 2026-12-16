@@ -50,8 +50,11 @@ export function SidebarModes({ sidebar }: { sidebar: UiSidebarDescription | null
 /** The filter box has the caret exactly while Rust has the keys on it. */
 function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: boolean): void {
   useEffect(() => {
-    if (isIn) box.current?.focus();
-    else if (document.activeElement === box.current) box.current?.blur();
+    if (isIn) {
+      box.current?.focus();
+    } else if (document.activeElement === box.current) {
+      box.current?.blur();
+    }
   }, [isIn]);
 }
 
@@ -77,7 +80,11 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
               ref={box}
             />
             {sidebar.group && (
-              <span class={keysIn === 'Group' ? 'group cursor' : 'group'} data-target={sidebar.group.target} title={sidebar.group.hint}>
+              <span
+                class={keysIn === 'Group' ? 'group cursor' : 'group'}
+                data-target={sidebar.group.target}
+                title={sidebar.group.hint}
+              >
                 <span class="group-name">{sidebar.group.title}</span>
                 <span class="picker-mark" />
               </span>

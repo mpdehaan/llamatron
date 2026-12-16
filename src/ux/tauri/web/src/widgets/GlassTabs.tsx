@@ -21,14 +21,26 @@ function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
   return ['tab', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
-export function GlassTabs({ labels, kind, cursor }: { labels: UiTabLabel[]; kind: 'sides' | 'tabs'; cursor: UiTargetId | null }) {
+export function GlassTabs({
+  labels,
+  kind,
+  cursor,
+}: {
+  labels: UiTabLabel[];
+  kind: 'sides' | 'tabs';
+  cursor: UiTargetId | null;
+}) {
   const row = useRef<HTMLElement>(null);
   const shown = labels.find((tab) => tab.target === cursor) ?? labels.find((tab) => tab.is_chosen);
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>(`[data-target="${shown?.target}"]`);
-    if (strip && tab) keepInView(strip, tab);
-    if (strip) markTabEnds(strip);
+    if (strip && tab) {
+      keepInView(strip, tab);
+    }
+    if (strip) {
+      markTabEnds(strip);
+    }
   });
   return (
     <div class={`${TAB_ROW} ${kind}-row`}>

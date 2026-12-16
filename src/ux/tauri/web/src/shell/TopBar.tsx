@@ -36,13 +36,20 @@ function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
 }
 
 /** One part of the song's button: its action, what it says under the pointer, and what it shows. */
-function SongPart({ part, own, cursor, children }: {
+function SongPart({
+  part,
+  own,
+  cursor,
+  children,
+}: {
   part: UiBarButton | null;
   own: string;
   cursor: Command | null;
   children: ComponentChildren;
 }) {
-  if (!part) return null;
+  if (!part) {
+    return null;
+  }
   return (
     <span class={marked(own, false, part.action === cursor)} data-action={part.action} title={part.hint}>
       {children}
