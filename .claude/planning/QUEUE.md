@@ -1175,6 +1175,23 @@ When a question waits on the user, do synth work that needs no mockup.
   A to G never a key that works everywhere, A still adds on lists); the docs and KEYMAP.md follow (lane4). 3092 A: the
   one undo-step function at 0.77 ms a field edit. Also 3090 A (an edit that changes nothing leaves the unsaved mark),
   3047 A (CODE.md's session line names Open's folder), 3049 A (the command line's refusal says "opening llamatron").
+- The Help dialog wider (the user, 3098; lane next): "the about/help screen should be wider, please add 5 spaces
+  between columns and increase margins on the left and right by another 5 spaces": on both tabs (Keyboard Navigation
+  and About), the keys list's columns 5 cells further apart, and the room on each side 5 cells more than every
+  dialog's 3; Help alone. And (3099) "please sort all help keys in the help menu by the description (not the key)":
+  each column of the keys list sorted by its command's description, ignoring case.
+- The Munge dialog in tabs (the user, 3100 A; lane3 next): tabs in alphabetical order, Clear, Copy, Random, Reverse,
+  Roll, Shape, Splice, each tab's munges sorted alphabetically: Clear (clear all except pitch, clear chords, clear
+  conditions, clear every Nth step (N), crop); Copy (the four copy before/after to start/end, mirror); Random (humanize
+  velocity (N), randomize after, randomize all, randomize before, randomize pitches, randomize rhythm); Reverse (pivot,
+  reverse after, reverse all, reverse before, reverse pitches); Roll (roll left (N), roll left at cursor, roll right
+  (N), roll right at cursor); Shape (apply voice leading, both; divide long notes; invert melody; join repeated notes;
+  smooth CCs; smooth velocity); Splice (interleave (pattern), splice at cursor, splice after, splice before, split into
+  new patterns (N)). Every label's "(cursor)" reads "(at cursor)", e.g. "crop (at cursor)", "splice (pattern, at
+  cursor)". The groups declared once in the munge table (model/src/objects/pattern/munge_table.rs, labels.rs).
+- Keys for the top bar's buttons (the user, 3096; lane next): the set's file settings (the gear) Ctrl+F, Export
+  Ctrl+X, the glass color Ctrl+G, the song wizard Ctrl+W once it is built; Ctrl only, no Command (3097 A); in the
+  session's key table, the tooltips and keys list reading them.
 - A dropdown's list shows its choices whole (the user, 3120; lane3 next): "the dropdown that lets you choose a song is
   clipping the song names VERY short ... It should show full length song names (and the combo box part may need to be
   wider below the actual control than the control itself to make this possible)": every dropdown's open list is as
