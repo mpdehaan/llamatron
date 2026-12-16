@@ -4,11 +4,13 @@ A set is one file that can hold several songs. The songs share patterns,
 scales, generators and grooves. This page covers the settings of the
 set and of each song.
 
-## File/Global Page
+## Set Tab
 
-Press `F` on the main screen for the set's title, notes and defaults.
+Click the gear in the top bar for the set's title, notes and defaults. The
+page's caption is `FILE SETTINGS (ALL SONGS IN SET)`, and it has two tabs,
+Set and [Song](#song-tab).
 
-![The File/Global page](screenshots/file.svg)
+![The Set tab of the file settings](screenshots/set.png)
 
 **General**
 
@@ -28,61 +30,49 @@ Press `F` on the main screen for the set's title, notes and defaults.
 | Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern on the pattern's Details tab. |
 
-Move down from the last setting to reach the buttons **New**, **Open**,
-**Save** and **Save As**. See
-[Opening and Saving](GETTING_STARTED.md#opening-and-saving). The page also
-shows where the set is saved and where the current song exports.
+Under the settings stand the buttons **New**, **Open**, **Save** and
+**Save As**. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
 
 ### Description and Notes
 
 The Description is one line, such as `The Wellerman`. Press `ENTER` to type
-it. The Notes can be any length. Press `ENTER` on Notes to open them.
-
-### Notes Page
-
-Type to add text. `ENTER` starts a new line and `Bksp` erases. Press `Tab` to
-reach the Save and CANCEL buttons, and `Tab` again to return to the text.
-CANCEL or `ESC` discards what was typed.
-
-After that, the page shows the notes for reading. Up and Down scroll, `E`
-edits, `Bksp` clears all the notes after asking, and `ESC` goes back. The
-notes of a protected set cannot be edited until Protected is turned off.
+it. The Notes can be any length. Press `ENTER` on Notes to type them.
 
 ### Octave Numbering
 
 By default, octaves are numbered as in Live, where middle C is C3 and octaves
 run from -2 to 8. The other choice numbers them from 0, where middle C is C5.
-Change it with Octave labels on the File/Global page. It changes only what is
-shown.
+Change it with Octave labels on the Set tab. It changes only what is shown.
 
-## Songs Page
+## Songs
 
-Press `S` on the main screen. `●` marks the current song, which Draws and
-Arrange edit and `Ctrl+X` exports.
-
-![The Songs page](screenshots/songs.svg)
+The current song is the one Arrange and Draws edit and Export exports. Its
+name stands in the top bar. Click the `▾` beside it to drop down the set's
+songs.
 
 | Key | What it does |
 | --- | --- |
-| `Space` | Makes the song current |
-| `ENTER` | Makes it current and opens its settings |
-| `A` | Adds a song named `song-1` and makes it current. `N` renames it. |
-| `N` | Renames it |
-| `C` | Copies it, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`. |
-| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
-| `S` | Sorts the list by name |
-| `Bksp` | Deletes it, after asking. A set needs at least one song. |
+| `ENTER` | Makes the song current |
+| `ENTER` on `+ Add` | Adds a song by the name typed and makes it current |
+| `N` | Renames the song |
+| `C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`. |
+| `Bksp` | Deletes the song, after asking. A set needs at least one song. |
 
-### Song Page
+The Song field at the top of the [Song tab](#song-tab) also chooses the
+current song, and its last choice, `+ New Song`, adds one.
 
-Press `ENTER` on a song, or on the top left corner of Arrange. The settings
-that change the music stand in the left column, and Genre and Subgenre,
-which describe it, in the right.
+## Song Tab
 
-![The Song page](screenshots/song.svg)
+Click the song's name in the top bar, or the gear in Arrange's top left
+corner. The tab shows the current song. The settings that change the music
+stand in the left column, and Genre and Subgenre, which describe it, in the
+right.
+
+![The Song tab of the file settings](screenshots/song.png)
 
 | Setting | What it does |
 | --- | --- |
+| Song | The current song. Choosing another shows its settings. |
 | Name | The song's name. `ENTER` renames it. |
 | Tempo | Beats per minute, from 10 to 999. A scene can set its own. |
 | Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own on its Details tab. |
@@ -93,9 +83,8 @@ which describe it, in the right.
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. |
 | Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind. A pattern needs a track of its kind here. |
-| Export | Exports this song, as `Ctrl+X` does. |
 
-## File/Globals
+## Set Files
 
 Sets are saved as YAML, a text format that works well with version control.
 The files in `examples/` show every part of it. Any setting can be left out of

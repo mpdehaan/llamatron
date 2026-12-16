@@ -1,16 +1,16 @@
 # llamatron
 
-llamatron is a tracker for the terminal. Build songs from patterns, scales and
-generators, arrange them in scenes, and edit them as they play. Play through
-the built-in synths, MIDI hardware, a DAW, or FluidSynth. Export a finished song
-as an Ableton Live set, MIDI files or WAV audio.
+llamatron composes and plays electronic music. Build songs from patterns,
+scales and generators, arrange them in scenes, and edit them as they play.
+Play through the built-in synths, MIDI hardware, a DAW, or FluidSynth. Export
+a finished song as an Ableton Live set, MIDI files or WAV audio.
 
 One file can have several songs, called a set. The songs share patterns,
 scales, generators and grooves. Each song has its own tempo, scale,
 groove, tracks, instruments, draws and scenes.
 
-These pages and their screenshots describe the terminal tracker that came
-before llamatron's window, and are out of date until the window is finished.
+![Arrange, the grid of scenes and tracks, with the patterns listed at the
+left](screenshots/arrange.png)
 
 ## Intro
 
@@ -33,7 +33,7 @@ before llamatron's window, and are out of date until the window is finished.
 
 | Page | What it covers |
 | --- | --- |
-| [Getting Started](GETTING_STARTED.md) | Starting llamatron, the layout of every screen, the basic keys, opening and saving, and a first song. |
+| [Getting Started](GETTING_STARTED.md) | Starting llamatron, the layout of the screen, the basic keys and clicks, opening and saving, and a first song. |
 
 ### Credits
 
@@ -44,9 +44,9 @@ before llamatron's window, and are out of date until the window is finished.
 ## Demo Songs
 
 **[▶ See every demo song](DEMOS.md)**, with videos, lengths and the features
-each uses. To play one, open it, press `A` for Arrange, move to the top left
-corner and press `Space`. The synth demos use the built-in synths, and the
-others use FluidSynth.
+each uses. To play one, open it with the Open button at the top, and press
+`Space` on Arrange. The synth demos use the built-in synths, and the others
+use FluidSynth.
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)
@@ -84,21 +84,22 @@ YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.yout
 
 ## Model
 
-Press `F1` on any page of the tracker for its keys.
+Press `F1`, or click the `?` button at the top, for the keys of the page
+shown.
 
-| Object | Key on the main screen | Page |
+| Object | Where to find it | Page |
 | --- | --- | --- |
-| Sets and songs | `F`, `S` | [Model](MODEL.md) |
-| Patterns | `P` | [Patterns](PATTERNS.md) |
-| Scenes | `A`, then a scene's name | [Scenes](SCENES.md) |
-| Tracks | `A`, then a track's name | [Tracks](TRACKS.md) |
-| Instruments | `A`, then a track's name, then `I` | [Instruments](INSTRUMENTS.md) |
-| Mixers | `M` | [Mixers](MIXERS.md) |
-| The arrangement | `A` | [Arrange](ARRANGE.md) |
-| Clips | `A`, then a clip | [Clips](CLIPS.md) |
-| Scales | `Z` | [Scales](SCALES.md) |
-| Draws | `D` | [Draws](DRAWS.md) |
-| Grooves | `V` | [Grooves](GROOVES.md) |
+| Sets and songs | The gear and the song's name at the top | [Model](MODEL.md) |
+| Patterns | The sidebar's first mode, `1` | [Patterns](PATTERNS.md) |
+| Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |
+| Tracks | A track's name on Arrange | [Tracks](TRACKS.md) |
+| Instruments | A track's page, its Instrument side | [Instruments](INSTRUMENTS.md) |
+| Mixers | The sidebar's third mode, `3` | [Mixers](MIXERS.md) |
+| The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
+| Clips | A clip on Arrange | [Clips](CLIPS.md) |
+| Scales | The sidebar's second mode, `2` | [Scales](SCALES.md) |
+| Draws | The sidebar's fourth mode, `4` | [Draws](DRAWS.md) |
+| Grooves | The sidebar's sixth mode, `6` | [Grooves](GROOVES.md) |
 
 ## Generators
 

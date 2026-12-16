@@ -1,16 +1,16 @@
 # Installing
 
-llamatron runs in a terminal on a Mac or on Linux. Most demos play through
-FluidSynth, a free synthesizer that is installed separately. The synth demos
-and the built-in synths need nothing else.
+llamatron is an application for a Mac or for Linux, built from its source and
+started from a terminal. Most demos play through FluidSynth, a free
+synthesizer that is installed separately. The synth demos and the built-in
+synths need nothing else.
 
 ## Requirements
 
 - git
 - Rust, which the setup offers to install
-- A terminal at least 80 columns wide and 24 rows tall
-
-llamatron works with any terminal color scheme.
+- Node.js, whose `npm` installs the packages the application's screen is
+  built from
 
 ## Installation
 
@@ -22,8 +22,9 @@ cd llamatron
 sh setup.sh
 ```
 
-The script checks for `make` and Rust, and offers to install whichever is
-missing. It installs nothing without a yes. It then builds llamatron. See
+The script checks for `make`, Rust and the screen's packages, and offers to
+install whichever is missing. It installs nothing without a yes. It then
+builds llamatron. See
 [Building llamatron](BUILDING_THE_BACKEND.md) if the build stops with a
 message.
 
@@ -62,8 +63,7 @@ To check that it works, open a demo:
 ./llamatron.sh examples/learning/02_pachelbel.yml
 ```
 
-Press `A` for Arrange. Move to the top left corner with the arrows, where
-`▶ song` shows, and press `Space`.
+llamatron opens on Arrange. Press `Space`, or click Play at the top.
 
 [FluidSynth](FLUIDSYNTH.md) describes what the script installs and what to do
 when nothing sounds.

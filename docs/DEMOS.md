@@ -12,43 +12,43 @@ songs. They are in `examples/`.
 
 ## Opening a Demo
 
-Press `Ctrl+O`. The Open page starts in `examples/`. Press `ENTER` on a folder,
-then on a file. A demo can also be opened from the command line:
+Press `Ctrl+O`, or click Open at the top, and choose a file in `examples/`.
+A demo can also be opened from the command line:
 
 ```
 ./llamatron.sh examples/learning/11_sailor_arpeggiator.yml
 ```
 
-Press `A` for Arrange, move to the top left corner and press `Space` to play.
+llamatron opens on Arrange. Put the cursor on the top left corner and press
+`Space`, or click Play at the top, to play.
 
 The synth demos need nothing installed. The others use FluidSynth, which is
 installed with `make install-fluidsynth`. FluidSynth's sounds are
 basic, so try the built-in synths or other instruments on the tracks.
 
-Each demo has notes that explain it. Press `F` for File/Global and open Notes.
+Each demo has notes that explain it. Click the gear at the top, and press
+`ENTER` on Notes on the Set tab.
 
 The demos are protected, so `Ctrl+S` offers to save a copy under another name.
-Protected, on the File/Global page, turns this off.
+Protected, on the Set tab, turns this off.
 
 The videos may show older versions of the songs or of llamatron.
 
 ## Exporting a Demo to Live
 
-```
-./llamatron.sh examples/learning/11_sailor_arpeggiator.yml --to ableton --replace
-```
-
-Open the result in Live and add an instrument to each track. Launch the scenes
-from the top.
+Open the demo, click Export at the top and choose Ableton Live set. Open the
+result in Live and add an instrument to each track. Launch the scenes from the
+top. Exporting from the command line: (not available in the application yet,
+porting in progress)
 
 A track with SILENT in its name is muted. Other tracks grab notes from it.
 Turn it on to hear it.
 
 ## Exporting Every Demo
 
-Export every demo as General MIDI with `make demos-midi`, or
-as WAV files with `make demos-wav`. See [User
-Scripts](USER_SCRIPTS.md#listening-to-the-demos).
+Exporting every demo as General MIDI with `make demos-midi`, or as WAV files
+with `make demos-wav`: (not available in the application yet, porting in
+progress) See [User Scripts](USER_SCRIPTS.md#listening-to-the-demos).
 
 ## MIDI Files for Import
 

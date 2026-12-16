@@ -1,7 +1,8 @@
 # Getting Started
 
-This page covers the screen, the basic keys, opening and saving, and building
-a first song. See [Installing](INSTALLING.md) to install llamatron.
+This page covers the screen, the basic keys and clicks, opening and saving,
+and building a first song. See [Installing](INSTALLING.md) to install
+llamatron.
 
 ## Starting llamatron
 
@@ -12,120 +13,112 @@ Start llamatron from the project folder:
 ./llamatron.sh examples/learning/08_tie.yml      # open a set
 ```
 
-A new set has one song, called `untitled`, which plays a starter pattern.
+llamatron opens on Arrange. A new set has one song, called `untitled`, with a
+melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
+scene plays a starter pattern, `pattern-1`, on `main1`.
 
 A set is one file, and can hold several songs. Its songs share patterns,
 scales, generators and grooves. Each song has its own tempo, scale,
 groove, tracks, draws and scenes.
 
-[A video of moving around the
-tracker](https://www.youtube.com/watch?v=JAswLZ8CGzk), made with an early
-build, is on YouTube.
-
 ## Screen Layout
 
-From top to bottom, every screen has:
+![Arrange, with the patterns listed in the sidebar](screenshots/arrange.png)
 
-- **The header.** The middle shows the open set and, under it, the current
-  song. The right shows whether the set is saved. `● unsaved` means the set
-  has no file yet. `● unsaved changes` means it changed since it was saved.
-  `○ saved` means it is up to date. Under that is how long the song, scene,
-  clip or pattern on the page lasts. A colored strip under the header names
-  the current page.
-- **The page.** A blue `❯` marks the cursor's row. Move it with the arrow
-  keys, and press `ENTER` to open or edit that row. Arrange marks its cell with
-  a double-lined box, the main screen with a box, and the pattern editor with
-  reverse video or shading.
-- **The status line.** This reports what the last key did, or why it did
-  nothing. The next key clears it.
-- **The legend.** This lists the keys for the page and for what is under the
-  cursor. Press `F1` for every key.
+**The top bar.** From the left:
 
-## Basic Keys
+- The six sidebar mode buttons, Patterns, Scales, Mixers, Draws, Generators
+  and Grooves, also chosen with the keys `1` to `6`.
+- `←A`, which goes back to Arrange from any page.
+- The set's file name, red while the set has unsaved changes. A set with no
+  file yet shows `(unsaved set)`.
+- Open, Save, File settings (the gear) and Export.
+- The current song's name, which opens the song's settings. Its `▾` drops
+  down the set's songs, to choose another or to add one with `+ Add`.
+- The song wizard. (not available in the application yet, porting in
+  progress)
+- The status stripe, colored for the page shown. It says what the last key or
+  click did, or why it did nothing.
+- Play (or Listen, on a page with something of its own to hear), Stop, and
+  Silence, the red cross, which stops every sound at once.
+- The paint roller, which changes the color of the display among green, blue,
+  red and white.
+- Help, the `?`, which lists the keys of the page shown and shows About.
+- The power button, which quits, asking first when the set has unsaved
+  changes.
+- The clock, which shows how long the song lasts, and where it is while it
+  plays.
 
-- Up and Down move the cursor between rows. Left and Right move it along a
-  row, or between columns.
-- `ENTER` opens or edits the row under the cursor.
-- `Space` turns a setting on or off.
-- `ESC` goes back one page.
-- The legend at the bottom of the screen lists the keys for the page.
-- `F1` lists every key that works on the page.
+**The sidebar.** The list of the mode chosen, such as the set's patterns, with
+a search box over it and buttons under it. In Patterns, the box beside the
+search chooses which group of patterns the list shows. Click a row, or press
+`ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
+a clip of it there.
 
-## Main Screen
+**The page.** The page's caption names what it edits, such as
+`EDITING CLIP: (intro, chords)`. A page with tabs shows them across its top.
+Listen and Stop buttons stand under a page that has something to hear, such as
+a clip, a pattern, a scale or an instrument.
 
-![The main screen, showing minimal_techno](screenshots/main.svg)
+## Basic Keys and Clicks
 
-Press a letter to open a page, or move the box with the arrows and press
-`ENTER`.
+- The arrows move the cursor. Left from the page's left edge goes to the
+  sidebar, and Right from the sidebar comes back. Up from the top of the page
+  goes to the top bar's buttons, and Down from the bottom goes to the page's
+  own buttons.
+- `ENTER` opens what the cursor is on, or edits its field. On a field of
+  choices it opens the picker of choices.
+- `[` and `]` step a value down and up.
+- `Space` turns a toggle on or off. Elsewhere it plays or stops.
+- `Bksp` clears a field, or deletes the item under the cursor, asking first.
+- `Tab` shows the next tab of a pattern's page.
+- `ESC` closes a dialog or goes back one page. It never quits.
+- `J` jumps from a clip to its pattern.
+- `F1` lists every key of the page shown. `F3` shows About.
+- `Ctrl+Z` undoes, and `Ctrl+Y` redoes. On a Mac, `Cmd+Z` and `Shift+Cmd+Z`
+  do the same.
+- `Ctrl+T` stops every sound at once.
+- `Ctrl++` and `Ctrl+-` make the type larger and smaller.
 
-| Key | Page | What it is for |
-| --- | --- | --- |
-| `A` | Arrange | Putting clips on tracks and scenes, and playing the song |
-| `S` | Songs | Adding songs, and choosing the current one |
-| `P` | Patterns | Writing notes |
-| `Z` | Scales | Defining the scales that songs, scenes and clips use |
-| `G` | Generators | Building generators that change how patterns play |
-| `D` | Draws | Editing AD to HD, eight lists of numbers that pattern steps can use |
-| `V` | Grooves | Editing swing and other timing feels |
-| `M` | Mixers | Setting the [mixers](MIXERS.md) the built-in synths play through |
-| `F` | File/Global | Editing the set's title, notes and defaults |
-| `O`, `X`, `L` | Open, Export, Load MIDI | Opening, exporting and importing |
-| `Q` | Quit | Leaving llamatron |
+A click puts the cursor on what it lands on. A double click opens it. A click
+on a field of choices opens its picker. Hovering over a button shows its name
+and its key.
 
-Arrange and Draws edit the current song. The other pages edit things that
-every song in the set shares.
+The menu bar has File (Open, Save), Edit (Undo, Redo, Cut, Copy, Paste and
+Delete), Window and Help. On a Mac, `Cmd+N` starts a new set and `Cmd+Q`
+quits.
 
 ## Screen Map
 
-An arrow's label is the key that opens the screen. An arrow with no label is a
-screen opened with `ENTER`. `ESC` goes back. `Ctrl+O` opens the Open page from
-any page.
+An arrow's label says how the page opens. `ESC` goes back one page, and `←A`
+goes back to Arrange.
 
 <!-- the map of screens, edited by hand -->
 ```mermaid
 flowchart TD
-    MainPage["Main screen"]
     ArrangePage["Arrange"]
-    DrawsPage["Draws"]
-    FilePage["File/Global"]
-    GeneratorsPage["Generators"]
-    GroovesPage["Grooves"]
-    MixersPage["Mixers"]
-    OpenPage["Open"]
-    PatternsPage["Patterns"]
-    ScalesPage["Scales"]
-    SongsPage["Songs"]
+    SetPage["File settings: Set and Song tabs"]
     ClipPage["Clip"]
-    PatternEditor["Pattern editor"]
     ScenePage["Scene"]
-    TrackEditor["Track editor"]
-    NotesPage["Notes"]
-    GrooveEditor["Groove editor"]
-    InstrumentEditor["Instrument editor"]
+    TrackPage["Track"]
+    PatternPage["Pattern"]
     ScalePage["Scale"]
-    SongPage["Song"]
-    ArrangePage --> ClipPage
-    ArrangePage --> PatternEditor
-    ArrangePage --> ScenePage
-    ArrangePage --> TrackEditor
-    TrackEditor -- "I" --> InstrumentEditor
-    ClipPage --> PatternEditor
-    FilePage --> NotesPage
-    GroovesPage --> GrooveEditor
-    InstrumentEditor --> PatternEditor
-    MainPage -- "A" --> ArrangePage
-    MainPage --> DrawsPage
-    MainPage -- "F" --> FilePage
-    MainPage -- "G" --> GeneratorsPage
-    MainPage -- "V" --> GroovesPage
-    MainPage -- "M" --> MixersPage
-    MainPage -- "Ctrl+O" --> OpenPage
-    MainPage -- "P" --> PatternsPage
-    MainPage -- "Z" --> ScalesPage
-    MainPage -- "S" --> SongsPage
-    PatternsPage --> PatternEditor
-    ScalesPage --> ScalePage
-    SongsPage --> SongPage
+    MixerPage["Mixer"]
+    DrawPage["Draw"]
+    GeneratorPage["Generator"]
+    GroovePage["Groove"]
+    ArrangePage -- "the gear, the song's name" --> SetPage
+    ArrangePage -- "a clip" --> ClipPage
+    ArrangePage -- "a scene's name" --> ScenePage
+    ArrangePage -- "a track's name" --> TrackPage
+    ArrangePage -- "J on a clip" --> PatternPage
+    ClipPage -- "J, a pattern of its list" --> PatternPage
+    ArrangePage -- "sidebar 1" --> PatternPage
+    ArrangePage -- "sidebar 2" --> ScalePage
+    ArrangePage -- "sidebar 3" --> MixerPage
+    ArrangePage -- "sidebar 4" --> DrawPage
+    ArrangePage -- "sidebar 5" --> GeneratorPage
+    ArrangePage -- "sidebar 6" --> GroovePage
 ```
 <!-- end of the map of screens -->
 
@@ -133,123 +126,107 @@ flowchart TD
 
 | To | Do this |
 | --- | --- |
-| Save | Press `Ctrl+S`. A new set asks for a file name, starting with `songs/untitled.yml`. |
-| Save under another name | Press `F` for File/Global and choose **Save As**. |
-| Open | Press `Ctrl+O`, then `ENTER` on a file or folder. `../` goes up a folder. The page starts in `examples/`. |
-| Start a new set | Press `F` for File/Global and choose **New**. |
-| Export | Press `Ctrl+X` ([Exporting](EXPORTING.md)). |
-| Import a MIDI file | Press `L` on the main screen ([Importing](IMPORTING.md)). |
+| Save | Press `Ctrl+S`, or click Save. A new set asks where to save it. |
+| Save under another name | Click the gear at the top and choose **Save As** on the Set tab. |
+| Open | Press `Ctrl+O`, or click Open, and choose a file. A set file dropped on llamatron also opens. |
+| Start a new set | Click the gear at the top and choose **New** on the Set tab. |
+| Export | Click Export ([Exporting](EXPORTING.md)). |
+| Import a MIDI file | (not available in the application yet, porting in progress) ([Importing](IMPORTING.md)) |
 
 Opening, starting a new set and quitting ask first when there are unsaved
 changes.
 
-The demos are protected and cannot be saved over. Saving one offers an
-unprotected copy under another name. Protect any other set with the Protected
-setting on the File/Global page.
+The demos are protected and cannot be saved over. Saving one offers to save a
+copy under another name. Protect any other set with the Protected setting on
+the Set tab.
 
 If another program changed the file since it was opened, saving asks first.
-
-A file edited by hand may hold values that llamatron cannot use, such as a
-velocity of 200. A dialog lists each one with the value that would replace it.
-`YES` opens the set with those changes, and `NO` opens nothing. The file
-itself does not change until it is saved. Any other mistake, such as a clip
-naming a missing pattern, shows a message saying where it is.
+A file that cannot be opened is refused in the status stripe, and the set
+already open stays.
 
 ## First Song
 
-This section builds a short song with a melody and a kick drum.
+This section builds a short song with a melody and a kick drum, from a new
+set.
 
 ### 1. Check Song Settings
 
-Start `llamatron` with no file. Press `S` for Songs. The current song is
-marked `●`:
+Start `llamatron` with no file. Click the song's name, `untitled`, at the top,
+or the gear in Arrange's top left corner, to open the song's settings:
 
-![The Songs page](screenshots/songs.svg)
+![A song's settings](screenshots/song.png)
 
-Press `ENTER` on the song to open its settings:
-
-![A song's settings](screenshots/song.svg)
-
-By default, a new song is 120 BPM in C major. The pictures show a demo's song.
-Change the tempo here with `[` and `]`, or press `ENTER` and type a number.
-Press `ESC` twice.
+By default, a new song is 120 BPM in C major. The picture shows a demo's
+song. Change the tempo with `[` and `]` on Tempo, or press `ENTER` and type a
+number. Press `ESC` to go back to Arrange.
 
 ### 2. Melody
 
-Press `P` for Patterns, then `A`, and name the pattern `lead`. The piano roll
-opens with 16 empty steps, each a sixteenth note. Each row is a note of the
-scale. `E3   3` is the E in octave 3, which is the scale's third degree. The
-cursor starts on `C3` at step 1.
+On Arrange, put the cursor on `scene-1`'s clip in the `main1` column,
+`pattern-1`, and press `J` to open the pattern. Click the Roll tab, or press
+`Tab` until it shows. The roll shows 16 steps, each a sixteenth note, and the
+starter pattern's C on every beat. Each row is a note of the scale. `E3   3`
+is the E in octave 3, which is the scale's third degree.
 
-1. Press Up twice to reach `E3`, and press `Space` to place a note.
-2. Press Right, then Down to `D3`, and press `Space`.
-3. Press Right, then Down to `C3`, and press `Space`.
-4. Press Right, then Up to `D3`, and press `Space`.
+1. Move to step 3 and up to `E3`, and press `Space` to place a note.
+2. Move to step 7 and to `D3`, and press `Space`.
+3. Move to step 11 and to `G3`, and press `Space`.
 
-`Space` does not move the cursor, so press Right to go on. A step with no note
-is a rest. `Bksp` removes the note under the cursor.
-
-`]` makes a note longer and `[` makes it shorter. `E` chooses how long new
-notes are. `Tab` shows the same notes as rows of values.
-[Patterns](PATTERNS.md) describes the editor in full. Press `ESC` to go back
-to the list.
+`Space` on a note takes it away. A step with no note is a rest. A click on an
+empty cell also places a note, and a right click takes one away. `]` makes a
+note longer and `[` makes it shorter. `E` chooses how long new notes are.
+Press `L`, or click Listen at the foot of the page, to hear the pattern loop,
+and `L` again to stop. [Patterns](PATTERNS.md) describes the page in full. Press `ESC`
+to go back to Arrange.
 
 ### 3. Drum Pattern
 
-Press `A` again and name this pattern `kick`. Set Kind to `Drum voice` and
-press `ENTER`. This kind of pattern takes note letters, because
-drums do not follow a scale.
-
-Type `C` on steps 1, 5, 9 and 13. By default, a drum note goes in octave 1, so
-`C` is C1, MIDI note 36, the first pad of a Drum Rack. Change the octave with
-Drum octave on the File/Global page. Press `ESC` twice for the main screen.
+Put the cursor on `scene-1`'s empty cell in the `drum1` column and press `B`.
+A clip of a new blank kit pattern goes in the cell, and the pattern opens.
+Click the Kit tab. Each row is a voice of the kit, named at its left. Press
+`Space` on steps 1, 5, 9 and 13 of the kick's row, or click them, to put a hit
+on each. Press `ESC` to go back to Arrange.
 
 ### 4. Tracks
 
-Press `A` for Arrange. Tracks are across the top and scenes are down the side.
-A new song has a main track, `main1`, and one scene, `scene-1`.
+Tracks are across the top of Arrange and scenes are down the side. Melodic
+tracks come first, then drum tracks.
 
-1. Press Up onto `main1`'s name and press `ENTER`. Rename it `lead` on the
-   Name field, and press `ESC`.
-2. Press Right to the last `+` and press `ENTER`. Choose `Drum voice`.
-   The new track is `drum1`.
-3. Rename `drum1` to `drums` the same way.
+1. Put the cursor on `main1`'s name and press `N`. Rename it `lead`.
+2. Rename `drum1` to `drums` the same way.
 
-To add another track, press `ENTER` on a `+`. By default, a new melodic track
-uses the Synth engine with the Basic oscillators. A new drum track uses the
-Synth engine with MechaDrum, the drum machine, as one drum or as a kit. Change
-the sound on the Instrument side of the track page.
+To add a track, press `ENTER` on the `+` after the melodic or the drum tracks.
+`I` on a track's name inserts a track after it. Change a track's sound on its
+page, on its Instrument side ([Instruments](INSTRUMENTS.md)).
 
 ### 5. Scene Arrangement
 
-Each cell can hold a clip, which plays a pattern. A `+` is an empty cell.
+Each cell can hold a clip, which plays a pattern.
 
-1. Move to `scene-1`'s `lead` cell and press `P`. Choose `lead`, then press
-   `ENTER` on the clip to open the clip page.
-2. Set Repeat to 4 with `]`, so the melody plays four times. Press `ESC`.
-3. Move to the `drums` cell, press `P` and choose `kick`. Press `ENTER` on the
-   clip, select Loop and
-   press `Space` to turn it on, so the kick plays for the whole scene. Press
-   `ESC`.
+1. Double click `scene-1`'s clip on `lead`, or press `ENTER` on it, to open
+   the clip's page. On the Settings tab, set Repeat to 4 with `]`, so the
+   melody plays four times. Press `ESC`.
+2. Open the clip on `drums` the same way, put the cursor on Loop and press
+   `Space` to turn it on, so the kick plays for the whole scene. Press `ESC`.
 
-The grid shows `lead ×4` for a clip that repeats and `kick ∞` for a clip that
+Arrange shows `×4` after a clip that repeats and `∞` after a clip that
 loops. A scene lasts as long as its longest clip that does not loop, so every
 scene needs one.
 
 To make a second section, press `C` on the scene's name to copy it, then
-change its clips. [Arrange](ARRANGE.md) describes the page in full.
+`V` to paste it, and change its clips. [Arrange](ARRANGE.md) describes the
+page in full.
 
 ### 6. Playing, Saving and Exporting
 
-On Arrange, move to the top left corner, where `▶ song` shows, and press
-`Space`. The song keeps playing while it is edited, on any page. Press `Space`
-on the corner again to stop.
+On Arrange, put the cursor on the top left corner and press `Space`, or click
+Play at the top. The song keeps playing
+while it is edited, on any page. Press `Space` again, or click Stop, to stop.
 
-Press `Ctrl+S` and type a name such as `songs/first.yml`.
+Press `Ctrl+S` and choose a name such as `songs/first.yml`.
 
-To finish the song in a DAW, press `Ctrl+X` and choose Ableton Live set. Open
-`songs/first_untitled.als` in Live and put an instrument on each track. To
-rename the song first, press `S` for Songs and then `N`.
+To finish the song in a DAW, click Export and choose Ableton Live set. Open
+the exported set in Live and put an instrument on each track.
 
 The demos in `examples/learning/` are numbered in learning order, and
 [About Demos](DEMOS.md) lists them.

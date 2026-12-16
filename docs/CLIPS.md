@@ -3,25 +3,29 @@
 A clip plays one or more patterns on a track, in a scene. Use the clip page to
 change how they play there without changing the patterns.
 
-![The Clip page](screenshots/clip.svg)
+![The Settings tab of a clip's page](screenshots/clip_settings.png)
 
 ## Clip Settings
 
-On Arrange, press `ENTER` on a clip. The page shows the clip's patterns, then
-tabs of settings.
+On Arrange, double click a clip, or press `ENTER` on it. The page's caption
+names the clip by its scene and its track, such as
+`EDITING CLIP: (intro, chords)`. Its tabs start with the clip's patterns and
+its settings.
 
-**Patterns**
+**Patterns tab**
+
+![The Patterns tab of a clip's page](screenshots/clip_patterns.png)
 
 | Key | What it does |
 | --- | --- |
-| `A`, or `ENTER` on `+ (New)` | Adds a pattern, or makes a blank one |
-| `ENTER` or `J` | Opens the pattern in the pattern editor |
-| `M` | Moves the pattern. `↑↓` carry it and `ENTER` drops it. |
+| `ENTER` on `+ Add` | Adds an existing pattern of the track's kind, or a new blank one by the name typed |
+| `ENTER` or `J` | Opens the pattern |
 | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
 | `L` | Listens to the clip, over and over, until `L` is pressed again |
 
-Listen plays the clip as it sounds in its scene. If no track of the song can
-sound, it plays through FluidSynth.
+The Listen and Stop buttons under the tabs do the same as `L`. Listen plays
+the clip as it sounds in its scene. If no track of the song can sound, it
+plays through FluidSynth.
 
 **Settings tab**
 
@@ -44,17 +48,16 @@ sound, it plays through FluidSynth.
 | Velocity | How loud the clip is, and fading it in and out. See [Velocity and Velocity Ramps](SCENES.md#velocity-and-velocity-ramps). |
 | Shapes | Density and Articulate over the clip. A shape set here replaces the scene's. |
 | Reset Draws | The draws to start again when the clip starts. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
-| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` when its generator is on. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |
+| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` after its name when its generator is on, and `□` when it is off. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |
 | More Generators | Other generators. See [More Generators](#more-generators). |
+
+The tabs that do not fit stand past `More ⏩` at the right of the tab row.
 
 ## More Generators
 
 The built-in generators run first, in the order of their tabs. The More
-Generators list runs next, then the scene's, then the track's.
-
-Press `ENTER` on the Generators field to edit the list. `A` adds a generator,
-`M` moves one and `Bksp` removes one. `Bksp` on the field itself clears the
-list. See [Generators](GENERATORS.md).
+Generators list runs next, then the scene's, then the track's. See
+[Generators](GENERATORS.md).
 
 ## Pattern Lists
 
@@ -123,8 +126,8 @@ Exports ignore it.
 | "Next" | The clip below starts as soon as this clip's repeats are done. |
 | "Off" | Nothing starts, and the track is silent until something is launched. |
 
-By default it comes from Follow action on the File/Global page, shown as `With
-Scene (from set)`.
+By default it comes from Follow action on the
+[Set tab](MODEL.md#set-tab), shown as `With Scene (from set)`.
 
 A scene is done when every clip that does not loop has finished. A scene whose
 clips all loop plays until something else is launched. If the scene below has

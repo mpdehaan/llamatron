@@ -30,14 +30,16 @@ digital glitch/IDM/noise type instruments, all described in the web
 documentation.
 
 Llamatron can also record video demos of any song, with any synthesizer setup
-or FluidSynth, with minimal configuration, for sharing on YouTube.
+or FluidSynth, with minimal configuration, for sharing on YouTube. (not
+available in the application yet, porting in progress)
 
 ## More Info
 
 **The user guide:
 [mpdehaan.github.io/llamatron](https://mpdehaan.github.io/llamatron/)**
 
-![The main screen of the tracker](docs/screenshots/main.svg)
+![Arrange, the grid of scenes and tracks, with the patterns listed at the
+left](docs/screenshots/arrange.png)
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)

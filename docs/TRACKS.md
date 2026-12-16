@@ -4,28 +4,29 @@ A track plays one part of a song, such as a bass or a kick drum, through its
 own instrument. Use the track page for settings that apply to every clip on
 the track.
 
-![A track's settings](screenshots/track_editor.svg)
+![The Track side of a track's page](screenshots/track.png)
 
 ## Track Page
 
-On Arrange, press `ENTER` on a track's name. The page has two sides:
+On Arrange, double click a track's name, or press `ENTER` on it. The page's
+caption names the track, such as `EDITING TRACK: chords`. The page has two
+sides, chosen by the Track and Instrument tabs at its top:
 
 | Side | What it is for |
 | --- | --- |
-| Track | Routing, notes, MIDI CCs and generators, described on this page |
+| Track | Routing, MIDI CCs and generators, described on this page |
 | Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
 
-Press `I` to change sides. `ESC` moves up to the two sides, where the left
-and right arrows also change sides. `ESC` again goes back to Arrange. Arrange
-opens the side that was used last.
+Click a side's tab to change sides. `ESC` goes back to Arrange.
 
-The Track side is divided into tabs.
+The Track side is divided into tabs, under the side's tab. The tabs that do
+not fit stand past `More ⏩` at the right.
 
 | Tab | What it holds |
 | --- | --- |
-| Track Settings | Name, Routing and Notes |
+| Track Settings | Name and Routing |
 | MIDI CCs | The CC numbers the track sends |
-| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the track. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
+| Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the track, off by default. Turn one on with Enabled. A tab shows `▣` after its name when its generator is on, and `□` when it is off. A drum track has no Chords, Accompaniment or Phrasing tab, and a kit no Arp. |
 | More Generators | Other generators, which run last |
 
 A generator built into the track plays on every clip that does not use its own

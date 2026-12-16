@@ -3,7 +3,7 @@
 A scene is a row of Arrange, and is usually one section of a song. Use the
 Scene page to change its scale, tempo, loudness and density.
 
-![The Scene page](screenshots/scene.svg)
+![The Settings tab of a scene's page](screenshots/scene.png)
 
 ## Scene Length
 
@@ -16,7 +16,8 @@ An empty scene stops playback. In an export it is
 
 ## Scene Settings
 
-On Arrange, press `ENTER` on a scene's name.
+On Arrange, double click a scene's name, or press `ENTER` on it. `Space` on
+the page plays the song from this scene.
 
 **Settings tab**
 
@@ -25,7 +26,7 @@ On Arrange, press `ENTER` on a scene's name.
 | Name | Renames the scene. |
 | Section | What kind of section it is, such as verse or chorus. It does not change the sound. |
 | Repeat | How many times the scene plays, from 1 to 999. |
-| Launch together | Starts every clip of the scene together in live playback. It is on by default. When it is off, each clip starts only when the clip above it passes on a start, and Arrange shows `┆` after the scene's name. See [Playing Live](PLAYING_LIVE.md). |
+| Launch together | Starts every clip of the scene together in live playback. It is on by default. When it is off, each clip starts only when the clip above it passes on a start. See [Playing Live](PLAYING_LIVE.md). |
 | Scale | A scale for this scene, in place of the song's. `Bksp` goes back to the song's. |
 | Groove | A groove for this scene, in place of the song's. `off` plays it straight. `Bksp` goes back to the song's. See [Choosing a Groove](GROOVES.md#choosing-a-groove). |
 | Tempo | A percentage of the song's tempo, from 10% to 400%, shown as `125% (150 BPM)`. A scene that sets none shows `100% (120 BPM)`. `Bksp` goes back to the song's. The result stays between 20 and 999 BPM. |
@@ -96,10 +97,9 @@ setting on the clip replaces the scene's, and one left blank uses the scene's,
 shown as `50% (from scene)`.
 
 Open `examples/learning/14_bolero_swell.yml` to hear one long crescendo made
-this way:
+this way.
 
-![A scene's Velocity tab, with its Velocity Ramp
-In](screenshots/scene_swell.svg)
+![A scene's Velocity tab](screenshots/scene_velocity.png)
 
 Some synth presets ignore velocity.
 
@@ -111,6 +111,6 @@ settings ([Shapes](generators/SHAPES.md)). A shape set on a clip, or by a
 generator the clip runs, replaces the scene's.
 
 In `examples/by_genre/electronic/edm_density.yml`, the intro's Density goes
-from 25 to 100 and fills in to a build:
+from 25 to 100 and fills in to a build.
 
-![A scene's Shapes tab, with its Density](screenshots/scene_density.svg)
+![A scene's Shapes tab](screenshots/scene_shapes.png)
