@@ -17,9 +17,9 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::Outcome;
-use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
 use crate::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use crate::objects::instrument::previews::is_preview;
 use crate::objects::naming::{new_name, split_trailing_number, MAX_NAME_LENGTH};
@@ -380,17 +380,17 @@ impl Munge {
         &self,
         setlist: &Setlist,
         target: &WholePattern,
-    ) -> Result<Option<Prompt>, Refused> {
+    ) -> Result<Option<Dialog>, Refused> {
         if let Some((_, refusal)) = self.needs.iter().find(|(need, _)| !need.is_met(target)) {
             return Err(Refused::said(refusal.to_string()));
         }
         match &self.asks {
             Asks::Nothing => Ok(None),
-            Asks::Number { title, range, first } => Ok(Some(Prompt::Type(TextBox {
-                title: title.to_string(),
-                first_text: first(target).map(|first| first.to_string()).unwrap_or_default(),
-                check: Check::Whole(range(target)),
-            }))),
+            Asks::Number { title, range, first } => Ok(Some(Dialog::text_input(
+                title.to_string(),
+                first(target).map(|first| first.to_string()).unwrap_or_default(),
+                Check::Whole(range(target)),
+            ))),
             Asks::Pattern { title } => {
                 let names = other_pattern_names(setlist, &target.name);
                 choose_pattern(title, names).map(Some)
@@ -447,11 +447,11 @@ impl<'a> MungeInput<'a> {
 
 /// Munge's prompts: the munges listed, each beside its group, choosing one giving its label; then what the munge
 /// chosen asks.
-fn munge_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn munge_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
     let setlist = scope.setlist();
     let Some(pattern) = request.pattern() else { return Ok(None) };
     match request.answers.as_slice() {
-        [] => Ok(Some(Prompt::Choose(Choice::new(messages::MSG_MUNGE_TITLE, munge_rows())))),
+        [] => Ok(Some(Dialog::choice(messages::MSG_MUNGE_TITLE, munge_rows()))),
         [chosen] => chosen_munge(chosen).map_or(Ok(None), |munge| munge.prompt(setlist, pattern)),
         _ => Ok(None),
     }

@@ -12,9 +12,9 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{named, names};
 
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::{Answer, Check, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::instrument::Instrument;
 use crate::objects::naming::check_name;
@@ -40,12 +40,12 @@ impl Setlist {
 
 /// New song: its name asked, a name new to the set first; Arrange then shown on it.
 pub static NEW_SONG: Operation =
-    Operation::types_once(ActionTitle::ADD, new_song_box, Change::Edit(add_song));
+    Operation::asks_once(ActionTitle::ADD, new_song_box, Change::Edit(add_song));
 
 /// The new song's name asked, a name new to the set's songs first.
-fn new_song_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<TextBox>, Refused> {
+fn new_song_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
     let first_text = scope.setlist().new_name(SetSectionWords::SONGS, names::MSG_NEW_SONG_WORD);
-    Ok(Some(TextBox { title: MSG_NEW_SONG_PROMPT.to_string(), first_text, check: Check::Text }))
+    Ok(Some(Dialog::text_input(MSG_NEW_SONG_PROMPT.to_string(), first_text, Check::Text)))
 }
 
 /// A song of the name typed added and turned to; refused where the name is empty, too long or a song's already.

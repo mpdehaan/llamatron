@@ -6,8 +6,8 @@
 
 use llamatron_model::addresses::sound_addresses::{SoundOwner, RENAME_VOICE};
 use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset};
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;

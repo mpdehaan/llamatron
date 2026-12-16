@@ -5,8 +5,8 @@
 //! keys, Size (S), Munge (M) and Load over (O), and the Size field's `[` and `]`, Size with the steps given; and of a
 //! cell of its drawing.
 
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{SIZE, STEPS_RANGE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;

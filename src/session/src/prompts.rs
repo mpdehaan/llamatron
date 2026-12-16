@@ -8,18 +8,18 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::EditScope;
+use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
-use llamatron_model::commands::prompt::{Answer, Prompt};
 
 use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
 
-/// What waits on a prompt, and the prompt shown.
+/// What waits on a dialog, and the dialog shown.
 #[derive(Clone)]
 pub struct PromptState {
     asking: Asking,
-    prompt: Prompt,
+    dialog: Dialog,
 }
 
 /// What waits on a prompt: an operation with its request so far, or a pattern page's question, whose edit the front
@@ -46,9 +46,9 @@ pub enum Reply<'a> {
 }
 
 impl PromptState {
-    /// The prompt shown.
-    pub fn prompt(&self) -> &Prompt {
-        &self.prompt
+    /// The dialog shown.
+    pub fn dialog(&self) -> &Dialog {
+        &self.dialog
     }
 
     /// The rows of settings the operation's target's fields show, which a field's prompt asks of; none for a page's
@@ -60,17 +60,21 @@ impl PromptState {
         }
     }
 
-    /// The answer a reply gives the prompt: the row's answer, the text checked, or the field's choice or text; nothing
-    /// where the reply does not answer this prompt.
+    /// The answer a reply gives the dialog: the row's answer, the text checked, YES, or the field's choice or text;
+    /// nothing where the reply does not answer this dialog.
     fn answer(&self, reply: Reply<'_>) -> Option<Result<Answer, Refused>> {
-        match (&self.prompt, reply) {
-            (Prompt::Choose(choice), Reply::Row(row)) => {
+        match (self.dialog.input(), reply) {
+            (Some(DialogInput::Choice(choice)), Reply::Row(row)) => {
                 Some(Ok(choice.rows.get(row)?.answer.clone()))
             }
-            (Prompt::Type(text_box), Reply::Yes(text)) => Some(text_box.check.answer(text)),
-            (Prompt::Confirm(_), Reply::Yes(_)) => Some(Ok(Answer::Yes)),
-            (Prompt::Field(_), Reply::Yes(text)) => Some(Ok(Answer::Text(text.to_string()))),
-            (Prompt::Field(_), Reply::Choice(key)) => {
+            (Some(DialogInput::TextInput(input)), Reply::Yes(text)) => {
+                Some(input.check.answer(text))
+            }
+            (None, Reply::Yes(_)) => Some(Ok(Answer::Yes)),
+            (Some(DialogInput::Field(_)), Reply::Yes(text)) => {
+                Some(Ok(Answer::Text(text.to_string())))
+            }
+            (Some(DialogInput::Field(_)), Reply::Choice(key)) => {
                 Some(Ok(Answer::Choice(key.map(str::to_string))))
             }
             _ => None,
@@ -99,9 +103,9 @@ impl SetSession {
         self.prompt = None;
     }
 
-    /// Ask a pattern page's question by its prompt, waiting on the answer.
-    pub fn ask_on_page(&mut self, question: PageQuestion, prompt: Prompt) {
-        self.prompt = Some(PromptState { asking: Asking::Page(question), prompt });
+    /// Ask a pattern page's question by its dialog, waiting on the answer.
+    pub fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
+        self.prompt = Some(PromptState { asking: Asking::Page(question), dialog });
     }
 
     /// Answer the prompt waiting: an operation's next prompt shown, or its result once it asks nothing more; a page's
@@ -127,11 +131,11 @@ impl SetSession {
         operation: &'static Operation,
         request: Request,
     ) -> Option<Result<Outcome, Refused>> {
-        match operation.prompt(self.document.scope(), &request) {
+        match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Some(Err(refused)),
-            Ok(Some(prompt)) => {
+            Ok(Some(dialog)) => {
                 let asking = Asking::Operation { operation, request };
-                self.prompt = Some(PromptState { asking, prompt });
+                self.prompt = Some(PromptState { asking, dialog });
                 None
             }
             Ok(None) => Some(self.apply(operation, &request)),
@@ -167,9 +171,9 @@ impl SetSession {
 mod tests {
     use llamatron_core::editing::refused::Refused;
     use llamatron_document::testing::fixtures::empty_set;
+    use llamatron_model::commands::dialog::Dialog;
     use llamatron_model::commands::operation::{Change, Operation, Request, Target};
     use llamatron_model::commands::outcome::{Outcome, ProgramRequest};
-    use llamatron_model::commands::prompt::Question;
     use llamatron_model::file::constants::file_format::SetSectionWords;
     use llamatron_model::file::set_file::{QUIT, SAVE};
     use llamatron_strings::text::window::ActionTitle;
@@ -189,9 +193,9 @@ mod tests {
     );
 
     /// An operation that asks YES or NO, then copies each of the set's patterns.
-    static ASKS_THEN_COPIES: Operation = Operation::asks_yes_no(
+    static ASKS_THEN_COPIES: Operation = Operation::asks_once(
         ActionTitle::FRACTURE,
-        |_, _| Ok(Some(Question { title: String::new(), lines: Vec::new() })),
+        |_, _| Ok(Some(Dialog::yes_no(String::new(), Vec::new()))),
         Change::Edit(|scope, _, _| {
             for name in scope.setlist.names_of(SetSectionWords::PATTERNS) {
                 scope.setlist.copy_listed(SetSectionWords::PATTERNS, &name)?;

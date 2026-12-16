@@ -18,9 +18,9 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::ClipRef;
+use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::ClipSlot;
 use crate::objects::ids::{SceneId, TrackId};
@@ -35,10 +35,10 @@ use crate::objects::track_type::TRACK_TYPE;
 /// Add clip (ENTER on an empty cell): the clip's pattern chosen, a new blank one first, then those of the track's kind;
 /// a new pattern's page then opened.
 pub static ADD_CLIP: Operation =
-    Operation::chooses_once(ActionTitle::ADD_CLIP, clip_pattern_choice, Change::Edit(add_clip));
+    Operation::asks_once(ActionTitle::ADD_CLIP, clip_pattern_choice, Change::Edit(add_clip));
 
 /// Add pattern (P on an empty cell): the clip's pattern chosen as Add clip chooses it, Arrange staying shown.
-pub static ADD_CLIP_HERE: Operation = Operation::chooses_once(
+pub static ADD_CLIP_HERE: Operation = Operation::asks_once(
     ActionTitle::ADD_PATTERN,
     clip_pattern_choice,
     Change::Edit(add_clip_here),
@@ -173,7 +173,7 @@ fn placed_cell(scope: &EditScope<'_>, target: &Target) -> Option<(usize, TrackId
 }
 
 /// The clip's pattern to choose: a new blank one first, then each of the track's kind.
-fn clip_pattern_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+fn clip_pattern_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some((_, track)) = cell(target) else { return Ok(None) };
     let new = ChoiceRow {
         cells: vec![MSG_NEW_PATTERN_CHOICE.to_string()],
@@ -183,7 +183,7 @@ fn clip_pattern_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<C
         .into_iter()
         .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
     let rows = std::iter::once(new).chain(named).collect();
-    Ok(Some(Choice::new(MSG_PATTERN_FOR_CLIP_TITLE, rows)))
+    Ok(Some(Dialog::choice(MSG_PATTERN_FOR_CLIP_TITLE, rows)))
 }
 
 /// A clip of the pattern chosen put in the cell, or of a new blank one; the new pattern's name where one was made.
@@ -268,24 +268,24 @@ fn put_blank_clip(
 fn added_pattern_prompt(
     scope: ReadScope<'_>,
     request: &Request,
-) -> Result<Option<Prompt>, Refused> {
+) -> Result<Option<Dialog>, Refused> {
     let Some((_, track)) = cell(&request.target) else { return Ok(None) };
     Ok(match request.answers.as_slice() {
         [] => {
             let words = [MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE];
-            Some(Prompt::Choose(Choice::of_words(MSG_ADD_PATTERN_TITLE, words)))
+            Some(Dialog::of_words(MSG_ADD_PATTERN_TITLE, words))
         }
         [Answer::Word(MSG_EXISTING_PATTERN_CHOICE)] => {
             let rows = patterns_for_track(scope, track)
                 .into_iter()
                 .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
-            Some(Prompt::Choose(Choice::new(MSG_ADD_PATTERN_TITLE, rows.collect())))
+            Some(Dialog::choice(MSG_ADD_PATTERN_TITLE, rows.collect()))
         }
         [Answer::Word(_)] => {
             let word = scope.song().track_own_name(track);
             let first_text = scope.setlist().new_name(SetSectionWords::PATTERNS, &word);
             let title = MSG_NEW_PATTERN_PROMPT.to_string();
-            Some(Prompt::Type(TextBox { title, first_text, check: Check::Text }))
+            Some(Dialog::text_input(title, first_text, Check::Text))
         }
         _ => None,
     })

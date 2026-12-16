@@ -11,9 +11,9 @@ use llamatron_model::addresses::listed_generators::LIST_GENERATOR;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::{GeneratorOwner, SceneRef};
+use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest};
-use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::file::exports::{ExportOffer, EXPORT};
 use llamatron_model::file::set_file::{SetFile, NEW_SET, OPEN, QUIT, SAVE};
@@ -54,15 +54,15 @@ pub(crate) fn one_song_set() -> Option<Setlist> {
     Some(set)
 }
 
-/// The prompt an operation asks first of a target in a set, on its song; none where it asks nothing or the set has no
+/// The dialog an operation asks first of a target in a set, on its song; none where it asks nothing or the set has no
 /// such song.
 pub(crate) fn first_prompt(
     set: &Setlist,
     operation: &Operation,
     target: Target,
-) -> Result<Option<Prompt>, Refused> {
+) -> Result<Option<Dialog>, Refused> {
     let Some(scope) = ReadScope::new(set, SONG) else { return Ok(None) };
-    operation.prompt(scope, &Request::new(target))
+    operation.dialog(scope, &Request::new(target))
 }
 
 /// An operation applied to a set with its answers, on its song.
@@ -82,7 +82,7 @@ pub(crate) fn apply(
 fn add_generator_offers_every_kind_by_its_label_in_the_order_of_the_alphabet() {
     let set = one_song_set().expect("a set of one song");
     let asked = first_prompt(&set, &ADD_GENERATOR, Target::Song).expect("not refused");
-    let Some(Prompt::Choose(choice)) = asked else {
+    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
         panic!("Add generator asks for a kind");
     };
     let labels: Vec<String> = choice.rows.iter().map(|row| row.cells.concat()).collect();
@@ -134,7 +134,7 @@ fn a_generator_whose_name_its_kind_holds_is_refused() {
 fn export_offers_each_kind_by_its_label_and_asks_the_program_for_the_one_chosen() {
     let mut set = one_song_set().expect("a set of one song");
     let asked = first_prompt(&set, &EXPORT, Target::Exports(OFFERS.to_vec())).expect("not refused");
-    let Some(Prompt::Choose(choice)) = asked else {
+    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
         panic!("Export asks for a kind");
     };
     let labels: Vec<String> = choice.rows.iter().map(|row| row.cells.concat()).collect();
@@ -155,7 +155,9 @@ fn export_asks_nothing_of_a_target_that_is_not_the_kinds_offered() {
 fn new_song_asks_a_name_new_to_the_set_and_adds_the_song_named_turning_to_arrange() {
     let mut set = one_song_set().expect("a set of one song");
     let asked = first_prompt(&set, &NEW_SONG, Target::Song).expect("not refused");
-    let Some(Prompt::Type(text_box)) = asked else { panic!("New song asks a name") };
+    let Some(DialogInput::TextInput(text_box)) = asked.as_ref().and_then(Dialog::input) else {
+        panic!("New song asks a name")
+    };
     assert!(!set.song_names().contains(&text_box.first_text.as_str()), "the first name is new");
     let typed = vec![Answer::Text(SECOND_SONG.to_string())];
     let outcome = apply(&mut set, &NEW_SONG, Target::Song, typed).expect("the song added");
@@ -177,7 +179,8 @@ fn new_song_refuses_an_empty_name_and_one_a_song_has() {
 fn add_pattern_adds_a_pattern_of_the_name_typed_and_refuses_one_a_pattern_has() {
     let mut set = one_song_set().expect("a set of one song");
     let asked = first_prompt(&set, &ADD_PATTERN, Target::Group(None)).expect("not refused");
-    assert!(matches!(asked, Some(Prompt::Type(_))), "Add asks the new pattern's name");
+    let input = asked.as_ref().and_then(Dialog::input);
+    assert!(matches!(input, Some(DialogInput::TextInput(_))), "Add asks the new pattern's name");
     let typed = || vec![Answer::Text(RIFF.to_string())];
     let outcome =
         apply(&mut set, &ADD_PATTERN, Target::Group(None), typed()).expect("a pattern added");
@@ -209,7 +212,9 @@ fn group_puts_a_pattern_in_a_new_group_and_shows_the_group_with_the_cursor_on_it
     let set = two_grouped_patterns().expect("two grouped patterns");
     assert_eq!(set.pattern_groups(), [BASS_LINES, BEATS]);
     let asked = first_prompt(&set, &PUT_IN_GROUP, listed_pattern(RIFF)).expect("not refused");
-    let Some(Prompt::Choose(choice)) = asked else { panic!("Group asks for a group") };
+    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
+        panic!("Group asks for a group")
+    };
     let chosen = choice.chosen.map(|at| choice.rows[at].cells.concat());
     assert_eq!(chosen.as_deref(), Some(BEATS), "the pattern's own group is marked");
 }
@@ -263,7 +268,9 @@ fn save_of_a_set_with_no_file_asks_the_program_where_it_goes() {
 fn quit_with_unsaved_changes_chooses_between_quitting_and_saving_first() {
     let mut set = one_song_set().expect("a set of one song");
     let asked = first_prompt(&set, &QUIT, unsaved_set()).expect("not refused");
-    let Some(Prompt::Choose(choice)) = asked else { panic!("Quit asks first") };
+    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
+        panic!("Quit asks first")
+    };
     let saving =
         choice.rows.iter().find(|row| row.answer == Answer::Word(MSG_SAVE_THEN_QUIT_BUTTON));
     let saving = vec![saving.expect("a row that saves first").answer.clone()];
@@ -279,7 +286,8 @@ fn quit_and_open_with_nothing_unsaved_ask_nothing() {
         assert_eq!(asked, Ok(None), "{:?} asks nothing", operation.title);
     }
     let asked = first_prompt(&set, &OPEN, unsaved_set()).expect("not refused");
-    assert!(matches!(asked, Some(Prompt::Confirm(_))), "Open asks over unsaved changes");
+    let is_question = asked.is_some_and(|dialog| dialog.input().is_none());
+    assert!(is_question, "Open asks over unsaved changes");
 }
 
 /// The song's first scene, as the holder of the generators its More Generators tab lists.
@@ -300,7 +308,9 @@ fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen
     apply(&mut set, &ADD_GENERATOR, Target::Song, arp).expect("an arp added");
     let shown = listed_generator(&set, FIRST_ARP);
     let asked = first_prompt(&set, &LIST_GENERATOR, first_scene()).expect("not refused");
-    let Some(Prompt::Choose(choice)) = asked else { panic!("Add asks for a generator") };
+    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
+        panic!("Add asks for a generator")
+    };
     let row = choice.rows.iter().find(|row| row.cells.concat() == shown);
     let chosen = vec![row.expect("the arp is offered").answer.clone()];
     let outcome = apply(&mut set, &LIST_GENERATOR, first_scene(), chosen).expect("the arp listed");
@@ -324,7 +334,7 @@ fn one_pattern() -> Option<(Setlist, Target)> {
 fn entry_size_is_asked_as_its_field_and_stores_the_choice_or_gives_it_back_to_the_song() {
     let (mut set, target) = one_pattern().expect("a pattern");
     let asked = first_prompt(&set, &ASK_ENTRY_SIZE, target.clone()).expect("not refused");
-    assert_eq!(asked, Some(Prompt::Field(ENTRY_SIZE.id())));
+    assert_eq!(asked, Some(Dialog::field(ENTRY_SIZE.id())));
     let size = ENTRY_SIZE.kind().lengths().into_iter().next().expect("an entry size");
     let chosen = vec![Answer::Choice(Some(size.to_string()))];
     apply(&mut set, &ASK_ENTRY_SIZE, target.clone(), chosen).expect("the size stored");

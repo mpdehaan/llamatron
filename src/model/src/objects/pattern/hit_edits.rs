@@ -9,9 +9,9 @@ use llamatron_core::editing::typed::WholeRange;
 use llamatron_strings::errors;
 
 use crate::addresses::scope::EditScope;
+use crate::commands::dialog::Answer;
 use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::Outcome;
-use crate::commands::prompt::Answer;
 use crate::objects::pattern::kit_hits::KitHit;
 use crate::objects::pattern::kit_lanes::KitLane;
 

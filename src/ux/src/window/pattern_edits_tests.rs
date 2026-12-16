@@ -7,8 +7,8 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
+use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
@@ -100,13 +100,13 @@ pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
     true
 }
 
-/// The answer the walk gives a munge's prompt: the tests' number, or the first other pattern.
-fn answer_of(prompt: &Prompt) -> Option<Answer> {
-    match prompt {
-        Prompt::Type(_) => Some(Answer::Number(MUNGE_NUMBER)),
-        Prompt::Choose(choice) => choice.rows.first().map(|row| row.answer.clone()),
-        Prompt::Confirm(_) => Some(Answer::Yes),
-        Prompt::Field(_) => None,
+/// The answer the walk gives a munge's dialog: the tests' number, or the first other pattern.
+fn answer_of(dialog: &Dialog) -> Option<Answer> {
+    match dialog.input() {
+        Some(DialogInput::TextInput(_)) => Some(Answer::Number(MUNGE_NUMBER)),
+        Some(DialogInput::Choice(choice)) => choice.rows.first().map(|row| row.answer.clone()),
+        None => Some(Answer::Yes),
+        Some(DialogInput::Field(_)) => None,
     }
 }
 

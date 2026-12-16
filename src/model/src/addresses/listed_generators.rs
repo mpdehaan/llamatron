@@ -14,9 +14,9 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::addresses::addressed::AddressedObject as _;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
+use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::{Answer, Choice, ChoiceRow};
 use crate::objects::generators::registry::{listed_generator, GENERATOR_REGISTRY};
 use crate::objects::naming::name_order;
 use crate::objects::{clip, scene, track};
@@ -24,13 +24,13 @@ use crate::objects::{clip, scene, track};
 /// Add, on More Generators: a generator chosen among those the holder may list, by its kind and name; refused where the
 /// set has none. The cursor then on its row.
 pub static LIST_GENERATOR: Operation =
-    Operation::chooses_once(ActionTitle::ADD, generator_choice, Change::Edit(list_chosen));
+    Operation::asks_once(ActionTitle::ADD, generator_choice, Change::Edit(list_chosen));
 
 /// `Bksp` on a row of More Generators: the generator of the row taken out of those the holder lists.
 pub static UNLIST_GENERATOR: Operation = Operation::on_cell(unlist_generator);
 
 /// The generators the holder may list, each by its kind and name; refused where the set has none.
-fn generator_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+fn generator_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Some(holder) = GeneratorOwner::of_target(target) else { return Ok(None) };
     let offered = holder.offered(scope);
     if offered.is_empty() {
@@ -40,7 +40,7 @@ fn generator_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choi
         cells: vec![listed_generator(scope.setlist(), &name)],
         answer: Answer::Name(name),
     });
-    Ok(Some(Choice::new(MSG_ADD_GENERATOR_TITLE, rows.collect())))
+    Ok(Some(Dialog::choice(MSG_ADD_GENERATOR_TITLE, rows.collect())))
 }
 
 /// The generator chosen listed after those the holder lists, the cursor on its row; refused where the holder refuses

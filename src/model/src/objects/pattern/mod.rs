@@ -43,9 +43,9 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named};
 
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::{Answer, Check, Prompt, Question, TextBox};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
@@ -881,21 +881,21 @@ pub static REMOVE_STEP: Operation = Operation::immediate(
 );
 
 /// The pattern's steps asked, then, where cutting to them loses steps that hold anything, whether to.
-fn size_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn size_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
     let setlist = scope.setlist();
     let Some(target) = request.pattern() else { return Ok(None) };
     Ok(match request.answers.as_slice() {
-        [] => Some(Prompt::Type(TextBox {
-            title: messages::MSG_STEPS_PROMPT.to_string(),
-            first_text: target.steps.to_string(),
-            check: Check::Whole(STEPS_RANGE),
-        })),
+        [] => Some(Dialog::text_input(
+            messages::MSG_STEPS_PROMPT.to_string(),
+            target.steps.to_string(),
+            Check::Whole(STEPS_RANGE),
+        )),
         [Answer::Number(steps)] => {
             let pattern = setlist.pattern(&target.name);
             let lost =
                 pattern.map_or(0, |pattern| pattern.steps_with_anything_from(*steps as usize));
-            let question = || Question::new(counted(lost, messages::MSG_SHORTEN_QUESTION));
-            (lost > 0).then(|| Prompt::Confirm(question()))
+            let title = || counted(lost, messages::MSG_SHORTEN_QUESTION);
+            (lost > 0).then(|| Dialog::yes_no(title(), Vec::new()))
         }
         _ => None,
     })
@@ -916,7 +916,7 @@ fn apply_size(
 
 /// The patterns that may be loaded over the pattern listed, refused where there are none; then, where it has notes they
 /// would replace, whether to.
-fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
     let setlist = scope.setlist();
     let Some(WholePattern { name, .. }) = request.pattern() else { return Ok(None) };
     let shown = shown_pattern_name(setlist, name);
@@ -929,8 +929,8 @@ fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Pr
         [Answer::Name(other)] => {
             let has_notes = setlist.pattern(name).is_some_and(Pattern::has_note_steps);
             let words = [(fill::NAME, shown.as_str().into()), (fill::OTHER, other.as_str().into())];
-            let question = || Question::new(named(messages::MSG_LOAD_OVER_QUESTION, &words));
-            Ok(has_notes.then(|| Prompt::Confirm(question())))
+            let title = || named(messages::MSG_LOAD_OVER_QUESTION, &words);
+            Ok(has_notes.then(|| Dialog::yes_no(title(), Vec::new())))
         }
         _ => Ok(None),
     }

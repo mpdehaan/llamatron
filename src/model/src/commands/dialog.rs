@@ -1,0 +1,153 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A dialog an operation asks before it is applied, as data a front end shows: its title, the lines under it, what it
+//! asks for and its buttons, each common dialog made by one constructor; and the answers it takes.
+
+use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::typed::WholeRange;
+
+use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS};
+
+/// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
+/// its buttons.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dialog {
+    pub title: String,
+    pub message: Vec<String>,
+    pub inputs: Vec<DialogInput>,
+    pub buttons: Bar,
+}
+
+/// What a dialog asks for: a choice among rows, a text typed in a box, or a setting of the operation's target asked
+/// exactly as its field asks it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DialogInput {
+    Choice(Choice),
+    TextInput(TextInput),
+    Field(SettingId),
+}
+
+/// A choice among rows, each row carrying the answer choosing it gives, the cursor first on one, and the row of the
+/// current choice, marked, where one is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub rows: Vec<ChoiceRow>,
+    pub current: usize,
+    pub chosen: Option<usize>,
+}
+
+/// A text typed in a box, the box holding a first text, checked into an answer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TextInput {
+    pub first_text: String,
+    pub check: Check,
+}
+
+/// A row of a choice: its cells as shown, and the answer choosing it gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChoiceRow {
+    pub cells: Vec<String>,
+    pub answer: Answer,
+}
+
+/// An answer to a dialog: a word of a fixed set, a name, a whole number, a text as typed, YES, or a field's choice by
+/// the key it stores, none for the choice that leaves the setting out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Word(&'static str),
+    Name(String),
+    Number(i64),
+    Text(String),
+    Yes,
+    Choice(Option<String>),
+}
+
+/// What a typed text must be to answer a dialog: a whole number between bounds, or any text, which the operation's
+/// change checks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Check {
+    Whole(WholeRange),
+    Text,
+}
+
+impl Check {
+    /// The answer a typed text gives; refused, in the words of what it must be, where it is not one.
+    pub fn answer(&self, text: &str) -> Result<Answer, Refused> {
+        match self {
+            Check::Whole(range) => range.whole(text, "").map(Answer::Number),
+            Check::Text => Ok(Answer::Text(text.to_string())),
+        }
+    }
+}
+
+impl Dialog {
+    /// A dialog of a title, lines, inputs and buttons.
+    fn new(title: String, message: Vec<String>, inputs: Vec<DialogInput>, buttons: Bar) -> Dialog {
+        Dialog { title, message, inputs, buttons }
+    }
+
+    /// A question under a title, with lines under it, answered YES or NO.
+    pub fn yes_no(title: String, message: Vec<String>) -> Dialog {
+        Dialog::new(title, message, Vec::new(), CONFIRM_BUTTONS)
+    }
+
+    /// A choice among rows under a title, the cursor on the first, answered by choosing a row.
+    pub fn choice(title: &str, rows: Vec<ChoiceRow>) -> Dialog {
+        let choice = Choice { rows, current: 0, chosen: None };
+        Dialog::new(
+            title.to_string(),
+            Vec::new(),
+            vec![DialogInput::Choice(choice)],
+            DIALOG_BUTTONS,
+        )
+    }
+
+    /// A choice among words of a fixed set under a title, each row the word, choosing it giving the word.
+    pub fn of_words(title: &str, words: impl IntoIterator<Item = &'static str>) -> Dialog {
+        let rows = words
+            .into_iter()
+            .map(|word| ChoiceRow { cells: vec![word.to_string()], answer: Answer::Word(word) });
+        Dialog::choice(title, rows.collect())
+    }
+
+    /// A text typed in a box under a title, the box holding a first text, checked into an answer.
+    pub fn text_input(title: String, first_text: String, check: Check) -> Dialog {
+        let input = DialogInput::TextInput(TextInput { first_text, check });
+        Dialog::new(title, Vec::new(), vec![input], CONFIRM_BUTTONS)
+    }
+
+    /// A setting of the operation's target asked as its field asks it, under its field's title.
+    pub fn field(setting: SettingId) -> Dialog {
+        Dialog::new(String::new(), Vec::new(), vec![DialogInput::Field(setting)], CONFIRM_BUTTONS)
+    }
+
+    /// The dialog, its choice's cursor first on a row, which is marked as the current one.
+    pub fn with_current(self, at: usize) -> Dialog {
+        self.with_choice(|choice| Choice { current: at, chosen: Some(at), ..choice })
+    }
+
+    /// The dialog, its choice's cursor first on a row, no row marked.
+    pub fn with_cursor(self, at: usize) -> Dialog {
+        self.with_choice(|choice| Choice { current: at, ..choice })
+    }
+
+    /// The dialog, its choice changed as given.
+    fn with_choice(mut self, change: impl Fn(Choice) -> Choice) -> Dialog {
+        self.inputs = self
+            .inputs
+            .into_iter()
+            .map(|input| match input {
+                DialogInput::Choice(choice) => DialogInput::Choice(change(choice)),
+                other => other,
+            })
+            .collect();
+        self
+    }
+
+    /// What the dialog asks for, none for a question answered by its buttons alone.
+    pub fn input(&self) -> Option<&DialogInput> {
+        self.inputs.first()
+    }
+}

@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_document::testing::sets::read_set;
 use llamatron_document::testing::test_names;
 use llamatron_document::Document;
-use llamatron_model::commands::prompt::{Answer, Prompt};
+use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
 use llamatron_model::pages::pattern_rows::RowName;
@@ -100,7 +100,8 @@ fn enter_on_a_number_part_asks_for_the_number() {
 fn a_statements_part_is_asked_as_a_choice_or_in_a_box_and_answered_back() {
     let document = mute_statements();
     let chosen = RowQuestion::Statement(asked_on(&document, PatternRowWords::MUTE_C1));
-    let Some(Prompt::Choose(choice)) = chosen.prompt() else { panic!("the draw is chosen") };
+    let dialog = chosen.prompt().expect("the draw is asked");
+    let Some(DialogInput::Choice(choice)) = dialog.input() else { panic!("the draw is chosen") };
     let RowQuestion::Statement(statement) = &chosen else { panic!("a statement's question") };
     assert_eq!(choice.current, statement.current_place());
     let first = choice.rows[0].answer.clone();
@@ -109,7 +110,10 @@ fn a_statements_part_is_asked_as_a_choice_or_in_a_box_and_answered_back() {
         Some(statement.chosen(0).rows.statement)
     );
     let typed = RowQuestion::Statement(asked_on(&document, PatternRowWords::MUTE_C3));
-    let Some(Prompt::Type(text_box)) = typed.prompt() else { panic!("the number is typed") };
+    let dialog = typed.prompt().expect("the number is asked");
+    let Some(DialogInput::TextInput(text_box)) = dialog.input() else {
+        panic!("the number is typed")
+    };
     let held = 2;
     assert_eq!(text_box.first_text, held.to_string());
     let not_a_number = Answer::Text(String::from("5x"));

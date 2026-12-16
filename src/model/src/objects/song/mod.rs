@@ -40,9 +40,9 @@ pub use self::settings::{
     TIME_SIGNATURE, WIZARD,
 };
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
-use crate::commands::prompt::{Answer, Choice, Question};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{FileLayout, SetSectionWords, DRAW_NAMES};
 use crate::kinds::checked::leave_out_unnamed;
@@ -966,18 +966,18 @@ impl Song {
 /// Add track: a track after a track, or last among the drums or the others, asked among the drums whether it is a drum
 /// or a kit; the cursor then on its header.
 pub static ADD_TRACK: Operation =
-    Operation::chooses_once(ActionTitle::ADD_TRACK, drum_kind_choice, Change::Edit(add_track));
+    Operation::asks_once(ActionTitle::ADD_TRACK, drum_kind_choice, Change::Edit(add_track));
 
 /// Fracture: asked first, then every clip of the song given a pattern of its own, the status saying how many patterns
 /// were copied.
 pub static FRACTURE: Operation =
-    Operation::asks_yes_no(ActionTitle::FRACTURE, fracture_question, Change::Edit(fracture));
+    Operation::asks_once(ActionTitle::FRACTURE, fracture_question, Change::Edit(fracture));
 
 /// Asked of a new track among the drums: a drum or a kit.
-fn drum_kind_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+fn drum_kind_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let is_drums = matches!(target, Target::NewTrack { is_drums: true, .. });
     let kinds = TrackType::DRUM_KINDS.map(TrackType::label);
-    Ok(is_drums.then(|| Choice::of_words(messages::MSG_NEW_DRUM_TRACK_TITLE, kinds)))
+    Ok(is_drums.then(|| Dialog::of_words(messages::MSG_NEW_DRUM_TRACK_TITLE, kinds)))
 }
 
 /// A track of the kind chosen, or a main track where none was asked, under a name of its kind's word no track has,
@@ -1011,8 +1011,8 @@ fn add_track(
 }
 
 /// Asked before anything changes.
-fn fracture_question(_: ReadScope<'_>, _: &Target) -> Result<Option<Question>, Refused> {
-    Ok(Some(Question::new(messages::MSG_FRACTURE_TITLE.to_string())))
+fn fracture_question(_: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
+    Ok(Some(Dialog::yes_no(messages::MSG_FRACTURE_TITLE.to_string(), Vec::new())))
 }
 
 /// Every clip of the song given a pattern of its own, the status saying how many patterns were copied, or that none

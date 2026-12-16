@@ -11,8 +11,8 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::AddressedObject as _;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::{InstrumentRef, TrackRef};
+use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::commands::operation::Target;
-use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SoundEngineWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
@@ -187,7 +187,9 @@ fn a_copy_of_a_fluidsynth_track_with_a_channel_free_asks_what_its_clips_play_and
     assert_eq!(mute(&mut set, second.expect("a second track")), Ok(()));
     let paste = copy_of(&set, first).expect("the track copied");
     let asked = first_prompt(&set, &PASTE, paste.clone());
-    assert!(matches!(asked, Ok(Some(Prompt::Choose(_)))));
+    let input = asked.ok().flatten().and_then(|dialog| dialog.inputs.into_iter().next());
+    assert!(matches!(input, Some(DialogInput::Choice(_))));
+
     let tracks_before = set.song(SONG).map_or(0, |song| song.track_ids().len());
     let answers = vec![Answer::Word(CopiedPatterns::Same.label())];
     assert!(apply(&mut set, &PASTE, paste, answers).is_ok());

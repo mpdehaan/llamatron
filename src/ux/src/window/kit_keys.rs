@@ -7,8 +7,8 @@
 //! side, both the pattern page's actions. Each change is the model's operation, one step of the set's history; a
 //! refusal is shown as every refusal is.
 
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::commands::prompt::Answer;
 use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_playback::realtime::preview::PatternToHear;

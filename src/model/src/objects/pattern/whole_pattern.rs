@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use llamatron_strings::errors;
 
 use crate::addresses::scope::ReadScope;
-use crate::commands::prompt::{Answer, Choice, ChoiceRow, Prompt};
+use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::pattern::notes::{scale_half_steps, scales_of_pattern};
 use crate::objects::pattern::Pattern;
@@ -73,14 +73,14 @@ pub fn patterns_to_load_over(setlist: &Setlist, name: &str) -> Vec<String> {
 }
 
 /// A choice of other patterns under a title, each row a pattern's name; refused where there are none.
-pub fn choose_pattern(title: &str, names: Vec<String>) -> Result<Prompt, Refused> {
+pub fn choose_pattern(title: &str, names: Vec<String>) -> Result<Dialog, Refused> {
     if names.is_empty() {
         return Err(Refused::said(errors::ERR_NO_OTHER_PATTERNS.to_string()));
     }
     let rows = names
         .into_iter()
         .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
-    Ok(Prompt::Choose(Choice::new(title, rows.collect())))
+    Ok(Dialog::choice(title, rows.collect()))
 }
 
 /// Changes the pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set

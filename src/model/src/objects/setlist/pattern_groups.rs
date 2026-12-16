@@ -19,9 +19,9 @@ use llamatron_strings::{errors, named};
 
 use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
-use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::naming::{
     check_name, copy_name, name_order, new_name, unique_name, MAX_NAME_LENGTH,
@@ -142,7 +142,7 @@ fn group_of(item: &Item) -> Option<String> {
 
 /// Add a pattern to the group a list shows, or to none: its name asked, a new one first; its page then opened.
 pub static ADD_PATTERN: Operation =
-    Operation::types_once(ActionTitle::ADD, new_pattern_box, Change::Edit(add_pattern));
+    Operation::asks_once(ActionTitle::ADD, new_pattern_box, Change::Edit(add_pattern));
 
 /// Group, of a pattern: the group chosen, none first, then each group, then a new one by the name asked.
 pub static PUT_IN_GROUP: Operation =
@@ -150,11 +150,11 @@ pub static PUT_IN_GROUP: Operation =
 
 /// Rename group: the new name asked, its own first; the list then showing it.
 pub static RENAME_GROUP: Operation =
-    Operation::types_once(ActionTitle::RENAME_GROUP, rename_group_box, Change::Edit(rename_group));
+    Operation::asks_once(ActionTitle::RENAME_GROUP, rename_group_box, Change::Edit(rename_group));
 
 /// Copy group: the copy's name asked, one made from its own first; the list then showing the copy.
 pub static COPY_GROUP: Operation =
-    Operation::types_once(ActionTitle::COPY_GROUP, copy_group_box, Change::Edit(copy_group));
+    Operation::asks_once(ActionTitle::COPY_GROUP, copy_group_box, Change::Edit(copy_group));
 
 /// The group a request acts on, or none for the patterns in no group; none for a request of anything else.
 fn group(request: &Request) -> Option<Option<&str>> {
@@ -173,12 +173,12 @@ fn typed(request: &Request) -> Option<&str> {
 }
 
 /// A box asking a name under a title, a first name in it.
-fn name_box(title: String, first_text: String) -> Option<TextBox> {
-    Some(TextBox { title, first_text, check: Check::Text })
+fn name_box(title: String, first_text: String) -> Option<Dialog> {
+    Some(Dialog::text_input(title, first_text, Check::Text))
 }
 
 /// The new pattern's name asked, a name new to the set's patterns first.
-fn new_pattern_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<TextBox>, Refused> {
+fn new_pattern_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
     let name = scope.setlist().new_name(SetSectionWords::PATTERNS, MSG_NEW_PATTERN_WORD);
     Ok(name_box(MSG_NEW_PATTERN_PROMPT.to_string(), name))
 }
@@ -215,7 +215,7 @@ fn listed_pattern(request: &Request) -> Option<&str> {
 
 /// First the group chosen, the cursor on the pattern's own: no group, each group, a new group; then, for a new group,
 /// its name asked, a name new to the groups first.
-fn group_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn group_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
     let Some(pattern) = listed_pattern(request) else { return Ok(None) };
     let groups = scope.setlist().pattern_groups();
     match request.answers.as_slice() {
@@ -235,13 +235,11 @@ fn group_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt
                 named_rows.collect(),
                 vec![word_row(MSG_NEW_GROUP_BUTTON)],
             ];
-            Ok(Some(Prompt::Choose(
-                Choice::new(MSG_GROUP_TITLE, rows.concat()).with_current(current),
-            )))
+            Ok(Some(Dialog::choice(MSG_GROUP_TITLE, rows.concat()).with_current(current)))
         }
         [Answer::Word(MSG_NEW_GROUP_BUTTON)] => {
             let name = new_name(MSG_NEW_GROUP_WORD, &groups);
-            Ok(name_box(MSG_NEW_GROUP_PROMPT.to_string(), name).map(Prompt::Type))
+            Ok(name_box(MSG_NEW_GROUP_PROMPT.to_string(), name))
         }
         _ => Ok(None),
     }
@@ -270,7 +268,7 @@ fn put_in_group(
 }
 
 /// The group's new name asked, its own first.
-fn rename_group_box(_: ReadScope<'_>, target: &Target) -> Result<Option<TextBox>, Refused> {
+fn rename_group_box(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Group(Some(group)) = target else { return Ok(None) };
     let title = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, group.as_str().into())]);
     Ok(name_box(title, group.clone()))
@@ -297,7 +295,7 @@ fn rename_group(
 }
 
 /// The copy's name asked, one made from the group's own first.
-fn copy_group_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<TextBox>, Refused> {
+fn copy_group_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Group(Some(group)) = target else { return Ok(None) };
     let title = named(MSG_COPY_GROUP_TITLE, &[(fill::NAME, group.as_str().into())]);
     Ok(name_box(title, copy_name(group, &scope.setlist().pattern_groups())))

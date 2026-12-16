@@ -18,15 +18,15 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
+use crate::commands::dialog::Dialog;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::Question;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::setlist::shown::named_in;
 
 /// Reset part: asked first, naming the part, then the part put back as its type starts.
 pub static RESET_PART: Operation =
-    Operation::asks_yes_no(ActionTitle::RESET_PART, reset_question, Change::Edit(apply_reset));
+    Operation::asks_once(ActionTitle::RESET_PART, reset_question, Change::Edit(apply_reset));
 
 /// What a reset puts back: a part of the voice in a slot of its own, a kit's voice, or an item of one of the sound's
 /// lists. Voices and items are counted from 1.
@@ -128,10 +128,11 @@ impl SoundReset {
 }
 
 /// Asked before the reset, naming the part.
-fn reset_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Question>, Refused> {
+fn reset_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Reset(reset) = target else { return Ok(None) };
     let what = reset.name(scope);
-    Ok(Some(Question::new(named(messages::MSG_RESET_QUESTION, &[(fill::WHAT, what.into())]))))
+    let title = named(messages::MSG_RESET_QUESTION, &[(fill::WHAT, what.into())]);
+    Ok(Some(Dialog::yes_no(title, Vec::new())))
 }
 
 /// The part put back as its type starts, the cursor on a kit's voice following its name; refused, nothing changed,

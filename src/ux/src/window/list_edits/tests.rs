@@ -77,7 +77,7 @@ fn assert_one_step(window: &mut UiWindow, before: &Setlist, what: &str) {
 /// Whether Delete refuses an item in a dialog saying why, as it refuses an item still used.
 fn is_refused_in_dialog(document: &Document, item: ListedItem, is_playing: bool) -> bool {
     let request = Request::new(Target::Listed { item, is_playing });
-    matches!(DELETE.prompt(document.scope(), &request), Err(Refused { title: Some(_), .. }))
+    matches!(DELETE.dialog(document.scope(), &request), Err(Refused { title: Some(_), .. }))
 }
 
 /// The section of a row the list shows in the mode shown.

@@ -14,9 +14,9 @@ use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::listed_item::{check_deletable, delete_item, ListedItem};
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
-use crate::commands::prompt::{Answer, Choice};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::fluidsynth_tracks::fluidsynth_limit;
@@ -33,7 +33,7 @@ pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, Change::Edit(
 
 /// Paste: what the clipboard holds put back at a place, a copy of a scene or a track after asking what its clips play.
 pub static PASTE: Operation =
-    Operation::chooses_once(ActionTitle::PASTE, copied_patterns_choice, Change::Edit(apply_paste));
+    Operation::asks_once(ActionTitle::PASTE, copied_patterns_choice, Change::Edit(apply_paste));
 
 /// What is on Arrange's clipboard: a scene with its clips, a track with its clip in each scene by the scene's place,
 /// or a clip.
@@ -203,7 +203,7 @@ fn pasted(request: &Request) -> Option<(&ArrangeItem, Taking, ArrangePlace)> {
 fn copied_patterns_choice(
     scope: ReadScope<'_>,
     target: &Target,
-) -> Result<Option<Choice>, Refused> {
+) -> Result<Option<Dialog>, Refused> {
     let Target::Paste { item, taking: Taking::Copy, .. } = target else { return Ok(None) };
     let (title, name) = match item {
         ArrangeItem::Scene(scene) => (messages::MSG_COPY_SCENE_TITLE, scene_name(scene)),
@@ -214,7 +214,7 @@ fn copied_patterns_choice(
         ArrangeItem::Clip(_) => return Ok(None),
     };
     let title = named(title, &[(fill::NAME, name.into())]);
-    Ok(Some(Choice::of_words(&title, CopiedPatterns::ALL.map(CopiedPatterns::label))))
+    Ok(Some(Dialog::of_words(&title, CopiedPatterns::ALL.map(CopiedPatterns::label))))
 }
 
 /// A copy of a track refused, under its title, where FluidSynth has no channel for it.

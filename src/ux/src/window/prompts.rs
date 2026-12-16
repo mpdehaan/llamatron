@@ -11,9 +11,9 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_document::history::Renames;
+use llamatron_model::commands::dialog::{Answer, Choice, Dialog, DialogInput, TextInput};
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -35,9 +35,9 @@ impl UiWindow {
         self.go_on(result, &was_live);
     }
 
-    /// Ask a pattern page's question by its prompt, shown as every prompt is.
-    pub(crate) fn ask_on_page(&mut self, question: PageQuestion, prompt: Prompt) {
-        self.session.ask_on_page(question, prompt);
+    /// Ask a pattern page's question by its dialog, shown as every dialog is.
+    pub(crate) fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
+        self.session.ask_on_page(question, dialog);
         self.show_prompt();
     }
 
@@ -67,19 +67,18 @@ impl UiWindow {
     fn show_prompt(&mut self) {
         self.go_back_from_subwindow();
         let Some(state) = self.session.prompt() else { return };
-        match state.prompt().clone() {
-            Prompt::Choose(Choice { title, rows, current, chosen }) => {
+        let Dialog { title, message, mut inputs, .. } = state.dialog().clone();
+        match inputs.pop() {
+            Some(DialogInput::Choice(Choice { rows, current, chosen })) => {
                 let rows = rows.into_iter().map(|row| row.cells).collect();
                 let subject = UiPickerSubject::Prompt;
                 self.open_picker(UiPicker::asking(subject, &title, rows, current).marking(chosen));
             }
-            Prompt::Type(TextBox { title, first_text, .. }) => {
+            Some(DialogInput::TextInput(TextInput { first_text, .. })) => {
                 self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(first_text)));
             }
-            Prompt::Confirm(Question { title, lines }) => {
-                self.confirm(UiConfirmation::of_prompt(&title, lines, None));
-            }
-            Prompt::Field(setting) => self.show_field_prompt(setting),
+            None => self.confirm(UiConfirmation::of_prompt(&title, message, None)),
+            Some(DialogInput::Field(setting)) => self.show_field_prompt(setting),
         }
     }
 
@@ -103,8 +102,8 @@ impl UiWindow {
 
     /// A row of the prompt's picker chosen: a field's choice by the key it stores, else the row of a choice.
     pub(crate) fn choose_in_prompt(&mut self, row: usize) {
-        let asked = self.session.prompt().map(|state| state.prompt().clone());
-        let Some(Prompt::Field(setting)) = asked else {
+        let asked = self.session.prompt().and_then(|state| state.dialog().input().cloned());
+        let Some(DialogInput::Field(setting)) = asked else {
             return self.answer_prompt(Reply::Row(row));
         };
         let key = self

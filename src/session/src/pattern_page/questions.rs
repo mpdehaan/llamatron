@@ -1,12 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern page's question asked before its edit is made, as the model's prompt any front end shows and the answer
+//! A pattern page's question asked before its edit is made, as the model's dialog any front end shows and the answer
 //! turned back into the edit: a row's number, length or statement's part, and a kit lane's number. They stay with the
 //! page's edits until those move into the model.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
+use llamatron_model::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
 
 use crate::pattern_page::rows::edits::{RowEdit, RowQuestion};
 use crate::pattern_page::PatternPage;
@@ -28,22 +28,22 @@ pub struct StepRowPlace {
 }
 
 /// A box asking a text under a title, a first text in it, the question's own answer checking it.
-fn text_prompt(title: &str, first_text: String) -> Prompt {
-    Prompt::Type(TextBox { title: title.to_string(), first_text, check: Check::Text })
+fn text_prompt(title: &str, first_text: String) -> Dialog {
+    Dialog::text_input(title.to_string(), first_text, Check::Text)
 }
 
 /// A picker under a title, a row each choice as shown, answered by the choice's place, opening on the current one.
-fn choice_prompt(title: &str, shown: Vec<String>, current: usize) -> Prompt {
+fn choice_prompt(title: &str, shown: Vec<String>, current: usize) -> Dialog {
     let rows = (0..)
         .zip(shown)
         .map(|(at, shown)| ChoiceRow { cells: vec![shown], answer: Answer::Number(at) });
-    Prompt::Choose(Choice { current, ..Choice::new(title, rows.collect()) })
+    Dialog::choice(title, rows.collect()).with_cursor(current)
 }
 
 impl RowQuestion {
-    /// The prompt the question asks: a number or a length in a box holding its value, a row's choice in a picker, a
+    /// The dialog the question asks: a number or a length in a box holding its value, a row's choice in a picker, a
     /// statement's part in a picker or in a box; none for a chord, which the Chord dialog asks.
-    pub fn prompt(&self) -> Option<Prompt> {
+    pub fn prompt(&self) -> Option<Dialog> {
         match self {
             RowQuestion::Number(asked) => Some(text_prompt(&asked.title, asked.value.to_string())),
             RowQuestion::Length { title, value, .. } => Some(text_prompt(title, value.clone())),
@@ -83,7 +83,7 @@ impl RowQuestion {
 
 impl PatternPage<'_> {
     /// The number in the lane under a kit's cursor asked in a box holding it, titled as the lane; none off a hit.
-    pub fn lane_prompt(&self) -> Option<Prompt> {
+    pub fn lane_prompt(&self) -> Option<Dialog> {
         let hit = self.hit()?;
         let lane = self.view.kit().stepped_lane();
         Some(text_prompt(lane.title(), lane.number(hit).to_string()))

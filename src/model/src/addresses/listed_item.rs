@@ -17,9 +17,9 @@ use llamatron_strings::{errors, legends, messages, named};
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::SceneRef;
+use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Renamed, Status};
-use crate::commands::prompt::{Answer, Check, Question, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
@@ -179,12 +179,12 @@ impl ListedItem {
 
 /// Rename: the new name asked in a box, the item's own first; the cursor then on the item.
 pub static RENAME: Operation =
-    Operation::types_once(ActionTitle::RENAME, rename_box, Change::Edit(apply_rename));
+    Operation::asks_once(ActionTitle::RENAME, rename_box, Change::Edit(apply_rename));
 
 /// Delete, of an item a list shows or of what Arrange's cursor is on: asked first, saying what else goes, or refused,
 /// saying why; the cursor then on the header now at a track's or a scene's place.
 pub static DELETE: Operation =
-    Operation::asks_yes_no(ActionTitle::DELETE, delete_question, Change::Edit(apply_delete));
+    Operation::asks_once(ActionTitle::DELETE, delete_question, Change::Edit(apply_delete));
 
 /// Copy (C on a list): the item of a section copied under a name made from its own, the status saying the copy's name
 /// and the cursor on its row.
@@ -243,13 +243,13 @@ fn section_words(section: &str) -> (String, String) {
 
 /// The new name asked, the item's own in the box first, the title naming it as a person sees it; nothing for an item
 /// the set does not hold.
-fn rename_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<TextBox>, Refused> {
+fn rename_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let Target::Listed { item, .. } = target else { return Ok(None) };
     let (Some(shown), Some(own)) = (item.shown_name(scope), item.own_name(scope)) else {
         return Ok(None);
     };
     let title = rename_title(item, &shown);
-    Ok(Some(TextBox { title, first_text: own, check: Check::Text }))
+    Ok(Some(Dialog::text_input(title, own, Check::Text)))
 }
 
 /// The item renamed by the name typed, the cursor on it: a track's or a scene's header, or a list's row, every page
@@ -309,7 +309,7 @@ fn apply_move(
 /// Asked first, saying what else goes, of an item a list shows or what Arrange's cursor is on; refused where the set
 /// refuses it, and under the title of a deletion refused where it cannot go for reasons it lists, such as the things
 /// still using it or a scene's being the song's last.
-fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Question>, Refused> {
+fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let song = scope.song();
     let (title, lines) = match target {
         Target::Listed { item: ListedItem::Named { section, name }, .. } => {
@@ -326,7 +326,7 @@ fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Quest
         }
         _ => return Ok(None),
     };
-    Ok(Some(Question { title, lines }))
+    Ok(Some(Dialog::yes_no(title, lines)))
 }
 
 /// A refusal of a deletion under its dialog's title, with lines saying why.

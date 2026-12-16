@@ -10,9 +10,9 @@ use llamatron_strings::text::messages::MSG_NEW_GENERATOR_KIND_TITLE;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::dialog::{Answer, ChoiceRow, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::{Answer, Choice, ChoiceRow};
 use crate::objects::generators::registry::{kinds_by_label, GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::setlist::{Item, Setlist};
@@ -28,15 +28,15 @@ impl Setlist {
 /// Add, on the Generators list: the kind chosen among every kind by its label; a generator of it added, named from its
 /// label, its row then under the cursor and its page open.
 pub static ADD_GENERATOR: Operation =
-    Operation::chooses_once(ActionTitle::ADD, kind_choice, Change::Edit(add_chosen_kind));
+    Operation::asks_once(ActionTitle::ADD, kind_choice, Change::Edit(add_chosen_kind));
 
 /// Every kind of generator to choose, by its label in the order of the alphabet.
-fn kind_choice(_: ReadScope<'_>, _: &Target) -> Result<Option<Choice>, Refused> {
+fn kind_choice(_: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
     let rows = kinds_by_label().into_iter().map(|kind| ChoiceRow {
         cells: vec![kind.label.to_string()],
         answer: Answer::Word(kind.name),
     });
-    Ok(Some(Choice::new(MSG_NEW_GENERATOR_KIND_TITLE, rows.collect())))
+    Ok(Some(Dialog::choice(MSG_NEW_GENERATOR_KIND_TITLE, rows.collect())))
 }
 
 /// A generator of the kind chosen added, named from its label made a word: lower case, words joined by underscores.

@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::commands::prompt::Prompt;
+use llamatron_model::commands::dialog::DialogInput;
 use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords};
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
@@ -423,9 +423,10 @@ fn a_double_click_on_a_row_of_choices_opens_its_picker() {
     let before = set(&window);
     click_step(&mut window, accidental, step, UiClickCount::Double);
     assert_eq!(set(&window), before, "nothing changes until a choice is made");
-    let asked = window.session.prompt().map(|state| state.prompt().clone());
-    let Some(Prompt::Choose(choice)) = asked else { panic!("no picker: {asked:?}") };
-    assert_eq!(choice.title, row_label(accidental), "the picker is titled as the row");
+    let asked = window.session.prompt().map(|state| state.dialog().clone());
+    let Some(dialog) = asked else { panic!("no picker") };
+    let Some(DialogInput::Choice(choice)) = dialog.input() else { panic!("no picker: {dialog:?}") };
+    assert_eq!(dialog.title, row_label(accidental), "the picker is titled as the row");
     let sharp = Accidental::SHARP;
     let place = choice.rows.iter().position(|row| row.cells == [sharp]).expect("sharp offered");
     window.choose_in_prompt(place);

@@ -14,8 +14,8 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::SoundOwner;
 use crate::addresses::sound_resets::SoundReset;
 use crate::addresses::{GeneratorOwner, PatternRef};
+use crate::commands::dialog::{Answer, Dialog};
 use crate::commands::outcome::Outcome;
-use crate::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::ExportOffer;
 use crate::file::set_file::SetFile;
@@ -60,18 +60,18 @@ pub enum Target {
     Generators(GeneratorOwner),
 }
 
-/// An operation asked of a target, with the answers its prompts were given so far.
+/// An operation asked of a target, with the answers its dialogs were given so far.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Request {
     pub target: Target,
     pub answers: Vec<Answer>,
 }
 
-/// A question an operation asks once of its target, reading the set on the current song: none where it asks nothing of
+/// The dialog an operation asks once of its target, reading the set on the current song: none where it asks nothing of
 /// this target; refused where it cannot be made whatever the answer.
-type Asking<T> = fn(ReadScope<'_>, &Target) -> Result<Option<T>, Refused>;
-/// The prompt an operation that asks more than once asks next of a request: none once it can be applied.
-type NextPrompt = fn(ReadScope<'_>, &Request) -> Result<Option<Prompt>, Refused>;
+type Asking = fn(ReadScope<'_>, &Target) -> Result<Option<Dialog>, Refused>;
+/// The dialog an operation that asks more than once asks next of a request: none once it can be applied.
+type NextDialog = fn(ReadScope<'_>, &Request) -> Result<Option<Dialog>, Refused>;
 /// The change an operation makes of a request answered, drawing what is random from a generator.
 pub type Applying =
     fn(&mut EditScope<'_>, &Request, &mut MersenneTwister) -> Result<Outcome, Refused>;
@@ -88,16 +88,13 @@ pub enum Change {
     Request(Requesting),
 }
 
-/// What an operation asks before it is applied: nothing; once, a question answered YES, a choice among rows, a text
-/// typed in a box or the setting its change stores, asked as its field asks it; or prompts one after another, each
-/// depending on the answers before.
+/// What an operation asks before it is applied: nothing; a dialog once; the setting its change stores, asked as its
+/// field asks it; or dialogs one after another, each depending on the answers before.
 enum Prompting {
     Nothing,
-    YesNo(Asking<Question>),
-    Choice(Asking<Choice>),
-    Text(Asking<TextBox>),
+    Once(Asking),
     Field,
-    Each(NextPrompt),
+    Each(NextDialog),
 }
 
 /// An operation: the title of the command it is, none for an edit a key makes on a cell of a page's drawing, which is
@@ -129,40 +126,18 @@ impl Operation {
         Operation { title: Some(title), prompting: Prompting::Nothing, change }
     }
 
-    /// An operation asking a question once, applied when answered YES.
-    pub const fn asks_yes_no(
-        title: &'static str,
-        question: Asking<Question>,
-        change: Change,
-    ) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::YesNo(question), change }
+    /// An operation asking a dialog once, applied with its answer.
+    pub const fn asks_once(title: &'static str, dialog: Asking, change: Change) -> Operation {
+        Operation { title: Some(title), prompting: Prompting::Once(dialog), change }
     }
 
-    /// An operation asking once for a choice among rows, applied with the row's answer.
-    pub const fn chooses_once(
-        title: &'static str,
-        choice: Asking<Choice>,
-        change: Change,
-    ) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Choice(choice), change }
-    }
-
-    /// An operation asking once for a text typed in a box, applied with the text checked.
-    pub const fn types_once(
-        title: &'static str,
-        text_box: Asking<TextBox>,
-        change: Change,
-    ) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Text(text_box), change }
-    }
-
-    /// An operation asking its prompts one after another, each depending on the answers before.
+    /// An operation asking its dialogs one after another, each depending on the answers before.
     pub const fn asks_each(
         title: &'static str,
-        next_prompt: NextPrompt,
+        next_dialog: NextDialog,
         change: Change,
     ) -> Operation {
-        Operation { title: Some(title), prompting: Prompting::Each(next_prompt), change }
+        Operation { title: Some(title), prompting: Prompting::Each(next_dialog), change }
     }
 
     /// An operation asking a setting of its target exactly as the setting's field asks it, and storing the answer as
@@ -181,23 +156,20 @@ impl Operation {
         Operation { title: None, prompting: Prompting::Nothing, change: Change::Edit(change) }
     }
 
-    /// The prompt asked next of a request; none once the operation can be applied. An operation asking once asks
+    /// The dialog asked next of a request; none once the operation can be applied. An operation asking once asks
     /// nothing more once answered.
-    pub fn prompt(
+    pub fn dialog(
         &self,
         scope: ReadScope<'_>,
         request: &Request,
-    ) -> Result<Option<Prompt>, Refused> {
-        let target = &request.target;
+    ) -> Result<Option<Dialog>, Refused> {
         match self.prompting {
-            Prompting::Each(next_prompt) => next_prompt(scope, request),
+            Prompting::Each(next_dialog) => next_dialog(scope, request),
             Prompting::Nothing => Ok(None),
             _ if !request.answers.is_empty() => Ok(None),
-            Prompting::YesNo(question) => Ok(question(scope, target)?.map(Prompt::Confirm)),
-            Prompting::Choice(choice) => Ok(choice(scope, target)?.map(Prompt::Choose)),
-            Prompting::Text(text_box) => Ok(text_box(scope, target)?.map(Prompt::Type)),
+            Prompting::Once(dialog) => dialog(scope, &request.target),
             Prompting::Field => match self.change {
-                Change::Field(setting) => Ok(Some(Prompt::Field(setting))),
+                Change::Field(setting) => Ok(Some(Dialog::field(setting))),
                 Change::Edit(_) | Change::Request(_) => Ok(None),
             },
         }

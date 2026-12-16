@@ -12,9 +12,9 @@ use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::PatternRef;
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
-use llamatron_model::commands::prompt::Answer;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::hit_edits::{
