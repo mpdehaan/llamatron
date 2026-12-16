@@ -11,6 +11,7 @@ pub(crate) mod ear;
 pub(crate) mod first_order_shelf;
 pub(crate) mod four_stages;
 pub(crate) mod hiss;
+pub(crate) mod knob_sweep;
 pub(crate) mod one_pole;
 pub(crate) mod oversample;
 pub(crate) mod resample;

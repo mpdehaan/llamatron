@@ -4,16 +4,15 @@
 //! The cowbell: two squares through a band pass.
 
 use super::{clip, length, DrumHitInputs, PhaseAccumulator, HIGHEST_SHARE, T60};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{self, band_pass_pair, Biquad, BUTTERWORTH_Q};
 
 /// The cowbell's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; Sweep's
 /// bump and its time; its two squares' ratio; the band's center as a multiple of the pitch, and its width; the held
 /// floor's least and Shape's span, and the quick part's decay; the low pass's top, how far Color lowers it, and its
 /// lowest; the level, part fixed and part by velocity; and Color's drive.
-const COWBELL_LOWEST_HERTZ: f64 = 300.0;
-const COWBELL_HIGHEST_HERTZ: f64 = 1100.0;
-const COWBELL_SHORTEST_DECAY: f64 = 0.1;
-const COWBELL_DECAY_SPAN: f64 = 12.0;
+const COWBELL_PITCH: KnobSweep = KnobSweep::from_ends(300.0, 1100.0);
+const COWBELL_DECAY: KnobSweep = KnobSweep::from_span(0.1, 12.0);
 const COWBELL_BUMP: f64 = 0.3;
 const COWBELL_BUMP_SECONDS: f64 = 0.006;
 const COWBELL_RATIO: f64 = 1.48;
@@ -32,10 +31,8 @@ const COWBELL_COLOR_DRIVE: f64 = 2.0;
 /// The cowbell: two squares in a clashing ratio through a band pass, a quick fall over a held floor, and a low pass.
 pub(super) fn cowbell(strike: &DrumHitInputs) -> Vec<f64> {
     let rate = strike.rate;
-    let frequency = COWBELL_LOWEST_HERTZ
-        * (COWBELL_HIGHEST_HERTZ / COWBELL_LOWEST_HERTZ).powf(strike.pitch)
-        * strike.tuning;
-    let decay = COWBELL_SHORTEST_DECAY * COWBELL_DECAY_SPAN.powf(strike.decay);
+    let frequency = COWBELL_PITCH.value(strike.pitch) * strike.tuning;
+    let decay = COWBELL_DECAY.value(strike.decay);
     let (mut low, mut high) = (PhaseAccumulator::new(rate), PhaseAccumulator::new(rate));
     let mut squares: Vec<f64> = (0..length(decay, rate))
         .map(|place| {

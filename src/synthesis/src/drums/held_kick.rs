@@ -5,17 +5,15 @@
 
 use super::circuit::{brought_down, faster, rounded_triangle, HeldFall, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
 
-const LOWEST_HERTZ: f64 = 33.0;
-const PITCH_SPAN: f64 = 2.3;
+const PITCH: KnobSweep = KnobSweep::from_span(33.0, 2.3);
 /// How far over its pitch it starts, in hertz, and how quickly it falls there.
 const BEND_HERTZ: f64 = 235.0;
-const QUICKEST_BEND: f64 = 0.0068;
-const BEND_SPAN: f64 = 4.3;
+const BEND: KnobSweep = KnobSweep::from_span(0.0068, 4.3);
 const LONGEST_HOLD: f64 = 0.124;
-const SHORTEST_FALL: f64 = 0.014;
-const FALL_SPAN: f64 = 18.0;
+const FALL: KnobSweep = KnobSweep::from_span(0.014, 18.0);
 const ROUNDING: f64 = 1.2;
 /// The click's pulse and the filter it rings.
 const CLICK_SECONDS: f64 = 0.001;
@@ -31,12 +29,9 @@ const MOST_NOISE: f64 = 0.6;
 pub(super) fn held_kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
-    let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
-    let bend = QUICKEST_BEND * BEND_SPAN.powf(strike.sweep);
-    let fall = HeldFall {
-        hold: LONGEST_HOLD * strike.shape,
-        time: SHORTEST_FALL * FALL_SPAN.powf(strike.decay),
-    };
+    let pitch = PITCH.value(strike.pitch) * strike.tuning;
+    let bend = BEND.value(strike.sweep);
+    let fall = HeldFall { hold: LONGEST_HOLD * strike.shape, time: FALL.value(strike.decay) };
     let mut click = Biquad::low_pass(CLICK_HERTZ, CLICK_Q, rate);
     let mut thud = Biquad::low_pass(NOISE_HERTZ, BUTTERWORTH_Q, rate);
     let hardness = HALF + HALF * strike.hardness;

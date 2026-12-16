@@ -7,6 +7,7 @@ use super::{
     click, clip, length, noise_burst, DrumHitInputs, NoiseBurst, PhaseAccumulator, SECOND_HARMONIC,
     T60, THIRD_HARMONIC,
 };
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Random, HALF, OCTAVE, SQUARED};
 
 /// The sine kick's voicing: its lowest pitch in hertz and the octaves Pitch spans; its shortest decay and the factor
@@ -15,8 +16,7 @@ use crate::dsp::{Random, HALF, OCTAVE, SQUARED};
 /// third of Color; the noise from a third of Color over a third, at its level, decay and center; and the most drive.
 pub(super) const KICK_LOWEST_HERTZ: f64 = 30.0;
 pub(super) const KICK_OCTAVES: f64 = 3.0;
-const KICK_SHORTEST_DECAY: f64 = 0.06;
-const KICK_DECAY_SPAN: f64 = 50.0;
+const KICK_DECAY: KnobSweep = KnobSweep::from_span(0.06, 50.0);
 const KICK_MOST_DROP: f64 = 15.0;
 const KICK_DROP_CURVE: f64 = 1.5;
 const KICK_QUICKEST_DROP: f64 = 0.004;
@@ -37,7 +37,7 @@ const KICK_MOST_DRIVE: f64 = 19.0;
 pub(super) fn kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let f0 = KICK_LOWEST_HERTZ * OCTAVE.powf(KICK_OCTAVES * strike.pitch) * strike.tuning;
-    let decay = KICK_SHORTEST_DECAY * KICK_DECAY_SPAN.powf(strike.decay);
+    let decay = KICK_DECAY.value(strike.decay);
     let drop = KICK_MOST_DROP * strike.sweep.powf(KICK_DROP_CURVE);
     let tau = KICK_QUICKEST_DROP + KICK_DROP_TIME_SPAN * strike.sweep.powi(SQUARED);
     let harmonics = ((strike.color - KICK_HARMONICS_FROM) / KICK_HARMONICS_SPAN).max(0.0);

@@ -5,10 +5,10 @@
 
 use super::circuit::{brought_down, faster, rounded_triangle, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
 
-const LOWEST_HERTZ: f64 = 60.0;
-const PITCH_SPAN: f64 = 6.0;
+const PITCH: KnobSweep = KnobSweep::from_span(60.0, 6.0);
 const LOWER_RATIO: f64 = 0.67;
 const UPPER_RATIO: f64 = 1.8;
 const LOWER_LEVEL: f64 = 0.8;
@@ -20,8 +20,7 @@ const MOST_BEND: f64 = 0.6;
 const BEND_SECONDS: f64 = 0.045;
 const DROOP: f64 = 0.06;
 const DROOP_SECONDS: f64 = 0.22;
-const SHORTEST_FALL: f64 = 0.03;
-const FALL_SPAN: f64 = 9.0;
+const FALL: KnobSweep = KnobSweep::from_span(0.03, 9.0);
 /// How many of its times the hit runs for.
 const TIMES: f64 = 7.0;
 const ROUNDING: f64 = 1.2;
@@ -36,8 +35,8 @@ const MOST_NOISE: f64 = 0.8;
 pub(super) fn triangle_tom(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
-    let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
-    let time = SHORTEST_FALL * FALL_SPAN.powf(strike.decay);
+    let pitch = PITCH.value(strike.pitch) * strike.tuning;
+    let time = FALL.value(strike.decay);
     let noisy = MOST_NOISE * strike.color * (HALF + HALF * strike.hardness) * NOISE_GAIN;
     let mut lower = PhaseAccumulator::new(rate);
     let mut middle = PhaseAccumulator::new(rate);

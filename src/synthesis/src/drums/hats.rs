@@ -6,16 +6,15 @@
 use std::f64::consts::TAU;
 
 use super::{length, DrumHitInputs, HIGHEST_SHARE, T60};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q};
 
 /// The hats' voicing: their pitches' lowest scale and Pitch's span; their shortest decay and Decay's span; the noise's
 /// level where Color leaves the squares; the band's highest center, how far Sweep lowers it, and its width from its
 /// narrowest by Shape's span; the high pass's corner and its share of the rate; Shape's gap's start, end and depth; the
 /// rise; and the level, part fixed and part by velocity.
-const HATS_LOWEST_SCALE: f64 = 0.5;
-const HATS_PITCH_SPAN: f64 = 4.0;
-const HATS_SHORTEST_DECAY: f64 = 0.015;
-const HATS_DECAY_SPAN: f64 = 100.0;
+const HATS_SCALE: KnobSweep = KnobSweep::from_span(0.5, 4.0);
+const HATS_DECAY: KnobSweep = KnobSweep::from_span(0.015, 100.0);
 const HATS_NOISE_LEVEL: f64 = 0.4;
 const HATS_BAND_HERTZ: f64 = 8000.0;
 const HATS_SWEEP_LOWERING: f64 = 0.3;
@@ -36,8 +35,8 @@ const HAT_PITCHES: [f64; 6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
 /// The hats: six clashing squares and noise, band-passed and high-passed, Shape opening a gap at their start.
 pub(super) fn hats(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let scale = HATS_LOWEST_SCALE * HATS_PITCH_SPAN.powf(strike.pitch) * strike.tuning;
-    let decay = HATS_SHORTEST_DECAY * HATS_DECAY_SPAN.powf(strike.decay);
+    let scale = HATS_SCALE.value(strike.pitch) * strike.tuning;
+    let decay = HATS_DECAY.value(strike.decay);
     let count = length(decay, rate);
     // Six squares in clashing ratios, naive and so a little aliased, as the digital edge of the classic circuit has it.
     let mut source: Vec<f64> = (0..count)

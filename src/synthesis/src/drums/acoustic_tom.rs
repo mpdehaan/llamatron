@@ -4,6 +4,7 @@
 //! The acoustic tom: a struck circular membrane's modes.
 
 use super::{length, DrumHitInputs, PhaseAccumulator, HIGHEST_SHARE, T60};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{self, band_pass_pair, Random, SQUARED};
 
 /// A struck circular membrane: its modes at the Bessel ratios, each rung by where it is struck (Shape, from the center to
@@ -13,10 +14,8 @@ use crate::dsp::{self, band_pass_pair, Random, SQUARED};
 /// mallet's softest contact and how much Color and velocity shorten it; how loud a mode with a diameter of rest rings
 /// at the center; how much faster each higher mode fades; the tension's glide and its time; the shell's band as a
 /// multiple of the pitch, its width, its decay and its level.
-const TOM_LOWEST_HERTZ: f64 = 60.0;
-const TOM_HIGHEST_HERTZ: f64 = 400.0;
-const TOM_SHORTEST_DECAY: f64 = 0.1;
-const TOM_DECAY_SPAN: f64 = 25.0;
+const TOM_PITCH: KnobSweep = KnobSweep::from_ends(60.0, 400.0);
+const TOM_DECAY: KnobSweep = KnobSweep::from_span(0.1, 25.0);
 const TOM_SOFTEST_CONTACT: f64 = 0.004;
 const TOM_CONTACT_SHORTENING: f64 = 0.0037;
 const TOM_VELOCITY_HARDNESS: f64 = 0.2;
@@ -36,10 +35,8 @@ const CENTER_MODES: [f64; 3] = [1.000, 2.296, 3.600];
 
 pub(super) fn acoustic_tom(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let f0 = TOM_LOWEST_HERTZ
-        * (TOM_HIGHEST_HERTZ / TOM_LOWEST_HERTZ).powf(strike.pitch)
-        * strike.tuning;
-    let decay = TOM_SHORTEST_DECAY * TOM_DECAY_SPAN.powf(strike.decay);
+    let f0 = TOM_PITCH.value(strike.pitch) * strike.tuning;
+    let decay = TOM_DECAY.value(strike.decay);
     let count = length(decay, rate);
     let width = TOM_SOFTEST_CONTACT
         - TOM_CONTACT_SHORTENING

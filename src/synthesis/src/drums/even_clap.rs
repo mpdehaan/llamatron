@@ -5,20 +5,19 @@
 
 use super::circuit::{brought_down, faster, NOISE_GAIN};
 use super::{length, DrumHitInputs, HIGHEST_SHARE};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q};
 
 const BURSTS: [f64; 4] = [0.0, 0.0098, 0.0215, 0.0314];
 const CLOSEST: f64 = 0.6;
 const SPACING_SPAN: f64 = 0.8;
 const BURST_FALL: f64 = 0.003;
-const LOWEST_HERTZ: f64 = 500.0;
-const PITCH_SPAN: f64 = 3.7;
+const PITCH: KnobSweep = KnobSweep::from_span(500.0, 3.7);
 const BAND_Q: f64 = 2.13;
 const BURST_LOW_HERTZ: f64 = 1_940.0;
 const TAIL_TOP_HERTZ: f64 = 440.0;
 const TAIL_SWELL: f64 = 0.012;
-const SHORTEST_TAIL: f64 = 0.03;
-const TAIL_SPAN: f64 = 9.0;
+const TAIL: KnobSweep = KnobSweep::from_span(0.03, 9.0);
 /// How many of its times a tail runs for.
 const TAIL_TIMES: f64 = 5.0;
 const MOST_TAIL: f64 = 5.0;
@@ -39,10 +38,9 @@ fn bursts_level(seconds: f64, spacing: f64) -> f64 {
 pub(super) fn even_clap(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
-    let center =
-        (LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning).min(rate * HIGHEST_SHARE);
+    let center = (PITCH.value(strike.pitch) * strike.tuning).min(rate * HIGHEST_SHARE);
     let spacing = CLOSEST + SPACING_SPAN * strike.color;
-    let tail = SHORTEST_TAIL * TAIL_SPAN.powf(strike.decay);
+    let tail = TAIL.value(strike.decay);
     let tail_level = MOST_TAIL * strike.shape;
     let lifted = center * (1.0 + SWEEP_LIFT * strike.sweep * strike.hardness);
     let mut burst_band = Biquad::band_pass(lifted, BAND_Q, rate);

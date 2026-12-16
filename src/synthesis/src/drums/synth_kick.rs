@@ -4,16 +4,15 @@
 //! The synth kick: an oscillator swept down through its own envelope.
 
 use super::{clip, length, DrumHitInputs, PhaseAccumulator, HIGHEST_SHARE, T60};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, BUTTERWORTH_Q, HALF, OCTAVE, SQUARED};
 
 /// The synth kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// octaves its pitch falls at full Sweep, over a time from its quickest to its span; how far Shape bends its decay, up to
 /// half of Shape; its low pass's top, and its lowest as a multiple of the pitch and in hertz, moved every so many samples;
 /// its level, part fixed and part by velocity; and the most drive past half of Shape.
-const SYNTH_KICK_LOWEST_HERTZ: f64 = 30.0;
-const SYNTH_KICK_HIGHEST_HERTZ: f64 = 200.0;
-const SYNTH_KICK_SHORTEST_DECAY: f64 = 0.04;
-const SYNTH_KICK_DECAY_SPAN: f64 = 50.0;
+const SYNTH_KICK_PITCH: KnobSweep = KnobSweep::from_ends(30.0, 200.0);
+const SYNTH_KICK_DECAY: KnobSweep = KnobSweep::from_span(0.04, 50.0);
 const SYNTH_KICK_FALL_OCTAVES: f64 = 5.0;
 const SYNTH_KICK_QUICKEST_FALL: f64 = 0.005;
 const SYNTH_KICK_FALL_TIME_SPAN: f64 = 0.075;
@@ -29,10 +28,8 @@ const SYNTH_KICK_MOST_DRIVE: f64 = 9.0;
 /// The synth kick: a morphing wave whose pitch falls by octaves through a low pass that falls with it.
 pub(super) fn synth_kick(strike: &DrumHitInputs) -> Vec<f64> {
     let rate = strike.rate;
-    let f0 = SYNTH_KICK_LOWEST_HERTZ
-        * (SYNTH_KICK_HIGHEST_HERTZ / SYNTH_KICK_LOWEST_HERTZ).powf(strike.pitch)
-        * strike.tuning;
-    let decay = SYNTH_KICK_SHORTEST_DECAY * SYNTH_KICK_DECAY_SPAN.powf(strike.decay);
+    let f0 = SYNTH_KICK_PITCH.value(strike.pitch) * strike.tuning;
+    let decay = SYNTH_KICK_DECAY.value(strike.decay);
     let octaves = SYNTH_KICK_FALL_OCTAVES * strike.sweep;
     let tau = SYNTH_KICK_QUICKEST_FALL + SYNTH_KICK_FALL_TIME_SPAN * strike.sweep.powi(SQUARED);
     let curve = 1.0 - SYNTH_KICK_MOST_BEND * (strike.shape / HALF).min(1.0);

@@ -4,15 +4,14 @@
 //! The hard kick: a held, driven sine with a tick and a breath of noise.
 
 use super::{clip, length, noise_burst, DrumHitInputs, NoiseBurst, PhaseAccumulator, T60};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Random, HALF, SQUARED};
 
 /// The hard kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
 /// longest it holds at full Shape; how far its pitch drops at full Sweep along a curve, over a time from its quickest to
 /// its span; its tick's length; its noise's least level and Color's share, decay and center; and its drive.
-const HARD_KICK_LOWEST_HERTZ: f64 = 35.0;
-const HARD_KICK_HIGHEST_HERTZ: f64 = 200.0;
-const HARD_KICK_SHORTEST_DECAY: f64 = 0.06;
-const HARD_KICK_DECAY_SPAN: f64 = 30.0;
+const HARD_KICK_PITCH: KnobSweep = KnobSweep::from_ends(35.0, 200.0);
+const HARD_KICK_DECAY: KnobSweep = KnobSweep::from_span(0.06, 30.0);
 const HARD_KICK_LONGEST_HOLD: f64 = 0.15;
 const HARD_KICK_MOST_DROP: f64 = 12.0;
 const HARD_KICK_DROP_CURVE: f64 = 1.5;
@@ -28,10 +27,8 @@ const HARD_KICK_DRIVE: f64 = 2.0;
 /// The hard kick: a sine held and swept down hard, a tick at its start, noise and drive.
 pub(super) fn hard_kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let f0 = HARD_KICK_LOWEST_HERTZ
-        * (HARD_KICK_HIGHEST_HERTZ / HARD_KICK_LOWEST_HERTZ).powf(strike.pitch)
-        * strike.tuning;
-    let decay = HARD_KICK_SHORTEST_DECAY * HARD_KICK_DECAY_SPAN.powf(strike.decay);
+    let f0 = HARD_KICK_PITCH.value(strike.pitch) * strike.tuning;
+    let decay = HARD_KICK_DECAY.value(strike.decay);
     let hold = HARD_KICK_LONGEST_HOLD * strike.shape.powi(SQUARED);
     let sweep = HARD_KICK_MOST_DROP * strike.sweep.powf(HARD_KICK_DROP_CURVE);
     let tau = HARD_KICK_QUICKEST_DROP + HARD_KICK_DROP_TIME_SPAN * strike.sweep.powi(SQUARED);

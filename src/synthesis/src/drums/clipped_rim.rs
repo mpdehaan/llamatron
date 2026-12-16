@@ -5,14 +5,13 @@
 
 use super::circuit::{brought_down, faster};
 use super::{length, DrumHitInputs, PhaseAccumulator};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{Biquad, HALF};
 
 /// Each tone's pitch as a multiple of the lowest, and how quickly it falls.
 const TONES: [(f64, f64); 3] = [(1.0, 0.009), (2.227, 0.0047), (4.636, 0.0025)];
-const LOWEST_HERTZ: f64 = 110.0;
-const PITCH_SPAN: f64 = 4.0;
-const SHORTEST_FACTOR: f64 = 0.4;
-const DECAY_SPAN: f64 = 6.25;
+const PITCH: KnobSweep = KnobSweep::from_span(110.0, 4.0);
+const FACTOR: KnobSweep = KnobSweep::from_span(0.4, 6.25);
 /// How many of the longest tone's times the hit runs for.
 const TIMES: f64 = 8.0;
 const MOST_DROP: f64 = 0.15;
@@ -29,8 +28,8 @@ const LOW_Q: f64 = 1.58;
 pub(super) fn clipped_rim(strike: &DrumHitInputs) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
-    let tuned = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
-    let factor = SHORTEST_FACTOR * DECAY_SPAN.powf(strike.decay);
+    let tuned = PITCH.value(strike.pitch) * strike.tuning;
+    let factor = FACTOR.value(strike.decay);
     let push = LEAST_PUSH + PUSH_SPAN.powf(strike.shape) * (HALF + HALF * strike.hardness);
     let mut phases = TONES.map(|_| PhaseAccumulator::new(rate));
     let mut low = Biquad::high_pass(LOW_HERTZ, LOW_Q, rate);

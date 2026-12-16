@@ -4,6 +4,7 @@
 //! The Karplus-Strong drum: a waveguide whose samples flip sign at random.
 
 use super::{length, DrumHitInputs, HIGHEST_SHARE};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q, DECIBEL_BASE};
 
 /// Karplus and Strong's drum, a waveguide: a burst of noise circulating in a delay line a period long, each pass averaged
@@ -13,10 +14,8 @@ use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q, DECIBEL_BASE};
 /// the shortest line; the burst's darkest low pass, how far Color opens it, part fixed and part by velocity; the line's
 /// loss over its decay, in decades of amplitude; how far Shape flips signs; the averaging's dullest share and Color's
 /// span; and how long Sweep's drop lasts.
-const KARPLUS_LOWEST_HERTZ: f64 = 50.0;
-const KARPLUS_PITCH_SPAN: f64 = 16.0;
-const KARPLUS_SHORTEST_DECAY: f64 = 0.05;
-const KARPLUS_DECAY_SPAN: f64 = 40.0;
+const KARPLUS_PITCH: KnobSweep = KnobSweep::from_span(50.0, 16.0);
+const KARPLUS_DECAY: KnobSweep = KnobSweep::from_span(0.05, 40.0);
 const KARPLUS_SHORTEST_LINE: usize = 2;
 const KARPLUS_DARKEST_HERTZ: f64 = 500.0;
 const KARPLUS_COLOR_HERTZ: f64 = 15000.0;
@@ -30,8 +29,8 @@ const KARPLUS_DROP_SECONDS: f64 = 0.03;
 
 pub(super) fn karplus_drum(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let frequency = KARPLUS_LOWEST_HERTZ * KARPLUS_PITCH_SPAN.powf(strike.pitch) * strike.tuning;
-    let decay = KARPLUS_SHORTEST_DECAY * KARPLUS_DECAY_SPAN.powf(strike.decay);
+    let frequency = KARPLUS_PITCH.value(strike.pitch) * strike.tuning;
+    let decay = KARPLUS_DECAY.value(strike.decay);
     let total = length(decay, rate);
     let period = ((rate / frequency).round() as usize).max(KARPLUS_SHORTEST_LINE);
     let mut line: Vec<f64> = (0..period).map(|_| noise.normal()).collect();

@@ -5,11 +5,11 @@
 
 use super::circuit::{brought_down, faster, rounded_triangle, HeldFall, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::{decibel_gain, Biquad, Random, HALF};
 
-const LOWEST_HERTZ: f64 = 120.0;
-const PITCH_SPAN: f64 = 3.0;
+const PITCH: KnobSweep = KnobSweep::from_span(120.0, 3.0);
 const UPPER_RATIO: f64 = 1.5;
 const UPPER_DECIBELS: f64 = -8.7;
 const MOST_BEND_HERTZ: f64 = 432.0;
@@ -18,12 +18,10 @@ const LOWER_FALL: f64 = 0.024;
 const UPPER_FALL: f64 = 0.021;
 const ROUNDING: f64 = 1.2;
 const NOISE_HOLD: f64 = 0.024;
-const SHORTEST_NOISE: f64 = 0.05;
-const NOISE_SPAN: f64 = 3.0;
+const NOISE: KnobSweep = KnobSweep::from_span(0.05, 3.0);
 /// How much of its length the noise's fall takes, as its time.
 const FALL_SHARE: f64 = 0.68;
-const DARKEST_HERTZ: f64 = 5_000.0;
-const COLOR_SPAN: f64 = 2.4;
+const TOP: KnobSweep = KnobSweep::from_span(5_000.0, 2.4);
 const NOISE_Q: f64 = 1.94;
 const NOISE_LOW_HERTZ: f64 = 1_520.0;
 const SNAP_SECONDS: f64 = 0.002;
@@ -37,11 +35,11 @@ const NOISE_LEVEL: f64 = 0.5;
 pub(super) fn gated_snare(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
-    let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
+    let pitch = PITCH.value(strike.pitch) * strike.tuning;
     let upper_level = decibel_gain(UPPER_DECIBELS);
-    let rattles_for = SHORTEST_NOISE * NOISE_SPAN.powf(strike.decay * 2.0);
+    let rattles_for = NOISE.value(strike.decay * 2.0);
     let fall = HeldFall { hold: NOISE_HOLD, time: rattles_for * FALL_SHARE };
-    let top = DARKEST_HERTZ * COLOR_SPAN.powf(strike.color);
+    let top = TOP.value(strike.color);
     let mut bright = Biquad::low_pass(top, NOISE_Q, rate);
     let mut thin = OnePoleHighpass::new(NOISE_LOW_HERTZ, rate);
     let mut snap = Biquad::high_pass(SNAP_HERTZ, SNAP_Q, rate);

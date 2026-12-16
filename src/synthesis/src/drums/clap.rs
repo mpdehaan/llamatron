@@ -4,16 +4,15 @@
 //! The clap: noise bursts in a row, then a tail.
 
 use super::{length, DrumHitInputs, HIGHEST_SHARE, T60};
+use crate::dsp::knob_sweep::KnobSweep;
 use crate::dsp::{self, band_pass_pair, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
 
 /// The clap's voicing: its band's lowest center in hertz and Pitch's span; its shortest decay and Decay's span; its
 /// fewest bursts and the most Color adds; the bursts' widest spacing and how much Color narrows it; each burst's random
 /// lateness; its tail's quietest level in decibels and Shape's span; each burst's longest fall and how much velocity
 /// quickens it, and its rise; Sweep's lift of the band; and the band's width.
-const CLAP_LOWEST_HERTZ: f64 = 700.0;
-const CLAP_PITCH_SPAN: f64 = 4.0;
-const CLAP_SHORTEST_DECAY: f64 = 0.08;
-const CLAP_DECAY_SPAN: f64 = 15.0;
+const CLAP_PITCH: KnobSweep = KnobSweep::from_span(700.0, 4.0);
+const CLAP_DECAY: KnobSweep = KnobSweep::from_span(0.08, 15.0);
 const CLAP_FEWEST_BURSTS: usize = 3;
 const CLAP_MORE_BURSTS: f64 = 3.0;
 const CLAP_WIDEST_SPACING: f64 = 0.014;
@@ -30,9 +29,8 @@ const CLAP_BAND_Q: f64 = 2.0;
 /// The clap: a few noise bursts in quick succession, then a tail, through a band pass.
 pub(super) fn clap(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
-    let center = (CLAP_LOWEST_HERTZ * CLAP_PITCH_SPAN.powf(strike.pitch) * strike.tuning)
-        .min(rate * HIGHEST_SHARE);
-    let decay = CLAP_SHORTEST_DECAY * CLAP_DECAY_SPAN.powf(strike.decay);
+    let center = (CLAP_PITCH.value(strike.pitch) * strike.tuning).min(rate * HIGHEST_SHARE);
+    let decay = CLAP_DECAY.value(strike.decay);
     let bursts = CLAP_FEWEST_BURSTS + (CLAP_MORE_BURSTS * strike.color).round() as usize;
     let spacing = CLAP_WIDEST_SPACING - CLAP_NARROWING * strike.color;
     let count = length(bursts as f64 * spacing + decay, rate);
