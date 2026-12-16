@@ -9,13 +9,16 @@
 
 use llamatron_core::data::Data;
 use llamatron_drawing::chord_dialog::FLYOUT_TITLE_LINES;
+use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
 use llamatron_model::objects::pattern::notes::value;
+use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
 use super::pattern_edits_tests::press;
 use super::roll_keys_tests::on_roll;
+use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -28,6 +31,8 @@ use crate::window::input::{
 const DOWN_KEY: Key = Key::Down;
 const ENTER_KEY: Key = Key::Enter;
 const ESCAPE_KEY: Key = Key::Escape;
+/// The key that listens to the pattern.
+const LISTEN_KEY: Key = Key::Character('l');
 /// The key that opens the Keyswitch dialog.
 const KEYSWITCH_KEY: Key = Key::Character('k');
 /// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
@@ -250,6 +255,39 @@ fn a_double_click_on_a_tension_flips_it_once() {
     let line = &lines[tension.line as usize];
     let flipped: String = line.chars().skip(tension.column as usize).take(1).collect();
     assert_eq!(flipped, MSG_TOGGLE_ON, "a double click flips the tension once: {line:?}");
+}
+
+/// While the pattern is listened to, opening the Chord dialog, changing the chord and OK leave the listening playing,
+/// and the listening takes the chord chosen once it has settled (2937).
+#[test]
+fn a_chord_chosen_while_listening_leaves_the_listening_playing() {
+    let mut window = on_roll();
+    let (name, _) = {
+        press(&mut window, &[CHORD_KEY]);
+        press(&mut window, &[ESCAPE_KEY]);
+        roll_note(&window)
+    };
+    press(&mut window, &[LISTEN_KEY]);
+    let listening = |window: &UiWindow| {
+        matches!(
+            window.session.playback.preview().playing(),
+            Some(PreviewSource::Pattern(heard)) if heard.pattern == name
+        )
+    };
+    assert!(listening(&window), "L listens to the pattern");
+    press(&mut window, &[CHORD_KEY]);
+    assert!(listening(&window), "opening the Chord dialog leaves the listening playing");
+    press(&mut window, &[DOWN_KEY, DOWN_KEY]);
+    assert!(listening(&window), "changing the chord leaves the listening playing");
+    press(&mut window, &[ENTER_KEY]);
+    assert!(dialog_drawing(&mut window).is_none(), "ENTER chooses the chord");
+    let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+    for _ in 0..WAIT_STEPS {
+        window.tick();
+        std::thread::sleep(wait);
+    }
+    assert!(listening(&window), "the listening goes on with the chord chosen");
+    window.perform(choose(Command::Stop));
 }
 
 /// A double click on a slot of the Keyswitch dialog flips it once, as one click does (2554).

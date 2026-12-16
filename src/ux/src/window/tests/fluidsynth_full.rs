@@ -70,7 +70,7 @@ impl UiFluidsynthFull {
             let chosen = SOUND_ENGINE.kind().to_plain(&engine).into_data();
             instrument.write(scope, SOUND_ENGINE.id(), chosen)
         };
-        self.window.session.document.change_set_in(change)
+        self.window.session.edit(|scope, _| change(scope))
     }
 
     /// A track's Mute stored, as its field stores it; refused as the field refuses it.
@@ -78,7 +78,7 @@ impl UiFluidsynthFull {
         let muted = Some(Data::Bool(is_muted));
         let change =
             |scope: &mut EditScope<'_>| TrackRef { id: track }.write(scope, MUTE.id(), muted);
-        self.window.session.document.change_set_in(change)
+        self.window.session.edit(|scope, _| change(scope))
     }
 }
 

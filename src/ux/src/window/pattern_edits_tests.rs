@@ -128,7 +128,7 @@ fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
         let mut window = on_pattern(&name);
         let mut random = window.session.document.random().clone();
         let made = expected
-            .change_set_in(|scope| {
+            .change_whole_set(|scope, _| {
                 munge.make(scope, MungeInput::new(&target, answer.as_ref()), &mut random)
             })
             .map_err(|refused| refused.lines.concat());

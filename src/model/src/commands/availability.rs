@@ -29,6 +29,7 @@ impl Availability {
 pub enum Fact {
     DialogAsks,
     PickerOpen,
+    NoticeOpen,
     CanGoBack,
     OverArrange,
     HasJump,

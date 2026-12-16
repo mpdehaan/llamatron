@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
 //! draft held over the set while one is open, the operation waiting on a prompt, the clipboard, the status message and
-//! the folder Open's chooser starts in.
+//! the notice open and the folder Open's chooser starts in.
 
 use std::path::{Path, PathBuf};
 
 use llamatron_document::Document;
+use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::file::set_file::SetFile;
 use llamatron_playback::launches::Playback;
 
@@ -29,6 +30,8 @@ pub struct SetSession {
     pub(crate) clipboard: Clipboard,
     /// What the last input told.
     pub(crate) status: StatusMessage,
+    /// The notice open over the page, where one is.
+    pub(crate) notice: Option<Dialog>,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
@@ -46,6 +49,7 @@ impl SetSession {
             prompt: None,
             clipboard: Clipboard::default(),
             status: StatusMessage::default(),
+            notice: None,
             behind_draft: None,
             open_folder: None,
         }

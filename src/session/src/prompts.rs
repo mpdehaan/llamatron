@@ -8,7 +8,6 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::SharedRows;
-use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
@@ -101,14 +100,22 @@ impl PromptState {
 }
 
 impl SetSession {
-    /// Run an operation on a request, answered so far as it is: its next prompt shown, or, where it asks nothing more,
-    /// its result. None while a prompt waits.
+    /// Run an operation on a request, answered so far as it is: its next prompt shown and waiting, or, where it asks
+    /// nothing more, its result, its change made. None while a prompt waits.
     pub fn run(
         &mut self,
         operation: &'static Operation,
         request: Request,
     ) -> Option<Result<Outcome, Refused>> {
-        self.ask_or_apply(operation, request)
+        match operation.dialog(self.document.scope(), &request) {
+            Err(refused) => Some(Err(refused)),
+            Ok(Some(dialog)) => {
+                let asking = Asking::Operation { operation, request };
+                self.prompt = Some(PromptState::new(asking, dialog));
+                None
+            }
+            Ok(None) => Some(self.apply(operation, &request)),
+        }
     }
 
     /// The prompt waiting, where one is.
@@ -147,51 +154,19 @@ impl SetSession {
         match state.asking {
             Asking::Operation { operation, mut request } => {
                 request.answers.push(answer);
-                self.ask_or_apply(operation, request).map(Answered::Operation)
+                self.run(operation, request).map(Answered::Operation)
             }
             Asking::Page(question) => Some(Answered::Page(question, answer)),
         }
     }
 
-    /// The operation's next prompt of the request, waiting; or, where it asks nothing more, its change made.
-    fn ask_or_apply(
-        &mut self,
-        operation: &'static Operation,
-        request: Request,
-    ) -> Option<Result<Outcome, Refused>> {
-        match operation.dialog(self.document.scope(), &request) {
-            Err(refused) => Some(Err(refused)),
-            Ok(Some(dialog)) => {
-                let asking = Asking::Operation { operation, request };
-                self.prompt = Some(PromptState::new(asking, dialog));
-                None
-            }
-            Ok(None) => Some(self.apply(operation, &request)),
-        }
-    }
-
     /// What the operation does of the request: its request of the program, which changes nothing of the set; or its
-    /// change of the set, made whole on a copy of the set or not at all, so that a refusal partway through changes
-    /// nothing, and one undo step where it changes the set; a change that leaves the set as it was leaves its unsaved
-    /// changes as they were, and only ends an undo step it was continuing.
+    /// change of the set, made as every edit is (`edit`).
     fn apply(&mut self, operation: &Operation, request: &Request) -> Result<Outcome, Refused> {
         if let Change::Request(requesting) = operation.change() {
             return Ok(requesting(request));
         }
-        let mut changed = self.document.setlist().clone();
-        let song = self.document.current_song_name().to_string();
-        let mut copy = EditScope { setlist: &mut changed, song: song.clone() };
-        let outcome = operation.apply(&mut copy, request, self.document.random())?;
-        let changed_song = copy.song;
-        if changed != *self.document.setlist() || changed_song != song {
-            self.document.change_set_in(|scope| {
-                *scope.setlist = changed;
-                scope.song = changed_song;
-                Ok::<(), Refused>(())
-            })?;
-        }
-        self.document.record_edit();
-        Ok(outcome)
+        self.edit(|scope, random| operation.apply(scope, request, random))
     }
 }
 

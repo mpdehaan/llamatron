@@ -79,6 +79,13 @@ pub enum PreviewSource {
     Copy(String),
 }
 
+impl PreviewSource {
+    /// Whether it plays once, as it was asked for: a sound's trial, a scale or a note; else it plays again and again.
+    pub fn is_heard_once(&self) -> bool {
+        matches!(self, PreviewSource::Sound(_) | PreviewSource::Scale(_) | PreviewSource::Note(_))
+    }
+}
+
 /// A pattern to listen to, and the track of the clip that its editor was opened from, if it was.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PatternToHear {
@@ -826,8 +833,9 @@ mod tests {
             copy.setlist().named_scale(&scale).cloned()
         };
         assert_eq!(played_scale(&document).as_ref(), preview_scale());
-        let loaded = document
-            .change_set_in(|scope| load_pattern_over(scope.setlist, &preview, tune, Some(c_major)));
+        let loaded = document.change_whole_set(|scope, _| {
+            load_pattern_over(scope.setlist, &preview, tune, Some(c_major))
+        });
         loaded.expect("the tune loads");
         let setlist = document.setlist();
         let major = setlist.named_scale(c_major).cloned();

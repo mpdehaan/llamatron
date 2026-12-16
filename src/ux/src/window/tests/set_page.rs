@@ -191,7 +191,7 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     );
     let song = window.session.document.current_song_name().to_string();
     let renamed = (window.session.document)
-        .change_set_in(|scope| ListedItem::song(&song).rename(scope, NEW_SONG));
+        .change_whole_set(|scope, _| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     window.perform(choose(Command::Save));
@@ -244,7 +244,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
     window.session.document.record_edit();
     let song = window.session.document.current_song_name().to_string();
     let renamed = (window.session.document)
-        .change_set_in(|scope| ListedItem::song(&song).rename(scope, NEW_SONG));
+        .change_whole_set(|scope, _| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     for input in [choose(Command::Quit), UiUserInput::Closing, choose(Command::Power)] {
@@ -283,7 +283,7 @@ fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
     assert_eq!(window.session.status().text, MSG_STARTED_NEW);
     let song = window.session.document.current_song_name().to_string();
     let renamed = (window.session.document)
-        .change_set_in(|scope| ListedItem::song(&song).rename(scope, NEW_SONG));
+        .change_whole_set(|scope, _| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     window.perform(choose(Command::NewSet));

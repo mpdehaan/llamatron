@@ -6,6 +6,8 @@
 //! scale row opens its fly-out, which ESC closes alone, and ENTER keeps the chord, which the dialog shows when opened
 //! again; K opens the Keyswitch dialog, a click on a slot flips it, and ENTER writes it. Each is taken back by Undo.
 
+use llamatron_model::pages::chord_lists::ChordList;
+
 use crate::constants::{
     CHORD_KEY, CHORD_PICTURE, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_PICTURE, UNDO,
 };
@@ -16,6 +18,15 @@ use crate::{UiDoorStep, UiSubwindowShown};
 const ENTER_KEY: &str = "Enter";
 const ESCAPE_KEY: &str = "Escape";
 const TAB_KEY: &str = "Tab";
+const DOWN_KEY: &str = "ArrowDown";
+/// The rows walked down each of the Chord dialog's lists, past the ten a list shows at once.
+const ROWS_WALKED: usize = 14;
+/// The keys that make the glass's type a size larger and smaller, by the web engine's names; the keys pressed before
+/// each walk, the type as it stands, a size larger, and a size smaller than it stood; and a large window's size.
+const LARGER_TYPE: &str = "Control+=";
+const SMALLER_TYPE: &str = "Control+-";
+const TYPE_SIZES: [&[&str]; 3] = [&[], &[LARGER_TYPE], &[SMALLER_TYPE, SMALLER_TYPE]];
+const LARGE_WINDOW: (u32, u32) = (1920, 1200);
 /// The Chord dialog's title's start, and the Keyswitch dialog's.
 const CHORD_TITLE: &str = "Chord:";
 const KEYSWITCH_TITLE: &str = "Keyswitches:";
@@ -115,6 +126,44 @@ pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &
     tour.expect(is_on_second_quality(&lines), problem);
     tour.press(&[ESCAPE_KEY, UNDO]);
     the_keyswitch_dialog_takes_a_click_and_enter(tour);
+}
+
+/// The Chord dialog keeps its height as the cursor moves down each of its lists, past the rows each shows, in the
+/// glass's type at its every size and in a large window (2711 A).
+pub(crate) fn the_chord_dialog_keeps_its_height_down_every_list(tour: &mut UiTour) {
+    for keys in TYPE_SIZES {
+        tour.press(keys);
+        walk_down_every_chord_list(tour, keys);
+    }
+    tour.press(&[LARGER_TYPE]);
+    let (width, height) = LARGE_WINDOW;
+    let _: String = tour.ask(&UiDoorStep::Size { width, height });
+    walk_down_every_chord_list(tour, &["a large window"]);
+}
+
+/// H, then Down down each list of the Chord dialog, its height measured at every row; ESC and Undo after.
+fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
+    tour.press(&[CHORD_KEY]);
+    let Some(opened) = tour.ask::<Option<UiSubwindowShown>>(&UiDoorStep::Subwindow) else {
+        return tour.fault("H opens no Chord dialog".to_string());
+    };
+    for list in ChordList::ALL {
+        for row in 0..ROWS_WALKED {
+            tour.press(&[DOWN_KEY]);
+            let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+            let height = shown.map(|shown| shown.height);
+            tour.expect(
+                height == Some(opened.height),
+                format!(
+                    "after {sized_by:?} the Chord dialog is {height:?} high on {list:?} row {row}, \
+                     opened {} high",
+                    opened.height
+                ),
+            );
+        }
+        tour.press(&[TAB_KEY]);
+    }
+    tour.press(&[ESCAPE_KEY, UNDO]);
 }
 
 /// Whether the cursor is on the Quality list's second row.

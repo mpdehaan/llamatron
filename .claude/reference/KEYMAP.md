@@ -103,11 +103,11 @@ the first. Up from the drawing's top goes to the tab; Left from its first step t
 and last step; `PgUp`, `PgDn` the section before and after.
 
 - Every drawing: `S` Size · `M` Munge · `O` Load over · `L` Listen
-- **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once, or takes the note away ·
-  `Bksp` erases · `[`, `]` shorten, lengthen the note by a step · `X` Split · `.` sharp/flat · `G` Grab · `E` Entry
-  size · `H` Chord dialog (a note put first where there is none) · `K` Keyswitch dialog. Mouse: a click on an empty
-  cell puts a note; a double click on a note opens its Chord dialog; a right click erases; a note dragged moves or
-  stretches.
+- **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once (while Listen plays, from its
+  next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step · `X`
+  Split · `.` sharp/flat · `G` Grab · `E` Entry size · `H` Chord dialog (a note put first where there is none) · `K`
+  Keyswitch dialog. Mouse: a click on an empty cell puts a note; a double click on a note opens its Chord dialog; a
+  right click erases; a note dragged moves or stretches.
 - **Grid**: `I` Insert step · `D` Remove step (never the last step, nor on a drum's Note row, where D is a letter) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
   `Space` puts or takes a note, `ENTER` asks the number, a letter types a note; Octave: `ENTER` asks; a toggle or a
@@ -127,6 +127,7 @@ and last step; `PgUp`, `PgDn` the section before and after.
   dialog has OK and Cancel under its list
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
+- A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Chord dialog: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
   opens a Borrow scale row · `ENTER` opens a Borrow scale row, else chooses · in the fly-out, arrows move, Left or `ESC`
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back

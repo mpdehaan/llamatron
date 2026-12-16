@@ -145,11 +145,11 @@ impl UiWindow {
     pub(in crate::window) fn change_field(&mut self, edit: &UiFieldSubject, change: FieldEdit<'_>) {
         let done = match (&edit.id, edit.row(), change) {
             (FieldId::Setting { .. }, Some((rows, setting)), _) => {
-                self.session.document.change_set_in(|edited| rows.edit(edited, setting, change))
+                self.session.edit(|edited, _| rows.edit(edited, setting, change))
             }
             (FieldId::Switch { name, .. }, Some((rows, setting)), FieldEdit::Flip) => {
                 let switch = FieldEdit::Switch(name);
-                self.session.document.change_set_in(|edited| rows.edit(edited, setting, switch))
+                self.session.edit(|edited, _| rows.edit(edited, setting, switch))
             }
             (FieldId::Name, _, FieldEdit::Type(text)) => return self.rename(text),
             (FieldId::KitVoice(number), _, FieldEdit::Type(text)) => {
@@ -158,13 +158,10 @@ impl UiWindow {
             (FieldId::KitVoice(number), _, FieldEdit::Clear) => {
                 return self.rename_voice(*number, "");
             }
-            _ => Ok(()),
+            _ => self.session.edit(|_, _| Ok(())),
         };
-        match done {
-            Ok(()) => {
-                self.session.document.record_edit();
-            }
-            Err(refusal) => self.show_refusal(refusal),
+        if let Err(refusal) = done {
+            self.show_refusal(refusal);
         }
     }
 

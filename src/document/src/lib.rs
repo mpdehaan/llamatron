@@ -239,20 +239,25 @@ impl Document {
         ReadScope::new(&self.setlist, &self.current).expect("the current song is always in the set")
     }
 
-    /// Changes the set, on the current song, giving back what the change answers, the current song following its own
-    /// rename or deletion; nothing changes where the change is refused, and the refusal is given back.
-    pub fn change_set_in<T, E>(
+    /// Changes the set on the current song, the change drawing from the random source edits draw from, the current song
+    /// following its own rename or deletion; made whole on a copy of the set or not at all, so that a refusal partway
+    /// through changes nothing and is given back, and a change that leaves the set and its current song as they were
+    /// leaves its unsaved changes as they were (3090 A). What the change answers is given back.
+    pub fn change_whole_set<T, E>(
         &mut self,
-        change: impl FnOnce(&mut EditScope<'_>) -> Result<T, E>,
+        change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     ) -> Result<T, E> {
-        let mut scope = EditScope { setlist: &mut self.setlist, song: self.current.clone() };
-        let answered = change(&mut scope);
-        if answered.is_ok() {
-            self.current = scope.song;
+        let mut changed = self.setlist.clone();
+        let mut copy = EditScope { setlist: &mut changed, song: self.current.clone() };
+        let answered = change(&mut copy, &mut self.random)?;
+        let song = copy.song;
+        if changed != self.setlist || song != self.current {
+            self.setlist = changed;
+            self.current = song;
             self.dirty = true;
             self.revision = next_revision();
         }
-        answered
+        Ok(answered)
     }
 
     fn snapshot(&self) -> Snapshot {
@@ -363,13 +368,17 @@ mod tests {
         let mut document = Document::new_set().expect("a new set");
         let track = TrackRef { id: document.song().track_ids()[0] };
         let muted = Some(Data::Bool(true));
-        assert!(document.change_set_in(|edited| track.write(edited, MUTE.id(), muted)).is_ok());
+        assert!(document
+            .change_whole_set(|edited, _| track.write(edited, MUTE.id(), muted))
+            .is_ok());
         // A front end records each action a person takes as one step.
         assert!(document.record_edit());
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), Some(Data::Bool(true)));
         // Any text, here Mute's own label, which Mute, a true or false, refuses.
         let bad = Some(Data::text(MUTE.label()));
-        assert!(document.change_set_in(|edited| track.write(edited, MUTE.id(), bad)).is_err());
+        assert!(document
+            .change_whole_set(|edited, _| track.write(edited, MUTE.id(), bad))
+            .is_err());
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), Some(Data::Bool(true)));
         assert!(document.undo().is_some());
         assert_eq!(track.stored_value(document.scope(), MUTE.id()), None);

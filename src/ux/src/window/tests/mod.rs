@@ -407,12 +407,14 @@ fn a_click_on_an_active_play_or_listen_button_stops_it() {
     }
 }
 
-/// A titled refusal shows in a dialog under its title with OK under its lines, which closes it as ESC does (2860 B).
+/// A titled refusal shows in a dialog under its title with OK under its lines, which closes it as ESC does (2860 B),
+/// and ENTER answers it by OK, as it answers every dialog.
 #[test]
-fn a_titled_refusal_closes_by_its_ok() {
+fn a_titled_refusal_closes_by_its_ok_and_by_enter() {
     let mut window = test_window();
     let problem = "the folder is not there".to_string();
-    window.show_refusal(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem]));
+    let refusal = Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem]);
+    window.show_refusal(refusal.clone());
     let Some(UiSubwindowDescription::Open { buttons, .. }) = window.description().subwindow else {
         panic!("a titled refusal opens a dialog");
     };
@@ -420,6 +422,12 @@ fn a_titled_refusal_closes_by_its_ok() {
     assert_eq!(actions, [Command::CloseNotice], "OK alone stands under its lines");
     window.perform(choose(Command::CloseNotice));
     assert!(!window.has_subwindow(), "OK closes it");
+    assert_eq!(window.dispatcher().command_for(Key::Enter), None, "ENTER is not OK once it closed");
+    window.show_refusal(refusal);
+    assert_eq!(window.dispatcher().command_for(Key::Enter), Some(Command::CloseNotice));
+    window.perform(key(Key::Enter));
+    assert!(!window.has_subwindow(), "ENTER closes it");
+    assert!(window.session.notice().is_none(), "no notice is open");
 }
 
 /// Help closes as ESC does by a click outside it, on a row of the sidebar's list or on the page's caption, the row's

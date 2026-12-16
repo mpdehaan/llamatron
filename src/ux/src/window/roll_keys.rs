@@ -78,8 +78,9 @@ impl UiWindow {
         self.session.navigation.trail_mut().top_mut().pattern.go_to_pitch(pitch);
     }
 
-    /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A); one that cannot be heard,
-    /// such as where no sound can play, says nothing, so that putting notes never stops for it.
+    /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A), or, while a Listen plays, from
+    /// its next time round (2937); one that cannot be heard, such as where no sound can play, says nothing, so that
+    /// putting notes never stops for it.
     fn hear_note(&mut self, name: &str, start: usize) {
         let listened = PatternToHear { pattern: name.to_string(), opened_track: None };
         self.session.playback.hear_note(&self.session.document, &listened, start).ok();

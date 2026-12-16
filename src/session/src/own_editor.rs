@@ -197,8 +197,6 @@ impl SetSession {
     /// setting's rows refuse it.
     pub fn edit_own(&mut self, edited: &EditedSetting, edit: StepRowEdit) -> Result<(), Refused> {
         let Some(editor) = edited.editor() else { return Ok(()) };
-        self.document.change_set_in(|scope| editor.edit(&edited.rows, scope, edit))?;
-        self.document.record_edit();
-        Ok(())
+        self.edit(|scope, _| editor.edit(&edited.rows, scope, edit))
     }
 }

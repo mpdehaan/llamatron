@@ -636,6 +636,7 @@ impl UiWindow {
             self.picker = None;
             self.help = None;
             self.confirmation = None;
+            self.session.close_notice();
         } else {
             self.session.navigation.close_page();
         }

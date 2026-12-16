@@ -47,6 +47,7 @@ impl UiWindow {
             [
                 (Fact::DialogAsks, self.has_answer()),
                 (Fact::PickerOpen, self.has_picker_dialog()),
+                (Fact::NoticeOpen, self.session.notice().is_some()),
                 (Fact::CanGoBack, self.can_go_back()),
                 (Fact::HasJump, self.jump_target().is_some()),
                 (Fact::CanCut, self.can_edit_on_page(UiEdit::Cut)),

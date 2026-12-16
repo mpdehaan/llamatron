@@ -464,7 +464,7 @@ mod tests {
         let mut document = empty_set();
         let track = main_track(&document);
         let clip = ClipRef { scene: SCENE, track };
-        let edited = document.change_set_in(|edited| {
+        let edited = document.change_whole_set(|edited, _| {
             clip.edit(edited, clip::REPEAT.id(), FieldEdit::Type(REPEATS))?;
             clip.edit(edited, clip::LOOP.id(), FieldEdit::Flip)
         });
@@ -483,7 +483,7 @@ mod tests {
         let mut document = empty_set();
         let track = main_track(&document);
         let scene = SceneRef { index: SCENE };
-        let edited = document.change_set_in(|edited| {
+        let edited = document.change_whole_set(|edited, _| {
             scene.edit(edited, scene::TEMPO_IN.end.id(), FieldEdit::Type(RAMP_END))?;
             scene.edit(edited, scene::TEMPO_IN.over.id(), FieldEdit::Type(RAMP_BARS))
         });

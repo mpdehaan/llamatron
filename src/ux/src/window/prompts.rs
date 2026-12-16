@@ -132,7 +132,7 @@ impl UiWindow {
             None => {}
         }
         if let Some(notice) = outcome.notice {
-            self.show_notice(&notice);
+            self.show_notice(notice);
         }
         if let Some(request) = outcome.request {
             self.carry_out(request);
@@ -183,7 +183,7 @@ impl UiWindow {
     pub fn show_refusal(&mut self, refusal: Refused) {
         let Refused { title, lines } = refusal;
         match title {
-            Some(title) => self.show_notice(&Dialog::notice(title, lines)),
+            Some(title) => self.show_notice(Dialog::notice(title, lines)),
             None => self.session.tell_refusal(lines.into_iter().collect()),
         }
     }
@@ -194,8 +194,9 @@ impl UiWindow {
     }
 
     /// A notice under its title, in place of any subwindow open, which ESC closes.
-    fn show_notice(&mut self, notice: &Dialog) {
+    fn show_notice(&mut self, notice: Dialog) {
         self.go_back_from_subwindow();
-        self.open_subwindow(notice_subwindow(notice));
+        self.open_subwindow(notice_subwindow(&notice));
+        self.session.show_notice(notice);
     }
 }

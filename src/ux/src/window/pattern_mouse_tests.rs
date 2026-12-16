@@ -34,6 +34,7 @@ use crate::window::roll_keys_tests::on_roll;
 use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
+const LISTEN_KEY: Key = Key::Character('l');
 /// How many steps the tests drag a note along or stretch it by.
 const STEPS_DRAGGED: usize = 2;
 
@@ -172,6 +173,31 @@ fn a_click_on_an_empty_cell_puts_a_note_as_space_does_and_plays_it() {
     click(&mut window, cell);
     assert_eq!(set(&window), before, "a click on a note leaves it");
     assert_eq!(pitch_at(&window, spot.step), Some(spot.pitch));
+}
+
+/// While the pattern is listened to, a note put by a click or by Space leaves the listening playing, which plays the
+/// note from its next time round, in place of hearing the note once (2937).
+#[test]
+fn a_note_put_while_listening_leaves_the_listening_playing() {
+    let mut window = on_empty_roll();
+    let name = roll_name(&window);
+    let spot = empty_spot(&mut window);
+    press(&mut window, &[LISTEN_KEY]);
+    let listening = |window: &UiWindow| {
+        matches!(
+            window.session.playback.preview().playing(),
+            Some(PreviewSource::Pattern(heard)) if heard.pattern == name
+        )
+    };
+    assert!(listening(&window), "L listens to the pattern");
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    let before = set(&window);
+    click(&mut window, cell);
+    assert_ne!(set(&window), before, "the click puts a note");
+    assert!(listening(&window), "the note put by a click leaves the listening playing");
+    press(&mut window, &[SPACE_KEY]);
+    assert!(listening(&window), "Space leaves the listening playing");
+    press(&mut window, &[LISTEN_KEY]);
 }
 
 #[test]

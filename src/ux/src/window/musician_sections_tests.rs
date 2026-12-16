@@ -63,13 +63,13 @@ fn on_musician_page(setup: UiSectionsSetup) -> UiDescriptionReader {
     if setup == UiSectionsSetup::SceneOfKind {
         let kind = Some(Data::text(SCENE_KIND.word()));
         let scene = SceneRef { index: KIND_SCENE };
-        let made = document.change_set_in(|scope| scene.write(scope, SECTION.id(), kind));
+        let made = document.change_whole_set(|scope, _| scene.write(scope, SECTION.id(), kind));
         made.expect("the scene takes its kind");
     }
     if setup == UiSectionsSetup::MusicianNamesKind {
         let section = MusicianSectionRef { musician: musician_address(), kind: SCENE_KIND };
         let off = Some(Data::Bool(false));
-        let named = document.change_set_in(|scope| section.write(scope, PLAYS.id(), off));
+        let named = document.change_whole_set(|scope, _| section.write(scope, PLAYS.id(), off));
         named.expect("the Musician names the kind");
     }
     document.record_edit();

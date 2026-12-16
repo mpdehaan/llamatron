@@ -50,7 +50,7 @@ fn copied_engine(document: &mut Document, track: &str) -> Result<SoundEngine, Re
     let mut request = Request::new(Target::Paste { item, taking: Taking::Copy, after: place });
     request.answers.push(Answer::Word(CopiedPatterns::Same.label()));
     let mut random = MersenneTwister::new(Seed::Whole(seed));
-    let pasted = document.change_set_in(|scope| PASTE.apply(scope, &request, &mut random))?;
+    let pasted = document.change_whole_set(|scope, _| PASTE.apply(scope, &request, &mut random))?;
     let Some(FocusAfter::Track(copy)) = pasted.focus_after else {
         panic!("the cursor goes to the copy");
     };

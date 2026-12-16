@@ -109,7 +109,8 @@ mod tests {
         let mut document = empty_set();
         for entry in GENERATOR_REGISTRY {
             let name = format!("{} one", entry.name);
-            let added = document.change_set_in(|scope| scope.setlist.add_generator(entry, &name));
+            let added =
+                document.change_whole_set(|scope, _| scope.setlist.add_generator(entry, &name));
             added.expect("a generator is added");
             let address = PageAddress::Item { mode: SidebarMode::Generators, name: name.clone() };
             let page = describe_live_page(

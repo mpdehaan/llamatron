@@ -176,7 +176,8 @@ impl Playback {
     }
 
     /// Hear one note of a melodic pattern once, by the step it starts on, as the pattern's Listen would play it; refused
-    /// where the pattern cannot be heard.
+    /// where the pattern cannot be heard. While the preview plays something again and again, such as a pattern's
+    /// Listen, the note is left to it, heard from its next time round, so that the listening goes on (2937).
     pub fn hear_note(
         &mut self,
         document: &Document,
@@ -185,6 +186,9 @@ impl Playback {
     ) -> Result<(), Refused> {
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
+        }
+        if self.preview.playing().is_some_and(|source| !source.is_heard_once()) {
+            return Ok(());
         }
         let setlist = document.setlist();
         let span = setlist

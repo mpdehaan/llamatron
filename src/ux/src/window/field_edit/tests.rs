@@ -332,6 +332,26 @@ fn field_named(window: &UiWindow, label: &str) -> FieldId {
     found.cloned().expect("the page shows the field")
 }
 
+/// `[` on a number at the lowest of its range leaves it as it was, and leaves the set with no unsaved changes and no
+/// undo step (3090 A).
+#[test]
+fn a_step_that_leaves_a_number_as_it_was_leaves_nothing_unsaved() {
+    let (window, _) = on_track_page();
+    let mut walk = UiFieldEditWalk { window };
+    assert!(!walk.window.session.document.is_dirty(), "the set opens with nothing unsaved");
+    let at_lowest = walked_fields(&walk.window).into_iter().find(|field| {
+        walk.row(field).is_some_and(|row| {
+            matches!((row.effective, row.range), (PlainValue::Whole(held), Some((lowest, _))) if held == lowest)
+        })
+    });
+    let field = at_lowest.expect("a number at the lowest of its range on the track's page");
+    let steps = walk.steps();
+    walk.put_cursor(&field);
+    press_keys(&mut walk.window, &[STEP_DOWN]);
+    assert_eq!(walk.steps(), steps, "no undo step");
+    assert!(!walk.window.session.document.is_dirty(), "nothing is unsaved");
+}
+
 /// A switch flipped is undone and redone by the keys, the status saying what each did, and by the Edit menu.
 #[test]
 fn undo_and_redo_take_an_edit_back_and_again() {

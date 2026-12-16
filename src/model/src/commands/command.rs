@@ -264,8 +264,11 @@ static DEFINITIONS: [(Command, CommandDefinition); 89] = [
         Command::Cancel,
         everywhere(ActionTitle::CANCEL, None, &Navigate(Back)).when(ShownWhen(Fact::PickerOpen)),
     ),
-    // A notice's OK, a button under its lines only, closing it as ESC does (2860 B).
-    (Command::CloseNotice, everywhere(ActionTitle::OK, None, &Navigate(Back))),
+    // A notice's OK, closing it as ESC does (2860 B).
+    (
+        Command::CloseNotice,
+        everywhere(ActionTitle::OK, None, &Navigate(Back)).when(ShownWhen(Fact::NoticeOpen)),
+    ),
     (
         Command::GlassColor,
         everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),

@@ -204,7 +204,9 @@ mod tests {
         let mut document = Document::new_set().expect("a new set");
         for track in document.song().track_ids() {
             let deleted = ListedItem::Track(track);
-            document.change_set_in(|scope| deleted.delete(scope)).expect("the track is deleted");
+            document
+                .change_whole_set(|scope, _| deleted.delete(scope))
+                .expect("the track is deleted");
         }
         let arrange = describe_arrange(&document).arrange;
         assert_eq!(arrange.tracks().count(), 0);
