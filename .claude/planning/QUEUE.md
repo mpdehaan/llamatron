@@ -398,7 +398,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    repository's tools are Rust). The numbers typed in code and the complexity, long-function and nesting findings
    are also fixed, not only held: a plan comes to the user from the read-only check's list. Splitting long files is at
    the queue's end (the user). Error
-   handling is left as it is (the user: already good). The names review stays at the queue's end.
+   handling is left as it is (the user: already good). The read-only check's report:
+   scratch/reviews/rustqual_verified.md; its counts were too small, since it dropped tests and treated timing paths as
+   exempt, while CODE.md lets a timing path break a rule only for measured time; the scope is all of src/ (rustqual
+   runs on src/ only, legacy/ never counted as a use). 2314 A (the user): a number that is the whole of a `let` is
+   allowed in tests only; in the program it is a named constant beside its owner, and the named-values check is
+   tightened to match. 2315 A (the user): the fragments and the rest of the duplication are fixed on that scope, and
+   the numbers, complexity and length findings redone on it; each fix is a named idea a person would recognize, as
+   Sweep (a value a knob sweeps from its lowest to its highest by equal ratios) is for the drums, never a helper
+   made only to pass the check; a likeness that is not one idea is left, saying why. Before building, the lane lists
+   each proposed idea (its name, one sentence of what it is, and the places it replaces), and the list comes to the
+   user. Every export byte for byte. The names review stays at the queue's end.
    LANDED (lane2, run 55): 4ed495863 C6 items 2 to 4 (ClipSlot::marks; the About lines in model/pages/about.rs;
    saving in document/src/saving.rs; Document::random), -3; 3636c5326 item 1's first part (Roll in
    model/objects/pattern/roll.rs, RowSection in model/pages/row_sections.rs), +6. Decisions 2280 to 2285. Gaps 2287
