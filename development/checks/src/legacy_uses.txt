@@ -60,7 +60,6 @@ src/strings/src/text/errors.rs ERR_TRACK_ASSIGN_COUNT
 src/strings/src/text/errors.rs ERR_WIZARD_NO_TUNE
 src/strings/src/text/fill.rs HOW
 src/strings/src/text/labels.rs MSG_LISTEN_LABEL
-src/strings/src/text/labels.rs MSG_MIDI_EXPORT_HEADING
 src/strings/src/text/labels.rs MSG_STOP_LISTENING_LABEL
 src/strings/src/text/labels.rs MSG_TABS_LABEL
 src/strings/src/text/labels.rs MSG_WIZARD_AGAINST_CHORUS
