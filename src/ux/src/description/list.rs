@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: rows of cells in aligned columns, used by the sidebar, a list page and a picker alike.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use serde::{Deserialize, Serialize};
@@ -47,6 +48,7 @@ impl UiListDescription {
                 light: None,
                 is_new_item: false,
                 item_name: None,
+                icon: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -92,8 +94,9 @@ pub struct UiListHeading {
     pub cells: u32,
 }
 
-/// A row: its cells, its light, whether it is the row that adds an item to the list, and the name of the item it stands
-/// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove.
+/// A row: its cells, its light, whether it is the row that adds an item to the list, the name of the item it stands
+/// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove,
+/// and the picture at its end, such as a pattern's kind.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -102,6 +105,7 @@ pub struct UiListRow {
     pub light: Option<UiLightId>,
     pub is_new_item: bool,
     pub item_name: Option<String>,
+    pub icon: Option<Icon>,
 }
 
 impl UiListRow {

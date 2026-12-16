@@ -6,6 +6,7 @@
 //! whether a person adds to it, and its groups where it shows its rows a group at a time.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_music_theory::tempo::seconds_at;
 use llamatron_strings::text::labels::{self, ColumnHeadings};
@@ -27,11 +28,24 @@ use crate::objects::song;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::values::scale::ScaleType;
 
-/// A list's row: the name of what it lists, and the text of each of its columns, the first the name as shown.
+/// A list's row: the name of what it lists, the text of each of its columns, the first the name as shown, and the
+/// picture it shows at its end, where its list shows one (a pattern's kind).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListedRow {
     pub name: String,
     pub cells: Vec<String>,
+    pub icon: Option<Icon>,
+}
+
+impl ListedRow {
+    pub fn new(name: String, cells: Vec<String>) -> ListedRow {
+        ListedRow { name, cells, icon: None }
+    }
+
+    /// The row with the picture it shows at its end.
+    pub fn with_icon(self, icon: Icon) -> ListedRow {
+        ListedRow { icon: Some(icon), ..self }
+    }
 }
 
 /// The sections of the set a list's items are of: one section; each item its generator kind's; or none, for a list no
@@ -186,7 +200,7 @@ fn name_as_it_is(name: &str) -> &str {
 
 /// A row of a name alone.
 fn named_row(name: String) -> ListedRow {
-    ListedRow { cells: vec![name.clone()], name }
+    ListedRow::new(name.clone(), vec![name])
 }
 
 /// The tab of the mixer the Mixers list names by a row's name.
@@ -222,7 +236,7 @@ fn scale_rows(scope: ReadScope<'_>) -> Vec<ListedRow> {
             size.to_string(),
             uses.to_string(),
         ];
-        ListedRow { name: name.clone(), cells }
+        ListedRow::new(name.clone(), cells)
     };
     scales.map(row).collect()
 }
@@ -253,7 +267,8 @@ pub fn pattern_rows(scope: ReadScope<'_>, names: &[String]) -> Vec<ListedRow> {
     let use_counts = pattern_use_counts(setlist);
     let patterns = names.iter().filter_map(|name| Some((name, setlist.pattern(name)?)));
     let row = |(name, pattern): (&String, &Pattern)| {
-        let kind = match pattern.get(&TRACK_TYPE) {
+        let track_type = pattern.get(&TRACK_TYPE);
+        let kind = match track_type {
             TrackType::Normal => labels::MSG_NORMAL_KIND_COLUMN,
             TrackType::Drum => labels::MSG_DRUM_KIND_COLUMN,
             TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,
@@ -267,7 +282,7 @@ pub fn pattern_rows(scope: ReadScope<'_>, names: &[String]) -> Vec<ListedRow> {
             clock_from_rational(seconds),
             uses.to_string(),
         ];
-        ListedRow { name: name.clone(), cells }
+        ListedRow::new(name.clone(), cells).with_icon(track_type.icon())
     };
     patterns.map(row).collect()
 }
@@ -289,7 +304,7 @@ fn groove_rows(scope: ReadScope<'_>) -> Vec<ListedRow> {
             length,
             uses.to_string(),
         ];
-        ListedRow { name, cells }
+        ListedRow::new(name, cells)
     };
     setlist.names_of(SetSectionWords::GROOVES).into_iter().map(row).collect()
 }
@@ -307,7 +322,7 @@ fn generator_rows(scope: ReadScope<'_>) -> Vec<ListedRow> {
     let row = |(name, section): (String, &'static str)| {
         let uses = uses_of(setlist, section, &name).len();
         let cells = vec![name.clone(), section_label(section).to_string(), uses.to_string()];
-        ListedRow { name, cells }
+        ListedRow::new(name, cells)
     };
     setlist.generators_in_order().into_iter().map(row).collect()
 }

@@ -4,6 +4,7 @@
 //! The types of track, of the patterns a track of each type plays, and of the oscillators its built-in synth takes;
 //! and the one setting that names a track's or a pattern's type.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
@@ -56,6 +57,15 @@ impl TrackType {
 
     pub fn is_drum(self) -> bool {
         self.takes().is_drum()
+    }
+
+    /// The picture a list shows the kind by, as the pattern page's tabs draw it: a piano keyboard, a drum, a steel drum.
+    pub fn icon(self) -> Icon {
+        match self {
+            TrackType::Normal => Icon::Keyboard,
+            TrackType::Drum => Icon::Drum,
+            TrackType::Kit => Icon::Steelpan,
+        }
     }
 
     /// The oscillator types its built-in synth takes: one drum's on a drum track, a kit's on a kit track, and any other

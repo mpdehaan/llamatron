@@ -100,6 +100,7 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
     let mut list = UiListDescription::of_rows(labels, UiTargetRange::SidebarRows.first());
     for (row, listed) in list.rows.iter_mut().zip(&shown) {
         row.item_name = (row.name() != listed.name).then(|| listed.name.clone());
+        row.icon = listed.icon;
     }
     if let Some(new_row) = list.rows.last_mut().filter(|_| item_list.is_added_to) {
         new_row.is_new_item = true;
@@ -225,6 +226,44 @@ mod tests {
         assert!(shown.contains(&row.cells[1]), "{shown}");
         let (draws, _) = on_first_row(SidebarMode::Draws);
         assert_eq!(columns(&draws), None, "a draw's row is its name alone");
+    }
+
+    /// Each row of the sidebar's Patterns shows its pattern's kind by the kind's picture, every kind's picture among
+    /// them (a piano keyboard, a drum, a steel drum), a pattern of each kind made by its Kind field; a row of any other
+    /// mode shows none.
+    #[test]
+    fn each_patterns_row_shows_its_kinds_icon_and_no_other_list_shows_one() {
+        use llamatron_core::editing::described::HasSettings as _;
+        use llamatron_core::editing::refused::Refused;
+        use llamatron_core::editing::word::ClosedSet as _;
+        use llamatron_model::objects::pattern::Pattern;
+        use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+        let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+        let names = SidebarMode::Patterns.rows_of_group(document.scope(), 0).rows;
+        for (kind, row) in TrackType::ALL.iter().zip(&names) {
+            let set_kind = |pattern: &mut Pattern| {
+                pattern.set(&TRACK_TYPE, Some(*kind)).map_err(Refused::from)
+            };
+            document.change_pattern(&row.name, set_kind).expect("a pattern takes each kind");
+        }
+        let shown = |mode: SidebarMode| {
+            let state = SidebarState { mode: Some(mode), ..SidebarState::default() };
+            describe_sidebar(&document, &state).list.rows
+        };
+        let mut kinds_shown = Vec::new();
+        for row in shown(SidebarMode::Patterns).iter().filter(|row| !row.is_new_item) {
+            let pattern = document.setlist().pattern(row.name()).expect("a row names a pattern");
+            let kind = pattern.get(&TRACK_TYPE);
+            assert_eq!(row.icon, Some(kind.icon()), "{}", row.name());
+            kinds_shown.push(kind);
+        }
+        for kind in TrackType::ALL {
+            assert!(kinds_shown.contains(kind), "a pattern of kind {kind:?} is listed");
+        }
+        let others = SidebarMode::ALL.into_iter().filter(|mode| *mode != SidebarMode::Patterns);
+        for mode in others {
+            assert!(shown(mode).iter().all(|row| row.icon.is_none()), "{mode:?}");
+        }
     }
 
     /// Each pattern's Uses column counts the uses a pattern still in use is refused deletion for: each clip that plays
