@@ -4,15 +4,16 @@
 // A row of tabs drawn on the glass itself: the chosen one inverted, the others outlined, a gap before each group, each
 // with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs that do
 // not fit the glass never wrap: the row scrolls sideways, the tab under the cursor or else the chosen one kept in view,
-// with a mark in glass characters on the line under the row at each end that has more tabs past it, "More ⏩" at the
-// right and "⏪ More" at the left, a click on it showing the next tab that way (answer 1112).
+// with a mark on the line under the row at each end that has more tabs past it, the word More with the forward icon
+// after it at the right and the backward icon before it at the left, in the glass's ink, a click on it showing the
+// next tab that way (answers 1112, 2714).
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { UiTabLabel, UiTargetId } from '../generated/descriptions';
-import { Icon, ICON_DRAWINGS } from '../icons';
+import { Icon, ICONS, ICON_DRAWINGS } from '../icons';
 
-/** The marks of more tabs past either end, as text. */
-const MORE_BEFORE = '⏪ More';
-const MORE_AFTER = 'More ⏩';
+/** The words of the marks of more tabs past either end, a cell apart from their icons. */
+const MORE_BEFORE = ' More';
+const MORE_AFTER = 'More ';
 import { SCROLL_AREA, TAB_ROW, keepInView, markTabEnds } from './scrolling';
 import { Toggle } from './Toggle';
 
@@ -45,6 +46,7 @@ export function GlassTabs({
   return (
     <div class={`${TAB_ROW} ${kind}-row`}>
       <span class="chevron before" data-scroll-tabs="-1">
+        <Icon icon={ICONS.moreBefore} />
         {MORE_BEFORE}
       </span>
       <nav class={`${SCROLL_AREA} ${kind}`} ref={row}>
@@ -60,6 +62,7 @@ export function GlassTabs({
       </nav>
       <span class="chevron after" data-scroll-tabs="1">
         {MORE_AFTER}
+        <Icon icon={ICONS.moreAfter} />
       </span>
     </div>
   );
