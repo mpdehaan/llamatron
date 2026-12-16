@@ -182,7 +182,7 @@ impl UiWindow {
 
     /// Change what a field changes, as one step of the set's history; a refusal is shown as every refusal is and
     /// nothing changes. A row of names' switch only flips, and the page's name is only typed.
-    fn change_field(&mut self, edit: &UiFieldEdit, change: FieldEdit<'_>) {
+    pub(in crate::window) fn change_field(&mut self, edit: &UiFieldEdit, change: FieldEdit<'_>) {
         let done = match (edit, change) {
             (UiFieldEdit::Setting { rows, setting }, _) => {
                 self.session.document.change_set_in(|edited| rows.edit(edited, *setting, change))

@@ -13,7 +13,7 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
-use llamatron_model::addresses::addressed::SettingRows;
+use llamatron_model::addresses::addressed::{SettingRows as _, SharedRows};
 use llamatron_model::addresses::listed_item::MOVE;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::operation::{Request, Target};
@@ -26,6 +26,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 
+use crate::description::details::UiFieldEdit;
 use crate::description::sidebar::UiModeId;
 use crate::window::arrange_edits::listed_item_of;
 use crate::window::cursor_place::UiCursorPlace;
@@ -211,50 +212,40 @@ impl UiWindow {
             };
             return self.run_operation(&DROP_PATTERN, request);
         }
-        match self.set_named_item(mode, name, place) {
-            Ok(()) => self.finish_edit(None),
+        match self.naming_field(mode, place) {
+            Ok(field) => self.change_field(&field, FieldEdit::Choose(Some(name))),
             Err(refusal) => self.show_refusal(refusal),
         }
     }
 
-    /// Set what a place names of a list's kind to an item of it, through the setting of the object it stands for;
-    /// refused where it names nothing of that kind.
-    fn set_named_item(
-        &mut self,
-        mode: UiModeId,
-        name: &str,
-        place: &UiCursorPlace,
-    ) -> Result<(), Refused> {
+    /// The field of the object a place stands for whose setting names an item of a list's kind; refused where the
+    /// place names nothing of that kind.
+    fn naming_field(&self, mode: UiModeId, place: &UiCursorPlace) -> Result<UiFieldEdit, Refused> {
         let section = mode.section().unwrap_or_default();
-        let what = SetSection::from_word(section).map(SetSection::shown_name).unwrap_or_default();
         let named_by = self.place_rows(place).and_then(|rows| {
             let setting: SettingId = rows.setting_naming(self.session.document.scope(), section)?;
-            Some((rows, setting))
+            Some(UiFieldEdit::Setting { rows, setting })
         });
-        let Some((rows, setting)) = named_by else {
-            return Err(Refused::said(named(
-                MSG_WINDOW_TAKES_NO_ITEM,
-                &[(fill::WHAT, what.into())],
-            )));
-        };
-        let edit = FieldEdit::Choose(Some(name));
-        let document = &mut self.session.document;
-        document.change_set_in(|edited| rows.edit(edited, setting, edit))
+        named_by.ok_or_else(|| {
+            let what = SetSection::from_word(section).map(SetSection::shown_name);
+            let what = what.unwrap_or_default();
+            Refused::said(named(MSG_WINDOW_TAKES_NO_ITEM, &[(fill::WHAT, what.into())]))
+        })
     }
 
     /// The rows of the object a place of Arrange stands for: the song's at the corner, a track's at its header, a
     /// scene's at its header and a clip's at a cell holding one; none elsewhere.
-    fn place_rows(&self, place: &UiCursorPlace) -> Option<Box<dyn SettingRows>> {
-        let rows: Box<dyn SettingRows> = match place {
-            UiCursorPlace::Corner => Box::new(SongRef),
-            &UiCursorPlace::TrackHeader(id) => Box::new(TrackRef { id }),
+    fn place_rows(&self, place: &UiCursorPlace) -> Option<SharedRows> {
+        let rows = match place {
+            UiCursorPlace::Corner => SongRef.shared(),
+            &UiCursorPlace::TrackHeader(id) => TrackRef { id }.shared(),
             &UiCursorPlace::SceneHeader(scene) => {
-                Box::new(SceneRef { index: self.scene_index(scene)? })
+                SceneRef { index: self.scene_index(scene)? }.shared()
             }
             &UiCursorPlace::Clip { track, scene } => {
                 let scene = self.scene_index(scene)?;
                 self.session.document.song().scenes().get(scene)?.clip_slot(track)?;
-                Box::new(ClipRef { scene, track })
+                ClipRef { scene, track }.shared()
             }
             _ => return None,
         };

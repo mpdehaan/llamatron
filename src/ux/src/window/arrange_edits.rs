@@ -18,6 +18,7 @@ use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
 use llamatron_model::objects::track;
 use llamatron_model::objects::track::solo::SOLO_TRACK;
 
+use crate::description::details::UiFieldEdit;
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
 use crate::window::cursor_place::UiCursorPlace;
@@ -67,14 +68,6 @@ impl UiWindow {
         Some(self.session.document.song().scenes().get(scene)?.clip_slot(track).is_some())
     }
 
-    /// One undo step made of what an edit changed, the cursor put on a place where it gives one.
-    pub(crate) fn finish_edit(&mut self, cursor: Option<UiCursorPlace>) {
-        self.record_edit();
-        if cursor.is_some() {
-            self.trail.top_mut().cursor = cursor;
-        }
-    }
-
     /// Insert a scene after the row the cursor is on, or last from the row that adds one, the cursor on its header.
     pub(crate) fn insert_scene(&mut self) {
         let after = match self.arrange_place() {
@@ -110,12 +103,9 @@ impl UiWindow {
     /// Mute, or unmute, the track of the column the cursor is in, as its Mute field does.
     pub(crate) fn switch_mute(&mut self) {
         let Some(id) = self.cursor_track() else { return };
-        let rows = TrackRef { id };
-        let document = &mut self.session.document;
-        match document.change_set_in(|scope| rows.edit(scope, track::MUTE.id(), FieldEdit::Flip)) {
-            Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.show_refusal(refusal),
-        }
+        let mute =
+            UiFieldEdit::Setting { rows: TrackRef { id }.shared(), setting: track::MUTE.id() };
+        self.change_field(&mute, FieldEdit::Flip);
     }
 
     /// Solo, or unsolo, the track of the column the cursor is in; only one track is soloed at a time.

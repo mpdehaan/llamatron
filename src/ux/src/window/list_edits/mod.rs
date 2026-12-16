@@ -249,11 +249,6 @@ impl UiWindow {
         }
     }
 
-    /// One step of the set's history, which undo takes back whole.
-    pub(in crate::window) fn record_edit(&mut self) {
-        self.session.document.record_edit();
-    }
-
     /// Say what an edit did in the status.
     pub(in crate::window) fn tell(&mut self, text: String) {
         self.notice = UiStatus::new(text);
