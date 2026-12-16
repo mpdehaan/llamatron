@@ -367,7 +367,7 @@ impl Guitar {
             };
             match played {
                 Playable::Note(_) | Playable::Chord { .. } => {
-                    let end = time + self.sounding_length(sound, played, length);
+                    let end = time + sounding_length(sound, played, length);
                     let sounding = SoundingSpan { played, start: time, end };
                     let mut strokes = self.strokes_on(sounding, place)?;
                     let pitches = pitches_of(played);
@@ -426,13 +426,6 @@ impl Guitar {
             events.push((begins, event, stops));
         }
         Ok(events)
-    }
-
-    fn sounding_length(&self, sound: &Playable, played: &Playable, length: Rational) -> Rational {
-        match (sound, played.length()) {
-            (Playable::Held { .. }, Some(own)) => own,
-            _ => length,
-        }
     }
 
     /// The events of the strokes that fall while one note or chord sounds, from start to end.
@@ -599,6 +592,14 @@ fn rung_until(note: &NoteSound, later: &[StruckCell], end: Rational) -> Rational
     let restruck =
         later.iter().find(|cell| cell.strings.iter().any(|other| other.midi == note.midi));
     restruck.map_or(end, |cell| cell.time)
+}
+
+/// How long a sound rings: a held sound its own length, any other its place's length.
+fn sounding_length(sound: &Playable, played: &Playable, length: Rational) -> Rational {
+    match (sound, played.length()) {
+        (Playable::Held { .. }, Some(own)) => own,
+        _ => length,
+    }
 }
 
 fn pitches_of(played: &Playable) -> Vec<i64> {

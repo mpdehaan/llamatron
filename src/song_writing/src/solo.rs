@@ -54,6 +54,17 @@ enum SoloPhase {
     Peak,
 }
 
+impl SoloPhase {
+    /// The stage's lowest and highest steps from the hook's highest note.
+    fn span(self) -> (i64, i64) {
+        match self {
+            SoloPhase::Statement => STATEMENT_SPAN,
+            SoloPhase::Development => DEVELOPMENT_SPAN,
+            SoloPhase::Climb | SoloPhase::Peak => CLIMB_SPAN,
+        }
+    }
+}
+
 /// The degrees of each scale's pentatonic: the major's without its fourth and seventh, the minor's without its second
 /// and sixth.
 const MAJOR_PENTATONIC: [i64; 5] = [1, 2, 3, 5, 6];
@@ -272,7 +283,7 @@ impl SoloWriter<'_> {
     /// low step and kept inside its span: a move past the top answered by a leap back down, one past the bottom by a
     /// leap up. The phrase holds its highest note and ends falling a step, each bar's first note a tone of its chord.
     fn shaped(&mut self, stage: SoloPhase, at: usize, rhythm: &[(usize, usize)]) -> Vec<TuneNote> {
-        let (low, high) = self.span(stage);
+        let (low, high) = stage.span();
         let span = (self.peak + low, self.peak + high);
         let moves = self.drawn_moves();
         let steps = self.path(&moves, span, rhythm.len());
@@ -333,15 +344,6 @@ impl SoloWriter<'_> {
             return;
         }
         notes[count - 1].step = self.walked(notes[count - PAIR].step, -1);
-    }
-
-    /// A stage's lowest and highest steps from the hook's highest note.
-    fn span(&self, stage: SoloPhase) -> (i64, i64) {
-        match stage {
-            SoloPhase::Statement => STATEMENT_SPAN,
-            SoloPhase::Development => DEVELOPMENT_SPAN,
-            SoloPhase::Climb | SoloPhase::Peak => CLIMB_SPAN,
-        }
     }
 
     /// A step moved a number of the walked scale's notes up or down.

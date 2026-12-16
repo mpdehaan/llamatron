@@ -165,6 +165,7 @@ pub const ERR_NOTE_BAD_OCTAVE: &str = "an octave must be an integer from {lowest
 pub const ERR_OUTSIDE_MIDI: &str = "{name}{octave} is outside the MIDI range: its number would be {number}";
 pub const ERR_CANT_PLAY: &str = "{where}: {problem}";
 pub const ERR_WHERE_PATTERN: &str = "pattern ({name})";
+pub const ERR_WHERE_ITEM: &str = "{kind} ({name})";
 pub const ERR_NO_SCALE: &str = "{where}: it uses scale degrees, but scene {scene} and the song have no scale";
 pub const ERR_RENDERER_EVERY_CLIP_LOOPS: &str = "{scene}: every clip loops, so the scene needs at least one non-looping clip";
 pub const ERR_CIRCULAR_FOLLOW: &str = "{scene}: the tracks follow each other's chords in a circle ({loop}), so take FollowChords off one of these clips";

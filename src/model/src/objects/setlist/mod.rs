@@ -122,6 +122,11 @@ impl SongFileError {
     }
 }
 
+/// Where in a set file an item stands: its section and its name.
+fn item_place(section: &str, name: &str) -> String {
+    named(errors::ERR_WHERE_ITEM, &[(fill::KIND, section.into()), (fill::NAME, name.into())])
+}
+
 /// The set's sections, in the order a file writes them.
 pub(crate) fn setlist_sections() -> Vec<&'static str> {
     let mut sections = vec![SetSectionWords::SCALES, SetSectionWords::PATTERNS];
@@ -215,24 +220,20 @@ impl Setlist {
             };
             if section == SetSectionWords::GROOVES {
                 checked_groove_names(held).map_err(|(name, problem)| {
-                    SongFileError::at(&setlist.place(section, &name), problem)
+                    SongFileError::at(&item_place(section, &name), problem)
                 })?;
             }
             let mut items = Vec::new();
             for (name, item) in held.as_map().unwrap_or(&[]) {
                 let name = name.as_written();
-                let read = setlist.read_item(section, item).map_err(|problem| {
-                    SongFileError::at(&setlist.place(section, &name), problem)
-                })?;
+                let read = setlist
+                    .read_item(section, item)
+                    .map_err(|problem| SongFileError::at(&item_place(section, &name), problem))?;
                 items.push((name, read));
             }
             setlist.sections[place].items = Some(items);
         }
         Ok(setlist)
-    }
-
-    fn place(&self, section: &str, name: &str) -> String {
-        format!("{section} ({name})")
     }
 
     fn read_item(&self, section: &str, data: &Data) -> Result<Item, NearestValueError> {

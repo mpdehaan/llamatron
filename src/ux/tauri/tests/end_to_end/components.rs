@@ -277,8 +277,12 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
             on = Some(&stop.track);
         }
         tour.click(&stop.tab);
-        if !stop.is_current {
-            tour.click(&stop.field);
+        // The field's click puts the cursor on it and opens its picker; a choice it already holds closes the picker
+        // by ESC, so that every stop shows the cursor on the field that chose its part.
+        tour.click(&stop.field);
+        if stop.is_current {
+            tour.press(&[ESCAPE]);
+        } else {
             tour.click(&stop.choice);
         }
         let name = format!("{} {} {}", stop.track.kind, stop.field, stop.choice);

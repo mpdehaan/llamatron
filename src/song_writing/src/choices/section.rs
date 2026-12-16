@@ -91,7 +91,7 @@ pub struct ChosenSection {
     settings: Settings,
     /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
     /// the song does not change under an edit elsewhere; empty where the wizard draws them.
-    pub(crate) drawn_changes: Vec<VerseChange>,
+    drawn_changes: Vec<VerseChange>,
 }
 
 impl HasSettings for ChosenSection {
@@ -249,5 +249,14 @@ impl ChosenSection {
         let mut changes = vec![first];
         changes.extend(second.filter(|change| *change != first));
         changes
+    }
+
+    /// The changes stored for the section when the form became a person's, else the ones drawn now.
+    pub(crate) fn kept_or(&self, drawn: Vec<VerseChange>) -> Vec<VerseChange> {
+        if self.drawn_changes.is_empty() {
+            drawn
+        } else {
+            self.drawn_changes.clone()
+        }
     }
 }

@@ -229,15 +229,7 @@ impl<'a> Roll<'a> {
                 .and_then(|step| self.pitch_of(*step))
                 .unwrap_or(self.default_octave * self.per_octave)
         });
-        self.snap_to_row(self.clamp_pitch(pitch), rows)
-    }
-
-    pub fn snap_to_row(&self, pitch: i64, rows: &[i64]) -> i64 {
-        rows.iter()
-            .find(|row| **row <= pitch)
-            .copied()
-            .or_else(|| rows.last().copied())
-            .unwrap_or(pitch)
+        snap_to_row(self.clamp_pitch(pitch), rows)
     }
 
     pub fn row_label(&self, pitch: i64) -> String {
@@ -326,4 +318,13 @@ impl<'a> Roll<'a> {
             .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
         holds_slot && notes::has_sound(self.pattern, step)
     }
+}
+
+/// The first of the rows, highest first, at or below a pitch, else the lowest row.
+fn snap_to_row(pitch: i64, rows: &[i64]) -> i64 {
+    rows.iter()
+        .find(|row| **row <= pitch)
+        .copied()
+        .or_else(|| rows.last().copied())
+        .unwrap_or(pitch)
 }

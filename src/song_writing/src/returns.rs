@@ -189,17 +189,6 @@ fn may_halve(length: VerseLength, bars: usize) -> bool {
     length == VerseLength::MayHalve && bars.is_multiple_of(VERSE_TUNE_BARS)
 }
 
-impl ChosenSection {
-    /// The changes kept for the section when the form became a person's, else the ones drawn now.
-    fn kept_or(&self, drawn: Vec<VerseChange>) -> Vec<VerseChange> {
-        if self.drawn_changes.is_empty() {
-            drawn
-        } else {
-            self.drawn_changes.clone()
-        }
-    }
-}
-
 /// One change or two for a returning verse, half length only where the verse may be halved.
 fn drawn_changes(halves: bool, generator: &mut MersenneTwister) -> Vec<VerseChange> {
     let allowed = |change: &VerseChange| halves || *change != VerseChange::HalfLength;

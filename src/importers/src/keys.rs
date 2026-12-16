@@ -6,7 +6,6 @@
 //! sounds against the Krumhansl-Kessler profiles; and each note written as a degree of the key, a note outside it a degree
 //! with a sharp or a flat, flats where the key's signature has them.
 
-use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
@@ -96,25 +95,6 @@ pub(crate) fn key_of_signature(text: &str) -> MusicalKey {
     }
 }
 
-/// A span of a note heard, for working out a key.
-pub(crate) trait TimedPitch {
-    fn start(&self) -> Rational;
-    fn end(&self) -> Rational;
-    fn pitch(&self) -> i64;
-}
-
-impl TimedPitch for PartNote {
-    fn start(&self) -> Rational {
-        self.start
-    }
-    fn end(&self) -> Rational {
-        self.end
-    }
-    fn pitch(&self) -> i64 {
-        self.pitch
-    }
-}
-
 fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) -> f64 {
     let first_mean = compensated_sum(first.iter().copied()) / NOTES_AN_OCTAVE as f64;
     let second_mean = compensated_sum(second.iter().copied()) / NOTES_AN_OCTAVE as f64;
@@ -132,11 +112,11 @@ fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) 
 }
 
 /// The key some notes are in, by how long each note of the octave sounds against the profiles.
-pub(crate) fn key_of_notes(notes: &[impl TimedPitch]) -> MusicalKey {
+pub(crate) fn key_of_notes(notes: &[PartNote]) -> MusicalKey {
     let mut weights = [0.0f64; NOTES_AN_OCTAVE];
     for note in notes {
-        weights[note.pitch().rem_euclid(HALF_STEPS_PER_OCTAVE) as usize] +=
-            (note.end() - note.start()).to_float();
+        weights[note.pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize] +=
+            (note.end - note.start).to_float();
     }
     let mut best = (0usize, false, -1.0f64);
     for tonic in 0..NOTES_AN_OCTAVE {
