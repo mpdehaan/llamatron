@@ -49,6 +49,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 llamatron-exporters = { path = "../../exporters" }
 llamatron-model = { path = "../../model" }
 llamatron-session = { path = "../../session" }
+llamatron-synthesis = { path = "../../synthesis" }
 llamatron-tests = { path = "../../tests" }
 llamatron-ux = { path = "..", features = ["testing"] }
 serde = { version = "1", features = ["derive"] }

@@ -115,7 +115,7 @@ impl Machine {
 }
 
 /// Every machine's word and name, as its Machine's picker offers them, worked out once.
-pub(crate) fn machine_names() -> &'static [(&'static str, &'static str)] {
+pub fn offered() -> &'static [(&'static str, &'static str)] {
     static NAMES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
     NAMES.get_or_init(|| MACHINES.iter().map(|machine| (machine.name, machine.shown)).collect())
 }

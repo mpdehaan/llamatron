@@ -9,11 +9,12 @@ import '../styles/glass.css';
 import '../styles/shell.css';
 import '../styles/widgets.css';
 import '../styles/boot.css';
-import { apply } from './apply';
+import { apply, drawAgain } from './apply';
 import { connect } from './bridge';
 import { listenForInputs } from './input';
 import { watchLights } from './lights';
 import { listenForBoot } from './shell/Boot';
+import { fitMissingCharacters, loadGlassFont } from './widgets/missing_characters';
 
 /** The mode of the tests' build of the page. */
 const TESTS_BUILD = 'test';
@@ -25,6 +26,8 @@ if (import.meta.env.MODE === TESTS_BUILD) {
     door.openDoor();
   });
 }
+fitMissingCharacters();
+loadGlassFont(drawAgain);
 void connect((description) => {
   apply(description);
   watchLights();

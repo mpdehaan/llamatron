@@ -66,9 +66,23 @@ export function apply(description: UiWindowDescription): void {
   }
   takeSystemItems(description.system_items_taken);
   takeChordKeys(description.chord_keys);
+  draw();
+  power(description.boot, shown.top_bar?.is_off ?? false);
+}
+
+/** The regions shown drawn into the window. */
+function draw(): void {
   const root = document.getElementById(WINDOW_ID);
   if (root) {
     render(<Window regions={{ ...shown }} />, root);
   }
-  power(description.boot, shown.top_bar?.is_off ?? false);
+}
+
+/** The regions shown drawn again from nothing, each text measured again, as when the glass's type has loaded. */
+export function drawAgain(): void {
+  const root = document.getElementById(WINDOW_ID);
+  if (root) {
+    render(null, root);
+  }
+  draw();
 }

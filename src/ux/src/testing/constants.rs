@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the tests find things by on the tests' set.
 
-use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
+use llamatron_strings::text::labels::{MSG_INSTRUMENT_SIDE, MSG_KIND_LABEL};
 use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_FILE_SETTINGS_CAPTION;
 
@@ -18,6 +18,8 @@ pub const SET_PAGE: &str = MSG_WINDOW_FILE_SETTINGS_CAPTION;
 /// A track's page's side of its instrument, and the field there that chooses what makes its sound.
 pub const INSTRUMENT_SIDE: &str = MSG_INSTRUMENT_SIDE;
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
+/// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
+pub const KIND_FIELD: &str = MSG_KIND_LABEL;
 /// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores; the wizard
 /// song's file there, and the seed it is written from.
 pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";

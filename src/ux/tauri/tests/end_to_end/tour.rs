@@ -24,7 +24,8 @@ use serde_json::Value;
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
-    arrange, boot, details, from_crate, keyboard, lists, main_paths, menus, UiDoorStep, UiPageDoor,
+    arrange, boot, components, details, from_crate, keyboard, lists, main_paths, menus, UiDoorStep,
+    UiPageDoor,
 };
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
@@ -193,6 +194,21 @@ impl UiTour {
         report
     }
 
+    /// The window as it stands, a stop named by what it shows, wherever it is.
+    pub(crate) fn stop_named(&mut self, name: &str) -> UiStopReport {
+        self.page = name.to_string();
+        let report = self.stop();
+        self.page.clear();
+        report
+    }
+
+    /// A dropdown or dialog standing open, named by what it shows: its picture in the record, the rules of the window
+    /// as a whole, which hold with nothing open over the page, left to the stops.
+    pub(crate) fn picture_named(&mut self, name: &str) {
+        self.place = name.to_string();
+        self.record_picture();
+    }
+
     /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind
     /// share their tabs, so every rule of a tab is held there once), the page walked whole; then Back to Arrange,
     /// which goes straight to Arrange. The page's first stop is given back.
@@ -293,13 +309,14 @@ impl UiTour {
         let _: String = self.ask(&UiDoorStep::Picture { path: picture_path(name) });
     }
 
-    /// A stop named by its page (Arrange where no page stands; the page walked, or else its caption) and its tab.
+    /// A stop named by its page (the page walked or the stop's own name; else its caption, Arrange where no page
+    /// stands) and its tab.
     fn place_name(&self, report: &UiStopReport) -> String {
         let caption = report.covering.caption.as_str();
-        let page = match (caption.is_empty(), self.page.is_empty()) {
-            (true, _) => ARRANGE,
-            (false, true) => caption,
-            (false, false) => self.page.as_str(),
+        let page = match (self.page.is_empty(), caption.is_empty()) {
+            (false, _) => self.page.as_str(),
+            (true, true) => ARRANGE,
+            (true, false) => caption,
         };
         let shown = &report.shown;
         let parts = [Some(page), shown.chosen.as_deref()];
@@ -416,6 +433,15 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
         &mut tour,
     );
+    tour.finish();
+}
+
+/// Every part the built-in synth offers, chosen as a person chooses it, and the top bar's dropdown and dialogs, each at a
+/// stop of its own whose picture is named by what it shows.
+#[test]
+fn a_tour_of_every_synth_part_and_the_top_bars_dialogs_stops_at_each_keeping_every_rule() {
+    let mut tour = UiTour::start();
+    components::every_part_and_dialog_shows_at_a_stop_of_its_own(&mut tour);
     tour.finish();
 }
 

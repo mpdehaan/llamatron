@@ -17,6 +17,8 @@ mod boot;
 mod constants;
 use constants::{CLOSING_INPUT, DESCRIBE_CALL, INPUT_KIND, PERFORM_CALL};
 #[cfg(test)]
+mod components;
+#[cfg(test)]
 mod details;
 #[cfg(test)]
 mod keyboard;

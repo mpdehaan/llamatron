@@ -18,7 +18,7 @@ use llamatron_strings::text::fill;
 use super::text;
 use crate::constants::spec;
 use crate::declared;
-use crate::drums::machines::{machine, machine_names, model_names};
+use crate::drums::machines::{self, machine, model_names};
 
 /// Every Choke a voice may take, as the file writes it: none, then the groups 1 to 16.
 static CHOKE_GROUPS: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
@@ -27,7 +27,7 @@ const KNOB_START: i64 = 64;
 const KNOB_COUNT: usize = text::MSG_KNOB_LABELS.len();
 
 pub static MACHINE: Setting<ListedWordKind> =
-    Setting::new(spec::MACHINE, text::MSG_MACHINE, ListedWordKind::built(machine_names))
+    Setting::new(spec::MACHINE, text::MSG_MACHINE, ListedWordKind::built(machines::offered))
         .defaulting_to(spec::KICK);
 pub(crate) static KICK_MODEL: Setting<ListedWordKind> =
     model(spec::KICK_MODEL, || model_names(spec::KICK));
