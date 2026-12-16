@@ -17,7 +17,7 @@ The rules for the work lane are in `.claude/core/WORKFLOW.md` ("The work lane");
 
 ## The brief
 
-Start the run with the Agent tool, in the background, with this brief filled in. Keep it to what this run does; the standing rules are in WORKFLOW.md and are named, not copied.
+Start the run with the Agent tool, in the background, with this brief filled in. Keep it to what this run does; the standing rules are in WORKFLOW.md and are named, not copied. The brief is the run's only context: every item, decision and gap the run works on is written out in full, never named by its number alone (1870 A).
 
 ```
 You are the work lane of the llamatron repository ({repository root}), run {N}. The lane has no
@@ -28,8 +28,9 @@ CLAUDE.md and every file it imports; every rule applies to you, above all "The w
 coordinator may be the user typing into your window: it is the user's request; say in your hand-back what was asked
 and what you did.
 
-Your work: {the queue items, in order, each with the queue's words or a pointer to them, and the design or review
-file it comes from}. Decisions to follow: {the numbers, with one line each for any not yet in the queue}. {Anything
+Your work: {the queue items, in order, each in full, and the design or review file it comes from}. Decisions and
+gaps to follow: {each number with its full text}. Never search the conversation transcripts; if something is
+unclear, ask the coordinator with a message. {Anything
 the user said about this work, in the user's words.}
 
 Number your decisions starting at {first number}. If your context grows large, finish the batch you are in, land it,
