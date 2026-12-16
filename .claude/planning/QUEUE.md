@@ -1074,3 +1074,10 @@ When a question waits on the user, do synth work that needs no mockup.
   947 lines and song_writing/src/writing/mod.rs with 5 independent groups) split where they hold more than one
   responsibility, from the read-only check's list (scratch/reviews/rustqual_verified.md); the per-file baseline of
   2313 holds them from growing meanwhile.
+- The model's objects/ reorganized (2319, the user: at the queue's end, planned as proposed): Song (song/mod.rs, about
+  1,000 lines, 84 functions) and Pattern (pattern/mod.rs, about 1,000 lines, 67 functions, with notes, chord tones,
+  kit hits and edits) split by job, each job its own type and file in the object's folder (the song's arrangement of
+  scenes, tracks and clips apart from its settings and its uses; the pattern's storage, notes, edits and checks);
+  every loose file of objects/ (fluidsynth_tracks.rs, track_type.rs, fracturing.rs, row_choices.rs, rename.rs,
+  naming.rs, ids.rs, built_ins.rs) placed with its owner; pattern/rows.rs's Plain checked against the core's Data and
+  made one where it can be. The coordinator writes its design and brings it to the user before anything moves.
