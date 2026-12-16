@@ -21,6 +21,7 @@ use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::marks;
 use llamatron_strings::utils::pairs::put;
 
 use crate::constants::tabs;
@@ -99,13 +100,13 @@ pub static NOTES: Setting<ChoiceKind<NoteLength>> =
 pub static RANGE: Setting<ChoiceKind<PlayingRange>> =
     Setting::new(generators::RANGE, MSG_RANGE_LABEL, ChoiceKind::as_written())
         .defaulting_to(PlayingRange::AsWritten);
-/// Whether and how it plays in each kind of section, by the section's kind; left out, whole in every one.
+/// Whether and how it plays in each kind of section, by the section's kind; left out, whole in every one. Its page shows
+/// it as the table of its sections.
 pub static BY_SECTION: Setting<CheckedDataKind> = Setting::optional(
     generators::BY_SECTION,
     MSG_SECTIONS_CAPTION,
     CheckedDataKind::by(check_settings_map),
-)
-.drawn(ControlKind::OwnEditor);
+);
 /// Whether it plays in a kind of section; it plays where left out.
 pub static PLAYS: Setting<FlagKind> =
     Setting::new(generators::PLAYS, MSG_PLAYS_LABEL, FlagKind).defaulting_to(true);
@@ -175,10 +176,18 @@ impl HasLayout for MusicianSection {
         MusicianSection { settings }
     }
 
-    /// Whether it plays there, then how, in its file's order.
+    /// Whether it plays there, then how, in its file's order; how standing fixed under its mark where it sits out.
     fn layout() -> ObjectLayout<MusicianSection> {
-        ObjectLayout::filed(vec![ObjectSetting::of(&PLAYS), ObjectSetting::of(&PLAYED)])
+        ObjectLayout::filed(vec![
+            ObjectSetting::of(&PLAYS),
+            ObjectSetting::of(&PLAYED).locked(sits_out),
+        ])
     }
+}
+
+/// The mark how it plays stands under where it does not play there; none where it plays.
+fn sits_out(section: &MusicianSection, _: &()) -> Option<&'static str> {
+    (!section.get(&PLAYS)).then_some(marks::MSG_SITS_OUT_SHOWN)
 }
 
 /// The kinds of section it names, each by its kind's word, in its file's order.
@@ -236,14 +245,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&ACCENTS),
         ObjectSetting::of(&NOTES).inherited_from(InheritedFrom::Instrument, players_notes),
         ObjectSetting::of(&RANGE).when(plays_pitches),
-        ObjectSetting::of(&BY_SECTION).shown_by(|_, _| String::new()),
+        ObjectSetting::of(&BY_SECTION),
     ])
-    .tab(
-        tabs::MUSICIAN,
-        vec![
-            (Some(MSG_PLAYER_HEADING), player),
-            (Some(MSG_TOUCH_HEADING), touch),
-            (None, vec![BY_SECTION.id()]),
-        ],
-    )
+    .tab(tabs::MUSICIAN, vec![(Some(MSG_PLAYER_HEADING), player), (Some(MSG_TOUCH_HEADING), touch)])
 }

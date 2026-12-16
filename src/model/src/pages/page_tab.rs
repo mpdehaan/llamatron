@@ -68,12 +68,13 @@ pub struct PageTableColumn {
     pub values: Vec<String>,
 }
 
-/// A row of a table: its label, a row under each column where it has one there, and the line saying what it does.
+/// A row of a table: its label, a row under each column where it has one there, and the line saying what it does, where
+/// it has one.
 #[derive(Clone, Debug)]
 pub struct PageTableRow {
     pub label: String,
     pub cells: Vec<Option<PageRow>>,
-    pub remark: String,
+    pub remark: Option<String>,
 }
 
 /// A list of a tab: its heading, a row an item, each by the words that name it, which a row that adds one follows; and

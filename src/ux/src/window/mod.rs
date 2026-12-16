@@ -45,6 +45,8 @@ mod kit_keys_tests;
 #[cfg(test)]
 mod legend_tests;
 #[cfg(test)]
+mod musician_sections_tests;
+#[cfg(test)]
 mod offsets_editor_tests;
 #[cfg(test)]
 mod own_editor_tests;

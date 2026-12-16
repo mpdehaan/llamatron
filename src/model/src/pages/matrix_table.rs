@@ -82,7 +82,7 @@ pub fn matrix_table(scope: ReadScope<'_>, owner: &SoundOwner, sound: &Sound) -> 
         let row = move |(place, cells): (usize, Vec<Option<PageRow>>)| PageTableRow {
             label: if place == 0 { label.clone() } else { String::new() },
             cells,
-            remark: remark.clone(),
+            remark: Some(remark.clone()),
         };
         rows.into_iter().enumerate().map(row).collect::<Vec<_>>()
     };

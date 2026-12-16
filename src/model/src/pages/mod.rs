@@ -9,6 +9,7 @@ pub mod about;
 pub mod chord_lists;
 pub mod lists;
 pub mod matrix_table;
+pub mod musician_table;
 pub mod own_editors;
 pub mod page;
 pub mod page_object;

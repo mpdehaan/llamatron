@@ -5,15 +5,19 @@
 use llamatron_core::editing::described::ObjectLayout;
 use llamatron_strings::{fill, labels, messages, named};
 
+use crate::addresses::generator_address::GeneratorAddress;
+use crate::addresses::scope::ReadScope;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     GeneratorSettings, GeneratorSettingsContext,
 };
 use crate::objects::setlist::Setlist;
+use crate::pages::musician_table::musician_table;
+use crate::pages::page_tab::PageTable;
 
-/// A generator kind as the model knows it: its name, its section of a set, where its built-in one runs, or None, and its
-/// layout.
+/// A generator kind as the model knows it: its name, its section of a set, where its built-in one runs, or None, its
+/// layout, and the table its tab shows, where it declares one.
 #[derive(Clone, Copy, Debug)]
 pub struct GeneratorEntry {
     pub name: &'static str,
@@ -25,7 +29,12 @@ pub struct GeneratorEntry {
     pub changed_word: &'static str,
     /// Its settings in its file's order and where its page places them.
     pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext>,
+    /// The table its tab shows under its columns, where it declares one, such as a Musician's sections.
+    pub(crate) table: Option<GeneratorTable>,
 }
+
+/// The table a generator's tab shows, where it stands; None where it has no rows there.
+pub(crate) type GeneratorTable = fn(ReadScope<'_>, &GeneratorAddress) -> Option<PageTable>;
 
 pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
     GeneratorEntry {
@@ -35,6 +44,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: arp::MSG_LABEL,
         changed_word: arp::MSG_CHANGED_WORD,
         layout: arp::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::CHORDS,
@@ -43,6 +53,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: chords::MSG_LABEL,
         changed_word: chords::MSG_CHANGED_WORD,
         layout: chords::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::DRIFT,
@@ -51,6 +62,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: drift::MSG_LABEL,
         changed_word: drift::MSG_CHANGED_WORD,
         layout: drift::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::ACCOMPANIMENT,
@@ -59,6 +71,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: accompaniment::MSG_LABEL,
         changed_word: accompaniment::MSG_CHANGED_WORD,
         layout: accompaniment::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::HOCKET,
@@ -67,6 +80,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: hocket::MSG_LABEL,
         changed_word: hocket::MSG_CHANGED_WORD,
         layout: hocket::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::MUSICIAN,
@@ -75,6 +89,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: musician::MSG_LABEL,
         changed_word: musician::MSG_CHANGED_WORD,
         layout: musician::layout,
+        table: Some(musician_table),
     },
     GeneratorEntry {
         name: generators::PHRASING,
@@ -83,6 +98,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: phrasing::MSG_LABEL,
         changed_word: phrasing::MSG_CHANGED_WORD,
         layout: phrasing::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::SHAPES,
@@ -91,6 +107,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: shapes::MSG_LABEL,
         changed_word: shapes::MSG_CHANGED_WORD,
         layout: shapes::layout,
+        table: None,
     },
     GeneratorEntry {
         name: generators::TIMING,
@@ -99,6 +116,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         label: timing::MSG_LABEL,
         changed_word: timing::MSG_CHANGED_WORD,
         layout: timing::layout,
+        table: None,
     },
 ];
 

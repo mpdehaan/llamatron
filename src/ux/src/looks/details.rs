@@ -574,7 +574,7 @@ fn table_of(
             .iter()
             .map(|cell| cell_field(cell.as_ref()?, document, numbers))
             .collect(),
-        remark: Some(shown.remark.clone()),
+        remark: shown.remark.clone(),
     };
     let rows: Vec<UiFieldTableRow> = table.rows.iter().map(&mut row).collect();
     let label_cells = rows.iter().map(|row| cells(&row.label)).max().unwrap_or(0);

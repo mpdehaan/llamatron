@@ -8,7 +8,8 @@
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
 //! it in the column beside it in its band, so that a column shorter than its neighbour is still reached. In a table of
 //! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
-//! column.
+//! column; Down from the foot of the columns reaches the table's first field, and Up from its first row the lowest field
+//! of the columns.
 
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
@@ -82,8 +83,27 @@ fn column_boxes(
 /// The field an arrow moves the cursor to from a field; none where no field lies that way.
 pub fn field_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> Option<FieldId> {
     if let Some(table) = details.table.as_ref().filter(|table| table.has(id)) {
-        return table_toward(table, id, key);
+        let above = || (key == Key::Up).then(|| lowest_field(details)).flatten();
+        return table_toward(table, id, key).or_else(above);
     }
+    let below = || (key == Key::Down).then(|| first_table_field(details)).flatten();
+    columns_toward(details, id, key).or_else(below)
+}
+
+/// The field nearest the foot of the tab's columns, the leftmost of the lowest: where Up from a table's first row goes.
+fn lowest_field(details: &UiDetailsDescription) -> Option<FieldId> {
+    let boxes = field_boxes(details);
+    let lowest = boxes.iter().max_by_key(|each| (each.line, std::cmp::Reverse(each.left)))?;
+    Some(lowest.id.clone())
+}
+
+/// The first field of the tab's table, on its first row that has one: where Down from the foot of the columns goes.
+fn first_table_field(details: &UiDetailsDescription) -> Option<FieldId> {
+    details.table.as_ref()?.cells().find_map(|cell| cell.id().cloned())
+}
+
+/// The field of the tab's columns an arrow moves the cursor to from a field of them; none where no field lies that way.
+fn columns_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> Option<FieldId> {
     let boxes = field_boxes(details);
     let from = boxes.iter().find(|each| each.id == *id)?;
     let is_down = key == Key::Down;

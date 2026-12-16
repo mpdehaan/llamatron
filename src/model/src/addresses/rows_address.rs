@@ -7,13 +7,14 @@
 use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::addresses::generator_address::GeneratorAddress;
+use crate::addresses::musician_section::MusicianSectionRef;
 use crate::addresses::sound_addresses::{SoundOwner, SoundRef, VoicePartRef};
 use crate::addresses::{
     ClipRef, DrawRef, InstrumentRef, PatternRef, ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
 };
 
 /// Whose rows: the set's, a scale's, a pattern's, a draw's, an instrument's, the current song's, a track's, a scene's, a
-/// clip's, a mixer's, a generator's, an instrument's built-in sound's, an item of a sound's list (by the list's word in
+/// clip's, a mixer's, a generator's, a Musician's for a kind of section, an instrument's built-in sound's, an item of a sound's list (by the list's word in
 /// the file and the item's number from 1), or a part of a sound's voice.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RowsAddress {
@@ -28,6 +29,7 @@ pub enum RowsAddress {
     Clip(ClipRef),
     Mixer(MixerPlace),
     Generator(GeneratorAddress),
+    MusicianSection(MusicianSectionRef),
     Sound(SoundRef),
     SoundItem { owner: SoundOwner, list: &'static str, number: usize },
     VoicePart(VoicePartRef),

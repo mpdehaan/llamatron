@@ -37,6 +37,7 @@ pub const MSG_CLOCK: &str = "{minutes}:{seconds:02}";
 pub const MSG_CONFIGURE_STEPS: &str = "[configure]";
 pub const MSG_NO_NUMBER_MARK: &str = "-";
 pub const MSG_DRUM_TRACK_SHOWN: &str = "(drum track)";
+pub const MSG_SITS_OUT_SHOWN: &str = "·";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
 pub const MSG_ONE_BAR_SHOWN: &str = "1 bar";
 pub const MSG_DRAW_STRIP_CELL: &str = "{value:>4} ";

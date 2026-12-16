@@ -5,7 +5,7 @@
 //! tabs, columns and pickers, the sidebar's cursor and groups, and the stress table.
 
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
-use llamatron_model::objects::generators::{accompaniment, musician, timing};
+use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -478,7 +478,7 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 
 /// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
 /// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor
-/// under the track's stripe, and a Musician's Sections a heading of no value.
+/// under the track's stripe.
 #[test]
 fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
     let mut reader = UiDescriptionReader::new();
@@ -497,9 +497,6 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     );
     let caption = reader.details().map(|details| details.stripe.caption.clone());
     assert_eq!(caption, track_caption, "under the track's stripe");
-    reader.press(Key::Escape);
-    assert!(reader.click(musician::MSG_TAB_LABEL, UiClickCount::Single));
-    assert_eq!(reader.value(musician::MSG_SECTIONS_CAPTION), Some(""));
 }
 
 /// A scene's Reset Draws tab says there are no draws to start again where no draw of the song holds values, as the

@@ -106,11 +106,15 @@ impl GeneratorAddress {
         Some(placed)
     }
 
-    /// The generator's tab as it stands, on its own rows, marked on or off as it plays; None for no kind.
+    /// The generator's tab as it stands, on its own rows, with the table its kind declares under them, marked on or off as
+    /// it plays; None for no kind.
     pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
         let placed = self.shown_tab(scope)?;
         let is_on = Some(self.is_enabled(scope));
-        Some(PageTab { is_on, ..PageTab::from_placed(placed, &self.shared()) })
+        let kind = self.kind();
+        let entry = GENERATOR_REGISTRY.iter().find(|entry| Some(entry.name) == kind);
+        let table = entry.and_then(|entry| entry.table).and_then(|table| table(scope, self));
+        Some(PageTab { is_on, table, ..PageTab::from_placed(placed, &self.shared()) })
     }
 
     /// The name the set holds the generator by; None for one built in.
