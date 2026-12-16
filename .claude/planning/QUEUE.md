@@ -306,6 +306,19 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 34): 66292635d Add on the Generators list and Export are the model's operations (ADD_GENERATOR,
+   EXPORT with the export kinds offered by the session from the exporters' table); 160068235 Row and the kit's lane
+   number asked through the model's prompt kinds (1884 A, still the session's questions until N8), More Generators'
+   Add the operation LIST_GENERATOR, the window's question type gone, model tests of runs 32's and 33's operations;
+   10fc9d80f Reconfigure removed (1885 A, the user, replacing 1883), Entry size asked through Prompt::Field. N3 owes
+   +468. Decisions 1890 to 1896. Gaps 1897 to 1905. 1906 (coordinator, gap 1897): a new Arp's Order is set to Up by
+   a special case in Setlist::add_generator, though Up is already ORDER's default, so the set writes a value equal to
+   its default against CODE.md; the special case is removed, exports compared unchanged. Gap 1898 is not a
+   regression: before run 34 too, every export kind's action only asked for a folder; the chosen kind reaching the
+   export waits for the export flow (with 1618). Next: what N3's row in the design still names unconverted (the acts
+   on a pattern's steps, notes and hits, and anything else), each an operation; gap 1902 (a window test that a wrong
+   time signature typed on the Details tab is refused with the text in parentheses); 1906; then N3's total; then
+   1852 A (the hook).
    LANDED (run 33): 9127fc1f9 the list edits' boxes (Add pattern, Group, Rename group, Copy group; the patterns'
    groups and blank patterns now in the model, setlist/pattern_groups.rs), New song, Arrange's Add clip, Add pattern
    and Blank pattern, and a clip page's Add pattern are operations; naming::check_name the one refusal of a typed
