@@ -82,9 +82,9 @@ Its FX tab has the same two effect slots a built-in synth has (see
 [Effects](synths/EFFECTS.md)). Its sound plays through them before it reaches
 its submixer.
 
-A song can have at most 15 unmuted Normal tracks on FluidSynth. Past that,
-choosing Sampled (FluidSynth) or unmuting a muted track that uses it opens the
-dialog FluidSynth Limit Reached, and nothing changes. Muting another Normal
+FluidSynth can be used on at most 15 melodic tracks. Muted tracks are not
+counted. Past that, choosing Sampled (FluidSynth) or unmuting a muted track
+that uses it opens the dialog FluidSynth Limit Reached, and nothing changes. Muting another Normal
 track on FluidSynth, or changing its Engine, makes room for one more. There
 is no limit on drum tracks.
 
