@@ -652,10 +652,14 @@ body {
 }
 
 /* The dialog's title. */
-.subwindow-title {
+/* A dialog's title line: its title, and at its right the button that closes it where it has one. */
+.subwindow-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.subwindow-title {
   text-transform: uppercase;
 }
 

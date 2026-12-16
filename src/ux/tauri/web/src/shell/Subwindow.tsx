@@ -31,8 +31,8 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
   return (
     <div class={SHADE} data-closing-action={subwindow.close ?? undefined}>
       <div class="subwindow">
-        <div class="subwindow-title">
-          {subwindow.title}
+        <div class="subwindow-head">
+          <div class="subwindow-title">{subwindow.title}</div>
           {subwindow.close_button && (
             <span class={CLOSE_CORNER}>
               <ButtonBar buttons={[subwindow.close_button]} />
