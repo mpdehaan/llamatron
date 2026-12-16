@@ -42,7 +42,7 @@ pub enum Fact {
     Listens,
     Playing,
     FromScene,
-    ModeDigitsFree,
+    NoDialogOpen,
     OnArrange,
     OnSceneOrClip,
     OnTrackHeading,

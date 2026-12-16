@@ -21,7 +21,7 @@ use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiGlassRoom, UiUserInput};
 
 /// The keys of the Grooves mode, Add, `[`, `]`, Bksp, Cell length, Insert step, Remove step, Undo and End.
-const GROOVES_MODE_KEY: Key = Key::Character('6');
+const GROOVES_MODE_KEY: Key = Key::Control('v');
 const ADD_KEY: Key = Key::Character('a');
 const STEP_DOWN_KEY: Key = Key::Character('[');
 const STEP_UP_KEY: Key = Key::Character(']');

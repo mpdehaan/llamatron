@@ -65,7 +65,7 @@ impl UiWindow {
                     Fact::FromScene,
                     matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),
                 ),
-                (Fact::ModeDigitsFree, self.can_choose_mode_by_digit()),
+                (Fact::NoDialogOpen, !self.has_subwindow()),
                 (Fact::OnArrange, *address == PageAddress::Arrange),
                 (
                     Fact::OnSceneOrClip,

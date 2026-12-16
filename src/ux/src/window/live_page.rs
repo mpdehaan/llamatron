@@ -13,6 +13,7 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
+use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -31,8 +32,7 @@ use crate::window::page_moves::{
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
-/// The keys that add a row to a page's list and rename what the page shows.
-const ADD_KEY: Key = Key::Character('a');
+/// The key that renames what the page shows.
 const RENAME_KEY: Key = Key::Character('n');
 
 /// What an input does on a live page as it is described, its cursor where the description puts it; a kit's voice the
@@ -188,7 +188,9 @@ fn press(
         }
         (Key::Enter, Some(place @ Focus::Row(_))) => opened_from_list(details, place),
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
-        (ADD_KEY, _) if details.list.is_some() => adding_row(details),
+        _ if details.list.is_some() && command_keys(Command::Add).keys.contains(&key) => {
+            adding_row(details)
+        }
         (RENAME_KEY, _) => renamed(details),
         (_, Some(Focus::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,

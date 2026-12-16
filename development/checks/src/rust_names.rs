@@ -41,7 +41,7 @@ pub(crate) const MAIN_PATHS_WALK: &str = "walk_every_main_path";
 pub(crate) const MAIN_PATHS_STEPS: [&str; 8] = [
     "the_export_dialog_lists_every_export_and_cancel_closes_it",
     "the_window_opens_on_no_dialog",
-    "a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field",
+    "a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field",
     "a_clips_pattern_opens_by_j_from_the_clips_page",
     "every_top_bar_button_answers_and_arrange_still_opens",
     "the_keys_list_opens_and_closes_and_arrange_still_opens",

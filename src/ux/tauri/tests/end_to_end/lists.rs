@@ -26,6 +26,9 @@ const PATTERN_GROUP: &str = "Pattern group";
 /// The mode whose list has groups, the mode with no items, the mode whose rows open the draws' page, and two places
 /// this close are one place.
 const PATTERNS: &str = "Patterns";
+/// The keys that choose the Scales mode and the Patterns mode.
+const SCALES_KEY: &str = "Control+l";
+const PATTERNS_KEY: &str = "Control+p";
 const GENERATORS: &str = "Generators";
 pub(crate) const DRAWS: &str = "Draws";
 const SAME_PLACE: f64 = 0.5;
@@ -235,12 +238,12 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
     tour.stop();
 }
 
-/// A digit chooses the mode of its icon (1 at the left of the row of six) from the icons and from the list alike, the
-/// keys then in the list; `[` and `]` show the mode before and after.
-pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut UiTour) {
+/// Ctrl+L and Ctrl+P choose the modes of their icons (Scales second, Patterns first in the row of six) from the icons
+/// and from the list alike, the keys then in the list; `[` and `]` show the mode before and after.
+pub(crate) fn a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut UiTour) {
     let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();
     choose_mode(tour, PATTERNS);
-    for (key, at) in [("2", 1), ("1", 0), ("]", 1), ("[", 0)] {
+    for (key, at) in [(SCALES_KEY, 1), (PATTERNS_KEY, 0), ("]", 1), ("[", 0)] {
         tour.press(&[key]);
         let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
         tour.expect(shown.heading == titles[at], format!("{key} shows {}", shown.heading));

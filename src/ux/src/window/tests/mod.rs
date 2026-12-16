@@ -43,7 +43,7 @@ use crate::testing::{
     click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, press_on, test_window,
 };
 use crate::window::engine_request::UiFileChoice;
-use crate::window::input::{UiChosenAction, UiChosenPath};
+use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
@@ -173,7 +173,9 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
     assert_eq!(bar.set_name, "duck_blur.yml");
     let set: Vec<Command> = bar.set_buttons.iter().map(|button| button.action).collect();
     let gear = bar.set_buttons.iter().find(|button| button.action == Command::SetSettings);
-    assert_eq!(gear.map(|gear| gear.hint.as_str()), Some(ActionTitle::FILE_SETTINGS));
+    let gear_hint = crate::actions::hint(Command::SetSettings);
+    assert!(gear_hint.starts_with(ActionTitle::FILE_SETTINGS), "{gear_hint}");
+    assert_eq!(gear.map(|gear| gear.hint.as_str()), Some(gear_hint.as_str()));
     let expected = [Command::Open, Command::Save, Command::SetSettings, Command::Export];
     assert_eq!(set, expected);
     let wizard: Vec<Command> = bar.wizard_buttons.iter().map(|button| button.action).collect();
@@ -542,20 +544,22 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
     assert_eq!(window.key_scope(), KeyScope::SidebarList);
 }
 
-/// The digits that choose the sidebar's modes, in their icons' order (2470 A).
-const MODE_DIGITS: [Key; 6] = [
-    Key::Character('1'),
-    Key::Character('2'),
-    Key::Character('3'),
-    Key::Character('4'),
-    Key::Character('5'),
-    Key::Character('6'),
+/// The Control keys that choose the sidebar's modes, in their icons' order, and the one that goes back to Arrange
+/// (3104 A).
+pub(super) const MODE_KEYS: [Key; 6] = [
+    Key::Control('p'),
+    Key::Control('l'),
+    Key::Control('m'),
+    Key::Control('d'),
+    Key::Control('g'),
+    Key::Control('v'),
 ];
+pub(super) const ARRANGE_KEY: Key = Key::Control('a');
 
 /// The sidebar's modes stand Patterns first, shown as the window opens, then Scales, Mixers, Draws, Generators and
-/// Grooves last (the user, 2026-12-14), the digits 1 to 6 choosing them in that order.
+/// Grooves last (the user, 2026-12-14), Ctrl+P, L, M, D, G and V choosing them in that order.
 #[test]
-fn patterns_stand_first_and_show_as_the_window_opens_and_the_digits_follow_the_modes_order() {
+fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow_the_modes_order() {
     let mut window = test_window();
     let order = [
         SidebarMode::Patterns,
@@ -568,32 +572,68 @@ fn patterns_stand_first_and_show_as_the_window_opens_and_the_digits_follow_the_m
     assert_eq!(window.modes(), order);
     assert_eq!(window.shown_mode(), SidebarMode::Patterns);
     assert_eq!(window.mode_cursor(), 0, "the icons' cursor starts on the mode shown");
-    for (digit, mode) in MODE_DIGITS.iter().zip(order).rev() {
-        window.perform(key(*digit));
-        assert_eq!(window.shown_mode(), mode, "{digit:?}");
+    for (pressed, mode) in MODE_KEYS.iter().zip(order).rev() {
+        window.perform(key(*pressed));
+        assert_eq!(window.shown_mode(), mode, "{pressed:?}");
     }
 }
 
+/// Every mode's Control key shows its mode from the sidebar's list, the keys staying there, and `[` and `]` then step a
+/// mode, stopping at the ends.
 #[test]
-fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at_the_ends() {
+fn a_control_key_chooses_its_icons_mode_from_the_list_and_the_brackets_step_a_mode() {
     let mut window = test_window();
     let chosen = |window: &UiWindow| window.sidebar().modes.iter().position(|mode| mode.is_chosen);
-    let (first, second, third) = (0, 1, 2);
-    let digit = |at: usize| key(MODE_DIGITS[at]);
-    window.perform(digit(second));
-    assert_eq!(chosen(&window), Some(second), "a digit on Arrange chooses a mode");
-    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Filter }));
-    window.perform(digit(third));
-    assert_eq!(chosen(&window), Some(second), "a digit in the filter box types");
+    let (first, third) = (0, 2);
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
-    window.perform(digit(third));
-    assert_eq!(chosen(&window), Some(third));
+    for (at, pressed) in MODE_KEYS.iter().enumerate() {
+        window.perform(key(*pressed));
+        assert_eq!(chosen(&window), Some(at), "{pressed:?} in the list");
+        assert_eq!(window.key_scope(), KeyScope::SidebarList, "{pressed:?} leaves the keys there");
+    }
+    window.perform(key(MODE_KEYS[third]));
     window.perform(key(Key::Character(']')));
     assert_eq!(chosen(&window), Some(third + 1));
-    window.perform(digit(first));
+    window.perform(key(MODE_KEYS[first]));
     window.perform(key(Key::Character('[')));
     assert_eq!(chosen(&window), Some(first), "[ stops at the first mode");
-    assert_eq!(window.key_scope(), KeyScope::SidebarList);
+}
+
+/// On a settings page, with the cursor on its field, every mode's Control key shows its mode and leaves the page shown,
+/// and Ctrl+A goes back to Arrange.
+#[test]
+fn a_control_key_chooses_a_mode_from_a_settings_page_and_ctrl_a_goes_back_to_arrange() {
+    let mut window = test_window();
+    window.perform(choose(Command::SongSettings));
+    let page = window.page_address().clone();
+    assert_ne!(page, PageAddress::Arrange, "the song's settings page is open");
+    for (pressed, mode) in MODE_KEYS.iter().zip(window.modes()) {
+        window.perform(key(*pressed));
+        assert_eq!(window.shown_mode(), mode, "{pressed:?}");
+        assert_eq!(*window.page_address(), page, "{pressed:?} leaves the page shown");
+    }
+    window.perform(key(ARRANGE_KEY));
+    assert_eq!(*window.page_address(), PageAddress::Arrange, "Ctrl+A goes back to Arrange");
+}
+
+/// A letter is never a mode's key: P with Caps Lock on, which the web engine sends as a capital with no Shift, and P
+/// with Shift, leave the mode shown as it was.
+#[test]
+fn p_with_caps_lock_or_shift_never_chooses_patterns() {
+    let mut window = test_window();
+    window.perform(key(MODE_KEYS[1]));
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    let scales = window.shown_mode();
+    let capital = "P".to_string();
+    let shift = UiModifiers { shift: true, ..UiModifiers::default() };
+    for modifiers in [UiModifiers::default(), shift] {
+        window.perform(UiUserInput::Key(UiKeyStroke {
+            key: capital.clone(),
+            modifiers,
+            is_held: false,
+        }));
+        assert_eq!(window.shown_mode(), scales, "{capital} with {modifiers:?}");
+    }
 }
 
 #[test]

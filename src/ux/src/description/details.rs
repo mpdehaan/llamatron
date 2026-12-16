@@ -326,19 +326,6 @@ pub enum UiFieldControl {
     TextArea(TextArea),
 }
 
-impl UiFieldControl {
-    /// Whether a digit typed on the field enters its value: a number's or a typed text's (1340).
-    pub fn is_typed_into(&self) -> bool {
-        matches!(
-            self,
-            UiFieldControl::Gauge { .. }
-                | UiFieldControl::Stepped
-                | UiFieldControl::Typed
-                | UiFieldControl::TextArea(_)
-        )
-    }
-}
-
 /// What a field of a page drawn from the open set is, by its identity, and, for a field of a setting or of one name's
 /// switch of a row of names, the rows it reads and changes the setting through.
 #[derive(Clone, Debug)]

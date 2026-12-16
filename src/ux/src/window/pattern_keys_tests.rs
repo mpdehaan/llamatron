@@ -6,10 +6,12 @@
 //! box, a step put in and taken out, the step playing lit, and ENTER on the Chord row opening the Chord dialog.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
+use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
@@ -18,7 +20,7 @@ use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, Ro
 use llamatron_strings::marks;
 
 use super::pattern_edits_tests::{melodic_pattern, on_pattern, operated, press, set, wizard_song};
-use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
+use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
 use crate::description::details::UiPageSection;
 use crate::description::grid::UiGridMark;
@@ -26,7 +28,8 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
-    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
+    UiClickCount, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
+    UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 use crate::window::tests::type_and_answer;
@@ -43,6 +46,10 @@ const ENTER_KEY: Key = Key::Enter;
 const SPACE_KEY: Key = Key::Space;
 const MORE_KEY: Key = Key::Character(']');
 const LISTEN_KEY: Key = Key::Character('l');
+/// The note A's letter as the web engine sends it pressed alone.
+const NOTE_A: char = 'a';
+/// The note D's letter as the web engine sends it pressed with Shift.
+const NOTE_D: char = 'D';
 /// The most rows of a pattern's steps a walk passes, past every row of every section.
 const MOST_ROWS: usize = 200;
 /// A number typed into a row, digit by digit, and its digits.
@@ -399,6 +406,58 @@ fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool 
             span.line == line && (span.column..span.column + span.width).contains(&column)
         })
     })
+}
+
+/// A drum pattern of the wizard's song.
+fn drum_pattern(document: &Document) -> String {
+    let song = document.song();
+    let drums =
+        song.shown_tracks().into_iter().find(|track| track.is_drum()).map(|track| track.id());
+    let names = patterns_for_track(document.scope(), drums.expect("the wizard's song has drums"));
+    names.into_iter().next().expect("the drum track plays a pattern")
+}
+
+/// On a drum pattern's Degree row a letter keeps its meaning, alone or with Shift: Shift+D and A type the notes D and
+/// A, each written to the step; every mode's Control key shows its mode and leaves the pattern's page shown, and Ctrl+A
+/// goes back to Arrange.
+#[test]
+fn on_the_degree_row_letters_type_notes_and_the_control_keys_choose_modes_and_arrange() {
+    let name = drum_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    let grid = tabs::GRID;
+    window.session.navigation.trail_mut().top_mut().tab = Some(grid);
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(grid));
+    press(&mut window, &[DOWN_KEY]);
+    let (row, step) = cursor_row(&window);
+    assert_eq!(row, RowName::Row(PatternRowWords::DEGREE), "the cursor starts on the Degree row");
+    let degree = |window: &UiWindow| {
+        let pattern = window.session.document.setlist().pattern(&name);
+        pattern.and_then(|pattern| pattern.row(PatternRowWords::DEGREE)?.get(step).cloned())
+    };
+    let shift = UiModifiers { shift: true, ..UiModifiers::default() };
+    let note_a = UiUserInput::Key(UiKeyStroke {
+        key: NOTE_A.to_string(),
+        modifiers: UiModifiers::default(),
+        is_held: false,
+    });
+    let shifted_d =
+        UiUserInput::Key(UiKeyStroke { key: NOTE_D.to_string(), modifiers: shift, is_held: false });
+    for (typed, note) in [(shifted_d, NOTE_D), (note_a, NOTE_A)] {
+        let mode = window.shown_mode();
+        window.perform(typed);
+        let written = degree(&window).and_then(|data| data.as_str().map(str::to_string));
+        let expected = note.to_ascii_uppercase().to_string();
+        assert_eq!(written, Some(expected), "{note} types its note on the Degree row");
+        assert_eq!(window.shown_mode(), mode, "{note} chooses no mode");
+    }
+    let page = window.page_address().clone();
+    for (pressed, mode) in MODE_KEYS.iter().zip(window.modes()) {
+        press(&mut window, &[*pressed]);
+        assert_eq!(window.shown_mode(), mode, "{pressed:?}");
+        assert_eq!(*window.page_address(), page, "{pressed:?} leaves the pattern's page shown");
+    }
+    press(&mut window, &[ARRANGE_KEY]);
+    assert_eq!(*window.page_address(), PageAddress::Arrange, "Ctrl+A goes back to Arrange");
 }
 
 #[test]

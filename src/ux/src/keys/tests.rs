@@ -4,11 +4,10 @@
 
 use std::ops::RangeInclusive;
 
+use llamatron_session::commands::keys::is_bound;
 use llamatron_session::input::key::Key;
 
-use crate::keys::key_names::{
-    key_of, CONTROL_LETTERS, MARKS, NAMED_KEYS, SPACE_BAR, TYPE_SIZE_KEYS,
-};
+use crate::keys::key_names::{key_of, MARKS, NAMED_KEYS, SPACE_BAR, TYPE_SIZE_KEYS};
 use crate::window::input::{UiKeyStroke, UiModifiers};
 
 /// The letters and digits, every one of which reaches the page.
@@ -53,16 +52,17 @@ fn every_named_key_that_reaches_the_page_is_its_key_alone_and_with_shift() {
     assert_eq!(key_of(&plain(SPACE_BAR)), Some(Key::Space));
 }
 
+/// Every letter a command is pressed with under Control is that key, whether the letter comes in capitals or not, so
+/// that Caps Lock never changes it; any other letter with Control is refused.
 #[test]
-fn every_control_letter_is_its_key() {
+fn every_control_letter_of_the_key_table_is_its_key() {
     let control = UiModifiers { control: true, ..UiModifiers::default() };
-    for letter in CONTROL_LETTERS {
-        let name = letter.to_string();
-        assert_eq!(
-            key_of(&stroke(&name, control)),
-            Some(Key::Control(letter)),
-            "Control and {letter}"
-        );
+    for letter in LETTERS {
+        let key = Key::Control(letter);
+        let taken = is_bound(key).then_some(key);
+        for name in [letter, letter.to_ascii_uppercase()].map(String::from) {
+            assert_eq!(key_of(&stroke(&name, control)), taken, "Control and {name}");
+        }
     }
 }
 

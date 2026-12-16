@@ -6,6 +6,7 @@
 //! glass's type size. Option is passed over, as the terminal passes it over: on some keyboards it gives a mark of its
 //! own, such as `#`.
 
+use llamatron_session::commands::keys::is_bound;
 use llamatron_session::input::key::Key;
 
 use crate::window::input::UiKeyStroke;
@@ -36,9 +37,6 @@ pub(crate) const SPACE_BAR: &str = " ";
 /// The marks the pages take as keys of their own.
 pub(crate) const MARKS: &str = ".[]/=+-#";
 
-/// The letters taken with Control.
-pub(crate) const CONTROL_LETTERS: [char; 7] = ['s', 'o', 'x', 't', 'z', 'y', 'c'];
-
 /// The keys taken with Control or with Command that change the glass's type size, by the web engine's names for each
 /// alone and with Shift, and the mark each is: + and -.
 pub(crate) const TYPE_SIZE_KEYS: [(&str, char); 4] =
@@ -54,9 +52,8 @@ pub fn key_of(stroke: &UiKeyStroke) -> Option<Key> {
     }
     let single = single_character(&stroke.key);
     if held.control {
-        let letter = single.map(|character| character.to_ascii_lowercase());
-        let control = letter.filter(|letter| CONTROL_LETTERS.contains(letter)).or(type_size);
-        return control.map(Key::Control);
+        let letter = single.map(|character| Key::Control(character.to_ascii_lowercase()));
+        return letter.filter(|key| is_bound(*key)).or(type_size.map(Key::Control));
     }
     if stroke.key == SPACE_BAR {
         return Some(Key::Space);

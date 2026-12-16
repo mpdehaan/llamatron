@@ -424,7 +424,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
         &mut tour,
     );
-    lists::a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
+    lists::a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
     lists::a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(&mut tour);
     lists::j_on_a_sidebar_row_opens_its_page(&mut tour);
     lists::one_click_on_a_row_just_after_a_mode_changes_shows_its_page(&mut tour);

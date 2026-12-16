@@ -24,7 +24,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 70] = [
+static KEY_TABLE: [(Command, CommandKeys); 75] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -48,12 +48,17 @@ static KEY_TABLE: [(Command, CommandKeys); 70] = [
     (Command::Play, CommandKeys::new(&[Key::Space])),
     (Command::Listen, CommandKeys::new(&[Key::Character('l')])),
     (Command::Silence, CommandKeys::new(&[Key::Control('t')])),
-    (Command::PatternsMode, CommandKeys::new(&[Key::Character('1')])),
-    (Command::ScalesMode, CommandKeys::new(&[Key::Character('2')])),
-    (Command::MixersMode, CommandKeys::new(&[Key::Character('3')])),
-    (Command::DrawsMode, CommandKeys::new(&[Key::Character('4')])),
-    (Command::GeneratorsMode, CommandKeys::new(&[Key::Character('5')])),
-    (Command::GroovesMode, CommandKeys::new(&[Key::Character('6')])),
+    (Command::PatternsMode, CommandKeys::new(&[Key::Control('p')])),
+    (Command::ScalesMode, CommandKeys::new(&[Key::Control('l')])),
+    (Command::MixersMode, CommandKeys::new(&[Key::Control('m')])),
+    (Command::DrawsMode, CommandKeys::new(&[Key::Control('d')])),
+    (Command::GeneratorsMode, CommandKeys::new(&[Key::Control('g')])),
+    (Command::GroovesMode, CommandKeys::new(&[Key::Control('v')])),
+    (Command::BackToArrange, CommandKeys::new(&[Key::Control('a')])),
+    (Command::SetSettings, CommandKeys::new(&[Key::Control('f')])),
+    (Command::Export, CommandKeys::new(&[Key::Control('x')])),
+    (Command::GlassColor, CommandKeys::new(&[Key::Control('k')])),
+    (Command::SongWizard, CommandKeys::new(&[Key::Control('w')])),
     (Command::InsertScene, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertTrack, CommandKeys::new(&[Key::Character('i')])),
     (Command::InsertStep, CommandKeys::new(&[Key::Character('i')])),
@@ -100,4 +105,9 @@ static KEY_TABLE: [(Command, CommandKeys); 70] = [
 /// The keys a command is pressed with; none for a command given only by its button or menu item.
 pub fn command_keys(command: Command) -> CommandKeys {
     KEY_TABLE.iter().find(|(each, _)| *each == command).map_or(NO_KEYS, |(_, keys)| *keys)
+}
+
+/// Whether some command is pressed with a key.
+pub fn is_bound(key: Key) -> bool {
+    KEY_TABLE.iter().any(|(_, keys)| keys.keys.contains(&key))
 }

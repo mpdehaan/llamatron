@@ -1056,35 +1056,6 @@ impl UiWindow {
         }
     }
 
-    /// Whether a digit chooses a sidebar mode where the keys are: anywhere but in a dialog or a dropdown, in the
-    /// filter box, on a field a digit types into, by its kind of control, or in a drawing, such as a pattern's steps.
-    pub(crate) fn can_choose_mode_by_digit(&self) -> bool {
-        let is_typing = match self.session.navigation.region() {
-            KeyRegion::Filter => true,
-            KeyRegion::Page => self.is_on_typed_field(),
-            KeyRegion::TopBar
-            | KeyRegion::Foot
-            | KeyRegion::PageButtons
-            | KeyRegion::Modes
-            | KeyRegion::Group
-            | KeyRegion::List => false,
-        };
-        !self.has_subwindow() && !is_typing
-    }
-
-    /// Whether the page's cursor is on a field a digit types into, by its kind of control, or in a drawing, such as a
-    /// pattern's steps.
-    fn is_on_typed_field(&self) -> bool {
-        let page = self.describe_page();
-        match (&*page, page.cursor_place()) {
-            (UiPageDescription::Details(details), Some(Focus::Field(name))) => {
-                details.field(&name).is_some_and(|field| field.control.is_typed_into())
-            }
-            (_, Some(Focus::GridCell)) => true,
-            _ => false,
-        }
-    }
-
     /// Whether the keys are on the sidebar's mode icons.
     pub(crate) fn is_on_mode_icons(&self) -> bool {
         self.session.navigation.region() == KeyRegion::Modes && !self.has_subwindow()

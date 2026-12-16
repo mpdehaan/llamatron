@@ -16,14 +16,15 @@ use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN,
-    MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
-    MSG_WINDOW_NOT_BUILT,
+    ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
+    MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP,
+    MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::{hint, is_built, perform, shown_keys, title};
@@ -207,6 +208,46 @@ fn the_paint_roller_steps_the_glass_through_green_blue_red_and_white() {
     }
 }
 
+/// The top bar's buttons' Control keys: the glass color, the song wizard, the set's file settings and Export.
+const GLASS_COLOR_KEY: Key = Key::Control('k');
+const SONG_WIZARD_KEY: Key = Key::Control('w');
+const FILE_SETTINGS_KEY: Key = Key::Control('f');
+const EXPORT_KEY: Key = Key::Control('x');
+
+/// The top bar's buttons' Control keys do what the buttons do (3096, 3104 A): Ctrl+K lights the glass in the next color,
+/// Ctrl+F opens the set's file settings, Ctrl+X opens Export's dialog, and Ctrl+W says the song wizard is not built
+/// yet; each button's hint names its key, as every mode's icon's does: "Patterns (Ctrl+P)".
+#[test]
+fn the_top_bars_control_keys_do_what_its_buttons_do_and_their_hints_name_them() {
+    let mut reader = UiDescriptionReader::new();
+    let color = |reader: &UiDescriptionReader| reader.top_bar().map(|bar| bar.glass_color);
+    reader.press(GLASS_COLOR_KEY);
+    assert_eq!(color(&reader), Some(UiGlassColor::Blue), "Ctrl+K");
+    reader.press(SONG_WIZARD_KEY);
+    let told = reader.status().map(|bar| bar.text.clone()).unwrap_or_default();
+    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SONG_WIZARD.into())]);
+    assert_eq!(told, not_built, "Ctrl+W");
+    reader.press(FILE_SETTINGS_KEY);
+    assert_eq!(*reader.window().page_address(), PageAddress::SetFile, "Ctrl+F");
+    reader.press(EXPORT_KEY);
+    assert!(reader.window().has_subwindow(), "Ctrl+X opens Export's dialog");
+    let hints = [
+        (Command::GlassColor, "Ctrl+K"),
+        (Command::SetSettings, "Ctrl+F"),
+        (Command::Export, "Ctrl+X"),
+        (Command::SongWizard, "Ctrl+W"),
+        (Command::PatternsMode, "Ctrl+P"),
+        (Command::BackToArrange, "Ctrl+A"),
+    ];
+    for (command, shown) in hints {
+        let expected = named(
+            MSG_WINDOW_ACTION_HINT,
+            &[(fill::ACTION, title(command).into()), (fill::KEY, shown.into())],
+        );
+        assert!(hint(command).contains(&expected), "{command:?}: {}", hint(command));
+    }
+}
+
 /// Control or Command with + makes the glass's type a size larger and with - a size smaller, as the top bar describes
 /// it, stopping at the largest and the smallest; the keys list lists both.
 #[test]
@@ -328,6 +369,11 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         PageName::DRAWS,
         PageName::GENERATORS,
         PageName::GROOVES,
+        ActionTitle::BACK_TO_ARRANGE,
+        ActionTitle::FILE_SETTINGS,
+        PageName::EXPORT,
+        ActionTitle::GLASS_COLOR,
+        ActionTitle::SONG_WIZARD,
         ActionTitle::LARGER_TYPE,
         ActionTitle::SMALLER_TYPE,
     ];

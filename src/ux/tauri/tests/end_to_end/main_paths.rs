@@ -28,7 +28,9 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
-use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
+use llamatron_ux::description::details::{
+    UiDetailsDescription, UiFieldControl, UiFieldDescription,
+};
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::UiWindow;
@@ -80,9 +82,10 @@ const GRID_PICTURE: &str = "pattern_grid_1280.png";
 const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid_1280.png";
 /// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
 const CUT_RULE: &str = "16:";
-/// The digits that choose the second and third of the sidebar's modes.
-const SECOND_MODE: &str = "2";
-const THIRD_MODE: &str = "3";
+/// The keys that choose the second and third of the sidebar's modes, and a digit typed into a number field.
+const SECOND_MODE: &str = "Control+l";
+const THIRD_MODE: &str = "Control+m";
+const TYPED_DIGIT: &str = "3";
 /// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open, which
 /// shows the system's chooser of files, a window of its own; and Power, which switches the box off and has a walk of its
 /// own (boot.rs).
@@ -248,7 +251,7 @@ fn first_track_tab() -> Option<UiDetailsDescription> {
 pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     let mut walk = UiMainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
     the_window_opens_on_no_dialog(&mut walk);
-    a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(&mut walk);
+    a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(&mut walk);
     a_number_field_is_stepped_cleared_typed_and_refused(&mut walk);
     for name in arrange_things() {
         for way in WAYS_IN {
@@ -300,22 +303,33 @@ fn sidebar_heading(walk: &mut UiMainPaths<'_>) -> String {
     sidebar.heading
 }
 
-/// A digit pressed on Arrange's glass, the cursor on a clip, chooses the mode of its icon; pressed on the first
-/// track's page with the cursor on a field a digit types into, it chooses none, and the page stays.
-fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut UiMainPaths<'_>) {
+/// The mode's heading a press on the icon at a place in the row shows, the first mode then shown again.
+fn mode_heading(walk: &mut UiMainPaths<'_>, at: usize) -> String {
     let modes = sidebar_rows();
-    let second = modes.get(1).map(|(hint, _)| hint.clone()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: second });
-    let second_heading = sidebar_heading(walk);
+    let hint = modes.get(at).map(|(hint, _)| hint.clone()).unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let heading = sidebar_heading(walk);
     let first = modes.first().map(|(hint, _)| hint.clone()).unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: first });
+    heading
+}
+
+/// Ctrl+L pressed on Arrange's glass, the cursor on a clip, shows the second mode; Ctrl+M on the first track's page with
+/// the cursor on a field a digit types into shows the third, and the page stays, and a digit there types into the
+/// field, the mode staying.
+fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mut UiMainPaths<'_>) {
+    let (second, third) = (1, 2);
+    let second_heading = mode_heading(walk, second);
+    let third_heading = mode_heading(walk, third);
     walk.tour.click(&arrange_things().pop().unwrap_or_default());
     walk.tour.press(&[SECOND_MODE]);
     let heading = sidebar_heading(walk);
-    walk.tour.expect(heading == second_heading, format!("2 on a clip shows {heading:?}"));
+    walk.tour.expect(heading == second_heading, format!("Ctrl+L on a clip shows {heading:?}"));
     let first_tab = first_track_tab();
-    let typed =
-        first_tab.as_ref().and_then(|tab| tab.fields().find(|field| field.control.is_typed_into()));
+    let is_number = |field: &&UiFieldDescription| {
+        matches!(field.control, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped)
+    };
+    let typed = first_tab.as_ref().and_then(|tab| tab.fields().find(is_number));
     let label = typed.map(|field| field.label.clone()).unwrap_or_default();
     walk.tour
         .expect(!label.is_empty(), "the first track's first tab has no field a digit types into");
@@ -325,8 +339,14 @@ fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut 
     walk.tour.press(&[THIRD_MODE]);
     let (after, still) = (sidebar_heading(walk), walk.caption());
     walk.tour.expect(
-        after == heading && still == caption,
-        format!("3 on {label} shows the mode {after:?} and the page {still:?}"),
+        after == third_heading && still == caption,
+        format!("Ctrl+M on {label} shows the mode {after:?} and the page {still:?}"),
+    );
+    walk.tour.press(&[TYPED_DIGIT]);
+    let (after_digit, still) = (sidebar_heading(walk), walk.caption());
+    walk.tour.expect(
+        after_digit == third_heading && still == caption,
+        format!("a digit on {label} shows the mode {after_digit:?} and the page {still:?}"),
     );
     // The digit typed into the field is undone, so that the set is left as it was.
     walk.tour.press(&[UNDO]);

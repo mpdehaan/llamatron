@@ -195,9 +195,9 @@ const fn everywhere(
     CommandDefinition::new(text, icon, Everywhere, action)
 }
 
-/// A sidebar mode shown, titled as the mode, wherever its key is free to choose it (2470 A).
+/// A sidebar mode shown, titled as the mode, wherever no dialog is open over the page (2470 A, 3104 A).
 const fn mode(text: &'static str, action: &'static CommandAction) -> CommandDefinition {
-    everywhere(text, None, action).when(ShownWhen(Fact::ModeDigitsFree))
+    everywhere(text, None, action).when(ShownWhen(Fact::NoDialogOpen))
 }
 
 /// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
@@ -238,13 +238,19 @@ static DEFINITIONS: [(Command, CommandDefinition); 89] = [
     (Command::ExportWav, everywhere(ExportLabel::WAV, None, &HostRequest(Export(WAV)))),
     (
         Command::SetSettings,
-        everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage)),
+        everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage))
+            .keyed_when(Fact::NoDialogOpen),
     ),
     (
         Command::Export,
-        everywhere(PageName::EXPORT, Some(Icon::FileExport), &Operation(&EXPORT, Exports)),
+        everywhere(PageName::EXPORT, Some(Icon::FileExport), &Operation(&EXPORT, Exports))
+            .keyed_when(Fact::NoDialogOpen),
     ),
-    (Command::SongWizard, everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand), &NotBuilt)),
+    (
+        Command::SongWizard,
+        everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand), &NotBuilt)
+            .keyed_when(Fact::NoDialogOpen),
+    ),
     (
         Command::SongSettings,
         everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Gear), &Navigate(SongPage)),
@@ -348,7 +354,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 89] = [
     (
         Command::BackToArrange,
         everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Arrange), &Navigate(ToArrange))
-            .when(Decided(over_arrange)),
+            .when(Decided(over_arrange))
+            .keyed_when(Fact::NoDialogOpen),
     ),
     (
         Command::InsertScene,
