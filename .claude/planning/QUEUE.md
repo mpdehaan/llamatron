@@ -331,6 +331,19 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 36, continued): fda3d73dc the Effects tab as a block (the core's TabBlock: head rows choosing
+   what it holds, foot rows; EffectBlock::block(); the window places every block by one rule), +58; N5 so far +164.
+   Decisions 1952 (TabBlock, since Block is taken in development/checks), 1953 (a block's foot rows show only while
+   something is chosen), 1954 (npm ci with each worktree's own scratch/npm_cache). Gaps: no tour stop shows the
+   General MIDI player's or the MIDI engine's sound tabs; the page walk is built twice (describe_layout_page and
+   describe_sourced_page); TabName (S3a) not built, tabs still found by their words (tab_ids.rs, the trail's tab).
+   N5 still to do: the Engine's column (ENGINE_COLUMN_LINES replaced by the tallest engine counted from the
+   declarations); the rest of S3c (the Modulators' slots as blocks, the other sound tabs, then sound_tabs.rs,
+   describe_shown_page and the UiShown* types deleted); the clip's, generator's, track's and set's pages declared and
+   their hand-built files deleted (the track's and set's after B, which holds the song's, track's and instrument's
+   settings); S3d pickers and stepping; S3f sizes stated once; the lists' and modes' registries (after N3); the bars
+   and menus. 1923 (coordinator): N4 leaves src/session/src/document/sound_tabs.rs where it is for lane2's S3c to
+   delete, so that no file is both moved and rewritten.
    LANDED (lane2, run 36): 7d040b0fb the landing lock; 8266258b4 N5's first case, the scene's page declared in the
    model (src/model/src/pages/) and drawn by one walk, its hand-built page gone, +106. Decisions 1950 (the PAGES
    registry comes with the second page), 1951 (TabName waits for the song's, track's and instrument's settings, held
