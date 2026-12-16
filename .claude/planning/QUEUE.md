@@ -347,8 +347,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    kinds declared by their properties (movement, edge, ENTER, edits offered, search, "+ Add" row, typed text, every
    move heard), with a small trait of default methods overriding only what a property cannot express (the pattern
    grids' cell values, Arrange's cells, dragging onto a cell), each override a numbered exception; the design's
-   mechanism 2 and N7 row rewritten so. Built first: the runner and the field's declaration, shown to the user before
-   the other kinds move.
+   mechanism 2 and N7 row rewritten so. Replaced by 2219 A and 2218 A (the user: fields drive their own editing;
+   buttons are placed commands taking the command's text and icon; dialogs are made of fields and buttons, with no
+   page per dialog, common dialogs built from strings, and every dialog looking as today), written as the design
+   ../llamatron_designs/COMMANDS_AND_DIALOGS.md, its names revised to natural programming names (the user), and
+   approved: 2250 A. It replaces N7 and N8: steps C1 (Command and its definitions table in the model), C2 (each area's
+   availability and action into the model and the session's CommandDispatcher), C3 (bars and menus in the model; tabs
+   and section headings as buttons), C4 (the four focus kinds, the shared movement, the grid cells' trait), C5 (the
+   dialog description and its constructors), each landing proven unchanged.
    LANDED (lane2, run 52): 8cbc3c959 1999 B: when FluidSynth is full, [ and ] on a track's Engine step over Sampled
    (FluidSynth) by the general rule that stepping skips a row's unavailable choices (the Engine now declares
    .unavailable(unavailable_engines)); choosing it in the picker still opens the dialog. +11. Decision 2180 (the
@@ -918,3 +924,6 @@ When a question waits on the user, do synth work that needs no mockup.
 - Manipulate (the user): Munge is renamed Manipulate wherever a person sees it: the action's title and legend word,
   its dialogs, the keys list, the documents and the glossary. 1886 A: the code's names follow (Munge, munge_groups,
   the munges table and every other), one word everywhere. 1887 A: the key stays M.
+- Names review (the user): a Fable agent reviews the names of every struct and function in the program and writes a
+  report, in scratch/reviews/, suggesting changes so that each is named as a programmer with musical experience would
+  name it.
