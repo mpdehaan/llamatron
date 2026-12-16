@@ -215,22 +215,19 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut times: HashMap<(GeneratorKind, String), i64> = HashMap::new();
         // Each step is counted along all of the clip's generators for its seed, whether or not it runs.
         for (index, step) in steps.iter().enumerate() {
-            // A shape works on the finished clip after the generators, and a progression and a Follow Chords leave a drum pattern
-            // alone, since moving a drum note changes the drum.
-            let runs = match step.kind {
-                // A shape works on the finished clip, and a Hocket deals its notes out as the clip is finished.
-                GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => false,
-                GeneratorKind::Chords => !self.realizer.plays_drums(self.scene, self.track),
-                _ => true,
-            };
-            if !runs {
+            // A progression and a Follow Chords leave a drum pattern alone, since moving a drum note changes the drum.
+            if step.kind == GeneratorKind::Chords
+                && self.realizer.plays_drums(self.scene, self.track)
+            {
                 continue;
             }
-            let count = times.entry((step.kind, step.name.clone())).or_insert(0);
-            let key =
-                GeneratorRunId { kind: step.kind, name: step.name.clone(), times_before: *count };
-            *count += 1;
-            let mut generator = self.generator_of(step, index, &key)?;
+            let run = (step.kind, step.name.clone());
+            let times_before = times.get(&run).copied().unwrap_or(0);
+            let key = GeneratorRunId { kind: step.kind, name: step.name.clone(), times_before };
+            let Some(mut generator) = self.generator_of(step, index, &key)? else {
+                continue;
+            };
+            times.insert(run, times_before + 1);
             clip = generator.generate(&clip)?;
             self.realizer.cache_end_state(self.clip_at(), key, generator.end_state());
         }
@@ -238,13 +235,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The generator a step of the clip's generators runs, made from its settings: where it carries on from, its seed along
-    /// the clip's generators, and what it follows.
+    /// the clip's generators, and what it follows; None for a kind that does not run as a step.
     fn generator_of(
         &self,
         step: &GeneratorStep,
         index: usize,
         key: &GeneratorRunId,
-    ) -> Rendered<Generator> {
+    ) -> Rendered<Option<Generator>> {
         let bar = self.realizer.time_signature().bar_length();
         let generator = match step.kind {
             GeneratorKind::Chords => {
@@ -279,9 +276,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 }
             }
             // A shape works on the finished clip, a Hocket deals its notes out as the clip is finished and a drift is
-            // heard by the clip's steps: none of them changes the clip as a step of its generators.
+            // heard by the clip's steps: none of them runs as a step of the clip's generators.
             GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => {
-                Generator::Unchanged
+                return Ok(None)
             }
             GeneratorKind::Arp => {
                 let seed =
@@ -300,7 +297,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 )?))
             }
         };
-        Ok(generator)
+        Ok(Some(generator))
     }
 
     /// An Accompaniment step's generator, as its Mode says: a guitar; nothing that changes the notes for one that

@@ -4,7 +4,6 @@
 //! Music theory's fundamentals: intervals, the scale and chord shapes, and voice leading.
 
 pub mod chord_text;
-pub mod doubled_notes;
 pub mod fixed_chords;
 pub mod heard_chords;
 pub mod numerals;

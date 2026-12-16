@@ -315,9 +315,9 @@ mod tests {
 
     /// A gate in the Amp's place, which offers every Mode, written as a set holds it.
     fn gate(pairs: &[(&str, Data)]) -> CompiledGate {
-        let mut all = vec![(spec::TYPE.into(), crate::synth::low_pass_gate::IN_AMP.name.into())];
-        all.extend(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())));
-        CompiledGate::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
+        let in_amp = [(spec::TYPE, crate::synth::low_pass_gate::IN_AMP.name.into())];
+        let all = Data::map_of([&in_amp, pairs].concat());
+        CompiledGate::compiled(&all, RATE).expect("a low-pass gate")
     }
 
     /// A gate on its own Trigger flashes its cell at the note, opens, then closes for good by itself, with no envelope.

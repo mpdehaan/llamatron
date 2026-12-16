@@ -20,7 +20,7 @@ use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
-use crate::testing::{click_on, key_stroke, press_on};
+use crate::testing::{click_on, key_stroke, press_keys, press_on};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::targets::UiTargetId;
 
@@ -39,10 +39,6 @@ const NEW_NAME: &str = "Walked";
 /// A key as the web engine sends it.
 fn key(key: Key) -> UiUserInput {
     UiUserInput::Key(key_stroke(key))
-}
-
-fn press(window: &mut UiWindow, pressed: Key) {
-    window.perform(key(pressed));
 }
 
 /// A field the walk changes: where it is, what it changes and how.
@@ -109,7 +105,7 @@ impl UiFieldEditWalk {
     /// Type a text into the box ENTER opens on a field, and answer YES; false where no box opened.
     fn type_in_box(&mut self, field: &UiWalkedField, text: &str) -> bool {
         self.put_cursor(field);
-        press(&mut self.window, ENTER);
+        press_keys(&mut self.window, &[ENTER]);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
         else {
             self.window.go_back_to_page();
@@ -117,7 +113,7 @@ impl UiFieldEditWalk {
         };
         let target = text_box.target;
         self.window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
-        press(&mut self.window, ENTER);
+        press_keys(&mut self.window, &[ENTER]);
         true
     }
 }
@@ -171,7 +167,7 @@ impl UiFieldEditWalk {
         let before = self.shown_number(&row);
         let steps = self.steps();
         self.put_cursor(field);
-        press(&mut self.window, STEP_UP);
+        press_keys(&mut self.window, &[STEP_UP]);
         let after = self.row(field).and_then(|after| self.shown_number(&after));
         let stride = ((highest - lowest) / PERCENT_STEPS).max(1);
         let moved = after.zip(before).map(|(after, before)| after - before);
@@ -243,7 +239,7 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     let old = song(&window).track_own_name(track);
     let other = song(&window).track_own_name(song(&window).track_ids()[1]);
     let rename = |window: &mut UiWindow, name: &str| {
-        press(window, RENAME_KEY);
+        press_keys(window, &[RENAME_KEY]);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow
         else {
             panic!("N opens a box");
@@ -251,7 +247,7 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
         let target = text_box.target;
         let held = text_box.text.clone();
         window.perform(UiUserInput::Text(UiTextEntry { target, text: name.to_string() }));
-        press(window, ENTER);
+        press_keys(window, &[ENTER]);
         held
     };
     assert_eq!(rename(&mut window, NEW_NAME), old, "the box holds the name");
@@ -297,7 +293,7 @@ fn a_drag_along_a_gauge_moves_it_the_steps_of_its_brackets_from_where_it_stood()
         let steps = walk.steps();
         walk.put_cursor(&gauge);
         for _ in 0..brackets {
-            press(&mut walk.window, STEP_UP);
+            press_keys(&mut walk.window, &[STEP_UP]);
         }
         assert_eq!(dragged, value(&walk), "{places:?} moves the gauge as {brackets} `]` do");
         walk.undo_since(steps);
@@ -424,14 +420,14 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let Some(ControlKind::TextArea(own)) = declared else { panic!("declared as {declared:?}") };
     assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
-    press(&mut window, ENTER);
+    press_keys(&mut window, &[ENTER]);
     let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
         panic!("ENTER opens no box: {:?}", window.subwindow);
     };
     assert_eq!(text_box.area, Some(area), "the box is the field's area");
     let target = text_box.target;
     window.perform(UiUserInput::Text(UiTextEntry { target, text: TWO_LINES.to_string() }));
-    press(&mut window, ENTER);
+    press_keys(&mut window, &[ENTER]);
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_eq!(value.as_deref(), Some(TWO_LINES), "both lines are stored and shown");

@@ -18,8 +18,7 @@ const FULL: i64 = 100;
 
 /// A Program EQ from pairs of its spec's keys and values.
 fn program_eq(pairs: &[(&str, Data)]) -> ProgramEq {
-    let spec =
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
+    let spec = Data::map_of(pairs.to_vec());
     ProgramEq::compiled(&ProgramEqEffect::from_data(&spec), RATE)
 }
 

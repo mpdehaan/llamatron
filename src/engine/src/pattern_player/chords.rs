@@ -8,8 +8,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
-use llamatron_model::fundamentals::doubled_notes::DoubleChoice;
 use llamatron_model::fundamentals::role_of;
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::scale::KIND;
 use llamatron_model::values::note::{Expression, Note, Spelling, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
@@ -103,25 +103,17 @@ fn omitted(sound: Playable, chord_tones: usize, roles: &[&str]) -> Playable {
 
 /// A note or chord with the notes its Double row names played again an octave away; one the chord holds already, or that
 /// would leave the MIDI range, is left out.
-fn doubled(sound: Playable, doubling: DoubleChoice) -> Playable {
+fn doubled(sound: Playable, doubling: NoteDoubling) -> Playable {
     let mut notes = match &sound {
         Playable::Note(note) => vec![*note],
         Playable::Chord { notes, .. } => notes.clone(),
         _ => return sound,
     };
-    let DoubleChoice { first, last, octaves, .. } = doubling;
     let mut by_pitch = notes.clone();
     by_pitch.sort_by_key(|note| note.midi);
-    let count = by_pitch.len() as i64;
-    let place =
-        |index: i64| (if index < 0 { (count + index).max(0) } else { index.min(count) }) as usize;
-    let end = last.map(place).unwrap_or(by_pitch.len());
-    let start = place(first);
-    let copied: Vec<NoteSound> =
-        if start < end { by_pitch[start..end].to_vec() } else { Vec::new() };
-    let half_steps = octaves * HALF_STEPS_PER_OCTAVE;
+    let half_steps = doubling.octaves() * HALF_STEPS_PER_OCTAVE;
     let mut held: Vec<i64> = notes.iter().map(|note| note.midi).collect();
-    for note in copied {
+    for note in doubling.doubled(&by_pitch) {
         if held.contains(&(note.midi + half_steps)) {
             continue;
         }

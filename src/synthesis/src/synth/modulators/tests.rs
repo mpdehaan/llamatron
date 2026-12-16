@@ -28,13 +28,11 @@ fn at_hertz(hertz: f64) -> Vec<(&'static str, Data)> {
 
 /// An LFO's settings as a spec, pairs of a key and a value.
 fn settings(pairs: &[(&str, Data)]) -> Data {
-    Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
+    Data::map_of(pairs.to_vec())
 }
 
 fn bank(pairs: &[(&str, Data)]) -> LfoBank {
-    let spec =
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
-    LfoBank::compiled(&[spec], RATE)
+    LfoBank::compiled(&[settings(pairs)], RATE)
 }
 
 /// The cycles an LFO's values start again in a chunk: each rise through zero.

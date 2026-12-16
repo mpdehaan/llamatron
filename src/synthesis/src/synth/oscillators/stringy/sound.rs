@@ -514,8 +514,7 @@ mod tests {
 
     /// Stringy with the given settings over its starting ones, seeded as an instrument.
     fn stringy(pairs: &[(&str, Data)]) -> Stringy {
-        let spec =
-            Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
+        let spec = Data::map_of(pairs.to_vec());
         let mut built = Stringy::compiled(&StringyOscillators::from_data(&spec), RATE);
         let seed = 1;
         built.seed(seed);

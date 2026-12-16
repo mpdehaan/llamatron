@@ -78,31 +78,29 @@ const BASS_GROOVE_TONES: [HitTone; 4] =
 /// Octave bass alternates the root and its octave.
 const OCTAVE_TONES: [HitTone; 2] = [HitTone::Root, HitTone::Octave];
 
-impl RiffKind {
-    fn cells(self) -> &'static [RiffCell] {
-        match self {
-            RiffKind::GuitarRiff => &GUITAR_CELLS,
-            RiffKind::KeyboardFigure => &KEYBOARD_CELLS,
-            RiffKind::BassGroove => &BASS_GROOVE_CELLS,
-            RiffKind::OctaveBass => &OCTAVE_CELLS,
-        }
-    }
+/// What a kind of riff is made of: the rhythm cells it draws from and the tones its later hits draw from.
+struct RiffMaterial {
+    cells: &'static [RiffCell],
+    tones: &'static [HitTone],
+}
 
-    fn tones(self) -> &'static [HitTone] {
-        match self {
-            RiffKind::GuitarRiff => &GUITAR_TONES,
-            RiffKind::KeyboardFigure => &KEYBOARD_TONES,
-            RiffKind::BassGroove => &BASS_GROOVE_TONES,
-            RiffKind::OctaveBass => &OCTAVE_TONES,
-        }
+impl RiffKind {
+    fn material(self) -> RiffMaterial {
+        let (cells, tones): (&'static [RiffCell], &'static [HitTone]) = match self {
+            RiffKind::GuitarRiff => (&GUITAR_CELLS, &GUITAR_TONES),
+            RiffKind::KeyboardFigure => (&KEYBOARD_CELLS, &KEYBOARD_TONES),
+            RiffKind::BassGroove => (&BASS_GROOVE_CELLS, &BASS_GROOVE_TONES),
+            RiffKind::OctaveBass => (&OCTAVE_CELLS, &OCTAVE_TONES),
+        };
+        RiffMaterial { cells, tones }
     }
 }
 
 /// A riff of a style, drawn: a cell, the root struck hard on the one, each later hit's tone drawn (the octave bass's
 /// taken in turn), struck plainly.
 pub fn drawn_riff(style: RiffStyle, generator: &mut MersenneTwister) -> Riff {
-    let cell = *generator.choice(style.kind.cells());
-    let tones = style.kind.tones();
+    let RiffMaterial { cells, tones } = style.kind.material();
+    let cell = *generator.choice(cells);
     let hits = cell
         .iter()
         .enumerate()

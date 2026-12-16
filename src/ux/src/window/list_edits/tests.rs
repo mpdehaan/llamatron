@@ -26,8 +26,8 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::WIZARD_SEED;
-use crate::testing::{click_sidebar_row, key_stroke};
-use crate::window::input::{UiChosenAction, UiTextEntry};
+use crate::testing::{box_input, click_sidebar_row, press_keys};
+use crate::window::input::UiChosenAction;
 use crate::window::*;
 
 /// The keys this file presses, each by what it does here.
@@ -49,18 +49,9 @@ fn wizard_window() -> UiWindow {
     UiWindow::new(SetSession::new(fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)))
 }
 
-/// Press a key.
-fn press(window: &mut UiWindow, key: Key) {
-    window.perform(UiUserInput::Key(key_stroke(key)));
-}
-
 /// Type a text into the box of the dialog open, as the page sends it.
 fn type_into_box(window: &mut UiWindow, text: &str) {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
-        panic!("no dialog with a box is open: {:?}", window.subwindow);
-    };
-    let entry = UiTextEntry { target: text_box.target, text: text.to_string() };
-    window.perform(UiUserInput::Text(entry));
+    window.perform(box_input(&window.subwindow, text).expect("a dialog with a box is open"));
 }
 
 /// The names the sidebar's list shows, the row that adds an item left out.
@@ -112,7 +103,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
             let before = setlist(&window);
             assert!(window.sidebar().list.rows.iter().all(|row| !row.is_new_item), "{mode:?}");
             for key in [ADD_KEY, RENAME_KEY, COPY_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
-                press(&mut window, key);
+                press_keys(&mut window, &[key]);
                 window.go_back();
             }
             assert_eq!(setlist(&window), before, "no key of the lists changes the set in {mode:?}");
@@ -133,7 +124,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     rename(window, &added, shown_before.first().map_or(TOO_LONG, String::as_str), mode);
     assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
     let before = setlist(window);
-    press(window, COPY_KEY);
+    press_keys(window, &[COPY_KEY]);
     let copy = shown_names(window)
         .into_iter()
         .find(|name| name != RENAMED && !shown_before.contains(name));
@@ -144,8 +135,8 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     for name in [copy.as_str(), RENAMED] {
         click_sidebar_row(window, name);
         let before = setlist(window);
-        press(window, Key::Backspace);
-        press(window, Key::Enter);
+        press_keys(window, &[Key::Backspace]);
+        press_keys(window, &[Key::Enter]);
         let is_gone = window.session.document.setlist().item(section, name).is_none();
         assert!(is_gone, "{name} in {mode:?}");
         assert_one_step(window, &before, &format!("deleting {name} in {mode:?}"));
@@ -159,9 +150,9 @@ fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: SidebarMode) -> S
     let shown_before = shown_names(window);
     let before = setlist(window);
     click_sidebar_row(window, MSG_WINDOW_ADD_ROW);
-    press(window, Key::Enter);
+    press_keys(window, &[Key::Enter]);
     if window.has_subwindow() {
-        press(window, Key::Enter);
+        press_keys(window, &[Key::Enter]);
     }
     window.show_arrange();
     window.choose_icon(at);
@@ -177,15 +168,15 @@ fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: SidebarMode) {
     let before = setlist(window);
     assert!(TOO_LONG.chars().count() > usize::try_from(MAX_NAME_LENGTH).unwrap_or_default());
     for refused in [TOO_LONG, taken] {
-        press(window, RENAME_KEY);
+        press_keys(window, &[RENAME_KEY]);
         type_into_box(window, refused);
-        press(window, Key::Enter);
+        press_keys(window, &[Key::Enter]);
         assert!(window.session.status().is_refusal, "{refused} is refused in {mode:?}");
         assert_eq!(setlist(window), before);
     }
-    press(window, RENAME_KEY);
+    press_keys(window, &[RENAME_KEY]);
     type_into_box(window, RENAMED);
-    press(window, Key::Enter);
+    press_keys(window, &[Key::Enter]);
     assert_one_step(window, &before, &format!("renaming in {mode:?}"));
 }
 
@@ -219,7 +210,7 @@ fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool
     };
     click_sidebar_row(window, &used);
     let before = setlist(window);
-    press(window, Key::Backspace);
+    press_keys(window, &[Key::Backspace]);
     let UiSubwindowDescription::Open { title, look, .. } = &window.subwindow else {
         panic!("deleting {used} in {mode:?} opens no refusal");
     };
@@ -228,7 +219,7 @@ fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool
         panic!("the refusal lists the uses");
     };
     assert!(lines.rows.len() > 1, "the refusal of {used} lists its uses");
-    press(window, Key::Escape);
+    press_keys(window, &[Key::Escape]);
     assert!(!window.has_subwindow());
     assert_eq!(setlist(window), before, "{used} stays in {mode:?}");
     true
@@ -250,14 +241,14 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
     click_sidebar_row(&mut window, &pattern);
     let before = setlist(&window);
-    press(&mut window, GROUP_KEY);
+    press_keys(&mut window, &[GROUP_KEY]);
     assert!(window.has_picker_dialog(), "G opens the groups' dialog");
     for _ in 0..=window.session.document.setlist().pattern_groups().len() {
-        press(&mut window, Key::Down);
+        press_keys(&mut window, &[Key::Down]);
     }
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     type_into_box(&mut window, NEW_GROUP);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     assert_eq!(group_of(&window, &pattern).as_deref(), Some(NEW_GROUP));
     assert_eq!(
         window.shown_named_group().as_deref(),
@@ -268,15 +259,15 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
 
     window.session.navigation.give_keys(KeyRegion::Group);
     let before = setlist(&window);
-    press(&mut window, RENAME_KEY);
+    press_keys(&mut window, &[RENAME_KEY]);
     type_into_box(&mut window, RENAMED_GROUP);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     assert_eq!(group_of(&window, &pattern).as_deref(), Some(RENAMED_GROUP));
     assert_one_step(&mut window, &before, "renaming a group");
 
     let before = setlist(&window);
-    press(&mut window, COPY_KEY);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[COPY_KEY]);
+    press_keys(&mut window, &[Key::Enter]);
     let copies =
         window.session.document.setlist().patterns_in(window.shown_named_group().as_deref());
     assert!(
@@ -308,7 +299,7 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     window.session.navigation.sidebar_mut().show_group(place);
     click_sidebar_row(&mut window, &pattern);
     let before = setlist(&window);
-    press(&mut window, GROUP_KEY);
+    press_keys(&mut window, &[GROUP_KEY]);
     let UiSubwindowDescription::Open { look, .. } = &window.subwindow else {
         panic!("G opens the groups' dialog");
     };
@@ -316,9 +307,9 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     let first = list.rows.first().map(|row| row.name().to_string());
     assert_eq!(first.as_deref(), Some(MSG_WINDOW_NO_GROUP), "(no group) is first");
     while window.picker.as_ref().is_some_and(|picker| picker.cursor > 0) {
-        press(&mut window, Key::Up);
+        press_keys(&mut window, &[Key::Up]);
     }
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     assert_eq!(group_of(&window, &pattern), None, "(no group) takes the pattern out of its group");
     assert_one_step(&mut window, &before, "taking a pattern out of its group");
 }
@@ -337,10 +328,10 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     let songs = before.song_names().len();
     window.open_songs_picker();
     for _ in 0..=songs {
-        press(&mut window, Key::Down);
+        press_keys(&mut window, &[Key::Down]);
     }
-    press(&mut window, Key::Enter);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
+    press_keys(&mut window, &[Key::Enter]);
     assert_eq!(window.session.document.setlist().song_names().len(), songs + 1);
     let added = window.session.document.current_song_name().to_string();
     assert_one_step(&mut window, &before, "adding a song");
@@ -357,7 +348,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     };
     let before = setlist(&window);
     open_on(&mut window, &added);
-    press(&mut window, COPY_KEY);
+    press_keys(&mut window, &[COPY_KEY]);
     assert_eq!(
         window.session.document.setlist().song_names().len(),
         before.song_names().len() + 1,
@@ -367,16 +358,16 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
 
     let before = setlist(&window);
     open_on(&mut window, &added);
-    press(&mut window, RENAME_KEY);
+    press_keys(&mut window, &[RENAME_KEY]);
     type_into_box(&mut window, RENAMED);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     assert!(window.session.document.setlist().song(RENAMED).is_some(), "N renames the song");
     assert_one_step(&mut window, &before, "renaming a song");
 
     let before = setlist(&window);
     open_on(&mut window, RENAMED);
-    press(&mut window, Key::Backspace);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Backspace]);
+    press_keys(&mut window, &[Key::Enter]);
     assert!(
         window.session.document.setlist().song(RENAMED).is_none(),
         "Backspace deletes the song once asked"
@@ -420,7 +411,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     let name = straight.and_then(|row| row.item_name.clone()).expect("no groove names its groove");
     assert!(is_factory_groove(&name) && !shown.contains(&name.as_str()), "{shown:?}");
     click_sidebar_row(&mut window, &name);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
     let UiPageDescription::Details(page) = &*window.describe_page() else {
@@ -452,7 +443,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let mut window = wizard_window();
     show_mode(&mut window, SidebarMode::Scales);
     let shown_before = shown_names(&window);
-    press(&mut window, ADD_KEY);
+    press_keys(&mut window, &[ADD_KEY]);
     window.show_arrange();
     let scale = shown_names(&window).into_iter().find(|name| !shown_before.contains(name));
     let scale = scale.expect("A adds a scale nothing uses");
@@ -461,7 +452,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     assert_eq!(keyed(&window, COPY_KEY), Some(Command::Copy));
     assert_eq!(keyed(&window, Key::Backspace), Some(Command::Delete));
     assert!(foot_deletes(&mut window), "the row's scale can be deleted");
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
     assert_ne!(keyed(&window, Key::Backspace), Some(Command::Delete), "Backspace is the page's");
@@ -470,7 +461,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let before = setlist(&window);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
     assert!(window.has_answer(), "Delete asks first");
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
     assert_eq!(*window.page_address(), PageAddress::Arrange, "its page closes");
     assert_one_step(&mut window, &before, "deleting the page's scale");
@@ -484,7 +475,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     });
     let used = used.expect("a clip plays a pattern");
     click_sidebar_row(&mut window, &used);
-    press(&mut window, Key::Enter);
+    press_keys(&mut window, &[Key::Enter]);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
     let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
         panic!("deleting {used} from its page opens no refusal");

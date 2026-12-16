@@ -15,7 +15,7 @@ pub(crate) const CHIP_TOP_LEVEL: i64 = 15;
 pub(crate) const HALF_PERCENT: i64 = 50;
 
 pub(crate) fn spec(pairs: &[(&str, Data)]) -> Data {
-    Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
+    Data::map_of(pairs.to_vec())
 }
 
 pub(crate) fn play(

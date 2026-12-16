@@ -134,7 +134,7 @@ mod tests {
     const LEVEL: f64 = 0.5;
 
     fn spec_of(pairs: &[(&str, Data)]) -> Data {
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
+        Data::map_of(pairs.to_vec())
     }
 
     /// The analog effects, each set so that its parts or its noise are heard: a worn, hissing tape, MultiTap's

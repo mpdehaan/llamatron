@@ -410,8 +410,7 @@ pub(crate) const REVERB_NOTES_NEAR: f64 = 2.0;
 /// One effect compiled from its settings, as the backend builds a block of the chain.
 #[cfg(test)]
 pub(crate) fn compiled_effect(pairs: &[(&str, Data)]) -> Effect {
-    let spec =
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
+    let spec = Data::map_of(pairs.to_vec());
     compiled(&[spec], crate::dsp::testing::RATE).remove(0)
 }
 

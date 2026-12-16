@@ -9,11 +9,13 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    DOUBLINGS, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
+    INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
 use llamatron_model::fundamentals::role_of;
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -282,32 +284,10 @@ fn voiced_chord(
     Some(hearing.ranked(named))
 }
 
-fn doubled_notes(doubling: &str) -> (isize, Option<isize>, i64) {
-    match doubling {
-        file_format::DoublingWords::LOW_UP => (0, Some(1), 1),
-        file_format::DoublingWords::ALL_UP => (0, None, 1),
-        file_format::DoublingWords::ALL_DOWN => (0, None, -1),
-        _ => (-1, None, -1),
-    }
-}
-
-fn sliced(pitches: &[i64], first: isize, last: Option<isize>) -> Vec<i64> {
-    let count = pitches.len() as isize;
-    let place =
-        |index: isize| (if index < 0 { (count + index).max(0) } else { index.min(count) }) as usize;
-    let (start, end) = (place(first), last.map(place).unwrap_or(pitches.len()));
-    if start < end {
-        pitches[start..end].to_vec()
-    } else {
-        Vec::new()
-    }
-}
-
-fn undoubled_pitches(pitches: &[i64], doubling: &str) -> Option<Vec<i64>> {
-    let (first, last, octaves) = doubled_notes(doubling);
-    let half_steps = octaves * HALF_STEPS_PER_OCTAVE;
-    if last.is_some() || first != 0 {
-        let copied = sliced(pitches, first, last).first()? + half_steps;
+fn undoubled_pitches(pitches: &[i64], doubling: NoteDoubling) -> Option<Vec<i64>> {
+    let half_steps = doubling.octaves() * HALF_STEPS_PER_OCTAVE;
+    if !doubling.is_whole_chord() {
+        let copied = doubling.doubled(pitches).first()? + half_steps;
         if !pitches.contains(&copied) {
             return None;
         }
@@ -330,12 +310,10 @@ fn undoubled_pitches(pitches: &[i64], doubling: &str) -> Option<Vec<i64>> {
     Some(kept)
 }
 
-fn doubled_pitches(pitches: &[i64], doubling: &str) -> Vec<i64> {
-    let (first, last, octaves) = doubled_notes(doubling);
+fn doubled_pitches(pitches: &[i64], doubling: NoteDoubling) -> Vec<i64> {
+    let half_steps = doubling.octaves() * HALF_STEPS_PER_OCTAVE;
     let mut all = pitches.to_vec();
-    all.extend(
-        sliced(pitches, first, last).iter().map(|pitch| pitch + octaves * HALF_STEPS_PER_OCTAVE),
-    );
+    all.extend(doubling.doubled(pitches).iter().map(|pitch| pitch + half_steps));
     all.sort();
     all.dedup();
     all
@@ -347,7 +325,7 @@ fn doubled_chord(
     changes: ChordAlterations,
 ) -> Option<NamedChord> {
     let ChordAlterations { omitted, tensioned } = changes;
-    for doubling in DOUBLINGS.iter().copied() {
+    for doubling in NoteDoubling::ALL.iter().copied() {
         let Some(undoubled) = undoubled_pitches(pitches, doubling) else {
             continue;
         };
@@ -359,7 +337,7 @@ fn doubled_chord(
                 symbol: None,
                 inversion: 0,
                 root: undoubled[0],
-                doubling: Some(doubling),
+                doubling: Some(doubling.word()),
                 omission: None,
                 bass: None,
                 bass_octave: false,
@@ -367,7 +345,7 @@ fn doubled_chord(
             });
         }
         if let Some(named) = voiced_chord(&undoubled, hearing, changes) {
-            return Some(NamedChord { doubling: Some(doubling), ..named });
+            return Some(NamedChord { doubling: Some(doubling.word()), ..named });
         }
     }
     None

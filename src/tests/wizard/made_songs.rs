@@ -110,7 +110,7 @@ fn two_made_songs_in_one_set_save_and_open_again() {
 fn timing_amount(subgenre: &'static Subgenre, track: &str, part: TimingPart) -> Option<i64> {
     let made = wizard_song(subgenre, SEEDS[0]);
     let song = made.song();
-    song.track(track_named(song, track)?)?.built_in(TIMING)?.own(part.percent()?)
+    song.track(track_named(song, track)?)?.built_in(TIMING)?.own(part.settings().percent?)
 }
 
 #[test]

@@ -21,7 +21,6 @@ use crate::generators::GeneratorState;
 use crate::realizer::{
     ClipLocation, SceneRepeat, SongRealizer, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
 };
-use crate::render_cache::GeneratorOfClip;
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
 /// came up in the clip's generators.
@@ -72,11 +71,11 @@ impl<'a> SongRealizer<'a> {
         scene: &SceneRepeat<'a>,
         track: TrackId,
     ) -> Rendered<Rc<Vec<GeneratorStep>>> {
-        if let Some(kept) = self.clip_cache.generator_steps(scene.number, track) {
+        if let Some(kept) = self.clip_cache.generator_steps.get(&(scene.number, track)) {
             return Ok(kept);
         }
         let steps = Rc::new(self.read_generator_steps(scene, track)?);
-        self.clip_cache.cache_generator_steps(scene.number, track, Rc::clone(&steps));
+        self.clip_cache.generator_steps.put((scene.number, track), Rc::clone(&steps));
         Ok(steps)
     }
 
@@ -168,7 +167,9 @@ impl<'a> SongRealizer<'a> {
                 continue;
             }
             self.realized_clip(written, track)?;
-            if let Some(found) = self.clip_cache.end_state(written.number, track, key) {
+            if let Some(found) =
+                self.clip_cache.end_states.get(&(written.number, track, key.clone()))
+            {
                 return Ok(found);
             }
         }
@@ -182,8 +183,7 @@ impl<'a> SongRealizer<'a> {
         key: GeneratorRunId,
         state: EndState,
     ) {
-        let generator = GeneratorOfClip { scene: clip.scene.number, track: clip.track, key };
-        self.clip_cache.cache_end_state(generator, state);
+        self.clip_cache.end_states.put((clip.scene.number, clip.track, key), state);
     }
 
     /// The seed a generator that chooses at random takes at a place in a clip's generators, or None for an unseeded render.

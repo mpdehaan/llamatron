@@ -4,7 +4,6 @@
 # (1684 A).
 src/backend/src/audio/player.rs output_names
 src/core/src/editing/facts.rs choice_values
-src/model/src/objects/choices/shape.rs details_name
 src/model/src/objects/generators/accompaniment.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/arp.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/chords.rs MAX_PROGRESSION_INVERSION

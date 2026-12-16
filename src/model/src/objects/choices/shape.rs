@@ -45,15 +45,6 @@ impl Shape {
             Shape::Articulate => labels::MSG_ARTICULATE_SHAPE,
         }
     }
-
-    /// The name the Arrange page's details give the shape by.
-    pub fn details_name(self) -> &'static str {
-        match self {
-            Shape::Density => marks::MSG_DENSITY_SHAPE_DETAIL,
-            Shape::Swell => marks::MSG_SWELL_SHAPE_DETAIL,
-            Shape::Articulate => marks::MSG_ARTICULATE_SHAPE_DETAIL,
-        }
-    }
 }
 
 /// What a shape does once it has run its length.

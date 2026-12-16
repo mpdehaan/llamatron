@@ -233,12 +233,10 @@ impl UiDescriptionReader {
 
     /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
     pub fn type_in_box(&mut self, text: &str) -> bool {
-        let Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) = &self.subwindow
-        else {
+        let Some(input) = self.subwindow.as_ref().and_then(|open| box_input(open, text)) else {
             return false;
         };
-        let target = text_box.target;
-        self.send(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
+        self.send(input);
         true
     }
 
@@ -542,6 +540,21 @@ pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount)
     for input in click_inputs(target, clicks) {
         window.perform(input);
     }
+}
+
+/// Keys pressed in turn on a window.
+pub fn press_keys(window: &mut UiWindow, keys: &[Key]) {
+    for key in keys {
+        window.perform(UiUserInput::Key(key_stroke(*key)));
+    }
+}
+
+/// The input that types a text whole into the box of a dialog, as the page sends it; None where the dialog has no box.
+pub fn box_input(subwindow: &UiSubwindowDescription, text: &str) -> Option<UiUserInput> {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = subwindow else {
+        return None;
+    };
+    Some(UiUserInput::Text(UiTextEntry { target: text_box.target, text: text.to_string() }))
 }
 
 /// A click on the sidebar's row of a name, once, as a person clicks it.

@@ -110,7 +110,7 @@ impl<'a> SongRealizer<'a> {
         };
         if self.cuts_passes(scene, track) && !self.fills_its_scene(scene, track) {
             self.scene_length(scene)?;
-            if let Some(length) = self.draw_cache.decided_length(scene.number, track) {
+            if let Some(length) = self.draw_cache.decided.get(&(scene.number, track)) {
                 return Ok(length);
             }
         }
@@ -217,7 +217,7 @@ impl<'a> SongRealizer<'a> {
 
     /// How long a scene lasts: its longest clip that does not loop, worked out without playing.
     pub(crate) fn scene_length(&self, scene: &SceneRepeat<'a>) -> Rendered<Rational> {
-        if let Some(length) = self.clip_cache.length(scene.number) {
+        if let Some(length) = self.clip_cache.lengths.get(&scene.number) {
             return Ok(length);
         }
         if self.is_decided_by_playing(scene) {
@@ -225,7 +225,8 @@ impl<'a> SongRealizer<'a> {
             self.draw_timeline(scene)?;
             return self
                 .clip_cache
-                .length(scene.number)
+                .lengths
+                .get(&scene.number)
                 .ok_or_else(|| Self::cannot_be_played(scene));
         }
         if scene.scene.every_clip_loops() {
@@ -239,7 +240,7 @@ impl<'a> SongRealizer<'a> {
             for track in scene.scene.track_ids() {
                 length = length.max(self.played_once(scene, track)?);
             }
-            self.clip_cache.cache_length(scene.number, length);
+            self.clip_cache.lengths.put(scene.number, length);
             return Ok(length);
         }
         let mut length = Rational::ZERO;
@@ -250,7 +251,7 @@ impl<'a> SongRealizer<'a> {
                     length.max(Rational::whole(clip_slot.get(&clip::REPEAT) as i128) * one_pass);
             }
         }
-        self.clip_cache.cache_length(scene.number, length);
+        self.clip_cache.lengths.put(scene.number, length);
         Ok(length)
     }
 }

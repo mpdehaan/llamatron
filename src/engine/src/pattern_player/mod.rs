@@ -322,11 +322,11 @@ impl<'a> PatternPlayer<'a> {
     /// A pattern's steps as a pass plays them: worked out the first time a pass plays the pattern in the render, and
     /// shared after.
     fn pattern_steps(&self, name: &str, pattern: &Pattern) -> Rendered<Rc<PatternSteps>> {
-        if let Some(cached) = self.pattern_cache.steps(name) {
+        if let Some(cached) = self.pattern_cache.steps.get(name) {
             return Ok(cached);
         }
         let steps = Rc::new(PatternSteps::of(pattern)?);
-        self.pattern_cache.cache_steps(name, Rc::clone(&steps));
+        self.pattern_cache.steps.put(name.to_string(), Rc::clone(&steps));
         Ok(steps)
     }
 

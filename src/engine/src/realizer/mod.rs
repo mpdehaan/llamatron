@@ -388,7 +388,7 @@ impl<'a> SongRealizer<'a> {
     /// What a Hocket deals out in a written-out scene: each turn, the source's notes that start together, going round the
     /// tracks naming it from the first, carrying on from the scenes before in its run as its Restart says.
     fn notes_dealt(&self, scene: &SceneRepeat<'a>, step: &GeneratorStep) -> Rendered<HocketParts> {
-        if let Some(found) = self.clip_cache.hocket_parts(scene.number, &step.name) {
+        if let Some(found) = self.clip_cache.dealt.get(&(scene.number, step.name.to_string())) {
             return Ok(found);
         }
         let source = step.settings.own(&hocket::SOURCE).unwrap_or_default();
@@ -414,7 +414,7 @@ impl<'a> SongRealizer<'a> {
                 turn += 1;
             }
         }
-        self.clip_cache.cache_hocket_parts(scene.number, &step.name, dealt.clone());
+        self.clip_cache.dealt.put((scene.number, step.name.to_string()), dealt.clone());
         Ok(dealt)
     }
 
@@ -475,7 +475,7 @@ impl<'a> SongRealizer<'a> {
         let start = self.run_start(scene, restart);
         let chords_before = self.scenes[start..(scene.number - 1) as usize]
             .iter()
-            .map(|written| self.clip_cache.chord_count(written.number, track))
+            .map(|written| self.clip_cache.chord_counts.get(&(written.number, track)).unwrap_or(0))
             .sum();
         Ok(Some(StrumPlan {
             direction: strum.direction,
@@ -555,7 +555,7 @@ impl<'a> SongRealizer<'a> {
         // The timing stands beside the clip, never on it, so that generators, grabs and lengths never see it.
         let groove = self.groove_at(scene, track)?;
         let strum = self.strum_plan(scene, track)?;
-        self.clip_cache.cache_chord_count(scene.number, track, chords_in(&clip));
+        self.clip_cache.chord_counts.put((scene.number, track), chords_in(&clip));
         let nudge = self.nudge_plan(scene, track)?;
         let handed = self.handed_notes(scene, track)?;
         let keyswitch_lead =
@@ -585,7 +585,7 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(None);
         };
-        if let Some(clip) = self.clip_cache.clip(scene.number, track) {
+        if let Some(clip) = self.clip_cache.clips.get(&(scene.number, track)) {
             return Ok(Some(clip));
         }
         let registers = DrawAccess::Reader {
@@ -596,7 +596,7 @@ impl<'a> SongRealizer<'a> {
             ClipSlotPlayer::new(self, ClipLocation { scene, track }, clip_slot, &registers)
                 .play()?,
         );
-        self.clip_cache.cache_clip(scene.number, track, Rc::clone(&clip));
+        self.clip_cache.clips.put((scene.number, track), Rc::clone(&clip));
         Ok(Some(clip))
     }
 

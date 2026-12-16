@@ -418,12 +418,9 @@ impl ExportLabel {
 pub const MSG_MELODIC_KIND: &str = "Melodic";
 pub const MSG_DRUM_VOICE_KIND: &str = "Drum voice";
 pub const MSG_DRUM_KIT_KIND: &str = "Drum kit";
-pub const MSG_DRUM_KIND_COLUMN: &str = "drum";
-pub const MSG_KIT_KIND_COLUMN: &str = "kit";
 pub const MSG_CHANCE_LANE: &str = "Chance";
 pub const MSG_SCALE_LENGTH_LABEL: &str = "Scale length";
 pub const MSG_NEW_GROUP_BUTTON: &str = "[ New Pattern Group ]";
-pub const MSG_NORMAL_KIND_COLUMN: &str = "normal";
 pub const MSG_WHOLE_SPAN: &str = "(whole)";
 pub const MSG_OWN_BAR: &str = "custom";
 pub const MSG_TABS_LABEL: &str = "Tabs";

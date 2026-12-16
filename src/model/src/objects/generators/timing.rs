@@ -90,35 +90,25 @@ pub enum TimingPart {
     Drag,
 }
 
+/// A Timing part's settings: its row of steps, one flag a step, a lit step true (left out, none lit); how long each
+/// step is, as written (left out, the pattern's step); and how many percent of its step a lit step changes a note by,
+/// None for the Glide, whose amount is a length.
+pub struct TimingPartSettings {
+    pub steps: &'static Setting<CheckedDataKind>,
+    pub step: &'static Setting<CheckedKind<String>>,
+    pub percent: Option<&'static Setting<WholeKind>>,
+}
+
 impl TimingPart {
-    /// The part's row of steps, one flag a step, a lit step true; left out, none lit.
-    pub fn steps(self) -> &'static Setting<CheckedDataKind> {
-        match self {
-            TimingPart::Glide => &GLIDE_STEPS,
-            TimingPart::Shorten => &SHORTEN_STEPS,
-            TimingPart::Rush => &RUSH_STEPS,
-            TimingPart::Drag => &DRAG_STEPS,
-        }
-    }
-
-    /// How long each step of the part's row is, as written; left out, the pattern's step.
-    pub fn step(self) -> &'static Setting<CheckedKind<String>> {
-        match self {
-            TimingPart::Glide => &GLIDE_STEP,
-            TimingPart::Shorten => &SHORTEN_STEP,
-            TimingPart::Rush => &RUSH_STEP,
-            TimingPart::Drag => &DRAG_STEP,
-        }
-    }
-
-    /// How many percent of its step a lit step changes a note by; None for the Glide, whose amount is a length.
-    pub fn percent(self) -> Option<&'static Setting<WholeKind>> {
-        match self {
-            TimingPart::Glide => None,
-            TimingPart::Shorten => Some(&SHORTEN_AMOUNT),
-            TimingPart::Rush => Some(&RUSH_AMOUNT),
-            TimingPart::Drag => Some(&DRAG_AMOUNT),
-        }
+    /// The part's settings.
+    pub fn settings(self) -> TimingPartSettings {
+        let (steps, step, percent) = match self {
+            TimingPart::Glide => (&GLIDE_STEPS, &GLIDE_STEP, None),
+            TimingPart::Shorten => (&SHORTEN_STEPS, &SHORTEN_STEP, Some(&SHORTEN_AMOUNT)),
+            TimingPart::Rush => (&RUSH_STEPS, &RUSH_STEP, Some(&RUSH_AMOUNT)),
+            TimingPart::Drag => (&DRAG_STEPS, &DRAG_STEP, Some(&DRAG_AMOUNT)),
+        };
+        TimingPartSettings { steps, step, percent }
     }
 }
 
@@ -202,7 +192,7 @@ fn default_glide_amount() -> String {
 
 /// A part's row of steps, each lit or not; None where the Timing writes none.
 pub fn part_steps(timing: &GeneratorSettings, part: TimingPart) -> Option<Vec<bool>> {
-    let steps = timing.own(part.steps())?;
+    let steps = timing.own(part.settings().steps)?;
     Some(steps.as_list()?.iter().map(Data::is_true).collect())
 }
 
@@ -213,12 +203,12 @@ pub fn set_part_steps(
     steps: Option<Vec<bool>>,
 ) -> Result<(), ValueError> {
     let listed = steps.map(|steps| Data::List(steps.into_iter().map(Data::Bool).collect()));
-    timing.set(part.steps(), listed)
+    timing.set(part.settings().steps, listed)
 }
 
 /// How long each step of a part's row is; None where the row plays its clip's pattern's step.
 pub fn part_step(timing: &GeneratorSettings, part: TimingPart) -> Option<BarsOrLength> {
-    time_length(&Data::text(&timing.own(part.step())?)).ok()
+    time_length(&Data::text(&timing.own(part.settings().step)?)).ok()
 }
 
 /// How far a lit Glide step glides, a share of a whole note.
@@ -229,13 +219,13 @@ pub fn glide_amount(timing: &GeneratorSettings) -> Rational {
 
 /// How much of its step a lit Shorten, Rush or Drag step changes a note by, as a share; none for the Glide.
 pub fn part_share(timing: &GeneratorSettings, part: TimingPart) -> Rational {
-    let percent = part.percent().map_or(0, |percent| timing.get(percent));
+    let percent = part.settings().percent.map_or(0, |percent| timing.get(percent));
     Rational::new(i128::from(percent), PERCENT)
 }
 
 /// The lengths a part's step is chosen from, the one its row holds among them.
 fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<LabeledChoice> {
-    time_choices(timing.own(part.step()).as_deref())
+    time_choices(timing.own(part.settings().step).as_deref())
 }
 
 /// The lengths a Glide is chosen from.

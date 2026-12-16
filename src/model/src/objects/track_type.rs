@@ -50,7 +50,7 @@ impl TrackType {
     /// The kinds a track added among the drum tracks may be, in the order its question lists them.
     pub const DRUM_KINDS: [TrackType; 2] = [TrackType::Drum, TrackType::Kit];
 
-    /// What a person sees the kind called, such as "drum".
+    /// What a person sees the kind called, such as "Drum voice".
     pub fn label(self) -> &'static str {
         lookup(TRACK_TYPE_NAMES, &self.word()).copied().unwrap_or_default()
     }
@@ -59,23 +59,26 @@ impl TrackType {
         self.takes().is_drum()
     }
 
-    /// The picture a list shows the kind by, as the pattern page's tabs draw it: a piano keyboard, a drum, a steel drum.
-    pub fn icon(self) -> Icon {
-        match self {
-            TrackType::Normal => Icon::Keyboard,
-            TrackType::Drum => Icon::Drum,
-            TrackType::Kit => Icon::Steelpan,
-        }
+    /// What the kind is: the picture a list shows it by, as the pattern page's tabs draw it (a piano keyboard, a drum,
+    /// a steel drum); and the oscillator types its built-in synth takes (any on a normal track, one drum's on a drum
+    /// track, a kit's on a kit track).
+    fn traits(self) -> TrackTypeTraits {
+        let (icon, takes) = match self {
+            TrackType::Normal => (Icon::Keyboard, Suitability::Any),
+            TrackType::Drum => (Icon::Drum, Suitability::Drum),
+            TrackType::Kit => (Icon::Steelpan, Suitability::Kit),
+        };
+        TrackTypeTraits { icon, takes }
     }
 
-    /// The oscillator types its built-in synth takes: one drum's on a drum track, a kit's on a kit track, and any other
-    /// on a normal track.
+    /// The picture a list shows the kind by.
+    pub fn icon(self) -> Icon {
+        self.traits().icon
+    }
+
+    /// The oscillator types its built-in synth takes.
     pub fn takes(self) -> Suitability {
-        match self {
-            TrackType::Normal => Suitability::Any,
-            TrackType::Drum => Suitability::Drum,
-            TrackType::Kit => Suitability::Kit,
-        }
+        self.traits().takes
     }
 
     /// The generators built into a track of the kind and its clips, in the order of their tabs.
@@ -101,4 +104,10 @@ impl TrackType {
             TrackType::Kit => !melodic.contains(&generator) && !pitched.contains(&generator),
         }
     }
+}
+
+/// What a type of track is: the picture a list shows it by and the oscillator types its synth takes.
+struct TrackTypeTraits {
+    icon: Icon,
+    takes: Suitability,
 }

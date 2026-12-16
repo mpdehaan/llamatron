@@ -27,7 +27,7 @@ pub fn sent_spec(instrument: &Instrument) -> Data {
 
 /// A map of settings, built as data.
 pub fn settings(pairs: &[(&str, Data)]) -> Data {
-    Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
+    Data::map_of(pairs.to_vec())
 }
 
 /// A list of settings maps, built as data.

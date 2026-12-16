@@ -15,8 +15,7 @@ use crate::effects::knobs::{Knob, KNOB_COUNT};
 const MOST_LIFT: i64 = 12;
 
 fn tilt_eq(pairs: &[(&str, Data)]) -> TiltEq {
-    let spec =
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
+    let spec = Data::map_of(pairs.to_vec());
     TiltEq::compiled(&TiltEqEffect::from_data(&spec), RATE)
 }
 

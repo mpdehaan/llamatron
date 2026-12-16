@@ -6,11 +6,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{
     PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, OMITTED_ROLES, STATEMENT_ROWS,
 };
-use llamatron_model::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::objects::pattern::gate_dots::GateDot;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
@@ -188,7 +189,7 @@ pub(crate) struct StepValues {
     pub(super) tension: Vec<String>,
     pub(super) omit: RowWord<&'static [&'static str]>,
     pub(super) inversion: Option<i64>,
-    pub(super) double: RowWord<DoubleChoice>,
+    pub(super) double: RowWord<NoteDoubling>,
     pub(super) bass: RowWord<BassAbove>,
     pub(super) bass_octave: bool,
     pub(super) keyswitch: Vec<i64>,
@@ -287,7 +288,7 @@ impl StepValues {
             PatternRowWords::OMIT => self.omit = RowWord::of(value, omitted_roles),
             PatternRowWords::INVERSION => self.inversion = value.as_i64(),
             PatternRowWords::DOUBLE => {
-                self.double = RowWord::of(value, |word| doubled_notes(word).copied());
+                self.double = RowWord::of(value, NoteDoubling::from_word);
             }
             PatternRowWords::BASS => self.bass = RowWord::of(value, BassAbove::named),
             PatternRowWords::BASS_OCTAVE => self.bass_octave = value.is_truthy(),

@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_music_theory::tempo::seconds_at;
-use llamatron_strings::text::labels::{self, ColumnHeadings};
+use llamatron_strings::text::labels::ColumnHeadings;
 use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS};
 use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
@@ -25,7 +25,7 @@ use crate::objects::scale::{NamedScale, KIND, ROOT};
 use crate::objects::setlist::uses::{pattern_use_counts, uses_of};
 use crate::objects::setlist::{Item, Setlist};
 use crate::objects::song;
-use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::objects::track_type::TRACK_TYPE;
 use crate::values::scale::ScaleType;
 
 /// A list's row: the name of what it lists, the text of each of its columns, the first the name as shown, and the
@@ -268,16 +268,11 @@ pub fn pattern_rows(scope: ReadScope<'_>, names: &[String]) -> Vec<ListedRow> {
     let patterns = names.iter().filter_map(|name| Some((name, setlist.pattern(name)?)));
     let row = |(name, pattern): (&String, &Pattern)| {
         let track_type = pattern.get(&TRACK_TYPE);
-        let kind = match track_type {
-            TrackType::Normal => labels::MSG_NORMAL_KIND_COLUMN,
-            TrackType::Drum => labels::MSG_DRUM_KIND_COLUMN,
-            TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,
-        };
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
         let uses = use_counts.get(name).copied().unwrap_or_default();
         let cells = vec![
             name.clone(),
-            kind.to_string(),
+            track_type.label().to_string(),
             pattern.step_count().to_string(),
             clock_from_rational(seconds),
             uses.to_string(),

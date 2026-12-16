@@ -73,7 +73,7 @@ pub(crate) fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
     };
     let every_eighth = vec![true];
     set_part_steps(&mut timing, part, Some(every_eighth)).ok()?;
-    timing.set(part.step(), Some(EIGHTH.to_string())).ok()?;
-    timing.set(part.percent()?, Some(share)).ok()?;
+    timing.set(part.settings().step, Some(EIGHTH.to_string())).ok()?;
+    timing.set(part.settings().percent?, Some(share)).ok()?;
     Some(timing)
 }

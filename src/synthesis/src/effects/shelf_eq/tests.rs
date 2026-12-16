@@ -22,8 +22,7 @@ const HIGH_HEARD_HERTZ: [f64; 6] = [200.0, 2_000.0, 5_000.0, 10_000.0, 15_000.0,
 const LOW_HEARD_HERTZ: [f64; 4] = [30.0, 100.0, 400.0, 2_000.0];
 
 fn shelf_eq(pairs: &[(&str, Data)]) -> ShelfEq {
-    let spec =
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
+    let spec = Data::map_of(pairs.to_vec());
     ShelfEq::compiled(&ShelfEqEffect::from_data(&spec), RATE)
 }
 

@@ -12,8 +12,7 @@ use crate::dsp::testing::{level_change, sine, HALF_SECOND, RATE, TENTH_SECOND};
 use crate::effects::frequency_steps::OFF_HERTZ;
 
 fn cut_filter(pairs: &[(&str, Data)]) -> CutFilter {
-    let spec =
-        Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect());
+    let spec = Data::map_of(pairs.to_vec());
     CutFilter::compiled(&CutFilterEffect::from_data(&spec), RATE)
 }
 

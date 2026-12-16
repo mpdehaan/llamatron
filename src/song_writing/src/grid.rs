@@ -42,18 +42,35 @@ const TRIPLETS_IN_A_BEAT: usize = 3;
 const BEATS_IN_A_BAR: usize = EIGHTHS_IN_A_BAR / EIGHTHS_IN_A_BEAT;
 /// The triplet a beat's "and" falls on, counted from 0: the third, the short note of the shuffle's pair.
 const SHUFFLED_AND: usize = 2;
+/// The eighth a beat's "and" falls on, counted from 0: the second.
+const EIGHTHS_AND: usize = 1;
 /// How each grid's step is written as a length, such as a guitar's cell.
 const EIGHTH: &str = "1/8";
 const SIXTEENTH: &str = "1/16";
 const TRIPLET: &str = "1/12";
 
+/// What a grid's steps are: how many a beat holds, how a step's length is written, and the step a beat's "and" falls
+/// on, counted from 0.
+struct GridSteps {
+    in_a_beat: usize,
+    length: &'static str,
+    and_step: usize,
+}
+
 impl RhythmGrid {
+    fn grid_steps(self) -> GridSteps {
+        let (in_a_beat, length, and_step) = match self {
+            RhythmGrid::Eighths => (EIGHTHS_IN_A_BEAT, EIGHTH, EIGHTHS_AND),
+            RhythmGrid::Sixteenths => {
+                (SIXTEENTHS_IN_A_BEAT, SIXTEENTH, SIXTEENTHS_IN_A_BEAT / EIGHTHS_IN_A_BEAT)
+            }
+            RhythmGrid::Triplets => (TRIPLETS_IN_A_BEAT, TRIPLET, SHUFFLED_AND),
+        };
+        GridSteps { in_a_beat, length, and_step }
+    }
+
     pub(crate) fn steps_in_a_beat(self) -> usize {
-        match self {
-            RhythmGrid::Eighths => EIGHTHS_IN_A_BEAT,
-            RhythmGrid::Sixteenths => SIXTEENTHS_IN_A_BEAT,
-            RhythmGrid::Triplets => TRIPLETS_IN_A_BEAT,
-        }
+        self.grid_steps().in_a_beat
     }
 
     pub fn steps_in_a_bar(self) -> usize {
@@ -67,11 +84,7 @@ impl RhythmGrid {
 
     /// A step's length as a length is written, such as a guitar's cell.
     pub(crate) fn step_length(self) -> &'static str {
-        match self {
-            RhythmGrid::Eighths => EIGHTH,
-            RhythmGrid::Sixteenths => SIXTEENTH,
-            RhythmGrid::Triplets => TRIPLET,
-        }
+        self.grid_steps().length
     }
 
     /// The ticks of the tune a step lasts.
@@ -84,14 +97,8 @@ impl RhythmGrid {
     pub(crate) fn step_of_eighth(self, eighth: usize) -> usize {
         let beat = eighth / EIGHTHS_IN_A_BEAT;
         let on_the_and = !eighth.is_multiple_of(EIGHTHS_IN_A_BEAT);
-        let into_the_beat = match self {
-            RhythmGrid::Eighths => usize::from(on_the_and),
-            RhythmGrid::Sixteenths => {
-                usize::from(on_the_and) * (SIXTEENTHS_IN_A_BEAT / EIGHTHS_IN_A_BEAT)
-            }
-            RhythmGrid::Triplets => usize::from(on_the_and) * SHUFFLED_AND,
-        };
-        beat * self.steps_in_a_beat() + into_the_beat
+        let GridSteps { in_a_beat, and_step, .. } = self.grid_steps();
+        beat * in_a_beat + usize::from(on_the_and) * and_step
     }
 
     /// The steps a run of eighths lasts from an eighth: from the step its first falls on to the step the eighth after

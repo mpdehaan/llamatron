@@ -145,13 +145,13 @@ impl<'a> SongRealizer<'a> {
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
     /// its first play sent back to their start; a scene before it that can't be played changes nothing.
     pub(crate) fn draw_timeline(&self, scene: &SceneRepeat<'a>) -> Rendered<Rc<Timeline>> {
-        if let Some(found) = self.draw_cache.timeline(scene.number) {
+        if let Some(found) = self.draw_cache.timelines.get(&scene.number) {
             return Ok(found);
         }
         let mut values: Values = [0; DRAW_COUNT];
         let mut draws = self.uses_draws.then(|| DrawPositions::new(Rc::clone(&self.draws)));
         for written in &self.scenes[..scene.number as usize] {
-            let known = self.draw_cache.timeline(written.number);
+            let known = self.draw_cache.timelines.get(&written.number);
             let timeline = match known {
                 Some(timeline) => timeline,
                 None => {
@@ -163,7 +163,7 @@ impl<'a> SongRealizer<'a> {
                     match self.timeline_of(written, start, draws.as_ref()) {
                         Ok(timeline) => {
                             let timeline = Rc::new(timeline);
-                            self.draw_cache.cache_timeline(written.number, Rc::clone(&timeline));
+                            self.draw_cache.timelines.put(written.number, Rc::clone(&timeline));
                             timeline
                         }
                         Err(problem) if written.number == scene.number => return Err(problem),
@@ -174,7 +174,7 @@ impl<'a> SongRealizer<'a> {
             values = timeline.end_values();
             draws = timeline.end_draws().cloned();
         }
-        self.draw_cache.timeline(scene.number).ok_or_else(|| Self::cannot_be_played(scene))
+        self.draw_cache.timelines.get(&scene.number).ok_or_else(|| Self::cannot_be_played(scene))
     }
 
     /// A scene's draws' values from where they start: found by playing where a statement can cut a clip of it short, and
@@ -213,17 +213,18 @@ impl<'a> SongRealizer<'a> {
 
     /// A track's clip in a scene played without grabs or the draws' values, and what its steps draw.
     fn counted_clip(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<CountingRun> {
-        if let Some(found) = self.draw_cache.counting_run(scene.number, track) {
+        if let Some(found) = self.draw_cache.counted.get(&(scene.number, track)) {
             return Ok(found);
         }
         if self.cuts_passes(scene, track) {
-            if self.draw_cache.is_guessing(scene.number) {
+            if self.draw_cache.guesses.contains(&scene.number) {
                 return self.tried(scene, track);
             }
             self.draw_timeline(scene)?;
             return self
                 .draw_cache
-                .counting_run(scene.number, track)
+                .counted
+                .get(&(scene.number, track))
                 .ok_or_else(|| Self::cannot_be_played(scene));
         }
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
@@ -236,14 +237,14 @@ impl<'a> SongRealizer<'a> {
         let clip = ClipSlotPlayer::new(self, ClipLocation { scene, track }, clip_slot, &registers)
             .play()?;
         let counted = (clip, registers.recorded_changes());
-        self.draw_cache.cache_counting_run(scene.number, track, counted.clone());
+        self.draw_cache.counted.put((scene.number, track), counted.clone());
         Ok(counted)
     }
 
     /// A clip the draws can cut short, played against the scene's draws as they are guessed so far, and what it draws.
     fn tried(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<CountingRun> {
         let place = self.track_place(track);
-        let registers = match self.draw_cache.guess(scene.number) {
+        let registers = match self.draw_cache.guesses.get(&scene.number) {
             Some(Guess::Solo { start, draws, chooser }) => DrawAccess::Solo {
                 place,
                 changes: RefCell::new(Vec::new()),
@@ -335,7 +336,7 @@ impl<'a> SongRealizer<'a> {
         };
         let longest_fixed = fixed.iter().copied().max().unwrap_or(Rational::ZERO);
         self.draw_cache.with_guess(number, first, || {
-            self.clip_cache.cache_length(number, longest_fixed);
+            self.clip_cache.lengths.put(number, longest_fixed);
             self.converged_timeline(&deciding)
         })
     }
@@ -349,10 +350,10 @@ impl<'a> SongRealizer<'a> {
         loop {
             let lengths = self.ending_lengths(scene, deciding.ending)?;
             let longest = deciding.fixed.iter().chain(&lengths).copied().max();
-            self.clip_cache.cache_length(number, longest.unwrap_or(Rational::ZERO));
+            self.clip_cache.lengths.put(number, longest.unwrap_or(Rational::ZERO));
             for track in deciding.filling.iter().copied() {
                 let play = self.tried(scene, track)?;
-                self.draw_cache.cache_counting_run(number, track, play);
+                self.draw_cache.counted.put((number, track), play);
             }
             let changes = self.scene_changes(scene)?;
             // Every round draws the draws' random values from the same place, so that the same changes make the same timeline.
@@ -363,7 +364,7 @@ impl<'a> SongRealizer<'a> {
                 return Ok(timeline);
             }
             settled = Some(found);
-            self.draw_cache.revise_guess(number, Guess::Trial(Rc::new(timeline)));
+            self.draw_cache.guesses.put(number, Guess::Trial(Rc::new(timeline)));
         }
     }
 
@@ -378,12 +379,12 @@ impl<'a> SongRealizer<'a> {
         for track in ending.iter().copied() {
             plays.push((track, self.tried(scene, track)?));
         }
-        self.draw_cache.evict_counting_runs(number);
+        self.draw_cache.counted.retain(|(scene, _)| *scene != number);
         let mut lengths = Vec::new();
         for (track, play) in plays {
             let length = play.0.total_length()?;
-            self.draw_cache.cache_decided_length(number, track, length);
-            self.draw_cache.cache_counting_run(number, track, play);
+            self.draw_cache.decided.put((number, track), length);
+            self.draw_cache.counted.put((number, track), play);
             lengths.push(length);
         }
         Ok(lengths)
