@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's actions: Next tab shows the page's next tab, after its last its first; Insert step and
 //! Remove step act on the steps of the page shown, a setting's own editor's row or a pattern's Grid tab, Remove step
-//! never on the fewest steps nor on a drum's notes, whose letters take its key; Size, Munge and Load over edit the whole pattern; the others are not built yet. Chord,
+//! never on the fewest steps nor on a drum's notes, whose letters take its key; Cell length makes an own editor's cells
+//! the next length they may be, after the last the first, and Ready-made asks an own editor's choice of ready-made rows,
+//! such as an Accompaniment's bars; Size, Munge and Load over edit the whole pattern; the others
+//! are not built yet. Chord,
 //! Keyswitch, Grab, Split, Sharp or flat, Entry size and Adjust act on the piano roll alone
 //! (Sharp or flat and Adjust the user, 2026-12-12): Adjust's `[` shortens the note under the cursor and `]` lengthens
 //! it by a step, Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting one
@@ -22,7 +25,7 @@ use llamatron_session::input::key::Key;
 use crate::actions::UiUserAction;
 use crate::window::UiWindow;
 
-pub static ACTIONS: [UiUserAction; 15] = [
+pub static ACTIONS: [UiUserAction; 17] = [
     UiUserAction::new(Command::NextTab).doing(|window, _| {
         window.show_next_tab();
     }),
@@ -36,6 +39,10 @@ pub static ACTIONS: [UiUserAction; 15] = [
             window.run_on_step(&REMOVE_STEP);
         }
     }),
+    UiUserAction::new(Command::CellLength).doing(|window, _| {
+        window.edit_own_steps(|_| StepRowEdit::NextCellLength);
+    }),
+    UiUserAction::new(Command::ReadyMade).doing(|window, _| window.pick_ready_made()),
     UiUserAction::new(Command::Size).doing(|window, _| window.run_on_pattern(&SIZE)),
     UiUserAction::new(Command::Munge).doing(|window, _| window.run_on_pattern(&MUNGE)),
     UiUserAction::new(Command::LoadOver).doing(|window, _| window.run_on_pattern(&LOAD_OVER)),

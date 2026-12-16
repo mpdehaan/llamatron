@@ -150,7 +150,19 @@ function nothingOverlapsOrRunsPast(region: HTMLElement): string[] {
   const scrolling = [region, ...all(region, '*')]
     .filter((element) => !element.classList.contains(SCROLL_AREA) && runsPast(element))
     .map((element) => `3: ${element.className || element.tagName} holds more than it shows, though it does not scroll`);
-  return [...outside, ...overlapping, ...scrolling];
+  return [...outside, ...overlapping, ...scrolling, ...drawingsFitAcross(region)];
+}
+
+/** Rule 3, for a drawing: drawn for the room the glass gives it, its every line of text stands inside its box across,
+ * none running past the right edge to be reached only by scrolling sideways. */
+function drawingsFitAcross(region: HTMLElement): string[] {
+  return all(region, '.character-grid')
+    .filter((drawing) => drawing.scrollWidth > drawing.clientWidth + SAME_EDGE)
+    .map((drawing) => {
+      const lines = drawing.textContent.split('\n');
+      const longest = lines.reduce((widest, line) => (line.length > widest.length ? line : widest), '');
+      return `3: a drawing's line runs past its region: "${longest.trim()}"`;
+    });
 }
 
 /** Rule 6: a table's gaps between columns are all the one gap; its rows touch with no empty row between. */

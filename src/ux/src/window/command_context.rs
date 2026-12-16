@@ -43,53 +43,79 @@ impl UiWindow {
     fn command_context(&self) -> CommandContext {
         let place = self.arrange_place();
         let address = self.page_address();
+        CommandContext::of(
+            [
+                (Fact::DialogAsks, self.has_answer()),
+                (Fact::PickerOpen, self.has_picker_dialog()),
+                (Fact::CanGoBack, self.can_go_back()),
+                (Fact::HasJump, self.jump_target().is_some()),
+                (Fact::CanCut, self.can_edit_on_page(UiEdit::Cut)),
+                (Fact::CanCopy, self.can_copy() || self.can_edit_on_page(UiEdit::Copy)),
+                (Fact::CanPaste, self.can_edit_on_page(UiEdit::Paste)),
+                (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
+                (
+                    Fact::DeleteKeyReaches,
+                    self.key_scope() != KeyScope::Page || self.can_edit_on_page(UiEdit::Delete),
+                ),
+                (Fact::OnToggle, self.toggle_under_cursor().is_some()),
+                (Fact::Listens, self.session.is_listened_to()),
+                (Fact::Playing, self.is_playing()),
+                (
+                    Fact::FromScene,
+                    matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),
+                ),
+                (Fact::ModeDigitsFree, self.can_choose_mode_by_digit()),
+                (Fact::OnArrange, *address == PageAddress::Arrange),
+                (
+                    Fact::OnSceneOrClip,
+                    matches!(
+                        place,
+                        Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)
+                    ),
+                ),
+                (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader(_)))),
+                (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
+                (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
+                (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
+                (Fact::OnAddScene, place == Some(Focus::AddScene)),
+                (Fact::OnTrack, self.cursor_track().is_some()),
+                (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
+                (Fact::OnReset, self.reset_under_cursor().is_some()),
+                (Fact::HasSections, self.has_sections()),
+                (Fact::OnSection, matches!(self.page_cursor(), Some(Focus::Section(_)))),
+            ]
+            .into_iter()
+            .chain(self.steps_facts())
+            .chain(self.sidebar_facts()),
+        )
+    }
+
+    /// The facts of the sidebar: the mode shown and what its cursor is on.
+    fn sidebar_facts(&self) -> Vec<(Fact, bool)> {
         let mode = self.shown_mode();
-        CommandContext::of([
-            (Fact::DialogAsks, self.has_answer()),
-            (Fact::PickerOpen, self.has_picker_dialog()),
-            (Fact::CanGoBack, self.can_go_back()),
-            (Fact::HasJump, self.jump_target().is_some()),
-            (Fact::CanCut, self.can_edit_on_page(UiEdit::Cut)),
-            (Fact::CanCopy, self.can_copy() || self.can_edit_on_page(UiEdit::Copy)),
-            (Fact::CanPaste, self.can_edit_on_page(UiEdit::Paste)),
-            (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
-            (
-                Fact::DeleteKeyReaches,
-                self.key_scope() != KeyScope::Page || self.can_edit_on_page(UiEdit::Delete),
-            ),
-            (Fact::OnToggle, self.toggle_under_cursor().is_some()),
-            (Fact::Listens, self.session.is_listened_to()),
-            (Fact::Playing, self.is_playing()),
-            (Fact::FromScene, matches!(address, PageAddress::Arrange | PageAddress::Scene { .. })),
-            (Fact::ModeDigitsFree, self.can_choose_mode_by_digit()),
-            (Fact::OnArrange, *address == PageAddress::Arrange),
-            (
-                Fact::OnSceneOrClip,
-                matches!(place, Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)),
-            ),
-            (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader(_)))),
-            (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
-            (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
-            (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
-            (Fact::OnAddScene, place == Some(Focus::AddScene)),
-            (Fact::OnTrack, self.cursor_track().is_some()),
-            (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
-            (Fact::OnReset, self.reset_under_cursor().is_some()),
-            (Fact::OnPattern, address.is_pattern()),
-            (Fact::OnGrid, self.pattern_tab() == Some(tabs::GRID) || self.own_editor().is_some()),
-            (Fact::OnRoll, self.pattern_tab() == Some(tabs::ROLL)),
-            (Fact::OnKit, self.pattern_tab() == Some(tabs::KIT)),
-            (Fact::CanRemoveStep, self.can_remove_step()),
-            (Fact::HasKitInstrument, self.has_kit_instrument()),
-            (Fact::HasSections, self.has_sections()),
-            (Fact::OnSection, matches!(self.page_cursor(), Some(Focus::Section(_)))),
+        vec![
             (Fact::ListAddedTo, mode.list().is_added_to),
             (Fact::InPatternsMode, mode == SidebarMode::Patterns),
             (Fact::OnPatternRow, self.is_on_pattern_row()),
             (Fact::OnModeIcons, self.is_on_mode_icons()),
             (Fact::OffersRename, self.offers(ListActionKind::Rename)),
             (Fact::OnGroupName, self.is_on_group_name()),
-        ])
+        ]
+    }
+
+    /// The facts of a page of steps, a pattern's or a setting's own editor's: which it is, what its cursor is on, and
+    /// what it offers.
+    fn steps_facts(&self) -> Vec<(Fact, bool)> {
+        vec![
+            (Fact::OnPattern, self.page_address().is_pattern()),
+            (Fact::OnGrid, self.pattern_tab() == Some(tabs::GRID) || self.own_editor().is_some()),
+            (Fact::OnRoll, self.pattern_tab() == Some(tabs::ROLL)),
+            (Fact::OnKit, self.pattern_tab() == Some(tabs::KIT)),
+            (Fact::CanRemoveStep, self.can_remove_step()),
+            (Fact::HasCellLength, self.has_cell_length()),
+            (Fact::HasReadyMade, self.ready_made().is_some()),
+            (Fact::HasKitInstrument, self.has_kit_instrument()),
+        ]
     }
 
     /// Where the page's cursor is, as the page is described.

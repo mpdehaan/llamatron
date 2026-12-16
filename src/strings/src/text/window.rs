@@ -86,6 +86,8 @@ impl ActionTitle {
     pub const NEXT_TAB: &'static str = "Next tab";
     pub const INSERT_STEP: &'static str = "Insert step";
     pub const REMOVE_STEP: &'static str = "Remove step";
+    pub const CELL_LENGTH: &'static str = "Cell length";
+    pub const READY_MADE_BAR: &'static str = "Ready-made bar";
     pub const HEAR_VOICE: &'static str = "Hear voice";
     pub const INSTRUMENT: &'static str = "Instrument";
     pub const SIZE: &'static str = "Size";

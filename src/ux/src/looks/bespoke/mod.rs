@@ -2,12 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages the sidebar's rows open. Those that are drawings, under their fields where they have any, each worked out
-//! from the open set by the drawing code the text UI shares, a module each, registered by one line: a groove's cells, a
-//! scale's keyboard, a draw's slots and a pattern's views; and those that are fields alone, the Mixers page, registered
-//! beside them.
+//! from the open set by the drawing code the text UI shares, a module each, registered by one line: a scale's keyboard,
+//! a draw's slots and a pattern's views; and those that are fields alone, the Mixers page, registered beside them.
 
 mod draw;
-mod groove;
 pub mod pattern;
 mod scale;
 
@@ -32,8 +30,7 @@ pub struct UiBespokePage {
 }
 
 /// Every bespoke page, a line each.
-pub const BESPOKE_PAGES: [UiBespokePage; 4] =
-    [groove::PAGE, scale::PAGE, draw::PAGE, pattern::PAGE];
+pub const BESPOKE_PAGES: [UiBespokePage; 3] = [scale::PAGE, draw::PAGE, pattern::PAGE];
 
 /// The pages of the sidebar's rows that are fields alone, with no drawing, a line each: the Mixers page.
 pub const FIELD_PAGES: [UiBespokePage; 1] = [MIXERS_PAGE];

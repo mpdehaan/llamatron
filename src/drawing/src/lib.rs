@@ -9,7 +9,6 @@ pub mod chord_dialog;
 pub mod constants;
 pub mod frame;
 pub mod geometry;
-pub mod groove_cells;
 pub mod keyboard;
 pub mod map;
 pub mod pattern;

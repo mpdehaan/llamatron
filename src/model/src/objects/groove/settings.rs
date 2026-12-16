@@ -10,7 +10,7 @@ use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
-use llamatron_strings::{errors, labels, legends};
+use llamatron_strings::{errors, labels, legends, messages};
 
 use crate::file::constants::file_format::GrooveWords;
 use crate::objects::groove::Groove;
@@ -28,7 +28,7 @@ pub const MAX_GROOVE_CELLS: i64 = 32;
 const DEFAULT_CELL_LENGTH: &str = "1/16";
 
 /// The lengths a groove's cell may be, as the file writes them, shortest first.
-const CELL_LENGTHS: &[&str] = &["1/32", DEFAULT_CELL_LENGTH, "1/8", "1/4"];
+pub const CELL_LENGTHS: &[&str] = &["1/32", DEFAULT_CELL_LENGTH, "1/8", "1/4"];
 
 /// A groove's cells, each moving its step by a share of the cell in percent.
 pub static CELLS: Setting<WholeListKind> = Setting::optional(
@@ -51,7 +51,15 @@ pub static CELL_LENGTH: Setting<ListedRationalKind> = Setting::new(
 )
 .defaulting_to(DEFAULT_CELL_LENGTH);
 
-/// A groove's settings in the file's order: its cells, then how long each is.
+/// A groove's settings in the file's order: its cells, then how long each is, each locked on a factory groove.
 pub(crate) fn groove_layout() -> ObjectLayout<Groove> {
-    ObjectLayout::filed(vec![ObjectSetting::of(&CELLS), ObjectSetting::of(&CELL_LENGTH)])
+    ObjectLayout::filed(vec![
+        ObjectSetting::of(&CELLS).locked(factory_lock),
+        ObjectSetting::of(&CELL_LENGTH).locked(factory_lock),
+    ])
+}
+
+/// Why a factory groove's setting cannot be changed; none for the set's own.
+fn factory_lock(groove: &Groove, _: &()) -> Option<&'static str> {
+    groove.is_factory.then_some(messages::MSG_FACTORY_GROOVE_NOTE)
 }

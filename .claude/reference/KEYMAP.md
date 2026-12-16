@@ -69,7 +69,7 @@ is fixed.
 ## Settings Pages
 
 The pages of fields: the file settings' Set and Song tabs, a track's, a scene's and a clip's tabs, an instrument's
-tabs, a scale's, a draw's, a groove's and a mixer's page, a pattern's Details tab.
+tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
 - `[` and `]` step a value · digits type a number · `ENTER` types or opens a choice's picker · `Space` or `ENTER`
@@ -78,6 +78,19 @@ tabs, a scale's, a draw's, a groove's and a mixer's page, a pattern's Details ta
   tenth as far
 - A clip's Patterns tab: `ENTER` or `J` opens the pattern · `A` or `ENTER` on `+ Add` adds an existing pattern of
   the track's kind or a new one · `Bksp` takes it out (never the last) · `L` Listen
+
+## Own Editors
+
+A row of steps edited on a page of its own: a Timing part's steps, an Arp's offsets and an Accompaniment's bar,
+opened by `ENTER` on their fields, and a groove's page, its cells.
+
+- Left and Right, `Home` and `End` move along the row, the cells shown scrolling sideways to keep the cursor's in view
+- `I` Insert step · `D` Remove step (never fewer than the row's fewest)
+- Switches: `Space` or `ENTER` flips · offsets: digits type a number, `[` and `]` step it, `Space` or `ENTER` switches
+  it silent, `Bksp` clears · a bar: `[` and `]` step a cell's stroke, `Space` or `ENTER` accents it, `S` Cell length
+  (after the last the first), `R` Ready-made bar (a picker of the ready-made bars, the one chosen written whole)
+- A groove's cells: `[` and `]` step the amount, digits type it · `S` Cell length, after the longest the shortest ·
+  `Bksp` puts the cell length back · a factory groove takes no edit
 - More Generators tabs: `ENTER` opens the generator · `A` adds one of the set's · `Bksp` takes it out
 - A track's Instrument side: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · not built: Preview pattern, Keyswitch map

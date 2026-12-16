@@ -27,6 +27,8 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::objects::clip::{self, ClipContext, ClipSlot};
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::groove::factory::named_groove;
+use crate::objects::groove::Groove;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::pattern::Pattern;
@@ -54,6 +56,12 @@ pub struct PatternRef {
 /// One of the current song's draws, AD to HD, by its name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DrawRef {
+    pub name: String,
+}
+
+/// A groove the set names, its own or a factory groove, by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GrooveRef {
     pub name: String,
 }
 
@@ -232,6 +240,29 @@ impl AddressedObject for DrawRef {
         change: impl FnOnce(&mut Draw) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         edited.song().map_or(Ok(()), |song| song.change_draw(&self.name, change))
+    }
+}
+
+impl AddressedObject for GrooveRef {
+    type Object = Groove;
+
+    type Context<'a> = ();
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Groove(self.clone())
+    }
+
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Groove>, ())> {
+        Some((named_groove(scope.setlist(), &self.name)?, ()))
+    }
+
+    /// The set's own groove changes; a factory groove, which the set does not hold, stays as it is.
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Groove) -> Result<(), ValueError>,
+    ) -> Result<(), String> {
+        changed(edited.setlist.groove_mut(&self.name), change)
     }
 }
 

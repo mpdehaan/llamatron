@@ -5,7 +5,6 @@
 src/backend/src/audio/player.rs output_names
 src/core/src/editing/facts.rs choice_values
 src/model/src/file/constants/file_format/chords.rs PROGRESSION_CHORDS
-src/model/src/objects/generators/accompaniment.rs CELL_LENGTHS
 src/model/src/objects/generators/accompaniment.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/arp.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/chords.rs MAX_PROGRESSION_INVERSION
@@ -22,7 +21,6 @@ src/model/src/objects/instrument/mod.rs make_preview
 src/model/src/objects/instrument/mod.rs through_port
 src/model/src/objects/instrument/previews.rs preview_key
 src/model/src/objects/setlist/generator_order.rs listed_names
-src/model/src/objects/setlist/mod.rs groove_mut
 src/model/src/objects/song/mod.rs melodic_count
 src/model/src/fundamentals/chord_text.rs of_degree
 src/model/src/fundamentals/numerals.rs wizard_numeral

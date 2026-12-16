@@ -25,6 +25,7 @@ use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
 use crate::objects::pattern::step_rows::StepWrite;
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
+use crate::pages::own_editors::EditedSetting;
 
 /// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
@@ -34,8 +35,8 @@ use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 /// kit's voice of a sound, counted from 1; the set's file as the program holds it; a set file to open over it, by its
 /// path; a group of patterns by its name, none standing for the patterns in no group; the kinds of export the program
 /// offers; the track, scene or clip whose generators a page lists; the note the piano roll's cursor is on; a note
-/// dragged on the piano roll; the hit a kit's grid's cursor is on; or a step of a pattern with what is written to its
-/// rows.
+/// dragged on the piano roll; the hit a kit's grid's cursor is on; a step of a pattern with what is written to its
+/// rows; or a setting edited on its own editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -58,6 +59,7 @@ pub enum Target {
     Opening { file: SetFile, path: String },
     Exports(Vec<ExportOffer>),
     Generators(GeneratorOwner),
+    Edited(EditedSetting),
 }
 
 /// An operation asked of a target, with the answers its dialogs were given so far.
@@ -201,6 +203,7 @@ impl Target {
     pub fn rows(&self) -> Option<SharedRows> {
         match self {
             Target::Pattern(pattern) => Some(PatternRef { name: pattern.name.clone() }.shared()),
+            Target::Edited(edited) => Some(edited.rows.clone()),
             _ => None,
         }
     }

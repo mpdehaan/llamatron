@@ -4,18 +4,23 @@
 //! An Accompaniment's bar editor as a person uses it: ENTER on Bar opens it on the folk strum, its remark naming the
 //! cell and the line under it the cursor's cell's stroke; `[` and `]` step a cell's stroke round the strokes; Space
 //! accents a cell as one undo step, and a click on the cursor's cell does the same; Insert step puts in a cell playing
-//! nothing.
+//! nothing; Cell length makes the cells the next length, after the last the first; Ready-made bar writes the bar chosen
+//! from every ready-made bar.
 
 use std::path::Path;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
-use llamatron_model::objects::generators::accompaniment::{self, MSG_BAR_LABEL};
+use llamatron_model::objects::generators::accompaniment::{
+    self, CELL, CELL_LENGTHS, MSG_BAR_LABEL,
+};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::ready_bars::DEFAULT_READY_BAR;
+use llamatron_model::objects::generators::ready_bars::{DEFAULT_READY_BAR, READY_BARS};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -44,6 +49,9 @@ const UNDO_KEY: Key = Key::Control('z');
 const STEP_UP_KEY: Key = Key::Character(']');
 const STEP_DOWN_KEY: Key = Key::Character('[');
 const INSERT_STEP_KEY: Key = Key::Character('i');
+/// The keys of Cell length and Ready-made bar.
+const CELL_LENGTH_KEY: Key = Key::Character('s');
+const READY_MADE_KEY: Key = Key::Character('r');
 
 /// The name of the Accompaniment the tests edit.
 fn accompaniment_name() -> String {
@@ -67,13 +75,23 @@ fn on_bar() -> UiDescriptionReader {
     reader
 }
 
-/// The strokes of the Accompaniment's bar and whether each is accented, as it plays them.
-fn played(reader: &UiDescriptionReader) -> Vec<(GuitarStroke, bool)> {
+/// The Accompaniment's settings as the set holds them.
+fn settings(reader: &UiDescriptionReader) -> GeneratorSettings {
     let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::ACCOMPANIMENT);
     let section = entry.expect("the Accompaniment's kind").section;
     let address = GeneratorAddress::Named { section, name: accompaniment_name() };
-    let settings = address.settings(reader.window().session.document.scope()).expect("it is there");
+    address.settings(reader.window().session.document.scope()).expect("it is there")
+}
+
+/// The strokes of the Accompaniment's bar and whether each is accented, as it plays them.
+fn played(reader: &UiDescriptionReader) -> Vec<(GuitarStroke, bool)> {
+    let settings = settings(reader);
     accompaniment::bar(&settings).into_iter().zip(accompaniment::accents(&settings)).collect()
+}
+
+/// How long each cell of the Accompaniment's bar lasts, as written.
+fn cell(reader: &UiDescriptionReader) -> String {
+    settings(reader).get(&CELL).as_written().to_string()
 }
 
 /// The folk strum's strokes and accents, which the bar plays where it writes none.
@@ -138,6 +156,39 @@ fn space_accents_a_cell_as_one_undo_step_and_a_click_on_the_cursors_cell_does_th
     assert_eq!(played(&reader), folk_strum(), "the accent is one undo step");
     click_first_cell(&mut reader);
     assert_eq!(played(&reader), expected, "a click on the cursor's cell accents it");
+}
+
+#[test]
+fn cell_length_makes_the_bars_cells_the_next_length_after_the_last_the_first() {
+    let mut reader = on_bar();
+    let at = CELL_LENGTHS
+        .iter()
+        .position(|length| *length == FOLK_STRUM_CELL)
+        .expect("the folk strum's cell is one of the lengths");
+    for step in 1..=CELL_LENGTHS.len() {
+        reader.press(CELL_LENGTH_KEY);
+        let expected = CELL_LENGTHS[(at + step) % CELL_LENGTHS.len()];
+        assert_eq!(cell(&reader), expected);
+        assert!(line(&reader, REMARK_LINE).contains(expected), "{}", line(&reader, REMARK_LINE));
+    }
+    assert_eq!(played(&reader), folk_strum(), "the strokes stay as they are");
+}
+
+#[test]
+fn ready_made_bar_offers_every_ready_made_bar_and_writes_the_one_chosen_as_one_undo_step() {
+    let mut reader = on_bar();
+    reader.press(READY_MADE_KEY);
+    let shown: Vec<String> = READY_BARS.iter().map(|ready| ready.shown.to_string()).collect();
+    assert_eq!(reader.subwindow_rows(), shown);
+    let chosen = READY_BARS.last().expect("ready-made bars");
+    assert!(reader.click_subwindow_row(chosen.shown), "the bar is chosen");
+    let strokes = chosen.strokes.iter().filter_map(|word| GuitarStroke::from_word(word));
+    let expected: Vec<_> = strokes.zip(chosen.accents.iter().copied()).collect();
+    assert_eq!(played(&reader), expected);
+    assert_eq!(cell(&reader), chosen.cell);
+    reader.press(UNDO_KEY);
+    assert_eq!(played(&reader), folk_strum(), "one undo step puts the bar back");
+    assert_eq!(cell(&reader), FOLK_STRUM_CELL);
 }
 
 #[test]

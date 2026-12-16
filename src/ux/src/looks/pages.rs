@@ -37,21 +37,24 @@ impl UiShownVisit {
     }
 }
 
-/// The page a visit shows as the open set shows it, on the tab it names, else its first; None on Arrange, the stress
-/// table, and a page of something the set does not hold.
+/// The page a visit shows as the open set shows it: a setting's own editor where that is the page's body, else the page
+/// on the tab it names, else its first; None on Arrange, the stress table, and a page of something the set does not
+/// hold.
 pub fn describe_live_page(
     document: &Document,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;
     let tab = visit.tab;
+    if let Some(edited) = visit.address.edited_setting() {
+        return describe_own_editor(document, &edited, visit.editor_step, shown.room);
+    }
     match &visit.address {
         PageAddress::Item { mode: SidebarMode::Generators, name } => {
             let object = PageObject::generator(document.scope(), name)?;
             describe_object_page(&object, tab, document)
         }
         PageAddress::Item { .. } => describe_bespoke(document, shown),
-        PageAddress::OwnEditor(edited) => describe_own_editor(document, edited, visit.editor_step),
         PageAddress::Track { track } => describe_track_page(document, *track, visit),
         PageAddress::SetFile => describe_object_page(&PageObject::Set, tab, document),
         address => {

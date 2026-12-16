@@ -92,6 +92,8 @@ pub enum Command {
     NextTab,
     InsertStep,
     RemoveStep,
+    CellLength,
+    ReadyMade,
     Size,
     Munge,
     LoadOver,
@@ -208,7 +210,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 87] = [
+static DEFINITIONS: [(Command, CommandDefinition); 89] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
@@ -495,6 +497,18 @@ static DEFINITIONS: [(Command, CommandDefinition); 87] = [
         CommandDefinition::new(ActionTitle::REMOVE_STEP, Some(Icon::SquareMinus), Steps, &NotBuilt)
             .when(EnabledWhen(Fact::CanRemoveStep))
             .keyed_when(Fact::OnGrid),
+    ),
+    (
+        Command::CellLength,
+        CommandDefinition::new(ActionTitle::CELL_LENGTH, None, Steps, &NotBuilt)
+            .when(ShownWhen(Fact::HasCellLength))
+            .keyed_when(Fact::HasCellLength),
+    ),
+    (
+        Command::ReadyMade,
+        CommandDefinition::new(ActionTitle::READY_MADE_BAR, None, Steps, &NotBuilt)
+            .when(ShownWhen(Fact::HasReadyMade))
+            .keyed_when(Fact::HasReadyMade),
     ),
     (
         Command::Size,

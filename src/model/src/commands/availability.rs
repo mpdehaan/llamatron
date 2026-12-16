@@ -57,6 +57,8 @@ pub enum Fact {
     OnRoll,
     OnKit,
     CanRemoveStep,
+    HasCellLength,
+    HasReadyMade,
     HasKitInstrument,
     HasSections,
     OnSection,

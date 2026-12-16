@@ -4,10 +4,11 @@
 //! Which page is open, on which object.
 
 use llamatron_document::history::Renames;
-use llamatron_model::addresses::{ClipRef, GeneratorOwner, SceneRef, TrackRef};
+use llamatron_model::addresses::{ClipRef, GeneratorOwner, GrooveRef, SceneRef, TrackRef};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
 use llamatron_model::pages::own_editors::EditedSetting;
+use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::navigation::focus::Focus;
@@ -79,6 +80,18 @@ impl PageAddress {
     pub fn is_listened_to(&self) -> bool {
         let is_scale = matches!(self, PageAddress::Item { mode: SidebarMode::Scales, .. });
         matches!(self, PageAddress::Clip { .. }) || self.is_pattern() || is_scale
+    }
+
+    /// The setting edited on the page where its body is that setting's own editor: the setting a field's ENTER opened,
+    /// or the one a groove's page edits; none for any other page.
+    pub fn edited_setting(&self) -> Option<EditedSetting> {
+        match self {
+            PageAddress::OwnEditor(edited) => Some(edited.clone()),
+            PageAddress::Item { mode: SidebarMode::Grooves, name } => {
+                PageObject::Groove(GrooveRef { name: name.clone() }).own_editor()
+            }
+            _ => None,
+        }
     }
 
     /// Whether the page is a pattern's.

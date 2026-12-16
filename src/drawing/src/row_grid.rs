@@ -13,12 +13,15 @@ use crate::{fit, fit_aligned, Align};
 
 pub const LABEL_WIDTH: usize = 8;
 const BAR_WIDTH: usize = 1;
+/// The column a row's first cell starts at: after the bar, the label and the bar after it.
+const FIRST_CELL_LEFT: usize = BAR_WIDTH + LABEL_WIDTH + BAR_WIDTH;
 const HEADING_GAP: &str = " ";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HeadingStyle {
     Dim,
     Bold,
+    Plain,
 }
 
 impl HeadingStyle {
@@ -26,6 +29,7 @@ impl HeadingStyle {
         match self {
             HeadingStyle::Dim => TextRole::Remark,
             HeadingStyle::Bold => TextRole::Heading,
+            HeadingStyle::Plain => TextRole::Plain,
         }
     }
 }
@@ -37,13 +41,26 @@ pub enum RowGridLine {
     Drawn(Text),
 }
 
-/// The steps a one-row editor shows: the first, the one past the last, the lines it has room for, and the cursor's.
-#[derive(Clone, Copy)]
+/// The steps a one-row editor shows: the first, and the one past the last.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VisibleRowSteps {
     pub first: usize,
     pub last: usize,
-    pub height: usize,
-    pub step: usize,
+}
+
+impl VisibleRowSteps {
+    /// The steps of a row of a count shown where there is room for some, a room's worth at a time, those around the
+    /// cursor's step, the last as many as the first.
+    pub fn around(count: usize, step: usize, room: usize) -> VisibleRowSteps {
+        let shown = room.max(1);
+        let first = (step / shown * shown).min(count.saturating_sub(shown));
+        VisibleRowSteps { first, last: (first + shown).min(count) }
+    }
+
+    /// How many steps are shown.
+    pub fn count(&self) -> usize {
+        self.last - self.first
+    }
 }
 
 pub struct RowGrid {
@@ -101,13 +118,18 @@ impl RowGrid {
 
     /// The column a row's cell at a place along it starts at, from 0.
     fn cell_left(&self, place: usize) -> usize {
-        BAR_WIDTH + LABEL_WIDTH + BAR_WIDTH + place * (self.cell_width + BAR_WIDTH)
+        FIRST_CELL_LEFT + place * (self.cell_width + BAR_WIDTH)
     }
 
     /// The place along a row of the cell drawn at a column, from 0; none left of the first cell.
     pub fn place_at(&self, column: usize) -> Option<usize> {
         let along = column.checked_sub(self.cell_left(0))?;
         Some(along / (self.cell_width + BAR_WIDTH))
+    }
+
+    /// How many cells of a width a row has room for at a width of its own, at least one.
+    pub fn cells_room(cell_width: usize, width: usize) -> usize {
+        (width.saturating_sub(FIRST_CELL_LEFT) / (cell_width + BAR_WIDTH)).max(1)
     }
 }
 

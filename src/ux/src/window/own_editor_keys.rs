@@ -9,11 +9,11 @@
 //! does (session/own_editor.rs); each change is one undo step, and a refusal is lit in the status.
 
 use llamatron_document::GestureStart;
+use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::pages::own_editors::{EditedSetting, StepRowEdit};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::TypedDigits;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::own_editor::{EditorAct, EditorPage};
 
 use crate::looks::own_editor::{level_toward, step_on_cell};
@@ -24,12 +24,9 @@ use crate::window::pattern_mouse::pointer_press;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// The setting edited on the page on top, where it is a setting's own editor.
+    /// The setting edited on the page on top, where its body is a setting's own editor.
     pub(crate) fn own_editor(&self) -> Option<EditedSetting> {
-        match self.page_address() {
-            PageAddress::OwnEditor(edited) => Some(edited.clone()),
-            _ => None,
-        }
+        self.page_address().edited_setting()
     }
 
     /// What a key does on a setting's own editor; false where the page on top is none, or where the key does nothing
@@ -66,7 +63,7 @@ impl UiWindow {
             edited: &edited,
             step: visit.editor_step,
         };
-        let found = press.cell.and_then(|cell| step_on_cell(&page, press.target, cell));
+        let found = press.cell.and_then(|cell| step_on_cell(&page, self.room, press.target, cell));
         let Some((step, level)) = found else { return false };
         let pressed = page.press(step, level, pointer_press(press));
         let gesture = self.session.document.gesture_start();
@@ -97,7 +94,7 @@ impl UiWindow {
         };
         let Some(edit) = step
             .cell
-            .and_then(|cell| level_toward(&page, cell))
+            .and_then(|cell| level_toward(&page, self.room, cell))
             .and_then(|level| page.drag_to(level))
         else {
             return;
@@ -114,6 +111,27 @@ impl UiWindow {
             self.edit_own(&edited, made);
         }
         true
+    }
+
+    /// Whether the page on top is a setting's own editor whose cells last a length a setting says, which Cell length
+    /// changes.
+    pub(crate) fn has_cell_length(&self) -> bool {
+        let edited = self.own_editor();
+        edited.and_then(|edited| edited.editor()?.cell).is_some()
+    }
+
+    /// The choice of ready-made rows the setting's own editor on top offers, such as an Accompaniment's ready-made bars;
+    /// none where the page on top is no editor offering one.
+    pub(crate) fn ready_made(&self) -> Option<&'static Operation> {
+        self.own_editor()?.editor()?.ready_made
+    }
+
+    /// Ready-made on a setting's own editor: its choice of ready-made rows asked, the one chosen written over the row.
+    pub(crate) fn pick_ready_made(&mut self) {
+        let (Some(operation), Some(edited)) = (self.ready_made(), self.own_editor()) else {
+            return;
+        };
+        self.run_operation(operation, Request::new(Target::Edited(edited)));
     }
 
     /// Whether Remove step acts on a setting's own editor: where the row has more than its fewest steps.

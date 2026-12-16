@@ -113,7 +113,6 @@ pub const MSG_PLAYING_CLOCK: &str = "▶ {at} / {total}";
 pub const MSG_SYNTH_LOAD: &str = "{clock}  synth {percent}%";
 pub const MSG_SYNTH_LOAD_AND_DROPOUTS: &str = "{clock}  synth {percent}%, {dropouts} dropouts";
 pub const MSG_OWN_GROOVE_SHOWN: &str = "yours";
-pub const MSG_GROOVE_NAME_SHOWN: &str = "  {label}: {name}";
 pub const MSG_GROOVE_OFF_SHOWN: &str = "off";
 pub const MSG_FROM_PATTERN_SHOWN: &str = "{value} (from pattern)";
 pub const MSG_FROM_INSTRUMENT_SHOWN: &str = "{value} (from instrument)";

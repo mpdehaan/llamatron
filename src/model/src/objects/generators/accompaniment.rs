@@ -423,14 +423,24 @@ pub fn accents_of(bar: Option<&Data>, accents: Option<&Data>) -> Vec<bool> {
 
 /// Its bar's name: the name of the ready-made bar it plays, else the word for a bar of its own.
 pub fn bar_name(accompaniment: &GeneratorSettings) -> &'static str {
-    let (strokes, accents) = (bar(accompaniment), accents(accompaniment));
     let cell = accompaniment.get(&CELL).as_written().to_string();
+    let played = played_ready_bar(&bar(accompaniment), &accents(accompaniment), &cell);
+    played.map_or(MSG_OWN_BAR, |ready| ready.shown)
+}
+
+/// The ready-made bar that plays strokes, accented as given, each lasting a cell as written; none where they are a bar
+/// of its own.
+pub fn played_ready_bar(
+    strokes: &[GuitarStroke],
+    accents: &[bool],
+    cell: &str,
+) -> Option<&'static ReadyBar> {
     let is_played = |ready: &&ReadyBar| {
         ready.strokes.iter().copied().eq(strokes.iter().map(|stroke| stroke.word()))
-            && ready.accents == accents.as_slice()
+            && ready.accents == accents
             && ready.cell == cell
     };
-    READY_BARS.iter().find(is_played).map_or(MSG_OWN_BAR, |ready| ready.shown)
+    READY_BARS.iter().find(is_played)
 }
 
 /// How long each stroke of its bar lasts, or why it cannot be read.

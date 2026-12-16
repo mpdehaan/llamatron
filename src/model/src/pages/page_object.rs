@@ -5,15 +5,17 @@
 //! scale, a pattern or a groove the set names; one of the current song's draws; the current song's mixers; or the set
 //! itself. Whether the set holds it, and how its rows, its names and the generators it holds itself are found.
 
-use crate::addresses::addressed::{SettingRows as _, SharedRows};
+use crate::addresses::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::{DrawRef, GeneratorOwner, PatternRef, ScaleRef, SetRef};
-use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use crate::addresses::{DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SetRef};
+use crate::file::constants::file_format::DRAW_NAMES;
 use crate::objects::generators::registry::kind_of;
 use crate::objects::groove::choice::groove_label;
+use crate::objects::groove::CELLS;
 use crate::objects::pattern::notes::shown_pattern_name;
+use crate::pages::own_editors::EditedSetting;
 
 /// The object a page shows: a track, a scene or a clip; a generator, a scale, a pattern or a groove, by the name the set
 /// holds it under; a draw; the current song's mixers; or the set.
@@ -24,7 +26,7 @@ pub enum PageObject {
     Scale(ScaleRef),
     Draw(DrawRef),
     Pattern(PatternRef),
-    Groove(String),
+    Groove(GrooveRef),
     Mixers,
     Set,
 }
@@ -37,8 +39,8 @@ impl PageObject {
     }
 
     /// The object whose page shows the rows at an address: a named generator's own, a built-in generator's holder's, a
-    /// track's, a scene's or a clip's; none for rows of anything else, which no setting edited on a page of its own is
-    /// of.
+    /// track's, a scene's, a clip's or a groove's; none for rows of anything else, which no setting edited on a page of
+    /// its own is of.
     pub fn showing(rows: &RowsAddress) -> Option<PageObject> {
         Some(match rows {
             RowsAddress::Generator(GeneratorAddress::BuiltIn { holder, .. }) => {
@@ -48,6 +50,7 @@ impl PageObject {
             RowsAddress::Track(track) => PageObject::Holder(GeneratorOwner::Track(*track)),
             RowsAddress::Scene(scene) => PageObject::Holder(GeneratorOwner::Scene(*scene)),
             RowsAddress::Clip(clip) => PageObject::Holder(GeneratorOwner::Clip(*clip)),
+            RowsAddress::Groove(groove) => PageObject::Groove(groove.clone()),
             _ => return None,
         })
     }
@@ -60,14 +63,12 @@ impl PageObject {
             PageObject::Scale(scale) => scope.setlist().named_scale(&scale.name).is_some(),
             PageObject::Draw(draw) => DRAW_NAMES.contains(&draw.name.as_str()),
             PageObject::Pattern(pattern) => scope.setlist().pattern(&pattern.name).is_some(),
-            PageObject::Groove(name) => {
-                scope.setlist().names_of(SetSectionWords::GROOVES).contains(name)
-            }
+            PageObject::Groove(groove) => groove.exists(scope),
             PageObject::Mixers | PageObject::Set => true,
         }
     }
 
-    /// The rows of its own settings; none for a groove and the mixers, which show none of their own.
+    /// The rows of its own settings; none for the mixers, which show none of their own.
     pub fn rows(&self) -> Option<SharedRows> {
         match self {
             PageObject::Holder(holder) => Some(holder.rows()),
@@ -75,8 +76,20 @@ impl PageObject {
             PageObject::Scale(scale) => Some(scale.shared()),
             PageObject::Draw(draw) => Some(draw.shared()),
             PageObject::Pattern(pattern) => Some(pattern.shared()),
+            PageObject::Groove(groove) => Some(groove.shared()),
             PageObject::Set => Some(SetRef.shared()),
-            PageObject::Groove(_) | PageObject::Mixers => None,
+            PageObject::Mixers => None,
+        }
+    }
+
+    /// The setting whose own editor is its page, below its stripe: a groove's cells; none for an object whose page
+    /// shows tabs.
+    pub fn own_editor(&self) -> Option<EditedSetting> {
+        match self {
+            PageObject::Groove(groove) => {
+                Some(EditedSetting { rows: groove.shared(), setting: CELLS.id() })
+            }
+            _ => None,
         }
     }
 
@@ -113,7 +126,7 @@ impl PageObject {
             PageObject::Scale(ScaleRef { name }) | PageObject::Draw(DrawRef { name }) => {
                 Some(name.clone())
             }
-            PageObject::Groove(name) => Some(groove_label(name).to_string()),
+            PageObject::Groove(GrooveRef { name }) => Some(groove_label(name).to_string()),
             PageObject::Holder(GeneratorOwner::Clip(_)) | PageObject::Mixers | PageObject::Set => {
                 None
             }

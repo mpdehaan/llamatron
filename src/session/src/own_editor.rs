@@ -34,8 +34,9 @@ pub struct EditorAct {
 }
 
 /// An editor's row with its cursor on a step, a line of cells taking the keys and clicks a pattern's row of its kind
-/// takes: a switch row's; a number row's with Space and ENTER switching a step between blank and none; or a guitar's
-/// bar, a switch row's whose Space and ENTER accent a cell and whose `[` and `]` step its stroke.
+/// takes: a switch row's; a number row's with Space and ENTER switching a step between blank and none; a number row's
+/// never blank, whose `Bksp` puts its cells' length back; or a guitar's bar, a switch row's whose Space and ENTER
+/// accent a cell and whose `[` and `]` step its stroke.
 struct EditorCells<'a> {
     editor: &'a OwnEditor,
     held: HeldSteps,
@@ -59,16 +60,13 @@ impl EditorCells<'_> {
             (HeldSteps::Numbers(_), _) if matches!(key, Key::Space | Key::Enter) => {
                 plain(StepRowEdit::Flip(step))
             }
-            (HeldSteps::Numbers(_) | HeldSteps::Bar(_), Some(RowAct::Less)) => {
-                plain(StepRowEdit::Step(step, -1))
-            }
-            (HeldSteps::Numbers(_) | HeldSteps::Bar(_), Some(RowAct::More)) => {
-                plain(StepRowEdit::Step(step, 1))
-            }
+            (_, Some(RowAct::Less)) => plain(StepRowEdit::Step(step, -1)),
+            (_, Some(RowAct::More)) => plain(StepRowEdit::Step(step, 1)),
             (HeldSteps::Numbers(_), Some(RowAct::Clear)) => plain(StepRowEdit::Set(step, None)),
-            (HeldSteps::Numbers(numbers), Some(RowAct::Digit)) => {
+            (HeldSteps::Amounts(_), Some(RowAct::Clear)) => plain(StepRowEdit::ClearCellLength),
+            (HeldSteps::Numbers(_) | HeldSteps::Amounts(_), Some(RowAct::Digit)) => {
                 let digit = key.character()?;
-                let (text, number) = self.editor.typed(*numbers.get(step)?, typed, digit)?;
+                let (text, number) = self.editor.typed(self.held.number(step)?, typed, digit)?;
                 let edit = StepRowEdit::Set(step, Some(number));
                 Some(EditorAct { edit, typed: Some(text) })
             }
@@ -80,7 +78,7 @@ impl EditorCells<'_> {
     fn kind(&self) -> RowKind {
         match self.held {
             HeldSteps::Switches(_) | HeldSteps::Bar(_) => RowKind::Toggle,
-            HeldSteps::Numbers(_) => RowKind::Number,
+            HeldSteps::Numbers(_) | HeldSteps::Amounts(_) => RowKind::Number,
         }
     }
 }
@@ -134,6 +132,11 @@ impl EditorPage<'_> {
     /// The row's steps as the setting holds them; none where the set holds no such setting.
     pub fn held(&self) -> Option<HeldSteps> {
         Some(self.cells()?.held)
+    }
+
+    /// Why the row cannot be changed, where its rows lock it; none where it can.
+    pub fn lock(&self) -> Option<&'static str> {
+        self.edited.editor()?.lock(&self.edited.rows, self.document.scope())
     }
 
     /// The step the cursor is on, held to the row.

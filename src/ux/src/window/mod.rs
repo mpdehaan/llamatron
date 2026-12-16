@@ -41,6 +41,8 @@ mod arrange_edits_tests;
 #[cfg(test)]
 mod dragging_tests;
 #[cfg(test)]
+mod groove_editor_tests;
+#[cfg(test)]
 mod guitar_bar_editor_tests;
 #[cfg(test)]
 mod kit_keys_tests;

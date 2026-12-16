@@ -21,13 +21,14 @@ use llamatron_strings::{errors, named};
 use crate::file::constants::file_format::GrooveWords;
 use crate::objects::groove::settings::groove_layout;
 pub use crate::objects::groove::settings::{
-    CELLS, CELL_LENGTH, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
+    CELLS, CELL_LENGTH, CELL_LENGTHS, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
 
-/// A groove: its cells, and how long each is.
+/// A groove: its cells, how long each is, and whether it is a factory groove, which cannot be changed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Groove {
     settings: Settings,
+    is_factory: bool,
 }
 
 impl Groove {
@@ -45,7 +46,7 @@ impl Groove {
         let length = CELL_LENGTH.taken(&CELL_LENGTH.kind().written(&cell_length)).ok();
         settings
             .set(&CELL_LENGTH, length.filter(|length| *length != CELL_LENGTH.default_value()))?;
-        Ok(Groove { settings })
+        Ok(Groove { settings, is_factory: false })
     }
 
     /// A groove read from its data: its settings, a number past a cell's limits taking the limit; refused where its
@@ -61,7 +62,7 @@ impl Groove {
         if let Err(NearestValueError { error: refusal, nearest: None }) = CELLS.taken(cells) {
             return Err(NearestValueError::without_nearest(refusal));
         }
-        Ok(Groove { settings: groove_layout().settings_of(data) })
+        Ok(Groove { settings: groove_layout().settings_of(data), is_factory: false })
     }
 
     pub(crate) fn to_data(&self) -> Data {
@@ -81,7 +82,7 @@ impl HasSettings for Groove {
 
 impl HasLayout for Groove {
     fn of(settings: Settings) -> Groove {
-        Groove { settings }
+        Groove { settings, is_factory: false }
     }
 
     fn layout() -> ObjectLayout<Groove> {
