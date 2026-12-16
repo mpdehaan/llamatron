@@ -331,6 +331,10 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 52): 8cbc3c959 1999 B: when FluidSynth is full, [ and ] on a track's Engine step over Sampled
+   (FluidSynth) by the general rule that stepping skips a row's unavailable choices (the Engine now declares
+   .unavailable(unavailable_engines)); choosing it in the picker still opens the dialog. +11. Decision 2180 (the
+   refusal reads the same list). lane2 rests until work outside the session and the window is free.
    LANDED (lane2, run 50): 0207ee084 N5 COMPLETE (the bars and menus with N8, 2133): one ListRows field; one generic
    PageTab::all_placed replacing 8 hand-written placed functions; each layout declares its tabs whole (the clip's Name,
    the instrument's Engine, the scale's and draw's one tab); sound_tabs.rs's lookups and rows built once; page_color
