@@ -11,6 +11,7 @@ use std::io::Read;
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::{RenderError, Rendered};
 use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
+use llamatron_engine::song_events::{control_points, file_row_starts};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
@@ -21,7 +22,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::constants::live_xml;
-use crate::midi::file_row_starts;
 use crate::xml::{parse, Element};
 
 /// The point between a Live automation tag's name and its number.
@@ -631,7 +631,7 @@ fn write_envelopes(
     controllers: &[Controller],
 ) {
     envelopes.children.clear();
-    let mut lanes = crate::midi::control_points(clip, length);
+    let mut lanes = control_points(clip, length);
     lanes.sort_by_key(|(number, _)| *number);
     for (envelope_id, (number, lane)) in lanes.iter().enumerate() {
         let controller = controllers.iter().find(|found| found.number == *number);

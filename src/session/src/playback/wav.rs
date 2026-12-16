@@ -22,7 +22,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_exporters::midi::{song_seconds, timed_track, TimedTrack};
+use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,

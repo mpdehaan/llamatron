@@ -12,61 +12,29 @@
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
-use llamatron_engine::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
-use llamatron_math::Rational;
-use llamatron_midi::{
-    control, midi_file, ALL_NOTES_OFF, ALL_SOUND_OFF, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL,
-    PROGRAM_CHANGE,
+use llamatron_engine::song_events::{
+    clip_events, conductor_events, file_row_starts, tempo_event, tempos_in, ticks,
+    time_signature_event, track_events, Keyswitches, SongEvent, SongEventKind, TICKS_PER_BEAT,
 };
+use llamatron_engine::timing::timed_events;
+use llamatron_math::Rational;
+use llamatron_midi::{midi_file, DRUM_CHANNEL, MELODIC_CHANNELS, PAN_CONTROL, PROGRAM_CHANGE};
 use llamatron_model::constants::characters;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::constants::export_kinds;
 
-const TICKS_PER_BEAT: i128 = 480;
-const BEATS_PER_WHOLE_NOTE: i128 = 4;
-/// The beats a scene with no clips lasts in a file a DAW opens: a bar of four.
-const EMPTY_SCENE_BEATS: i128 = 4;
 const SINGLE_TRACK_FILE: u16 = 0;
 const MULTI_TRACK_FILE: u16 = 1;
-/// The kinds of event, in the order those at one tick are written.
-const TIME_SIGNATURE: u8 = 0;
-const SET_TEMPO: u8 = 1;
-const NOTE_OFF: u8 = 2;
-const CONTROL_CHANGE: u8 = 3;
-/// A keyswitch's note on, which a plugin has to hear before the note it changes at the same tick.
-const KEYSWITCH_ON: u8 = 4;
-const NOTE_ON: u8 = 5;
 /// The velocity mido gives a note off that names none.
 const NOTE_OFF_VELOCITY: u8 = 64;
 /// Latin-1's end, past which a character is written as a question mark.
 const LATIN1_END: u32 = 256;
 const MIDI_CLOCKS_PER_WHOLE_NOTE: i128 = 96;
 const THIRTY_SECONDS_PER_QUARTER_NOTE: u8 = 8;
-const SLIDE_STEP: (i128, i128) = (1, 64);
-
-/// One MIDI message to write: at a tick, of a kind, with its number (note or CC) and value (velocity, CC value or tempo).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct MidiFileEvent {
-    tick: i128,
-    kind: u8,
-    number: i64,
-    value: i64,
-}
-
-/// A fraction of a whole note in ticks, rounding once, so that times never drift.
-fn ticks(length: Rational) -> i128 {
-    (length * Rational::whole(BEATS_PER_WHOLE_NOTE * TICKS_PER_BEAT)).round()
-}
-
-/// A tempo as a MIDI file sets it, microseconds a quarter note, worked out as mido's bpm2tempo works it out.
-fn tempo_value(tempo: f64) -> i64 {
-    microseconds_a_quarter(tempo)
-}
 
 /// Text as a MIDI file holds it, latin-1, a character it hasn't a question mark.
 fn midi_text(text: &str) -> Vec<u8> {
@@ -140,9 +108,9 @@ impl MidiFileTrack {
         self.running_status = Some(data[0]);
     }
 
-    fn event(&mut self, event: &MidiFileEvent, delay: i128, channel: u8) {
+    fn event(&mut self, event: &SongEvent, delay: i128, channel: u8) {
         match event.kind {
-            TIME_SIGNATURE => {
+            SongEventKind::TimeSignature => {
                 let signature =
                     TimeSignature::new(event.number, event.value).unwrap_or(TimeSignature::COMMON);
                 let clocks = (signature.beat_length() * Rational::whole(MIDI_CLOCKS_PER_WHOLE_NOTE))
@@ -161,7 +129,7 @@ impl MidiFileTrack {
                     ],
                 );
             }
-            SET_TEMPO => {
+            SongEventKind::SetTempo => {
                 let [_, high, middle, low] = (event.value as u32).to_be_bytes();
                 self.meta(
                     delay,
@@ -175,15 +143,15 @@ impl MidiFileTrack {
                     ],
                 );
             }
-            NOTE_OFF => self.channel(
+            SongEventKind::NoteOff => self.channel(
                 delay,
                 &[llamatron_midi::NOTE_OFF | channel, event.number as u8, NOTE_OFF_VELOCITY],
             ),
-            CONTROL_CHANGE => self.channel(
+            SongEventKind::ControlChange => self.channel(
                 delay,
                 &[llamatron_midi::CONTROL_CHANGE | channel, event.number as u8, event.value as u8],
             ),
-            _ => self.channel(
+            SongEventKind::KeyswitchOn | SongEventKind::NoteOn => self.channel(
                 delay,
                 &[llamatron_midi::NOTE_ON | channel, event.number as u8, event.value as u8],
             ),
@@ -192,12 +160,7 @@ impl MidiFileTrack {
 
     /// A track named name, playing events in order on its opening's channel and ending at a tick, its opening sent
     /// first.
-    fn of(
-        name: &str,
-        mut events: Vec<MidiFileEvent>,
-        end: i128,
-        opening: TrackPreamble,
-    ) -> Vec<u8> {
+    fn of(name: &str, mut events: Vec<SongEvent>, end: i128, opening: TrackPreamble) -> Vec<u8> {
         let channel = opening.channel;
         let mut track = MidiFileTrack::new(name);
         if let Some(program) = opening.program {
@@ -242,197 +205,6 @@ fn midi_file(format: u16, tracks: Vec<Vec<u8>>) -> Vec<u8> {
         bytes.extend(track);
     }
     bytes
-}
-
-fn time_signature_event(tick: i128, signature: &TimeSignature) -> MidiFileEvent {
-    MidiFileEvent { tick, kind: TIME_SIGNATURE, number: signature.beats(), value: signature.unit() }
-}
-
-fn tempo_event(tick: i128, tempo: f64) -> MidiFileEvent {
-    MidiFileEvent { tick, kind: SET_TEMPO, number: 0, value: tempo_value(tempo) }
-}
-
-/// One value a CC lane takes: when, the value, and whether it slides to the next.
-pub(crate) type ControlPoint = (Rational, i64, bool);
-
-/// A clip's CC values by number, each lane's in time order, a later value at a time replacing an earlier, the groove moving
-/// each with its step, those at or after the clip's length left out.
-pub(crate) fn control_points(
-    clip: &FinishedClip,
-    length: Rational,
-) -> Vec<(i64, Vec<ControlPoint>)> {
-    let mut lanes: Vec<(i64, Vec<ControlPoint>)> = Vec::new();
-    for control in &clip.controls {
-        let time = match &clip.timing.groove {
-            Some(groove) => groove.moved(control.time),
-            None => control.time,
-        };
-        if time >= length {
-            continue;
-        }
-        let lane = match lanes.iter().position(|(number, _)| *number == control.number) {
-            Some(place) => &mut lanes[place].1,
-            None => {
-                let place = lanes.len();
-                lanes.push((control.number, Vec::new()));
-                &mut lanes[place].1
-            }
-        };
-        if lane.last().is_some_and(|(last, _, _)| *last == time) {
-            lane.pop();
-        }
-        lane.push((time, control.value, control.slide));
-    }
-    lanes
-}
-
-/// A clip's CC values as they are sent, each lane's values in time order, a later one at a time replacing an earlier, the
-/// groove moving each with its step, and a slide sending a value every 64th on its way to the next.
-pub fn control_events(clip: &FinishedClip, length: Rational) -> Vec<(Rational, i64, i64)> {
-    let lanes = control_points(clip, length);
-    let mut events = Vec::new();
-    for (number, lane) in &lanes {
-        for (place, point) in lane.iter().enumerate() {
-            let (time, value, slide) = *point;
-            events.push((time, *number, value));
-            let Some(next) = lane.get(place + 1).filter(|_| slide) else {
-                continue;
-            };
-            let slid = slid_values(point, next).into_iter();
-            events.extend(slid.map(|(time, value)| (time, *number, value)));
-        }
-    }
-    events.sort();
-    events
-}
-
-/// The values a slide sends on its way from one CC value to the next, each with its time: one every 64th where the
-/// value changes.
-fn slid_values(from: &ControlPoint, to: &ControlPoint) -> Vec<(Rational, i64)> {
-    let step = Rational::new(SLIDE_STEP.0, SLIDE_STEP.1);
-    let (start, value, _) = *from;
-    let (end, target, _) = *to;
-    let rise = Rational::whole((target - value) as i128);
-    let mut values = Vec::new();
-    let mut sent = value;
-    let mut now = start + step;
-    while now < end {
-        let risen = rise * (now - start) / (end - start);
-        let ramped = (Rational::whole(value as i128) + risen).round() as i64;
-        if ramped != sent {
-            values.push((now, ramped));
-            sent = ramped;
-        }
-        now = now + step;
-    }
-    values
-}
-
-/// Whether a file writes the keyswitches that choose a sample library's articulation, or leaves them out, as a file
-/// for General MIDI sounds and what a track sounds do.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Keyswitches {
-    Written,
-    Unset,
-}
-
-/// A clip's notes, its keyswitch notes where asked, and its CC values as events from a start tick. A file a General MIDI
-/// player plays leaves the keyswitch notes out, since it would sound each as a note.
-fn clip_events(
-    clip: &FinishedClip,
-    start: i128,
-    keyswitches: Keyswitches,
-) -> Rendered<Vec<MidiFileEvent>> {
-    let (notes, clip_length) = timed_events(clip, clip.scale.as_ref())?;
-    let mut events = Vec::new();
-    let switches = match keyswitches {
-        Keyswitches::Written => keyswitch_events(clip, clip_length),
-        Keyswitches::Unset => Vec::new(),
-    };
-    for note in switches {
-        let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
-        if note_end > note_start {
-            events.push(MidiFileEvent {
-                tick: note_start,
-                kind: KEYSWITCH_ON,
-                number: note.midi_number,
-                value: note.velocity,
-            });
-            events.push(MidiFileEvent {
-                tick: note_end,
-                kind: NOTE_OFF,
-                number: note.midi_number,
-                value: 0,
-            });
-        }
-    }
-    for note in notes {
-        let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
-        if note_end > note_start {
-            events.push(MidiFileEvent {
-                tick: note_start,
-                kind: NOTE_ON,
-                number: note.midi_number,
-                value: note.velocity,
-            });
-            events.push(MidiFileEvent {
-                tick: note_end,
-                kind: NOTE_OFF,
-                number: note.midi_number,
-                value: 0,
-            });
-        }
-    }
-    for (time, number, value) in control_events(clip, clip_length) {
-        events.push(MidiFileEvent {
-            tick: start + ticks(time),
-            kind: CONTROL_CHANGE,
-            number,
-            value,
-        });
-    }
-    Ok(events)
-}
-
-/// A row's tempos: its own, or the song's, at its start, then its changes.
-pub fn tempos_in(grid: &ExportedSong, row: &ExportedScene) -> Vec<(Rational, f64)> {
-    let mut tempos = vec![(Rational::ZERO, row.tempo.unwrap_or(grid.tempo))];
-    tempos.extend(row.tempo_changes.iter().copied());
-    tempos
-}
-
-/// Where each row starts as the tracker plays the song, the rows laid end to end, each as long as its longest clip,
-/// and a row with no clips no time at all, since playing stops there.
-pub fn row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
-    let mut starts = Vec::new();
-    let mut now = Rational::ZERO;
-    for row in &grid.rows {
-        starts.push(now);
-        now = now + row.length()?;
-    }
-    starts.push(now);
-    Ok(starts)
-}
-
-/// How long a scene with no clips lasts in an export, in whole notes: a bar of four beats, since a scene of no length
-/// would start where the scene after it does.
-pub(crate) fn empty_scene_length() -> Rational {
-    Rational::new(EMPTY_SCENE_BEATS, BEATS_PER_WHOLE_NOTE)
-}
-
-/// Where each row starts in an export, and where the last ends: the rows laid end to end, each as long as its longest
-/// clip, and a row with no clips a bar.
-pub(crate) fn file_row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
-    let mut starts = Vec::new();
-    let mut now = Rational::ZERO;
-    for row in &grid.rows {
-        starts.push(now);
-        let length = row.length()?;
-        let lasting = if length == Rational::ZERO { empty_scene_length() } else { length };
-        now = now + lasting;
-    }
-    starts.push(now);
-    Ok(starts)
 }
 
 /// A file's name and its bytes.
@@ -503,37 +275,6 @@ pub fn clip_tree(grid: &ExportedSong, name: &str) -> Rendered<Vec<MidiExport>> {
         }
     }
     Ok(files)
-}
-
-/// What every arrangement file starts with: the song's time signature, then a tempo wherever it changes, always at the start.
-fn conductor_events(grid: &ExportedSong, starts: &[Rational]) -> Vec<MidiFileEvent> {
-    let mut events = vec![time_signature_event(0, &grid.time_signature)];
-    let mut tempo = None;
-    for (row, start) in grid.rows.iter().zip(starts) {
-        for (time, changed) in tempos_in(grid, row) {
-            if Some(changed) != tempo {
-                tempo = Some(changed);
-                events.push(tempo_event(ticks(*start + time), changed));
-            }
-        }
-    }
-    events
-}
-
-/// A track's notes, its keyswitch notes where asked, and its CC values across the whole song, each clip at its scene's start.
-fn track_events(
-    grid: &ExportedSong,
-    column: &ExportedTrack,
-    starts: &[Rational],
-    keyswitches: Keyswitches,
-) -> Rendered<Vec<MidiFileEvent>> {
-    let mut events = Vec::new();
-    for (row, start) in grid.rows.iter().zip(starts) {
-        if let Some(clip) = row.clip_of(column.id) {
-            events.extend(clip_events(clip, ticks(*start), keyswitches)?);
-        }
-    }
-    Ok(events)
 }
 
 fn sounding(grid: &ExportedSong) -> Vec<&ExportedTrack> {
@@ -646,124 +387,4 @@ pub fn stems(grid: &ExportedSong, name: &str) -> Rendered<Vec<MidiExport>> {
         ));
     }
     Ok(files)
-}
-
-/// What a track plays, read back in seconds from the song's start through the song's tempo map, as the WAV export renders
-/// a built-in instrument: each note's start, with its pitch and velocity, and its end, with a velocity of 0; the moments
-/// its clips start; and the moments every note of it is ended.
-pub struct TimedTrack {
-    pub notes: Vec<(f64, i64, i64)>,
-    pub scene_starts: Vec<f64>,
-    pub endings: Vec<f64>,
-    /// The track's CCs, the endings and the clip starts' mark aside: seconds, number and value.
-    pub controls: Vec<(f64, i64, i64)>,
-    /// The song's tempo from its start and at each change: seconds, and quarter notes a minute.
-    pub tempos: Vec<(f64, f64)>,
-}
-
-/// The controls that end every note, and the one the real-time player marks a clip's start with.
-const ENDING_CONTROLS: [i64; 2] = [ALL_SOUND_OFF as i64, ALL_NOTES_OFF as i64];
-const CLIP_START_CONTROL: i64 = control::SCENE_STARTED as i64;
-
-/// A track's notes, clip starts and endings in seconds as an export lays the song out, or None where the song has no
-/// track of the name.
-pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<TimedTrack>> {
-    let Some(column) = grid.columns.iter().find(|column| column.id == track) else {
-        return Ok(None);
-    };
-    let starts = file_row_starts(grid)?;
-    let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
-    // What a track sounds leaves out its keyswitches, which sound nothing.
-    let mut events = track_events(grid, column, &starts, Keyswitches::Unset)?;
-    events.sort();
-    let mut timed = TimedTrack {
-        notes: Vec::new(),
-        scene_starts: Vec::new(),
-        endings: Vec::new(),
-        controls: Vec::new(),
-        tempos: tempo_map.tempos(),
-    };
-    for (row, start) in grid.rows.iter().zip(&starts) {
-        if row.clip_of(column.id).is_some() {
-            timed.scene_starts.push(tempo_map.seconds(ticks(*start)));
-        }
-    }
-    for event in &events {
-        let now = tempo_map.seconds(event.tick);
-        match event.kind {
-            NOTE_ON if event.value > 0 => timed.notes.push((now, event.number, event.value)),
-            NOTE_ON | NOTE_OFF => timed.notes.push((now, event.number, 0)),
-            CONTROL_CHANGE if ENDING_CONTROLS.contains(&event.number) => timed.endings.push(now),
-            CONTROL_CHANGE if event.number != CLIP_START_CONTROL => {
-                timed.controls.push((now, event.number, event.value));
-            }
-            _ => {}
-        }
-    }
-    Ok(Some(timed))
-}
-
-/// How long the song lasts in seconds as an export lays it out, through its tempo map.
-pub fn song_seconds(grid: &ExportedSong) -> Rendered<f64> {
-    let starts = file_row_starts(grid)?;
-    let end = ticks(starts[starts.len() - 1]);
-    Ok(TempoMap::of(&conductor_events(grid, &starts)).seconds(end))
-}
-
-/// A song's tempos by the tick each starts at, microseconds a quarter note, which turn a tick into seconds as a MIDI file
-/// is read back, the tempo before the first change a MIDI file's own.
-struct TempoMap {
-    changes: Vec<(i128, i64)>,
-}
-
-const MICROSECONDS_PER_MINUTE: f64 = 60_000_000.0;
-
-impl TempoMap {
-    /// The map of a conductor track's tempo events.
-    fn of(events: &[MidiFileEvent]) -> TempoMap {
-        let mut changes: Vec<(i128, i64)> = events
-            .iter()
-            .filter(|event| event.kind == SET_TEMPO)
-            .map(|event| (event.tick, event.value))
-            .collect();
-        changes.sort();
-        TempoMap { changes }
-    }
-
-    /// The tempo from the start and at each change, in seconds and quarter notes a minute.
-    fn tempos(&self) -> Vec<(f64, f64)> {
-        let quarters_a_minute =
-            |microseconds: i64| MICROSECONDS_PER_MINUTE / microseconds.max(1) as f64;
-        let mut tempos = vec![(0.0, quarters_a_minute(midi_file::STARTING_TEMPO))];
-        for (change, changed) in &self.changes {
-            let at = self.seconds(*change);
-            if at <= 0.0 {
-                tempos[0] = (0.0, quarters_a_minute(*changed));
-            } else {
-                tempos.push((at, quarters_a_minute(*changed)));
-            }
-        }
-        tempos
-    }
-
-    /// The seconds from the start to a tick.
-    fn seconds(&self, tick: i128) -> f64 {
-        let mut seconds = 0.0;
-        let mut at = 0;
-        let mut tempo = midi_file::STARTING_TEMPO;
-        for (change, changed) in &self.changes {
-            if *change >= tick {
-                break;
-            }
-            seconds += (change - at) as f64 * tempo as f64
-                / midi_file::MICROSECONDS_A_SECOND
-                / TICKS_PER_BEAT as f64;
-            at = *change;
-            tempo = *changed;
-        }
-        seconds
-            + (tick - at) as f64 * tempo as f64
-                / midi_file::MICROSECONDS_A_SECOND
-                / TICKS_PER_BEAT as f64
-    }
 }

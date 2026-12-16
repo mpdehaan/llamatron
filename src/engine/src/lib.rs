@@ -22,6 +22,7 @@ pub mod realizer;
 pub mod registers;
 pub(crate) mod render_cache;
 pub mod shapes;
+pub mod song_events;
 pub mod sound;
 pub(crate) mod statements;
 pub mod timing;
