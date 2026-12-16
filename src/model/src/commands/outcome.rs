@@ -22,7 +22,7 @@ pub struct Outcome {
 
 /// What only the program can do, asked of it by an operation once applied: the system's chooser asking where to save
 /// a copy of the set; the set written to its file; the set marked saved, its file holding it as it stands; quitting, at
-/// once or once the set is saved; a new set started; a set file opened, by its path.
+/// once or once the set is saved; a new set started; a set file opened, by its path; an export of a kind, by its key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProgramRequest {
     ChooseSavePath,
@@ -32,6 +32,7 @@ pub enum ProgramRequest {
     SaveThenQuit,
     NewSet,
     Open(String),
+    Export(&'static str),
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the

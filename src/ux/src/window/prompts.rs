@@ -16,7 +16,7 @@ use llamatron_session::prompts::Reply;
 use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::engine_request::UiEngineRequest;
+use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
@@ -98,7 +98,7 @@ impl UiWindow {
 
     /// Carry out what an operation asks of the program: the system's chooser asked where to save a copy; the set
     /// written to its file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new
-    /// set started; a set file opened.
+    /// set started; a set file opened; the system's chooser asked for the folder an export goes to.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::ChooseSavePath => self.ask_save_as(),
@@ -110,6 +110,7 @@ impl UiWindow {
             ProgramRequest::SaveThenQuit => self.save_then_quit(),
             ProgramRequest::NewSet => self.start_new_set(),
             ProgramRequest::Open(path) => self.open_set_now(&path),
+            ProgramRequest::Export(_) => self.choose_file(UiFileChoice::ExportFolder),
         }
     }
 

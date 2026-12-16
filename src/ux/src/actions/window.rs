@@ -84,7 +84,7 @@ pub static ACTIONS: [UiUserAction; 42] = [
     UiUserAction::new(UiActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[])
         .doing(|window, _| window.open_or_close_set_settings()),
     UiUserAction::new(UiActionId::Export, PageName::EXPORT, &[])
-        .doing(|window, _| window.open_export_picker()),
+        .doing(|window, _| window.choose_export()),
     UiUserAction::new(UiActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]),
     UiUserAction::new(UiActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[])
         .doing(|window, _| window.open_song_settings()),

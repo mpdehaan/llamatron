@@ -59,13 +59,16 @@ mod tests;
 
 use std::sync::Arc;
 
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::file::exports::EXPORT;
 use llamatron_session::document::LoadedDocument;
 use llamatron_session::input::key::Key;
+use llamatron_session::playback::exporting::export_offers;
 use llamatron_session::program_start::{choose_sound_output, open_at_start};
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{self, PageName, MSG_NO_FILE_CRUMB};
+use llamatron_strings::text::labels::{self, MSG_NO_FILE_CRUMB};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
 };
@@ -74,7 +77,7 @@ use crate::actions::bars::{
     UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
     TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
-use crate::actions::menus::{exports, system_items_taken};
+use crate::actions::menus::system_items_taken;
 use crate::actions::{
     action_for, find, standing, UiActionId, UiActionScope, UiActionStanding, UiUserAction,
 };
@@ -1008,17 +1011,9 @@ impl UiWindow {
         ));
     }
 
-    /// Open the picker of what can be exported, in the Export menu's order, as a dialog over the glass with OK and
-    /// Cancel under its list.
-    pub(crate) fn open_export_picker(&mut self) {
-        let titles = exports().into_iter().filter_map(|id| Some(find(id)?.1.title.to_string()));
-        let frame = UiPickerFrame::dialog(PageName::EXPORT);
-        self.open_picker(UiPicker::of_names(
-            UiPickerSubject::Exports,
-            frame,
-            titles.collect(),
-            None,
-        ));
+    /// Choose what to export among every kind the program offers, in the Export menu's order.
+    pub(crate) fn choose_export(&mut self) {
+        self.run_operation(&EXPORT, Request::new(Target::Exports(export_offers())));
     }
 
     /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it
@@ -1167,8 +1162,7 @@ impl UiWindow {
     }
 
     /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; a song is loaded, Arrange shown
-    /// on it, and the last row adds a song and turns to it; an export is done; a new generator of the kind chosen is
-    /// added; an operation's prompt is answered; a field's value is chosen; a generator is listed.
+    /// on it, and the last row adds a song and turns to it; an operation's prompt is answered; a field's value is chosen; a generator is listed.
     fn choose_in_picker(&mut self, row: usize) {
         let Some(picker) = self.picker.take() else {
             return;
@@ -1184,12 +1178,6 @@ impl UiWindow {
                 self.load_song(row);
             }
             UiPickerSubject::Songs => self.add_song(),
-            UiPickerSubject::Exports => {
-                if let Some(export) = exports().get(row) {
-                    self.act(*export);
-                }
-            }
-            UiPickerSubject::GeneratorKind => self.add_generator_of_kind(row),
             UiPickerSubject::Question(question) => self.reply(question, &UiReply::Row(row)),
             UiPickerSubject::ListedGenerator(holder, names) => {
                 if let Some(name) = names.get(row) {

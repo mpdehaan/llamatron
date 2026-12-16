@@ -12,6 +12,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::SoundReset;
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
+use crate::file::exports::ExportOffer;
 use crate::file::set_file::SetFile;
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::whole_pattern::WholePattern;
@@ -21,7 +22,8 @@ use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
 /// came there; an item a list shows, with whether the song is playing; the place of a new track, after a track or last,
 /// with whether it goes among the drums; a part of a sound to put back; the set's file as the program holds it; a set
-/// file to open over it, by its path; or a group of patterns by its name, none standing for the patterns in no group.
+/// file to open over it, by its path; a group of patterns by its name, none standing for the patterns in no group; or
+/// the kinds of export the program offers.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -34,6 +36,7 @@ pub enum Target {
     Reset(SoundReset),
     File(SetFile),
     Opening { file: SetFile, path: String },
+    Exports(Vec<ExportOffer>),
 }
 
 /// An operation asked of a target, with the answers its prompts were given so far.

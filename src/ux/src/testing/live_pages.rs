@@ -82,7 +82,8 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
 pub fn with_every_generator(mut document: Document) -> Document {
     for entry in GENERATOR_REGISTRY {
         let name = format!("{} {ADDED_GENERATOR}", entry.name);
-        document.add_generator(entry.section, &name).expect("a generator is added");
+        let added = document.change_set_in(|scope| scope.setlist.add_generator(entry, &name));
+        added.expect("a generator is added");
         document.record_edit();
     }
     document

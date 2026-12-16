@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use llamatron_core::editing::described::HasSettings as _;
 pub use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::file::exports::ExportOffer;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::setlist::uses::scene_label;
 use llamatron_strings::errors;
@@ -19,6 +20,12 @@ use crate::prelude::*;
 
 /// How many never-ending scenes the loop errors dialog lists, the rest counted.
 const LOOP_ERRORS_SHOWN: usize = 10;
+
+/// Every kind of export, as Export offers it, in the Export menu's order.
+pub fn export_offers() -> Vec<ExportOffer> {
+    let offers = ExportKind::ALL.map(|kind| ExportOffer { label: kind.label(), key: kind.key() });
+    offers.to_vec()
+}
 
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
 pub fn shown_path(kind: ExportKind, directory: &Path, name: &str) -> PathBuf {

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
 //! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
-//! the sidebar's pattern group shown, a choice field's value, a song of the set, what to export, the kind of a new
-//! generator, a generator to list, or the answer to an operation's prompt.
+//! the sidebar's pattern group shown, a choice field's value, a song of the set, a generator to list, or the answer to
+//! an operation's prompt.
 
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_session::input::key::Key;
@@ -26,8 +26,6 @@ pub enum UiPickerSubject {
     SidebarGroup,
     Field(UiFieldName),
     Songs,
-    Exports,
-    GeneratorKind,
     Question(UiQuestion),
     /// A generator for a track, a scene or a clip to list, by its name in the picker's order.
     ListedGenerator(GeneratorOwner, Vec<String>),

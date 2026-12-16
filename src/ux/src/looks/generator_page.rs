@@ -60,7 +60,8 @@ mod tests {
         let mut document = empty_set();
         for entry in GENERATOR_REGISTRY {
             let name = format!("{} one", entry.name);
-            document.add_generator(entry.section, &name).expect("a generator is added");
+            let added = document.change_set_in(|scope| scope.setlist.add_generator(entry, &name));
+            added.expect("a generator is added");
             let address = UiPageAddress::Item { mode: UiModeId::Generators, name: name.clone() };
             let visit = UiPageVisit::of(address);
             let page = crate::looks::pages::describe_live_page(&document, &visit)

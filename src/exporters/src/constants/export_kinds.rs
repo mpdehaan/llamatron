@@ -22,9 +22,20 @@ pub enum ExportKind {
     Wav,
 }
 
-/// A kind of export as the table holds it: its label, and the file it writes, by the song's name, or its files' pattern
-/// where it writes several.
+/// The key each kind is found by, as a choice of export names it.
+mod keys {
+    pub(super) const LIVE_SET: &str = "live_set";
+    pub(super) const STEMS: &str = "stems";
+    pub(super) const MULTITRACK: &str = "multitrack";
+    pub(super) const CLIPS: &str = "clips";
+    pub(super) const GENERAL_MIDI: &str = "general_midi";
+    pub(super) const WAV: &str = "wav";
+}
+
+/// A kind of export as the table holds it: its key, its label, and the file it writes, by the song's name, or its
+/// files' pattern where it writes several.
 struct ExportRow {
+    key: &'static str,
     label: &'static str,
     files: &'static str,
 }
@@ -42,15 +53,26 @@ impl ExportKind {
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {
-        let (label, files) = match self {
-            ExportKind::LiveSet => (ExportLabel::LIVE_SET, name_templates::LIVE_SET_FILE),
-            ExportKind::Stems => (ExportLabel::STEMS, name_templates::MIDI_STEM_FILES),
-            ExportKind::Multitrack => (ExportLabel::MULTITRACK, name_templates::MIDI_SONG_FILE),
-            ExportKind::Clips => (ExportLabel::CLIPS, name_templates::MIDI_CLIP_FILES),
-            ExportKind::GeneralMidi => (ExportLabel::GENERAL_MIDI, name_templates::MIDI_GM_FILE),
-            ExportKind::Wav => (ExportLabel::WAV, name_templates::WAV_FILE),
+        let (key, label, files) = match self {
+            ExportKind::LiveSet => {
+                (keys::LIVE_SET, ExportLabel::LIVE_SET, name_templates::LIVE_SET_FILE)
+            }
+            ExportKind::Stems => (keys::STEMS, ExportLabel::STEMS, name_templates::MIDI_STEM_FILES),
+            ExportKind::Multitrack => {
+                (keys::MULTITRACK, ExportLabel::MULTITRACK, name_templates::MIDI_SONG_FILE)
+            }
+            ExportKind::Clips => (keys::CLIPS, ExportLabel::CLIPS, name_templates::MIDI_CLIP_FILES),
+            ExportKind::GeneralMidi => {
+                (keys::GENERAL_MIDI, ExportLabel::GENERAL_MIDI, name_templates::MIDI_GM_FILE)
+            }
+            ExportKind::Wav => (keys::WAV, ExportLabel::WAV, name_templates::WAV_FILE),
         };
-        ExportRow { label, files }
+        ExportRow { key, label, files }
+    }
+
+    /// The key the kind is found by.
+    pub const fn key(self) -> &'static str {
+        self.row().key
     }
 
     /// The kind as the Export menu names it.

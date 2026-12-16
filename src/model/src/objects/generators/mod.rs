@@ -11,6 +11,7 @@ pub mod constants;
 pub mod drift;
 pub mod hocket;
 pub mod musician;
+pub mod new_generator;
 pub mod phrasing;
 pub mod ready_bars;
 pub mod registry;

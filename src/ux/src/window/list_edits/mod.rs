@@ -15,13 +15,13 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE, RENAME};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::registry::kinds_by_label;
+use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
 use llamatron_session::document::Document;
-use llamatron_strings::text::messages::{MSG_COPIED_TO, MSG_NEW_GENERATOR_KIND_TITLE};
+use llamatron_strings::text::messages::MSG_COPIED_TO;
 use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD};
 use llamatron_strings::{fill, named};
 
@@ -35,7 +35,7 @@ use crate::looks::lists::{
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
-use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
+use crate::window::picker::UiPickerSubject;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -159,13 +159,7 @@ impl UiWindow {
                 let group = Target::Group(self.shown_pattern_group());
                 self.run_operation(&ADD_PATTERN, Request::new(group));
             }
-            UiModeId::Generators => {
-                let labels =
-                    kinds_by_label().into_iter().map(|kind| kind.label.to_string()).collect();
-                let frame = UiPickerFrame::dialog(MSG_NEW_GENERATOR_KIND_TITLE);
-                let subject = UiPickerSubject::GeneratorKind;
-                self.open_picker(UiPicker::of_names(subject, frame, labels, None));
-            }
+            UiModeId::Generators => self.run_operation(&ADD_GENERATOR, Request::new(Target::Song)),
             UiModeId::Mixers | UiModeId::Draws => {}
         }
     }
@@ -174,17 +168,6 @@ impl UiWindow {
     /// the set's page's choice of songs do.
     pub(crate) fn add_song(&mut self) {
         self.run_operation(&NEW_SONG, Request::new(Target::Song));
-    }
-
-    /// Add a generator of a kind, by its place among every kind, named from its label, and open its page.
-    pub(crate) fn add_generator_of_kind(&mut self, at: usize) {
-        let Some(kind) = kinds_by_label().get(at).copied() else {
-            return;
-        };
-        match self.session.document.add_listed_generator(kind) {
-            Ok(name) => self.show_added(&name),
-            Err(problem) => self.show_refusal(problem),
-        }
     }
 
     /// Add an item of a section named as new from a word, and open its page.
