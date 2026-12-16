@@ -259,29 +259,43 @@ pub fn shortest_float_text(value: f64) -> String {
 mod tests {
     use super::*;
 
+    const QUARTER_NOTE: i128 = 4;
+    const QUARTER_FLOAT: f64 = 0.25;
+
+    fn quarter() -> Number {
+        Number::Exact(Rational::new(1, QUARTER_NOTE))
+    }
+
     #[test]
     fn numbers_mix_by_their_kinds() {
-        let (three, two, quarter_note) = (3, 2, 4);
-        let (half, three_quarters, quarter_float, three_halves) = (0.5, 0.75, 0.25, 1.5);
+        let (three, two) = (3, 2);
+        let (half, three_quarters, three_halves) = (0.5, 0.75, 1.5);
         let whole_three = Number::Whole(three);
-        let quarter = Number::Exact(Rational::new(1, quarter_note));
-        let exact_three_quarters = Rational::new(three, quarter_note);
+        let exact_three_quarters = Rational::new(three, QUARTER_NOTE);
         assert!(
             matches!(whole_three / Number::Whole(two), Number::Float(value) if value == three_halves)
         );
         assert!(
-            matches!(whole_three * quarter, Number::Exact(value) if value == exact_three_quarters)
+            matches!(whole_three * quarter(), Number::Exact(value) if value == exact_three_quarters)
         );
         assert!(
-            matches!(quarter + Number::Float(half), Number::Float(value) if value == three_quarters)
+            matches!(quarter() + Number::Float(half), Number::Float(value) if value == three_quarters)
         );
-        assert_eq!(Number::Float(quarter_float), quarter);
+        assert_eq!(Number::Float(QUARTER_FLOAT), quarter());
+    }
+
+    #[test]
+    fn a_floor_division_rounds_toward_minus_infinity() {
         // Each case's dividend, divisor and floor, which Python takes toward minus infinity.
         let floors = [(-7, 2, -4), (-32, -3, 10), (7, -2, -4)];
         for (dividend, divisor, floor) in floors {
             assert_eq!(floor_divided(dividend, divisor), floor);
         }
-        assert_eq!(quarter.to_string(), "1/4");
-        assert_eq!(Number::Float(quarter_float).to_string(), "0.25");
+    }
+
+    #[test]
+    fn a_number_shows_as_its_kind_writes_it() {
+        assert_eq!(quarter().to_string(), "1/4");
+        assert_eq!(Number::Float(QUARTER_FLOAT).to_string(), "0.25");
     }
 }

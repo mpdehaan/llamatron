@@ -31,60 +31,51 @@ impl AudioEngine {
         }
         match event.kind {
             NOTE_ON => self.note_on(event),
-            NOTE_OFF => {
-                for voice in self.voices_of(instrument) {
-                    if voice.pitch == event.pitch
-                        && voice.release_at.is_none()
-                        && voice.hit.is_none()
-                    {
-                        voice.release_at = Some(event.sample);
-                    }
-                }
+            NOTE_OFF => self.release_pitch(instrument, event.pitch, event.sample),
+            ALL_OFF => self.end_every_note(instrument, event.sample),
+            _ => self.tell_instrument(&event),
+        }
+    }
+
+    /// Release an instrument's held notes of a pitch at a sample; a drum's hit rings out on its own.
+    fn release_pitch(&mut self, instrument: usize, pitch: f64, sample: i64) {
+        for voice in self.voices_of(instrument) {
+            if voice.pitch == pitch && voice.release_at.is_none() && voice.hit.is_none() {
+                voice.release_at = Some(sample);
             }
-            ALL_OFF => {
-                let patch = self.instruments[instrument].as_ref();
-                let rings_out = patch.is_some_and(|patch| patch.rings_out());
-                for voice in self.voices_of(instrument) {
-                    if (voice.hit.is_some() || rings_out) && voice.cut_at.is_none() {
-                        voice.cut_at = Some(event.sample);
-                    } else if voice.hit.is_none() && voice.release_at.is_none() {
-                        voice.release_at = Some(event.sample);
-                    }
-                }
+        }
+    }
+
+    /// End every note of an instrument at a sample: a hit, or a note of a sound that rings out, cut; any other released.
+    fn end_every_note(&mut self, instrument: usize, sample: i64) {
+        let patch = self.instruments[instrument].as_ref();
+        let rings_out = patch.is_some_and(|patch| patch.rings_out());
+        for voice in self.voices_of(instrument) {
+            if (voice.hit.is_some() || rings_out) && voice.cut_at.is_none() {
+                voice.cut_at = Some(sample);
+            } else if voice.hit.is_none() && voice.release_at.is_none() {
+                voice.release_at = Some(sample);
             }
-            SCENE_STARTED => {
-                if let Some(patch) = self.instruments[instrument].as_mut() {
-                    patch.lfos.scene_started();
-                }
-            }
-            CONTROL => {
-                if let Some(patch) = self.instruments[instrument].as_mut() {
-                    patch.set_control(event.pitch as usize, event.velocity);
-                }
-            }
-            PLAY_STARTED => {
-                if let Some(patch) = self.instruments[instrument].as_mut() {
-                    patch.lfos.play_started();
-                }
-            }
-            PLAY_STOPPED => {
-                if let Some(patch) = self.instruments[instrument].as_mut() {
-                    patch.lfos.play_stopped();
-                }
-            }
-            TEMPO_COARSE => {
-                if let Some(patch) = self.instruments[instrument].as_mut() {
-                    patch.tempo_coarse = event.velocity;
-                }
-            }
+        }
+    }
+
+    /// Hand an instrument an event that changes it rather than a note: a scene or the song starting or stopping, a CC,
+    /// or the song's tempo, which the mixers' synced delays follow too.
+    fn tell_instrument(&mut self, event: &EngineEvent) {
+        let Some(patch) = self.instruments[event.instrument].as_mut() else {
+            return;
+        };
+        match event.kind {
+            SCENE_STARTED => patch.lfos.scene_started(),
+            CONTROL => patch.set_control(event.pitch as usize, event.velocity),
+            PLAY_STARTED => patch.lfos.play_started(),
+            PLAY_STOPPED => patch.lfos.play_stopped(),
+            TEMPO_COARSE => patch.tempo_coarse = event.velocity,
             TEMPO_FINE => {
-                if let Some(patch) = self.instruments[instrument].as_mut() {
-                    let tenths = patch.tempo_coarse * TEMPO_PART + event.velocity;
-                    let tempo = tenths / TEMPO_TENTHS;
-                    patch.set_tempo(tempo);
-                    // The mixers' synced delays follow the song's tempo, which every instrument is told.
-                    self.mixers.set_tempo(tempo);
-                }
+                let tenths = patch.tempo_coarse * TEMPO_PART + event.velocity;
+                let tempo = tenths / TEMPO_TENTHS;
+                patch.set_tempo(tempo);
+                self.mixers.set_tempo(tempo);
             }
             _ => {}
         }

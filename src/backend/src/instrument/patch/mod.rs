@@ -414,6 +414,7 @@ impl Patch {
     // inline; a voice whose filter or oscillator is costly measured the same.
     #[expect(
         clippy::too_many_lines,
+        clippy::cognitive_complexity,
         reason = "the audio thread's per-sample loop, whose state stays in locals across the voice's chunk for speed"
     )]
     fn sound_voice(&mut self, voice: &mut Voice, chunk: BlockSpan) {

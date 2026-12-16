@@ -260,39 +260,53 @@ fn base_sixty(body: &str) -> Option<i128> {
 /// and `.inf`, `.nan`.
 fn float_of(text: &str) -> Option<f64> {
     let (sign, body) = sign_of(text);
+    if let Some(special) = special_float(text, body, sign) {
+        return Some(special);
+    }
+    let (mantissa, exponent) = split_exponent(body)?;
+    if mantissa.contains(SEXAGESIMAL_SEPARATOR) {
+        return if exponent.is_some() { None } else { base_sixty_float(mantissa, sign) };
+    }
+    decimal_float(text, body, mantissa, sign)
+}
+
+/// PyYAML's infinities, by the text after its sign, and its not-a-numbers, by the whole text, which takes no sign.
+fn special_float(text: &str, body: &str, sign: i128) -> Option<f64> {
     if matches!(body, ".inf" | ".Inf" | ".INF") {
         return Some(sign as f64 * f64::INFINITY);
     }
-    if matches!(text, ".nan" | ".NaN" | ".NAN") {
-        return Some(f64::NAN);
+    matches!(text, ".nan" | ".NaN" | ".NAN").then_some(f64::NAN)
+}
+
+/// A float's mantissa and its exponent where it has one, or None where the exponent lacks its sign or holds anything but
+/// digits after it.
+fn split_exponent(body: &str) -> Option<(&str, Option<&str>)> {
+    let Some(place) = body.find([characters::EXPONENT_MARK, characters::EXPONENT_MARK_CAPITAL])
+    else {
+        return Some((body, None));
+    };
+    let exponent = &body[place + 1..];
+    let (_, power) = sign_of(exponent);
+    let is_signed = matches!(exponent.as_bytes().first(), Some(b'+' | b'-'));
+    (is_signed && all(power, |digit| digit.is_ascii_digit()))
+        .then_some((&body[..place], Some(exponent)))
+}
+
+/// A base 60 float with its point, such as 1:30.5, with its sign.
+fn base_sixty_float(mantissa: &str, sign: i128) -> Option<f64> {
+    let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
+    if !all(fraction, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
+        && !fraction.is_empty()
+    {
+        return None;
     }
-    let (mantissa, exponent) =
-        match body.find([characters::EXPONENT_MARK, characters::EXPONENT_MARK_CAPITAL]) {
-            Some(place) => (&body[..place], Some(&body[place + 1..])),
-            None => (body, None),
-        };
-    if let Some(exponent) = exponent {
-        let (_, power) = sign_of(exponent);
-        if !matches!(exponent.as_bytes().first(), Some(b'+' | b'-'))
-            || !all(power, |digit| digit.is_ascii_digit())
-        {
-            return None;
-        }
-    }
-    if mantissa.contains(SEXAGESIMAL_SEPARATOR) {
-        let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
-        if exponent.is_some()
-            || !all(fraction, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
-                && !fraction.is_empty()
-        {
-            return None;
-        }
-        let value = base_sixty(whole)? as f64
-            + format!("0.{}", fraction.replace(characters::DIGIT_GROUPING, ""))
-                .parse::<f64>()
-                .ok()?;
-        return Some(sign as f64 * value);
-    }
+    let value = base_sixty(whole)? as f64
+        + format!("0.{}", fraction.replace(characters::DIGIT_GROUPING, "")).parse::<f64>().ok()?;
+    Some(sign as f64 * value)
+}
+
+/// A float written in digits with its point, its digits grouped by underscores or not.
+fn decimal_float(text: &str, body: &str, mantissa: &str, sign: i128) -> Option<f64> {
     let (whole, fraction) = mantissa.split_once(characters::DECIMAL_POINT)?;
     let whole_ok = whole.is_empty() && !fraction.is_empty()
         || all(whole, |digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)

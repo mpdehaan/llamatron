@@ -89,6 +89,8 @@ expect_used = "warn"
 too_many_lines = "warn"
 # Nesting shallow enough to follow, five blocks deep at most.
 excessive_nesting = "warn"
+# Branches few enough to follow: each crate's limit at its worst function, lowered as functions are split (1703 A).
+cognitive_complexity = "warn"
 # Every allow of a lint says why.
 allow_attributes_without_reason = "warn"
 # Every unsafe block says why it is sound.

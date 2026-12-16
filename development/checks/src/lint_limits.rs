@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that the shape lints' limits only go down (.claude/core/CODE.md, "The code"): each crate's `clippy.toml`
-//! holds its limits on a function's lines, its nesting and its arguments, set at the crate's worst function and lowered
+//! holds its limits on a function's lines, its nesting, its arguments and its cognitive complexity (how many branches
+//! and how deeply nested), set at the crate's worst function and lowered
 //! as functions are brought up, and no change may raise one.
 //!
 //! Run with no arguments, it holds every crate's limits against the last commit's, a crate new since then against
@@ -17,10 +18,11 @@ use crate::{rust_names, FAILED, REPORTED, RUST_FOLDERS};
 
 /// Where the crates are, the file in each that holds its limits, and the limits held.
 const LIMITS_FILE: &str = "clippy.toml";
-const LIMITS: [&str; 3] = [
+const LIMITS: [&str; 4] = [
     "too-many-lines-threshold",
     "excessive-nesting-threshold",
     "too-many-arguments-threshold",
+    "cognitive-complexity-threshold",
 ];
 /// How the last commit's copy of a file is read.
 const LAST_COMMIT: &str = "HEAD:";
