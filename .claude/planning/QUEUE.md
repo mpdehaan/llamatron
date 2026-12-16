@@ -331,6 +331,20 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 48): 7efbd8d16, +61, N5 at about +152 (gap 2128): gap 2084 (PageKind gone; each page a named
+   static; PageTab::all_placed builds an object's and the current song's tabs once); gap 2086 (the track's sides in
+   the model's page); the lists and sidebar modes declared in the model (pages/lists.rs, pages/sidebar_modes.rs),
+   the session's document/ folder and its engine use gone (gap 2025 closed); 2121 A and 2122 A built (seconds_at in
+   music_theory/tempo.rs; clock_text and clock_from_rational in the model, playback's clock using them); S3d in part
+   (FieldPicker::of and stepped_key in the model; the window's picker_of and stepped_choice gone; the Songs picker's
+   rows from the model); S3f (the cell measures named constants, measures.css generated); the FluidSynth dialog's
+   three window tests (picker, M, C then V); gap 2087. Decisions 2120, 2123 to 2127; 2124 accepted by the coordinator
+   (a list row's name is its item's identity; gap 2085 closed). 2132 (coordinator, gap 2047): the model declares each
+   page's group, and the window maps the group to its color by one table, as tab_ids.rs does for icons; a page's
+   caption is the model's. Left for lane2: gap 2046 (the scale's page, the draw's page and the pattern's Details tab
+   declared, the pattern's drawn tabs Kit, Roll and Grid a tab source naming them); 2047 by 2132; the Patterns list's
+   grouping in the model (gap 2129); the sidebar mode keys (gap 2130, with N8's command table); the bars and menus;
+   the Export picker's rows wait for N8 (2125, gap 2131).
    LANDED (run 47): 11e8da3c8 the hook refuses a build, the check, a format, a fix or a commit chained by ;, && or ||
    alike (gap 2072); 4af38f67f 2100 A: the engine's note always holds its velocity (the step's, else the track's, else
    the song's Default velocity); the "plays at 127" stand-ins, Playable::Degree, degree_note and both resolve_degree
