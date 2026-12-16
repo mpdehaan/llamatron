@@ -6,9 +6,8 @@
 //! that stands raised under it, traces routed at 45 degrees into vias and ground poured round
 //! them; solder pads, silkscreen, and parts of real packages lit from the top left with their
 //! shadows; the lights the page lights and the red display whose segments it lights. The chips
-//! carry llamatron's own markings, never a maker's. `generate-boot-art` writes it in two layers,
-//! beside the title screen the boot draws in the glass's dots (title_screen.rs): all that never changes drawn
-//! once into a picture, since its textures and lighting cost a page seconds to draw on every
+//! carry llamatron's own markings, never a maker's. `generate-boot-art` writes it in two layers:
+//! all that never changes drawn once into a picture, since its textures and lighting cost a page seconds to draw on every
 //! frame; and over it an SVG of what the page lights and of the printed words, in the page's
 //! own fonts.
 
@@ -40,7 +39,6 @@ use crate::constants::board::{
     ROOM_LIGHT, ROWS, SEED, SHADOW, SILK_CLASS, SVG, SVG_SPACE, TEXTURE, VIEW_BOX, WIDTH,
     WIDTH_NAME, XMLNS,
 };
-use crate::title_screen::{title_screen, TITLE_FILE};
 
 /// What a report says where the picture has no size to be drawn at.
 const NO_SIZE: &str = "the board's picture has no size to be drawn at";
@@ -71,7 +69,7 @@ struct CircuitBoard {
 }
 
 /// The boot's art written into its folder in the window's page, or into the folder named: the
-/// board's picture and the layer over it, and the title screen's shades.
+/// board's picture and the layer over it.
 pub(crate) fn generate_boot_art(arguments: &[String]) -> ExitCode {
     let folder = Path::new(arguments.first().map_or(ART_FOLDER, String::as_str));
     match write_boot_art(folder) {
@@ -83,15 +81,14 @@ pub(crate) fn generate_boot_art(arguments: &[String]) -> ExitCode {
     }
 }
 
-/// The board's picture and the layer over it, and the title screen's shades, written into a folder.
+/// The board's picture and the layer over it, written into a folder.
 fn write_boot_art(folder: &Path) -> Result<(), Error> {
     let (still, live) = CircuitBoard::drawn();
     let mut live_text = [COMMENT_START, HEADER, COMMENT_END].concat();
     live.write(&mut live_text);
     std::fs::create_dir_all(folder)?;
     std::fs::write(folder.join(PICTURE_FILE), picture(&still)?)?;
-    std::fs::write(folder.join(LIVE_FILE), live_text)?;
-    std::fs::write(folder.join(TITLE_FILE), title_screen()?)
+    std::fs::write(folder.join(LIVE_FILE), live_text)
 }
 
 /// A drawing as a JPEG, its pixels the picture's scale to each of its units.

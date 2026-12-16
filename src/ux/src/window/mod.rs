@@ -87,7 +87,7 @@ use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_SONG_CORNER};
 
 use crate::actions::perform;
-use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
+use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
 use crate::description::menu_bar::system_items_taken;
@@ -190,11 +190,7 @@ impl UiWindow {
             step_dialog: None,
             described: UiDescribedRegions::default(),
             revision: 0,
-            boot: Some(UiBootDescription {
-                times: BOOT_TIMES,
-                shutdown: SHUTDOWN_TIMES,
-                splash: UiSplashFrames::default(),
-            }),
+            boot: Some(UiBootDescription { times: BOOT_TIMES, shutdown: SHUTDOWN_TIMES }),
             is_off: false,
             choosing: None,
             asked: Vec::new(),

@@ -156,8 +156,8 @@ llamatron-helper compare-records BEFORE AFTER    # two records held to each othe
                                                  #   lights apart; pictures byte for byte, listed where they differ (a few of the Roll
                                                  #   differ between two records of one commit); fails only where descriptions differ
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
-                                                 #   display and words over it (board_live.svg), and the title screen (title.txt), into
-                                                 #   src/ux/tauri/web/art or the folder named
+                                                 #   display and words over it (board_live.svg), into src/ux/tauri/web/art or the folder
+                                                 #   named
 llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination, then every type of oscillators at its own Voices

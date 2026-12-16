@@ -20,7 +20,6 @@ mod stale_build;
 mod steps;
 mod subcommands;
 mod text;
-mod title_screen;
 mod workspace;
 
 use std::process::ExitCode;

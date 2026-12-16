@@ -94,8 +94,7 @@ pub(crate) const MSG_GENERATE_BOOT_ART_ARGUMENTS: &str = "[FOLDER]";
 pub(crate) const MSG_GENERATE_BOOT_ART: &str =
     "The window's boot's art: the circuit board it shows under its \
 glass, drawn from a fixed seed as board.jpg, all that never changes, and over it board_live.svg, \
-the lights, the red display and the printed words; and the title screen it draws in the main glass's dots, \
-the program's icon widened to the glass's shape, as title.txt; written to src/ux/tauri/web/art or the folder named.";
+the lights, the red display and the printed words; written to src/ux/tauri/web/art or the folder named.";
 
 pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [all] [RATE]";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \

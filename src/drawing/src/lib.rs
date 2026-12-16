@@ -22,7 +22,6 @@ pub mod step_grid;
 pub mod style;
 pub mod text;
 pub mod theme;
-pub mod title_card;
 pub mod vertical_gauge;
 pub mod viewport;
 

@@ -21,13 +21,12 @@ const A_KEY: &str = "ArrowDown";
 /// a busy computer, and far under the seconds a board costly to draw stalls the boot on its first frame.
 const FRAME_BUDGET: f64 = 250.0;
 
-/// What the boot is doing, how many of the board's lights are lit, when the first description was drawn and the boot last ended, and the longest wait between
-/// two of its frames since it last began, in the page's milliseconds.
+/// What the boot is doing, how many of the board's lights are lit, when the first description was drawn and the boot
+/// last ended, and the longest wait between two of its frames since it last began, in the page's milliseconds.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiBootReport {
     pub mode: Option<String>,
     pub lights_lit: u32,
-    pub is_title_on_main_glass: Option<bool>,
     pub drawn_at: Option<f64>,
     pub ended_at: Option<f64>,
     pub longest_frame: f64,
@@ -56,16 +55,12 @@ fn expect_mode(tour: &mut UiTour, report: &UiBootReport, mode: Option<&str>, pro
 /// start's measure.
 pub(crate) fn the_boot_plays_each_stage_into_the_window(door: &mut UiPageDoor) {
     let times = BOOT_TIMES;
-    // The backlight's rise and the title screen alone before the splash, then the splash, are stages of their own.
-    let lengths =
-        [times.dark, times.power, times.self_test, times.splash_delay, times.splash, times.settle];
+    let lengths = [times.dark, times.power, times.self_test, times.phosphor, times.settle];
     let mut start = 0;
     for length in lengths {
         for share in PICTURES_A_STAGE {
             let thirds = PICTURES_A_STAGE.len() as u32 + 1;
             let at = picture_at(door, BOOTING, start + length * share / thirds);
-            let is_wrong = at.is_title_on_main_glass == Some(false);
-            assert!(!is_wrong, "the title screen stands off the main glass at {start} ms");
             if length == times.self_test {
                 let lit = at.lights_lit;
                 assert!(lit > 1, "only {lit} light lit in the self-test at {start} ms");

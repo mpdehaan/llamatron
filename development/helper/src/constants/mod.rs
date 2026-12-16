@@ -9,4 +9,3 @@ pub(crate) mod edits;
 pub(crate) mod records;
 pub(crate) mod shell_command;
 pub(crate) mod subcommands;
-pub(crate) mod title_screen;

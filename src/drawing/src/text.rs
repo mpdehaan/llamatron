@@ -10,10 +10,6 @@ use unicode_width::UnicodeWidthChar;
 use crate::style::Style;
 use crate::ELLIPSIS;
 
-pub fn centered_start(room: usize, length: usize) -> usize {
-    room.saturating_sub(length) / 2
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Text {
     characters: Vec<char>,

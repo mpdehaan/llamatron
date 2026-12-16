@@ -7,10 +7,8 @@
 // down and softened: a layer
 // over the window, clipped to the cells' panes, so that the frame between them stays solid. As the box turns on, it is
 // dark; the power light lights and the red display lights every segment; the board shows through every pane while
-// the status lights blink a self-test and the display counts up; the backlight rises like phosphor and the main
-// glass's dots light the title screen, the icon's llama in its scene (BootDots.ts), the tracker's splash's letters
-// standing still in the open sky above the llama as they fade in with it, then its scanner sweeping once under them;
-// the glow settles and the window shows through. As the power button turns it off, some lights
+// the status lights blink a self-test and the display counts up; the backlight rises like phosphor; the glow settles
+// and the window shows through. As the power button turns it off, some lights
 // flicker, the lights go out one by one as the backlight fades, and the board stays under the glass as the program
 // quits, nothing turning the box on again. Any key or click skips the boot or the shutdown to its end; with the
 // system's reduced motion, neither plays. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be
@@ -22,7 +20,6 @@ import { render, type ComponentChild } from 'preact';
 import { perform } from '../bridge';
 import type { UiBootDescription } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
-import { paintDots } from './BootDots';
 
 /** What the box is doing: turning on, turning off, or off; nothing while it is on. The page's `data-power` holds it,
  * which the styles read. */
@@ -34,7 +31,6 @@ const STAGE = {
   Power: 'power',
   SelfTest: 'self-test',
   Phosphor: 'phosphor',
-  Splash: 'splash',
   Settle: 'settle',
   Flicker: 'flicker',
   Dying: 'dying',
@@ -45,7 +41,7 @@ type Stage = (typeof STAGE)[keyof typeof STAGE];
 
 /** The page's element the boot's layer is drawn in. */
 const ROOT_ID = 'boot';
-/** The glass cells the board shows through: the main glass, where the dots light, and the others. */
+/** The glass cells the board shows through: the main glass and the others. */
 const MAIN_PANE = '.glass-stack';
 const OTHER_PANES = '.sidebar-list, .filter, .clock, .info-lcd, .sidebar-heading, .page-caption';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -81,7 +77,7 @@ const lightCount = (liveArt.match(/class="light /g) ?? []).length;
 
 /** How long the boot plays, every stage to the end of its settling into the window, in ms. */
 function bootLength({ times }: UiBootDescription): number {
-  return times.dark + times.power + times.self_test + times.splash_delay + times.splash + times.settle;
+  return times.dark + times.power + times.self_test + times.phosphor + times.settle;
 }
 
 /** The share of a stretch of time passed by a time, from 0 before it to 1 after it. */
@@ -89,21 +85,18 @@ function share(time: number, start: number, length: number): number {
   return Math.min(1, Math.max(0, (time - start) / Math.max(length, 1)));
 }
 
-/** The look at a time into the boot: how lit the board is, how far the backlight has risen, how
- * many lights are lit, which of the boot's stages it is, how lit the title screen's and the splash's dots are, which splash
- * frame shows, what the red display shows, and how much of the window the layer still covers. */
+/** The look at a time into the boot: how lit the board is, how far the backlight has risen, how many lights are lit,
+ * which of the boot's stages it is, what the red display shows, and how much of the window the layer still covers. */
 function bootLook(time: number, boot: UiBootDescription) {
   const { times } = boot;
   const power = times.dark;
   const selfTest = power + times.power;
   const phosphor = selfTest + times.self_test;
-  const splash = phosphor + times.splash_delay;
-  const settle = splash + times.splash;
+  const settle = phosphor + times.phosphor;
   const rise = share(time, phosphor, times.phosphor);
   const settling = share(time, settle, times.settle);
   const stages: [number, Stage][] = [
     [settle, STAGE.Settle],
-    [splash, STAGE.Splash],
     [phosphor, STAGE.Phosphor],
     [selfTest, STAGE.SelfTest],
     [power, STAGE.Power],
@@ -114,9 +107,6 @@ function bootLook(time: number, boot: UiBootDescription) {
     phosphor: rise,
     lights: time < power ? 0 : time < selfTest ? 1 : lightCount,
     stage: stages.find(([start]) => time >= start)?.[1] ?? STAGE.Dark,
-    scene: share(time, phosphor + times.logo_delay, times.logo_fade),
-    splash: share(time, splash, times.splash_fade),
-    frame: time >= splash ? Math.floor((time - splash) / (description?.splash.frame_time ?? 1)) : -1,
     count: time < power ? '' : time < selfTest ? EVERY_SEGMENT : String(Math.max(counted, 0)),
     cover: 1 - settling,
     isOver: time >= bootLength(boot),
@@ -147,9 +137,6 @@ const OFF_LOOK: Look = {
   phosphor: 0,
   lights: 0,
   stage: STAGE.Off,
-  scene: 0,
-  splash: 0,
-  frame: -1,
   count: '',
   cover: 1,
   isOver: false,
@@ -175,7 +162,7 @@ function clipPath(boxes: DOMRect[], corner: number): string {
   return `path('${boxes.map(box).join('')}')`;
 }
 
-/** The layer: the board under the panes, then each pane's glass, the main glass with its dots. */
+/** The layer: the board under the panes, then each pane's glass. */
 function Layer({ look, boot }: { look: Look; boot: UiBootDescription }) {
   const boxes = panes();
   const corner = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glass-corner')) || 0;
@@ -196,7 +183,7 @@ function Layer({ look, boot }: { look: Look; boot: UiBootDescription }) {
           <div class="board-live" dangerouslySetInnerHTML={{ __html: liveArt }} />
         </div>
       </div>
-      {boxes.map((box, at) => (
+      {boxes.map((box) => (
         <div
           class="boot-pane"
           style={{
@@ -209,7 +196,6 @@ function Layer({ look, boot }: { look: Look; boot: UiBootDescription }) {
         >
           <div class="well-top" />
           <div class="well-right" />
-          {at === 0 && <canvas class="boot-dots" />}
           <div class="boot-sheen" />
         </div>
       ))}
@@ -270,13 +256,6 @@ function draw(): void {
     return;
   }
   renderLayer(<Layer look={look} boot={description} />);
-  const { frames } = description.splash;
-  const frame = look.frame >= 0 ? frames[Math.min(look.frame, frames.length - 1)] : null;
-  const canvas = document.querySelector<HTMLCanvasElement>('.boot-dots');
-  const dots = { grid: look.phosphor, scene: look.scene, splash: look.splash };
-  if (canvas) {
-    paintDots(canvas, dots, frame, description.splash);
-  }
   showCount(look.count);
   if (look.stage === STAGE.Glow) {
     document.documentElement.dataset.power = MODE.Off;
@@ -394,17 +373,6 @@ export function listenForBoot(): void {
   window.addEventListener('pointermove', onPointerMove);
 }
 
-/** Whether the title screen's dots fill the main glass; none where they are not drawn. */
-function isTitleOnMainGlass(): boolean | null {
-  const dots = document.querySelector('.boot-dots')?.getBoundingClientRect();
-  const main = document.querySelector(MAIN_PANE)?.getBoundingClientRect();
-  if (!dots || !main) {
-    return null;
-  }
-  const corners = (box: DOMRect) => [box.left, box.top, box.right, box.bottom].map(Math.round).join();
-  return corners(dots) === corners(main);
-}
-
 /** The board's lights lit now, the power light first, as their place stands against how many are on. */
 function lightsLit(): number {
   return [...document.querySelectorAll<HTMLElement>('.board .light')].filter((light) => {
@@ -414,8 +382,8 @@ function lightsLit(): number {
 }
 
 /** What the boot is doing, for the test door, once a power request of its own is answered: its mode and stage,
- * how many of the board's lights are lit, whether the title screen's dots fill the main glass, when the first description was drawn and when the boot last ended,
- * and the longest wait between two of its frames since it last began, in the page's milliseconds. */
+ * how many of the board's lights are lit, when the first description was drawn and when the boot last ended, and the
+ * longest wait between two of its frames since it last began, in the page's milliseconds. */
 export async function bootReport(): Promise<object> {
   await pending;
   await new Promise((frame) => requestAnimationFrame(frame));
@@ -423,7 +391,6 @@ export async function bootReport(): Promise<object> {
     mode,
     stage: document.querySelector<HTMLElement>('.boot')?.dataset.stage ?? null,
     lights_lit: lightsLit(),
-    is_title_on_main_glass: isTitleOnMainGlass(),
     drawn_at: drawnAt,
     ended_at: endedAt,
     longest_frame: longestFrame,

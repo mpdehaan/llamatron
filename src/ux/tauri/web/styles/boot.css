@@ -3,7 +3,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The box turning on and off (src/shell/Boot.tsx): a layer over the window, the circuit board seen deep under clear
    glass through every pane, each pane's glass over it with its tint, its reflections and the shadow its bezel casts
-   down onto the board, its backlight rising and fading, the main glass's dots, and the program's name glowing while
+   down onto the board, its backlight rising and fading, and the program's name glowing while
    the box is off or turning on. The layer's numbers come from its clock: --board-lit, --phosphor,
    --lights-on and --cover, each 0 to 1 but the lights lit, a count. */
 
@@ -168,15 +168,6 @@
   border-radius: inherit;
   box-shadow: var(--glass-depth-shadow);
   background: var(--glass-reflection);
-}
-
-/* The main glass's dots, drawn in the screen's device pixels. */
-.boot-dots {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
 }
 
 .top-bar [data-action='Power'] {

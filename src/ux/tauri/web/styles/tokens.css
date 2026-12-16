@@ -229,9 +229,7 @@
   --dropdown-most-height: calc(var(--glass-line) * 12);
   /* The circuit board under the glass, seen while the box turns on and off: sharp, its colors and contrast kept, a little smaller than the window as further away, fixed in its case; what shows round it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its
      faint cool tint, the shadow its bezel casts onto the board below its edges with the bright rim of its top edge,
-     and the room's light reflected in it. The main
-     glass's dots: unlit, then the title screen's darkest and lightest shades, the others between, and the faint
-     shadow a lit dot casts on the backlight. The well the board lies in: how deep its walls show at the largest, and
+     and the room's light reflected in it. The well the board lies in: how deep its walls show at the largest, and
      their colors, the top wall lit and darkening into shade, the right wall in
      shade, never deeper than a share of its pane's height. The glass's sheen while the box is off: its band, its bright top edge, how far it slides with the pointer
      and how fast it comes and goes. The program's name's glow while the box is off or turning on; and how fast a
@@ -271,10 +269,6 @@
       rgb(255 255 255 / 0%) 67%
     ),
     linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 0%) 12%);
-  --dot-unlit: rgb(27 40 16 / 7%);
-  --dot-dark: #1b2810;
-  --dot-lightest: #d4e29a;
-  --dot-shadow: rgb(27 40 16 / 22%);
   --power-ink: var(--blue-solo);
   --power-glow: 0 0 6px var(--blue-solo), 0 0 14px var(--blue-solo);
   --flicker-time: 70ms;
