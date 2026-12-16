@@ -13,7 +13,7 @@ Start llamatron from the project folder:
 ./llamatron.sh examples/learning/08_tie.yml      # open a set
 ```
 
-llamatron opens on Arrange. A new set has one song, called `untitled`, with a
+llamatron opens on Arrange. A new set has one song, called `song-1`, with a
 melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
 
@@ -151,7 +151,7 @@ set.
 
 ### 1. Check Song Settings
 
-Start `llamatron` with no file. Click the song's name, `untitled`, at the top,
+Start `llamatron` with no file. Click the song's name, `song-1`, at the top,
 or the gear in Arrange's top left corner, to open the song's settings:
 
 ![A song's settings](screenshots/song.png)

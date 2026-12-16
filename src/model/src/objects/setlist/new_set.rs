@@ -36,6 +36,7 @@ pub(crate) fn first_name(template: &str, word: &str) -> String {
 }
 
 struct NewSongNames<'a> {
+    song: &'a str,
     main: &'a str,
     drum: &'a str,
     scene: &'a str,
@@ -44,9 +45,9 @@ struct NewSongNames<'a> {
 }
 
 fn new_song(song_names: &NewSongNames<'_>) -> Data {
-    let NewSongNames { main, drum, scene, pattern, scale } = *song_names;
+    let NewSongNames { song, main, drum, scene, pattern, scale } = *song_names;
     Data::map_of(vec![
-        (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
+        (FileLayout::NAME, Data::text(song)),
         (SongWords::TEMPO, Data::Whole(i128::from(DEFAULT_TEMPO))),
         (SongWords::SCALE, Data::text(scale)),
         (
@@ -87,6 +88,7 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
 }
 
 pub fn new_set() -> Result<Setlist, String> {
+    let song = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SONG_WORD);
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);
@@ -95,8 +97,14 @@ pub fn new_set() -> Result<Setlist, String> {
     let degrees = (0..STEPS)
         .map(|step| if step % STEPS_PER_BEAT == 0 { Data::Whole(ROOT_DEGREE) } else { Data::Null })
         .collect();
-    let song_names =
-        NewSongNames { main: &main, drum: &drum, scene: &scene, pattern: &pattern, scale: &scale };
+    let song_names = NewSongNames {
+        song: &song,
+        main: &main,
+        drum: &drum,
+        scene: &scene,
+        pattern: &pattern,
+        scale: &scale,
+    };
     let song = new_song(&song_names);
     let set = Data::map_of(vec![
         (SetlistWords::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
@@ -137,5 +145,12 @@ mod tests {
         let song = set.song(&name).expect("its song");
         let drums: Vec<bool> = song.tracks().iter().map(|track| track.is_drum()).collect();
         assert_eq!(drums, [false, true]);
+    }
+
+    /// A new set's song is named as a song added to a set is, its word and the first number.
+    #[test]
+    fn a_new_sets_song_is_named_song_1() {
+        let set = new_set().expect("a new set reads");
+        assert_eq!(set.song_names(), ["song-1"]);
     }
 }
