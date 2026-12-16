@@ -20,9 +20,9 @@ tests of every crate changed since the branch left `main` and of every crate
 that depends on one, chosen by nextest's `rdeps()` from the workspace's own
 dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
 names the crates each folder uses, and a folder runs where one of them, or a
-crate it depends on, changed. A change to the window walks its main paths and
+crate it depends on, changed. A change to the application walks its main paths and
 leaves the page walk and the tours to the integration tests. A change to the
-window also checks the page's TypeScript as the Rust is checked: its types
+application also checks the page's TypeScript as the Rust is checked: its types
 with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
 `make -f Makefile.dev land` lands one branch at a time: a second landing waits
@@ -54,18 +54,18 @@ subject:
 | --- | --- |
 | `src/tests/reading/` | Set files as they are read: what is refused, and what opens corrected. |
 | `src/tests/playing/` | Sets played into clips: every set and demo, every setting, and songs made to hold one thing each. |
-| `src/tests/synths/` | The built-in synths, played as the tracker writes their sounds. |
+| `src/tests/synths/` | The built-in synths, played as the session writes their sounds. |
 | `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page. |
 | `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
-| `src/tests/data/` | The sets, in folders by what reads them; the tracker's page tests start from those in `src/tests/data/pages/`. |
+| `src/tests/data/` | The sets, in folders by what reads them; the tests of the pages start from those in `src/tests/data/pages/`. |
 
 No test is built into llamatron. The tests check what the compiler can't: that
 a filter stays bounded at full resonance, that a note begins on its exact
 sample, that a random number is drawn exactly as before, that a set file reads
 back as it was written. One reads the code itself:
 `src/synthesis/tests/no_page_names_a_part.rs` fails where a part of a voice or
-an effect is named anywhere in the tracker but its tables of ready-made sounds,
+an effect is named anywhere in the pages' code but its tables of ready-made sounds,
 so that no page decides by a part's name.
 
 Every test and tool plays silently. Only the program's own start sends the
@@ -99,7 +99,7 @@ file:
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers the sets on a
 thread for each core, so a step takes a second or two. The screens are held
-by the window's tests, not by a comparison. The answers are committed in
+by the application's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
 `--record-approved-export-change`. One file there, `checksums.json`, names
 each set by its place and holds one checksum for each of its steps. An answer
@@ -115,32 +115,29 @@ A saved set is held to the set's own file: as text first and, where the text
 differs, as the data both read back as, so that formatting alone fails
 nothing. A checksum says that an answer changed, and not where.
 
-## The Walk and the Screens' Test
+## The Application's Tests
 
-The walk, the screens' test and the screenshots below were the text UI's.
-They moved to `legacy/helper/` with it and no longer run, until the window
-has tools of its own; the key map and the screenshots are out of date.
+The application's tests press keys and make clicks as a person does, and read
+what the page then shows. The tests in `src/ux/` do this through one
+shared reader of the page's description. The end-to-end tests
+(`src/ux/tauri/tests/end_to_end/`) run the real page in a headless web engine:
+the main paths a person takes, and the tours, which stop on every page, tab
+and dialog and check the layout rules at each stop (text inside its lines,
+nothing cut, the cursor visible).
 
-`llamatron-helper check-screens SET ...` walks the program by itself. From the main
-screen, on every page and dialog it reaches, it presses every key the page
-offers, once at each kind of place, as the page says what its cursor is on: a
-clip or a scene's name on Arrange, each field of a settings page, each kind of
-generator. Each place is rebuilt from the set afresh by pressing the keys that
-reach it, so no place sees what another did, and the places a step deeper are
-reached side by side. On four sets it reaches about 26,000 places on 43 pages
-in about 20 seconds.
-
-The push runs it as the screens' test (`make -f Makefile.dev test-screens`): a key that panics anywhere,
-a layout that breaks at 80x24 or 160x50, or a key the legend offers that does nothing fails the push, with the
-keys that reach it. The same walk writes
-`.claude/reference/KEYMAP.md` (`make -f Makefile.dev keymap`).
+`llamatron-helper record-window FOLDER` records the application: each of
+those tests' lights and requests, and a picture of every stop of the
+tours. `llamatron-helper compare-records BEFORE AFTER` holds two records to
+each other, so that a change meant to leave what a person sees alone can be
+shown to do so.
 
 ## Screenshots
 
-`make screenshots` takes the documents' screenshots: llamatron
-opens each shot's set, presses the keys that reach its screen, and writes the
-screen as an SVG picture of a terminal, plain text that git keeps well. The
-documents are rebuilt, and the screenshots retaken, only before a push.
+The user guide's screenshots are pictures of the tours' stops.
+`sh development/scripts/make_screenshots.sh` makes `docs/screenshots/` from a
+record, through its table (`development/scripts/docs_site/screenshots.txt`) of
+each picture and the screenshot it becomes. The website's build runs it first,
+so the screenshots are never committed to `main`.
 
 ## Rules for Tests
 

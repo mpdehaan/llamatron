@@ -17,8 +17,7 @@ it under `src/`, one Cargo workspace.
 A set is a text file holding songs. It names patterns of notes, scales,
 generators and grooves, which every song shares, and each song names
 tracks to play patterns on, scenes that put patterns on tracks, and settings
-such as the tempo and scale. The tracker, the text UI, edits that file and
-plays it. Playing reads the file into objects, plays one song's patterns into
+such as the tempo and scale. The application edits that file and plays it. Playing reads the file into objects, plays one song's patterns into
 finished clips of notes, and arranges the clips in a grid of scenes by tracks.
 Real time sends those notes as the song plays, and again as it is edited, to
 the built-in synths and FluidSynth inside llamatron, or to a synthesizer or
@@ -299,7 +298,7 @@ The score's notes then go to the sound engine, the backend (`src/backend/`),
 which sends each event at its moment on threads of its own, so drawing a page
 never makes a note late. The same backend plays the built-in synths and
 FluidSynth, so they and MIDI share one clock. Every thread ends with the
-tracker, and every sounding note is let go. [The Sound
+application, and every sounding note is let go. [The Sound
 Engine](#the-sound-engine) follows a note from here to the speakers.
 
 ### The Song Wizard
@@ -309,43 +308,41 @@ presets. The song writing crate (`src/song_writing/`) does the writing, and
 the wizard page drives it. It first writes the chart, one plan of the song: its
 tempo and key, its form, and each section's chords. It then writes the chart
 into a set as an ordinary song through the set's and the song's own
-methods, the same operations the tracker's pages use. The song gets a muted CHORDS track that
+methods, the same operations the application's pages use. The song gets a muted CHORDS track that
 every chord player reads through a Musician, the band's tracks, and a scene
 for each section. The music theory crate holds the rules of music the
 wizard reads, such as chords as Roman numerals, and knows nothing of the
-wizard. The tracker's song wizard page (`legacy/tracker/src/pages/wizard/`)
-keeps a person's choices until Apply, shows the chart written from them, and
-adds the song to the set as one undo step.
+wizard. The song wizard's page is not in the application yet.
 
 ### The Interface
 
-The text UI described here moved to `legacy/`, to be read, and is no longer built;
-llamatron's window, in `src/ux/`, replaces it. The tracker crate was what a person saw and used. The tracker
-(`legacy/tracker/src/main/tracker.rs`) holds the open pages, one over another, and
-the app (`legacy/tracker/src/page_core/app.rs`), which holds the document they edit. A page (`legacy/tracker/src/page_core/page.rs`) draws itself as lines
-of styled text, a header, its body, the status line and the legend of its
-keys, and says what each key does. The pages are in folders by what they edit
-(`legacy/tracker/src/pages/`): the set's own pages, Arrange and its clip, scene
-and track pages, the pattern editor, and the generators. A settings page says
-only its fields, tabs and buttons and what each edit stores; the settings page
-(`legacy/tracker/src/fields/field_page/mod.rs`) draws it and moves its cursor, so
-every settings page behaves alike.
+The application is three layers over the set. The model (`src/model/`)
+declares what exists: each object's settings, how a page groups them in tabs
+and columns, every list, bar and dialog, and every command with its text, its
+icon, when it can be used and what it does. The session (`src/session/`)
+holds one person's use of the program: the open page with its tab and cursor,
+the sidebar, which region has the keyboard, the open dialog and the
+clipboard. Its key table gives each command its keys, and its dispatcher finds
+the command a key gives where the cursor is and carries it out once, as one
+step of undo. The view (`src/ux/`) describes each region of the page from what
+the session and the model say, places it, finds what is under the pointer and
+sends each key and click to the session. The application's program
+(`src/ux/tauri/`) shows that page in the system's web engine, and the page
+(`src/ux/tauri/web/`) draws each kind of thing one way and decides nothing.
 
 The document (the `document` crate, `src/document/`) holds the set, the file it
-came from, the current song and whether there are unsaved changes; each page
-reads and changes the set only through it. Undo and redo keep the set as each
-key left it (`src/document/src/history.rs`). Every key binding is in one table, a
-class for each page, dialog and component
-(`legacy/tracker/src/keys/bindings/`).
+came from, the current song and whether there are unsaved changes; every
+change to the set passes through it. Undo and redo keep the set as each edit
+left it (`src/document/src/history.rs`).
 
-### Window Look
+### Look
 
-The window (`src/ux/tauri/web/`) is drawn as one piece of hardware: black
+The application's page (`src/ux/tauri/web/`) is drawn as one piece of hardware: black
 panels set into a flat black case, with no line between them. Every color,
 size and shadow is named once in `styles/tokens.css`. The look has two kinds
 of surface.
 
-Raised keys of plain molded plastic stand outside the glass. They are the top
+Raised keys of plain molded plastic stand outside the display. They are the top
 bar's buttons, the program's name with its power icon, the song's button, the
 sidebar's mode keys and group dropdown, and the keys at the sidebar's foot.
 Each key has nearly square corners and a flat gray face, or a light face at
@@ -353,17 +350,17 @@ the sidebar's foot, dished a little behind its icon or word. The light falls
 from the upper right, so the thicker, darker edge is at the bottom and left,
 and no light shows along the top or corners. A key sinks into the panel while
 it is pressed. The mode shown stays down with a faint outline. Nothing outside
-the glass glows. The set's file name sits in a thin light gray box, which is
+the display glows. The set's file name sits in a thin light gray box, which is
 not a key.
 
-The LCD glass is backlit, with its own ink and faint scanlines. The page's
-glass, the sidebar's list, the filter box, the info bar and the clock are
-glass. Everything on the glass is drawn as characters of one text screen in
-the glass's own colors. Tabs, a page's buttons, a dialog's buttons, a
+The LCD display is backlit, with its own ink and faint scanlines. The page's
+display, the sidebar's list, the filter box, the info bar and the clock are
+displays. Everything on a display is drawn as characters of one text screen in
+the display's own colors. Tabs, a page's buttons, a dialog's buttons, a
 dropdown and a dialog are boxes of that screen, drawn flat. A dropdown opens
 touching the field it opened from. A dialog has no button of its own in its
-corner and closes by ESC or by its own buttons. The glass holds no raised
-button, texture, shadow, smooth panel or dimming. Each pane of glass keeps its
+corner and closes by ESC or by its own buttons. A display holds no raised
+button, texture, shadow, smooth panel or dimming. Each display keeps its
 rounded corners.
 
 ### Foundations
@@ -397,7 +394,7 @@ own threads.
 
 ### How It Runs
 
-The tracker starts the backend in one of two ways, on a thread of its own,
+Playback (`src/playback/`) starts the backend in one of two ways, on a thread of its own,
 and sends it requests through a channel:
 
 - **`send`** plays in real time, through MIDI ports, the built-in synths and
@@ -425,7 +422,7 @@ and sends it requests through a channel:
 Each message is a Rust value of the backend's own types
 (`src/backend/src/protocol/`). It never leaves llamatron's process.
 
-A note's time is read from the computer's steady clock, which the tracker and
+A note's time is read from the computer's steady clock, which playback and
 the engine share (`audio/clock.rs`).
 
 ### The Sender
@@ -447,7 +444,7 @@ then spins until its time.
 
 ### Threads
 
-- **The reader** reads the tracker's messages. It compiles each instrument and
+- **The reader** reads playback's messages. It compiles each instrument and
   builds its wavetables. It also renders each drum hit the first time it is
   needed. It then passes both to the audio thread.
 - **The audio thread** belongs to the sound card. For each chunk, it places
@@ -477,7 +474,7 @@ heard together.
 
 | Folder | What it contains |
 | --- | --- |
-| `src/backend/src/protocol/` | The tracker's requests and the backend's answers, as typed values |
+| `src/backend/src/protocol/` | Playback's requests and the backend's answers, as typed values |
 | `src/backend/src/daemon/` | The two ways of running, live and offline, and the drum hits rendered as notes arrive |
 | `src/backend/src/sender/` | The real-time sender, and on macOS its use of CoreMIDI |
 | `src/backend/src/audio/` | The sound card's stream and callback, and the clock |
@@ -524,7 +521,7 @@ it after that.
 ### FluidSynth
 
 If FluidSynth is installed, the engine plays it in the same audio callback
-(`src/backend/src/fluid/`). The tracker gives the engine the path of FluidSynth's library and
+(`src/backend/src/fluid/`). Playback gives the engine the path of FluidSynth's library and
 of the SoundFont. The engine loads the library at run time, so building the
 engine does not need FluidSynth.
 
@@ -544,13 +541,13 @@ passes through these:
 4. A final soft clip.
 5. A latch fades everything out after repeated faults, until `Ctrl+T`.
 
-The engine ends when its channel closes, which happens when the tracker ends
+The engine ends when its channel closes, which happens when the application ends
 for any reason. A problem inside the audio thread plays silence and is counted.
-Any other problem is reported to the tracker.
+Any other problem is reported to playback.
 
 ### Rendering a WAV File
 
-For a WAV export, the tracker runs the renderer on its own thread. It sends the
+For a WAV export, playback runs the renderer on its own thread. It sends the
 instruments and every note, timed from the song's start. The engine plays them
 through the same voices and safety guard and hands back the samples, which the
 exporters write as the WAV file.
@@ -561,12 +558,12 @@ These are deliberate:
 
 - **Every value is checked where it's set.** Each setting is described once,
   and an object's setter and loading a file both ask the description, so a
-  tracker page, the command line and a file get the same answer, with the same
+  page, the command line and a file get the same answer, with the same
   message. A pattern's rows work the same way: a file, a key press and the
   range the pattern editor steps through all come from each row's one
   description. A file's value that is only out of range is put right rather
   than refused, and only after asking: the description knows the nearest value
-  allowed, the tracker lists what would change in a dialog before it opens the
+  allowed, the application lists what would change in a dialog before it opens the
   set, and the command line refuses such a file. Opening a file never changes
   it.
 - **Objects talk through methods.** A class reads another's data with a getter
@@ -574,7 +571,7 @@ These are deliberate:
   another's fields, and the classes holding musical values, such as `Note`,
   `Chord` and `Scale`, can't change after they're made.
 - **Every word the program shows is a constant.** Error messages are in one
-  file and the tracker's words in others, so a typo in a file key can't
+  file and the words on screen in others, so a typo in a file key can't
   happen. The same goes for numbers with a meaning, such as a range's limits.
 - **Time is exact.** Lengths and positions are fractions, never decimals, so a
   triplet is exactly a third and the files that come out are the same every
@@ -590,7 +587,7 @@ These are deliberate:
   tests and tools repeat a take by giving the Realizer one of the fixed seeds
   declared beside it (`src/engine/src/realizer/mod.rs`), which no person or
   command-line option reaches.
-- **Undo is a snapshot.** After every edit the tracker keeps the set's data as
+- **Undo is a snapshot.** After every edit the document keeps the set's data as
   it was, and an undo reads the set from that through the code that loads a
   file, so undo can never disagree with loading. The history lives in memory
   only.
