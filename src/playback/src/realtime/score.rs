@@ -15,7 +15,6 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::FollowActionWords;
 use llamatron_model::objects::clip;
@@ -24,8 +23,6 @@ use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 
-#[cfg(test)]
-use crate::constants::spec;
 use crate::realtime::row_clock::RowClock;
 use crate::realtime::timeline::{
     clip_timeline, clock_of, ClipTag, ScenePlace, TimelineEvent, TrackOutput, NOTE_OFF, NOTE_ON,
@@ -78,21 +75,11 @@ pub struct PlayableSong {
     clip_seconds: HashMap<(usize, usize, TrackId), f64>,
     bar: f64,
     routes: Vec<(TrackId, TrackOutput)>,
-    /// Each scene's moments a draw drew, in seconds from the scene's start, with where every draw then stood.
-    draw_lights: Vec<Vec<(f64, DrawPlaces)>>,
     /// What a clip does when it ends where it says nothing: the set's default.
     default_action: String,
 }
 
 impl PlayableSong {
-    /// Where every draw stood a number of seconds into a scene: the slot each last took its value from, none before the
-    /// scene's first draw.
-    pub(crate) fn draw_places_at(&self, scene: usize, seconds: f64) -> Option<DrawPlaces> {
-        let moments = self.draw_lights.get(scene)?;
-        let found = moments.partition_point(|(time, _)| *time <= seconds);
-        found.checked_sub(1).map(|place| moments[place].1)
-    }
-
     /// A song rendered and read into the score; a track with no route has no events, since it has nothing to play through.
     pub fn new(
         setlist: &Setlist,
@@ -116,7 +103,6 @@ impl PlayableSong {
             clip_seconds: HashMap::new(),
             bar: song.get(&song::TIME_SIGNATURE).bar_length().to_float(),
             routes: routes.to_vec(),
-            draw_lights: Vec::new(),
             default_action: setlist.get(&setlist::DEFAULT_FOLLOW_ACTION).word().to_string(),
         };
         let mut song_start = 0.0;
@@ -124,7 +110,6 @@ impl PlayableSong {
             score.launches_together.push(scene.get(&scene::LAUNCH_TOGETHER));
             score.scene_starts.push(song_start);
             score.rows.push(Vec::new());
-            score.draw_lights.push(Vec::new());
             score.read_clip_slots(index, scene, &realizer);
             let scene_start = score.read_rows(index, &grid, &realizer)?;
             score.scene_seconds.push(scene_start);
@@ -172,9 +157,6 @@ impl PlayableSong {
             let clock = clock_of(grid, row);
             let row_seconds = clock.seconds_at_exact(row.length()?);
             let row_place = self.rows[index].len();
-            for (time, places) in realizer.draw_moments(place)? {
-                self.draw_lights[index].push((scene_start + clock.seconds_at_exact(time), places));
-            }
             self.rows[index].push(PlayableSceneRepeat {
                 start: scene_start,
                 seconds: row_seconds,
@@ -425,27 +407,4 @@ impl PlayableSong {
 fn in_time_order(event: &TimelineEvent) -> (Rational, i64) {
     let goes_first = event.kind == NOTE_OFF || event.kind == PROGRAM_CHANGE;
     (event.whole, if goes_first { 0 } else { 1 })
-}
-
-#[cfg(test)]
-mod tests {
-    use llamatron_document::testing::sets::read_set;
-
-    use super::*;
-
-    /// Each step that draws lights the slot it took, from the step's time on, and nothing is lit before the first draw.
-    #[test]
-    fn draw_places_follow_each_step_that_draws() {
-        let setlist = read_set("pages/one_draw_stepping.yml");
-        let song = setlist.song(spec::SONG).expect("the song");
-        let score = PlayableSong::new(&setlist, song, &[], None).expect("the song renders");
-        let first_draw = 0;
-        // At 120 a minute a sixteenth lasts 0.125 s, so the middle of the third step is 0.3125 s in.
-        let third_step_middle = 0.3125;
-        let third_slot = 2;
-        let at =
-            |seconds: f64| score.draw_places_at(0, seconds).and_then(|places| places[first_draw]);
-        assert_eq!(at(third_step_middle), Some(third_slot));
-        assert_eq!(score.draw_places_at(0, -1.0), None);
-    }
 }

@@ -27,7 +27,6 @@ pub mod vertical_gauge;
 pub mod viewport;
 
 use crate::constants::styles;
-use crate::style::Style as RichStyle;
 use crate::text::{cell_width, Text};
 
 /// The mark at the end of a text cut short to fit.
@@ -97,7 +96,6 @@ impl Styles {
     /// lines between its cells, so that the double and single lines meet in one color.
     pub const GRID_FRAME: &'static str = styles::BLUE;
     pub const DETAILS_STOCK: &'static str = styles::RED;
-    pub const KEY: &'static str = "bold reverse";
     /// Dim as a remark, and set apart from it, so that the window finds a value given from elsewhere by its style.
     pub const INHERITED: &'static str = "dim italic";
 }
@@ -143,7 +141,6 @@ impl BoxCharacters {
     pub const DOUBLE_TOP_RIGHT: &'static str = "╗";
     pub const DOUBLE_BOTTOM_LEFT: &'static str = "╚";
     pub const DOUBLE_BOTTOM_RIGHT: &'static str = "╝";
-    pub const MORE: &'static str = "›";
 }
 
 pub fn padded(text: &str) -> String {
@@ -216,42 +213,4 @@ fn split_word(word: &str, width: usize) -> Vec<String> {
     }
     pieces.push(piece);
     pieces
-}
-
-pub struct Canvas {
-    characters: Vec<char>,
-    styles: Vec<RichStyle>,
-}
-
-impl Canvas {
-    pub fn new(width: usize) -> Canvas {
-        Canvas { characters: vec![' '; width], styles: vec![RichStyle::default(); width] }
-    }
-
-    pub fn write(&mut self, column: i64, text: &str, style: &str) {
-        self.write_style(column, text, &RichStyle::parse(style));
-    }
-
-    pub fn write_style(&mut self, column: i64, text: &str, style: &RichStyle) {
-        for (offset, character) in text.chars().enumerate() {
-            let place = column + offset as i64;
-            if place >= 0 && (place as usize) < self.characters.len() {
-                self.characters[place as usize] = character;
-                self.styles[place as usize] = style.clone();
-            }
-        }
-    }
-
-    pub fn text(&self) -> Text {
-        let mut result = Text::default();
-        let mut start = 0;
-        for place in 1..=self.characters.len() {
-            if place == self.characters.len() || self.styles[place] != self.styles[start] {
-                let piece: String = self.characters[start..place].iter().collect();
-                result.append_style(&piece, self.styles[start].clone());
-                start = place;
-            }
-        }
-        result
-    }
 }

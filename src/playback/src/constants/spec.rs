@@ -5,4 +5,3 @@
 
 pub const NAME: &str = "name";
 pub const SONG: &str = "song";
-pub const WHAT: &str = "what";

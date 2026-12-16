@@ -83,9 +83,7 @@ pub const MSG_NO_FILE_CRUMB: &str = "(unsaved set)";
 pub struct PageName;
 
 impl PageName {
-    pub const FILE: &'static str = "File/Global";
     pub const SONGS: &'static str = "Songs";
-    pub const WIZARD: &'static str = "Wizard";
     pub const PATTERNS: &'static str = "Patterns";
     pub const GENERATORS: &'static str = "Generators";
     pub const SCALES: &'static str = "Scales";
@@ -95,28 +93,13 @@ impl PageName {
     pub const SAVE: &'static str = "Save";
     pub const OPEN: &'static str = "Open";
     pub const EXPORT: &'static str = "Export";
-    pub const IMPORT: &'static str = "Load MIDI";
     pub const QUIT: &'static str = "Quit";
 }
 
 pub struct Crumb;
 
 impl Crumb {
-    pub const FILE: &'static str = "FILE/GLOBAL";
-    pub const SONGS: &'static str = "SONGS";
-    pub const WIZARD: &'static str = "SONG WIZARD";
-    pub const NOTES: &'static str = "NOTES";
-    pub const OPEN: &'static str = "OPEN";
-    pub const PATTERNS: &'static str = "PATTERNS";
-    pub const GENERATORS: &'static str = "GENERATORS";
-    pub const CHORDS: &'static str = "CHORDS";
-    pub const STEPS: &'static str = "STEPS";
-    pub const STROKES: &'static str = "STROKES";
-    pub const OFFSETS: &'static str = "OFFSETS";
-    pub const SCALES: &'static str = "SCALES";
-    pub const GROOVES: &'static str = "GROOVES";
     pub const MIXERS: &'static str = "MIXERS";
-    pub const DRAWS: &'static str = "DRAWS";
 }
 
 pub struct ColumnHeadings;
@@ -131,13 +114,10 @@ impl ColumnHeadings {
     pub const TENSIONS: &'static str = "TENS.";
     pub const BORROW_SCALE: &'static str = "BORROW FROM SCALE";
     pub const STEPS: &'static str = "STEPS";
-    pub const TRACKS: &'static str = "TRACKS";
     pub const TIME: &'static str = "TIME";
     pub const USED: &'static str = "USED";
     pub const KIND: &'static str = "KIND";
     pub const SCALE: &'static str = "SCALE";
-    pub const TEMPO: &'static str = "TEMPO";
-    pub const SCENES: &'static str = "SCENES";
     pub const NOTES: &'static str = "NOTES";
     pub const CELLS: &'static str = "CELLS";
     pub const CELL: &'static str = "CELL";

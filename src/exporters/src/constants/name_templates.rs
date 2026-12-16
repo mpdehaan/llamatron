@@ -5,17 +5,13 @@
 //! part, the keys of a sound's numbered parts, and the seeds a random choice draws from. Each is a template, filled by
 //! name where it is used.
 
-/// The files an export writes for a song, by its name: the Live set, the MIDI file of the whole song and its General
-/// MIDI one, the WAV file, a track's stem and a clip's file, and the patterns a dialog lists for the stems and the clips.
-pub const LIVE_SET_FILE: &str = "{name}.als";
+/// The files an export writes for a song, by its name: the MIDI file of the whole song and its General MIDI one, a
+/// track's stem, by its number and by its name, and a clip's file.
 pub const MIDI_SONG_FILE: &str = "{name}.mid";
 pub const MIDI_GM_FILE: &str = "{name}_gm.mid";
-pub const WAV_FILE: &str = "{name}.wav";
 pub(crate) const MIDI_STEM_FILE: &str = "{name}_stem_{number:03}.mid";
 pub(crate) const MIDI_NAMED_STEM_FILE: &str = "{name}_stem_{number:03}-{track}.mid";
 pub(crate) const MIDI_CLIP_FILE: &str = "{name}_clip_{scene}-{track}.mid";
-pub const MIDI_STEM_FILES: &str = "{name}_stem_*.mid";
-pub const MIDI_CLIP_FILES: &str = "{name}_clip_*.mid";
 /// A Live set's track with no name, by its number, and the path of a clip's loop setting.
 pub(crate) const LIVE_UNNAMED_TRACK: &str = "{number}-MIDI";
 pub(crate) const LIVE_LOOP_SETTING: &str = "Loop/{setting}";

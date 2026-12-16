@@ -28,6 +28,8 @@ pub(crate) const EXPECT_ERR: &str = "expect_err";
 pub(crate) const FN_PARAMS_EXCESSIVE_BOOLS: &str = "fn_params_excessive_bools";
 pub(crate) const FORMAT: &str = "format";
 pub(crate) const CFG: &str = "cfg";
+/// The word that gives an imported item another name.
+pub(crate) const AS: &str = "as";
 pub(crate) const FROZEN_TREE: &str = "py_legacy";
 pub(crate) const RETIRED_LANGUAGE_WORD: &str = "python";
 pub(crate) const TEST: &str = "test";

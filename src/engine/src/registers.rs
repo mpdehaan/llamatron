@@ -162,10 +162,6 @@ impl DrawPositions {
             self.last[name].and_then(|place| self.draws[name].slots[place]).unwrap_or(0)
         })
     }
-
-    fn places(&self) -> [Option<usize>; DRAW_COUNT] {
-        self.last
-    }
 }
 
 /// The values of every draw through one scene, from what its steps draw.
@@ -175,12 +171,7 @@ pub(crate) struct Timeline {
     moments: Vec<(Rational, Rational)>,
     values: Vec<Values>,
     draws: Option<DrawPositions>,
-    /// Each moment a draw drew, and where every draw then stood, for the Draws page's lights.
-    draw_moments: Vec<(Rational, DrawPlaces)>,
 }
-
-/// The slot each of the eight draws last took its value from, None for one that has drawn nothing yet.
-pub type DrawPlaces = [Option<usize>; DRAW_COUNT];
 
 impl Timeline {
     /// The timeline the changes make from the values the scene starts with and where its draws stand, None in a song whose
@@ -195,13 +186,7 @@ impl Timeline {
         sorted.sort_by_key(|change| (change.time, change.place));
         let mut values = start;
         let mut draws = draws.cloned();
-        let mut timeline = Timeline {
-            start,
-            moments: Vec::new(),
-            values: Vec::new(),
-            draws: None,
-            draw_moments: Vec::new(),
-        };
+        let mut timeline = Timeline { start, moments: Vec::new(), values: Vec::new(), draws: None };
         for change in sorted {
             if let Some(draws) = &mut draws {
                 for name in &change.resets {
@@ -209,9 +194,6 @@ impl Timeline {
                 }
                 for name in &change.draws {
                     values[*name] = draws.draw(*name, chooser);
-                }
-                if !change.draws.is_empty() {
-                    timeline.draw_moments.push((change.time, draws.places()));
                 }
             }
             timeline.moments.push((change.time, change.place));
@@ -228,11 +210,6 @@ impl Timeline {
             return self.start;
         }
         self.values[found - 1]
-    }
-
-    /// Each moment in the scene at which a draw drew, in whole notes from its start, with where every draw then stood.
-    pub(crate) fn draw_moments(&self) -> &[(Rational, DrawPlaces)] {
-        &self.draw_moments
     }
 
     pub(crate) fn end_values(&self) -> Values {

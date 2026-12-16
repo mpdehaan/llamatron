@@ -54,6 +54,7 @@ pub static SET_PAGE_BUTTONS: UiBarGroups =
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[Command::Yes, Command::No]];
 
 /// Every bar of buttons.
+#[cfg(test)]
 pub const ALL_BARS: [UiBarGroups; 10] = [
     TOP_BAR_ARRANGE,
     TOP_BAR_SET,

@@ -137,26 +137,6 @@ fn exact_character(cell: Arms) -> Option<&'static str> {
     lookup(JUNCTIONS, &cell).copied()
 }
 
-pub struct ArmLine {
-    cells: Vec<Arms>,
-}
-
-impl ArmLine {
-    pub fn new(width: usize) -> ArmLine {
-        ArmLine { cells: vec![Arms::default(); width] }
-    }
-
-    pub fn add(&mut self, column: usize, arms: Arms) {
-        if let Some(cell) = self.cells.get_mut(column) {
-            *cell = cell.with(arms);
-        }
-    }
-
-    pub fn drawn(&self) -> String {
-        self.cells.iter().map(|cell| junction(*cell)).collect()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

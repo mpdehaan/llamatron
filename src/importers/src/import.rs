@@ -186,8 +186,16 @@ impl MidiImport {
             &choices.get(&SONG_NAME),
             time_signature_text(contents.time_signatures[0].value),
         );
-        let mut warnings =
-            self.warnings(&voices, &parts, &firsts, &cut, grid, moved, choices.get(&CONTROLS));
+        let made = ImportMade {
+            voices: &voices,
+            parts: &parts,
+            firsts: &firsts,
+            cut: &cut,
+            grid,
+            moved,
+            controls: choices.get(&CONTROLS),
+        };
+        let mut warnings = self.warnings(&made);
         warnings.extend(song.refused.iter().cloned());
         if song.silent > 0 {
             warnings.push(llamatron_strings::named(
@@ -207,21 +215,9 @@ impl MidiImport {
     }
 
     /// What the import had to change, each a sentence with its count, in the order the dialog says them.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "its values become one struct with the call-naming work"
-    )]
-    fn warnings(
-        &self,
-        voices: &[ImportedLine],
-        parts: &[MidiPart],
-        firsts: &[usize],
-        cut: &CutSong,
-        grid: Rational,
-        moved: i64,
-        controls: bool,
-    ) -> Vec<String> {
+    fn warnings(&self, made: &ImportMade<'_>) -> Vec<String> {
         use llamatron_strings::text::{importing, messages};
+        let ImportMade { voices, parts, firsts, cut, grid, moved, controls } = *made;
         let contents = &self.contents;
         let mut left_out = Vec::new();
         for (part, first) in parts.iter().zip(firsts) {
@@ -279,6 +275,20 @@ impl MidiImport {
             })
             .collect()
     }
+}
+
+/// What an import made of a file, which its warnings count: the voices, the parts they came from with each part's
+/// first voice, the song cut into scenes, the grid its steps fall on, how many notes it moved onto the grid, and whether
+/// it read controls.
+#[derive(Clone, Copy)]
+struct ImportMade<'a> {
+    voices: &'a [ImportedLine],
+    parts: &'a [MidiPart],
+    firsts: &'a [usize],
+    cut: &'a CutSong,
+    grid: Rational,
+    moved: i64,
+    controls: bool,
 }
 
 /// The tempo of the scene that plays at a time, in microseconds a quarter note, which differs from a tempo change at that

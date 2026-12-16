@@ -94,18 +94,6 @@ fn reset_on_first_play(draws: &mut DrawPositions, written: &SceneRepeat<'_>) {
 }
 
 impl<'a> SongRealizer<'a> {
-    /// The moments in a written-out row at which a draw drew, in whole notes from the row's start, with where every draw
-    /// then stood.
-    pub fn draw_moments(
-        &self,
-        place: usize,
-    ) -> Rendered<Vec<(Rational, crate::registers::DrawPlaces)>> {
-        let Some(scene) = self.scenes.get(place) else {
-            return Ok(Vec::new());
-        };
-        Ok(self.draw_timeline(scene)?.draw_moments().to_vec())
-    }
-
     /// Which of the song's draws a statement reading them draws from.
     pub(crate) fn redrawing(&self) -> [bool; DRAW_COUNT] {
         std::array::from_fn(|name| self.draws[name].redraws_in_conditions)

@@ -11,6 +11,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
+#[cfg(any(test, feature = "testing"))]
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
 use llamatron_strings::text::window::{
     MSG_PROGRAM_NAME, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP,
@@ -108,6 +109,7 @@ impl UiSystemItem {
     }
 }
 
+#[cfg(any(test, feature = "testing"))]
 static MIDI_EXPORT: UiMenu = UiMenu {
     title: MSG_MIDI_EXPORT_HEADING,
     kind: UiMenuKind::Own,
@@ -119,6 +121,7 @@ static MIDI_EXPORT: UiMenu = UiMenu {
     ],
 };
 
+#[cfg(any(test, feature = "testing"))]
 static EXPORT: UiMenu = UiMenu {
     title: PageName::EXPORT,
     kind: UiMenuKind::Own,
@@ -167,6 +170,7 @@ pub static MENU_BAR: [UiMenu; 5] = [
 
 impl UiMenu {
     /// The actions this menu and the menus under it list, the system's items by their actions.
+    #[cfg(any(test, feature = "testing"))]
     pub fn actions(&self) -> Vec<Command> {
         let entries = self.entries.iter().flat_map(|entry| match entry {
             UiMenuEntry::Item(action) => vec![*action],
@@ -188,6 +192,7 @@ impl UiMenu {
 }
 
 /// The exports, in the Export menu's order, MIDI's under it included: what the top bar's Export drops down.
+#[cfg(any(test, feature = "testing"))]
 pub fn exports() -> Vec<Command> {
     EXPORT.actions()
 }

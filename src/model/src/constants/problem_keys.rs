@@ -4,7 +4,6 @@
 //! The keys of what a refused value's report holds, and of the comparison tool's records of one.
 
 pub(crate) const CHOICES: &str = "choices";
-pub const CLIP: &str = "clip";
 pub const FOUND: &str = "found";
 pub(crate) const NAMES: &str = "names";
 pub const NUMBER: &str = "number";

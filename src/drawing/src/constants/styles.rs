@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of colors and of text styles, as the terminal and the SVG screenshots take them.
 
-pub const BLACK: &str = "black";
 pub const BLINK2: &str = "blink2";
 pub const BLINK: &str = "blink";
 pub const BLUE: &str = "blue";
@@ -23,4 +22,3 @@ pub const REVERSE: &str = "reverse";
 pub const STRIKE: &str = "strike";
 pub const UNDERLINE2: &str = "underline2";
 pub const UNDERLINE: &str = "underline";
-pub const WHITE: &str = "white";

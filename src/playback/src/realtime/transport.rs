@@ -17,7 +17,6 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
-use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
@@ -157,6 +156,7 @@ impl Transport {
 
     /// Play the song from its first scene, and again each time it ends, as a loop that Space ends by playing as usual;
     /// whether it waits for the next bar.
+    #[cfg(any(test, feature = "testing"))]
     pub fn loop_song(&mut self, document: &Document) -> Result<bool, String> {
         if self.is_playing() {
             self.stop_all();
@@ -428,11 +428,6 @@ impl Transport {
 
     pub fn is_track_sounding(&self, track: TrackId) -> bool {
         self.asking(|player, now| player.is_track_sounding(now, track)) == Some(true)
-    }
-
-    /// Where every draw stands in what plays now, for the Draws page's lights, or None while nothing plays.
-    pub fn draw_places(&self) -> Option<DrawPlaces> {
-        self.asking(|player, now| player.draw_places(now)).flatten()
     }
 
     pub fn scene_elapsed(&self, index: usize) -> Option<f64> {

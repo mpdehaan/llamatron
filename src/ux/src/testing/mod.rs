@@ -226,11 +226,6 @@ impl UiDescriptionReader {
         self.subwindow.as_ref().map(subwindow_rows).unwrap_or_default()
     }
 
-    /// The words of the subwindow's list's cursor row and of its row marked as chosen now, where it has them.
-    pub fn subwindow_marks(&self) -> (Option<String>, Option<String>) {
-        self.subwindow.as_ref().map(subwindow_marks).unwrap_or_default()
-    }
-
     /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
     pub fn type_in_box(&mut self, text: &str) -> bool {
         let Some(input) = self.subwindow.as_ref().and_then(|open| box_input(open, text)) else {

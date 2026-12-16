@@ -1,9 +1,13 @@
 # The public items the window's port still needs that only the text UI in legacy/ names today, one a line: its file
-# and its name. The unused-items check counts each one's names in legacy/ as uses, and only theirs, and reports a line
-# whose item the program names again or no longer defines, so that the line goes when the port reaches its item
+# and its name. The unused-items check takes each one as in use where legacy/ names it, and only these, and reports a
+# line whose item the program uses again or no longer defines, so that the line goes when the port reaches its item
 # (1684 A).
 src/backend/src/audio/player.rs output_names
 src/core/src/editing/facts.rs choice_values
+src/engine/src/realizer/lengths.rs clip_seconds
+src/model/src/file/constants/file_format/chords.rs PROGRESSION_CHORDS
+src/model/src/objects/generators/accompaniment.rs CELL_LENGTHS
+src/model/src/objects/generators/musician.rs set_section
 src/model/src/objects/generators/accompaniment.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/arp.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/chords.rs MAX_PROGRESSION_INVERSION
@@ -57,6 +61,7 @@ src/strings/src/text/errors.rs ERR_TRACK_ASSIGN_COUNT
 src/strings/src/text/errors.rs ERR_WIZARD_NO_TUNE
 src/strings/src/text/fill.rs HOW
 src/strings/src/text/labels.rs MSG_LISTEN_LABEL
+src/strings/src/text/labels.rs MSG_MIDI_EXPORT_HEADING
 src/strings/src/text/labels.rs MSG_STOP_LISTENING_LABEL
 src/strings/src/text/labels.rs MSG_TABS_LABEL
 src/strings/src/text/labels.rs MSG_WIZARD_AGAINST_CHORUS
@@ -121,6 +126,7 @@ src/strings/src/text/labels.rs MSG_WIZARD_WITH_BAND_BUTTON
 src/strings/src/text/labels.rs MSG_WIZARD_WRITTEN_BY_HAND
 src/strings/src/text/labels.rs MSG_WIZARD_WRITTEN_BY_WIZARD
 src/strings/src/text/legends.rs CARRY
+src/strings/src/text/legends.rs LegendWord
 src/strings/src/text/legends.rs MSG_ANOTHER_TAKE_WHAT
 src/strings/src/text/legends.rs MSG_APPLY_WHAT
 src/strings/src/text/legends.rs MSG_EDIT_NOTES_WHAT

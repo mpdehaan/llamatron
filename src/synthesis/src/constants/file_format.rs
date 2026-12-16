@@ -22,12 +22,6 @@ impl SoundPart {
     pub(crate) const ENV3: &'static str = "env3";
 }
 
-pub struct VactrolLight;
-
-impl VactrolLight {
-    pub const STRIKE: &'static str = "strike";
-}
-
 pub(crate) struct FilterSharingWords;
 
 impl FilterSharingWords {

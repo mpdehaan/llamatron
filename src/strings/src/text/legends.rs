@@ -16,57 +16,17 @@ impl KeyName {
     pub const CONTROL: &'static str = "Ctrl+";
     pub const F1: &'static str = "F1";
     pub const F3: &'static str = "F3";
-    pub const SLASH: &'static str = "/";
-    pub const UP_DOWN: &'static str = "↑↓";
     pub const PAGE_UP: &'static str = "PgUp";
     pub const PAGE_DOWN: &'static str = "PgDn";
-    pub const DIGITS: &'static str = "0-9";
     pub const ONE_TO_SIX: &'static str = "1-6";
-    pub const NOTE_LETTERS: &'static str = "A-G";
 }
 
 pub const MSG_FROM_SUBGENRE_WHAT: &str = "from subgenre";
 pub struct LegendWord;
 
 impl LegendWord {
-    pub const HELP: &'static str = "HELP";
-    pub const BACK: &'static str = "back";
-    pub const MOVE: &'static str = "move";
     pub const CARRY: &'static str = "carry";
-    pub const DROP: &'static str = "drop";
-    pub const ENDS: &'static str = "ends";
-    pub const CHOOSE: &'static str = "choose";
-    pub const CANCEL: &'static str = "CANCEL";
-    pub const CLOSE: &'static str = "close";
-    pub const START: &'static str = "start";
-    pub const NO: &'static str = "NO";
-    pub const ANSWER: &'static str = "answer";
-    pub const ADD: &'static str = "add";
-    pub const OPEN: &'static str = "open";
-    pub const COPY: &'static str = "copy";
-    pub const DELETE: &'static str = "delete";
-    pub const RENAME: &'static str = "rename";
-    pub const SORT: &'static str = "sort";
-    pub const TOGGLE: &'static str = "toggle";
-    pub const MORE: &'static str = "inc";
-    pub const LESS: &'static str = "dec";
-    pub const TYPE: &'static str = "type";
-    pub const CLEAR: &'static str = "clear";
     pub const RESET: &'static str = "reset";
-    pub const NEXT: &'static str = "next";
-    pub const SETTINGS: &'static str = "settings";
-    pub const INSERT_STEP: &'static str = "insert step";
-    pub const REMOVE_STEP: &'static str = "remove step";
-    pub const MUNGE: &'static str = "munge";
-    pub const SAVE: &'static str = "SAVE";
-    pub const UNDO: &'static str = "UNDO";
-    pub const REDO: &'static str = "REDO";
-    pub const EXPORT: &'static str = "EXPORT";
-    pub const QUIT: &'static str = "QUIT";
-    pub const SILENCE: &'static str = "SILENCE";
-    pub const MUTE: &'static str = "mute";
-    pub const PASTE: &'static str = "paste";
-    pub const SOLO: &'static str = "solo";
 }
 
 pub const MSG_SONG_WHAT: &str = "song ({name})";

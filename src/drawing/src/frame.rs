@@ -5,8 +5,6 @@
 
 use crate::boxes::{junction, Arms, Weight};
 
-pub const BOX_SIDES: usize = 2;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameEdge {
     Top,

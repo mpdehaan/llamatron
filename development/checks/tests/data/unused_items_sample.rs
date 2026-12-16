@@ -7,23 +7,45 @@ pub const UNUSED: &str = "unused"; // flagged
 pub const USED: &str = "used";
 pub const IN_FORMAT: &str = "named only inside a format string";
 pub const IN_MACRO: u8 = 1;
+pub const NAMED_BY_UNUSED: u8 = 3; // flagged
 
-pub fn unused_function() {} // flagged
+pub fn unused_function() -> u8 { // flagged
+    NAMED_BY_UNUSED
+}
 
-pub struct UnusedItemsSample;
+pub struct UnusedItemsSample {
+    pub spots: u8,
+}
 
 impl UnusedItemsSample {
     pub const UNUSED_INSIDE: u8 = 2; // flagged
 
-    pub fn described() -> String { // flagged
+    pub fn spots(&self) -> u8 { // flagged
+        self.spots
+    }
+
+    pub fn described() -> String {
         let held = vec![IN_MACRO];
         let plain = USED;
         format!("{IN_FORMAT}{plain}{held:?}")
     }
 }
 
-fn private_helper(_: UnusedItemsSample) {}
+pub enum NamesItself { // flagged
+    One,
+}
+
+impl NamesItself {
+    pub fn every() -> [NamesItself; 1] { // flagged
+        [NamesItself::One]
+    }
+}
+
+fn private_helper(sample: UnusedItemsSample) -> u8 {
+    sample.spots
+}
 
 pub fn main() {
-    private_helper(UnusedItemsSample);
+    private_helper(UnusedItemsSample { spots: 0 });
+    UnusedItemsSample::described();
 }

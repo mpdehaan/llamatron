@@ -3,10 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The made-up names the tracker's tests give what they make, such as a pattern called lead.
 
-pub const AWAY: &str = "away";
 pub const BASS: &str = "bass";
 pub const BEAT: &str = "beat";
-pub const CHANGED: &str = "changed";
 pub const C_MAJOR: &str = "c_major";
 pub const DAWN: &str = "dawn";
 pub const EMPTY_SET: &str = "empty_set";

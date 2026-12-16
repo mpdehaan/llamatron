@@ -1,13 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The kinds of export, each with its command, whose text is its label in the Export menu, and the files it writes, and
-//! the letter a scene takes in a file's name.
+//! The kinds of export, each with its key and its command, whose text is its label in the Export menu, and the letter a
+//! scene takes in a file's name.
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::exports::ExportOffer;
-
-use crate::constants::name_templates;
 
 /// The letter before a scene's number in a clip's file name.
 pub const S: &str = "s";
@@ -33,12 +31,10 @@ mod keys {
     pub(super) const WAV: &str = "wav";
 }
 
-/// A kind of export as the table holds it: its key, its command, and the file it writes, by the song's name, or its
-/// files' pattern where it writes several.
+/// A kind of export as the table holds it: its key and its command.
 struct ExportRow {
     key: &'static str,
     command: Command,
-    files: &'static str,
 }
 
 impl ExportKind {
@@ -60,25 +56,15 @@ impl ExportKind {
 
     /// The table: each kind's row.
     const fn row(self) -> ExportRow {
-        let (key, command, files) = match self {
-            ExportKind::LiveSet => {
-                (keys::LIVE_SET, Command::ExportLiveSet, name_templates::LIVE_SET_FILE)
-            }
-            ExportKind::Stems => {
-                (keys::STEMS, Command::ExportStems, name_templates::MIDI_STEM_FILES)
-            }
-            ExportKind::Multitrack => {
-                (keys::MULTITRACK, Command::ExportMultitrack, name_templates::MIDI_SONG_FILE)
-            }
-            ExportKind::Clips => {
-                (keys::CLIPS, Command::ExportClips, name_templates::MIDI_CLIP_FILES)
-            }
-            ExportKind::GeneralMidi => {
-                (keys::GENERAL_MIDI, Command::ExportGeneralMidi, name_templates::MIDI_GM_FILE)
-            }
-            ExportKind::Wav => (keys::WAV, Command::ExportWav, name_templates::WAV_FILE),
+        let (key, command) = match self {
+            ExportKind::LiveSet => (keys::LIVE_SET, Command::ExportLiveSet),
+            ExportKind::Stems => (keys::STEMS, Command::ExportStems),
+            ExportKind::Multitrack => (keys::MULTITRACK, Command::ExportMultitrack),
+            ExportKind::Clips => (keys::CLIPS, Command::ExportClips),
+            ExportKind::GeneralMidi => (keys::GENERAL_MIDI, Command::ExportGeneralMidi),
+            ExportKind::Wav => (keys::WAV, Command::ExportWav),
         };
-        ExportRow { key, command, files }
+        ExportRow { key, command }
     }
 
     /// The key the kind is found by.
@@ -94,10 +80,5 @@ impl ExportKind {
     /// The kind as the Export menu names it: its command's text.
     pub fn label(self) -> &'static str {
         self.command().definition().map_or_else(Default::default, |definition| definition.text)
-    }
-
-    /// The file the kind writes, or its files' pattern, as a template filled by the song's name.
-    pub const fn files(self) -> &'static str {
-        self.row().files
     }
 }

@@ -17,7 +17,6 @@
 //! LOOKAHEAD_SECONDS into plays, handing the sender every play's events due within the window ahead. The player reads
 //! nothing but the score and a clock giving the sender's seconds, so it is driven on a stepped clock in the comparison.
 
-use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
 use llamatron_model::objects::ids::TrackId;
@@ -315,6 +314,7 @@ impl Player {
 
     /// Play the song from its first scene, and again from it each time it ends, until anything else plays or it stops;
     /// when it starts.
+    #[cfg(any(test, feature = "testing"))]
     pub fn loop_song(&mut self, sender: &mut dyn Sender, now: f64) -> f64 {
         let at = self.play_song(sender, now);
         self.loops_song = true;
@@ -604,13 +604,6 @@ impl Player {
     }
 
     /// How far into a scene its earliest running clip is, in seconds, or None when none plays.
-    /// Where every draw stands in the first scene that plays, for the Draws page's lights, or None while nothing plays.
-    pub(crate) fn draw_places(&self, now: f64) -> Option<DrawPlaces> {
-        let scene = *self.playing_scenes(now).first()?;
-        let elapsed = self.scene_elapsed(now, scene)?;
-        self.score.draw_places_at(scene, elapsed)
-    }
-
     pub(crate) fn scene_elapsed(&self, now: f64, scene: usize) -> Option<f64> {
         let start = self
             .plays

@@ -69,10 +69,6 @@ impl Map {
         self.spots.push(Spot { id, area });
     }
 
-    pub fn spots(&self) -> &[Spot] {
-        &self.spots
-    }
-
     /// The text drawn in the cell the cursor is reported on, among the lines drawn.
     #[cfg(test)]
     pub(crate) fn cursor_text(&self, lines: &[Text]) -> String {

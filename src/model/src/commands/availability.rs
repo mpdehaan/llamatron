@@ -106,18 +106,6 @@ pub enum CommandScope {
 }
 
 impl CommandScope {
-    /// The scopes, in the order a key is matched.
-    pub const ALL: [CommandScope; 8] = [
-        CommandScope::Everywhere,
-        CommandScope::Arrange,
-        CommandScope::InstrumentSide,
-        CommandScope::Pattern,
-        CommandScope::Sections,
-        CommandScope::SidebarList,
-        CommandScope::SidebarModes,
-        CommandScope::Lists,
-    ];
-
     /// Whether its part of the program is shown; the program's own and the sidebar's always are.
     pub fn is_shown(self, context: &CommandContext) -> bool {
         match self {

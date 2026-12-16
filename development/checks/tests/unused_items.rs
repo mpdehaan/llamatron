@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of unused public items reports exactly the public items of a sample that nothing else names, counting
-//! names inside macros and inline format arguments as uses: the sample, `data/unused_items_sample.rs`, marks each
-//! such item's line with the comment `flagged`.
+//! The check of unused public items reports exactly the public items of a sample that nothing in use names, counting
+//! names inside macros and inline format arguments as uses, and not an item naming itself, a field sharing a
+//! function's name or an unused item's names: the sample, `data/unused_items_sample.rs`, marks each such item's line
+//! with the comment `flagged`.
 
 use llamatron_checks::unused_items::run;
 
