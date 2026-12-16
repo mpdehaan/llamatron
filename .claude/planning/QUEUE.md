@@ -331,6 +331,20 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 42): df165bd2c the rest of S3c: one walk for every page of fields over the model's PageTab
+   (src/model/src/pages/page_tab.rs; rows each carrying their own rows source), the sound tabs and the mixers' tabs
+   built in the model (pages/sound_tabs.rs), the Mod Matrix table in the model (pages/matrix_table.rs, its route
+   context built once), row labels from each address (SettingRows::labels, 1980 A); the session's sound_tabs.rs,
+   matrix_columns.rs and SoundPage and the window's UiShown* types deleted. -345; N5 at -147. Describing a sound tab
+   measured no slower (Oscillators 1.44-1.56 to 1.09-1.21 ms). Decisions 2000 to 2003. Gaps 2004 (the Engine column
+   found by its tab's label, waits for TabName), 2005 (the clip page's Patterns tab filled by the window), 2006 (the
+   built-in generator tabs assembled in the window's track_page.rs and clip_page.rs). Next for lane2: the clip's and
+   generator's pages (plan in its hand-back: TabSource::BuiltIn, Page::tabs, GeneratorAddress::tab, CLIP_PAGE, the
+   PAGES registry), then the track's and set's pages and TabName (S3a) now that lane3's settings files are free, then
+   the Scales list and mode and the registries, S3d, S3f, and a window test of the FluidSynth dialog on the Engine
+   field, Mute and Paste. Rule caught: lane2 ran sed -i inside its worktree and the hook let it, since
+   scratch/worktrees/ sits under scratch/: gap 2007, the hook treats every worktree's files under scratch/worktrees/
+   as repository files.
    LANDED (lane3, run 41): 196cb115c B, Velocity (done); abb299305 the FluidSynth limit (done: the dialog "FluidSynth
    Limit Reached" on the Engine field, unmuting and Paste of a copied track; Load MIDI and Add track unchanged), +8;
    830b4ce2f the ten sets' typed velocities scaled by 100/127 (1990 B, 1992; in 24_musician 16 pairs of notes 1 to 4
