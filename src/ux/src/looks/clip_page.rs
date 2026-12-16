@@ -4,21 +4,21 @@
 //! A clip's page drawn from the open set: its Patterns tab of the patterns it plays, its own tabs, its name above the
 //! first, the generators built into it, then the generators it lists.
 
-use std::sync::Arc;
-
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner};
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::scene::generators_tab;
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_CLIP_CAPTION;
 use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::list::UiListDescription;
-use crate::looks::details::{describe_sourced_page, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
 
@@ -38,7 +38,8 @@ pub fn describe_clip_page(
     let index = song.scene_index(scene)?;
     let held = ClipRef { scene: index, track };
     let patterns = clip_patterns(document, scene, track)?;
-    let own = |placed| UiSourcedTab::new(placed, Arc::new(held));
+    let rows = held.shared();
+    let own = |placed| PageTab::from_placed(placed, &rows);
     let list_tab =
         SettingsTab { label: labels::MSG_PATTERNS_LABEL, top: Vec::new(), columns: Vec::new() };
     let mut tabs = vec![own(list_tab)];
@@ -52,7 +53,7 @@ pub fn describe_clip_page(
         let address = GeneratorAddress::BuiltIn { holder: holder.clone(), kind };
         let Some(placed) = address.shown_tab(document.scope()) else { continue };
         let is_on = Some(address.is_enabled(document.scope()));
-        tabs.push(UiSourcedTab { placed, rows: Arc::new(address), is_on, is_group_start: false });
+        tabs.push(PageTab { is_on, ..PageTab::from_placed(placed, &address.shared()) });
     }
     tabs.push(own(generators_tab()));
     let words = [

@@ -19,7 +19,8 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::generators::{accompaniment, arp, chords, musician, timing};
-use llamatron_session::document::sound_tabs::{mixer_pages, SoundRow};
+use llamatron_model::pages::page_tab::PageRow;
+use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -505,10 +506,9 @@ fn open_editor(walk: &mut UiPageWalk, name: &UiFieldName) {
 /// its own settings in the block, each entered as every setting is; undo then takes the choice back.
 pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
     let document = &walk.window.session.document;
-    let Some(page) = mixer_pages(document).into_iter().next() else { return };
-    let tab = page.mixer_tab(document);
+    let Some(tab) = mixer_tabs(document.scope()).into_iter().next() else { return };
     let block = tab.blocks.first().and_then(|block| block.head.first());
-    let Some(&SoundRow::Block { setting: effect, .. }) = block else {
+    let Some(&PageRow::Setting { setting: effect, .. }) = block else {
         return walk.problem("a mixer's first block is not its first effect block");
     };
     let shown = setting_fields(walk);

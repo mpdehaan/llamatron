@@ -4,12 +4,12 @@
 //! A scale's page: its name above the settings its page shows, then its notes, what uses it, and its notes on a
 //! keyboard.
 
-use std::sync::Arc;
-
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_drawing::scale_keyboard::scale_remarks;
+use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::ScaleRef;
 use llamatron_model::objects::scale::NamedScale;
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_SCALE_CAPTION;
 use llamatron_strings::{fill, named};
@@ -17,7 +17,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage};
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Scales, describe };
@@ -37,7 +37,7 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Scales, caption },
         sides: None,
-        tabs: vec![UiSourcedTab::new(settings, Arc::new(ScaleRef { name: name.to_string() }))],
+        tabs: vec![PageTab::from_placed(settings, &ScaleRef { name: name.to_string() }.shared())],
         head: Some(UiHeadFields::name(name)),
     };
     let mut described = describe_sourced_page(page, None, document)?;

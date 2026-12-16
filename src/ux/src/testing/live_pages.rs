@@ -8,7 +8,7 @@ use std::path::Path;
 
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_session::document::sound_tabs::mixer_pages;
+use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::document::Document;
 use llamatron_session::set_session::SetSession;
 
@@ -49,7 +49,7 @@ pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     let draw = |name: &&str| UiPageAddress::Item { mode: UiModeId::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
     // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
-    let mixers = mixer_pages(document).first().map(|page| page.mixer_tab(document).label);
+    let mixers = mixer_tabs(document.scope()).into_iter().next().map(|tab| tab.label);
     addresses.extend(mixers.map(|name| UiPageAddress::Item { mode: UiModeId::Mixers, name }));
     let generator = |(name, _)| UiPageAddress::Item { mode: UiModeId::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));

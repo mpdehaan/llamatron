@@ -106,6 +106,12 @@ pub trait SettingRows: std::fmt::Debug {
     /// The row's facts; None where there is no such object or row.
     fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow>;
 
+    /// The facts of several rows, in order, each None where there is no such object or row; an address whose rows are
+    /// all worked out together works them out once for them all.
+    fn rows(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
+        settings.iter().map(|setting| self.row(scope, *setting)).collect()
+    }
+
     /// Stores a value through the row and checks; a refusal, and nothing changed, where it is refused.
     fn write(
         &self,
@@ -116,6 +122,15 @@ pub trait SettingRows: std::fmt::Debug {
 
     /// The address held apart from whatever it was reached through, so that a page's field can change it later.
     fn shared(&self) -> SharedRows;
+
+    /// A row's labels: its full label and the shorter one its column shows where it has one, each filled with its item's
+    /// number where the row is one item's of several, such as a track's CC 2.
+    fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
+        FieldLabels {
+            full: facts.label_with_number(facts.label),
+            shown: facts.label_with_number(facts.short_label.unwrap_or(facts.label)),
+        }
+    }
 
     /// What Reset part puts back from a row's field: the part of a sound the row is of; none for a row of anything
     /// else.
@@ -184,6 +199,13 @@ impl<T: AddressedObject + Clone + std::fmt::Debug + Send + Sync + 'static> Setti
         let naming = settings.into_iter().find(|setting| setting.is_naming(section))?.id();
         self.row(scope, naming).filter(|row| row.is_visible).map(|_| naming)
     }
+}
+
+/// The labels of a setting's field: its full label, which titles a table's cell, and the label its column shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FieldLabels {
+    pub full: String,
+    pub shown: String,
 }
 
 /// Rows held apart from whatever they were reached through, such as by a page's field, on any thread.

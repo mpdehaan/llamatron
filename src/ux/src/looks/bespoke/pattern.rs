@@ -4,16 +4,15 @@
 //! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading).
 
-use std::sync::Arc;
-
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::text::Text;
-use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::document::Document;
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
@@ -31,7 +30,7 @@ use crate::description::details::{
 use crate::description::grid::UiCharacterGrid;
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage};
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetId;
@@ -168,11 +167,11 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
         columns: Vec::new(),
     }));
     let title = placed.get(chosen).map(|tab| tab.label);
-    let rows: SharedRows = Arc::new(PatternRef { name: name.to_string() });
+    let rows = PatternRef { name: name.to_string() }.shared();
     let layout = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Patterns, caption: caption(&page) },
         sides: None,
-        tabs: placed.into_iter().map(|tab| UiSourcedTab::new(tab, Arc::clone(&rows))).collect(),
+        tabs: placed.into_iter().map(|tab| PageTab::from_placed(tab, &rows)).collect(),
         head: Some(UiHeadFields::name(name)),
     };
     let mut described = describe_sourced_page(layout, title, document)?;

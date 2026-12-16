@@ -7,7 +7,7 @@
 //! putting back the part under the cursor after asking.
 
 use llamatron_drawing::PICKED_MARK;
-use llamatron_session::document::matrix_columns::matrix_columns;
+use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
@@ -24,7 +24,7 @@ use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
     CHOSEN_VOICE, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
-use crate::testing::UiDescriptionReader;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 
@@ -207,8 +207,10 @@ fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross
     assert_eq!(groups, Some(0), "nothing stands empty above the table");
     let shown = table(&reader);
     let headings: Vec<String> = shown.columns.iter().map(|column| column.title.clone()).collect();
-    let declared: Vec<String> =
-        matrix_columns().iter().map(|column| column.heading.to_string()).collect();
+    let declared: Vec<String> = matrix_columns(test_window().session.document.setlist())
+        .iter()
+        .map(|column| column.heading.to_string())
+        .collect();
     assert_eq!(headings, declared, "a heading over each column");
     let lanes: Vec<&str> = shown.rows.iter().map(|row| row.label.as_str()).collect();
     assert!(

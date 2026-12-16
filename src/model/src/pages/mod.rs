@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages of the set's objects, each declared once as data for every front end.
 
+pub mod matrix_table;
 pub mod page;
+pub mod page_tab;
+pub mod sound_tabs;
 
 use crate::objects::scene::{generators_tab, Scene};
 use crate::pages::page::{Page, PageHead, TabSource};

@@ -2,17 +2,16 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Mixers page drawn from the open set, which each of the sidebar's Mixers rows opens on its mixer's tab: a tab a
-//! mixer, its settings above its effect blocks, as plain fields until the effect blocks are drawn as boxes.
+//! mixer, its settings above its effect blocks.
 
-use llamatron_session::document::sound_tabs::mixer_pages;
+use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::document::Document;
 use llamatron_strings::text::labels::PageName;
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::UiBespokePage;
-use crate::looks::details::{describe_shown_page, UiShownPage, UiShownTab};
-use crate::looks::sound_page::{shown_columns, shown_rows, tallest_lines};
+use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 
 /// The Mixers page, which each of the sidebar's Mixers rows opens on its mixer's tab.
 pub const MIXERS_PAGE: UiBespokePage = UiBespokePage {
@@ -26,28 +25,11 @@ pub fn describe_mixers_page(
     name: &str,
     title: Option<&str>,
 ) -> Option<UiDetailsDescription> {
-    let pages = mixer_pages(document);
-    let mut tabs: Vec<_> = pages.iter().map(|page| page.mixer_tab(document)).collect();
-    let place = |label: &str| tabs.iter().position(|tab| tab.label == label);
-    let chosen = title.and_then(place).or_else(|| place(name)).unwrap_or(0);
-    let titles =
-        tabs.iter().map(|tab| UiShownTab { title: tab.label.clone(), is_group_start: false });
-    let titles = titles.collect();
-    let page = pages.get(chosen)?;
-    let tab_lines = tallest_lines(&tabs);
-    let tab = tabs.swap_remove(chosen);
-    let shown = UiShownPage {
-        stripe: UiPageStripe {
-            color: UiPageColor::Mixers,
-            caption: PageName::MIXERS.to_uppercase(),
-        },
-        sides: None,
-        tabs: titles,
-        chosen,
-        top: shown_rows(document, page, &tab.top, None),
-        columns: shown_columns(document, page, &tab, None),
-        table: None,
-        tab_lines,
-    };
-    Some(describe_shown_page(shown, document))
+    let tabs = mixer_tabs(document.scope());
+    let is_tab = |title: &&str| tabs.iter().any(|tab| tab.label == *title);
+    let title = title.filter(is_tab).unwrap_or(name);
+    let stripe =
+        UiPageStripe { color: UiPageColor::Mixers, caption: PageName::MIXERS.to_uppercase() };
+    let page = UiSourcedPage { stripe, sides: None, tabs, head: None };
+    describe_sourced_page(page, Some(title), document)
 }

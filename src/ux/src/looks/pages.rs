@@ -5,6 +5,7 @@
 
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::pages::page::{Page, PageHead, TabSource};
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_model::pages::SCENE_PAGE;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_SCENE_CAPTION;
@@ -13,7 +14,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::clip_page::describe_clip_page;
-use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage};
 use crate::looks::listed_generators::list_generators;
 use crate::looks::set_page::describe_set_page;
 use crate::looks::track_page::describe_track_page;
@@ -65,8 +66,9 @@ fn sourced_page(
 }
 
 /// The tabs a source of a page gives, each on the object's own rows.
-fn source_tabs(source: TabSource, owner: &GeneratorOwner) -> Vec<UiSourcedTab> {
-    let own = |placed| UiSourcedTab::new(placed, owner.rows());
+fn source_tabs(source: TabSource, owner: &GeneratorOwner) -> Vec<PageTab> {
+    let rows = owner.rows();
+    let own = |placed| PageTab::from_placed(placed, &rows);
     match source {
         TabSource::Own(placed) => placed().into_iter().map(own).collect(),
         TabSource::One(placed) => vec![own(placed())],

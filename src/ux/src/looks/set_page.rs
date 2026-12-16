@@ -4,19 +4,19 @@
 //! The set's page, drawn from the open set: its Set tab of the set's own settings, and its Song tab, where the current
 //! song is chosen among the set's, a new one added from its last row, above the chosen song's name and settings.
 
-use std::sync::Arc;
-
 use llamatron_core::editing::described::HasLayout as _;
+use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::{SetRef, SongRef};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::{MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_NEW_SONG_ROW};
 
 use crate::description::details::{
     UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiPageColor, UiPageStripe,
 };
-use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage};
 use crate::looks::lists::songs_by_name;
 
 /// The Song tab's place among the set's page's tabs, after the Set tab.
@@ -26,8 +26,10 @@ const SONG_TAB: usize = 1;
 pub fn describe_set_page(document: &Document, title: Option<&str>) -> Option<UiDetailsDescription> {
     let set = Setlist::layout().tab_placements().into_iter().next()?;
     let song = Song::placed().into_iter().next()?;
-    let tabs =
-        vec![UiSourcedTab::new(set, Arc::new(SetRef)), UiSourcedTab::new(song, Arc::new(SongRef))];
+    let tabs = vec![
+        PageTab::from_placed(set, &SetRef.shared()),
+        PageTab::from_placed(song, &SongRef.shared()),
+    ];
     let current = document.current_song_name().to_string();
     let head = UiHeadFields { tab: SONG_TAB, songs: Some(song_choices(document)), name: current };
     let stripe = UiPageStripe {

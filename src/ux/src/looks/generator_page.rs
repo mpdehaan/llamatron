@@ -4,10 +4,10 @@
 //! A generator's own page, which its row of the sidebar's Generators opens, drawn from the open set: its name above its
 //! kind's tab as a track's built-in generator's tab shows it.
 
-use std::sync::Arc;
-
+use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::pages::page_tab::PageTab;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_GENERATOR_CAPTION;
 use llamatron_strings::{fill, named};
@@ -15,7 +15,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::UiBespokePage;
-use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage};
 
 /// A generator's page, which its row of the sidebar's Generators opens.
 pub const GENERATOR_PAGE: UiBespokePage = UiBespokePage {
@@ -36,7 +36,7 @@ pub fn describe_generator_page(document: &Document, name: &str) -> Option<UiDeta
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Generators, caption },
         sides: None,
-        tabs: vec![UiSourcedTab { is_on, ..UiSourcedTab::new(placed, Arc::new(address)) }],
+        tabs: vec![PageTab { is_on, ..PageTab::from_placed(placed, &address.shared()) }],
         head: Some(UiHeadFields::name(name)),
     };
     describe_sourced_page(page, None, document)
@@ -44,7 +44,6 @@ pub fn describe_generator_page(document: &Document, name: &str) -> Option<UiDeta
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::addresses::addressed::SettingRows as _;
     use llamatron_model::fields::shown_rows::shown_row;
     use llamatron_model::objects::generators::constants::generators;
     use llamatron_model::objects::generators::ENABLED;

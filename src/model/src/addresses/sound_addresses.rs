@@ -33,7 +33,7 @@ use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR
 use llamatron_synthesis::synth::sound::{self, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
-use crate::addresses::addressed::{SettingRows, SharedRows};
+use crate::addresses::addressed::{FieldLabels, SettingRows, SharedRows};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::{ResetTarget, SoundReset};
 use crate::commands::operation::{Operation, Request, Target};
@@ -44,13 +44,6 @@ use crate::objects::instrument::SOUND;
 use crate::objects::setlist::shown::named_in;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::TrackType;
-
-/// The labels of a setting's field: its full label, which titles its prompt or picker, and the label its column shows.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FieldLabels {
-    pub full: String,
-    pub shown: String,
-}
 
 /// A part's setting labeled by its part.
 pub fn part_label(part: &str, setting: &str) -> String {
@@ -116,11 +109,6 @@ impl VoicePlace {
             }
         };
         sound::editor(slot, &self.kind(sound))
-    }
-
-    /// Whether the voice part in this place is an object of its own, which its tab draws from its rows.
-    pub fn is_edited(self, sound: &Sound) -> bool {
-        self.editor(sound).is_some()
     }
 
     /// The part's data as the sound holds it in this place.
@@ -305,12 +293,6 @@ impl SoundRef {
             Some(stored.map(|()| changed.to_data()))
         })
     }
-
-    /// A part's type is labeled by its part, and its column shows its short label; None for any other setting.
-    pub fn labels(facts: &ResolvedRow) -> Option<FieldLabels> {
-        let part = VOICE_PARTS.get(facts.number?.checked_sub(1)?)?;
-        Some(FieldLabels { full: part_label(part, facts.label), shown: facts.label.to_string() })
-    }
 }
 
 impl SettingRows for SoundRef {
@@ -329,6 +311,18 @@ impl SettingRows for SoundRef {
 
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
+    }
+
+    /// A part's type is labeled by its part, and its column shows its label; any other setting as every row is.
+    fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
+        let part = facts.number.and_then(|number| VOICE_PARTS.get(number.checked_sub(1)?));
+        let full =
+            part.map_or_else(|| facts.label.to_string(), |part| part_label(part, facts.label));
+        let shown = match part {
+            Some(_) => facts.label,
+            None => facts.short_label.unwrap_or(facts.label),
+        };
+        FieldLabels { full, shown: shown.to_string() }
     }
 
     fn sound_reset(&self, setting: SettingId) -> Option<SoundReset> {
@@ -382,8 +376,17 @@ impl<I: SoundListItem> SoundItemRef<I> {
     }
 
     pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
-        let item = self.item(scope)?;
-        Some(ResolvedRow::of(&I::row(setting)?, &item, &self.context, &item))
+        self.rows_facts(scope, &[setting]).pop().flatten()
+    }
+
+    /// The facts of several of the item's rows, in order, the item read once for them all.
+    fn rows_facts(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
+        let item = self.item(scope);
+        let facts = |setting: &SettingId| {
+            let item = item.as_ref()?;
+            Some(ResolvedRow::of(&I::row(*setting)?, item, &self.context, item))
+        };
+        settings.iter().map(facts).collect()
     }
 
     /// Stores a value through the item's row in the set being edited, or says why it refused it; an item left as it was
@@ -403,10 +406,6 @@ impl<I: SoundListItem> SoundItemRef<I> {
             (changed.is_err() || item != held).then_some(changed)
         })
     }
-
-    pub fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
-        item_labels(self.number, facts)
-    }
 }
 
 impl<I: SoundListItem> fmt::Debug for SoundItemRef<I> {
@@ -424,6 +423,10 @@ where
         self.row_facts(scope, setting)
     }
 
+    fn rows(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
+        self.rows_facts(scope, settings)
+    }
+
     fn write(
         &self,
         edited: &mut EditScope<'_>,
@@ -437,17 +440,17 @@ where
         Arc::new(self.clone())
     }
 
+    /// An item's field is labeled with the item's number and shows its short label where it has one.
+    fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
+        let label = named(facts.label, &[(fill::NUMBER, self.number.into())]);
+        let shown = facts.short_label.map_or_else(|| label.clone(), str::to_string);
+        FieldLabels { full: label, shown }
+    }
+
     fn sound_reset(&self, _setting: SettingId) -> Option<SoundReset> {
         let target = ResetTarget::Slot(I::LIST, self.number);
         Some(SoundReset { owner: self.owner.clone(), target })
     }
-}
-
-/// An item's field is labeled with the item's number, by its number from 1, and shows its short label where it has one.
-pub fn item_labels(number: usize, facts: &ResolvedRow) -> FieldLabels {
-    let label = named(facts.label, &[(fill::NUMBER, number.into())]);
-    let shown = facts.short_label.map_or_else(|| label.clone(), str::to_string);
-    FieldLabels { full: label, shown }
 }
 
 /// A part of the voice of an instrument's or a mixer's sound, by the place it stands in.
@@ -517,22 +520,31 @@ impl VoicePartRef {
             Some(stored.map(|part| self.place.with(&sound, part)))
         })
     }
+}
+
+impl SettingRows for VoicePartRef {
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        self.rows(scope, &[setting]).pop().flatten()
+    }
+
+    /// Every row of the part is worked out together, so the part's columns are worked out once for them all.
+    fn rows(&self, scope: ReadScope<'_>, settings: &[SettingId]) -> Vec<Option<ResolvedRow>> {
+        let columns = self.columns(scope);
+        let every = columns.iter().flat_map(|column| &column.rows);
+        let facts =
+            |setting: &SettingId| Some(every.clone().find(|row| row.id == *setting)?.facts.clone());
+        settings.iter().map(facts).collect()
+    }
 
     /// A field is labeled by its part, or by its item's number where it is one of several, and its column shows its
     /// short label.
-    pub fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
+    fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
         let full = match facts.number {
             Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
             None => self.place.label_in(facts.label, facts.line),
         };
         let shown = facts.short_label.unwrap_or(facts.label).to_string();
         FieldLabels { full, shown }
-    }
-}
-
-impl SettingRows for VoicePartRef {
-    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
-        self.row_facts(scope, self.key(scope, setting)?)
     }
 
     fn write(

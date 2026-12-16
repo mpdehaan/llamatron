@@ -5,9 +5,7 @@
 
 pub mod history;
 pub mod lists;
-pub mod matrix_columns;
 pub mod named;
-pub mod sound_tabs;
 #[cfg(any(test, feature = "testing"))]
 mod testing;
 pub mod whole_pattern;

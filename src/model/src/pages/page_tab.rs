@@ -1,0 +1,116 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A tab of a page as every front end shows it: its rows above its columns, its columns, its blocks beside them and its
+//! table under them, each row carrying the rows it is read and changed through.
+
+use llamatron_core::editing::described::SettingsTab;
+use llamatron_core::editing::setting::SettingId;
+
+use crate::addresses::addressed::SharedRows;
+
+/// A row of a page's tab: a setting, read and changed through the rows of the object it is of; a kit's voice's name, by
+/// its number from 1, renamed from its field, and whether its settings are the ones shown; or a row of no setting, by its
+/// label and its text, such as what plays into a submixer.
+#[derive(Clone, Debug)]
+pub enum PageRow {
+    Setting { rows: SharedRows, setting: SettingId },
+    Voice { number: usize, name: String, is_chosen: bool },
+    Fixed { label: &'static str, text: String },
+}
+
+impl PageRow {
+    /// The rows of settings of an object, each read and changed through its rows.
+    pub fn settings(rows: &SharedRows, settings: &[SettingId]) -> Vec<PageRow> {
+        let row = |setting: &SettingId| PageRow::Setting { rows: rows.clone(), setting: *setting };
+        settings.iter().map(row).collect()
+    }
+}
+
+/// A column of a tab: its heading where it has one, its rows, and the fewest lines it takes, its heading's counted, so
+/// that a column whose rows come and go keeps its height.
+#[derive(Clone, Debug, Default)]
+pub struct PageColumn {
+    pub heading: Option<String>,
+    pub rows: Vec<PageRow>,
+    pub fewest_lines: usize,
+}
+
+impl PageColumn {
+    pub fn new(heading: Option<String>, rows: Vec<PageRow>) -> PageColumn {
+        PageColumn { heading, rows, fewest_lines: 0 }
+    }
+}
+
+/// A block of a tab, as its object declares it: its own heading where it has one, the rows at its head that choose what
+/// it holds, the chosen thing's columns, and the rows at its foot, none while nothing is chosen.
+#[derive(Clone, Debug, Default)]
+pub struct PageBlock {
+    pub heading: Option<String>,
+    pub head: Vec<PageRow>,
+    pub columns: Vec<PageColumn>,
+    pub foot: Vec<PageRow>,
+}
+
+/// A table of a tab: its columns, and a row of cells for each of its items.
+#[derive(Clone, Debug)]
+pub struct PageTable {
+    pub columns: Vec<PageTableColumn>,
+    pub rows: Vec<PageTableRow>,
+}
+
+/// A column of a table: its heading, and every value its cells can show, so that a front end makes it as wide as its
+/// widest.
+#[derive(Clone, Debug)]
+pub struct PageTableColumn {
+    pub heading: &'static str,
+    pub values: Vec<String>,
+}
+
+/// A row of a table: its label, a row under each column where it has one there, and the line saying what it does.
+#[derive(Clone, Debug)]
+pub struct PageTableRow {
+    pub label: String,
+    pub cells: Vec<Option<PageRow>>,
+    pub remark: String,
+}
+
+/// A tab of a page: its label, its rows above its columns, its columns, its blocks beside them, its table under them,
+/// its mark where it has one, and whether it starts a group of tabs, as a page's first tab always does.
+#[derive(Clone, Debug)]
+pub struct PageTab {
+    pub label: String,
+    pub top: Vec<PageRow>,
+    pub columns: Vec<PageColumn>,
+    pub blocks: Vec<PageBlock>,
+    pub table: Option<PageTable>,
+    pub is_on: Option<bool>,
+    pub is_group_start: bool,
+}
+
+impl PageTab {
+    /// A tab of a label, with nothing on it yet.
+    pub fn new(label: String) -> PageTab {
+        PageTab {
+            label,
+            top: Vec::new(),
+            columns: Vec::new(),
+            blocks: Vec::new(),
+            table: None,
+            is_on: None,
+            is_group_start: false,
+        }
+    }
+
+    /// A tab of an object's rows, placed as its layout places them.
+    pub fn from_placed(placed: SettingsTab, rows: &SharedRows) -> PageTab {
+        let column = |(heading, settings): (Option<&str>, Vec<SettingId>)| {
+            PageColumn::new(heading.map(str::to_string), PageRow::settings(rows, &settings))
+        };
+        PageTab {
+            top: PageRow::settings(rows, &placed.top),
+            columns: placed.columns.into_iter().map(column).collect(),
+            ..PageTab::new(placed.label.to_string())
+        }
+    }
+}
