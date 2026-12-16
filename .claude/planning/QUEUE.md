@@ -383,6 +383,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    to a pattern folder in the drawing crate; c. PatternView split by 2286 A, the scroll as the window's
    UiPatternScroll per visit; d. chord_dialog/drawing.rs to drawing; e. CODE.md's Today notes), 2288 (the session
    uses drawing until then). Estimate for a to e: about 2,500 lines moved, net about -50.
+   LANDED (run 54): 478f763ac 2226 (the set's page closed from the gear gives the keyboard focus to the page shown);
+   e1d19b4e3 C1 (the model's Command with its text and icon; the session's key table), +207; 0abb68fbc 2228 A (core,
+   model and session types readable by the page behind a typescript feature; nine window copies gone; one Icon enum in
+   core, declared by each command, tab and sidebar mode), -131; d4c9d9398. C1 to C5 so far +76 against the design's
+   about -600. Decisions 2260, 2262 to 2267. Gaps: character_grid still parses style strings (lane2 after C6, since its
+   drawing Text carries the roles); the sidebar modes' hint letters (C3); FocusAfter to Focus (C2); each export
+   command's pairing with its export kind's label written twice (the model's ExportLabel and the window's exported
+   action: C2).
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
    first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
    TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
