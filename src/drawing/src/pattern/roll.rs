@@ -6,6 +6,7 @@
 
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
+use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
@@ -43,7 +44,7 @@ struct RollStep {
 struct VisibleSteps {
     first: usize,
     last: usize,
-    beats: Vec<usize>,
+    beats: BeatSteps,
     cursor_pitch: i64,
 }
 
@@ -149,7 +150,7 @@ impl<'a> PatternDrawing<'a> {
             label: roll.row_label(pitch),
             label_kind,
             steps,
-            beats: beats.to_vec(),
+            beats: beats.clone(),
             last_edge,
         })
     }
@@ -165,7 +166,7 @@ impl<'a> PatternDrawing<'a> {
         let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
         let span = PitchSpan { rows: &rows, pitch, room: pitch_room(height) };
         let pitches = visible_pitches(self.scroll.top_pitch, &roll, &span);
-        let beats = roll.pattern.beats(self.scope);
+        let beats = BeatSteps::of(roll.pattern, self.scope);
         let step = self.cursor.step;
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(step);
         let cells = PatternHeaderCells::new(self.scope, self.name);

@@ -24,6 +24,7 @@ mod loudness;
 mod mixers;
 mod musician_over_accompaniment;
 mod shared_names;
+mod step_size;
 
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_model::objects::setlist::Setlist;

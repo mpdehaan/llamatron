@@ -33,17 +33,13 @@ use crate::objects::track_type::TrackType;
 
 /// The steps a new pattern has where a bar is not a whole number of steps.
 const NEW_PATTERN_STEPS: i64 = 16;
-/// The scale length a pattern added to a list starts with.
-const NEW_PATTERN_SCALE_LENGTH: i64 = 7;
 
-/// A blank pattern to add: its name, its steps, its group where it has one, the kind of track it is for, and the length
-/// of the scale it is written for where one is given.
+/// A blank pattern to add: its name, its steps, its group where it has one, and the kind of track it is for.
 pub struct BlankPattern<'a> {
     pub name: &'a str,
     pub steps: i64,
     pub group: Option<&'a str>,
     pub kind: TrackType,
-    pub scale_length: Option<i64>,
 }
 
 impl Setlist {
@@ -114,8 +110,8 @@ impl Setlist {
     /// Adds a blank pattern; refused, nothing added, where a pattern has its name or the set would name something it
     /// does not hold.
     pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), Refused> {
-        let BlankPattern { name, steps, group, kind, scale_length } = *blank;
-        let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)?;
+        let BlankPattern { name, steps, group, kind } = *blank;
+        let pattern = Pattern::blank_of_kind(steps, group, kind)?;
         let mut changed = self.clone();
         changed.add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))?;
         changed.check_references().map_err(Refused::said)?;
@@ -196,8 +192,7 @@ fn add_pattern(
     let steps = scope
         .read_scope()
         .map_or(NEW_PATTERN_STEPS, |read| read.setlist().new_pattern_steps(read.song()));
-    let scale_length = Some(NEW_PATTERN_SCALE_LENGTH);
-    let blank = BlankPattern { name, steps, group, kind: TrackType::Normal, scale_length };
+    let blank = BlankPattern { name, steps, group, kind: TrackType::Normal };
     scope.setlist.add_blank_pattern(&blank)?;
     Ok(Outcome::at(FocusAfter::NewRow(name.to_string())))
 }

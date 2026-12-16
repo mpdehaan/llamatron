@@ -24,8 +24,6 @@ use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::ClipSlot;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::pattern::notes::{pattern_scale, scale_half_steps};
-use crate::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
 use crate::objects::setlist::pattern_groups::BlankPattern;
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Item;
@@ -236,8 +234,7 @@ fn add_blank_clip(
 }
 
 /// Puts a clip of a new blank pattern in a cell, by its scene's place: the pattern named from the track and grouped by
-/// it, as long as a bar of the song, written for its scale's length where it plays one scale of a length a pattern may
-/// be written for; the pattern's name.
+/// it, as long as a bar of the song, of the track's kind; the pattern's name.
 fn put_blank_clip(
     scope: &mut EditScope<'_>,
     index: usize,
@@ -248,18 +245,9 @@ fn put_blank_clip(
     let kind = read.song().track_type(track);
     let name = read.setlist().new_name(SetSectionWords::PATTERNS, &group);
     let steps = read.setlist().new_pattern_steps(read.song());
-    let blank = BlankPattern { name: &name, steps, group: Some(&group), kind, scale_length: None };
+    let blank = BlankPattern { name: &name, steps, group: Some(&group), kind };
     scope.setlist.add_blank_pattern(&blank)?;
     put_clip(scope, index, track, ClipSlot::playing(&name)?)?;
-    let length = scope.read_scope().and_then(|read| {
-        let setlist = read.setlist();
-        let scale = pattern_scale(setlist, read.song(), &name).filter(|_| !kind.is_drum())?;
-        let size = i64::try_from(scale_half_steps(setlist, &scale).len()).ok()?;
-        (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).contains(&size).then_some(size)
-    });
-    if let Some(pattern) = length.and_then(|_| scope.setlist.pattern_mut(&name)) {
-        pattern.set(&SCALE_LENGTH, length)?;
-    }
     Ok(name)
 }
 
@@ -291,8 +279,8 @@ fn added_pattern_prompt(
     })
 }
 
-/// The pattern chosen added to the clip's list, or a new blank one of the name typed, of the kind and the scale length
-/// of the clip's first pattern; the cursor then on its row.
+/// The pattern chosen added to the clip's list, or a new blank one of the name typed, of the kind of the clip's first
+/// pattern; the cursor then on its row.
 fn add_to_clip(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -315,7 +303,6 @@ fn add_to_clip(
                 steps: read.setlist().new_pattern_steps(read.song()),
                 group: Some(&group),
                 kind: first.get(&TRACK_TYPE),
-                scale_length: first.own(&SCALE_LENGTH),
             };
             scope.setlist.add_blank_pattern(&blank)?;
             name

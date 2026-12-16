@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's piano roll.
 
+use llamatron_model::objects::pattern::beat_steps::BeatSteps;
+
 use crate::boxes::{Arms, Weight};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
@@ -24,7 +26,7 @@ pub struct RollGrid {
     pub parts: Vec<RollPart>,
     pub first: usize,
     pub last: usize,
-    pub beats: Vec<usize>,
+    pub beats: BeatSteps,
     pub sounding: Option<usize>,
     pub keyswitched: Vec<usize>,
     pub label_width: usize,
@@ -172,7 +174,7 @@ mod tests {
                 kind,
                 first,
                 last,
-                beats: Vec::new(),
+                beats: BeatSteps::default(),
                 boxed: None,
                 joints: true,
             })
@@ -188,7 +190,7 @@ mod tests {
             label: "C4".to_string(),
             label_kind: LabelKind::Plain,
             steps,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             last_edge: CellEdge::Divider,
         };
         let label_width = 8;
@@ -202,7 +204,7 @@ mod tests {
             ],
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             sounding: None,
             keyswitched: vec![first],
             label_width,

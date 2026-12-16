@@ -210,6 +210,21 @@ fn an_older_file_opens_converted_and_unsaved() {
     assert_eq!(current.note, None);
 }
 
+/// A pattern an older version wrote with the scale length it was written for opens with its steps, and the set writes
+/// a file without it that opens again as the same set.
+#[test]
+fn a_pattern_written_with_a_scale_length_opens_and_is_saved_without_it() {
+    let pattern = test_names::TUNE;
+    let steps = 2;
+    let opened = Document::open_with_note(&set_path("opening/older_version.yml"))
+        .expect("the older set opens");
+    let setlist = opened.document.setlist();
+    let tune = setlist.pattern(pattern).expect("the pattern opens");
+    assert_eq!(tune.step_count(), steps);
+    let again = Setlist::read_text(&opened.document.file_text()).expect("the saved set opens");
+    assert_eq!(again.pattern(pattern).map(|each| each.to_data()), Some(tune.to_data()));
+}
+
 /// A set with a generator of a kind llamatron does not know opens without it, keeps the clip's other generator,
 /// plays, and writes a file that opens again.
 #[test]

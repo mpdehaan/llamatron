@@ -7,6 +7,7 @@
 //! its operations of the whole pattern but its munges: Size, Load over, Entry size, asked as its field asks it, and
 //! Insert step and Remove step.
 
+pub mod beat_steps;
 pub mod chord_tones;
 pub mod gate_dots;
 pub mod hit_edits;
@@ -32,7 +33,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::typed::WholeRange;
-use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -59,8 +60,7 @@ use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name};
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
-    DIRECTION, ENTRY_SIZE, GROUP, MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH, SCALE_LENGTH,
-    STEP_SIZE, TIME_SIGNATURE,
+    DIRECTION, ENTRY_SIZE, GROUP, MAX_STEP_SIZE, STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{
@@ -289,16 +289,6 @@ impl Pattern {
     /// How many steps from a place onward hold anything, which shortening the pattern there would lose.
     pub fn steps_with_anything_from(&self, start: usize) -> usize {
         (start..self.step_count().max(0) as usize).filter(|step| self.holds_anything(*step)).count()
-    }
-
-    /// The steps that start a beat, in the pattern's own time signature, else the song's of a scope.
-    pub fn beats(&self, scope: ReadScope<'_>) -> Vec<usize> {
-        let signature =
-            self.own(&TIME_SIGNATURE).unwrap_or_else(|| scope.song().get(&TIME_SIGNATURE));
-        let step_size = scope.setlist().pattern_step_size(self);
-        (0..self.step_count().max(0) as usize)
-            .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
-            .collect()
     }
 
     /// Whether any step plays something.
@@ -724,18 +714,14 @@ impl Pattern {
     }
 }
 
-/// A blank pattern's data, as the file writes it: its steps, its group, what marks its kind, and the scale length it is
-/// written for.
-fn blank_data(steps: i64, group: Option<&str>, kind: TrackType, scale_length: Option<i64>) -> Data {
+/// A blank pattern's data, as the file writes it: its steps, its group, and what marks its kind.
+fn blank_data(steps: i64, group: Option<&str>, kind: TrackType) -> Data {
     let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::whole(steps))];
     if let Some(group) = group {
         pairs.push((Data::text(PatternWords::GROUP), Data::text(group)));
     }
     if kind.is_drum() {
         pairs.push((Data::text(TrackWords::TRACK_TYPE), Data::text(kind.word())));
-    }
-    if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
-        pairs.push((Data::text(PatternWords::SCALE_LENGTH), Data::whole(length)));
     }
     Data::Map(pairs)
 }
@@ -779,15 +765,13 @@ impl Pattern {
 }
 
 impl Pattern {
-    /// A blank pattern of a number of steps, in a group or none, for a kind of track, written for a scale of a number of
-    /// notes where one is given and the pattern is not for drums.
-    pub fn blank_for_scale(
+    /// A blank pattern of a number of steps, in a group or none, for a kind of track.
+    pub fn blank_of_kind(
         steps: i64,
         group: Option<&str>,
         kind: TrackType,
-        scale_length: Option<i64>,
     ) -> Result<Pattern, NearestValueError> {
-        Pattern::from_data(&blank_data(steps, group, kind, scale_length))
+        Pattern::from_data(&blank_data(steps, group, kind))
     }
 
     /// A blank pattern of a number of steps, in a group or none, for a kind of track, each step a length long.
@@ -797,18 +781,9 @@ impl Pattern {
         kind: TrackType,
         step_size: Rational,
     ) -> Result<Pattern, NearestValueError> {
-        let mut data = blank_data(steps, group, kind, None);
+        let mut data = blank_data(steps, group, kind);
         data.set(PatternWords::STEP_SIZE, fraction_data(step_size));
         Pattern::from_data(&data)
-    }
-
-    /// Sets the type of track the pattern is for; a drum or kit pattern plays no scale, so it loses its scale length.
-    pub fn set_track_type(&mut self, kind: Option<TrackType>) -> Result<(), ValueError> {
-        self.set(&TRACK_TYPE, kind)?;
-        if self.is_drum() {
-            self.set(&SCALE_LENGTH, None)?;
-        }
-        Ok(())
     }
 
     /// The octave of the pattern's first step with one, or None.
@@ -983,6 +958,3 @@ pub fn load_pattern_over(
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

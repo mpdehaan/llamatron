@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view.
 
+use llamatron_model::objects::pattern::beat_steps::BeatSteps;
+
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
@@ -36,7 +38,7 @@ pub struct StepGrid {
     pub parts: Vec<StepGridPart>,
     pub first: usize,
     pub last: usize,
-    pub beats: Vec<usize>,
+    pub beats: BeatSteps,
     pub sounding: Option<usize>,
     pub widths: PatternGridWidths,
 }
@@ -160,7 +162,7 @@ mod tests {
             cells,
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             selected: Some((cursor_step, 0)),
             blocked: Vec::new(),
             inherited: Vec::new(),
@@ -169,7 +171,7 @@ mod tests {
             kind: RuledLineKind::Top,
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             boxed: None,
             joints: true,
         };
@@ -182,7 +184,7 @@ mod tests {
             ],
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             sounding: None,
             widths: PatternGridWidths::with_label(label_width),
         }
@@ -208,7 +210,7 @@ mod tests {
             cells: Vec::new(),
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             selected: None,
             blocked: Vec::new(),
             inherited: Vec::new(),
@@ -218,7 +220,7 @@ mod tests {
             parts: vec![StepGridPart::StepNumbers, StepGridPart::Row(row)],
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             sounding: None,
             widths: PatternGridWidths::with_label(label_width),
         };

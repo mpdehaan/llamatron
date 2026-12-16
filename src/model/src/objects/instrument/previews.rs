@@ -176,7 +176,6 @@ fn kit_preview() -> Data {
 
 fn chords_preview() -> Data {
     let mut data = sixteenths();
-    data.set(PatternWords::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
     data.set(PatternRowWords::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
     data.set(PatternRowWords::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
     data.set(PatternRowWords::CHORD, chord_row(|chord| Data::text(chord.symbol)));
@@ -202,7 +201,6 @@ fn run_preview(octave: i128) -> Data {
         .iter()
         .map(|step| Data::Whole(octave + (step - 1) / STEPS_IN_AN_OCTAVE))
         .collect();
-    data.set(PatternWords::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
     data.set(PatternRowWords::DEGREE, Data::List(degrees));
     data.set(PatternRowWords::OCTAVE, Data::List(octaves));
     data

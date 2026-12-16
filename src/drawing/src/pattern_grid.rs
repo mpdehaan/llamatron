@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the lines, step numbers and cells that the pattern editor's grids are made of.
 
+use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks, named};
 
@@ -98,9 +99,21 @@ pub struct RuledLine {
     pub kind: RuledLineKind,
     pub first: usize,
     pub last: usize,
-    pub beats: Vec<usize>,
+    pub beats: BeatSteps,
     pub boxed: Option<usize>,
     pub joints: bool,
+}
+
+/// The line drawn at the left of a step: double where it starts a bar, light where it starts a beat, and light and dim
+/// between any other two steps, with its style.
+fn step_edge(beats: &BeatSteps, step: usize) -> (Weight, &'static str) {
+    if beats.is_bar(step) {
+        (Weight::Double, Styles::PLAIN)
+    } else if beats.is_beat(step) {
+        (Weight::Light, Styles::PLAIN)
+    } else {
+        (Weight::Light, Styles::DIM)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -162,10 +175,9 @@ pub fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
             line.append(boxed_joint, Styles::PLAIN);
         } else if !rule.joints {
             line.append(run, Styles::DIM);
-        } else if rule.beats.contains(&step) {
-            line.append(joint(Weight::Double, weight), Styles::PLAIN);
         } else {
-            line.append(joint(Weight::Light, weight), Styles::DIM);
+            let (edge, style) = step_edge(&rule.beats, step);
+            line.append(joint(edge, weight), style);
         }
         if rule.boxed == Some(step) {
             let double_run = Frame::new(Weight::Double).run(widths.cell);
@@ -188,19 +200,16 @@ pub fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
     line
 }
 
-fn append_edge(line: &mut Text, step: usize, beats: &[usize]) {
-    if beats.contains(&step) {
-        line.append(Frame::new(Weight::Double).bar(), Styles::PLAIN);
-    } else {
-        line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
-    }
+fn append_edge(line: &mut Text, step: usize, beats: &BeatSteps) {
+    let (edge, style) = step_edge(beats, step);
+    line.append(Frame::new(edge).bar(), style);
 }
 
 #[derive(Clone, Copy)]
 pub struct StepSpan<'a> {
     pub first: usize,
     pub last: usize,
-    pub beats: &'a [usize],
+    pub beats: &'a BeatSteps,
 }
 
 pub fn step_numbers_line(
@@ -216,7 +225,7 @@ pub fn step_numbers_line(
         append_edge(&mut line, step, beats);
         let style = if Some(step) == sounding {
             Styles::READ_HEAD
-        } else if beats.contains(&step) {
+        } else if beats.is_beat(step) {
             Styles::BOLD
         } else {
             Styles::PLAIN
@@ -234,7 +243,7 @@ pub struct RowLines {
     pub cells: Vec<Vec<String>>,
     pub first: usize,
     pub last: usize,
-    pub beats: Vec<usize>,
+    pub beats: BeatSteps,
     pub selected: Option<(usize, usize)>,
     pub blocked: Vec<usize>,
     /// The steps whose cells show the value their track or song gives, having none of their own.
@@ -311,7 +320,7 @@ pub struct RollRow {
     pub label: String,
     pub label_kind: LabelKind,
     pub steps: Vec<(usize, CellEdge, RollCell)>,
-    pub beats: Vec<usize>,
+    pub beats: BeatSteps,
     pub last_edge: CellEdge,
 }
 
@@ -321,12 +330,7 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     row.label_kind.append_label(&mut line, &row.label, label_width);
     for (step, edge, cell) in &row.steps {
         match edge {
-            CellEdge::Divider if row.beats.contains(step) => {
-                line.append(Frame::new(Weight::Double).bar(), Styles::PLAIN);
-            }
-            CellEdge::Divider => {
-                line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
-            }
+            CellEdge::Divider => append_edge(&mut line, *step, &row.beats),
             CellEdge::Note => {
                 line.append(marks::MSG_NOTE_EDGE, Styles::PLAIN);
             }

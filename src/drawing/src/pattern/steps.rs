@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::pages::pattern_header::PatternHeaderCells;
 use llamatron_model::pages::pattern_rows::{
@@ -69,7 +70,7 @@ fn rule(kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGri
         kind,
         first,
         last,
-        beats: beats.to_vec(),
+        beats: beats.clone(),
         boxed: None,
         joints: joints == Joints::Drawn,
     })
@@ -199,7 +200,7 @@ impl StepsGrid<'_> {
             cells: Vec::new(),
             first,
             last,
-            beats: Vec::new(),
+            beats: BeatSteps::default(),
             selected: None,
             blocked: Vec::new(),
             inherited: Vec::new(),
@@ -207,7 +208,7 @@ impl StepsGrid<'_> {
         if !is_heading(row) {
             lines.heading = false;
             lines.cells = (first..last).map(|each| self.cell_lines(row, each)).collect();
-            lines.beats = beats.to_vec();
+            lines.beats = beats.clone();
             lines.selected = on_row.then_some((step, cursor_line));
             lines.blocked =
                 self.steps_where(row, (first, last), |rows, name, step| rows.blocked(name, step));
@@ -239,7 +240,7 @@ impl StepsGrid<'_> {
             parts: self.grid_parts(rows, cursor, view),
             first: view.span.first,
             last: view.span.last,
-            beats: view.span.beats.to_vec(),
+            beats: view.span.beats.clone(),
             sounding: view.sounding,
             widths: PatternGridWidths::with_label(view.label_width),
         }
@@ -385,7 +386,7 @@ impl PatternDrawing<'_> {
         let cells = PatternHeaderCells::new(self.scope, self.name);
         let extra = vec![hint.unwrap_or_else(|| cells.scale_text())];
         let lines = header_lines(&cells, width, (first, last), extra);
-        let beats = roll.pattern.beats(self.scope);
+        let beats = BeatSteps::of(roll.pattern, self.scope);
         let grid = StepsGrid { rows };
         let view = RowsGridView {
             span: StepSpan { first, last, beats: &beats },

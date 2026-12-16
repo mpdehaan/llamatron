@@ -4,18 +4,24 @@
 //! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, Tab going round the tabs, and the
 //! steps' sections opened and closed, each heading standing in the box.
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
 use llamatron_drawing::frame::Frame;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::pattern;
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_STEP_SIZE_LABEL,
-    MSG_TIME_SIGNATURE_LABEL,
+    PageName, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_STEP_HEADING,
+    MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
-use llamatron_strings::text::window::MSG_WINDOW_GRID_TAB;
+use llamatron_strings::text::window::{
+    MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
+};
 
 use super::*;
 use crate::description::grid::UiGridMark;
@@ -175,4 +181,79 @@ fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
         }
     }
     assert!(blocked > 0, "no pattern's Grid has a blocked cell");
+}
+
+/// The wizard's song with every pattern in a time signature at a step size, the window on its Patterns mode, and the
+/// patterns' names.
+fn on_patterns_in(signature: &str, step_size: &str) -> (UiDescriptionReader, Vec<String>) {
+    let mut setlist = wizard_song().setlist().clone();
+    let signature = TimeSignature::from_text(signature).expect("a time signature");
+    let step_size = pattern::STEP_SIZE.taken(&Data::text(step_size)).expect("a step size");
+    let names = setlist.names_of(SetSectionWords::PATTERNS);
+    for name in &names {
+        let pattern = setlist.pattern_mut(name).expect("the set's pattern");
+        pattern.set(&pattern::TIME_SIGNATURE, Some(signature)).expect("a time signature it takes");
+        pattern.set(&pattern::STEP_SIZE, Some(step_size)).expect("a step size it takes");
+    }
+    (on_patterns(Document::new(setlist, None)), names)
+}
+
+/// The step numbers a tab of the open pattern shows, each with whether the line at its left is a bar line.
+fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)> {
+    let light = Frame::new(Weight::Light).bar();
+    let double = Frame::new(Weight::Double).bar();
+    let page = reader.details().cloned().expect("the pattern's page");
+    let heading = format!("{light}{MSG_STEP_HEADING}");
+    let line =
+        page.grid.iter().flat_map(|grid| grid.lines.iter()).find(|line| line.starts_with(&heading));
+    let line = line.expect("the line of step numbers");
+    let mut edges = Vec::new();
+    let mut texts = Vec::new();
+    let mut text = String::new();
+    for character in line.chars().map(String::from) {
+        if character == light || character == double {
+            edges.push(character == double);
+            texts.push(std::mem::take(&mut text));
+        } else {
+            text.push_str(&character);
+        }
+    }
+    let numbered = edges.iter().zip(texts.iter().skip(1)).skip(1);
+    numbered.filter_map(|(is_bar, text)| Some((text.trim().parse().ok()?, *is_bar))).collect()
+}
+
+/// A time signature, a step size, and how many steps a bar of the one lasts at the other.
+const BAR_CASES: [(&str, &str, usize); 3] =
+    [("4/4", "1/8", 8), ("3/4", "1/16", 12), ("3/4", "1/8", 6)];
+
+/// The bar lines of a pattern's views it shows, each held to start every so many steps: how many of them stand after
+/// the first step.
+fn later_bar_lines(reader: &mut UiDescriptionReader, name: &str, steps_a_bar: usize) -> usize {
+    open_pattern(reader, name);
+    let mut later = 0;
+    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB] {
+        if !reader.click(tab, UiClickCount::Single) {
+            continue;
+        }
+        let shown = step_numbers_and_bar_lines(reader);
+        assert!(!shown.is_empty(), "{name}'s {tab} shows its steps");
+        let wrong =
+            shown.iter().find(|(number, is_bar)| *is_bar != ((number - 1) % steps_a_bar == 0));
+        assert_eq!(wrong, None, "{name}'s {tab}: a step whose line is not as its bar says");
+        later += shown.iter().filter(|(number, is_bar)| *is_bar && *number > 1).count();
+    }
+    later
+}
+
+/// The Roll, the Grid and the Kit draw a bar line at the left of each step that starts a bar of the pattern's time
+/// signature at its step size, and at no other step: every 8 steps at 4/4 in eighths, every 12 at 3/4 in sixteenths,
+/// every 6 at 3/4 in eighths.
+#[test]
+fn every_view_of_a_pattern_draws_a_bar_line_where_each_bar_of_its_time_signature_starts() {
+    for (signature, step_size, steps_a_bar) in BAR_CASES {
+        let (mut reader, names) = on_patterns_in(signature, step_size);
+        let later_bars: usize =
+            names.iter().map(|name| later_bar_lines(&mut reader, name, steps_a_bar)).sum();
+        assert!(later_bars > 0, "no pattern at {signature} in {step_size} shows a second bar");
+    }
 }

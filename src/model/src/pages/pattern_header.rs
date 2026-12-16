@@ -12,10 +12,8 @@ use llamatron_strings::{fill, labels, marks, messages, named, names, shown};
 use crate::addresses::scope::ReadScope;
 use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::naming::same_name;
-use crate::objects::pattern::notes::{self, scale_half_steps, scale_root, scales_of_pattern};
-use crate::objects::pattern::{
-    Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
-};
+use crate::objects::pattern::notes::{self, scale_root, scales_of_pattern};
+use crate::objects::pattern::{Pattern, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE};
 use crate::objects::scale::KIND;
 
 /// A pattern of the set, by name, read on a song, with the step size it plays at: what its header's cells say.
@@ -99,27 +97,8 @@ impl<'a> PatternHeaderCells<'a> {
         )
     }
 
-    /// The scale the pattern plays in, said as written for a length where the pattern names a length no scale it
-    /// plays in has.
+    /// The scale the pattern plays in.
     pub fn scale_text(&self) -> String {
-        let scale_text = self.scale_named();
-        let Some(length) = self.pattern.own(&SCALE_LENGTH) else {
-            return scale_text;
-        };
-        let setlist = self.scope.setlist();
-        let scales = scales_of_pattern(setlist, self.scope.song(), self.name);
-        let unsuited =
-            scales.iter().any(|scale| scale_half_steps(setlist, scale).len() as i64 != length);
-        if !unsuited {
-            return scale_text;
-        }
-        named(
-            labels::MSG_WRITTEN_FOR,
-            &[(fill::SCALE, scale_text.as_str().into()), (fill::LENGTH, length.into())],
-        )
-    }
-
-    fn scale_named(&self) -> String {
         if self.pattern.is_drum() {
             return shown::scale_heading(labels::MSG_NO_SCALE_NEEDED);
         }

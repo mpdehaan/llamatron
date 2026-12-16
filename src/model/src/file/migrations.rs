@@ -2,14 +2,16 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The migrations: each moves a set file's data from the layout before one breaking change to the layout after it, run
-//! in order for a file saved before each, so that the reader only ever sees the layout written now. One is kept, Live's
-//! octave numbers (before 1.0.30), as the mechanism a later breaking change adds its own migration to.
+//! in order for a file saved before each, so that the reader only ever sees the layout written now: Live's octave
+//! numbers (before 1.0.30), and a pattern's scale length, no longer a setting (before 1.1.24).
 
 use llamatron_core::data::Data;
 
-use crate::file::constants::file_format::{PatternRowWords, SetSectionWords, SetlistWords};
+use crate::file::constants::file_format::{
+    PatternRowWords, PatternWords, SetSectionWords, SetlistWords,
+};
 
-/// What reading a file moved: whether any migration ran.
+/// What reading a file moved: whether any migration changed its data.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Conversion {
     pub moved: bool,
@@ -44,7 +46,23 @@ struct Migration {
 }
 
 /// Every migration, oldest first.
-const MIGRATIONS: [Migration; 1] = [Migration { since: "1.0.30", change: live_octaves }];
+const MIGRATIONS: [Migration; 2] = [
+    Migration { since: "1.0.30", change: live_octaves },
+    Migration { since: "1.1.24", change: without_scale_lengths },
+];
+
+/// Each pattern of the file's list without the scale length it was written for.
+fn without_scale_lengths(data: Data) -> Data {
+    let mut moved = data;
+    if let Some(Data::List(patterns)) = moved.get(SetSectionWords::PATTERNS).cloned() {
+        let kept = patterns.into_iter().map(|mut pattern| {
+            pattern.remove(PatternWords::SCALE_LENGTH);
+            pattern
+        });
+        moved.set(SetSectionWords::PATTERNS, Data::List(kept.collect()));
+    }
+    moved
+}
 
 /// The data moved to the layout written now, with what moving it did.
 pub fn migrated(data: Data) -> (Data, Conversion) {
@@ -57,8 +75,9 @@ pub fn migrated(data: Data) -> (Data, Conversion) {
         let due = saved_version(&data)
             .is_some_and(|saved| version_numbers(since).is_some_and(|since| saved < since));
         if due {
-            conversion.moved = true;
-            data = change(data);
+            let changed = change(data.clone());
+            conversion.moved |= changed != data;
+            data = changed;
         }
     }
     (data, conversion)

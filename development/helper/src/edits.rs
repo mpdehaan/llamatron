@@ -724,7 +724,7 @@ fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditRes
     rows.extend(DRAW_NOTE_ROWS.iter().map(|(_, row)| *row));
     pattern.clear_rows(&rows);
     pattern
-        .set_track_type(Some(other))
+        .set(&TRACK_TYPE, Some(other))
         .map_err(NearestValueError::without_nearest)
 }
 

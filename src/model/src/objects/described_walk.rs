@@ -217,7 +217,7 @@ fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
 fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits()
 {
     let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
-    let new = Pattern::blank_for_scale(1, None, TrackType::Normal, None).expect("one blank step");
+    let new = Pattern::blank_of_kind(1, None, TrackType::Normal).expect("one blank step");
     walk_object(&new, &read, &Pattern::to_data);
 }
 

@@ -51,7 +51,7 @@ const REFUSED: &str = "the edit is refused";
 fn one_pattern(kind: TrackType, steps: i64) -> Option<Setlist> {
     let mut set = Setlist::empty().ok()?;
     set.add_starting_song(SONG).ok()?;
-    let blank = BlankPattern { name: PATTERN, steps, group: None, kind, scale_length: None };
+    let blank = BlankPattern { name: PATTERN, steps, group: None, kind };
     set.add_blank_pattern(&blank).ok()?;
     Some(set)
 }

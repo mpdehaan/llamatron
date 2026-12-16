@@ -28,7 +28,7 @@ use crate::objects::pattern::voice_leading::apply_voice_leading;
 use crate::objects::pattern::whole_pattern::{
     change_pattern, choose_pattern, other_pattern_names, WholePattern,
 };
-use crate::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
+use crate::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS};
 use crate::objects::setlist::{Item, Setlist};
 use crate::objects::track_type::TRACK_TYPE;
 
@@ -655,18 +655,14 @@ fn split_message(made: &[String]) -> String {
     )
 }
 
-/// Turns the melody upside down around the cursor's note, in the scale the pattern plays in or is written for.
+/// Turns the melody upside down around the cursor's note, in the scale the pattern plays in.
 fn invert_melody(
     scope: &mut EditScope<'_>,
     input: &mut MungeInput<'_>,
 ) -> Result<Outcome, Refused> {
     let target = input.target;
-    let pattern = scope.setlist.pattern(&target.name);
-    let written = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
-    let size = target
-        .scale_size
-        .or(written)
-        .ok_or_else(|| Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()))?;
+    let size =
+        target.scale_size.ok_or_else(|| Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()))?;
     let (step, octave) = (target.step, target.default_octave);
     change_pattern(scope.setlist, target, |pattern| pattern.invert_melody(step, size, octave))?;
     Ok(Outcome::default())

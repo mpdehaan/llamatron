@@ -6,6 +6,7 @@
 
 use std::ops::Range;
 
+use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
@@ -45,7 +46,7 @@ fn rule(kind: RuledLineKind, steps: StepSpan<'_>) -> StepGridPart {
         kind,
         first: steps.first,
         last: steps.last,
-        beats: steps.beats.to_vec(),
+        beats: steps.beats.clone(),
         boxed: None,
         joints: true,
     })
@@ -60,7 +61,7 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         cells: cells.into_iter().map(|cell| vec![cell]).collect(),
         first: steps.first,
         last: steps.last,
-        beats: steps.beats.to_vec(),
+        beats: steps.beats.clone(),
         selected: None,
         blocked: Vec::new(),
         inherited: Vec::new(),
@@ -227,7 +228,7 @@ impl<'a> PatternDrawing<'a> {
         let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, widths.steps_across(size.width));
-        let beats = pattern.beats(self.scope);
+        let beats = BeatSteps::of(pattern, self.scope);
         let steps = StepSpan { first, last, beats: &beats };
         let height = size.height;
         let grid = StepGrid {
