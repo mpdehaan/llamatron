@@ -16,9 +16,7 @@ use llamatron_model::objects::pattern::keyswitches::{
 };
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::StepRows;
-use llamatron_strings::{fill, marks, messages};
-
-use crate::prelude::*;
+use llamatron_strings::{fill, marks, messages, named};
 
 /// The Keyswitch dialog open on a step: its title, the line naming the instrument, each slot's name and note, the
 /// slots picked and the slot the cursor is on.

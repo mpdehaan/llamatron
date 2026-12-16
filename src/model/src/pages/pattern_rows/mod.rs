@@ -91,6 +91,31 @@ pub fn data_text(value: &Data) -> String {
     }
 }
 
+/// The section a row is in, or whose heading it is; none for the pinned rows.
+pub fn section_of(row: &RowName) -> Option<RowSection> {
+    match row {
+        RowName::Section(section) => RowSection::named(section),
+        RowName::Row(name) => RowSection::ALL
+            .into_iter()
+            .find(|section| section_rows_of(section.word()).contains(name)),
+    }
+}
+
+/// Whether a row takes a value on a rest as well as on a note.
+fn applies_to_rests(name: &str) -> bool {
+    name == PatternRowWords::DEGREE
+        || name == PatternRowWords::TIE
+        || name == PatternRowWords::GRAB
+        || name == PatternRowWords::SLIDE
+        || CC_ROWS.contains(&name)
+        || DRAW_NOTE_ROWS
+            .iter()
+            .chain(DRAW_VELOCITY_ROWS)
+            .chain(DRAW_RESET_ROWS)
+            .any(|(_, row)| *row == name)
+        || STATEMENT_ROWS.iter().any(|(_, rows)| rows.contains(&name))
+}
+
 fn section_rows_of(section: &str) -> Vec<&'static str> {
     let Some(section) = RowSection::named(section) else {
         return Vec::new();
@@ -220,7 +245,7 @@ impl<'a> PatternRows<'a> {
     pub fn is_inherited(&self, name: &str, step: usize) -> bool {
         described(name).inherited
             && value(self.pattern, name, step).is_none()
-            && (self.is_note(step) || self.applies_to_rests(name))
+            && (self.is_note(step) || applies_to_rests(name))
     }
 
     pub fn is_drum(&self) -> bool {
@@ -290,6 +315,13 @@ impl<'a> PatternRows<'a> {
         names
     }
 
+    /// The row the cursor reaches at a place among the reachable rows, held to the last, with its place.
+    pub fn reachable_row(&self, place: usize) -> (usize, RowName) {
+        let mut rows = self.reachable_rows();
+        let place = place.min(rows.len() - 1);
+        (place, rows.swap_remove(place))
+    }
+
     pub fn every_row(&self) -> Vec<RowName> {
         let mut names =
             vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
@@ -298,17 +330,6 @@ impl<'a> PatternRows<'a> {
             names.extend(self.section_rows(section).into_iter().map(RowName::Row));
         }
         names
-    }
-
-    /// The word of the section a row is in, or whose heading it is; none for the pinned rows.
-    pub fn section_of(&self, row: &RowName) -> Option<&'static str> {
-        match row {
-            RowName::Section(section) => Some(section),
-            RowName::Row(name) => RowSection::ALL
-                .into_iter()
-                .map(RowSection::word)
-                .find(|section| section_rows_of(section).contains(name)),
-        }
     }
 
     /// Whether the Degree row is a gauge of the scale's degrees: on every pattern but a drum's, whose Degree row holds
@@ -354,21 +375,6 @@ impl<'a> PatternRows<'a> {
             .is_some_and(|slots| slots.iter().any(|each| each.as_whole() == Some(slot as i128)))
     }
 
-    /// Whether a row takes a value on a rest as well as on a note.
-    pub fn applies_to_rests(&self, name: &str) -> bool {
-        name == PatternRowWords::DEGREE
-            || name == PatternRowWords::TIE
-            || name == PatternRowWords::GRAB
-            || name == PatternRowWords::SLIDE
-            || CC_ROWS.contains(&name)
-            || DRAW_NOTE_ROWS
-                .iter()
-                .chain(DRAW_VELOCITY_ROWS)
-                .chain(DRAW_RESET_ROWS)
-                .any(|(_, row)| *row == name)
-            || STATEMENT_ROWS.iter().any(|(_, rows)| rows.contains(&name))
-    }
-
     pub fn is_note(&self, step: usize) -> bool {
         notes::has_sound(self.pattern, step)
     }
@@ -409,6 +415,6 @@ impl<'a> PatternRows<'a> {
             }
             return self.statement(kind, step).is_none_or(|parts| parts[place].is_none());
         }
-        !(self.is_note(step) || self.applies_to_rests(name))
+        !(self.is_note(step) || applies_to_rests(name))
     }
 }

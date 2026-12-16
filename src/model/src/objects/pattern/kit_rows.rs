@@ -24,6 +24,12 @@ pub struct KitRow {
     pub name: String,
 }
 
+/// The line of a kit's grid a voice is drawn on, or the voice drawn on a line, among a count of voices: the first voice
+/// is on the last line.
+pub fn voice_line(voice: usize, count: usize) -> usize {
+    count.saturating_sub(voice + 1)
+}
+
 /// What General MIDI calls a drum sound, or its number if it has no name.
 fn gm_name(sound: i64) -> String {
     let found = MSG_DRUM_NAMES.iter().find(|(number, _)| *number == sound);

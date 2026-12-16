@@ -1,14 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page as every front end shows it: what it holds while open (the view shown, its cursors, the steps on
-//! screen and its sections open), and its drawing in each view, the steps, the piano roll and a kit's grid.
+//! A pattern's page as every front end holds it while it is open: the view shown, its cursors and its sections open,
+//! read with the pattern from the set.
 
-pub mod constants;
-pub mod cursor;
-mod describing;
-mod drawing;
-mod header;
 pub mod kit;
 pub mod moves;
 pub mod questions;
@@ -19,38 +14,25 @@ use std::collections::BTreeSet;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
-use llamatron_drawing::pattern::steps::StepsGrid;
-use llamatron_drawing::text::cell_width;
-use llamatron_drawing::LABEL_GAP;
-use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
-use self::constants::OPEN_AT_START;
-use self::cursor::RollCursor;
 use self::kit::KitCursor;
 
-/// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
-/// or a line of a section, counted from the first under its heading.
-#[derive(Clone, Copy)]
-pub enum StepsLine {
-    Above(usize),
-    Section(RowSection, usize),
-}
+/// The sections of the steps open as the program starts.
+const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
-/// What a pattern's page holds while it is open: the step under the cursor and the first step on screen, each view's
+/// What a pattern's page holds while it is open: the step under the cursor, the steps' row by its place among the rows
+/// reachable, the piano roll's pitch (none until the page first places it, on the pattern's first note), a kit's grid's
 /// cursor, the sections of the steps that are open, and which of its views a melodic pattern shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
     step: usize,
-    first_step: usize,
     row: usize,
-    roll: RollCursor,
+    pitch: Option<i64>,
     kit: KitCursor,
     open: BTreeSet<RowSection>,
     melodic: MelodicView,
@@ -75,9 +57,8 @@ impl Default for PatternView {
     fn default() -> PatternView {
         PatternView {
             step: 0,
-            first_step: 0,
             row: 0,
-            roll: RollCursor::default(),
+            pitch: None,
             kit: KitCursor::default(),
             open: BTreeSet::from(OPEN_AT_START),
             melodic: MelodicView::PianoRoll,
@@ -89,6 +70,21 @@ impl PatternView {
     /// The step under the cursor, counted from 0.
     pub fn step(&self) -> usize {
         self.step
+    }
+
+    /// The steps' row under the cursor, by its place among the rows reachable.
+    pub fn row(&self) -> usize {
+        self.row
+    }
+
+    /// The piano roll's pitch under the cursor; none for the pattern's first note.
+    pub fn pitch(&self) -> Option<i64> {
+        self.pitch
+    }
+
+    /// The sections of the steps open.
+    pub fn open_sections(&self) -> &BTreeSet<RowSection> {
+        &self.open
     }
 
     /// Put the cursor on a step.
@@ -108,7 +104,7 @@ impl PatternView {
 
     /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
     pub fn go_to_pitch(&mut self, pitch: Option<i64>) {
-        self.roll.pitch = pitch;
+        self.pitch = pitch;
     }
 
     /// Open a section of the steps, or close it where it is open.
@@ -146,12 +142,11 @@ impl PatternView {
     }
 }
 
-/// A pattern's page read from the set: the pattern by name, the track it was opened from where it was, and its view.
+/// A pattern's page read from the set: the pattern by name, and its view.
 #[derive(Clone, Copy)]
 pub struct PatternPage<'a> {
     pub document: &'a Document,
     pub name: &'a str,
-    pub opened_track: Option<TrackId>,
     pub view: &'a PatternView,
 }
 
@@ -172,6 +167,11 @@ impl<'a> PatternPage<'a> {
             .map_or(1, |pattern| pattern.step_count() as usize)
     }
 
+    /// The cursor's step, held to the pattern's last.
+    pub fn cursor_step(&self) -> usize {
+        self.view.step.min(self.step_count().saturating_sub(1))
+    }
+
     pub fn shown(&self) -> PatternShown {
         self.view.shown(self.document, self.name)
     }
@@ -182,7 +182,7 @@ impl<'a> PatternPage<'a> {
         reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
     )]
     pub fn rows(&self) -> PatternRows<'a> {
-        PatternRows::new(self.document.scope(), (self.name, self.opened_track), &self.view.open)
+        PatternRows::new(self.document.scope(), (self.name, None), &self.view.open)
             .expect("the page's pattern is in the set")
     }
 
@@ -190,27 +190,8 @@ impl<'a> PatternPage<'a> {
     /// letters take the key.
     pub fn can_remove_step(&self) -> bool {
         let rows = self.rows();
-        let (_, cursor) = self.view.row_cursor(&rows);
+        let (_, cursor) = rows.reachable_row(self.view.row);
         let takes_letters = rows.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
         self.step_count() > 1 && !takes_letters
-    }
-
-    pub fn label_width(&self, roll: &Roll<'_>) -> usize {
-        let rows_width = StepsGrid { rows: &self.rows() }.widest_label();
-        if roll.pattern.is_drum() {
-            return rows_width;
-        }
-        let roll_width = roll.widest_row_labels().iter().map(|label| cell_width(label)).max();
-        rows_width.max(roll_width.unwrap_or(0) + LABEL_GAP)
-    }
-
-    pub fn beats(&self, pattern: &Pattern) -> Vec<usize> {
-        let signature = pattern
-            .own(&TIME_SIGNATURE)
-            .unwrap_or_else(|| self.document.song().get(&TIME_SIGNATURE));
-        let step_size = self.document.setlist().pattern_step_size(pattern);
-        (0..pattern.step_count() as usize)
-            .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
-            .collect()
     }
 }

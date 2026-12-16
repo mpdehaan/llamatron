@@ -4,38 +4,12 @@
 //! The Chord dialog, which picks a chord's quality, inversion, tensions and borrowed scale, and on a pattern's step the
 //! note that it doubles: its lists, its cursor and the Borrow scale fly-out, shared by every front end.
 
-pub mod drawing;
 pub mod step;
 
 use llamatron_model::file::constants::file_format::TENSIONS;
-use llamatron_model::fundamentals::scale_types::SCALE_CATEGORIES;
-
-/// The dialog's lists, in their order from the left.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChordList {
-    Quality,
-    Inversion,
-    Double,
-    Tension,
-    Scale,
-}
-
-impl ChordList {
-    const ALL: [ChordList; 5] = [
-        ChordList::Quality,
-        ChordList::Inversion,
-        ChordList::Double,
-        ChordList::Tension,
-        ChordList::Scale,
-    ];
-
-    fn index(self) -> usize {
-        self as usize
-    }
-}
-
-/// The Borrow scale list's row that borrows no scale.
-const NOT_BORROWED_ROW: usize = 0;
+use llamatron_model::pages::chord_lists::{
+    row_of_scale_type, scale_category, scale_row_count, ChordList, NOT_BORROWED_ROW,
+};
 
 /// A chord as the dialog picks it; each part unset where none is picked.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -77,18 +51,8 @@ pub struct ChordPicker {
     has_shown_change: bool,
 }
 
-fn row_of_scale_type(kind: Option<&str>) -> usize {
-    let Some(kind) = kind else {
-        return NOT_BORROWED_ROW;
-    };
-    SCALE_CATEGORIES
-        .iter()
-        .position(|(_, kinds)| kinds.contains(&kind))
-        .map_or(NOT_BORROWED_ROW, |row| row + 1)
-}
-
 fn scale_types_in_row(row: usize) -> &'static [&'static str] {
-    SCALE_CATEGORIES[row - 1].1
+    scale_category(row).1
 }
 
 /// A place moved by some places through a count, stopping at either end.
@@ -158,8 +122,34 @@ impl ChordPicker {
         self.has_shown_change
     }
 
-    fn chosen_row(&self, list: ChordList) -> usize {
+    /// The row chosen on a list.
+    pub fn chosen_row(&self, list: ChordList) -> usize {
         self.chosen_rows[list.index()]
+    }
+
+    /// What the dialog offers.
+    pub fn offer(&self) -> &ChordOffer {
+        &self.offer
+    }
+
+    /// The doublings offered, none alone where the chord is no step's.
+    pub fn doublings(&self) -> &[Option<String>] {
+        &self.doublings
+    }
+
+    /// The tensions picked.
+    pub fn picked(&self) -> &[String] {
+        &self.picked
+    }
+
+    /// The scale type borrowed, where one is.
+    pub fn kind(&self) -> Option<&str> {
+        self.kind.as_deref()
+    }
+
+    /// The Borrow scale row whose fly-out is open, with the fly-out's row under its cursor; none while it is closed.
+    pub fn flyout(&self) -> Option<(usize, usize)> {
+        self.flyout.map(|row| (row, self.flyout_row))
     }
 
     fn current_scale_type(&self) -> Option<String> {
@@ -196,19 +186,20 @@ impl ChordPicker {
         Some(now)
     }
 
-    fn count(&self, list: ChordList) -> usize {
+    /// How many rows a list has.
+    pub fn row_count(&self, list: ChordList) -> usize {
         match list {
             ChordList::Quality => self.offer.qualities.len(),
             ChordList::Inversion => self.offer.inversions.len(),
             ChordList::Double => self.doublings.len(),
             ChordList::Tension => TENSIONS.len(),
-            ChordList::Scale => SCALE_CATEGORIES.len() + 1,
+            ChordList::Scale => scale_row_count(),
         }
     }
 
     /// Up and Down: the cursor's list's row moved by some rows, stopping at either end.
     pub fn move_row(&mut self, by: isize) {
-        let count = self.count(self.list);
+        let count = self.row_count(self.list);
         let row = &mut self.chosen_rows[self.list.index()];
         *row = moved(*row, count, by);
     }
@@ -229,7 +220,7 @@ impl ChordPicker {
 
     /// A row of a list chosen, as the arrows would reach it.
     pub fn choose_row(&mut self, list: ChordList, row: usize) {
-        if self.lists.contains(&list) && row < self.count(list) {
+        if self.lists.contains(&list) && row < self.row_count(list) {
             self.list = list;
             self.chosen_rows[list.index()] = row;
         }

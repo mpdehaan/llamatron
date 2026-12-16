@@ -15,10 +15,9 @@ use llamatron_model::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::pages::pattern_rows::{data_text, PatternRows};
 use llamatron_strings::text::marks;
-use llamatron_strings::{errors, fill, messages};
+use llamatron_strings::{errors, fill, messages, named};
 
 use super::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
-use crate::prelude::*;
 
 fn parts_of(operator: &str) -> &'static [&'static str] {
     if PARITY_OPERATORS.contains(&operator) {

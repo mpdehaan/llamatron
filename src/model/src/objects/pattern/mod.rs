@@ -22,6 +22,7 @@ pub mod roll;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
+pub mod step_description;
 pub mod step_rows;
 pub mod voice_leading;
 pub mod whole_pattern;
@@ -288,6 +289,16 @@ impl Pattern {
     /// How many steps from a place onward hold anything, which shortening the pattern there would lose.
     pub fn steps_with_anything_from(&self, start: usize) -> usize {
         (start..self.step_count().max(0) as usize).filter(|step| self.holds_anything(*step)).count()
+    }
+
+    /// The steps that start a beat, in the pattern's own time signature, else the song's of a scope.
+    pub fn beats(&self, scope: ReadScope<'_>) -> Vec<usize> {
+        let signature =
+            self.own(&TIME_SIGNATURE).unwrap_or_else(|| scope.song().get(&TIME_SIGNATURE));
+        let step_size = scope.setlist().pattern_step_size(self);
+        (0..self.step_count().max(0) as usize)
+            .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
+            .collect()
     }
 
     /// Whether any step plays something.

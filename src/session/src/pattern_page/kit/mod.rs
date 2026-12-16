@@ -3,28 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A kit pattern's view: a grid of hits, a row a voice, over the lanes of the voice under the cursor.
 
-mod drawing;
 pub mod edits;
 
-use llamatron_drawing::geometry::Size;
-use llamatron_drawing::viewport::ScrollingList;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
 
-use crate::pattern_page::{PatternPage, PatternView};
+use crate::pattern_page::PatternPage;
 
 /// The velocity of the first hit that a person puts in.
 const STARTING_VELOCITY: i64 = 100;
-/// The page's lines besides its voices: the settings, the step numbers and the rules around them, and the lanes and
-/// their rules.
-const LINES_AROUND_VOICES: usize = 9;
 
-/// The voice under the cursor is counted from the bottom of the grid, and the first line shown from the top.
+/// The voice under the cursor, counted from the bottom of the grid, the lane under it, the part of the page the cursor
+/// is in, and the velocity the next hit put in starts at.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KitCursor {
     voice: usize,
-    first_line: usize,
     lane: KitLane,
     part: KitFocus,
     velocity: i64,
@@ -41,7 +35,6 @@ impl Default for KitCursor {
     fn default() -> KitCursor {
         KitCursor {
             voice: 0,
-            first_line: 0,
             lane: KitLane::Velocity,
             part: KitFocus::Voices,
             velocity: STARTING_VELOCITY,
@@ -104,19 +97,9 @@ impl KitCursor {
     }
 }
 
-/// How many of a kit's voices fit in a height.
-fn visible_voices(height: usize) -> usize {
-    height.saturating_sub(LINES_AROUND_VOICES).max(1)
-}
-
-/// The line of a voice, or the voice of a line: the first voice is on the last line.
-pub fn voice_line(voice: usize, count: usize) -> usize {
-    count.saturating_sub(voice + 1)
-}
-
 impl PatternPage<'_> {
     pub fn kit_rows(&self) -> Vec<KitRow> {
-        kit_rows(self.document.scope(), self.name, self.opened_track)
+        kit_rows(self.document.scope(), self.name, None)
     }
 
     pub fn voice_count(&self) -> usize {
@@ -135,25 +118,5 @@ impl PatternPage<'_> {
         let pattern = self.document.setlist().pattern(self.name)?;
         let sound = self.kit_row().sound;
         pattern.hits().at(sound, self.cursor_step())
-    }
-
-    fn voices_window(&self, height: usize) -> ScrollingList {
-        let count = self.voice_count();
-        ScrollingList {
-            item_count: count,
-            visible_count: visible_voices(height),
-            previous_first: self.view.kit.first_line,
-            cursor: voice_line(self.view.kit.voice, count),
-        }
-    }
-
-    pub(super) fn scroll_kit_to_cursor(&self, view: &mut PatternView, body: Size) {
-        view.kit.voice = self.view.kit.voice.min(self.voice_count().saturating_sub(1));
-        let page = PatternPage { view: &*view, ..*self };
-        let first_line = page.voices_window(body.height).visible_items().start;
-        let shown = page.kit_widths().steps_across(body.width);
-        let (first, _) = page.view.window_of_steps(page.step_count(), shown);
-        view.kit.first_line = first_line;
-        view.first_step = first;
     }
 }

@@ -5,10 +5,11 @@
 //! its rows, pitches or a kit's voices and lanes, to the first or last step, and to the steps' section before or after.
 
 use llamatron_model::objects::pattern::kit_lanes::LANES;
+use llamatron_model::objects::pattern::kit_rows::voice_line;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::pages::pattern_rows::RowName;
 
-use crate::pattern_page::kit::{voice_line, KitFocus};
+use crate::pattern_page::kit::KitFocus;
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
 /// A move of a pattern page's cursor.
@@ -67,9 +68,9 @@ impl PatternPage<'_> {
             PatternShown::PianoRoll => {
                 let roll = Roll::of(self.document.scope(), self.name);
                 let rows = roll.rows();
-                let pitch = self.view.cursor_pitch(&roll, &rows);
+                let pitch = roll.cursor_pitch(self.view.pitch, &rows);
                 let place = rows.iter().position(|row| *row == pitch).unwrap_or(0);
-                view.roll.pitch = rows.get(stepped(place, rows.len(), by)).copied();
+                view.pitch = rows.get(stepped(place, rows.len(), by)).copied();
             }
             PatternShown::KitGrid => self.move_in_kit(view, by),
         }

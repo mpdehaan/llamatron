@@ -68,7 +68,7 @@ fn cursor_row(window: &UiWindow) -> (RowName, usize) {
     let shown =
         shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");
     let page = shown.page(document);
-    (page.view.row_cursor(&page.rows()).1, page.cursor_step())
+    (page.rows().reachable_row(page.view.row()).1, page.cursor_step())
 }
 
 /// Every section of the steps opened, so that a walk meets every row.

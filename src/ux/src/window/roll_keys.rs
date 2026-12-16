@@ -15,8 +15,8 @@ use llamatron_model::objects::pattern::note_edits::{
 };
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
+use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_playback::realtime::preview::PatternToHear;
-use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 

@@ -11,15 +11,18 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
+use llamatron_drawing::chord_dialog::{ChordDialogDrawing, VISIBLE_ROWS};
 use llamatron_drawing::frame::{Frame, FrameEdge};
+use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
 use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::objects::pattern::notes::{scale_half_steps, scale_root, scales_of_pattern};
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
-use llamatron_session::chord_dialog::step::{
-    step_chord_dialog, step_chord_keyboard, step_chord_words,
-};
-use llamatron_session::chord_dialog::{ChordChoice, ChordList, ChordPicker};
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::pages::chord_lists::ChordList;
+use llamatron_session::chord_dialog::step::{step_chord_dialog, step_chord_words};
+use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 
@@ -37,7 +40,7 @@ const BOX_INDENT: usize = 2;
 /// The fly-out box's top edge, above its first line.
 const BOX_TOP: usize = 1;
 /// The lines the fly-out's box covers at least: the lists' heading, their rows and the blank line under them.
-const FLYOUT_LINES: usize = 1 + llamatron_session::chord_dialog::drawing::VISIBLE_ROWS + 1;
+const FLYOUT_LINES: usize = 1 + VISIBLE_ROWS + 1;
 
 /// The Chord dialog open on a step of a pattern.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,19 +62,61 @@ impl UiChordDialog {
         Some(UiChordDialog { picker, pattern: pattern.to_string(), step })
     }
 
+    /// The dialog's lists, cursor and fly-out as the drawing reads them.
+    fn drawing(&self) -> ChordDialogDrawing<'_> {
+        let picker = &self.picker;
+        let offer = picker.offer();
+        ChordDialogDrawing {
+            lists: picker.lists(),
+            list: picker.list(),
+            chosen_rows: ChordList::ALL.map(|list| picker.chosen_row(list)),
+            row_counts: ChordList::ALL.map(|list| picker.row_count(list)),
+            quality_names: &offer.quality_names,
+            inversions: &offer.inversions,
+            doublings: picker.doublings(),
+            picked: picker.picked(),
+            kind: picker.kind(),
+            flyout: picker.flyout(),
+        }
+    }
+
     fn choice_lines(&self, document: &Document) -> Vec<Text> {
         let choice = self.picker.choice();
         let sentences = step_chord_words(document, &self.pattern, self.step, &choice).sentences();
-        let keyboard = step_chord_keyboard(document, &self.pattern, self.step, &choice);
-        self.picker.lines(&sentences, keyboard, self.picker.width())
+        let keyboard = self.keyboard(document, &choice);
+        self.drawing().lines(&sentences, keyboard)
+    }
+
+    /// The keyboard holding a choice of the step's chord, on a melodic pattern of one scale; none on any other, or
+    /// where the choice names no notes.
+    fn keyboard(&self, document: &Document, choice: &ChordChoice) -> Option<Vec<Text>> {
+        let setlist = document.setlist();
+        if setlist.pattern(&self.pattern).is_none_or(Pattern::is_drum) {
+            return None;
+        }
+        let scales = scales_of_pattern(setlist, document.song(), &self.pattern);
+        let [scale]: [_; 1] = scales.try_into().ok()?;
+        let names = step_chord_words(document, &self.pattern, self.step, choice).note_names();
+        if names.is_empty() {
+            return None;
+        }
+        let inversion =
+            choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
+        let keyboard = Keyboard {
+            root: scale_root(setlist, &scale),
+            half_steps: scale_half_steps(setlist, &scale),
+            chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
+        };
+        Some(KeyboardView { rows: keyboard.rows() }.lines())
     }
 
     /// The dialog: its title over its drawing, with the fly-out drawn over the lists where it is open, the cursor marked
     /// on its row, and OK and Cancel.
     pub fn subwindow(&self, document: &Document) -> UiSubwindowDescription {
         let mut lines = self.choice_lines(document);
-        if let Some(flyout) = self.picker.flyout_lines() {
-            lay_flyout_over(&mut lines, &flyout, self.picker.width());
+        let drawing = self.drawing();
+        if let Some(flyout) = drawing.flyout_lines() {
+            lay_flyout_over(&mut lines, &flyout, drawing.width());
         }
         let target = UiTargetId(UiTargetRange::ChordDrawing.first());
         drawing_dialog(self.picker.title(), &lines, target, &self.cursor())
@@ -79,14 +124,15 @@ impl UiChordDialog {
 
     /// Where the cursor is drawn: on the fly-out's row where it is open, else on its list's.
     fn cursor(&self) -> UiDrawnCursor {
-        match self.picker.flyout_cursor() {
+        let drawing = self.drawing();
+        match drawing.flyout_cursor() {
             Some(row) => UiDrawnCursor {
                 line: BOX_TOP + row,
                 column: FLYOUT_SHIFT + BOX_INDENT,
-                width: self.picker.width() - FLYOUT_SHIFT - BOX_SIDES - BOX_INDENT,
+                width: drawing.width() - FLYOUT_SHIFT - BOX_SIDES - BOX_INDENT,
             },
             None => {
-                let (line, column, width) = self.picker.cursor_cell();
+                let (line, column, width) = drawing.cursor_cell();
                 UiDrawnCursor { line, column, width }
             }
         }
@@ -126,13 +172,14 @@ impl UiChordDialog {
         }
         let Some(cell) = cell else { return true };
         let (line, column) = (cell.line as usize, cell.column as usize);
+        let drawing = self.drawing();
+        let flyout_row = line.checked_sub(BOX_TOP).and_then(|line| drawing.flyout_row_at(line));
+        let list_row = drawing.row_at(line, column);
         if self.picker.has_flyout() {
-            if let Some(row) =
-                line.checked_sub(BOX_TOP).and_then(|line| self.picker.flyout_row_at(line))
-            {
+            if let Some(row) = flyout_row {
                 self.picker.choose_flyout_row(row);
             }
-        } else if let Some((list, row)) = self.picker.row_at(line, column) {
+        } else if let Some((list, row)) = list_row {
             self.picker.choose_row(list, row);
             match list {
                 ChordList::Tension => self.picker.toggle_tension(),

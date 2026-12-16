@@ -30,7 +30,7 @@ impl PatternPage<'_> {
     /// The track whose instrument plays the pattern, where the current song has one.
     pub fn kit_track(&self) -> Option<TrackId> {
         let ListenInstrument::Held(key) =
-            listened_instrument(self.document.scope(), self.name, self.opened_track)
+            listened_instrument(self.document.scope(), self.name, None)
         else {
             return None;
         };

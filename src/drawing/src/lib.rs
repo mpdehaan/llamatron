@@ -5,6 +5,7 @@
 //! cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with.
 
 pub mod boxes;
+pub mod chord_dialog;
 pub mod constants;
 pub mod frame;
 pub mod geometry;

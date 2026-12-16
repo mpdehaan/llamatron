@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
+use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -19,18 +20,19 @@ use crate::looks::track_page::describe_track_page;
 use crate::window::input::UiGlassRoom;
 
 /// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
-/// it, and the step of the pattern shown that sounds.
+/// it, the step of the pattern shown that sounds, and how far a pattern's drawing is scrolled.
 #[derive(Clone, PartialEq)]
 pub struct UiShownVisit {
     pub visit: PageVisit,
     pub room: Option<UiGlassRoom>,
     pub sounding: Option<usize>,
+    pub scroll: PatternScroll,
 }
 
 impl UiShownVisit {
-    /// A visit shown before the page has measured its glass, nothing sounding.
+    /// A visit shown before the page has measured its glass, nothing sounding, nothing scrolled.
     pub fn from_visit(visit: PageVisit) -> UiShownVisit {
-        UiShownVisit { visit, room: None, sounding: None }
+        UiShownVisit { visit, room: None, sounding: None, scroll: PatternScroll::default() }
     }
 }
 

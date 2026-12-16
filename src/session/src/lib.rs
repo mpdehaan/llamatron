@@ -11,7 +11,6 @@ pub mod input;
 pub mod keyswitch_dialog;
 pub mod navigation;
 pub mod pattern_page;
-pub(crate) mod prelude;
 pub mod program_start;
 pub mod prompts;
 pub mod set_session;

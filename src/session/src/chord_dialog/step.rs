@@ -1,26 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern step's chord in the Chord dialog: the dialog opened on it, the sentences and keyboard saying a choice of
-//! it, and a choice written to the step's chord rows.
+//! A pattern step's chord in the Chord dialog: the dialog opened on it, a choice of it in words, and a choice written
+//! to the step's chord rows.
 
 use llamatron_core::data::Data;
 use llamatron_document::Document;
-use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
-use llamatron_drawing::text::Text;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
 use llamatron_model::objects::choices::written_chord::chord_said;
-use llamatron_model::objects::pattern::notes::{
-    pattern_chord_scale, scale_half_steps, scale_root, scales_of_pattern, value,
-};
+use llamatron_model::objects::pattern::notes::{pattern_chord_scale, value};
 use llamatron_model::objects::pattern::rows::INVERSIONS;
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_strings::{fill, marks, messages};
+use llamatron_model::pages::chord_lists::ChordList;
+use llamatron_strings::{fill, marks, messages, named};
 
-use crate::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};
-use crate::prelude::*;
+use crate::chord_dialog::{ChordChoice, ChordOffer, ChordPicker};
 
 impl ChordChoice {
     /// The choice as written to a step's chord rows, each with its part of the choice.
@@ -134,31 +130,4 @@ pub fn step_chord_words(
         single_note: true,
         doubling: choice.doubling.clone(),
     }
-}
-
-/// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, or where
-/// the choice names no notes.
-pub fn step_chord_keyboard(
-    document: &Document,
-    name: &str,
-    step: usize,
-    choice: &ChordChoice,
-) -> Option<Vec<Text>> {
-    let setlist = document.setlist();
-    if setlist.pattern(name).is_none_or(Pattern::is_drum) {
-        return None;
-    }
-    let [scale]: [_; 1] = scales_of_pattern(setlist, document.song(), name).try_into().ok()?;
-    let names = step_chord_words(document, name, step, choice).note_names();
-    if names.is_empty() {
-        return None;
-    }
-    let inversion =
-        choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
-    let keyboard = Keyboard {
-        root: scale_root(setlist, &scale),
-        half_steps: scale_half_steps(setlist, &scale),
-        chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
-    };
-    Some(KeyboardView { rows: keyboard.rows() }.lines())
 }

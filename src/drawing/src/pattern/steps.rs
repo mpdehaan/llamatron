@@ -1,20 +1,29 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a pattern's steps: each row's label lines and cells, the Degree gauge whole, and the grid of rows and rules.
+//! Draws a pattern's steps: each row's label lines and cells, the Degree gauge whole, the grid of rows and rules under
+//! its header, cut into its sections; and finds the row and step under a character.
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::notes::value;
-use llamatron_model::pages::pattern_rows::{data_text, PatternRows, RowName};
+use llamatron_model::pages::pattern_header::PatternHeaderCells;
+use llamatron_model::pages::pattern_rows::{
+    data_text, section_of, PatternRows, RowName, PINNED_ROWS,
+};
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{fill, marks, named};
 
+use crate::map::Map;
+use crate::pattern::header::header_lines;
+use crate::pattern::scroll::visible_step_count;
+use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
     LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
 };
 use crate::step_grid::{StepGrid, StepGridPart};
-use crate::text::cell_width;
+use crate::text::{cell_width, Text};
 use crate::vertical_gauge::VerticalGauge;
 use crate::LABEL_GAP;
 
@@ -51,6 +60,34 @@ fn label_kind(row: &RowName, is_cursor: bool) -> LabelKind {
         (false, _) => LabelKind::Plain,
         (true, true) => LabelKind::Reversed,
         (true, false) => LabelKind::Bold,
+    }
+}
+
+fn rule(kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGridPart {
+    let StepSpan { first, last, beats } = view.span;
+    StepGridPart::Rule(RuledLine {
+        kind,
+        first,
+        last,
+        beats: beats.to_vec(),
+        boxed: None,
+        joints: joints == Joints::Drawn,
+    })
+}
+
+/// The rule between a row and the row below it: plain between two headings, closing a box above a heading, opening one
+/// under a heading, else inner.
+fn rule_between(above: Option<&RowName>, below: &RowName, view: &RowsGridView<'_>) -> StepGridPart {
+    let heading_above = above.is_some_and(is_heading);
+    let heading_below = is_heading(below);
+    if heading_above && heading_below {
+        rule(RuledLineKind::Plain, Joints::Hidden, view)
+    } else if heading_below {
+        rule(RuledLineKind::Closing, Joints::Drawn, view)
+    } else if heading_above {
+        rule(RuledLineKind::Opening, Joints::Drawn, view)
+    } else {
+        rule(RuledLineKind::Inner, Joints::Drawn, view)
     }
 }
 
@@ -196,37 +233,6 @@ impl StepsGrid<'_> {
         }
     }
 
-    fn rule(&self, kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGridPart {
-        let StepSpan { first, last, beats } = view.span;
-        StepGridPart::Rule(RuledLine {
-            kind,
-            first,
-            last,
-            beats: beats.to_vec(),
-            boxed: None,
-            joints: joints == Joints::Drawn,
-        })
-    }
-
-    fn rule_between(
-        &self,
-        above: Option<&RowName>,
-        below: &RowName,
-        view: &RowsGridView<'_>,
-    ) -> StepGridPart {
-        let heading_above = above.is_some_and(is_heading);
-        let heading_below = is_heading(below);
-        if heading_above && heading_below {
-            self.rule(RuledLineKind::Plain, Joints::Hidden, view)
-        } else if heading_below {
-            self.rule(RuledLineKind::Closing, Joints::Drawn, view)
-        } else if heading_above {
-            self.rule(RuledLineKind::Opening, Joints::Drawn, view)
-        } else {
-            self.rule(RuledLineKind::Inner, Joints::Drawn, view)
-        }
-    }
-
     /// The grid of the pinned rows and the rows shown under them, the cursor on a row.
     pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &RowsGridView<'_>) -> StepGrid {
         StepGrid {
@@ -246,7 +252,7 @@ impl StepsGrid<'_> {
         view: &RowsGridView<'_>,
     ) -> Vec<StepGridPart> {
         let mut parts =
-            vec![self.rule(RuledLineKind::Top, Joints::Drawn, view), StepGridPart::StepNumbers];
+            vec![rule(RuledLineKind::Top, Joints::Drawn, view), StepGridPart::StepNumbers];
         let mut all =
             vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         all.extend(rows.iter().cloned());
@@ -254,11 +260,11 @@ impl StepsGrid<'_> {
         for (number, (row, rule_before)) in blocks.iter().enumerate() {
             if *rule_before {
                 let above = number.checked_sub(1).map(|before| &blocks[before].0);
-                parts.push(self.rule_between(above, row, view));
+                parts.push(rule_between(above, row, view));
             }
             parts.push(self.row_part(row, row == cursor, view));
             if self.rule_after(row) && number + 1 < blocks.len() {
-                parts.push(self.rule_between(Some(row), &blocks[number + 1].0, view));
+                parts.push(rule_between(Some(row), &blocks[number + 1].0, view));
             }
         }
         let joints = if blocks.last().is_some_and(|(row, _)| is_heading(row)) {
@@ -266,7 +272,127 @@ impl StepsGrid<'_> {
         } else {
             Joints::Drawn
         };
-        parts.push(self.rule(RuledLineKind::Bottom, joints, view));
+        parts.push(rule(RuledLineKind::Bottom, joints, view));
         parts
+    }
+}
+
+/// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
+/// or a line of a section, counted from the first under its heading.
+#[derive(Clone, Copy)]
+pub enum StepsLine {
+    Above(usize),
+    Section(RowSection, usize),
+}
+
+/// A pattern's steps drawn with every row of every section, as a window shows them: the lines above the first
+/// section, each section's lines under its heading, and the rule that closes the steps' box under the last.
+pub struct StepsDrawing {
+    pub above: Vec<Text>,
+    pub sections: Vec<DrawnSection>,
+    pub closing: Vec<Text>,
+}
+
+/// A section of a pattern's steps: which it is, its heading's line as drawn, whether it is open, and its lines.
+pub struct DrawnSection {
+    pub section: RowSection,
+    pub heading: Text,
+    pub is_open: bool,
+    pub lines: Vec<Text>,
+}
+
+impl PatternDrawing<'_> {
+    /// The steps with every row of every section, the Degree gauge whole, across a width, the step sounding where one
+    /// is: the lines above the first section's heading, each section's lines below it, and the closing rule, which
+    /// stands under the last section open or closed, its joints drawn only under rows.
+    pub fn steps_sections(&self, width: usize, sounding: Option<usize>) -> StepsDrawing {
+        let rows = self.rows();
+        let every_row = rows.every_row();
+        let (header, mut grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        grid.sounding = sounding;
+        let is_last_open = rows.shown_sections().last().is_none_or(|word| rows.is_open(word));
+        if !is_last_open {
+            grid.hide_bottom_joints();
+        }
+        let mut lines = grid.draw(&mut Map::default());
+        let closing = lines.pop().into_iter().collect();
+        let starts = grid.heading_lines();
+        let first = starts.first().copied().unwrap_or(lines.len());
+        let mut above = header;
+        above.extend_from_slice(&lines[..first]);
+        let mut ends = starts.get(1..).unwrap_or_default().to_vec();
+        ends.push(lines.len());
+        let shown = rows.shown_sections();
+        let named = shown.iter().filter_map(|word| Some((*word, RowSection::named(word)?)));
+        let sections = starts
+            .iter()
+            .zip(ends)
+            .zip(named)
+            .map(|((start, end), (word, section))| DrawnSection {
+                section,
+                heading: lines[*start].clone(),
+                is_open: rows.is_open(word),
+                lines: lines[start + 1..end].to_vec(),
+            })
+            .collect();
+        StepsDrawing { above, sections, closing }
+    }
+
+    /// The place among the rows reachable and the step of the cell a window draws at a line of the steps, across a
+    /// width, and a column; none where no cell is drawn there, such as a label or a rule.
+    pub fn view_on_cell(
+        &self,
+        width: usize,
+        line: StepsLine,
+        column: usize,
+    ) -> Option<(usize, usize)> {
+        let rows = self.rows();
+        let every_row = rows.every_row();
+        let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        let grid_line = match line {
+            StepsLine::Above(line) => line.checked_sub(header.len())?,
+            StepsLine::Section(section, line) => {
+                let words = rows.shown_sections();
+                let headings = words.iter().zip(grid.heading_lines());
+                let mut found = headings.filter(|(word, _)| **word == section.word());
+                found.next()?.1 + 1 + line
+            }
+        };
+        let (row, step) = grid.cell_at(grid_line, column)?;
+        let reachable = rows.reachable_rows();
+        let place = reachable.iter().position(|each| Some(each) == every_row.get(row))?;
+        Some((place, step))
+    }
+
+    /// The header over the steps, and the grid of the rows shown, across a width, no step sounding: the header ends in
+    /// the hint of the cursor's section where it has one, else the pattern's scale.
+    fn steps_drawn(
+        &self,
+        rows: &PatternRows<'_>,
+        shown: &[RowName],
+        width: usize,
+    ) -> (Vec<Text>, StepGrid) {
+        let roll = self.roll();
+        let label_width = self.label_width(&roll);
+        let count = roll.pattern.step_count() as usize;
+        let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
+        let (_, cursor) = rows.reachable_row(self.cursor.row);
+        let section = section_of(&cursor);
+        let hint = match section {
+            Some(RowSection::Keyswitch) => Some(rows.keyswitch_hint().to_string()),
+            _ => section.and_then(RowSection::hint).map(str::to_string),
+        };
+        let cells = PatternHeaderCells::new(self.scope, self.name);
+        let extra = vec![hint.unwrap_or_else(|| cells.scale_text())];
+        let lines = header_lines(&cells, width, (first, last), extra);
+        let beats = roll.pattern.beats(self.scope);
+        let grid = StepsGrid { rows };
+        let view = RowsGridView {
+            span: StepSpan { first, last, beats: &beats },
+            step: self.cursor.step,
+            label_width: label_width.max(grid.widest_label()),
+            sounding: None,
+        };
+        (lines, grid.grid(shown, &cursor, &view))
     }
 }

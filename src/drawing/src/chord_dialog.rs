@@ -7,31 +7,29 @@
 use std::ops::Range;
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_drawing::text::{cell_width, Text};
-use llamatron_drawing::viewport::center_item;
-use llamatron_drawing::{
-    cursor_mark, cursor_text, fit, marked_row, toggle_mark, Styles, PICKED_MARK, SELECTED_MARK,
-};
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::fundamentals::chord_text::in_title_case;
-use llamatron_model::fundamentals::scale_types::SCALE_CATEGORIES;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_strings::spoken::as_words;
-use llamatron_strings::{fill, labels, marks, messages, shown};
-
-use crate::chord_dialog::{
-    row_of_scale_type, scale_types_in_row, ChordList, ChordPicker, NOT_BORROWED_ROW,
+use llamatron_model::pages::chord_lists::{
+    row_of_scale_type, scale_category, ChordList, NOT_BORROWED_ROW,
 };
-use crate::prelude::*;
+use llamatron_strings::spoken::as_words;
+use llamatron_strings::{fill, marks, messages, named, shown};
+
+use crate::text::{cell_width, Text};
+use crate::viewport::center_item;
+use crate::{
+    cursor_mark, cursor_text, fit, marked_row, toggle_mark, Styles, PICKED_MARK, SELECTED_MARK,
+};
 
 /// Each list's width, in the lists' order.
-const LIST_WIDTHS: [usize; 5] = [23, 8, 8, 8, 21];
+const LIST_WIDTHS: [usize; ChordList::ALL.len()] = [23, 8, 8, 8, 21];
 const LIST_GAP: usize = 1;
 /// The rows each list shows, under the heading's line.
 pub const VISIBLE_ROWS: usize = 10;
 const HEADING_LINES: usize = 1;
 /// Fixed, so that the dialog keeps its height as the choice changes.
-pub const SENTENCE_LINES: usize = 3;
+const SENTENCE_LINES: usize = 3;
 const KEYBOARD_GAP: usize = 1;
 const MIN_CATEGORY_WIDTH: usize = 4;
 /// The dialog's lines around its lists: its title and the blank line under it, the lists' heading, and the blank line
@@ -44,19 +42,51 @@ const FLYOUT_TITLE_LINES: usize = 2;
 /// A row the cursor is not on, which the cursor's mark leaves blank.
 const UNSELECTED: bool = false;
 
+/// The Chord dialog as its drawing reads it: the lists shown, in their order, and the one with the cursor; each list's
+/// chosen row and count of rows, by the list's place among every list; the qualities' names, the inversions and the
+/// doublings offered; the tensions picked; the scale type borrowed; and the Borrow scale row whose fly-out is open
+/// with the fly-out's row under its cursor. A type of the drawing's own, since the drawing sits below the session,
+/// whose dialog holds these.
+pub struct ChordDialogDrawing<'a> {
+    pub lists: &'a [ChordList],
+    pub list: ChordList,
+    pub chosen_rows: [usize; ChordList::ALL.len()],
+    pub row_counts: [usize; ChordList::ALL.len()],
+    pub quality_names: &'a [String],
+    pub inversions: &'a [Option<i64>],
+    pub doublings: &'a [Option<String>],
+    pub picked: &'a [String],
+    pub kind: Option<&'a str>,
+    pub flyout: Option<(usize, usize)>,
+}
+
 fn scale_type_name(kind: &str) -> String {
     in_title_case(&as_words(kind))
 }
 
-impl ChordPicker {
+/// The sentences saying the chord, at most their fixed number of lines, each cut to a width, padded to that number.
+fn sentence_lines(sentences: &[String], width: usize) -> Vec<Text> {
+    let mut lines: Vec<Text> = sentences
+        .iter()
+        .take(SENTENCE_LINES)
+        .map(|text| Text::plain(fit(text, width).trim_end()))
+        .collect();
+    lines.resize(SENTENCE_LINES, Text::default());
+    lines
+}
+
+impl ChordDialogDrawing<'_> {
+    fn chosen_row(&self, list: ChordList) -> usize {
+        self.chosen_rows[list.index()]
+    }
+
     fn scale_row_text(&self, row: usize) -> String {
         if row == NOT_BORROWED_ROW {
             return messages::MSG_SCALE_NOT_BORROWED.to_string();
         }
-        let (name, kinds) = SCALE_CATEGORIES[row - 1];
-        let borrowed = self.kind.as_deref();
+        let (name, kinds) = scale_category(row);
         let Some(kind) =
-            borrowed.filter(|kind| kinds.contains(kind) && row == row_of_scale_type(Some(kind)))
+            self.kind.filter(|kind| kinds.contains(kind) && row == row_of_scale_type(Some(kind)))
         else {
             return shown::flyout_closed(name);
         };
@@ -75,8 +105,8 @@ impl ChordPicker {
 
     fn row_text(&self, list: ChordList, index: usize) -> String {
         match list {
-            ChordList::Quality => self.offer.quality_names[index].clone(),
-            ChordList::Inversion => self.offer.inversions[index]
+            ChordList::Quality => self.quality_names[index].clone(),
+            ChordList::Inversion => self.inversions[index]
                 .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| inversion.to_string()),
             ChordList::Double => self.doublings[index].as_deref().map_or(
                 marks::MSG_NONE_SHOWN.to_string(),
@@ -97,7 +127,7 @@ impl ChordPicker {
 
     /// The rows of a list shown, the chosen row in the middle where the list is longer than the rows shown.
     fn shown_rows(&self, list: ChordList) -> Range<usize> {
-        center_item(self.count(list), self.chosen_row(list), VISIBLE_ROWS)
+        center_item(self.row_counts[list.index()], self.chosen_row(list), VISIBLE_ROWS)
     }
 
     fn list_lines(&self, list: ChordList) -> Vec<Text> {
@@ -128,15 +158,8 @@ impl ChordPicker {
     fn heading_line(&self) -> Text {
         let mut line = Text::default();
         for (index, list) in self.lists.iter().enumerate() {
-            let heading = match *list {
-                ChordList::Quality => labels::ColumnHeadings::SELECT_QUALITY,
-                ChordList::Inversion => labels::ColumnHeadings::INVERSION,
-                ChordList::Double => labels::ColumnHeadings::DOUBLE,
-                ChordList::Tension => labels::ColumnHeadings::TENSIONS,
-                ChordList::Scale => labels::ColumnHeadings::BORROW_SCALE,
-            };
             let text = fit(
-                &format!("{}{heading}", " ".repeat(cell_width(cursor_mark(UNSELECTED)))),
+                &format!("{}{}", " ".repeat(cell_width(cursor_mark(UNSELECTED))), list.heading()),
                 LIST_WIDTHS[list.index()],
             );
             line.append(&text, if *list == self.list { Styles::BOLD } else { Styles::DIM });
@@ -153,26 +176,9 @@ impl ChordPicker {
         lists + LIST_GAP * self.lists.len().saturating_sub(1)
     }
 
-    /// The sentences saying the chord, at most their fixed number of lines, each cut to a width, padded to that
-    /// number.
-    pub fn sentence_lines(sentences: &[String], width: usize) -> Vec<Text> {
-        let mut lines: Vec<Text> = sentences
-            .iter()
-            .take(SENTENCE_LINES)
-            .map(|text| Text::plain(fit(text, width).trim_end()))
-            .collect();
-        lines.resize(SENTENCE_LINES, Text::default());
-        lines
-    }
-
     /// The lists under their headings, then a blank line, the sentences saying the chord and, where there is one, the
     /// keyboard holding it, as many lines whatever the sentences say.
-    pub fn lines(
-        &self,
-        sentences: &[String],
-        keyboard: Option<Vec<Text>>,
-        width: usize,
-    ) -> Vec<Text> {
+    pub fn lines(&self, sentences: &[String], keyboard: Option<Vec<Text>>) -> Vec<Text> {
         let columns: Vec<Vec<Text>> =
             self.lists.iter().map(|list| self.list_lines(*list)).collect();
         let mut lines = vec![self.heading_line()];
@@ -188,7 +194,7 @@ impl ChordPicker {
         }
         lines.push(Text::default());
         let said = sentences.len().min(SENTENCE_LINES);
-        lines.extend(ChordPicker::sentence_lines(sentences, width).into_iter().take(said));
+        lines.extend(sentence_lines(sentences, self.width()).into_iter().take(said));
         if let Some(keyboard) = keyboard {
             lines.extend((0..KEYBOARD_GAP).map(|_| Text::default()));
             lines.extend(keyboard);
@@ -200,13 +206,13 @@ impl ChordPicker {
     /// The fly-out of a Borrow scale row, where it is open: its title, then the row's scale types, the cursor on one,
     /// padded to stand level with the dialog's title, lists and the lines around them.
     pub fn flyout_lines(&self) -> Option<Vec<Text>> {
-        let row = self.flyout?;
-        let (name, kinds) = SCALE_CATEGORIES[row - 1];
+        let (row, flyout_row) = self.flyout?;
+        let (name, kinds) = scale_category(row);
         let title = named(marks::MSG_FLYOUT_TITLE, &[(fill::NAME, name.into())]);
         let mut lines = vec![Text::styled(&title, Styles::BOLD)];
         lines.resize(FLYOUT_TITLE_LINES, Text::default());
         for (index, kind) in kinds.iter().enumerate() {
-            let here = index == self.flyout_row;
+            let here = index == flyout_row;
             let mut line = cursor_text(here);
             line.append(&scale_type_name(kind), if here { Styles::BOLD } else { Styles::PLAIN });
             lines.push(line);
@@ -220,7 +226,7 @@ impl ChordPicker {
     pub fn row_at(&self, line: usize, column: usize) -> Option<(ChordList, usize)> {
         let shown = line.checked_sub(HEADING_LINES).filter(|shown| *shown < VISIBLE_ROWS)?;
         let mut left = 0;
-        for list in &self.lists {
+        for list in self.lists {
             let right = left + LIST_WIDTHS[list.index()];
             if (left..right).contains(&column) {
                 return self.shown_rows(*list).nth(shown).map(|row| (*list, row));
@@ -241,12 +247,12 @@ impl ChordPicker {
 
     /// The line of `flyout_lines` the fly-out's cursor is drawn on, where it is open.
     pub fn flyout_cursor(&self) -> Option<usize> {
-        self.flyout.map(|_| FLYOUT_TITLE_LINES + self.flyout_row)
+        self.flyout.map(|(_, flyout_row)| FLYOUT_TITLE_LINES + flyout_row)
     }
 
     /// The row of the open fly-out drawn at a line of its lines; none on its title or past its rows.
     pub fn flyout_row_at(&self, line: usize) -> Option<usize> {
-        let kinds = scale_types_in_row(self.flyout?);
+        let (_, kinds) = scale_category(self.flyout?.0);
         line.checked_sub(FLYOUT_TITLE_LINES).filter(|row| *row < kinds.len())
     }
 }

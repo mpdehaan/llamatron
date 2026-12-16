@@ -5,6 +5,7 @@
 //! leading compares them.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -13,10 +14,10 @@ use crate::file::constants::file_format::{
     Accidental, PatternRowWords, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
 };
 use crate::fundamentals::chord_text::{borrowed, own_half_steps, with_tensions, ChordScale};
-use crate::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
 use crate::fundamentals::fixed_chords::fixed_chord;
 use crate::fundamentals::role_of;
 use crate::fundamentals::tables::chord_shapes;
+use crate::objects::choices::note_doubling::NoteDoubling;
 use crate::objects::pattern::notes::value;
 use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::Pattern;
@@ -268,7 +269,7 @@ fn doubled_tones(
     inverted: bool,
     doubling: Option<&str>,
 ) -> Vec<SpelledDegreeTuple> {
-    let Some(&DoubleChoice { first, last, octaves, .. }) = doubling.and_then(doubled_notes) else {
+    let Some(doubling) = doubling.and_then(NoteDoubling::from_word) else {
         return tones;
     };
     let sounding: Vec<SpelledDegreeTuple> = if inverted {
@@ -276,13 +277,9 @@ fn doubled_tones(
     } else {
         std::iter::once(root.clone()).chain(tones.iter().cloned()).collect()
     };
-    let count = sounding.len() as i64;
-    let at =
-        |place: i64| if place < 0 { (count + place).max(0) } else { place.min(count) } as usize;
-    let (from, to) = (at(first), last.map_or(sounding.len(), at));
     let mut added: Vec<SpelledDegreeTuple> = Vec::new();
-    for (degree, octave, accidental) in &sounding[from..to.max(from)] {
-        let tone = (*degree, octave + octaves, accidental.clone());
+    for (degree, octave, accidental) in doubling.doubled(&sounding) {
+        let tone = (*degree, octave + doubling.octaves(), accidental.clone());
         if !sounding.contains(&tone) && !added.contains(&tone) {
             added.push(tone);
         }

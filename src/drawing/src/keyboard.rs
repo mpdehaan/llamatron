@@ -4,8 +4,9 @@
 //! Draws a keyboard that shows the notes of a scale or a chord: two octaves for a chord, and three octaves from C for a
 //! scale's page, only the middle octave's notes of the scale lit and its root named once.
 
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::constants::units;
-use llamatron_model::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
+use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -100,18 +101,13 @@ pub fn chord_keys(
 }
 
 fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(&DoubleChoice { first, last, octaves, .. }) = doubled_notes(doubling) else {
+    let Some(doubling) = NoteDoubling::from_word(doubling) else {
         return keys.to_vec();
     };
     let mut by_pitch = keys.to_vec();
     by_pitch.sort_unstable();
-    let count = by_pitch.len() as i64;
-    let index = |position: i64| if position < 0 { (count + position).max(0) } else { position.min(count) } as usize;
-    let (from, to) = (index(first), last.map_or(by_pitch.len(), index));
-    let added: Vec<i64> = by_pitch[from..to.max(from)]
-        .iter()
-        .map(|key| key + octaves * HALF_STEPS_PER_OCTAVE)
-        .collect();
+    let moved = doubling.octaves() * HALF_STEPS_PER_OCTAVE;
+    let added: Vec<i64> = doubling.doubled(&by_pitch).iter().map(|key| key + moved).collect();
     let mut all_keys: Vec<i64> = keys.iter().chain(&added).copied().collect();
     all_keys.sort_unstable();
     all_keys.dedup();

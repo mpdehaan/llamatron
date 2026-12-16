@@ -7,6 +7,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, messages};
 
 use crate::file::constants::file_format::DoublingWords;
+use crate::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
 
 /// Which notes of a chord a step plays again an octave away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +38,31 @@ impl NoteDoubling {
             NoteDoubling::AllDown => labels::MSG_ALL_DOWN_DOUBLING,
             NoteDoubling::TopDown => labels::MSG_TOP_DOWN_DOUBLING,
         }
+    }
+
+    /// The notes of a chord, lowest first, that the doubling plays again: from its first place to its last, each counted
+    /// from the bottom, or from the top when negative, held to the chord.
+    pub fn doubled<T>(self, lowest_first: &[T]) -> &[T] {
+        let DoubleChoice { first, last, .. } = self.choice();
+        let count = lowest_first.len() as i64;
+        let at = |place: i64| {
+            (if place < 0 { (count + place).max(0) } else { place.min(count) }) as usize
+        };
+        let (from, to) = (at(first), last.map_or(lowest_first.len(), at));
+        &lowest_first[from..to.max(from)]
+    }
+
+    /// How many octaves the doubled notes are moved, up or down.
+    pub fn octaves(self) -> i64 {
+        self.choice().octaves
+    }
+
+    #[expect(
+        clippy::expect_used,
+        reason = "the table of doubled notes has a row for every doubling"
+    )]
+    fn choice(self) -> DoubleChoice {
+        *doubled_notes(self.word()).expect("every doubling is in the table")
     }
 
     /// What the doubling plays, as a sentence about the chord says it.

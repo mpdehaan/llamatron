@@ -100,7 +100,7 @@ impl PatternRows<'_> {
     /// takes no value on a rest.
     pub fn shown_value(&self, name: &str, step: usize) -> String {
         let note = self.is_note(step);
-        let shows_on_rest = note || self.applies_to_rests(name);
+        let shows_on_rest = note || super::applies_to_rests(name);
         if let Some(slot) = slot_of_row(name) {
             return if shows_on_rest {
                 toggle_text(self.slot_is_on(slot, step))

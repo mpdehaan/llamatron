@@ -6,9 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, marks, named};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::constants::problem_keys;
@@ -24,6 +24,18 @@ pub struct KitHit {
     pub velocity: i64,
     pub accent: bool,
     pub chance: Option<i64>,
+}
+
+/// The velocities are shown in thirds, each as a block of its own.
+const BLOCKS: i64 = 3;
+
+impl KitHit {
+    /// The block a hit shows on its voice's row: soft, medium or hard, by the third of the velocities it is in.
+    pub fn shown_block(self) -> &'static str {
+        let blocks = [marks::MSG_SOFT_HIT, marks::MSG_MEDIUM_HIT, marks::MSG_HARD_HIT];
+        let place = (self.velocity * BLOCKS / (MAX_VELOCITY + 1)).clamp(0, BLOCKS - 1);
+        blocks[place as usize]
+    }
 }
 
 /// One sound's hits, a step each.

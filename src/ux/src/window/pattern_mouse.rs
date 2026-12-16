@@ -10,6 +10,7 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::GestureStart;
+use llamatron_drawing::pattern::KitCursorRow;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
@@ -18,8 +19,8 @@ use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::roll_edits::RollDrag;
-use llamatron_session::pattern_page::PatternPage;
 
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, view_on, UiShownPattern};
@@ -70,13 +71,29 @@ impl UiWindow {
         let Some(shown) = self.drawing_under(press.target, tabs::KIT) else { return false };
         let Some(cell) = press.cell else { return false };
         let room = drawing_room(self.room);
-        let page = shown.page(&self.session.document);
-        let laid_out = page.laid_out(room);
-        let page = PatternPage { view: &laid_out, ..page };
-        let Some(view) = page.kit_view_on_cell(room, cell.line as usize, cell.column as usize)
-        else {
+        let document = &self.session.document;
+        let pattern = shown.page(document).pattern();
+        let laid = shown.drawing(document, self.pattern_scroll()).kit_laid_out(room, pattern);
+        let at = (cell.line as usize, cell.column as usize);
+        let Some((row, step)) = laid.kit_view_on_cell(pattern, room, at) else {
             return false;
         };
+        let scroll = laid.scroll;
+        let mut view = shown.view.clone();
+        view.go_to_step(step);
+        let kit = view.kit_mut();
+        match row {
+            KitCursorRow::Voice(voice) => {
+                kit.go_to_voice(voice);
+                kit.go_to_part(KitFocus::Voices);
+            }
+            KitCursorRow::Lane { voice, lane } => {
+                kit.go_to_voice(voice);
+                kit.go_to_lane(lane);
+                kit.go_to_part(KitFocus::Lanes);
+            }
+        }
+        self.store_pattern_scroll(scroll);
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view.clone();
         visit.cursor = Some(Focus::Drawing);
@@ -88,10 +105,8 @@ impl UiWindow {
     /// The cell of the shown roll drawn at a character of its drawing, as the window lays it out.
     fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
         let room = drawing_room(self.room);
-        let page = shown.page(&self.session.document);
-        let laid_out = page.laid_out(room);
-        let page = PatternPage { view: &laid_out, ..page };
-        page.roll_spot(room, cell.line as usize, cell.column as usize)
+        let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
+        drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.column as usize)
     }
 
     /// A click on a cell of the piano roll: the roll's cursor goes there; on an empty cell a note is put there, as Space

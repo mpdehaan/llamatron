@@ -10,6 +10,8 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_drawing::pattern::steps::StepsLine;
+use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
@@ -26,12 +28,14 @@ use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::rows::edits::{
     RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,
 };
-use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
+use llamatron_session::pattern_page::{PatternPage, PatternShown};
 
 use crate::actions::{shown_keys, title};
 use crate::description::details::{UiLegendKey, UiPageSection};
 use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, view_on, UiShownPattern};
+use crate::looks::bespoke::pattern::{
+    drawing_room, lay_out_roll, shown_pattern, view_on, UiShownPattern,
+};
 use crate::window::constants::NOTE_LETTERS;
 use crate::window::input::UiPointerPress;
 use crate::window::UiWindow;
@@ -76,7 +80,7 @@ fn act_of(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
 /// Where the window's cursor stands for a pattern's drawing: on the steps' section heading its own cursor is on, else
 /// in the drawing.
 fn drawing_place(page: &PatternPage<'_>) -> Focus {
-    match page.view.row_cursor(&page.rows()) {
+    match page.rows().reachable_row(page.view.row()) {
         (_, RowName::Section(word)) if page.shown() == PatternShown::Steps => {
             RowSection::named(word).map_or(Focus::Drawing, Focus::Section)
         }
@@ -85,6 +89,29 @@ fn drawing_place(page: &PatternPage<'_>) -> Focus {
 }
 
 impl UiWindow {
+    /// How far the drawing of the pattern's page on top is scrolled: as the window last laid it out, else not at all.
+    pub(crate) fn pattern_scroll(&self) -> PatternScroll {
+        let page = &self.session.navigation.trail().top().address;
+        let stored = self.pattern_scrolls.iter().find(|(address, _)| address == page);
+        stored.map(|(_, scroll)| *scroll).unwrap_or_default()
+    }
+
+    /// Store how far the drawing of the pattern's page on top is scrolled.
+    pub(crate) fn store_pattern_scroll(&mut self, scroll: PatternScroll) {
+        let page = self.session.navigation.trail().top().address.clone();
+        self.pattern_scrolls.retain(|(address, _)| *address != page);
+        self.pattern_scrolls.push((page, scroll));
+    }
+
+    /// The piano roll laid out in the room the glass has, where the page on top shows it, its scroll stored.
+    pub(crate) fn lay_out_roll(&mut self) {
+        let scroll = self.pattern_scroll();
+        let top = self.session.navigation.trail_mut().top_mut();
+        if let Some(laid) = lay_out_roll(&self.session.document, (self.room, scroll), top) {
+            self.store_pattern_scroll(laid);
+        }
+    }
+
     /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so
     /// that the keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto
     /// its scale's root in the default octave on the first step; on the Grid and the Kit onto the first step. Nothing on
@@ -161,7 +188,7 @@ impl UiWindow {
             return false;
         }
         let rows = page.rows();
-        let (_, RowName::Row(row)) = shown.view.row_cursor(&rows) else {
+        let (_, RowName::Row(row)) = rows.reachable_row(shown.view.row()) else {
             return false;
         };
         let Some(act) = act_of(RowKind::of(row), rows.is_drum(), key) else {
@@ -272,9 +299,13 @@ impl UiWindow {
             StepsLine::Section(section, line)
         };
         let width = drawing_room(self.room).width;
-        let Some(view) = shown.page(&self.session.document).view_on_cell(width, at, column) else {
+        let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
+        let Some((row, step)) = drawing.view_on_cell(width, at, column) else {
             return false;
         };
+        let mut view = shown.view.clone();
+        view.go_to_row(row);
+        view.go_to_step(step);
         let place =
             drawing_place(&PatternPage { view: &view, ..shown.page(&self.session.document) });
         let visit = self.session.navigation.trail_mut().top_mut();

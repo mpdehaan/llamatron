@@ -57,6 +57,7 @@ use std::sync::Arc;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
+use llamatron_drawing::pattern::PatternScroll;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
@@ -135,7 +136,8 @@ pub enum UiPageInput {
 }
 
 /// One window: the session, with where the person is; the room the glass has for a drawing, as the page measured it,
-/// and the step of the pattern shown that sounded as the window last described it; the subwindow open over the page
+/// the step of the pattern shown that sounded as the window last described it, and how far each pattern's page open
+/// has its drawing scrolled, by the page's address; the subwindow open over the page
 /// and, while it is a picker, the picker; what the status tells until the next input, what was last described of each
 /// region, the boot, until it is described, and whether the box's look is switched off; what the system's chooser was
 /// last asked for, what an input asks of the display engine besides its action's own requests, and whether it quits
@@ -144,6 +146,7 @@ pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
     sounding: Option<usize>,
+    pattern_scrolls: Vec<(PageAddress, PatternScroll)>,
     subwindow: UiSubwindowDescription,
     picker: Option<UiPicker>,
     help: Option<UiHelpDialog>,
@@ -182,6 +185,7 @@ impl UiWindow {
             session,
             room: None,
             sounding: None,
+            pattern_scrolls: Vec::new(),
             subwindow: UiSubwindowDescription::Closed,
             picker: None,
             help: None,
@@ -213,6 +217,9 @@ impl UiWindow {
     /// back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.perform_input(input);
+        // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
+        let trail = self.session.navigation.trail();
+        self.pattern_scrolls.retain(|(page, _)| trail.pages().any(|open| open.address == *page));
         self.go_on_quitting();
         let requests = std::mem::take(&mut self.asked);
         #[cfg(test)]
@@ -270,8 +277,7 @@ impl UiWindow {
         let session = &self.session;
         self.sounding =
             pattern.and_then(|pattern| session.playback.playing_step(&session.document, pattern));
-        let top = self.session.navigation.trail_mut().top_mut();
-        pattern::lay_out_roll(&self.session.document, self.room, top);
+        self.lay_out_roll();
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
@@ -460,10 +466,16 @@ impl UiWindow {
         self.page_cache.description(revision, &shown, || self.build_page(&shown))
     }
 
-    /// The page on top as the window shows it, in the room the glass has, with the step sounding.
+    /// The page on top as the window shows it, in the room the glass has, with the step sounding and its pattern's
+    /// drawing scrolled.
     fn shown_visit(&self) -> UiShownVisit {
         let visit = self.session.navigation.trail().top().clone();
-        UiShownVisit { visit, room: self.room, sounding: self.sounding }
+        UiShownVisit {
+            visit,
+            room: self.room,
+            sounding: self.sounding,
+            scroll: self.pattern_scroll(),
+        }
     }
 
     /// Arrange and the song's length, worked out again only once the set changes.

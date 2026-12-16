@@ -1,0 +1,246 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Draws a kit pattern's grid, a row a voice over the lanes of the voice under the cursor, under its header; lays it out
+//! to keep the cursor in sight, and finds the row and step under a character.
+
+use std::ops::Range;
+
+use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
+use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::pages::pattern_header::PatternHeaderCells;
+use llamatron_strings::marks;
+
+use crate::geometry::Size;
+use crate::map::{Map, PageImage};
+use crate::pattern::header::{kit_header, steps_shown_text, voices_shown_text};
+use crate::pattern::{KitCursorRow, PatternDrawing};
+use crate::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use crate::step_grid::{StepGrid, StepGridPart};
+use crate::text::{cell_width, Text};
+use crate::viewport::ScrollingList;
+
+const HIT_CELL_WIDTH: usize = 3;
+/// The widest column of names that leaves sixteen steps on a screen of 80 columns.
+const MAX_LABEL_WIDTH: usize = 14;
+const LABEL_MARGIN: usize = 2;
+/// The page's lines besides its voices: the settings, the step numbers and the rules around them, and the lanes and
+/// their rules.
+const LINES_AROUND_VOICES: usize = 9;
+
+/// The steps on screen, and the height there is for the page.
+#[derive(Clone, Copy)]
+struct KitView<'a> {
+    steps: StepSpan<'a>,
+    height: usize,
+}
+
+fn rule(kind: RuledLineKind, steps: StepSpan<'_>) -> StepGridPart {
+    StepGridPart::Rule(RuledLine {
+        kind,
+        first: steps.first,
+        last: steps.last,
+        beats: steps.beats.to_vec(),
+        boxed: None,
+        joints: true,
+    })
+}
+
+/// A row with nothing selected in it, of a cell a step.
+fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) -> RowLines {
+    RowLines {
+        labels: vec![label.to_string()],
+        label_kinds: vec![kind],
+        heading: false,
+        cells: cells.into_iter().map(|cell| vec![cell]).collect(),
+        first: steps.first,
+        last: steps.last,
+        beats: steps.beats.to_vec(),
+        selected: None,
+        blocked: Vec::new(),
+        inherited: Vec::new(),
+    }
+}
+
+fn voice_row(voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
+    let cells = (steps.first..steps.last)
+        .map(|step| {
+            let hit = pattern.hits().at(voice.sound, step);
+            hit.map_or(String::new(), |hit| hit.shown_block().to_string())
+        })
+        .collect();
+    row(&voice.name, LabelKind::Plain, steps, cells)
+}
+
+/// How many of a kit's voices fit in a height.
+fn visible_voices(height: usize) -> usize {
+    height.saturating_sub(LINES_AROUND_VOICES).max(1)
+}
+
+impl<'a> PatternDrawing<'a> {
+    /// The kit's voices, the bottom of the grid's first.
+    fn voices(&self) -> Vec<KitRow> {
+        kit_rows(self.scope, self.name, None)
+    }
+
+    /// The widths of the voices' names, as wide as the widest within its limit, and of a hit's cell.
+    pub fn kit_widths(&self) -> PatternGridWidths {
+        let widest = self.voices().iter().map(|row| cell_width(&row.name)).max().unwrap_or(0);
+        PatternGridWidths {
+            label: (widest + LABEL_MARGIN).min(MAX_LABEL_WIDTH),
+            cell: HIT_CELL_WIDTH,
+        }
+    }
+
+    /// The lines of voices a height shows, scrolled only to keep the cursor's voice in sight.
+    fn voices_window(&self, count: usize, height: usize) -> ScrollingList {
+        ScrollingList {
+            item_count: count,
+            visible_count: visible_voices(height),
+            previous_first: self.scroll.first_line,
+            cursor: voice_line(self.cursor.kit.voice(), count),
+        }
+    }
+
+    /// The drawing with its cursor's step and voice held to the pattern's, scrolled to show both in a body of a size.
+    pub fn kit_laid_out(&self, body: Size, pattern: &Pattern) -> PatternDrawing<'a> {
+        let count = self.voices().len();
+        let mut laid = *self;
+        laid.cursor.step = self.cursor_step(pattern.step_count() as usize);
+        let voice = self.cursor.kit.voice().min(count.saturating_sub(1));
+        laid.cursor.kit = match self.cursor.kit {
+            KitCursorRow::Voice(_) => KitCursorRow::Voice(voice),
+            KitCursorRow::Lane { lane, .. } => KitCursorRow::Lane { voice, lane },
+        };
+        laid.scroll.first_line = laid.voices_window(count, body.height).visible_items().start;
+        let shown = laid.kit_widths().steps_across(body.width);
+        laid.scroll.first_step = laid.shown_steps(pattern.step_count() as usize, shown).0;
+        laid
+    }
+
+    /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a block.
+    fn chosen_voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
+        let mut drawn = voice_row(voice, pattern, steps);
+        if let KitCursorRow::Lane { .. } = self.cursor.kit {
+            drawn.label_kinds = vec![LabelKind::Chosen];
+            return drawn;
+        }
+        drawn.label_kinds = vec![LabelKind::Cursor];
+        let line = 0;
+        let step = self.cursor.step;
+        drawn.selected = Some((step, line));
+        if let Some(hit) = pattern.hits().at(voice.sound, step) {
+            drawn.cells[step - steps.first] = vec![hit.velocity.to_string()];
+        }
+        drawn
+    }
+
+    fn lane_row(&self, lane: KitLane, hits: &[Option<KitHit>], steps: StepSpan<'_>) -> RowLines {
+        let has_cursor =
+            matches!(self.cursor.kit, KitCursorRow::Lane { lane: on, .. } if on == lane);
+        let kind = if has_cursor { LabelKind::Cursor } else { LabelKind::Plain };
+        let shown: Vec<Option<KitHit>> =
+            (steps.first..steps.last).map(|step| hits.get(step).copied().flatten()).collect();
+        let cells = shown
+            .iter()
+            .map(|hit| hit.map_or(marks::MSG_BLOCKED_CELL.to_string(), |hit| lane.cell(hit)))
+            .collect();
+        let mut drawn = row(&lane.label(), kind, steps, cells);
+        drawn.blocked = (steps.first..steps.last)
+            .zip(&shown)
+            .filter(|(_, hit)| hit.is_none())
+            .map(|(step, _)| step)
+            .collect();
+        let line = 0;
+        drawn.selected = has_cursor.then_some((self.cursor.step, line));
+        drawn
+    }
+
+    fn kit_grid_parts(&self, pattern: &Pattern, view: KitView<'_>) -> Vec<StepGridPart> {
+        let KitView { steps, height } = view;
+        let voices = self.voices();
+        let chosen = self.cursor.kit.voice();
+        let mut parts = vec![
+            rule(RuledLineKind::Top, steps),
+            StepGridPart::StepNumbers,
+            rule(RuledLineKind::Heading, steps),
+        ];
+        for line in self.voices_window(voices.len(), height).visible_items() {
+            let place = voice_line(line, voices.len());
+            let voice = &voices[place];
+            let drawn = if place == chosen {
+                self.chosen_voice_row(voice, pattern, steps)
+            } else {
+                voice_row(voice, pattern, steps)
+            };
+            parts.push(StepGridPart::Row(drawn));
+        }
+        parts.push(rule(RuledLineKind::Inner, steps));
+        let sound = voices[chosen.min(voices.len() - 1)].sound;
+        let hits: Vec<Option<KitHit>> =
+            (0..pattern.step_count() as usize).map(|step| pattern.hits().at(sound, step)).collect();
+        for lane in LANES {
+            parts.push(StepGridPart::Row(self.lane_row(lane, &hits, steps)));
+        }
+        parts.push(rule(RuledLineKind::Bottom, steps));
+        parts
+    }
+
+    /// The kit's grid under its header in a body of a size, the step sounding where one is.
+    pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {
+        let (mut lines, mut grid) = self.kit_drawn(pattern, size);
+        grid.sounding = sounding;
+        let above = lines.len();
+        let mut map = Map::default();
+        lines.extend(grid.draw(&mut map));
+        PageImage { lines, map: map.below(above) }
+    }
+
+    /// The row of the kit's grid and the step of the cell a window draws at a line and a column of its drawing, in the
+    /// room it has: on a voice's cell its voice, on a lane's its lane under the cursor's voice; none where no cell is
+    /// drawn there.
+    pub fn kit_view_on_cell(
+        &self,
+        pattern: &Pattern,
+        size: Size,
+        (line, column): (usize, usize),
+    ) -> Option<(KitCursorRow, usize)> {
+        let (header, grid) = self.kit_drawn(pattern, size);
+        let (row, step) = grid.cell_at(line.checked_sub(header.len())?, column)?;
+        let count = self.voices().len();
+        let voices: Range<usize> = self.voices_window(count, size.height).visible_items();
+        let kit_row = match row.checked_sub(voices.len()) {
+            None => KitCursorRow::Voice(voice_line(voices.start + row, count)),
+            Some(lane) => {
+                KitCursorRow::Lane { voice: self.cursor.kit.voice(), lane: *LANES.get(lane)? }
+            }
+        };
+        Some((kit_row, step))
+    }
+
+    /// The header over a kit's grid, and the grid in the room a window has, no step sounding.
+    fn kit_drawn(&self, pattern: &Pattern, size: Size) -> (Vec<Text>, StepGrid) {
+        let widths = self.kit_widths();
+        let count = pattern.step_count() as usize;
+        let (first, last) = self.shown_steps(count, widths.steps_across(size.width));
+        let beats = pattern.beats(self.scope);
+        let steps = StepSpan { first, last, beats: &beats };
+        let height = size.height;
+        let grid = StepGrid {
+            parts: self.kit_grid_parts(pattern, KitView { steps, height }),
+            first,
+            last,
+            beats: beats.clone(),
+            sounding: None,
+            widths,
+        };
+        let window = self.voices_window(self.voices().len(), height);
+        let places = [steps_shown_text(count, first, last), voices_shown_text(&window)];
+        let cells = PatternHeaderCells::new(self.scope, self.name);
+        (vec![kit_header(&cells, &places, size.width)], grid)
+    }
+}

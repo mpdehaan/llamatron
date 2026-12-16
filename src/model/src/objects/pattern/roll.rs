@@ -220,6 +220,18 @@ impl<'a> Roll<'a> {
         pitches.into_iter().rev().collect()
     }
 
+    /// The row the roll's cursor is on: the pitch it was put on, else the pattern's first note, else the default
+    /// octave's first degree; held to the roll's range and snapped to a row of the rows given.
+    pub fn cursor_pitch(&self, pitch: Option<i64>, rows: &[i64]) -> i64 {
+        let pitch = pitch.unwrap_or_else(|| {
+            notes::note_steps(self.pattern)
+                .first()
+                .and_then(|step| self.pitch_of(*step))
+                .unwrap_or(self.default_octave * self.per_octave)
+        });
+        self.snap_to_row(self.clamp_pitch(pitch), rows)
+    }
+
     pub fn snap_to_row(&self, pitch: i64, rows: &[i64]) -> i64 {
         rows.iter()
             .find(|row| **row <= pitch)

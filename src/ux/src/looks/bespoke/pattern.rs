@@ -7,6 +7,7 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
+use llamatron_drawing::pattern::{KitCursorRow, PatternCursor, PatternDrawing, PatternScroll};
 use llamatron_drawing::text::Text;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::constants::tabs;
@@ -17,6 +18,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
+use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::text::window::ActionTitle;
 
@@ -82,18 +84,51 @@ pub(crate) struct UiShownPattern {
 impl UiShownPattern {
     /// The pattern's page shown, read from the set.
     pub(crate) fn page<'a>(&'a self, document: &'a Document) -> PatternPage<'a> {
-        PatternPage { document, name: &self.name, opened_track: None, view: &self.view }
+        PatternPage { document, name: &self.name, view: &self.view }
+    }
+
+    /// The pattern's drawing as the tab shown draws it, scrolled as given.
+    pub(crate) fn drawing<'a>(
+        &'a self,
+        document: &'a Document,
+        scroll: PatternScroll,
+    ) -> PatternDrawing<'a> {
+        drawing_of(document, &self.name, &self.view, scroll)
     }
 }
 
-/// The piano roll's view laid out in the room the glass has, as the page draws it, and stored, so that the roll scrolls
-/// only to keep its cursor in sight, as the text UI's does; nothing for another page or tab.
-pub(crate) fn lay_out_roll(document: &Document, room: Option<UiGlassRoom>, visit: &mut PageVisit) {
-    let Some(shown) = shown_pattern(document, visit).filter(|shown| shown.tab == tabs::ROLL) else {
-        return;
+/// The drawing of a pattern of a name, with the cursor of a view of its page, scrolled as given.
+fn drawing_of<'a>(
+    document: &'a Document,
+    name: &'a str,
+    view: &'a PatternView,
+    scroll: PatternScroll,
+) -> PatternDrawing<'a> {
+    let kit = view.kit();
+    let kit = match kit.part() {
+        KitFocus::Voices => KitCursorRow::Voice(kit.voice()),
+        KitFocus::Lanes => KitCursorRow::Lane { voice: kit.voice(), lane: kit.lane() },
     };
-    let room = drawing_room(room);
-    visit.pattern = shown.page(document).laid_out(room);
+    let (step, row, pitch, open) = (view.step(), view.row(), view.pitch(), view.open_sections());
+    let cursor = PatternCursor { step, row, pitch, kit, open };
+    PatternDrawing { scope: document.scope(), name, cursor, scroll }
+}
+
+/// The piano roll laid out in the room the glass has from how far it was scrolled, as the page draws it, its cursor's
+/// step and pitch written back to the visit, so that the roll scrolls only to keep its cursor in sight, as the text
+/// UI's does: how far it is scrolled now; none for another page or tab.
+pub(crate) fn lay_out_roll(
+    document: &Document,
+    (room, scroll): (Option<UiGlassRoom>, PatternScroll),
+    visit: &mut PageVisit,
+) -> Option<PatternScroll> {
+    let shown = shown_pattern(document, visit).filter(|shown| shown.tab == tabs::ROLL)?;
+    let laid = shown.drawing(document, scroll).roll_laid_out(drawing_room(room));
+    let mut view = shown.view.clone();
+    view.go_to_step(laid.cursor.step);
+    view.go_to_pitch(laid.cursor.pitch);
+    visit.pattern = view;
+    Some(laid.scroll)
 }
 
 /// The pattern a visit's page shows, the tab shown and the view it draws; none for another page.
@@ -122,7 +157,7 @@ fn describe(document: &Document, name: &str, shown: &UiShownVisit) -> Option<UiD
     let visit = &shown.visit;
     let tab = shown_tab(document, visit)?;
     let view = view_on(tab, visit);
-    let page = PatternPage { document, name, opened_track: None, view: &view };
+    let page = PatternPage { document, name, view: &view };
     let layout =
         object_page(&PageObject::Pattern(PatternRef { name: name.to_string() }), document)?;
     let mut described = describe_sourced_page(layout, Some(tab), document)?;
@@ -131,7 +166,8 @@ fn describe(document: &Document, name: &str, shown: &UiShownVisit) -> Option<UiD
         add_size(&mut described, &page, next);
     } else {
         described.groups.clear();
-        draw(&mut described, &page, (next, shown.sounding), drawing_room(shown.room));
+        let drawing = drawing_of(document, name, &view, shown.scroll);
+        draw(&mut described, (&page, &drawing), (next, shown.sounding), drawing_room(shown.room));
     }
     Some(described)
 }
@@ -149,32 +185,34 @@ fn add_size(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: 
 }
 
 /// The pattern's drawing in the view the tab shows, the step sounding where one is, in the room the glass has for it:
-/// the steps with every section under its heading, or the piano roll or a kit's grid; each heading and each drawing numbered after the last target, a
-/// drawing's number standing for the cursor in it.
+/// the steps with every section under its heading, or the piano roll or a kit's grid, laid out to keep the cursor in
+/// sight; each heading and each drawing numbered after the last target, a drawing's number standing for the cursor in
+/// it.
 fn draw(
     described: &mut UiDetailsDescription,
-    page: &PatternPage<'_>,
+    (page, pattern): (&PatternPage<'_>, &PatternDrawing<'_>),
     (last, sounding): (UiTargetId, Option<usize>),
     body: Size,
 ) {
     let mut targets = (last.0 + 1..).map(UiTargetId);
-    let mut drawing =
+    let mut grid_of =
         |lines: &[Text]| UiCharacterGrid { target: targets.next(), ..character_grid(lines) };
-    let shown = page.shown();
-    if shown != PatternShown::Steps {
-        let laid_out = page.laid_out(body);
-        let page = PatternPage { view: &laid_out, ..*page };
-        let drawn = match shown {
-            PatternShown::KitGrid => page.kit_body(page.pattern(), body, sounding),
-            _ => page.roll_body(body, sounding),
-        };
-        described.grid = Some(drawing(&drawn.lines));
+    let drawn = match page.shown() {
+        PatternShown::KitGrid => {
+            let laid = pattern.kit_laid_out(body, page.pattern());
+            Some(laid.kit_body(page.pattern(), body, sounding))
+        }
+        PatternShown::PianoRoll => Some(pattern.roll_laid_out(body).roll_body(body, sounding)),
+        PatternShown::Steps => None,
+    };
+    if let Some(drawn) = drawn {
+        described.grid = Some(grid_of(&drawn.lines));
         return;
     }
-    let steps = page.steps_sections(body.width, sounding);
-    described.grid = Some(drawing(&steps.above));
+    let steps = pattern.steps_sections(body.width, sounding);
+    described.grid = Some(grid_of(&steps.above));
     let grids: Vec<UiCharacterGrid> =
-        steps.sections.iter().map(|section| drawing(&section.lines)).collect();
+        steps.sections.iter().map(|section| grid_of(&section.lines)).collect();
     described.closing = Some(character_grid(&steps.closing));
     described.sections = steps
         .sections

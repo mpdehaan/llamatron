@@ -19,14 +19,13 @@ use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::shown::shown_octave;
+use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::pattern_rows::{data_text, described, PatternRows};
 use llamatron_model::values::note::MAX_OCTAVE;
-use llamatron_strings::{errors, fill, messages};
+use llamatron_strings::{errors, fill, messages, named};
 
 use super::statements::StatementQuestion;
-use crate::chord_dialog::ChordList;
 use crate::input::key::Key;
-use crate::prelude::*;
 
 /// The note a grab puts on a drum's step that has none.
 const DRUM_GRAB_NOTE: &str = "C";
