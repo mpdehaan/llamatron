@@ -503,6 +503,23 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
   return [...problems];
 }
 
+/** The marks a click scrolls by: a row of tabs' More marks, an area's text arrows and a column group's chevrons. */
+const SCROLL_MARKS = '[data-scroll-tabs], [data-scroll-rows], [data-scroll-columns]';
+
+/** Rule 23: every scroll mark shown on the glass, More, ▲ and ▼ and a column group's chevrons, overlaps no other shown
+ * mark and no target shown, so that nothing a person clicks stands over another (3126). */
+function scrollMarksClear(glass: HTMLElement): string[] {
+  const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
+  const marks = all(glass, SCROLL_MARKS).filter(isShown);
+  const targets = all(glass, '[data-target]').filter(isShown);
+  return marks.flatMap((mark, at) =>
+    [...marks.slice(at + 1), ...targets]
+      .filter((other) => !other.contains(mark) && !mark.contains(other))
+      .filter((other) => overlaps(mark.getBoundingClientRect(), other.getBoundingClientRect()))
+      .map((other) => `23: "${mark.textContent}" overlaps "${other.textContent}"`),
+  );
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -588,6 +605,7 @@ export function brokenRules(): string[] {
   const drawn = [
     ...drawingsSitInOneGrid(glass),
     ...charactersFitOneCell(glass),
+    ...scrollMarksClear(glass),
     ...drumsPartedOnce(glass),
     ...bottomsMeet(sidebar),
     ...topsMeet(sidebar),

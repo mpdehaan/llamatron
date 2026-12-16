@@ -492,6 +492,12 @@
   scroll-snap-type: y mandatory;
 }
 
+/* A tab box under a row of tabs leaves its first line to the row's marks of more tabs past either end: its text arrows
+   and their line start under it, so that nothing on the glass overlaps. */
+.tab-row + .tab-frame > .scroll-arrows {
+  margin-top: var(--glass-line);
+}
+
 .scroll-arrows {
   display: flex;
   flex-direction: column;
