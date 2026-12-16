@@ -48,7 +48,7 @@ use crate::file::constants::file_format::{FileLayout, SetSectionWords, DRAW_NAME
 use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::ClipSlot;
-use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
+use crate::objects::fluidsynth_tracks::fluidsynth_limit_text;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
@@ -934,8 +934,7 @@ impl Song {
     /// Why a track's instrument may not newly take an engine, where it may not.
     fn refuse_engine(&self, track: TrackId, engine: SoundEngine) -> Result<(), String> {
         if engine == SoundEngine::Fluidsynth && !self.can_play_fluidsynth(track) {
-            let most = [(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())];
-            return Err(named(errors::ERR_FLUIDSYNTH_TRACKS_FULL, &most));
+            return Err(fluidsynth_limit_text());
         }
         if engine != SoundEngine::OtherTrack {
             return Ok(());

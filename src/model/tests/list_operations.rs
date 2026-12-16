@@ -69,7 +69,7 @@ fn focus_after(
 }
 
 /// A track of a kind added last, by its id.
-fn add_track(set: &mut Setlist, kind: TrackType) -> Option<TrackId> {
+pub(crate) fn add_track(set: &mut Setlist, kind: TrackType) -> Option<TrackId> {
     let target = Target::NewTrack { after: None, is_drums: kind.is_drum() };
     let answers = if kind.is_drum() { vec![Answer::Word(kind.label())] } else { Vec::new() };
     match focus_after(set, &ADD_TRACK, target, answers)? {

@@ -5,6 +5,7 @@
 //! it belongs to the genre, and a rename or a track taken out is followed through every name the song's settings hold.
 
 use super::*;
+use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::constants::genres;
 
@@ -151,7 +152,5 @@ fn fluidsynth_is_refused_with_no_channel_free() {
     tracks.push((PIANO, Instrument::off()));
     let mut song = song_of(&tracks);
     let refused = choose(&mut song, PIANO, SoundEngine::Fluidsynth);
-    let full =
-        named(errors::ERR_FLUIDSYNTH_TRACKS_FULL, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())]);
-    assert_eq!(refused, Err(full));
+    assert_eq!(refused, Err(fluidsynth_limit_text()));
 }

@@ -2,11 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How many melodic tracks of a song play through FluidSynth, which has a channel for 15; its drum tracks share one
-//! channel more. A muted track takes no channel.
+//! channel more, and the refusal of one more. A muted track takes no channel.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_midi::MELODIC_CHANNELS;
-use llamatron_strings::{fill, named};
+use llamatron_strings::{errors, fill, named};
 
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::Instrument;
@@ -43,11 +44,10 @@ impl Song {
         self.has_channels_for(one_track)
     }
 
-    /// Whether a track plays through FluidSynth in a song that has more such tracks than FluidSynth has channels.
-    pub fn exceeds_fluidsynth(&self, track: TrackId) -> bool {
-        let held = self.track(track);
-        held.is_some_and(|held| self.takes_fluidsynth_channel(held))
-            && self.fluidsynth_track_count() > MOST_FLUIDSYNTH_TRACKS
+    /// Whether a track can be added to the song, as a copy is pasted: FluidSynth has a channel for it where it would
+    /// take one.
+    pub(crate) fn can_add_track(&self, track: &Track) -> bool {
+        !self.takes_fluidsynth_channel(track) || self.has_fluidsynth_channel()
     }
 
     /// Whether a track's instrument can play through FluidSynth, with those of the tracks that use it.
@@ -78,7 +78,13 @@ impl Song {
     }
 }
 
-/// A text about a track that FluidSynth has no channel for, naming how many melodic tracks it plays at most.
-pub fn fluidsynth_full(template: &str) -> String {
-    named(template, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())])
+/// Why FluidSynth has no channel for one more melodic track, naming how many it can be used on at most.
+pub(crate) fn fluidsynth_limit_text() -> String {
+    named(errors::ERR_FLUIDSYNTH_TRACKS_FULL, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())])
+}
+
+/// The refusal of a melodic track FluidSynth has no channel for, under its title, wherever a track is added, unmuted
+/// or given FluidSynth.
+pub fn fluidsynth_limit() -> Refused {
+    Refused::shown(errors::ERR_FLUIDSYNTH_LIMIT_TITLE, vec![fluidsynth_limit_text()])
 }

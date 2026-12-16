@@ -28,7 +28,7 @@ use llamatron_strings::{errors, labels, marks, messages};
 use super::Track;
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
-use crate::objects::fluidsynth_tracks::fluidsynth_full;
+use crate::objects::fluidsynth_tracks::fluidsynth_limit;
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::ids::TrackId;
@@ -62,8 +62,7 @@ fn type_lock(track: &Track, _around: &TrackContext<'_>) -> Option<&'static str> 
 /// Why a track cannot be unmuted: FluidSynth has no channel left for it.
 fn unmute_refusal(track: &Track, around: &TrackContext<'_>, muted: &PlainValue) -> Option<Refused> {
     let is_unmuted = *muted != PlainValue::Flag(true);
-    (is_unmuted && !around.song.can_unmute(track))
-        .then(|| Refused::said(fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL)))
+    (is_unmuted && !around.song.can_unmute(track)).then(fluidsynth_limit)
 }
 
 /// The track's name, which is only a comment: another track may have the same one.

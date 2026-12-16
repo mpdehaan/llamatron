@@ -18,11 +18,9 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
 use crate::commands::prompt::{Answer, Choice};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::{self, ClipSlot};
-use crate::objects::fluidsynth_tracks::fluidsynth_full;
+use crate::objects::fluidsynth_tracks::fluidsynth_limit;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::instrument::SOUND_ENGINE;
 use crate::objects::naming::copy_name;
 use crate::objects::scene::{self, Scene};
 use crate::objects::setlist::Setlist;
@@ -192,16 +190,31 @@ fn pasted(request: &Request) -> Option<(&ArrangeItem, Taking, ArrangePlace)> {
     }
 }
 
-/// Asked of a scene or a track copied, before it is pasted: what its clips play.
-fn copied_patterns_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+/// Asked of a scene or a track copied, before it is pasted: what its clips play. Refused, under its title, for a track
+/// FluidSynth has no channel for.
+fn copied_patterns_choice(
+    scope: ReadScope<'_>,
+    target: &Target,
+) -> Result<Option<Choice>, Refused> {
     let Target::Paste { item, taking: Taking::Copy, .. } = target else { return Ok(None) };
     let (title, name) = match item {
         ArrangeItem::Scene(scene) => (messages::MSG_COPY_SCENE_TITLE, scene_name(scene)),
-        ArrangeItem::Track { track, .. } => (messages::MSG_COPY_TRACK_TITLE, track.name()),
+        ArrangeItem::Track { track, .. } => {
+            check_track_added(scope.song(), track)?;
+            (messages::MSG_COPY_TRACK_TITLE, track.name())
+        }
         ArrangeItem::Clip(_) => return Ok(None),
     };
     let title = named(title, &[(fill::NAME, name.into())]);
     Ok(Some(Choice::of_words(&title, CopiedPatterns::ALL.map(CopiedPatterns::label))))
+}
+
+/// A copy of a track refused, under its title, where FluidSynth has no channel for it.
+fn check_track_added(song: &Song, track: &Track) -> Result<(), Refused> {
+    match song.can_add_track(track) {
+        true => Ok(()),
+        false => Err(fluidsynth_limit()),
+    }
 }
 
 /// A scene's own name, or the word for a scene without one.
@@ -313,8 +326,8 @@ impl Paste<'_> {
     }
 
     /// A track put, with its clips, just after another of its kind in the file's order, a copy under a name of its
-    /// own and switched off where FluidSynth has no channel left for it, as the status then says; the focus on it.
-    /// Refused after a track of the other kind.
+    /// own; the focus on it. Refused after a track of the other kind, and a copy under its title where FluidSynth has
+    /// no channel left for it.
     fn track(
         &mut self,
         (track, clips): (&Track, &[(usize, ClipSlot)]),
@@ -327,6 +340,7 @@ impl Paste<'_> {
         }
         let mut pasted = track.clone();
         if copies.is_some() {
+            check_track_added(song, track)?;
             pasted.put(&track::NAME, Some(copy_name(&track.name(), &song.track_names())));
         }
         let place = song.place_after_track(after).unwrap_or_default();
@@ -334,18 +348,7 @@ impl Paste<'_> {
         for (index, clip) in clips {
             song.put_clip(*index, id, clip.clone());
         }
-        let mut outcome = Outcome::at(FocusAfter::Track(id));
-        if copies.is_none() {
-            return Ok(outcome);
-        }
-        if song.exceeds_fluidsynth(id) {
-            // Off is an engine every instrument may take.
-            let _ = song.change_instrument(id, |instrument| {
-                instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off))
-            });
-            let refusal = fluidsynth_full(errors::ERR_NO_FLUIDSYNTH_CHANNEL);
-            outcome.status = Some(Status::Refusal(Refused::said(refusal)));
-        }
+        let outcome = Outcome::at(FocusAfter::Track(id));
         if copies == Some(CopiedPatterns::Own) {
             let cells: Vec<(usize, TrackId)> = (song.scenes().iter().enumerate())
                 .filter(|(_, scene)| scene.clip_slot(id).is_some())

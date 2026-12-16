@@ -1,10 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracks FluidSynth plays: an instrument whose Engine is Off plays nothing through the device it keeps, and an
-//! import gives FluidSynth as many melodic tracks as it has channels for.
+//! The tracks FluidSynth plays: an instrument whose Engine is Off plays nothing through the device it keeps, a copy of
+//! a melodic track past its channels is refused, and an import gives FluidSynth as many melodic tracks as it has
+//! channels for.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::MidiImport;
@@ -15,6 +17,7 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::outcome::FocusAfter;
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::fluidsynth_tracks::fluidsynth_limit;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::song::clipboard::{
     ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
@@ -37,8 +40,8 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
     assert!(routes.iter().all(|(track, _)| *track != silent));
 }
 
-/// The Engine of the instrument of a copy of a track, copied as Arrange copies it.
-fn copied_engine(document: &mut Document, track: &str) -> SoundEngine {
+/// A copy of a track pasted after it, as Arrange copies it: the Engine of the copy's instrument, or the refusal.
+fn copied_engine(document: &mut Document, track: &str) -> Result<SoundEngine, Refused> {
     let seed = 7;
     let track = track_id(document.song(), track);
     let place = ArrangePlace::Track(track);
@@ -47,22 +50,21 @@ fn copied_engine(document: &mut Document, track: &str) -> SoundEngine {
     let mut request = Request::new(Target::Paste { item, taking: Taking::Copy, after: place });
     request.answers.push(Answer::Word(CopiedPatterns::Same.label()));
     let mut random = MersenneTwister::new(Seed::Whole(seed));
-    let pasted = document.change_set_in(|scope| PASTE.apply(scope, &request, &mut random));
-    let Some(FocusAfter::Track(copy)) = pasted.expect("the copy is pasted after it").focus_after
-    else {
+    let pasted = document.change_set_in(|scope| PASTE.apply(scope, &request, &mut random))?;
+    let Some(FocusAfter::Track(copy)) = pasted.focus_after else {
         panic!("the cursor goes to the copy");
     };
     let instrument = document.song().track(copy).map(Track::own_instrument);
-    instrument.expect("an instrument").get(&SOUND_ENGINE)
+    Ok(instrument.expect("an instrument").get(&SOUND_ENGINE))
 }
 
 #[test]
-fn a_copy_of_a_melodic_track_past_the_last_channel_is_off_and_one_of_a_drum_track_is_not() {
+fn a_copy_of_a_melodic_track_past_the_last_channel_is_refused_and_one_of_a_drum_track_is_not() {
     let mut document = Document::new(read_set(FULL_SET), None);
     let melodic_track = "melody 2";
     let drum_track = "kick drum";
-    assert_eq!(copied_engine(&mut document, melodic_track), SoundEngine::Off);
-    assert_eq!(copied_engine(&mut document, drum_track), SoundEngine::Fluidsynth);
+    assert_eq!(copied_engine(&mut document, melodic_track), Err(fluidsynth_limit()));
+    assert_eq!(copied_engine(&mut document, drum_track), Ok(SoundEngine::Fluidsynth));
 }
 
 #[test]

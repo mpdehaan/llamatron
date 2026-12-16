@@ -39,8 +39,8 @@ a kit of twelve drums on a Kit track. Change the sound on the Instrument side of
 the [track page](TRACKS.md#track-page).
 
 Copying a track also copies its instrument settings. At most 15 unmuted
-Normal tracks can play through FluidSynth. A copy past that has its Engine
-set to Off until another of them is muted or changed.
+Normal tracks can play through FluidSynth. Pasting a copy past that opens the
+dialog FluidSynth Limit Reached, and nothing is pasted.
 
 A song needs at least one scene, so the last scene cannot be deleted.
 

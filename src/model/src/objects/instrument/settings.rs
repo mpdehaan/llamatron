@@ -19,6 +19,7 @@ use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
@@ -30,6 +31,7 @@ use llamatron_synthesis::synth::sound::SynthSoundKind;
 use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
+use crate::objects::fluidsynth_tracks::fluidsynth_limit;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
@@ -183,15 +185,14 @@ fn fluidsynth_channel(
     }
 }
 
-/// The engines it cannot take now: FluidSynth, when it has no channels for the tracks that play this instrument.
-fn engines_out_of_reach(
+/// Why it cannot take an engine now: FluidSynth, when it has no channels for the tracks that play this instrument.
+fn engine_refusal(
     _instrument: &Instrument,
     around: &InstrumentContext<'_>,
-) -> Vec<PlainValue> {
-    if around.song.can_play_fluidsynth(around.track) {
-        return Vec::new();
-    }
-    vec![SOUND_ENGINE.kind().to_plain(&SoundEngine::Fluidsynth)]
+    engine: &PlainValue,
+) -> Option<Refused> {
+    let is_fluidsynth = *engine == SOUND_ENGINE.kind().to_plain(&SoundEngine::Fluidsynth);
+    (is_fluidsynth && !around.song.can_play_fluidsynth(around.track)).then(fluidsynth_limit)
 }
 
 /// The other tracks of the song whose instruments it may play through, in the song's order.
@@ -224,7 +225,7 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
     let fixed_channel = ObjectSetting::of(&CHANNEL).again();
     let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&SOUND_ENGINE).unavailable(engines_out_of_reach).not_cleared(),
+        ObjectSetting::of(&SOUND_ENGINE).refusing(engine_refusal).not_cleared(),
         ObjectSetting::of(&DEVICE).when(plays_midi),
         ObjectSetting::of(&CHANNEL).titled(channel).when(plays_midi),
         ObjectSetting::of(&GM_SOUND)
