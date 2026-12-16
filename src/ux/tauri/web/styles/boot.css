@@ -131,8 +131,12 @@
 
 .well-right {
   background: linear-gradient(to left, var(--well-side) 0, var(--well-shade) var(--well-right));
-  clip-path: polygon(100% 0, 100% 100%, calc(100% - var(--well-right)) 100%,
-    calc(100% - var(--well-right)) var(--well-top));
+  clip-path: polygon(
+    100% 0,
+    100% 100%,
+    calc(100% - var(--well-right)) 100%,
+    calc(100% - var(--well-right)) var(--well-top)
+  );
 }
 
 /* The glass when the box is off: a glossy sheen across it and a bright line along its top edge, sliding a little with
@@ -176,7 +180,9 @@
 }
 
 .top-bar [data-action='Power'] {
-  transition: color var(--power-glow-time), text-shadow var(--power-glow-time);
+  transition:
+    color var(--power-glow-time),
+    text-shadow var(--power-glow-time);
 }
 
 :root[data-power] .top-bar [data-action='Power'] {

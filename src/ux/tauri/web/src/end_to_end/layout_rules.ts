@@ -5,10 +5,13 @@
 // door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
+import { characters } from '../widgets/characters';
 import { SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
+/** A half: the middle of a box, a character or a line, and a median. */
+export const HALF = 0.5;
 /** How far a text may run past a box that clips it, in pixels: none a person could see, for WebKit cuts a text with an
  * ellipsis that runs past by the least part of a pixel. */
 const CUT_EDGE = 0.01;
@@ -81,8 +84,10 @@ function columnsMeasure(glass: HTMLElement): string[] {
       return parts(column, part).flatMap((element) => {
         const width = element.getBoundingClientRect().width;
         const isMeasured = Math.abs(width - cells * cell) < SAME_EDGE;
-        const fits = element.scrollWidth <= element.clientWidth + SAME_EDGE;
-        return isMeasured && fits ? [] : [`2: "${element.textContent}" in column ${at + 1} is not ${cells} cells wide`];
+        const isFitting = element.scrollWidth <= element.clientWidth + SAME_EDGE;
+        return isMeasured && isFitting
+          ? []
+          : [`2: "${element.textContent}" in column ${at + 1} is not ${cells} cells wide`];
       });
     });
   });
@@ -120,10 +125,12 @@ function isClipping(element: HTMLElement): boolean {
 
 /** Whether a clipping element's contents run past its box: down, or across where it is no name cut with "…". */
 function runsPast(element: HTMLElement): boolean {
-  if (element.clientWidth === 0 || !isClipping(element)) return false;
+  if (element.clientWidth === 0 || !isClipping(element)) {
+    return false;
+  }
   const isCutName = getComputedStyle(element).textOverflow === CUT;
-  const across = element.scrollWidth > element.clientWidth + SAME_EDGE && !isCutName;
-  return across || element.scrollHeight > element.clientHeight + SAME_EDGE;
+  const isRunningAcross = element.scrollWidth > element.clientWidth + SAME_EDGE && !isCutName;
+  return isRunningAcross || element.scrollHeight > element.clientHeight + SAME_EDGE;
 }
 
 /** Rule 3: nothing overlaps; nothing runs past the region; only an area that says it scrolls scrolls. */
@@ -154,10 +161,10 @@ function tablesTouch(region: HTMLElement): string[] {
       const cells = all(row, '.cell').map((cell) => cell.getBoundingClientRect());
       return cells.slice(1).map((cell, before) => cell.left - cells[before].right);
     });
-    const parted = rows.slice(1).some((row, before) => Math.abs(row.top - rows[before].bottom) > SAME_EDGE);
+    const isParted = rows.slice(1).some((row, before) => Math.abs(row.top - rows[before].bottom) > SAME_EDGE);
     return [
       ...(isOneEdge(gaps) ? [] : [`6: the gaps between table ${at + 1}'s columns differ`]),
-      ...(parted ? [`6: table ${at + 1}'s rows do not touch`] : []),
+      ...(isParted ? [`6: table ${at + 1}'s rows do not touch`] : []),
     ];
   });
 }
@@ -167,16 +174,22 @@ function tablesTouch(region: HTMLElement): string[] {
  * A drawing alone in its box is measured by its own lines. */
 function firstRowOnFirstLine(glass: HTMLElement): string[] {
   const box = glass.querySelector<HTMLElement>('.tab-box');
-  if (!box || box.scrollTop > 0) return [];
+  if (!box || box.scrollTop > 0) {
+    return [];
+  }
   const worded = all(box, '*').filter((element) =>
     [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== ''),
   );
-  if (worded.length === 0) return [];
+  if (worded.length === 0) {
+    return [];
+  }
   const style = getComputedStyle(box);
   const firstLine = box.getBoundingClientRect().top + parseFloat(style.paddingTop);
   const highest = Math.min(...worded.map((element) => element.getBoundingClientRect().top));
-  const halfLine = parseFloat(style.lineHeight) / 2 || parseFloat(style.fontSize) / 2;
-  return highest - firstLine > halfLine ? [`the tab's first row stands ${Math.round(highest - firstLine)}px below its box's first line`] : [];
+  const halfLine = parseFloat(style.lineHeight) * HALF || parseFloat(style.fontSize) * HALF;
+  return highest - firstLine > halfLine
+    ? [`the tab's first row stands ${Math.round(highest - firstLine)}px below its box's first line`]
+    : [];
 }
 
 /** Rule 7: a name too long for its cell ends in "…" and carries the whole name for the mouse-over. */
@@ -192,7 +205,9 @@ function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
  * which shows none until its row's page is the one shown; a region with nothing a cursor stands on, such as a drawing
  * as the terminal draws it, has none. */
 function oneCursor(region: HTMLElement, fewest: number): string[] {
-  if (region.querySelector('[data-target]') === null) return [];
+  if (region.querySelector('[data-target]') === null) {
+    return [];
+  }
   const count = region.querySelectorAll('.cursor').length;
   return count >= fewest && count <= MOST_CURSORS ? [] : [`8: ${count} cursors show`];
 }
@@ -204,7 +219,9 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
     const style = getComputedStyle(drawing);
     const type = document.createElement('canvas').getContext('2d');
     const text = drawing.firstChild;
-    if (!type || !(text instanceof Text)) return [];
+    if (!type || !(text instanceof Text)) {
+      return [];
+    }
     type.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const cell = type.measureText(CELL).width;
     const line = Number.parseFloat(style.lineHeight);
@@ -219,7 +236,9 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
       range.setEnd(text, start + row.length);
       start += row.length + 1;
       const width = range.getBoundingClientRect().width;
-      return Math.abs(width - [...row].length * cell) < SAME_EDGE ? [] : [`9: "${row.trim()}" is not a cell a character`];
+      return Math.abs(width - characters(row).length * cell) < SAME_EDGE
+        ? []
+        : [`9: "${row.trim()}" is not a cell a character`];
     });
     return [...short, ...uneven];
   });
@@ -228,7 +247,9 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
 /** Rule 10: Arrange's line parting the drums from the other tracks stands on one column, the drums' add column's
  * where they have no tracks yet. */
 function drumsPartedOnce(glass: HTMLElement): string[] {
-  if (glass.querySelector('.arrange-grid') === null) return [];
+  if (glass.querySelector('.arrange-grid') === null) {
+    return [];
+  }
   const count = all(glass, '.track-header.drums-start').length;
   return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
 }
@@ -237,16 +258,24 @@ function drumsPartedOnce(glass: HTMLElement): string[] {
 function bottomsMeet(sidebar: HTMLElement): string[] {
   const foot = sidebar.lastElementChild?.getBoundingClientRect();
   const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!foot || !page) return [];
-  return isOneEdge([foot.bottom, page.bottom]) ? [] : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
+  if (!foot || !page) {
+    return [];
+  }
+  return isOneEdge([foot.bottom, page.bottom])
+    ? []
+    : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
 }
 
 /** Rule 12: the sidebar's first glass, its filter box, starts on the line the page's glass starts on. */
 function topsMeet(sidebar: HTMLElement): string[] {
   const first = sidebar.querySelector('.filter')?.getBoundingClientRect();
   const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!first || !page) return [];
-  return isOneEdge([first.top, page.top]) ? [] : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
+  if (!first || !page) {
+    return [];
+  }
+  return isOneEdge([first.top, page.top])
+    ? []
+    : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
 
 /** Rule 13: the top bar's first button, Back to Arrange, stands in line with the page's glass, its left edge the
@@ -254,7 +283,9 @@ function topsMeet(sidebar: HTMLElement): string[] {
 function firstButtonOverGlass(): string[] {
   const first = document.querySelector(".top-bar [data-action='BackToArrange']")?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!first || !stack || isOneEdge([first.left, stack.left])) return [];
+  if (!first || !stack || isOneEdge([first.left, stack.left])) {
+    return [];
+  }
   return [`13: the top bar's first button starts at ${first.left}, the glass at ${stack.left}`];
 }
 
@@ -262,7 +293,9 @@ function firstButtonOverGlass(): string[] {
 function clockOverGlass(): string[] {
   const clock = document.querySelector('.clock')?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!clock || !stack || isOneEdge([clock.right, stack.right])) return [];
+  if (!clock || !stack || isOneEdge([clock.right, stack.right])) {
+    return [];
+  }
   return [`14: the clock ends at ${clock.right}, the glass at ${stack.right}`];
 }
 
@@ -274,7 +307,9 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
   const caption = box(document.querySelector('.page-caption'));
   const list = box(sidebar.querySelector('.sidebar-list'));
   const page = box(document.querySelector('.glass-stack'));
-  if (!heading || !caption || !list || !page) return ['15: a strip or the glass under it is not shown'];
+  if (!heading || !caption || !list || !page) {
+    return ['15: a strip or the glass under it is not shown'];
+  }
   const edges: [string, number[]][] = [
     ['the strips start on different lines', [heading.top, caption.top]],
     ['the strips end on different lines', [heading.bottom, caption.bottom]],
@@ -316,18 +351,22 @@ function dialogTabsWhole(): string[] {
   return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look')].flatMap((look) => {
     const dialog = look.closest<HTMLElement>('.subwindow');
     const texts = [...look.querySelectorAll<HTMLElement>('*')].filter(
-      (element) => element.childElementCount === 0 && (element.textContent ?? '').trim() !== '',
+      (element) => element.childElementCount === 0 && element.textContent.trim() !== '',
     );
     const isCut = (element: HTMLElement) => {
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       const right = box.left + Number.parseFloat(style.paddingLeft) + naturalWidth(element);
       const ownRight = box.right - Number.parseFloat(style.paddingRight);
-      if (style.overflowX !== 'visible' && right > ownRight + CUT_EDGE) return true;
+      if (style.overflowX !== 'visible' && right > ownRight + CUT_EDGE) {
+        return true;
+      }
       for (let at = element.parentElement; at && at !== dialog?.parentElement; at = at.parentElement) {
         const overflow = getComputedStyle(at).overflowX;
         const isClipping = overflow === 'hidden' || overflow === 'clip';
-        if (isClipping && right > at.getBoundingClientRect().left + at.clientLeft + at.clientWidth + CUT_EDGE) return true;
+        if (isClipping && right > at.getBoundingClientRect().left + at.clientLeft + at.clientWidth + CUT_EDGE) {
+          return true;
+        }
       }
       return false;
     };
@@ -340,11 +379,15 @@ function dialogTabsWhole(): string[] {
 function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
   return all(glass, `.${SCROLLED_BY_ARROWS} > .${SCROLL_AREA}`).flatMap((area) => {
     const line = lineOf(area);
-    if (line === 0 || area.scrollHeight <= area.clientHeight + 1) return [];
+    if (line === 0 || area.scrollHeight <= area.clientHeight + 1) {
+      return [];
+    }
     const style = getComputedStyle(area);
     const shown = area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const cut = shown % line;
-    return cut > SAME_EDGE && line - cut > SAME_EDGE ? [`16: a scroll box cuts a line, ${Math.round(cut)}px of it shown`] : [];
+    return cut > SAME_EDGE && line - cut > SAME_EDGE
+      ? [`16: a scroll box cuts a line, ${Math.round(cut)}px of it shown`]
+      : [];
   });
 }
 
@@ -353,7 +396,9 @@ function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
 function fieldsAboveDrawing(glass: HTMLElement): string[] {
   const drawing = glass.querySelector('.tab-box > .character-grid');
   const fields = [...glass.querySelectorAll('.tab-box .field')].map((field) => field.getBoundingClientRect());
-  if (!drawing || fields.length === 0) return [];
+  if (!drawing || fields.length === 0) {
+    return [];
+  }
   const line = fields[0].height;
   const lowest = Math.max(...fields.map((field) => field.bottom));
   const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
@@ -368,9 +413,13 @@ const ROLL_TAB = 'Roll';
 function drawingFillsItsBox(glass: HTMLElement): string[] {
   const chosen = glass.querySelector('.tabs .tab.chosen .tab-title')?.textContent;
   const drawing = glass.querySelector<HTMLElement>('.tab-box.drawing > .character-grid:only-child');
-  if (chosen !== ROLL_TAB) return [];
+  if (chosen !== ROLL_TAB) {
+    return [];
+  }
   const box = drawing?.parentElement;
-  if (!drawing || !box || (drawing.textContent ?? '').trim() === '') return [];
+  if (!drawing || !box || drawing.textContent.trim() === '') {
+    return [];
+  }
   const text = document.createRange();
   text.selectNodeContents(drawing);
   const style = getComputedStyle(box);
@@ -385,10 +434,12 @@ function drawingFillsItsBox(glass: HTMLElement): string[] {
 function buttonsClearOfLegend(glass: HTMLElement): string[] {
   const buttons = glass.querySelector('.page-buttons');
   const legend = glass.querySelector('.page-legend');
-  if (!buttons || !legend) return [];
+  if (!buttons || !legend) {
+    return [];
+  }
   const line = parseFloat(getComputedStyle(legend).gridAutoRows);
   const gap = legend.getBoundingClientRect().top - buttons.getBoundingClientRect().bottom;
-  return gap + SAME_EDGE >= line ? [] : ['20: the page\'s buttons stand less than a line above the legend'];
+  return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
 }
 
 /** The corner a pattern's steps' box closes on, at its bottom left. */
@@ -397,35 +448,53 @@ const CLOSING_CORNER = '└';
 /** Rule 21: a pattern's steps, in sections, close their box under the last section, open or closed. */
 function stepsBoxCloses(glass: HTMLElement): string[] {
   const sections = glass.querySelector('.tab-box > .sections');
-  if (!sections) return [];
+  if (!sections) {
+    return [];
+  }
   const closing = sections.nextElementSibling;
-  const isClosed = closing?.classList.contains('character-grid') && closing.textContent?.trimStart().startsWith(CLOSING_CORNER);
-  return isClosed ? [] : ['21: the steps\' box is not closed under its last section'];
+  const isClosed =
+    closing?.classList.contains('character-grid') && closing.textContent.trimStart().startsWith(CLOSING_CORNER);
+  return isClosed ? [] : ["21: the steps' box is not closed under its last section"];
 }
 
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
 
-/** A color the engine computes, its red, green and blue from 0 to 255 and its opacity from 0 to 1. */
-function rgba(color: string): number[] {
-  const parts = color.match(/[\d.]+/g)?.map(Number) ?? [];
-  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
+/** A color's red, green and blue, from 0 to `CHANNEL_TOP`, and its opacity, from 0 to 1, as the engine writes them. */
+type Rgba = { red: number; green: number; blue: number; opacity: number };
+const CHANNEL_TOP = 255;
+
+/** The web's relative luminance (its accessibility guidelines' definition): a channel at or under the linear limit is
+ * divided by the slope, one over it raised by the power after the offset; the channels weighed by how bright each
+ * looks; and the flare a screen adds to both colors a contrast compares. */
+const LINEAR_LIMIT = 0.03928;
+const LINEAR_SLOPE = 12.92;
+const GAMMA_OFFSET = 0.055;
+const GAMMA_POWER = 2.4;
+const RED_WEIGHT = 0.2126;
+const GREEN_WEIGHT = 0.7152;
+const BLUE_WEIGHT = 0.0722;
+const FLARE = 0.05;
+
+function rgba(color: string): Rgba {
+  const [red = 0, green = 0, blue = 0, opacity = 1] = color.match(/[\d.]+/g)?.map(Number) ?? [];
+  return { red, green, blue, opacity };
 }
 
 /** A color's relative luminance, painted over another where it lets that through. */
-function luminance(color: number[], under: number[]): number {
-  const channel = (at: number) => {
-    const mixed = (color[at] * color[3] + under[at] * (1 - color[3])) / 255;
-    return mixed <= 0.03928 ? mixed / 12.92 : ((mixed + 0.055) / 1.055) ** 2.4;
+function luminance(color: Rgba, under: Rgba): number {
+  const channel = (part: 'red' | 'green' | 'blue') => {
+    const mixed = (color[part] * color.opacity + under[part] * (1 - color.opacity)) / CHANNEL_TOP;
+    return mixed <= LINEAR_LIMIT ? mixed / LINEAR_SLOPE : ((mixed + GAMMA_OFFSET) / (1 + GAMMA_OFFSET)) ** GAMMA_POWER;
   };
-  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+  return RED_WEIGHT * channel('red') + GREEN_WEIGHT * channel('green') + BLUE_WEIGHT * channel('blue');
 }
 
 function contrast(color: string, background: string): number {
   const under = rgba(background);
   const [one, other] = [luminance(rgba(color), under), luminance(under, under)];
-  return (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+  return (Math.max(one, other) + FLARE) / (Math.min(one, other) + FLARE);
 }
 
 /** 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
@@ -433,11 +502,13 @@ function contrast(color: string, background: string): number {
 export function cursorValueReads(glass: HTMLElement): string[] {
   const row = glass.querySelector<HTMLElement>('.field.cursor');
   const value = row?.querySelector<HTMLElement>('.value');
-  if (!row || !value) return [];
+  if (!row || !value) {
+    return [];
+  }
   const background = getComputedStyle(row).backgroundColor;
   const label = row.querySelector('.label')?.textContent ?? '';
   const problems: string[] = [];
-  if (value.textContent?.trim() && contrast(getComputedStyle(value).color, background) < LEAST_CONTRAST) {
+  if (value.textContent.trim() && contrast(getComputedStyle(value).color, background) < LEAST_CONTRAST) {
     problems.push(`18: ${label}'s value does not read under the cursor`);
   }
   for (const segment of value.querySelectorAll<HTMLElement>('.gauge .segment')) {
@@ -456,7 +527,9 @@ export function cursorValueReads(glass: HTMLElement): string[] {
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
-  if (!glass || !sidebar) return ['the glass or the sidebar is not shown'];
+  if (!glass || !sidebar) {
+    return ['the glass or the sidebar is not shown'];
+  }
   // The sidebar's cursor stands in its list, which an empty mode leaves with nothing to stand on.
   const list = sidebar.querySelector<HTMLElement>('.sidebar-list') ?? sidebar;
   const everywhere = (region: HTMLElement, cursorRegion: HTMLElement, fewestCursors: number) => [
@@ -466,21 +539,43 @@ export function brokenRules(): string[] {
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
-  const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...topsMeet(sidebar)];
+  const drawn = [
+    ...drawingsSitInOneGrid(glass),
+    ...drumsPartedOnce(glass),
+    ...bottomsMeet(sidebar),
+    ...topsMeet(sidebar),
+  ];
   // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...drawingFillsItsBox(glass), ...buttonsClearOfLegend(glass), ...stepsBoxCloses(glass), ...cursorValueReads(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole(), ...scrollBoxesEndOnWholeLines(glass)];
+  return [
+    ...rowsAlign(glass),
+    ...columnsMeasure(glass),
+    ...firstRowOnFirstLine(glass),
+    ...fieldsAboveDrawing(glass),
+    ...drawingFillsItsBox(glass),
+    ...buttonsClearOfLegend(glass),
+    ...stepsBoxCloses(glass),
+    ...cursorValueReads(glass),
+    ...onGlass,
+    ...drawn,
+    ...onSidebar,
+    ...across,
+    ...dialogTabsWhole(),
+    ...scrollBoxesEndOnWholeLines(glass),
+  ];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */
 export function fieldBoxes(): object {
   const glass = shownGlass();
   const box = glass?.querySelector('.tab-box')?.getBoundingClientRect();
-  const fields = [...(glass?.querySelectorAll<HTMLElement>('.field') ?? [])].map((field) => {
-    const place = field.getBoundingClientRect();
-    return [field.querySelector('.label')?.textContent ?? '', { left: place.left, top: place.top }];
-  });
+  const fields = [...(glass?.querySelectorAll<HTMLElement>('.field') ?? [])].map(
+    (field): [string, { left: number; top: number }] => {
+      const place = field.getBoundingClientRect();
+      return [field.querySelector('.label')?.textContent ?? '', { left: place.left, top: place.top }];
+    },
+  );
   return { tab_box: box ? { width: box.width, height: box.height } : null, fields: Object.fromEntries(fields) };
 }

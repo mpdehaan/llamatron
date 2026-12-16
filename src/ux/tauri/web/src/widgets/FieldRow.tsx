@@ -27,13 +27,19 @@ export function Value({ field }: { field: UiFieldDescription }) {
           {field.value_text}
         </span>
       );
-    default:
+    case UiFieldControlKinds.Stepped:
+    case UiFieldControlKinds.Choice:
+    case UiFieldControlKinds.Typed:
+    case UiFieldControlKinds.Prompted:
+    case UiFieldControlKinds.OwnEditor:
+    case UiFieldControlKinds.MultiPicker:
+    case UiFieldControlKinds.Fixed:
       return <>{field.value_text}</>;
   }
 }
 
 export function FieldRow({ field, isCursor }: { field: UiFieldDescription; isCursor: boolean }) {
-  const hasPicker = field.control.kind === 'Choice';
+  const hasPicker = field.control.kind === UiFieldControlKinds.Choice;
   return (
     <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>
       <span class="cursor-mark" />

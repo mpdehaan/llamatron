@@ -40,10 +40,7 @@ export function CharacterGrid({ grid, cursor }: { grid: Grid; cursor: UiTargetId
       .filter((span) => span.line === line && (span.mark !== 'Cursor' || isCursorIn))
       .map((span) => [span, MARK_CLASSES[span.mark]]);
   return (
-    <pre
-      class={`${SCROLL_AREA} character-grid${isCursorIn ? ' cursor' : ''}`}
-      data-target={grid.target ?? undefined}
-    >
+    <pre class={`${SCROLL_AREA} character-grid${isCursorIn ? ' cursor' : ''}`} data-target={grid.target ?? undefined}>
       {grid.lines.map((text, line) => (
         <>
           {line > 0 && '\n'}

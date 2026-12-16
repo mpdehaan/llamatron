@@ -38,9 +38,13 @@ function show(report: UiLightReport): void {
     lastClock = report.clock_text;
   }
   for (const reading of report.lights) {
-    if (lastStates.get(reading.light) === reading.state) continue;
+    if (lastStates.get(reading.light) === reading.state) {
+      continue;
+    }
     lastStates.set(reading.light, reading.state);
-    for (const element of elements.get(reading.light) ?? []) element.dataset.state = reading.state;
+    for (const element of elements.get(reading.light) ?? []) {
+      element.dataset.state = reading.state;
+    }
   }
 }
 
@@ -52,14 +56,22 @@ async function frame(): Promise<void> {
     await refresh();
   }
   isRunning = report.playing_step !== null || report.lights.some((reading) => MOVING.includes(reading.state));
-  if (isRunning) requestAnimationFrame(() => void frame());
+  if (isRunning) {
+    requestAnimationFrame(() => {
+      void frame();
+    });
+  }
 }
 
 /** Finds the lights of the description just applied, and starts the loop where it is not running; asked after each
  * description applied, as an input may start playing. */
 export function watchLights(): void {
   findLights();
-  if (isRunning) return;
+  if (isRunning) {
+    return;
+  }
   isRunning = true;
-  requestAnimationFrame(() => void frame());
+  requestAnimationFrame(() => {
+    void frame();
+  });
 }

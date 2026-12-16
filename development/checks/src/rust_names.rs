@@ -72,6 +72,9 @@ pub(crate) const SUFFIX_DOT: char = '.';
 pub(crate) const SUPER: &str = "super";
 pub(crate) const SWAP: &str = "swap";
 pub(crate) const TARGET: &str = "target";
+/// The folders no one of llamatron writes: the build's output, and the window's page's installed packages, some of
+/// which ship Rust of their own.
+pub(crate) const NOT_WRITTEN_HERE: [&str; 2] = [TARGET, "node_modules"];
 pub(crate) const TODO: &str = "todo";
 pub(crate) const TOO_MANY_ARGUMENTS: &str = "too_many_arguments";
 pub(crate) const UNIMPLEMENTED: &str = "unimplemented";

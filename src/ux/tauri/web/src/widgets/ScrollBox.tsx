@@ -27,7 +27,15 @@ export function ScrollArrows() {
   );
 }
 
-export function ScrollBox({ rows, cursor, children }: { rows: number; cursor: UiTargetId | null; children: ComponentChildren }) {
+export function ScrollBox({
+  rows,
+  cursor,
+  children,
+}: {
+  rows: number;
+  cursor: UiTargetId | null;
+  children: ComponentChildren;
+}) {
   const area = useCursorInView(cursor);
   const frame = useOverflowMark();
   return (

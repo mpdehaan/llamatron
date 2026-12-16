@@ -15,7 +15,9 @@ const CLOSED_MARK = '+';
 function Heading({ section }: { section: UiPageSection }) {
   const title = `${section.is_open ? OPEN_MARK : CLOSED_MARK} ${section.title}`;
   const at = section.line.indexOf(title);
-  if (at < 0) return <span class="cell">{section.line}</span>;
+  if (at < 0) {
+    return <span class="cell">{section.line}</span>;
+  }
   return (
     <>
       {section.line.slice(0, at)}

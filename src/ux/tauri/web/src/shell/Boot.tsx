@@ -18,14 +18,33 @@
 // moment after its time is up.
 import boardPicture from '../../art/board.jpg';
 import liveArt from '../../art/board_live.svg?raw';
-import { render } from 'preact';
+import { render, type ComponentChild } from 'preact';
 import { perform } from '../bridge';
 import type { UiBootDescription } from '../generated/descriptions';
+import { characters } from '../widgets/characters';
 import { paintDots } from './BootDots';
 
-/** What the box is doing: turning on, turning off, or off; nothing while it is on. */
-type Mode = 'boot' | 'shutdown' | 'off';
+/** What the box is doing: turning on, turning off, or off; nothing while it is on. The page's `data-power` holds it,
+ * which the styles read. */
+const MODE = { Boot: 'boot', Shutdown: 'shutdown', Off: 'off' } as const;
+type Mode = (typeof MODE)[keyof typeof MODE];
+/** The stages of the boot and of the shutdown, which the layer's `data-stage` holds for the styles and the door. */
+const STAGE = {
+  Dark: 'dark',
+  Power: 'power',
+  SelfTest: 'self-test',
+  Phosphor: 'phosphor',
+  Splash: 'splash',
+  Settle: 'settle',
+  Flicker: 'flicker',
+  Dying: 'dying',
+  Glow: 'glow',
+  Off: 'off',
+} as const;
+type Stage = (typeof STAGE)[keyof typeof STAGE];
 
+/** The page's element the boot's layer is drawn in. */
+const ROOT_ID = 'boot';
 /** The glass cells the board shows through: the main glass, where the dots light, and the others. */
 const MAIN_PANE = '.glass-stack';
 const OTHER_PANES = '.sidebar-list, .filter, .clock, .info-lcd, .sidebar-heading, .page-caption';
@@ -37,6 +56,8 @@ const EVERY_SEGMENT = 'abcdefgp';
 const DECIMAL = 10;
 /** How long past the boot's own length it may run before the window is shown whatever it is doing, in ms. */
 const FAILSAFE_GRACE = 1000;
+/** How far the board tilts across the window, from -1 to 1. */
+const TILT_RANGE = 2;
 
 let description: UiBootDescription | null = null;
 let mode: Mode | null = null;
@@ -80,19 +101,19 @@ function bootLook(time: number, boot: UiBootDescription) {
   const settle = splash + times.splash;
   const rise = share(time, phosphor, times.phosphor);
   const settling = share(time, settle, times.settle);
-  const stages: [number, string][] = [
-    [settle, 'settle'],
-    [splash, 'splash'],
-    [phosphor, 'phosphor'],
-    [selfTest, 'self-test'],
-    [power, 'power'],
+  const stages: [number, Stage][] = [
+    [settle, STAGE.Settle],
+    [splash, STAGE.Splash],
+    [phosphor, STAGE.Phosphor],
+    [selfTest, STAGE.SelfTest],
+    [power, STAGE.Power],
   ];
   const counted = Math.floor((time - selfTest) / times.digits);
   return {
     board: share(time, power, times.power),
     phosphor: rise,
     lights: time < power ? 0 : time < selfTest ? 1 : lightCount,
-    stage: stages.find(([start]) => time >= start)?.[1] ?? 'dark',
+    stage: stages.find(([start]) => time >= start)?.[1] ?? STAGE.Dark,
     scene: share(time, phosphor + times.logo_delay, times.logo_fade),
     splash: share(time, splash, times.splash_fade),
     frame: time >= splash ? Math.floor((time - splash) / (description?.splash.frame_time ?? 1)) : -1,
@@ -109,7 +130,7 @@ type Look = ReturnType<typeof bootLook>;
 function shutdownLook(time: number, { shutdown }: UiBootDescription): Look {
   const dying = lightCount * shutdown.light_out;
   const fade = share(time, shutdown.flicker, dying);
-  const stage = time < shutdown.flicker ? 'flicker' : time < shutdown.flicker + dying ? 'dying' : 'glow';
+  const stage = time < shutdown.flicker ? STAGE.Flicker : time < shutdown.flicker + dying ? STAGE.Dying : STAGE.Glow;
   return {
     ...OFF_LOOK,
     phosphor: 1 - fade,
@@ -125,7 +146,7 @@ const OFF_LOOK: Look = {
   board: 1,
   phosphor: 0,
   lights: 0,
-  stage: 'off',
+  stage: STAGE.Off,
   scene: 0,
   splash: 0,
   frame: -1,
@@ -198,7 +219,9 @@ function Layer({ look, boot }: { look: Look; boot: UiBootDescription }) {
 
 /** The red display's digits: a count's last digits, each lit by its segments, or every segment as it tests itself. */
 function showCount(count: string): void {
-  if (count === shownCount) return;
+  if (count === shownCount) {
+    return;
+  }
   shownCount = count;
   const digits = [...document.querySelectorAll('.boot .display-digit')];
   const shown = count === EVERY_SEGMENT ? digits.map(() => EVERY_SEGMENT) : lastDigits(count, digits.length);
@@ -211,38 +234,57 @@ function showCount(count: string): void {
 
 /** A count's last digits as each digit's segments, as many as the display has, the count's leading zeros shown. */
 function lastDigits(count: string, digits: number): string[] {
-  if (!count) return Array(digits).fill('');
+  if (!count) {
+    return new Array<string>(digits).fill('');
+  }
   const number = Number(count) % DECIMAL ** digits;
-  return [...String(number).padStart(digits, '0')].map((digit) => DIGIT_SEGMENTS[Number(digit)]);
+  return characters(String(number).padStart(digits, '0')).map((digit) => DIGIT_SEGMENTS[Number(digit)]);
 }
 
-function root(): HTMLElement {
-  return document.getElementById('boot')!;
+/** Draws the layer, or nothing, in the page's element for the boot. */
+function renderLayer(layer: ComponentChild): void {
+  const root = document.getElementById(ROOT_ID);
+  if (root) {
+    render(layer, root);
+  }
 }
 
 function draw(): void {
-  if (!mode || !description) return;
+  if (!mode || !description) {
+    return;
+  }
   const drawnNow = performance.now();
   if (frameAt !== null && drawnNow - frameAt > longestFrame) {
     [longestFrame, longestFrameAt] = [drawnNow - frameAt, now()];
   }
   frameAt = drawnNow;
   const time = now();
-  const look = mode === 'boot' ? bootLook(time, description) : mode === 'shutdown' ? shutdownLook(time, description) : OFF_LOOK;
+  const look =
+    mode === MODE.Boot
+      ? bootLook(time, description)
+      : mode === MODE.Shutdown
+        ? shutdownLook(time, description)
+        : OFF_LOOK;
   if (look.isOver) {
     finish();
     return;
   }
-  render(<Layer look={look} boot={description} />, root());
+  renderLayer(<Layer look={look} boot={description} />);
   const { frames } = description.splash;
   const frame = look.frame >= 0 ? frames[Math.min(look.frame, frames.length - 1)] : null;
   const canvas = document.querySelector<HTMLCanvasElement>('.boot-dots');
   const dots = { grid: look.phosphor, scene: look.scene, splash: look.splash };
-  if (canvas) paintDots(canvas, dots, frame, description.splash);
+  if (canvas) {
+    paintDots(canvas, dots, frame, description.splash);
+  }
   showCount(look.count);
-  if (look.stage === 'glow') document.documentElement.dataset.power = 'off';
+  if (look.stage === STAGE.Glow) {
+    document.documentElement.dataset.power = MODE.Off;
+  }
   // The box that is off stands still, drawn again only as the pointer moves.
-  if (mode !== 'off') requestAnimationFrame(draw);
+  if (mode !== MODE.Off) {
+    requestAnimationFrame(draw);
+  }
 }
 
 /** The program's name glows while the box turns on and while it is off, settling into its glow at a shutdown's end. */
@@ -251,18 +293,25 @@ function begin(next: Mode, boot: UiBootDescription): void {
   startedAt = performance.now();
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty('--power-glow-time', `${boot.shutdown.glow}ms`);
-  if (next === 'shutdown') delete document.documentElement.dataset.power;
-  else document.documentElement.dataset.power = next;
+  if (next === MODE.Shutdown) {
+    delete document.documentElement.dataset.power;
+  } else {
+    document.documentElement.dataset.power = next;
+  }
   [frameAt, longestFrame, longestFrameAt] = [null, 0, 0];
   clearTimeout(failsafe);
-  if (next === 'boot') failsafe = setTimeout(endStalledBoot, bootLength(boot) + FAILSAFE_GRACE);
+  if (next === MODE.Boot) {
+    failsafe = setTimeout(endStalledBoot, bootLength(boot) + FAILSAFE_GRACE);
+  }
   requestAnimationFrame(draw);
 }
 
 /** The boot still playing after its time is up, its drawing stalled or broken, ended in the window; one whose clock
  * the test door stopped plays on. */
 function endStalledBoot(): void {
-  if (mode === 'boot' && frozenAt === null) finish();
+  if (mode === MODE.Boot && frozenAt === null) {
+    finish();
+  }
 }
 
 /** The box off: the program is asked to close, as the window's close button asks, so that it quits for good. */
@@ -273,8 +322,8 @@ function switchedOff(): void {
 /** The boot ends in the window, the shutdown in the box off. */
 function finish(): void {
   frozenAt = null;
-  if (mode === 'shutdown') {
-    mode = 'off';
+  if (mode === MODE.Shutdown) {
+    mode = MODE.Off;
     document.documentElement.dataset.power = mode;
     requestAnimationFrame(draw);
     switchedOff();
@@ -285,7 +334,7 @@ function finish(): void {
   shownCount = '';
   endedAt = performance.now();
   delete document.documentElement.dataset.power;
-  render(null, root());
+  renderLayer(null);
 }
 
 function isMotionReduced(): boolean {
@@ -299,29 +348,43 @@ export function power(boot: UiBootDescription | null, isOff: boolean): void {
   if (boot) {
     description = boot;
     // SOUND: the wiring stage starts the startup sound here, as the box turns on.
-    if (!isMotionReduced()) begin('boot', boot);
+    if (!isMotionReduced()) {
+      begin(MODE.Boot, boot);
+    }
     return;
   }
-  if (!description) return;
-  if (isOff && mode !== 'shutdown' && mode !== 'off') {
+  if (!description) {
+    return;
+  }
+  if (isOff && mode !== MODE.Shutdown && mode !== MODE.Off) {
     // SOUND: the wiring stage starts the shutdown sound here, as the box turns off.
-    begin(isMotionReduced() ? 'off' : 'shutdown', description);
-    if (isMotionReduced()) switchedOff();
+    begin(isMotionReduced() ? MODE.Off : MODE.Shutdown, description);
+    if (isMotionReduced()) {
+      switchedOff();
+    }
   }
 }
 
 /** A key or a click: it skips the boot or the shutdown to its end, and does nothing to the box that is off; it
  * reaches nothing under the layer. */
 function onInput(event: Event): void {
-  if (!mode) return;
+  if (!mode) {
+    return;
+  }
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (mode !== 'off') finish();
+  if (mode !== MODE.Off) {
+    finish();
+  }
 }
 
+/** The board tilts toward the pointer: each way from -1 at one edge of the window to 1 at the other. */
 function onPointerMove(event: PointerEvent): void {
-  tilt = { x: (event.clientX / window.innerWidth) * 2 - 1, y: (event.clientY / window.innerHeight) * 2 - 1 };
-  if (mode === 'off') draw();
+  const tiltAt = (at: number, size: number) => (at / size) * TILT_RANGE - 1;
+  tilt = { x: tiltAt(event.clientX, window.innerWidth), y: tiltAt(event.clientY, window.innerHeight) };
+  if (mode === MODE.Off) {
+    draw();
+  }
 }
 
 /** Listens before the page's own inputs, so that a key or a click during the boot reaches only it. */
@@ -335,7 +398,9 @@ export function listenForBoot(): void {
 function isTitleOnMainGlass(): boolean | null {
   const dots = document.querySelector('.boot-dots')?.getBoundingClientRect();
   const main = document.querySelector(MAIN_PANE)?.getBoundingClientRect();
-  if (!dots || !main) return null;
+  if (!dots || !main) {
+    return null;
+  }
   const corners = (box: DOMRect) => [box.left, box.top, box.right, box.bottom].map(Math.round).join();
   return corners(dots) === corners(main);
 }
@@ -380,6 +445,8 @@ export async function letBootEnd(): Promise<object> {
     startedAt = performance.now() - frozenAt;
     frozenAt = null;
   }
-  while (mode === 'boot' || mode === 'shutdown') await new Promise((frame) => requestAnimationFrame(frame));
+  while (mode === MODE.Boot || mode === MODE.Shutdown) {
+    await new Promise((frame) => requestAnimationFrame(frame));
+  }
   return bootReport();
 }

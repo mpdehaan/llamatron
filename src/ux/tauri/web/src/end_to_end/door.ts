@@ -11,7 +11,7 @@ import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
-import { CUT, brokenRules, cursorValueReads, fieldBoxes, isInside, shownGlass } from './layout_rules';
+import { CUT, HALF, brokenRules, cursorValueReads, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
 /** Every step's name, as the test sends it. */
 const STEP = {
@@ -110,6 +110,8 @@ const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, 
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
+/** A double click's count of presses, which the second press's events carry. */
+const DOUBLE_CLICK = 2;
 
 /** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */
 const REGIONS = {
@@ -138,7 +140,10 @@ function boxOf(element: Element | null | undefined): Box | null {
 }
 
 function regions(): object {
-  const named = Object.entries(REGIONS).map(([name, selector]) => [name, boxOf(document.querySelector(selector))]);
+  const named = Object.entries(REGIONS).map(([name, selector]): [string, Box | null] => [
+    name,
+    boxOf(document.querySelector(selector)),
+  ]);
   return { ...Object.fromEntries(named), glass: boxOf(shownGlass()) };
 }
 
@@ -146,15 +151,19 @@ function regions(): object {
 const frameStarts: number[] = [];
 let isWatching = false;
 
-function watchFrames(on: boolean): void {
-  isWatching = on;
+function watchFrames(isOn: boolean): void {
+  isWatching = isOn;
   frameStarts.length = 0;
   const each = () => {
-    if (!isWatching) return;
+    if (!isWatching) {
+      return;
+    }
     frameStarts.push(performance.now());
     requestAnimationFrame(each);
   };
-  if (on) requestAnimationFrame(each);
+  if (isOn) {
+    requestAnimationFrame(each);
+  }
 }
 
 /** The next frame: when its callback ran, before style, layout and paint, and when a message posted from it ran,
@@ -164,7 +173,9 @@ function painted(): Promise<{ frame: number; end: number }> {
     requestAnimationFrame(() => {
       const frame = performance.now();
       const channel = new MessageChannel();
-      channel.port1.onmessage = () => resolve({ frame, end: performance.now() });
+      channel.port1.onmessage = () => {
+        resolve({ frame, end: performance.now() });
+      };
       channel.port2.postMessage(null);
     }),
   );
@@ -173,7 +184,7 @@ function painted(): Promise<{ frame: number; end: number }> {
 function spread(values: number[]): object {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (share: number) => sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)];
-  return { median: at(1 / 2), p95: at(NINETY_FIFTH), slowest: sorted[sorted.length - 1] };
+  return { median: at(HALF), p95: at(NINETY_FIFTH), slowest: sorted[sorted.length - 1] };
 }
 
 /** What the window draws, marks such as the cursor's included. */
@@ -204,10 +215,11 @@ function pointer(type: string, element: EventTarget, clientX: number, clientY: n
  * caret. */
 async function doubleClick(text: string): Promise<object> {
   const element = named(text);
-  if (!element) return { error: `nothing on the glass is named ${text}` };
-  const box = element.getBoundingClientRect();
-  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-  for (const detail of [1, 2]) {
+  if (!element) {
+    return { error: `nothing on the glass is named ${text}` };
+  }
+  const [x, y] = middle(element);
+  for (let detail = 1; detail <= DOUBLE_CLICK; detail += 1) {
     pointer('pointerdown', element, x, y, detail);
     pointer('pointerup', element, x, y, detail);
   }
@@ -219,7 +231,9 @@ async function doubleClick(text: string): Promise<object> {
 /** A click on the square of the named switch: the field as it then shows. */
 async function clickToggle(label: string): Promise<object> {
   const square = named(label)?.querySelector('.toggle');
-  if (!square) return { error: `no switch is named ${label}` };
+  if (!square) {
+    return { error: `no switch is named ${label}` };
+  }
   clickOn(square);
   await lastAnswer;
   await painted();
@@ -234,15 +248,16 @@ function glassType(): object {
 
 /** A click in the middle of an element, through the page's one pointer listener. */
 function clickOn(element: Element): void {
-  const box = element.getBoundingClientRect();
-  pointer('pointerdown', element, box.left + box.width / 2, box.top + box.height / 2);
-  pointer('pointerup', element, box.left + box.width / 2, box.top + box.height / 2);
+  pointer('pointerdown', element, ...middle(element));
+  pointer('pointerup', element, ...middle(element));
 }
 
 /** A click on the named thing, on the glass first or in the sidebar first, answered and painted. */
 async function click(text: string, first: 'glass' | 'sidebar' = 'glass'): Promise<object> {
   const element = named(text, first);
-  if (!element) return { error: `nothing on the glass is named ${text}` };
+  if (!element) {
+    return { error: `nothing on the glass is named ${text}` };
+  }
   clickOn(element);
   await lastAnswer;
   await painted();
@@ -252,16 +267,18 @@ async function click(text: string, first: 'glass' | 'sidebar' = 'glass'): Promis
 /** A drag along the named field's gauge to a share of its width, in moves a frame apart; the value's text after. */
 async function drag(label: string, to: number, moves: number): Promise<object> {
   const gauge = named(label)?.querySelector<HTMLElement>('.gauge');
-  if (!gauge) return { error: `no gauge is named ${label}` };
+  if (!gauge) {
+    return { error: `no gauge is named ${label}` };
+  }
   const box = gauge.getBoundingClientRect();
-  const middle = box.top + box.height / 2;
+  const [, y] = middleOf(box);
   const along = (share: number) => box.left + box.width * share;
-  pointer('pointerdown', gauge, along(DRAG_START), middle);
+  pointer('pointerdown', gauge, along(DRAG_START), y);
   for (let move = 1; move <= moves; move += 1) {
-    pointer('pointermove', gauge, along(DRAG_START + ((to - DRAG_START) * move) / moves), middle);
+    pointer('pointermove', gauge, along(DRAG_START + ((to - DRAG_START) * move) / moves), y);
     await painted();
   }
-  pointer('pointerup', gauge, along(to), middle);
+  pointer('pointerup', gauge, along(to), y);
   await lastAnswer;
   await painted();
   return field(label);
@@ -271,11 +288,9 @@ async function drag(label: string, to: number, moves: number): Promise<object> {
  * drew its cursor as a move while the pointer was over it, and the scenes' names after. */
 async function dragOnto(from: string, onto: string): Promise<object> {
   const [start, end] = [named(from), named(onto)];
-  if (!start || !end) return { error: `nothing on the glass is named ${from} or ${onto}` };
-  const middle = (element: Element): [number, number] => {
-    const box = element.getBoundingClientRect();
-    return [box.left + box.width / 2, box.top + box.height / 2];
-  };
+  if (!start || !end) {
+    return { error: `nothing on the glass is named ${from} or ${onto}` };
+  }
   pointer('pointerdown', start, ...middle(start));
   pointer('pointermove', start, ...middle(end));
   await painted();
@@ -285,7 +300,7 @@ async function dragOnto(from: string, onto: string): Promise<object> {
   pointer('pointerup', start, ...middle(end));
   await lastAnswer;
   await painted();
-  const scenes = [...document.querySelectorAll('.scene-header .name')].map((name) => name.textContent ?? '');
+  const scenes = [...document.querySelectorAll('.scene-header .name')].map((name) => name.textContent);
   return { is_carrying: isCarrying, scenes };
 }
 
@@ -293,23 +308,25 @@ async function dragOnto(from: string, onto: string): Promise<object> {
  * clicks or drags on it, a click where the two are one: the drawing's lines after. */
 async function dragDrawing(from: [number, number], to: [number, number]): Promise<object> {
   const drawing = shownGlass()?.querySelector<HTMLElement>('.character-grid[data-target]');
-  if (!drawing) return { error: 'the glass shows no drawing' };
-  const middle = ([line, column]: [number, number]): [number, number] => {
+  if (!drawing) {
+    return { error: 'the glass shows no drawing' };
+  }
+  const character = ([line, column]: [number, number]): [number, number] => {
     const [box, cell, style] = [drawing.getBoundingClientRect(), characterSize(drawing), getComputedStyle(drawing)];
-    const left = box.left + Number.parseFloat(style.paddingLeft) - drawing.scrollLeft;
-    const top = box.top + Number.parseFloat(style.paddingTop) - drawing.scrollTop;
-    return [left + (column + 0.5) * cell.width, top + (line + 0.5) * cell.height];
+    const left = box.left + Number.parseFloat(style.paddingLeft) - drawing.scrollLeft + column * cell.width;
+    const top = box.top + Number.parseFloat(style.paddingTop) - drawing.scrollTop + line * cell.height;
+    return middleOf({ left, top, width: cell.width, height: cell.height });
   };
-  pointer('pointerdown', drawing, ...middle(from));
+  pointer('pointerdown', drawing, ...character(from));
   if (from[0] !== to[0] || from[1] !== to[1]) {
-    pointer('pointermove', drawing, ...middle(to));
+    pointer('pointermove', drawing, ...character(to));
     await painted();
     await lastAnswer;
   }
-  pointer('pointerup', drawing, ...middle(to));
+  pointer('pointerup', drawing, ...character(to));
   await lastAnswer;
   await painted();
-  return { lines: (drawing.textContent ?? '').split('\n') };
+  return { lines: drawing.textContent.split('\n') };
 }
 
 /** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
@@ -319,7 +336,9 @@ async function settled(): Promise<void> {
   const slides = document
     .getAnimations()
     .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
-  for (const slide of slides) slide.finish();
+  for (const slide of slides) {
+    slide.finish();
+  }
   await Promise.all(slides.map((animation) => animation.finished));
 }
 
@@ -358,14 +377,16 @@ function cursor(): object {
 /** The titles of the tabs drawn without an icon. */
 function tabsWithoutIcon(): string[] {
   const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs .tab') ?? [];
-  return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
+  return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent);
 }
 
 /** Arrange's grid scrolled to its far corner: how far it went down and across, where the first track's header and
  * the first scene's header stood before and after, and how many cells each of its rows holds, top to bottom. */
 async function scrollGrid(): Promise<object> {
   const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
-  if (!grid) return { error: 'Arrange is not shown' };
+  if (!grid) {
+    return { error: 'Arrange is not shown' };
+  }
   const places = () => ({
     header: boxOf(grid.querySelector('.track-header')),
     scene: boxOf(grid.querySelector('.scene-header')),
@@ -381,28 +402,29 @@ async function scrollGrid(): Promise<object> {
 
 /** A scroll arrow of the tab box clicked a number of times: whether the tab box holds more than it shows, whether its
  * arrow is shown, the lines it moved, and how far the glass itself scrolled. */
-async function scrollArrow(down: boolean, count: number): Promise<object> {
+async function scrollArrow(isDown: boolean, count: number): Promise<object> {
   const glass = shownGlass();
   const frame = glass?.querySelector(`.${TAB_FRAME}`);
   const area = frame?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-  if (!glass || !frame) return { error: 'no tab box is on the glass' };
-  const overflows = !!area && area.scrollHeight > area.clientHeight + 1;
-  const arrow = frame.querySelector<HTMLElement>(`:scope > .scroll-arrows [data-scroll-rows="${down ? 1 : -1}"]`);
+  if (!glass || !frame) {
+    return { error: 'no tab box is on the glass' };
+  }
+  const isOverflowing = !!area && area.scrollHeight > area.clientHeight + 1;
+  const arrow = frame.querySelector<HTMLElement>(`:scope > .scroll-arrows [data-scroll-rows="${isDown ? 1 : -1}"]`);
   if (!arrow || !area || arrow.getBoundingClientRect().height === 0) {
-    return { overflows, is_shown: false, rows: 0, glass: glass.scrollTop };
+    return { overflows: isOverflowing, is_shown: false, rows: 0, glass: glass.scrollTop };
   }
   const row = Number.parseFloat(getComputedStyle(area).lineHeight) || 1;
   for (let click = 0; click < count; click += 1) {
     clickOn(arrow);
     await painted();
   }
-  return { overflows, is_shown: true, rows: Math.round(area.scrollTop / row), glass: glass.scrollTop };
+  return { overflows: isOverflowing, is_shown: true, rows: Math.round(area.scrollTop / row), glass: glass.scrollTop };
 }
 
 /** Whether an element shows at its middle, nothing drawn over it there. */
 function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
-  const box = element.getBoundingClientRect();
-  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  const [x, y] = middle(element);
   const isInArea = x > area.left && x < area.right && y > area.top && y < area.bottom;
   const onTop = isInArea ? document.elementFromPoint(x, y) : null;
   return onTop !== null && element.contains(onTop);
@@ -419,7 +441,9 @@ function backToArrange(): HTMLElement | null {
 function covering(): object {
   const stack = document.querySelector<HTMLElement>('.glass-stack');
   const glass = shownGlass();
-  if (!stack || !glass) return { error: 'the glass is not shown' };
+  if (!stack || !glass) {
+    return { error: 'the glass is not shown' };
+  }
   const area = stack.getBoundingClientRect();
   const arrange = [...document.querySelectorAll('.arrange-grid [data-target]')];
   return {
@@ -435,7 +459,9 @@ function covering(): object {
 /** Back to Arrange clicked, answered and painted: how the page area is covered then. */
 async function back(): Promise<object> {
   const button = backToArrange();
-  if (!button) return { error: 'Back to Arrange does not apply' };
+  if (!button) {
+    return { error: 'Back to Arrange does not apply' };
+  }
   clickOn(button);
   await lastAnswer;
   await painted();
@@ -448,13 +474,17 @@ async function back(): Promise<object> {
  * whether it lies whole inside the glass, and whether each end has columns past it. */
 async function columns(chevrons: number): Promise<object> {
   const glass = shownGlass();
-  if (!glass) return { error: 'the glass is not shown' };
+  if (!glass) {
+    return { error: 'the glass is not shown' };
+  }
   const rows = [...glass.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)];
   const end = chevrons < 0 ? 'before' : 'after';
   for (let click = 0; click < Math.abs(chevrons); click += 1) {
     for (const row of rows) {
       const chevron = row.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
-      if (chevron && getComputedStyle(chevron).display !== 'none') clickOn(chevron);
+      if (chevron && getComputedStyle(chevron).display !== 'none') {
+        clickOn(chevron);
+      }
     }
     await painted();
   }
@@ -492,10 +522,19 @@ function untitled(): string[] {
  * shows. */
 async function open(text: string): Promise<object> {
   const element = named(text, 'sidebar');
-  if (!element) return { error: `nothing on the glass or in the sidebar is named ${text}` };
-  const box = element.getBoundingClientRect();
-  const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail: 2 };
-  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  if (!element) {
+    return { error: `nothing on the glass or in the sidebar is named ${text}` };
+  }
+  const init = {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    buttons: 1,
+    detail: DOUBLE_CLICK,
+  };
+  const [x, y] = middle(element);
   element.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x, clientY: y }));
   element.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: x, clientY: y }));
   await lastAnswer;
@@ -512,7 +551,8 @@ function shown(): object {
   const cursor = cursorRow?.getBoundingClientRect();
   // What the cursor's row opens, such as a draw section's lines, shows its first line under it.
   const opened = cursorRow?.nextElementSibling?.matches('.character-grid') ? cursorRow.nextElementSibling : null;
-  const isOpenedSeen = !opened || !cursor || !tabBox || opened.getBoundingClientRect().top + cursor.height <= tabBox.bottom;
+  const isOpenedSeen =
+    !opened || !cursor || !tabBox || opened.getBoundingClientRect().top + cursor.height <= tabBox.bottom;
   return {
     is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
     text: glass?.textContent ?? '',
@@ -522,9 +562,11 @@ function shown(): object {
 
 /** A click where nothing is to be clicked, on the sidebar's heading or on the page's caption, answered and painted:
  * what the cursor is on then. */
-async function clickBlank(inSidebar: boolean): Promise<object> {
-  const words = document.querySelector(inSidebar ? '.sidebar-heading' : '.page-caption');
-  if (!words) return { error: 'no heading or caption is shown' };
+async function clickBlank(isInSidebar: boolean): Promise<object> {
+  const words = document.querySelector(isInSidebar ? '.sidebar-heading' : '.page-caption');
+  if (!words) {
+    return { error: 'no heading or caption is shown' };
+  }
   clickOn(words);
   await lastAnswer;
   await painted();
@@ -535,6 +577,8 @@ async function clickBlank(inSidebar: boolean): Promise<object> {
 const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 /** The most presses of one arrow before a walk gives up, past any row or line a page holds. */
 const LONGEST_WALK = 400;
+/** The place of the target in where the cursor stands, after the side and the tab. */
+const TARGET_PART = 2;
 
 /** Where the glass's cursor stands: the side and the tab shown, then the target of what it is on; in a drawing, which
  * is one target however its own cursor moves, also where its own cursor stands in what it shows. */
@@ -542,7 +586,9 @@ function cursorAt(): string {
   const glass = shownGlass();
   const title = (selector: string) => glass?.querySelector(selector)?.textContent ?? '';
   const target = glass?.querySelector('.cursor')?.closest('[data-target]')?.getAttribute('data-target') ?? '';
-  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), target + drawingCursor()].join('|');
+  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), target + drawingCursor()].join(
+    '|',
+  );
 }
 
 /** Where a drawing's own cursor stands, by the text before it and the text the drawing shows, which changes as it
@@ -550,16 +596,18 @@ function cursorAt(): string {
 function drawingCursor(): string {
   const drawing = shownGlass()?.querySelector('.character-grid.cursor');
   const cell = drawing?.querySelector('.cursor-cell');
-  if (!drawing || !cell) return '';
+  if (!drawing || !cell) {
+    return '';
+  }
   const before = document.createRange();
   before.setStart(drawing, 0);
   before.setEndBefore(cell);
-  return `@${before.toString().length}:${drawing.textContent ?? ''}`;
+  return `@${before.toString().length}:${drawing.textContent}`;
 }
 
 /** What the glass shows around its cursor: the side and the tab; and the target the cursor is on. */
-const shownAround = (at: string) => at.split('|').slice(0, 2).join('|');
-const targetOf = (at: string) => (at.split('|')[2] ?? '').split('@')[0];
+const shownAround = (at: string) => at.split('|').slice(0, TARGET_PART).join('|');
+const targetOf = (at: string) => (at.split('|')[TARGET_PART] ?? '').split('@')[0];
 
 /** Every control on the glass reached by the arrows from where its cursor stands, and from there back: Up to the top
  * and Down to the bottom, then at each place met so, its row walked Right to its end, Down and back Up at each step
@@ -569,28 +617,24 @@ const targetOf = (at: string) => (at.split('|')[2] ?? '').split('@')[0];
  * on it or on what holds it (a gauge's field, a play button's cell), on the side and tab the page opened on, or on a
  * tab or a side itself. Answers the controls never reached, by their words, and the places not led back from. */
 async function reach(): Promise<object> {
-  const glass = shownGlass();
   const start = cursorAt();
-  const controls = [...(glass?.querySelectorAll<HTMLElement>('[data-target]') ?? [])].map((element) => {
-    const holders: string[] = [];
-    for (let at: Element | null = element; at; at = at.parentElement?.closest('[data-target]') ?? null) {
-      holders.push(at.getAttribute('data-target') ?? '');
-    }
-    return { name: words(element) ?? element.className, holders };
-  });
+  const controls = controlsOnGlass();
   const reached = new Set([targetOf(start)]);
   const step = async (key: string): Promise<string> => {
     await stepOnPage(key);
     const at = cursorAt();
-    const isLabel = shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
-    if (isLabel || shownAround(at) === shownAround(start)) reached.add(targetOf(at));
+    if (isCursorOnTab() || shownAround(at) === shownAround(start)) {
+      reached.add(targetOf(at));
+    }
     return at;
   };
   const toEnd = async (key: string, from: string): Promise<string[]> => {
     const passed = [from];
     while (passed.length < LONGEST_WALK) {
       const at = await step(key);
-      if (at === passed[passed.length - 1]) break;
+      if (at === passed[passed.length - 1]) {
+        break;
+      }
       passed.push(at);
     }
     return passed;
@@ -598,7 +642,9 @@ async function reach(): Promise<object> {
   const walkTo = async (line: string[], from: string, index: number): Promise<string> => {
     let at = from;
     const distance = index - line.indexOf(from);
-    for (let count = 0; count < Math.abs(distance); count += 1) at = await step(distance > 0 ? DOWN : UP);
+    for (let count = 0; count < Math.abs(distance); count += 1) {
+      at = await step(distance > 0 ? DOWN : UP);
+    }
     return at;
   };
   // Away from a place to the end and back again until there, so that a column met along a row is walked too.
@@ -606,7 +652,9 @@ async function reach(): Promise<object> {
     let at = (await toEnd(away, from)).pop() ?? from;
     for (let count = 0; at !== from && count < LONGEST_WALK; count += 1) {
       const next = await step(back);
-      if (next === at) break;
+      if (next === at) {
+        break;
+      }
       at = next;
     }
     return at === from;
@@ -615,10 +663,13 @@ async function reach(): Promise<object> {
   // shown changes), and Down to the place again.
   const rowOver = async (from: string): Promise<boolean> => {
     const over = await step(UP);
-    if (over === from) return true;
-    const isTabs = shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
-    const along = isTabs ? [over] : await toEnd(RIGHT, over);
-    for (let count = 1; count < along.length; count += 1) await step(LEFT);
+    if (over === from) {
+      return true;
+    }
+    const along = isCursorOnTab() ? [over] : await toEnd(RIGHT, over);
+    for (let count = 1; count < along.length; count += 1) {
+      await step(LEFT);
+    }
     return (await step(DOWN)) === from;
   };
   const top = (await toEnd(UP, start)).pop() ?? start;
@@ -630,19 +681,47 @@ async function reach(): Promise<object> {
     let rowEnd = at;
     for (let count = 0; count < LONGEST_WALK; count += 1) {
       const next = await step(RIGHT);
-      if (next === rowEnd) break;
+      if (next === rowEnd) {
+        break;
+      }
       rowEnd = next;
-      if (!(await awayAndBack(rowEnd, DOWN, UP))) stuck.push(`the column under ${rowEnd}`);
-      if (index === 0 && !(await rowOver(rowEnd))) stuck.push(`the row over ${rowEnd}`);
+      if (!(await awayAndBack(rowEnd, DOWN, UP))) {
+        stuck.push(`the column under ${rowEnd}`);
+      }
+      if (index === 0 && !(await rowOver(rowEnd))) {
+        stuck.push(`the row over ${rowEnd}`);
+      }
     }
     at = (await toEnd(LEFT, rowEnd)).pop() ?? at;
     // A page opened on a tab after the first (a mixer's) comes back to its line by Right.
-    for (let count = 0; !line.includes(at) && count < LONGEST_WALK; count += 1) at = await step(RIGHT);
-    if (!line.includes(at)) stuck.push(`the row of ${line[index]}, left at ${at}`);
+    for (let count = 0; !line.includes(at) && count < LONGEST_WALK; count += 1) {
+      at = await step(RIGHT);
+    }
+    if (!line.includes(at)) {
+      stuck.push(`the row of ${line[index]}, left at ${at}`);
+    }
   }
-  if (stuck.length === 0 && (await walkTo(line, at, line.indexOf(start))) !== start) stuck.push('the way back to the start');
+  if (stuck.length === 0 && (await walkTo(line, at, line.indexOf(start))) !== start) {
+    stuck.push('the way back to the start');
+  }
   const missing = controls.filter((control) => !control.holders.some((holder) => reached.has(holder)));
   return { missing: [...new Set(missing.map((control) => control.name))], stuck };
+}
+
+/** Every control on the glass, by its words, with the targets that hold it, itself first. */
+function controlsOnGlass(): { name: string; holders: string[] }[] {
+  return [...(shownGlass()?.querySelectorAll<HTMLElement>('[data-target]') ?? [])].map((element) => {
+    const holders: string[] = [];
+    for (let at: Element | null = element; at; at = at.parentElement?.closest('[data-target]') ?? null) {
+      holders.push(at.getAttribute('data-target') ?? '');
+    }
+    return { name: words(element) ?? element.className, holders };
+  });
+}
+
+/** Whether the glass's cursor is on a tab or a side. */
+function isCursorOnTab(): boolean {
+  return shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
 }
 
 /** The top bar's things from left to right after the sidebar's mode keys, each by its name (the set's file name, a
@@ -657,7 +736,7 @@ function topBar(): object {
 /** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
 function sidebar(): object {
   const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
-  const rows = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')].map((row) => row.textContent ?? '');
+  const rows = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')].map((row) => row.textContent);
   const filter = boxOf(document.querySelector('.sidebar .filter'));
   return { heading, rows, filter, group: boxOf(document.querySelector('.sidebar .group')) };
 }
@@ -684,15 +763,17 @@ function pluses(): object[] {
     text.selectNodeContents(cell);
     const plus = text.getBoundingClientRect();
     const box = cell.getBoundingClientRect();
-    const middle = (start: number, size: number) => start + size / 2;
+    const [[plusX, plusY], [boxX, boxY]] = [middleOf(plus), middleOf(box)];
     return {
       cell: cell.className,
-      across: middle(plus.left, plus.width) - middle(box.left, box.width),
-      down: middle(plus.top, plus.height) - middle(box.top, box.height),
+      across: plusX - boxX,
+      down: plusY - boxY,
       is_seen: !!grid && isInside(box, grid.getBoundingClientRect()),
     };
   });
-  for (const cell of cells) cell.closest(`.${SCROLL_AREA}`)?.scrollTo(0, 0);
+  for (const cell of cells) {
+    cell.closest(`.${SCROLL_AREA}`)?.scrollTo(0, 0);
+  }
   return shown;
 }
 
@@ -713,7 +794,9 @@ function titled(hint: string): HTMLElement | undefined {
  * answer. */
 async function button(hint: string): Promise<object> {
   const found = titled(hint);
-  if (!found) return { error: `no button says ${hint}` };
+  if (!found) {
+    return { error: `no button says ${hint}` };
+  }
   clickOn(found);
   await lastAnswer;
   await painted();
@@ -728,9 +811,10 @@ const PRESS_TIME = 80;
  * is drawn under the pointer by then; the page's answer awaited. */
 async function pressInSidebar(text: string): Promise<object> {
   const found = named(text, 'sidebar') ?? titled(text);
-  if (!found) return { error: `nothing in the sidebar or its mode icons says ${text}` };
-  const box = found.getBoundingClientRect();
-  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  if (!found) {
+    return { error: `nothing in the sidebar or its mode icons says ${text}` };
+  }
+  const [x, y] = middle(found);
   pointer('pointerdown', found, x, y);
   await lastAnswer;
   await painted();
@@ -744,7 +828,9 @@ async function pressInSidebar(text: string): Promise<object> {
 /** A click on the glass round a dialog just inside its top left corner, outside the dialog, answered and painted. */
 async function clickShade(): Promise<object> {
   const shade = document.querySelector('.subwindow-shade');
-  if (!shade) return { error: 'no dialog is open' };
+  if (!shade) {
+    return { error: 'no dialog is open' };
+  }
   const box = shade.getBoundingClientRect();
   pointer('pointerdown', shade, box.left + 1, box.top + 1);
   pointer('pointerup', shade, box.left + 1, box.top + 1);
@@ -757,13 +843,17 @@ async function clickShade(): Promise<object> {
  * took from the box, and how many rows the sidebar's list then shows. */
 async function typeFilter(text: string): Promise<object> {
   const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
-  if (!box) return { error: 'the sidebar has no filter box' };
+  if (!box) {
+    return { error: 'the sidebar has no filter box' };
+  }
   clickOn(box);
   box.focus();
   let taken = 0;
   for (const letter of text) {
     const key = new KeyboardEvent('keydown', { key: letter, code: letter, bubbles: true, cancelable: true });
-    if (!box.dispatchEvent(key)) taken += 1;
+    if (!box.dispatchEvent(key)) {
+      taken += 1;
+    }
     box.value += letter;
     box.dispatchEvent(new Event('input', { bubbles: true }));
     await lastAnswer;
@@ -776,7 +866,9 @@ async function typeFilter(text: string): Promise<object> {
  * text after. */
 async function typeBox(text: string): Promise<object> {
   const box = document.querySelector<HTMLInputElement>('.subwindow .dialog-box');
-  if (!box) return { error: 'no dialog with a box is open' };
+  if (!box) {
+    return { error: 'no dialog with a box is open' };
+  }
   box.focus();
   box.value = text;
   box.dispatchEvent(new Event('input', { bubbles: true }));
@@ -788,7 +880,9 @@ async function typeBox(text: string): Promise<object> {
 /** The sidebar's filter box's text, all of it selected, the caret in the box. */
 function filterBox(): object {
   const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
-  if (!box) return { error: 'the sidebar has no filter box' };
+  if (!box) {
+    return { error: 'the sidebar has no filter box' };
+  }
   box.focus();
   box.select();
   return { text: box.value };
@@ -797,13 +891,19 @@ function filterBox(): object {
 /** A system's Edit item as the web engine raises it, by its clipboard event, in the sidebar's filter box or on the
  * page: whether the page took the engine's question whether the item is greyed (answering it is not), and whether it
  * took the item chosen. */
-async function systemItem(event: string, inBox: boolean): Promise<object> {
+async function systemItem(event: string, isInBox: boolean): Promise<object> {
   const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
-  if (!box) return { error: 'the sidebar has no filter box' };
-  if (inBox) box.focus();
-  else box.blur();
-  const target = inBox ? box : document.body;
-  const isTaken = (type: string) => !target.dispatchEvent(new ClipboardEvent(type, { bubbles: true, cancelable: true }));
+  if (!box) {
+    return { error: 'the sidebar has no filter box' };
+  }
+  if (isInBox) {
+    box.focus();
+  } else {
+    box.blur();
+  }
+  const target = isInBox ? box : document.body;
+  const isTaken = (type: string) =>
+    !target.dispatchEvent(new ClipboardEvent(type, { bubbles: true, cancelable: true }));
   const isQuestionTaken = isTaken(`before${event}`);
   const isChoiceTaken = isTaken(event);
   await lastAnswer;
@@ -818,9 +918,11 @@ type SubwindowShown = { title: string; rows: string[]; is_in_place: boolean; wid
  * None where no subwindow is open. */
 function subwindow(): SubwindowShown | null {
   const frame = document.querySelector<HTMLElement>('.subwindow, .dropdown');
-  if (!frame) return null;
+  if (!frame) {
+    return null;
+  }
   const shownRows = [...frame.querySelectorAll('.table-row')].filter((row) => !row.closest(`.${UNSEEN_TAB}`));
-  const rows = shownRows.map((row) => row.textContent ?? '');
+  const rows = shownRows.map((row) => row.textContent);
   const box = frame.getBoundingClientRect();
   const size = { width: box.width, height: box.height };
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
@@ -837,14 +939,18 @@ function subwindow(): SubwindowShown | null {
   const isLinedUp =
     !frame.classList.contains('top-bar-dropdown') ||
     (Math.abs(box.left - under.left) < EDGE_GRAIN && Math.abs(box.right - under.right) < EDGE_GRAIN);
-  const title = words(anchor) ?? anchor.textContent ?? '';
+  const title = words(anchor) ?? anchor.textContent;
   return { title, rows, is_in_place: isOver && isNext && isLinedUp, ...size };
+}
+
+/** The middle of a box, where a pointer is aimed at it. */
+function middleOf(box: Box): [number, number] {
+  return [box.left + box.width * HALF, box.top + box.height * HALF];
 }
 
 /** The middle of an element's box. */
 function middle(element: Element): [number, number] {
-  const box = element.getBoundingClientRect();
-  return [box.left + box.width / 2, box.top + box.height / 2];
+  return middleOf(element.getBoundingClientRect());
 }
 
 /** The pointer moved as a person's is, a pixel at a time from one point to another: at each pixel the element it was
@@ -871,16 +977,18 @@ async function pointerLeaves(): Promise<object> {
   const anchor = dropdown?.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
   const row = dropdown?.querySelector('.table-row');
   const elsewhere = document.querySelector('.glass-stack');
-  if (!dropdown || !anchor || !row || !elsewhere) return { error: 'no dropdown is open from a thing on the page' };
+  if (!dropdown || !anchor || !row || !elsewhere) {
+    return { error: 'no dropdown is open from a thing on the page' };
+  }
   const onRow = middle(row);
   movePointer([onRow[0], middle(anchor)[1]], onRow);
   await lastAnswer;
   await painted();
-  const staysBetween = subwindow() !== null;
+  const isStayingBetween = subwindow() !== null;
   movePointer(onRow, middle(elsewhere));
   await lastAnswer;
   await painted();
-  return { stays_between: staysBetween, left: subwindow() };
+  return { stays_between: isStayingBetween, left: subwindow() };
 }
 
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
@@ -892,8 +1000,12 @@ function isRightLanding(field: Element, key: string, landed: Element | null | un
   const at = own.indexOf(field);
   const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
   const landedBand = landed?.closest(`.${COLUMN_ROW}`);
-  if (key === LEFT || key === RIGHT) return landedBand === band;
-  if (next) return landed === next;
+  if (key === LEFT || key === RIGHT) {
+    return landedBand === band;
+  }
+  if (next) {
+    return landed === next;
+  }
   return landedBand !== band || landed === field || (key === UP && !!landed?.classList.contains('tab'));
 }
 
@@ -910,17 +1022,25 @@ async function arrows(): Promise<string[]> {
     let from: Element | null | undefined = field;
     while (from) {
       const key = untried.get(from)?.shift();
-      if (!key) break;
+      if (!key) {
+        break;
+      }
       if (at !== from) {
         clickOn(from);
         await lastAnswer;
-        if (subwindow()) pressKey('Escape');
+        if (subwindow()) {
+          pressKey('Escape');
+        }
       }
       await stepOnPage(key);
       at = cursorAtGlass();
-      if (!isRightLanding(from, key, at)) problems.push(`${key} from ${words(from)} lands on ${words(at) ?? at?.textContent}`);
+      if (!isRightLanding(from, key, at)) {
+        problems.push(`${key} from ${words(from)} lands on ${words(at) ?? at?.textContent}`);
+      }
       const glass = shownGlass();
-      if (glass) problems.push(...cursorValueReads(glass));
+      if (glass) {
+        problems.push(...cursorValueReads(glass));
+      }
       from = at;
     }
   }
@@ -930,7 +1050,9 @@ async function arrows(): Promise<string[]> {
 /** Each choice field on the glass clicked open and closed by ESC: the problems found, by the field's label, where its
  * dropdown does not open with choices next to it, the page under it changes, or ESC leaves it open. */
 async function dropdowns(): Promise<string[]> {
-  const fields = [...(shownGlass()?.querySelectorAll('.field') ?? [])].filter((field) => field.querySelector('.picker-mark'));
+  const fields = [...(shownGlass()?.querySelectorAll('.field') ?? [])].filter((field) =>
+    field.querySelector('.picker-mark'),
+  );
   const problems: string[] = [];
   for (const field of fields) {
     const label = words(field) ?? '';
@@ -939,8 +1061,12 @@ async function dropdowns(): Promise<string[]> {
     clickOn(field);
     await lastAnswer;
     const shown = subwindow();
-    if (!shown || shown.rows.length === 0 || !shown.is_in_place) problems.push(`${label} opens ${JSON.stringify(shown)}`);
-    if (shownGlass() !== glass || glass?.textContent !== before) problems.push(`${label}'s dropdown changes the page`);
+    if (!shown || shown.rows.length === 0 || !shown.is_in_place) {
+      problems.push(`${label} opens ${JSON.stringify(shown)}`);
+    }
+    if (shownGlass() !== glass || glass?.textContent !== before) {
+      problems.push(`${label}'s dropdown changes the page`);
+    }
     // Down past the rows the dropdown shows: its cursor's row stays in view.
     for (let row = 0; row < (shown?.rows.length ?? 0); row += 1) {
       pressKey('ArrowDown');
@@ -949,12 +1075,18 @@ async function dropdowns(): Promise<string[]> {
     await painted();
     const frame = document.querySelector('.dropdown')?.getBoundingClientRect();
     const cursorRow = document.querySelector('.dropdown .table-row.cursor')?.getBoundingClientRect();
-    if (frame && cursorRow && (cursorRow.top < frame.top - EDGE_GRAIN || cursorRow.bottom > frame.bottom + EDGE_GRAIN)) {
+    if (
+      frame &&
+      cursorRow &&
+      (cursorRow.top < frame.top - EDGE_GRAIN || cursorRow.bottom > frame.bottom + EDGE_GRAIN)
+    ) {
       problems.push(`Down past the end of ${label}'s dropdown leaves its cursor out of view`);
     }
     pressKey('Escape');
     await lastAnswer;
-    if (subwindow()) problems.push(`ESC leaves the dropdown of ${label} open`);
+    if (subwindow()) {
+      problems.push(`ESC leaves the dropdown of ${label} open`);
+    }
   }
   return problems;
 }
@@ -963,17 +1095,24 @@ async function dropdowns(): Promise<string[]> {
  * after, and whether the row fits the glass. */
 async function tabEnds(chevrons: number): Promise<object> {
   const row = shownGlass()?.querySelector<HTMLElement>('.tabs-row');
-  if (!row) return { error: 'no row of tabs is on the glass' };
+  if (!row) {
+    return { error: 'no row of tabs is on the glass' };
+  }
   for (let click = 0; click < chevrons; click += 1) {
     const chevron = row.querySelector('.chevron.after');
-    if (chevron) clickOn(chevron);
+    if (chevron) {
+      clickOn(chevron);
+    }
     await painted();
   }
-  const glass = shownGlass()!.getBoundingClientRect();
+  const glass = shownGlass();
+  if (!glass) {
+    return { error: 'no glass is shown after the chevrons' };
+  }
   return {
     before: row.hasAttribute('data-more-before'),
     after: row.hasAttribute('data-more-after'),
-    fits: isInside(row.getBoundingClientRect(), glass),
+    fits: isInside(row.getBoundingClientRect(), glass.getBoundingClientRect()),
   };
 }
 
@@ -982,11 +1121,19 @@ const SHIFT = 'Shift+';
 const CONTROL = 'Control+';
 
 /** A key pressed on the page as a person presses it, by its web name, Shift or Control held where the name says so. */
-function pressKey(name: string, repeat = false): void {
-  const shiftKey = name.startsWith(SHIFT);
-  const ctrlKey = name.startsWith(CONTROL);
-  const key = shiftKey ? name.slice(SHIFT.length) : ctrlKey ? name.slice(CONTROL.length) : name;
-  const init = { key, code: key, shiftKey, ctrlKey, repeat, bubbles: true, cancelable: true };
+function pressKey(name: string, isRepeat = false): void {
+  const isShift = name.startsWith(SHIFT);
+  const isControl = name.startsWith(CONTROL);
+  const key = isShift ? name.slice(SHIFT.length) : isControl ? name.slice(CONTROL.length) : name;
+  const init = {
+    key,
+    code: key,
+    shiftKey: isShift,
+    ctrlKey: isControl,
+    repeat: isRepeat,
+    bubbles: true,
+    cancelable: true,
+  };
   document.body.dispatchEvent(new KeyboardEvent('keydown', init));
 }
 
@@ -1000,7 +1147,9 @@ function topBarCursor(): string | null {
 async function stepOnPage(key: string): Promise<void> {
   pressKey(key, true);
   await lastAnswer;
-  if (topBarCursor() === null) return;
+  if (topBarCursor() === null) {
+    return;
+  }
   pressKey(DOWN);
   await lastAnswer;
 }
@@ -1031,8 +1180,12 @@ async function press(keys: string[], count: number): Promise<object> {
     const { frame, end } = await painted();
     ownWork.push(applied - started);
     whole.push(end - started);
-    if (!frameStarts.some((start) => start > started && start < frame - SAME_FRAME)) paintedFirst += 1;
-    if (shownText() === before) unchanged += 1;
+    if (!frameStarts.some((start) => start > started && start < frame - SAME_FRAME)) {
+      paintedFirst += 1;
+    }
+    if (shownText() === before) {
+      unchanged += 1;
+    }
   }
   watchFrames(false);
   return { count, own_work: spread(ownWork), whole: spread(whole), painted_first: paintedFirst, unchanged };
@@ -1041,7 +1194,7 @@ async function press(keys: string[], count: number): Promise<object> {
 /** The titles of the glass's sides or tabs, in their row's order. */
 function tabTitles(kind: 'sides' | 'tabs'): string[] {
   const titles = shownGlass()?.querySelectorAll(`.${kind} .tab .tab-title`) ?? [];
-  return [...titles].map((title) => title.textContent ?? '');
+  return [...titles].map((title) => title.textContent);
 }
 
 /** Every thing the window shows under the keys' cursor where the keys are: in the subwindow open, which alone takes
@@ -1059,11 +1212,16 @@ function cursors(): string[] {
  * where nothing else does. A box left holding the focus would take the arrows from llamatron. */
 function focused(): string | null {
   const element = document.activeElement;
-  if (!element || element === document.body) return null;
+  if (!element || element === document.body) {
+    return null;
+  }
   const isFilterTyped =
-    element.classList.contains('filter') && document.querySelector('.sidebar')?.getAttribute('data-keys-in') === 'Filter';
+    element.classList.contains('filter') &&
+    document.querySelector('.sidebar')?.getAttribute('data-keys-in') === 'Filter';
   const isDialogBox = element.classList.contains('dialog-box') && element.closest('.subwindow') !== null;
-  if (isFilterTyped || isDialogBox) return null;
+  if (isFilterTyped || isDialogBox) {
+    return null;
+  }
   return element.className || element.tagName;
 }
 
@@ -1087,98 +1245,107 @@ function stop(): object {
   };
 }
 
+/** A step of the door run once the page has settled (but for a boot's steps), its answer written as the door's text. */
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
-  if (!BOOT_STEPS.includes(step.step)) await settled();
+  if (!BOOT_STEPS.includes(step.step)) {
+    await settled();
+  }
+  return step.step === STEP.Ready ? 'ready' : JSON.stringify(await answer(step));
+}
+
+/** The headings of the glass's sections, in order. */
+function sectionHeadings(): string[] {
+  return [...(shownGlass()?.querySelectorAll('.sections .section-heading .cell') ?? [])].map((row) => row.textContent);
+}
+
+/** What a step of the door answers. */
+async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Promise<unknown> {
   switch (step.step) {
-    case STEP.Ready:
-      return 'ready';
     case STEP.Stop:
-      return JSON.stringify(stop());
+      return stop();
     case STEP.Press:
-      return JSON.stringify(await press(step.keys, step.count));
+      return press(step.keys, step.count);
     case STEP.Keys:
-      return JSON.stringify(await pressAll(step.keys));
+      return pressAll(step.keys);
     case STEP.Click:
-      return JSON.stringify(await click(step.text));
+      return click(step.text);
     case STEP.ClickRow:
-      return JSON.stringify(await click(step.text, 'sidebar'));
+      return click(step.text, 'sidebar');
     case STEP.PressInSidebar:
-      return JSON.stringify(await pressInSidebar(step.text));
+      return pressInSidebar(step.text);
     case STEP.Drag:
-      return JSON.stringify(await drag(step.label, step.to, step.moves));
+      return drag(step.label, step.to, step.moves);
     case STEP.DragOnto:
-      return JSON.stringify(await dragOnto(step.from, step.onto));
+      return dragOnto(step.from, step.onto);
     case STEP.DragDrawing:
-      return JSON.stringify(await dragDrawing(step.from, step.to));
+      return dragDrawing(step.from, step.to);
     case STEP.Boxes:
-      return JSON.stringify(fieldBoxes());
+      return fieldBoxes();
     case STEP.Cursor:
-      return JSON.stringify(cursor());
+      return cursor();
     case STEP.Field:
-      return JSON.stringify(field(step.label));
+      return field(step.label);
     case STEP.DoubleClick:
-      return JSON.stringify(await doubleClick(step.text));
+      return doubleClick(step.text);
     case STEP.ClickToggle:
-      return JSON.stringify(await clickToggle(step.label));
+      return clickToggle(step.label);
     case STEP.GlassType:
-      return JSON.stringify(glassType());
+      return glassType();
     case STEP.Focused:
-      return JSON.stringify(focused());
+      return focused();
     case STEP.ScrollGrid:
-      return JSON.stringify(await scrollGrid());
+      return scrollGrid();
     case STEP.ScrollArrow:
-      return JSON.stringify(await scrollArrow(step.down, step.count));
+      return scrollArrow(step.down, step.count);
     case STEP.Names:
-      return JSON.stringify(names());
+      return names();
     case STEP.Pluses:
-      return JSON.stringify(pluses());
+      return pluses();
     case STEP.DropFile:
-      return JSON.stringify(await dropFile(step.path));
+      return dropFile(step.path);
     case STEP.Sections:
-      return JSON.stringify(
-        [...(shownGlass()?.querySelectorAll('.sections .section-heading .cell') ?? [])].map((row) => row.textContent ?? ''),
-      );
+      return sectionHeadings();
     case STEP.Button:
-      return JSON.stringify(await button(step.hint));
+      return button(step.hint);
     case STEP.TypeFilter:
-      return JSON.stringify(await typeFilter(step.text));
+      return typeFilter(step.text);
     case STEP.Subwindow:
-      return JSON.stringify(subwindow());
+      return subwindow();
     case STEP.ClickShade:
-      return JSON.stringify(await clickShade());
+      return clickShade();
     case STEP.PointerLeaves:
-      return JSON.stringify(await pointerLeaves());
+      return pointerLeaves();
     case STEP.Dropdowns:
-      return JSON.stringify(await dropdowns());
+      return dropdowns();
     case STEP.Arrows:
-      return JSON.stringify(await arrows());
+      return arrows();
     case STEP.TypeBox:
-      return JSON.stringify(await typeBox(step.text));
+      return typeBox(step.text);
     case STEP.FilterBox:
-      return JSON.stringify(filterBox());
+      return filterBox();
     case STEP.SystemItem:
-      return JSON.stringify(await systemItem(step.event, step.in_box));
+      return systemItem(step.event, step.in_box);
     case STEP.TabEnds:
-      return JSON.stringify(await tabEnds(step.chevrons));
+      return tabEnds(step.chevrons);
     case STEP.Back:
-      return JSON.stringify(await back());
+      return back();
     case STEP.Columns:
-      return JSON.stringify(await columns(step.chevrons));
+      return columns(step.chevrons);
     case STEP.Open:
-      return JSON.stringify(await open(step.text));
+      return open(step.text);
     case STEP.Sidebar:
-      return JSON.stringify(sidebar());
+      return sidebar();
     case STEP.ClickBlank:
-      return JSON.stringify(await clickBlank(step.in_sidebar));
+      return clickBlank(step.in_sidebar);
     case STEP.Reach:
-      return JSON.stringify(await reach());
+      return reach();
     case STEP.Boot:
-      return JSON.stringify(await bootReport());
+      return bootReport();
     case STEP.BootAt:
-      return JSON.stringify(await stopBootAt(step.time));
+      return stopBootAt(step.time);
     case STEP.BootEnd:
-      return JSON.stringify(await letBootEnd());
+      return letBootEnd();
   }
 }
 

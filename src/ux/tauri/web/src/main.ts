@@ -20,7 +20,11 @@ const TESTS_BUILD = 'test';
 
 listenForBoot();
 listenForInputs();
-if (import.meta.env.MODE === TESTS_BUILD) void import('./end_to_end/door').then((door) => door.openDoor());
+if (import.meta.env.MODE === TESTS_BUILD) {
+  void import('./end_to_end/door').then((door) => {
+    door.openDoor();
+  });
+}
 void connect((description) => {
   apply(description);
   watchLights();

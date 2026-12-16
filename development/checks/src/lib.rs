@@ -270,17 +270,19 @@ pub(crate) fn every_rust_file() -> Vec<String> {
     files
 }
 
-/// Every file under a folder and its folders, the build's output left out.
+/// Every file under a folder and its folders, the build's output and installed packages left out.
 pub(crate) fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let is_built = path
-            .file_name()
-            .is_some_and(|name| name == rust_names::TARGET);
-        if path.is_dir() && !is_built {
+        let is_not_written_here = path.file_name().is_some_and(|name| {
+            rust_names::NOT_WRITTEN_HERE
+                .iter()
+                .any(|skipped| name == *skipped)
+        });
+        if path.is_dir() && !is_not_written_here {
             every_file(&path, files);
         } else if let Some(text) = path.to_str() {
             files.push(text.to_string());

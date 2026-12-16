@@ -93,8 +93,7 @@ async function step(line) {
     await page.setViewportSize({ width, height });
     // The page measures its new size in the next frame's rendering, before which no step reads it.
     await page.evaluate(() => new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame))));
-  }
-  else {
+  } else {
     // Given, never awaited: the step answers through the door, and the test may end the page once it has.
     await page.evaluate(([event, payload]) => void window.llamatronDoor({ event, id: 0, payload }), [DOOR_EVENT, line]);
     return;

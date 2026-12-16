@@ -27,21 +27,29 @@ export function characterSize(box: HTMLElement): DOMRect {
 /** The character of a drawing under the pointer, by its line and column from the drawing's top left; none off a
  * drawing, so that Rust puts the drawing's cursor on the cell clicked. */
 export function gridCell(element: Element, event: PointerEvent): UiGridCell | null {
-  if (!(element instanceof HTMLElement) || !element.classList.contains('character-grid')) return null;
+  if (!(element instanceof HTMLElement) || !element.classList.contains('character-grid')) {
+    return null;
+  }
   const cell = characterSize(element);
-  if (cell.width === 0 || cell.height === 0) return null;
+  if (cell.width === 0 || cell.height === 0) {
+    return null;
+  }
   const box = element.getBoundingClientRect();
   const style = getComputedStyle(element);
   const x = event.clientX - box.left - Number.parseFloat(style.paddingLeft) + element.scrollLeft;
   const y = event.clientY - box.top - Number.parseFloat(style.paddingTop) + element.scrollTop;
-  if (x < 0 || y < 0) return null;
+  if (x < 0 || y < 0) {
+    return null;
+  }
   return { line: Math.floor(y / cell.height), column: Math.floor(x / cell.width) };
 }
 
 /** The lines and characters of a line of a drawing that show inside a box's padding. */
 function room(box: HTMLElement): { lines: number; columns: number } {
   const cell = characterSize(box);
-  if (cell.width === 0 || cell.height === 0) return told;
+  if (cell.width === 0 || cell.height === 0) {
+    return told;
+  }
   const style = getComputedStyle(box);
   const across = (start: string, end: string) => Number.parseFloat(start) + Number.parseFloat(end);
   const height = box.clientHeight - across(style.paddingTop, style.paddingBottom);
@@ -54,10 +62,14 @@ function room(box: HTMLElement): { lines: number; columns: number } {
 export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, hasDrawing: boolean): void {
   useLayoutEffect(() => {
     const box = tabBox.current;
-    if (!box || !hasDrawing || box.closest('.subwindow')) return;
+    if (!box || !hasDrawing || box.closest('.subwindow')) {
+      return;
+    }
     const tell = () => {
       const now = room(box);
-      if (now.lines === told.lines && now.columns === told.columns) return;
+      if (now.lines === told.lines && now.columns === told.columns) {
+        return;
+      }
       told = now;
       send({ kind: 'Room', ...now });
     };

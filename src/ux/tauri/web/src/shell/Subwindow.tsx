@@ -22,7 +22,9 @@ const SHADE = 'subwindow-shade';
 export const UNSEEN_TAB = 'unseen-tab';
 
 export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
-  if (subwindow?.state !== 'Open') return null;
+  if (subwindow?.state !== 'Open') {
+    return null;
+  }
   return (
     <div class={SHADE} data-closing-action={subwindow.close ?? undefined}>
       <div class="subwindow">
@@ -54,7 +56,14 @@ function DialogBox({ box }: { box: UiTextBox }) {
   if (box.area) {
     const size = { '--area-rows': box.area.rows, '--area-columns': box.area.columns };
     return (
-      <textarea class="dialog-box area" spellcheck={false} data-target={box.target} value={box.text} ref={input} style={size} />
+      <textarea
+        class="dialog-box area"
+        spellcheck={false}
+        data-target={box.target}
+        value={box.text}
+        ref={input}
+        style={size}
+      />
     );
   }
   return (
@@ -73,7 +82,7 @@ function anchorSelector(anchor: UiDropdownAnchor): string {
  * stands for the whole button, whose width the dropdown takes. */
 export function anchorOf(selector: string): Element | null {
   const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest('.leaving'));
-  const last = drawn[drawn.length - 1];
+  const last = drawn.at(-1);
   return last?.closest('.song-button') ?? last ?? null;
 }
 
@@ -85,7 +94,9 @@ function place(dropdown: HTMLElement, anchor: Element): void {
   const isAbove = dropdown.scrollHeight > below && box.top > below;
   dropdown.dataset.side = isAbove ? 'above' : 'below';
   const at = { left: box.left, top: box.top, bottom: box.bottom, width: box.width, room: isAbove ? box.top : below };
-  for (const [name, pixels] of Object.entries(at)) dropdown.style.setProperty(`--anchor-${name}`, `${pixels}px`);
+  for (const [name, pixels] of Object.entries(at)) {
+    dropdown.style.setProperty(`--anchor-${name}`, `${pixels}px`);
+  }
 }
 
 export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
@@ -93,15 +104,21 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
   const anchor = subwindow?.state === 'Dropdown' ? anchorSelector(subwindow.anchor) : null;
   useLayoutEffect(() => {
     const found = anchor === null ? null : anchorOf(anchor);
-    if (frame.current && found) place(frame.current, found);
+    if (frame.current && found) {
+      place(frame.current, found);
+    }
   });
   // The cursor's row brought into view as the keys move it past the rows shown; the pointer scrolls it freely between.
   const cursor = subwindow?.state === 'Dropdown' ? subwindow.list.cursor : null;
   useLayoutEffect(() => {
     const row = frame.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
-    if (frame.current && row) keepInView(frame.current, row);
+    if (frame.current && row) {
+      keepInView(frame.current, row);
+    }
   }, [cursor]);
-  if (subwindow?.state !== 'Dropdown' || anchor === null) return null;
+  if (subwindow?.state !== 'Dropdown' || anchor === null) {
+    return null;
+  }
   return (
     <div
       class={'Target' in subwindow.anchor ? 'dropdown' : 'dropdown top-bar-dropdown'}

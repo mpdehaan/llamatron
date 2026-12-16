@@ -35,15 +35,18 @@ else
     } | sort -u)
 fi
 if [ -n "$changed" ]; then
-    # The window's page, which the window's program embeds when it compiles: its type check and its tests' build, which
-    # the main paths read, where the change touches the window or the built page is missing.
+    # The window's page, which the window's program embeds when it compiles: its type check, its lint and its layout
+    # (as clippy and rustfmt hold the Rust, 1753 A) and its tests' build, which the main paths read, where the change
+    # touches the window or the built page is missing. Its packages are installed from its lock file first where npm
+    # finds one missing or at another version than the lock file pins, as after a package is added.
     page=src/ux/tauri/web
     if printf '%s\n' "$changed" | grep -q '^src/ux/' || [ ! -f "$page/dist/index.html" ]; then
-        if [ ! -d "$page/node_modules" ]; then
-            echo "check before commit: the window's page needs its packages: run sh setup.sh" >&2
-            exit 1
+        if ! npm --prefix "$page" ls --silent >/dev/null 2>&1; then
+            npm --prefix "$page" ci --no-audit --no-fund --loglevel=error
         fi
         npm --prefix "$page" run --silent check
+        npm --prefix "$page" run --silent lint
+        npm --prefix "$page" run --silent format-check
         npm --prefix "$page" run --silent build-for-tests
     fi
 fi

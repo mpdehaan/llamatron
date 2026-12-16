@@ -14,13 +14,19 @@ export function ColumnRow({ children }: { children: ComponentChildren }) {
   const area = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const row = area.current;
-    if (!row) return undefined;
-    const fit = () => fitColumns(row, null);
+    if (!row) {
+      return undefined;
+    }
+    const fit = () => {
+      fitColumns(row, null);
+    };
     fit();
     void document.fonts.ready.then(fit);
     const watcher = new ResizeObserver(fit);
     watcher.observe(row);
-    return () => watcher.disconnect();
+    return () => {
+      watcher.disconnect();
+    };
   });
   return (
     <div class={COLUMN_ROW}>

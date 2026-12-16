@@ -14,7 +14,8 @@ function columns(table: UiFieldTable): string {
 }
 
 export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiTargetId | null }) {
-  const holdsCursor = (row: UiFieldTable['rows'][number]) => row.cells.some((cell) => cell !== null && cell.target === cursor);
+  const holdsCursor = (row: UiFieldTable['rows'][number]) =>
+    row.cells.some((cell) => cell !== null && cell.target === cursor);
   const remark = table.rows.find(holdsCursor)?.remark ?? null;
   return (
     <div class="field-table" style={{ '--table-columns': columns(table) }}>
@@ -33,7 +34,10 @@ export function FieldTable({ table, cursor }: { table: UiFieldTable; cursor: UiT
             cell === null ? (
               <span class="cell" />
             ) : (
-              <span class={cell.target === cursor ? 'cell field-cell cursor' : 'cell field-cell'} data-target={cell.target}>
+              <span
+                class={cell.target === cursor ? 'cell field-cell cursor' : 'cell field-cell'}
+                data-target={cell.target}
+              >
                 <Value field={cell} />
               </span>
             ),

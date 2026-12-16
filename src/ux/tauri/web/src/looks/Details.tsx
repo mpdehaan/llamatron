@@ -26,7 +26,9 @@ import { SCROLLED_BY_ARROWS, SCROLL_AREA, TAB_FRAME, useCursorInView, useOverflo
 
 function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
   const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
-  const field = (each: UiColumnDescription['fields'][number]) => <FieldRow field={each} isCursor={each.target === cursor} />;
+  const field = (each: UiColumnDescription['fields'][number]) => (
+    <FieldRow field={each} isCursor={each.target === cursor} />
+  );
   const above = column.fields_above_heading;
   return (
     <div class="column" style={cells}>
@@ -45,9 +47,12 @@ function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTar
 function boxes(columns: UiColumnDescription[]): UiColumnDescription[][] {
   const runs: UiColumnDescription[][] = [];
   for (const column of columns) {
-    const last = runs[runs.length - 1];
-    if (column.frame === 'Joined' && last) last.push(column);
-    else runs.push([column]);
+    const last = runs.at(-1);
+    if (column.frame === 'Joined' && last) {
+      last.push(column);
+    } else {
+      runs.push([column]);
+    }
   }
   return runs;
 }

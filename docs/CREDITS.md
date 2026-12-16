@@ -60,6 +60,9 @@ The window's page is built with these tools, none of which is part of the progra
 | [Vite](https://github.com/vitejs/vite) | Evan You and the Vite contributors | MIT | Building the page into the files the program embeds |
 | [@preact/preset-vite](https://github.com/preactjs/preset-vite) | the Preact Team | MIT | Building the page's Preact code |
 | [TypeScript](https://github.com/microsoft/TypeScript) | the TypeScript authors | Apache-2.0 | Checking the page's types |
+| [ESLint](https://github.com/eslint/eslint), with its rules (@eslint/js) | the OpenJS Foundation and the ESLint contributors | MIT | Linting the page's code (`src/ux/tauri/web/eslint.config.js`) |
+| [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint) | the typescript-eslint contributors | MIT | ESLint's rules for the page's TypeScript, which read its types |
+| [Prettier](https://github.com/prettier/prettier) | James Long and the Prettier contributors | MIT | The layout of the page's code and style sheets (`src/ux/tauri/web/.prettierrc.json`) |
 | [Lightning CSS](https://github.com/parcel-bundler/lightningcss) | Devon Govett and the Parcel contributors | MPL-2.0 | Vite's reading of the page's style sheets |
 | [Tauri's command-line tool](https://github.com/tauri-apps/tauri) | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | Packaging the window as a Mac app (`make build-app`) |
 | [Playwright](https://github.com/microsoft/playwright) | the Playwright authors | Apache-2.0 | Running the built page headless for its tests (`make -f Makefile.dev test-page`) |

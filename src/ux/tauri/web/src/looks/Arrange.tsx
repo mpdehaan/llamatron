@@ -10,7 +10,13 @@
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
 // SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a drag carries
 // something over the grid, the cursor stands where it would land, its words green, as the tracker draws a move.
-import type { UiArrangeCell, UiArrangeDescription, UiLightId, UiTargetId, UiTrackGroup } from '../generated/descriptions';
+import type {
+  UiArrangeCell,
+  UiArrangeDescription,
+  UiLightId,
+  UiTargetId,
+  UiTrackGroup,
+} from '../generated/descriptions';
 import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
@@ -74,7 +80,17 @@ function addColumn(base: string, group: UiTrackGroup): string {
 
 /** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it;
  * nothing in an empty cell. */
-function Cell({ cell, base, cursor, hint }: { cell: UiArrangeCell; base: string; cursor: UiTargetId | null; hint: string | null }) {
+function Cell({
+  cell,
+  base,
+  cursor,
+  hint,
+}: {
+  cell: UiArrangeCell;
+  base: string;
+  cursor: UiTargetId | null;
+  hint: string | null;
+}) {
   const { clip } = cell;
   return (
     <div class={marked(clip ? `${base} playable` : base, cell.target, cursor)} data-target={cell.target}>
@@ -96,7 +112,11 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
   return (
     <>
       <div class="corner">
-        <span class={marked('gear', corner.target, cursor)} data-target={corner.target} title={arrange.song_settings?.hint}>
+        <span
+          class={marked('gear', corner.target, cursor)}
+          data-target={corner.target}
+          title={arrange.song_settings?.hint}
+        >
           {arrange.song_settings?.icon && <Icon icon={ICON_DRAWINGS[arrange.song_settings.icon]} />}
           <span class="corner-title">{arrange.title}</span>
         </span>
@@ -104,7 +124,10 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (
-            <div class={marked(trackColumn('track-header', group, at), track.target, cursor)} data-target={track.target}>
+            <div
+              class={marked(trackColumn('track-header', group, at), track.target, cursor)}
+              data-target={track.target}
+            >
               <Light light={track.light} />
               <Name text={track.name} />
             </div>
@@ -165,7 +188,11 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
 export function Arrange({ arrange }: { arrange: UiArrangeDescription }) {
   const area = useCursorInView(arrange.cursor);
   return (
-    <div class={`${SCROLL_AREA} arrange-grid${arrange.is_carrying ? ' carrying' : ''}`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
+    <div
+      class={`${SCROLL_AREA} arrange-grid${arrange.is_carrying ? ' carrying' : ''}`}
+      ref={area}
+      style={{ '--arrange-columns': columns(arrange) }}
+    >
       <Headers arrange={arrange} />
       <Scenes arrange={arrange} />
     </div>

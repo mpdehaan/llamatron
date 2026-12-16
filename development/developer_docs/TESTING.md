@@ -21,7 +21,10 @@ that depends on one, chosen by nextest's `rdeps()` from the workspace's own
 dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
 names the crates each folder uses, and a folder runs where one of them, or a
 crate it depends on, changed. A change to the window walks its main paths and
-leaves the page walk and the tours to the integration tests.
+leaves the page walk and the tours to the integration tests. A change to the
+window also checks the page's TypeScript as the Rust is checked: its types
+with TypeScript, its lint with ESLint and typescript-eslint
+(`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
 `make -f Makefile.dev land` lands one branch at a time: a second landing waits
 for the first to end, for two hours at most. It rebases the branch onto
 `main`, then runs the integration tests on the result: every test, the page

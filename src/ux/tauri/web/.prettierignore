@@ -1,0 +1,15 @@
+# What Prettier leaves alone: what is built, installed or generated, and the files another lane is changing, formatted
+# once its batch lands (2307 A).
+dist/
+node_modules/
+art/
+fonts/
+src/generated/
+package-lock.json
+src/apply.tsx
+src/icons.tsx
+src/input.ts
+src/shell/Sidebar.tsx
+src/shell/TopBar.tsx
+src/widgets/ButtonBar.tsx
+src/widgets/GlassTabs.tsx

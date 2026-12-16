@@ -13,7 +13,9 @@ let lastApplied = 0;
 let apply: Apply = () => {};
 
 function receive(description: UiWindowDescription): void {
-  if (description.revision <= lastApplied) return;
+  if (description.revision <= lastApplied) {
+    return;
+  }
   lastApplied = description.revision;
   apply(description);
 }
@@ -23,7 +25,9 @@ function receive(description: UiWindowDescription): void {
  * dropped). */
 export async function connect(applyDescription: Apply): Promise<void> {
   apply = applyDescription;
-  void listen<string>('description', (event) => receive(JSON.parse(event.payload) as UiWindowDescription));
+  void listen<string>('description', (event) => {
+    receive(JSON.parse(event.payload) as UiWindowDescription);
+  });
   receive(await invoke<UiWindowDescription>('describe'));
 }
 
@@ -44,7 +48,7 @@ export function lights(): Promise<UiLightReport> {
 
 /** Runs each step the test door sends and gives back its answer; only a build with the door sends any. */
 export function onDoorStep(run: (step: string) => Promise<string>): Promise<unknown> {
-  return listen<string>('door-step', async (event) => {
-    await invoke('door_answer', { text: await run(event.payload) });
+  return listen<string>('door-step', (event) => {
+    void run(event.payload).then((text) => invoke('door_answer', { text }));
   });
 }

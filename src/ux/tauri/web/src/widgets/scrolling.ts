@@ -28,10 +28,16 @@ export function keepInView(area: HTMLElement, element: HTMLElement): void {
   const top = box.top + padding(style.borderTopWidth) + padding(style.scrollPaddingTop);
   const bottom = box.bottom - padding(style.borderBottomWidth);
   const left = box.left + padding(style.scrollPaddingLeft);
-  if (place.top < top) area.scrollTop -= Math.ceil(top - place.top);
-  else if (place.bottom > bottom) area.scrollTop += Math.ceil(place.bottom - bottom);
-  if (place.left < left) area.scrollLeft -= left - place.left;
-  else if (place.right > box.right) area.scrollLeft += place.right - box.right;
+  if (place.top < top) {
+    area.scrollTop -= Math.ceil(top - place.top);
+  } else if (place.bottom > bottom) {
+    area.scrollTop += Math.ceil(place.bottom - bottom);
+  }
+  if (place.left < left) {
+    area.scrollLeft -= left - place.left;
+  } else if (place.right > box.right) {
+    area.scrollLeft += place.right - box.right;
+  }
 }
 
 /** The reference for an area that scrolls inside its box, which brings the cursor's element into view whenever the
@@ -40,7 +46,9 @@ export function useCursorInView(cursor: UiTargetId | null) {
   const area = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = area.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
-    if (area.current && element) keepInView(area.current, element);
+    if (area.current && element) {
+      keepInView(area.current, element);
+    }
   }, [cursor]);
   return area;
 }
@@ -57,14 +65,18 @@ export function markTabEnds(strip: HTMLElement): void {
 export function scrollTabsByChevron(element: Element): boolean {
   const chevron = element.closest<HTMLElement>('[data-scroll-tabs]');
   const strip = chevron?.closest(`.${TAB_ROW}`)?.querySelector<HTMLElement>('nav');
-  if (!chevron || !strip) return false;
+  if (!chevron || !strip) {
+    return false;
+  }
   const box = strip.getBoundingClientRect();
   const tabs = [...strip.children] as HTMLElement[];
   const past =
     Number(chevron.dataset.scrollTabs) > 0
       ? tabs.find((tab) => tab.getBoundingClientRect().right > box.right + 1)
       : tabs.reverse().find((tab) => tab.getBoundingClientRect().left < box.left - 1);
-  if (past) keepInView(strip, past);
+  if (past) {
+    keepInView(strip, past);
+  }
   markTabEnds(strip);
   return true;
 }
@@ -80,8 +92,12 @@ const ROUNDING = 1;
  * columns past it is marked. */
 export function fitColumns(area: HTMLElement, first: number | null): void {
   const columns = [...area.children] as HTMLElement[];
-  if (columns.length === 0) return;
-  for (const column of columns) column.hidden = false;
+  if (columns.length === 0) {
+    return;
+  }
+  for (const column of columns) {
+    column.hidden = false;
+  }
   const gap = padding(getComputedStyle(area).columnGap);
   const widths = columns.map((column) => column.getBoundingClientRect().width);
   const fits = (start: number, end: number) =>
@@ -89,14 +105,18 @@ export function fitColumns(area: HTMLElement, first: number | null): void {
     area.clientWidth + ROUNDING;
   const lastFrom = (start: number) => {
     let end = start;
-    while (end + 1 < columns.length && fits(start, end + 1)) end += 1;
+    while (end + 1 < columns.length && fits(start, end + 1)) {
+      end += 1;
+    }
     return end;
   };
   const cursor = columns.findIndex((column) => column.querySelector('.cursor'));
   let start = Math.min(Math.max(first ?? Number(area.dataset.firstColumn ?? 0), 0), columns.length - 1);
   if (first === null && cursor >= 0 && (cursor < start || cursor > lastFrom(start))) {
     start = cursor;
-    while (start > 0 && fits(start - 1, cursor)) start -= 1;
+    while (start > 0 && fits(start - 1, cursor)) {
+      start -= 1;
+    }
   }
   const end = lastFrom(start);
   columns.forEach((column, at) => (column.hidden = at < start || at > end));
@@ -109,7 +129,9 @@ export function fitColumns(area: HTMLElement, first: number | null): void {
 export function scrollColumnsByChevron(element: Element): boolean {
   const chevron = element.closest<HTMLElement>('[data-scroll-columns]');
   const area = chevron?.closest(`.${COLUMN_ROW}`)?.querySelector<HTMLElement>('.columns');
-  if (!chevron || !area) return false;
+  if (!chevron || !area) {
+    return false;
+  }
   fitColumns(area, Number(area.dataset.firstColumn ?? 0) + Number(chevron.dataset.scrollColumns));
   return true;
 }
@@ -126,7 +148,9 @@ export const TAB_FRAME = 'tab-frame';
 export function scrollByArrow(element: Element): boolean {
   const arrow = element.closest<HTMLElement>('[data-scroll-rows]');
   const area = arrow?.closest(`.${SCROLLED_BY_ARROWS}`)?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-  if (!arrow || !area) return false;
+  if (!arrow || !area) {
+    return false;
+  }
   const row = padding(getComputedStyle(area).lineHeight);
   area.scrollTop += Number(arrow.dataset.scrollRows) * row;
   return true;
@@ -144,7 +168,9 @@ function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
   area.style.maxHeight = '';
   const style = getComputedStyle(area);
   const line = lineOf(area);
-  if (line === 0 || area.scrollHeight <= area.clientHeight + 1) return;
+  if (line === 0 || area.scrollHeight <= area.clientHeight + 1) {
+    return;
+  }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);
   const lines = Math.floor((holder.clientHeight - pads) / line);
   const isPaddingInside = style.boxSizing === 'border-box';
@@ -159,15 +185,21 @@ export function useOverflowMark() {
     const held = holder.current;
     const area = held?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
     const mark = () => {
-      if (held && area) endOnWholeLine(held, area);
+      if (held && area) {
+        endOnWholeLine(held, area);
+      }
       held?.toggleAttribute(OVERFLOWS, !!area && area.scrollHeight > area.clientHeight + 1);
     };
     mark();
     const room = held?.parentElement;
-    if (!area || !room) return;
+    if (!area || !room) {
+      return;
+    }
     const sizes = new ResizeObserver(mark);
     sizes.observe(room);
-    return () => sizes.disconnect();
+    return () => {
+      sizes.disconnect();
+    };
   });
   return holder;
 }

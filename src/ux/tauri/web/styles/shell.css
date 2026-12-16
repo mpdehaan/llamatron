@@ -400,7 +400,9 @@ body {
 }
 
 .filter:focus {
-  box-shadow: var(--glass-bezel), 0 0 0 var(--hairline) var(--amber-border);
+  box-shadow:
+    var(--glass-bezel),
+    0 0 0 var(--hairline) var(--amber-border);
 }
 
 /* The filter's placeholder while it is empty, in the glass's ink, gone once typing starts. */

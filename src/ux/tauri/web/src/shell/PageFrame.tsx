@@ -23,9 +23,14 @@ export function PageFrame({ page, subwindow }: Frame) {
   const before = useRef<UiDetailsDescription | null>(null);
   const leaving = useRef<UiDetailsDescription | null>(null);
   const [, settle] = useState(0);
-  if (page && !details) under.current = page;
-  if (details) leaving.current = null;
-  else if (before.current) leaving.current = before.current;
+  if (page && !details) {
+    under.current = page;
+  }
+  if (details) {
+    leaving.current = null;
+  } else if (before.current) {
+    leaving.current = before.current;
+  }
   before.current = details;
   const left = () => {
     leaving.current = null;
