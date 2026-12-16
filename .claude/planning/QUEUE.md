@@ -331,6 +331,27 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 36): 7d040b0fb the landing lock; 8266258b4 N5's first case, the scene's page declared in the
+   model (src/model/src/pages/) and drawn by one walk, its hand-built page gone, +106. Decisions 1950 (the PAGES
+   registry comes with the second page), 1951 (TabName waits for the song's, track's and instrument's settings, held
+   for B). Lane2 goes on with the Effects tab as a block.
+   LANDED (run 35): 71cfe7435 the acts on a pattern's notes, hits and steps are model operations (note_edits.rs,
+   hit_edits.rs, step_rows.rs with one WRITE_STEP for the rows view and the Chord and Keyswitch dialogs, INSERT_STEP,
+   REMOVE_STEP); 1906 done (a new Arp leaves Order out); gap 1902 closed by a model test (1910 A). +182; N3 owes +650
+   (judged by responsibilities and no duplication, never by line growth: this section's opening). Decisions 1911 to
+   1915. Gaps: 1916 the rows view's key logic (RowKeys::edit) is still the session's; it is input handling, so it goes
+   with N7's input handler for the pattern's grids (coordinator, 1921). 1917 N3's items 8 to 16 unconverted: Insert
+   scene and Solo (session document/arrangement.rs), a pattern dropped on a cell (document/clip_slots.rs), a track or
+   scene moved by drag (window dragging.rs calling ListedItem::move_onto directly), Add on the Scales and Grooves lists
+   (document/adding.rs), Copy on a list (document/named.rs copy_named), Rename from a page's Name field (window
+   field_edit/mod.rs rename), Bksp on a page's list (window page_lists.rs remove_listed), renaming a kit voice (window
+   instrument_side.rs rename_voice, a text error). 1919 Document::change_pattern stays for the preview's copy. 1920
+   the hook's plan: one table of forbidden commands (program, optional word, message: git add, git rm, git reset,
+   python3 -c, pgrep; after VAR= settings; -C dir skipped); echo, printf or a heredoc redirected into any file but
+   /dev/null or a descriptor refused, even in scratch/; the commit script's own git and its MESSAGE heredoc allowed;
+   each refusal its own test. Run 35's landing ended with a missing build_started marker after main moved: its
+   worktree still held the land.sh from before the lock (the script runs before its own rebase), so two release
+   builds overlapped once; the release on main checked current (check-stale-build 0).
    LANDED (run 34): 66292635d Add on the Generators list and Export are the model's operations (ADD_GENERATOR,
    EXPORT with the export kinds offered by the session from the exporters' table); 160068235 Row and the kit's lane
    number asked through the model's prompt kinds (1884 A, still the session's questions until N8), More Generators'
