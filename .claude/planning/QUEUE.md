@@ -339,7 +339,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    closes, the keyboard focus goes to the page now shown, through Navigation::close_page, as for every page; a fix
    (today the focus stays on the closed page's Save and Save As buttons). 2225 A (the user): the clipboard and the
    status message move into the session in step C2. N6 COMPLETE; next: the approved design COMMANDS_AND_DIALOGS.md,
-   C1 to C5.
+   C1 to C5, and C6 (2227 A, the user): the pattern page's and Chord dialog's drawing and describing to the drawing
+   crate and the window, the Arrange cell's and About text to the model, saving and the random source to the document
+   crate (the pattern drawings' move, in N7's row, had been dropped from the new design by the coordinator's mistake).
+   The user: no struct may only translate between the model and the window without adding anything; a read-only
+   review lists any.
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
    first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
    TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
