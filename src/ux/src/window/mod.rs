@@ -65,7 +65,6 @@ mod step_dialog_tests;
 #[cfg(test)]
 mod tests;
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use llamatron_core::editing::tab_name::TabName;
@@ -127,7 +126,6 @@ use crate::window::input::{
     UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::live_page::perform_on_live;
-use crate::window::opening::terminal_folder;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -150,7 +148,7 @@ pub enum UiPageInput {
 /// has its drawing scrolled, by the page's address; the subwindow open over the page
 /// and, while it is a picker, the picker; what the status tells until the next input, what was last described of each
 /// region, the boot, until it is described, and whether the box's look is switched off; what the system's chooser was
-/// last asked for, the folder Open's chooser starts in where the program has one, what an input asks of the display
+/// last asked for, what an input asks of the display
 /// engine besides its action's own requests, and whether it quits once the set is saved.
 pub struct UiWindow {
     session: SetSession,
@@ -167,7 +165,6 @@ pub struct UiWindow {
     boot: Option<UiBootDescription>,
     is_off: bool,
     choosing: Option<UiFileChoice>,
-    open_folder: Option<PathBuf>,
     asked: Vec<UiEngineRequest>,
     is_quitting: bool,
     glass_color: UiGlassColor,
@@ -207,7 +204,6 @@ impl UiWindow {
             boot: Some(UiBootDescription { times: BOOT_TIMES, shutdown: SHUTDOWN_TIMES }),
             is_off: false,
             choosing: None,
-            open_folder: None,
             asked: Vec::new(),
             is_quitting: false,
             glass_color: UiGlassColor::default(),
@@ -1305,7 +1301,7 @@ impl UiWindow {
     /// default output, and Open's chooser starting in the folder the program was started in from a terminal.
     pub fn at_start(path: Option<&std::path::Path>) -> Result<UiWindow, String> {
         let mut window = UiWindow::on_set(path)?;
-        window.open_folder = terminal_folder();
+        window.session.start_open_in_terminal_folder();
         choose_sound_output(None);
         Ok(window)
     }

@@ -3,9 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a program opens as a person starts it, whichever front end it opens.
 
-use std::path::Path;
+use std::io::IsTerminal;
+use std::path::{Path, PathBuf};
 
 use llamatron_document::{Document, LoadedDocument};
+
+/// The folder the program was started in, where it was started from a terminal; none where it was started from the
+/// desktop, which gives it no terminal.
+pub(crate) fn terminal_folder() -> Option<PathBuf> {
+    if !std::io::stdin().is_terminal() {
+        return None;
+    }
+    std::env::current_dir().ok()
+}
 
 /// The set a program opens: the one named, with the note an older file's conversion gives, refused with its path; else
 /// a new set.

@@ -10,8 +10,6 @@ mod pages;
 mod placeholders;
 mod set_page;
 
-use std::path::PathBuf;
-
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
@@ -45,7 +43,7 @@ use crate::testing::{
     click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, press_on, test_window,
 };
 use crate::window::engine_request::UiFileChoice;
-use crate::window::input::UiChosenAction;
+use crate::window::input::{UiChosenAction, UiChosenPath};
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
@@ -478,15 +476,14 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     assert!(!window.has_subwindow(), "F1 closes Help");
 }
 
-/// Started from a terminal, Open's chooser starts in the folder it was started in, taking only a set file; started from
-/// the desktop, the chooser starts where the system starts it (the test above).
+/// Once a set file is chosen through Open, Open's chooser starts next in that set's folder, taking only a set file;
+/// before any is, it starts where the system starts it (the test above).
 #[test]
-fn open_started_from_a_terminal_starts_in_its_folder() {
-    let terminal_folder = "songs";
+fn open_starts_in_the_folder_of_the_set_last_opened() {
     let mut window = test_window();
-    let folder = PathBuf::from(terminal_folder);
-    window.open_folder = Some(folder.clone());
-    let open = UiFileChoice::Open { folder: Some(folder), extension: SET_EXTENSIONS[0] };
+    window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(TEST_SET.to_string()) }));
+    let folder = std::path::Path::new(TEST_SET).parent().map(std::path::Path::to_path_buf);
+    let open = UiFileChoice::Open { folder, extension: SET_EXTENSIONS[0] };
     assert_eq!(window.perform(key(OPEN_KEY)), [UiEngineRequest::ChooseFile(open)]);
 }
 

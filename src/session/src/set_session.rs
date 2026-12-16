@@ -2,7 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
-//! draft held over the set while one is open, the operation waiting on a prompt, the clipboard and the status message.
+//! draft held over the set while one is open, the operation waiting on a prompt, the clipboard, the status message and
+//! the folder Open's chooser starts in.
+
+use std::path::{Path, PathBuf};
 
 use llamatron_document::Document;
 use llamatron_model::file::set_file::SetFile;
@@ -10,6 +13,7 @@ use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
 use crate::navigation::Navigation;
+use crate::program_start::terminal_folder;
 use crate::prompts::PromptState;
 use crate::status::StatusMessage;
 
@@ -28,6 +32,9 @@ pub struct SetSession {
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
+    /// The folder Open's chooser starts in while the program runs: the folder of the set last opened in place of
+    /// another, else the one the program was started in from a terminal; none where the system chooses.
+    open_folder: Option<PathBuf>,
 }
 
 impl SetSession {
@@ -40,14 +47,29 @@ impl SetSession {
             clipboard: Clipboard::default(),
             status: StatusMessage::default(),
             behind_draft: None,
+            open_folder: None,
         }
     }
 
-    /// Open a set in place of the one open, whatever played of it stopped, the person back on Arrange of its first song.
+    /// Open a set in place of the one open, whatever played of it stopped, the person back on Arrange of its first song,
+    /// and Open's chooser starting next in the set's folder where it has a file.
     pub fn open_set(&mut self, document: Document) {
         self.playback.stop();
+        if let Some(folder) = document.path().and_then(Path::parent) {
+            self.open_folder = Some(folder.to_path_buf());
+        }
         self.document = document;
         self.navigation.start_over();
+    }
+
+    /// The folder Open's chooser starts in; none where the system chooses.
+    pub fn open_folder(&self) -> Option<&Path> {
+        self.open_folder.as_deref()
+    }
+
+    /// Open's chooser starting in the folder the program was started in, where a terminal started it.
+    pub fn start_open_in_terminal_folder(&mut self) {
+        self.open_folder = terminal_folder();
     }
 
     /// Hold a draft of a set over the set being edited: every page opened meanwhile edits and plays the draft, and the
