@@ -9,6 +9,7 @@ use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
 
 use crate::description::sidebar::UiModeId;
+use crate::window::cursor_place::UiCursorPlace;
 
 /// A page, by what it shows: Arrange; a track's page by the track's id, a scene's by its id, a clip's by its track's
 /// and scene's ids; the set's page; the page of a row of one of the sidebar's lists, by the list's mode and the row's
@@ -40,6 +41,35 @@ impl UiPageAddress {
             }
             UiPageAddress::Clip { track, scene } => {
                 Some(GeneratorOwner::Clip(ClipRef { scene: song.scene_index(scene)?, track }))
+            }
+            _ => None,
+        }
+    }
+
+    /// The page J opens from the page with its cursor on a place, as the tracker's J does: from a clip's cell on Arrange,
+    /// its one pattern, or the clip's page where it plays several; from a clip's page, the pattern under the cursor in its
+    /// list of patterns, else its first. None from any other place.
+    pub fn jump_target(
+        &self,
+        song: &Song,
+        cursor: Option<&UiCursorPlace>,
+    ) -> Option<UiPageAddress> {
+        let patterns =
+            |track, scene| ClipRef { scene: song.scene_index(scene)?, track }.patterns(song);
+        match (self, cursor) {
+            (UiPageAddress::Arrange, Some(&UiCursorPlace::Clip { track, scene })) => {
+                match patterns(track, scene)?.as_slice() {
+                    [only] => Some(UiPageAddress::pattern(only)),
+                    _ => Some(UiPageAddress::Clip { track, scene }),
+                }
+            }
+            (&UiPageAddress::Clip { track, scene }, _) => {
+                let patterns = patterns(track, scene)?;
+                let under = match cursor {
+                    Some(UiCursorPlace::Row(name)) if patterns.contains(name) => Some(name),
+                    _ => patterns.first(),
+                };
+                under.map(|name| UiPageAddress::pattern(name))
             }
             _ => None,
         }

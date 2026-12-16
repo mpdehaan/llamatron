@@ -1,44 +1,110 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page of one of the arrangement's objects, declared as data for every front end: what stands above its tabs, and
-//! where its tabs come from, in order.
+//! A page of one of the set's objects, declared as data for every front end: what stands above its tabs, and where its
+//! tabs come from, in order; and the tabs it gives for an object as it stands.
 
 use llamatron_core::editing::described::SettingsTab;
 
-/// A page: what stands above its tabs, and the sources of its tabs in order.
+use crate::addresses::addressed::SettingRows as _;
+use crate::addresses::generator_address::GeneratorAddress;
+use crate::addresses::scope::ReadScope;
+use crate::addresses::SongRef;
+use crate::pages::page_object::{PageKind, PageObject};
+use crate::pages::page_tab::{PageList, PageTab, TabHead};
+use crate::pages::PAGES;
+
+/// A page: the kind of object it shows, what stands above its tabs, and the sources of its tabs in order.
 pub struct Page {
+    kind: PageKind,
     head: PageHead,
     tabs: &'static [TabSource],
 }
 
 impl Page {
-    pub const fn new(head: PageHead, tabs: &'static [TabSource]) -> Page {
-        Page { head, tabs }
+    pub const fn new(kind: PageKind, head: PageHead, tabs: &'static [TabSource]) -> Page {
+        Page { kind, head, tabs }
     }
 
-    /// What stands above the page's tabs.
-    pub fn head(&self) -> PageHead {
-        self.head
+    /// The page that shows an object, from the registry; None for a kind no page shows yet.
+    pub fn of(object: &PageObject) -> Option<&'static Page> {
+        PAGES.iter().find(|page| page.kind == object.kind())
     }
 
-    /// Where the page's tabs come from, in order.
-    pub fn tabs(&self) -> &'static [TabSource] {
-        self.tabs
+    /// The page's tabs for an object as it stands, in order, its name above the first where the page shows it there.
+    pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
+        let mut tabs: Vec<PageTab> =
+            self.tabs.iter().flat_map(|source| source.tabs(object, scope)).collect();
+        if let (PageHead::Name, Some(first)) = (self.head, tabs.first_mut()) {
+            first.head = object.own_name(scope).map(TabHead::Name);
+        }
+        tabs
     }
 }
 
-/// What stands above a page's tabs: nothing, or the object's own name, typed in a field of its own.
+/// What stands above a page's first tab: nothing, or the object's own name, typed in a field of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageHead {
     Nothing,
     Name,
 }
 
-/// Where some of a page's tabs come from: the object's own tabs as its layout places them, or one tab placed on the
-/// object's own settings.
+/// Where some of a page's tabs come from: the object's own tabs as its layout places them; the current song's tabs, the
+/// choice of the current song above the first; a tab for each generator the object holds itself, the first starting a
+/// group of tabs or not; or a tab that is a list of the object's.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn() -> Vec<SettingsTab>),
-    One(fn() -> SettingsTab),
+    CurrentSong(fn() -> Vec<SettingsTab>),
+    Generators { is_group_start: bool },
+    List(TabList),
+}
+
+impl TabSource {
+    /// The tabs the source gives for an object as it stands, those placed on settings on the rows of the settings' own
+    /// object.
+    fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
+        match self {
+            TabSource::Own(placed) => {
+                placed().into_iter().map(|tab| PageTab::from_placed(tab, &object.rows())).collect()
+            }
+            TabSource::CurrentSong(placed) => {
+                let mut tabs: Vec<PageTab> = placed()
+                    .into_iter()
+                    .map(|tab| PageTab::from_placed(tab, &SongRef.shared()))
+                    .collect();
+                if let Some(first) = tabs.first_mut() {
+                    first.head = Some(TabHead::CurrentSong(scope.song_name().to_string()));
+                }
+                tabs
+            }
+            TabSource::Generators { is_group_start } => {
+                let tab = |(place, generator): (usize, GeneratorAddress)| {
+                    let tab = generator.tab(scope)?;
+                    Some(PageTab { is_group_start: *is_group_start && place == 0, ..tab })
+                };
+                object.generators(scope).into_iter().enumerate().filter_map(tab).collect()
+            }
+            TabSource::List(list) => vec![list.tab(object, scope)],
+        }
+    }
+}
+
+/// A tab that is a list of an object's: its label, its list's heading, the words naming each item the object lists,
+/// and whether the list scrolls in a box of its own.
+#[derive(Clone, Copy)]
+pub struct TabList {
+    pub label: &'static str,
+    pub heading: &'static str,
+    pub rows: fn(&PageObject, ReadScope<'_>) -> Vec<String>,
+    pub is_scrolled: bool,
+}
+
+impl TabList {
+    /// The tab of the list as the object holds it.
+    fn tab(&self, object: &PageObject, scope: ReadScope<'_>) -> PageTab {
+        let rows = (self.rows)(object, scope);
+        let list = PageList { heading: self.heading, rows, is_scrolled: self.is_scrolled };
+        PageTab { list: Some(list), ..PageTab::new(self.label.to_string()) }
+    }
 }

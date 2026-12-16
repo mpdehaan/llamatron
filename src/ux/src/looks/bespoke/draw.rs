@@ -39,7 +39,6 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
         stripe: UiPageStripe { color: UiPageColor::Draws, caption },
         sides: None,
         tabs: vec![PageTab::from_placed(settings, &DrawRef { name: name.to_string() }.shared())],
-        head: None,
     };
     let values: Vec<String> = document
         .song()

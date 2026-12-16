@@ -19,6 +19,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::GeneratorOwner;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
+use crate::pages::page_tab::PageTab;
 
 /// A generator by where it is: one of a section of the set by its name, or one of a kind built into a track or a clip.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -79,7 +80,7 @@ impl GeneratorAddress {
     /// layout draws there that show, then its columns of the others that show, a column left out where it shows none of
     /// its own, only settings another column holds too, so that a setting two modes' columns hold shows in the column of
     /// the mode in force; None for no kind.
-    pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<SettingsTab> {
+    fn shown_tab(&self, scope: ReadScope<'_>) -> Option<SettingsTab> {
         let settings = self.settings(scope)?;
         let layout = settings.layout()?;
         let mut placed = layout.tab_placements().into_iter().next()?;
@@ -101,6 +102,21 @@ impl GeneratorAddress {
         let on_top = placed.top.iter().copied().filter(is_shown);
         placed.top = std::iter::once(ENABLED.id()).chain(on_top).collect();
         Some(placed)
+    }
+
+    /// The generator's tab as it stands, on its own rows, marked on or off as it plays; None for no kind.
+    pub fn tab(&self, scope: ReadScope<'_>) -> Option<PageTab> {
+        let placed = self.shown_tab(scope)?;
+        let is_on = Some(self.is_enabled(scope));
+        Some(PageTab { is_on, ..PageTab::from_placed(placed, &self.shared()) })
+    }
+
+    /// The name the set holds the generator by; None for one built in.
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            GeneratorAddress::Named { name, .. } => Some(name),
+            GeneratorAddress::BuiltIn { .. } => None,
+        }
     }
 
     /// Whether the generator plays: as it is written, else as its Enabled plays where it stands.

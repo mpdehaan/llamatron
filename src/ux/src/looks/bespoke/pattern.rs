@@ -13,7 +13,7 @@ use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::pages::page_tab::PageTab;
+use llamatron_model::pages::page_tab::{PageTab, TabHead};
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::text::labels::MSG_DETAILS_TAB;
@@ -30,7 +30,7 @@ use crate::description::details::{
 use crate::description::grid::UiCharacterGrid;
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage};
+use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetId;
@@ -168,11 +168,15 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
     }));
     let title = placed.get(chosen).map(|tab| tab.label);
     let rows = PatternRef { name: name.to_string() }.shared();
+    let mut tabs: Vec<PageTab> =
+        placed.into_iter().map(|tab| PageTab::from_placed(tab, &rows)).collect();
+    if let Some(first) = tabs.first_mut() {
+        first.head = Some(TabHead::Name(name.to_string()));
+    }
     let layout = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Patterns, caption: caption(&page) },
         sides: None,
-        tabs: placed.into_iter().map(|tab| PageTab::from_placed(tab, &rows)).collect(),
-        head: Some(UiHeadFields::name(name)),
+        tabs,
     };
     let mut described = describe_sourced_page(layout, title, document)?;
     let next = UiTargetId(described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0));

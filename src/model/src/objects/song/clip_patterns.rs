@@ -17,11 +17,12 @@ use llamatron_strings::text::messages::{
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::ClipRef;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::clip::{self, ClipSlot};
+use crate::objects::clip::ClipSlot;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::pattern::notes::{pattern_scale, scale_half_steps};
 use crate::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
@@ -86,8 +87,7 @@ pub fn patterns_for_track(scope: ReadScope<'_>, track: TrackId) -> Vec<String> {
 
 /// The patterns a clip of a cell plays, by name; none where the cell holds no clip.
 fn clip_patterns(scope: ReadScope<'_>, index: usize, track: TrackId) -> Vec<String> {
-    let clip = scope.song().scenes().get(index).and_then(|scene| scene.clip_slot(track));
-    clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
+    ClipRef { scene: index, track }.patterns(scope.song()).unwrap_or_default()
 }
 
 /// Puts a clip in a cell, by its scene's place, in place of the one there, or after the scene's others where there is

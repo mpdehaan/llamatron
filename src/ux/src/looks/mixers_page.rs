@@ -30,6 +30,6 @@ pub fn describe_mixers_page(
     let title = title.filter(is_tab).unwrap_or(name);
     let stripe =
         UiPageStripe { color: UiPageColor::Mixers, caption: PageName::MIXERS.to_uppercase() };
-    let page = UiSourcedPage { stripe, sides: None, tabs, head: None };
+    let page = UiSourcedPage { stripe, sides: None, tabs };
     describe_sourced_page(page, Some(title), document)
 }

@@ -75,15 +75,36 @@ pub struct PageTableRow {
     pub remark: String,
 }
 
-/// A tab of a page: its label, its rows above its columns, its columns, its blocks beside them, its table under them,
-/// its mark where it has one, and whether it starts a group of tabs, as a page's first tab always does.
+/// A list of a tab: its heading, a row an item, each by the words that name it, which a row that adds one follows; and
+/// whether it scrolls in a box of its own, as a clip's patterns do, rather than standing open as the generators a page
+/// lists do (1634 A).
+#[derive(Clone, Debug)]
+pub struct PageList {
+    pub heading: &'static str,
+    pub rows: Vec<String>,
+    pub is_scrolled: bool,
+}
+
+/// What stands above a tab's own rows, where anything does: the page's object's name, typed in a field of its own; or
+/// the current song, chosen among the set's, and its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TabHead {
+    Name(String),
+    CurrentSong(String),
+}
+
+/// A tab of a page: its label, what stands above its rows, its rows above its columns, its columns, its blocks beside
+/// them, its table under them, its list in their place, its mark where it has one, and whether it starts a group of
+/// tabs, as a page's first tab always does.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub label: String,
+    pub head: Option<TabHead>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
     pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
+    pub list: Option<PageList>,
     pub is_on: Option<bool>,
     pub is_group_start: bool,
 }
@@ -93,10 +114,12 @@ impl PageTab {
     pub fn new(label: String) -> PageTab {
         PageTab {
             label,
+            head: None,
             top: Vec::new(),
             columns: Vec::new(),
             blocks: Vec::new(),
             table: None,
+            list: None,
             is_on: None,
             is_group_start: false,
         }

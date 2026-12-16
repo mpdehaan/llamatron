@@ -95,7 +95,6 @@ use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{playing_step, UiLightReport};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern::{self, UiPatternTab};
-use crate::looks::clip_page::jump_target;
 use crate::looks::lists::{
     describe_sidebar, group_picker, group_target, mode_of, place_cursors, row_columns,
     songs_by_name,
@@ -962,7 +961,7 @@ impl UiWindow {
             UiActionScope::Sidebar => self.sidebar_row(),
             UiActionScope::Page => {
                 let cursor = self.describe_page().cursor_place();
-                jump_target(&self.session.document, self.page_address(), cursor.as_ref())
+                self.page_address().jump_target(self.session.document.song(), cursor.as_ref())
             }
             UiActionScope::Window | UiActionScope::Modes | UiActionScope::Bar => None,
         }

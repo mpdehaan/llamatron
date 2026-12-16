@@ -248,16 +248,6 @@ pub fn reset_draws_tab() -> SettingsTab {
     }
 }
 
-/// The tab of the generators a scene, a clip or a track lists beside those built into it; a track's list shares the
-/// scene's word.
-pub fn generators_tab() -> SettingsTab {
-    SettingsTab {
-        label: labels::MSG_USER_TAB,
-        top: Vec::new(),
-        columns: vec![(None, vec![GENERATORS.id()])],
-    }
-}
-
 /// The draws a scene or a clip may start again, each under its switch's label.
 pub(crate) fn resettable_draws<O, C>(_: &O, _: &C) -> Vec<LabeledChoice> {
     let choice = |name: &&str| {

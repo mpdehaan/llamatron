@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages the sidebar's rows open. Those that are drawings, under their fields where they have any, each worked out
 //! from the open set by the drawing code the text UI shares, a module each, registered by one line: a groove's cells, a
-//! scale's keyboard, a draw's slots and a pattern's views; and those that are fields alone, the Mixers page and a
-//! generator's, registered beside them.
+//! scale's keyboard, a draw's slots and a pattern's views; and those that are fields alone, the Mixers page, registered
+//! beside them.
 
 mod draw;
 mod groove;
@@ -20,7 +20,6 @@ use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::sidebar::UiModeId;
-use crate::looks::generator_page::GENERATOR_PAGE;
 use crate::looks::mixers_page::MIXERS_PAGE;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
@@ -36,9 +35,8 @@ pub struct UiBespokePage {
 pub const BESPOKE_PAGES: [UiBespokePage; 4] =
     [groove::PAGE, scale::PAGE, draw::PAGE, pattern::PAGE];
 
-/// The pages of the sidebar's rows that are fields alone, with no drawing, a line each: the Mixers page and a
-/// generator's.
-pub const FIELD_PAGES: [UiBespokePage; 2] = [MIXERS_PAGE, GENERATOR_PAGE];
+/// The pages of the sidebar's rows that are fields alone, with no drawing, a line each: the Mixers page.
+pub const FIELD_PAGES: [UiBespokePage; 1] = [MIXERS_PAGE];
 
 /// The page a visit to a row of the sidebar shows, from the open set; none for an address no such page draws.
 pub fn describe_bespoke(document: &Document, visit: &UiPageVisit) -> Option<UiDetailsDescription> {

@@ -1,16 +1,97 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages of the set's objects, each declared once as data for every front end.
+//! The pages of the set's objects, each declared once as data for every front end, a line each in the registry.
 
 pub mod matrix_table;
 pub mod page;
+pub mod page_object;
 pub mod page_tab;
 pub mod sound_tabs;
 
-use crate::objects::scene::{generators_tab, Scene};
-use crate::pages::page::{Page, PageHead, TabSource};
+use llamatron_strings::labels;
 
-/// A scene's page: its name above its own tabs, then the generators it lists.
-pub static SCENE_PAGE: Page =
-    Page::new(PageHead::Name, &[TabSource::Own(Scene::placed), TabSource::One(generators_tab)]);
+use crate::addresses::scope::ReadScope;
+use crate::addresses::GeneratorOwner;
+use crate::objects::clip::ClipSlot;
+use crate::objects::generators::registry::listed_generator;
+use crate::objects::scene::Scene;
+use crate::objects::setlist::Setlist;
+use crate::objects::song::Song;
+use crate::objects::track::Track;
+use crate::pages::page::{Page, PageHead, TabList, TabSource};
+use crate::pages::page_object::{PageKind, PageObject};
+
+/// Every page, a line each.
+pub static PAGES: [Page; 5] = [
+    // A track's Track side: its name above its own tabs, then the generators built into it, a group of their own, then
+    // the generators it lists.
+    Page::new(
+        PageKind::Track,
+        PageHead::Name,
+        &[
+            TabSource::Own(Track::placed),
+            TabSource::Generators { is_group_start: true },
+            TabSource::List(LISTED_GENERATORS),
+        ],
+    ),
+    // A scene's: its name above its own tabs, then the generators it lists.
+    Page::new(
+        PageKind::Scene,
+        PageHead::Name,
+        &[TabSource::Own(Scene::placed), TabSource::List(LISTED_GENERATORS)],
+    ),
+    // A clip's: the patterns it plays, its own tabs with its name at the top of the first, the generators built into it,
+    // then the generators it lists.
+    Page::new(
+        PageKind::Clip,
+        PageHead::Nothing,
+        &[
+            TabSource::List(CLIP_PATTERNS),
+            TabSource::Own(ClipSlot::placed),
+            TabSource::Generators { is_group_start: false },
+            TabSource::List(LISTED_GENERATORS),
+        ],
+    ),
+    // A generator's, which its row of the sidebar's Generators opens: its name above its tab.
+    Page::new(
+        PageKind::Generator,
+        PageHead::Name,
+        &[TabSource::Generators { is_group_start: false }],
+    ),
+    // The set's: its own tab, then the current song's, under the choice of the current song and its name.
+    Page::new(
+        PageKind::Set,
+        PageHead::Nothing,
+        &[TabSource::Own(Setlist::placed), TabSource::CurrentSong(Song::placed)],
+    ),
+];
+
+/// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.
+const LISTED_GENERATORS: TabList = TabList {
+    label: labels::MSG_USER_TAB,
+    heading: labels::MSG_GENERATORS_FIELD_LABEL,
+    rows: listed_generators,
+    is_scrolled: false,
+};
+
+/// A clip's Patterns tab: the patterns it plays, in its list's order.
+const CLIP_PATTERNS: TabList = TabList {
+    label: labels::MSG_PATTERNS_LABEL,
+    heading: labels::MSG_PATTERNS_LABEL,
+    rows: clip_patterns,
+    is_scrolled: true,
+};
+
+/// The generators a track, a scene or a clip lists, each by its kind and name; none for another object.
+fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
+    let PageObject::Holder(holder) = object else { return Vec::new() };
+    let name = |name: String| listed_generator(scope.setlist(), &name);
+    holder.listed(scope).into_iter().map(name).collect()
+}
+
+/// The patterns a clip plays, in its list's order; none for another object.
+fn clip_patterns(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
+    let PageObject::Holder(GeneratorOwner::Clip(clip)) = object else { return Vec::new() };
+    clip.patterns(scope.song()).unwrap_or_default()
+}

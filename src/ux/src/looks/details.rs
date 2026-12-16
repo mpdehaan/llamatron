@@ -21,8 +21,10 @@ use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::pages::page_tab::{
-    PageBlock, PageColumn, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
+    PageBlock, PageColumn, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
+    TabHead,
 };
+use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{
@@ -31,7 +33,8 @@ use crate::description::details::{
     UiFieldEdit, UiFieldTable, UiFieldTableRow, UiPageColor, UiPageStripe, UiTabBoxMeasure,
     UiTabLabel, UiTextArea,
 };
-use crate::description::list::UiListHeading;
+use crate::description::list::{UiListDescription, UiListHeading};
+use crate::looks::lists::songs_by_name;
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -44,16 +47,32 @@ const SOURCE_GAP_CELLS: u32 = 1;
 
 /// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
 /// Song tab, the choice of the current song among the set's.
-pub struct UiHeadFields {
-    pub tab: usize,
-    pub songs: Option<UiFieldChoices>,
-    pub name: String,
+struct UiHeadFields {
+    songs: Option<UiFieldChoices>,
+    name: String,
 }
 
 impl UiHeadFields {
-    /// A page's name, above its first tab's columns.
-    pub fn name(name: &str) -> UiHeadFields {
-        UiHeadFields { tab: 0, songs: None, name: name.to_string() }
+    /// The fields of what stands above a tab: the object's name, or the current song's choice and name.
+    fn of(head: &TabHead, document: &Document) -> UiHeadFields {
+        match head {
+            TabHead::Name(name) => UiHeadFields { songs: None, name: name.clone() },
+            TabHead::CurrentSong(name) => {
+                UiHeadFields { songs: Some(song_choices(document)), name: name.clone() }
+            }
+        }
+    }
+}
+
+/// The set's songs by name, the current one current, and last the row that adds a song.
+fn song_choices(document: &Document) -> UiFieldChoices {
+    let songs = songs_by_name(document);
+    let current = songs.iter().position(|name| name == document.current_song_name());
+    let rows = songs.into_iter().chain(std::iter::once(MSG_WINDOW_NEW_SONG_ROW.to_string()));
+    let choices = rows.map(|name| UiFieldChoice { name, description: None }).collect();
+    UiFieldChoices {
+        choices,
+        current: u32::try_from(current.unwrap_or_default()).unwrap_or_default(),
     }
 }
 
@@ -86,19 +105,11 @@ pub struct UiSides {
     pub chosen: usize,
 }
 
-/// A page of the model's tabs: its stripe, its sides where it has them, its tabs, and the fields above a tab's columns.
+/// A page of the model's tabs: its stripe, its sides where it has them, and its tabs.
 pub struct UiSourcedPage {
     pub stripe: UiPageStripe,
     pub sides: Option<UiSides>,
     pub tabs: Vec<PageTab>,
-    pub head: Option<UiHeadFields>,
-}
-
-impl UiSourcedPage {
-    /// The fields of the page's head where they stand above a tab, by its place.
-    fn head_over(&self, tab: usize) -> Option<&UiHeadFields> {
-        self.head.as_ref().filter(|head| head.tab == tab)
-    }
 }
 
 /// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown, the sides
@@ -110,19 +121,18 @@ pub fn describe_sourced_page(
     document: &Document,
 ) -> Option<UiDetailsDescription> {
     let chosen = page.tabs.iter().position(|tab| Some(tab.label.as_str()) == title).unwrap_or(0);
-    let lines = |(at, tab): (usize, &PageTab)| tab_lines(page.head_over(at), tab, document);
-    let tallest = page.tabs.iter().enumerate().map(lines).max().unwrap_or(0);
+    let tallest = page.tabs.iter().map(|tab| tab_lines(tab, document)).max().unwrap_or(0);
     let shown = page.tabs.get(chosen)?;
     let mut numbers = UiDetailsNumbers::default();
     let color = page.stripe.color;
     let sides = page.sides.as_ref().map(|sides| side_labels(sides, color, &mut numbers));
     let tabs = tab_labels(&page, chosen, &mut numbers);
-    let mut groups: Vec<_> =
-        page.head_over(chosen).map(|head| head_group(head, &mut numbers)).into_iter().collect();
+    let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
+    let mut groups: Vec<_> = head.map(|head| head_group(&head, &mut numbers)).into_iter().collect();
     groups.extend(tab_groups(shown, document, &mut numbers));
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
-    Some(UiDetailsDescription {
+    let mut described = UiDetailsDescription {
         sides: sides.unwrap_or_default(),
         tabs,
         tab_box: UiTabBoxMeasure { rows: tallest },
@@ -130,7 +140,30 @@ pub fn describe_sourced_page(
         cursor,
         table,
         ..UiDetailsDescription::new(page.stripe)
-    })
+    };
+    if let Some(list) = &shown.list {
+        let first = u32::try_from(described.places().len() + 1).unwrap_or(u32::MAX);
+        described.list = Some(list_of(list, first));
+    }
+    Some(described)
+}
+
+/// The rows a list scrolling in a box shows at once, and the cells its box is wide at least, room for a long name (the
+/// user, 2026-12-14).
+const SCROLLED_LIST_ROWS: u32 = 8;
+const SCROLLED_LIST_CELLS: u32 = 40;
+
+/// A tab's list under its heading, the row that adds an item last, its rows' targets numbered from a first; one that
+/// scrolls in a box of its own as wide as a long name at least.
+fn list_of(list: &PageList, first: u32) -> UiListDescription {
+    let mut described = UiListDescription::adding(list.heading, list.rows.clone(), first);
+    if list.is_scrolled {
+        if let Some(heading) = described.headings.first_mut() {
+            heading.cells = heading.cells.max(SCROLLED_LIST_CELLS);
+        }
+        described.shown_rows = Some(SCROLLED_LIST_ROWS);
+    }
+    described
 }
 
 /// A tab's column groups, its places numbered on: its rows above its columns where any shows, then its columns and
@@ -150,12 +183,14 @@ fn tab_groups(
     top.into_iter().chain(columns).collect()
 }
 
-/// The lines a tab takes on the glass, counted from the fields it shows without describing them: the page's fields
-/// above it, its rows above its columns, its tallest column at least as tall as the fewest lines its columns keep, a
-/// blank line between each two of them, and its table under them.
-fn tab_lines(head: Option<&UiHeadFields>, tab: &PageTab, document: &Document) -> u32 {
-    let head =
-        head.map_or(0, |head| group_lines(&head_group(head, &mut UiDetailsNumbers::default())));
+/// The lines a tab takes on the glass, counted from the fields it shows without describing them: the fields above it,
+/// its rows above its columns, its tallest column at least as tall as the fewest lines its columns keep, a blank line
+/// between each two of them, and its table under them.
+fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
+    let head = tab.head.as_ref().map_or(0, |head| {
+        let fields = UiHeadFields::of(head, document);
+        group_lines(&head_group(&fields, &mut UiDetailsNumbers::default()))
+    });
     let lines_of = |column: &UiPlacedColumn| match field_count(&column.rows, document) {
         0 => 0,
         fields => column.blank_lines_above + u32::from(column.heading.is_some()) + fields,

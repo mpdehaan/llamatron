@@ -5,14 +5,10 @@
 
 pub mod arrange;
 pub mod bespoke;
-pub mod clip_page;
 pub mod details;
-pub mod generator_page;
-pub mod listed_generators;
 pub mod lists;
 pub mod mixers_page;
 pub mod pages;
-pub mod set_page;
 pub mod sound_page;
 pub mod stress_table;
 pub mod tab_ids;

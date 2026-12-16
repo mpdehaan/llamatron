@@ -31,7 +31,6 @@ pub fn describe_instrument_side(
         stripe: UiPageStripe { color: UiPageColor::Instruments, caption },
         sides: Some(UiSides { titles: TRACK_SIDES, chosen: 1 }),
         tabs,
-        head: None,
     };
     describe_sourced_page(page, title, document)
 }

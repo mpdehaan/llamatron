@@ -84,9 +84,14 @@ impl ClipSlot {
         Data::map_of(layout().written(&self.settings))
     }
 
-    /// The tabs the clip's page places its keys on, after the Settings tab it places itself.
+    /// The tabs the clip's page places its settings on, its name at the top of the first, which its page shows in place of
+    /// a name above its tabs.
     pub fn placed() -> Vec<SettingsTab> {
-        layout().tab_placements()
+        let mut placed = layout().tab_placements();
+        if let Some(first) = placed.first_mut() {
+            first.top = vec![NAME.id()];
+        }
+        placed
     }
 
     /// A new clip playing one pattern once.

@@ -116,6 +116,11 @@ impl ClipRef {
         self.scene_ref().scene_in(song)?.clip_slot(self.track)
     }
 
+    /// The patterns the clip plays, in its list's order; None where the song has no such clip.
+    pub fn patterns(&self, song: &Song) -> Option<Vec<String>> {
+        Some(self.clip_in(song)?.get(&clip::PATTERNS))
+    }
+
     /// Stores the settings of the clip's built-in generator of a kind, or takes it out with None.
     pub fn write_built_in_in(
         &self,
