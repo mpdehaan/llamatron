@@ -17,9 +17,9 @@ pub mod sound_tabs;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_DRAW_CAPTION, MSG_WINDOW_FILE_SETTINGS_CAPTION,
-    MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_GROOVE_CAPTION, MSG_WINDOW_INSTRUMENT_CAPTION,
-    MSG_WINDOW_KIT_PATTERN_CAPTION, MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION,
+    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_DRAW_CAPTION, MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION,
+    MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_GROOVE_CAPTION,
+    MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION,
     MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
 };
 use llamatron_strings::{fill, labels, named};
@@ -204,7 +204,7 @@ fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> 
     }
     let count = kit_rows(scope, &pattern.name, None).len();
     Some(named(
-        MSG_WINDOW_KIT_PATTERN_CAPTION,
+        MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION,
         &[(fill::NAME, name.into()), (fill::COUNT, count.into())],
     ))
 }

@@ -137,7 +137,7 @@ pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 pub const MSG_WINDOW_DRAW_CAPTION: &str = "EDITING DRAW: {name}";
 /// The caption of a pattern's own page, and of a kit pattern's with its count of voices.
 pub const MSG_WINDOW_PATTERN_CAPTION: &str = "EDITING PATTERN: {name}";
-pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "EDITING DRUM KIT PATTERN: {name}   {count} VOICES";
+pub const MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION: &str = "EDITING DRUM KIT PATTERN: {name}   {count} VOICES";
 /// The word after the gear in Arrange's upper-left cell, which opens the song's settings.
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 /// What the sidebar's filter box shows, dim, while it is empty.

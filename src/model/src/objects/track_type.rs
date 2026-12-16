@@ -31,9 +31,9 @@ impl ClosedSet for TrackType {
 
 /// Each type's word and the name a page shows it by.
 pub static TRACK_TYPE_NAMES: &[(&str, &str)] = &[
-    (TrackTypeWords::NORMAL, labels::MSG_NORMAL_KIND),
-    (TrackTypeWords::DRUM, labels::MSG_DRUM_KIND),
-    (TrackTypeWords::KIT, labels::MSG_KIT_KIND),
+    (TrackTypeWords::NORMAL, labels::MSG_MELODIC_KIND),
+    (TrackTypeWords::DRUM, labels::MSG_DRUM_VOICE_KIND),
+    (TrackTypeWords::KIT, labels::MSG_DRUM_KIT_KIND),
 ];
 
 /// Whether a track, or a pattern, plays notes, one drum or a kit; notes where it is left out.
