@@ -25,8 +25,9 @@ kept in view; nothing is cut off or hidden, however small the window (2932 A).
 ## Keys
 
 Every key is in the one table of commands, a key doing the same job on many pages written once with its word for the
-legend. A key that works everywhere is a Ctrl or Command key or a function key, never a letter. On a list of named
-things `N` renames, `C` copies, `Bksp` deletes, `A` adds, and ENTER opens or chooses. Wherever a value steps, `[`
+legend. A key that works everywhere is a Ctrl or Command key or a function key, never a letter, except `A`, which goes
+back to Arrange (2938 A). On a list of named things `N` renames, `C` copies, `Bksp` deletes, `I` adds, and ENTER opens
+or chooses. Wherever a value steps, `[`
 steps it down and `]` up, and on a row of choices they cycle. Tab shows the next tab. Space and ENTER do the same on a
 true-or-false setting. ESC closes the topmost thing, one layer at a time, and never quits. A cursor stops at every
 edge, never wrapping, unless a short fixed cycle wraps.
@@ -43,7 +44,7 @@ key once.
 
 ## Lists and pickers
 
-Every list a page adds to ends in a new-item row, where ENTER does what `A` does. A picker of things that have an order
+Every list a page adds to ends in a new-item row, where ENTER does what `I` does. A picker of things that have an order
 of their own (tracks and scenes in Arrange's order) keeps it; any other sorts by name, ignoring case; stepping a field
 goes in the same order. A picker never changes the list's order, opens on the current choice, and leaves out a choice
 that would mean nothing. Lists and pickers search as a person types. Where two things of a kind share a name, each is

@@ -835,7 +835,9 @@ steps_window and window_of_steps go with the text UI.
 
 ### F. The Roll's play head (built with LCD, not before)
 A thin vertical beam of light across the roll's height, like a fine laser, moving smoothly with the playing position,
-built so the glow (K) reuses it.
+built so the glow (K) reuses it. The user: "be sure the playback head works on listening to patterns consistently as
+well, where currently it does not in piano roll": the play head shows whenever the pattern sounds, by Listen as by the
+song playing, on the Roll as on the Grid and the Kit, one rule for every view.
 
 ### G. The flash (1529)
 - Status messages ("undone", a refusal's whole reason) show as a short-lived line at the bottom of the glass, drawn as
@@ -1169,6 +1171,16 @@ When a question waits on the user, do synth work that needs no mockup.
   "stems", "MIDI file", "clips", "General MIDI file", "WAV file", the folder only.
 - Titled refusals and notices get an OK button (the user, 2860 B; lane).
 - A groove's cells table scrolls sideways (the user, 2710 B: "anytime something doesn't fit we have to scroll").
+- A goes back to Arrange from every page, I adds on every list (the user, 2938 A; lane after move 1; INTERFACE.md
+  changed); the docs and KEYMAP.md follow (lane4). Also 3090 A (an edit that changes nothing leaves the unsaved mark),
+  3047 A (CODE.md's session line names Open's folder), 3049 A (the command line's refusal says "opening llamatron").
+- A dropdown's list shows its choices whole (the user, 3120; lane3 next): "the dropdown that lets you choose a song is
+  clipping the song names VERY short ... It should show full length song names (and the combo box part may need to be
+  wider below the actual control than the control itself to make this possible)": every dropdown's open list is as
+  wide as its longest choice (a name's 30 characters at most), at least the control's width, touching the control,
+  scrolling where the glass is narrower (2932 A); the top bar's song dropdown first.
+- An edit never stops listening (the user, 2937; lane): opening a dialog or editing the pattern leaves the listening
+  playing, the change heard from the pattern's next time round.
 - The editors finished as the text UI had them, without asking first (the user, 2933: "just complete everything
   without asking me trying to keep it like what it worked before, because it DID work before"); 2934 B (the row says
   "Step"); 2712 B (a hit with no velocity of its own drawn █, the "?" telling it apart); 2713 A (a click on an active
