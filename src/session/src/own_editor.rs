@@ -34,7 +34,8 @@ pub struct EditorAct {
 }
 
 /// An editor's row with its cursor on a step, a line of cells taking the keys and clicks a pattern's row of its kind
-/// takes: a switch row's, or a number row's with Space and ENTER switching a step between blank and none.
+/// takes: a switch row's; a number row's with Space and ENTER switching a step between blank and none; or a guitar's
+/// bar, a switch row's whose Space and ENTER accent a cell and whose `[` and `]` step its stroke.
 struct EditorCells<'a> {
     editor: &'a OwnEditor,
     held: HeldSteps,
@@ -52,12 +53,18 @@ impl EditorCells<'_> {
         let step = self.cursor();
         let plain = |edit: StepRowEdit| Some(EditorAct { edit, typed: None });
         match (&self.held, act) {
-            (HeldSteps::Switches(_), Some(RowAct::Toggle)) => plain(StepRowEdit::Flip(step)),
+            (HeldSteps::Switches(_) | HeldSteps::Bar(_), Some(RowAct::Toggle)) => {
+                plain(StepRowEdit::Flip(step))
+            }
             (HeldSteps::Numbers(_), _) if matches!(key, Key::Space | Key::Enter) => {
                 plain(StepRowEdit::Flip(step))
             }
-            (HeldSteps::Numbers(_), Some(RowAct::Less)) => plain(StepRowEdit::Step(step, -1)),
-            (HeldSteps::Numbers(_), Some(RowAct::More)) => plain(StepRowEdit::Step(step, 1)),
+            (HeldSteps::Numbers(_) | HeldSteps::Bar(_), Some(RowAct::Less)) => {
+                plain(StepRowEdit::Step(step, -1))
+            }
+            (HeldSteps::Numbers(_) | HeldSteps::Bar(_), Some(RowAct::More)) => {
+                plain(StepRowEdit::Step(step, 1))
+            }
             (HeldSteps::Numbers(_), Some(RowAct::Clear)) => plain(StepRowEdit::Set(step, None)),
             (HeldSteps::Numbers(numbers), Some(RowAct::Digit)) => {
                 let digit = key.character()?;
@@ -72,7 +79,7 @@ impl EditorCells<'_> {
     /// The kind of a pattern's row whose keys the editor's row takes.
     fn kind(&self) -> RowKind {
         match self.held {
-            HeldSteps::Switches(_) => RowKind::Toggle,
+            HeldSteps::Switches(_) | HeldSteps::Bar(_) => RowKind::Toggle,
             HeldSteps::Numbers(_) => RowKind::Number,
         }
     }
@@ -98,13 +105,13 @@ impl Grid for EditorCells<'_> {
         place.step
     }
 
-    /// Space and ENTER flip a switch, or switch a number between blank and none; `[` and `]` step a number, a digit
-    /// types it and `Bksp` blanks it.
+    /// Space and ENTER flip a switch or a cell's accent, or switch a number between blank and none; `[` and `]` step a
+    /// number or a cell's stroke, a digit types a number and `Bksp` blanks it.
     fn act(&self, key: Key, typed: &str) -> Option<EditorAct> {
         self.edit_of(row_act(self.kind(), IS_DRUM, key), key, typed)
     }
 
-    /// A click on the step the cursor stands on flips a switch, as on a pattern's switch row.
+    /// A click on the step the cursor stands on flips a switch or a cell's accent, as on a pattern's switch row.
     fn click(&self, click: CellClick) -> Option<EditorAct> {
         self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
     }

@@ -148,12 +148,13 @@
   flex: 1 1 auto;
 }
 
-/* A tab's column groups take the lines of the page's tallest tab, so that what stands under them keeps its place. */
-.tab-groups {
+/* A tab's list, column groups and table take the lines of the page's tallest tab together, so that what stands under
+   them keeps its place. */
+.tab-body {
   min-height: calc(var(--tab-rows) * var(--glass-line));
 }
 
-.tab-box.drawing > .tab-groups + .character-grid {
+.tab-box.drawing > .tab-body + .character-grid {
   margin-top: calc(var(--glass-line) * 2);
 }
 

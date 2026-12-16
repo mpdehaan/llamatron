@@ -11,10 +11,17 @@ use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
 
 use crate::addresses::addressed::SharedRows;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::kinds::checked::CheckedDataKind;
+use crate::objects::choices::guitar_stroke::GuitarStroke;
+use crate::objects::generators::accompaniment::{
+    self, accents_of, bar_of, ACCENTS, BAR, CELL, MOST_BAR_CELLS,
+};
 use crate::objects::generators::arp::{self, MOST_OFFSET_STEPS, OFFSETS};
 use crate::objects::generators::timing::{
     self, DRAG_STEPS, GLIDE_STEPS, MAX_STEP_ROW, MIN_STEP_ROW, RUSH_STEPS, SHORTEN_STEPS,
@@ -26,12 +33,16 @@ const NEW_SWITCH_STEPS: usize = 4;
 const NEW_SWITCH: bool = false;
 /// A step put into a row of numbers, and the number a blank step plays from where it is switched on or stepped: none.
 const NEW_NUMBER: i64 = 0;
+/// A cell put into a guitar's bar: nothing played, unaccented.
+const NEW_STROKE: HeldStroke = HeldStroke { stroke: GuitarStroke::Nothing, is_accented: false };
 
 /// The fewest and the most steps a Timing part's row holds.
 const TIMING_STEP_COUNTS: StepCounts =
     StepCounts { fewest: MIN_STEP_ROW as usize, most: MAX_STEP_ROW as usize };
 /// The fewest and the most steps an Arp's offsets hold: none, which leaves them out.
 const OFFSET_STEP_COUNTS: StepCounts = StepCounts { fewest: 0, most: MOST_OFFSET_STEPS };
+/// The fewest and the most cells a guitar's bar holds.
+const BAR_CELL_COUNTS: StepCounts = StepCounts { fewest: 1, most: MOST_BAR_CELLS };
 
 /// A setting's own editor: the row its value is edited as, the row's label, the remark above it saying what a step
 /// does, and the fewest and most steps it holds.
@@ -43,19 +54,36 @@ pub struct OwnEditor {
 }
 
 /// What an editor edits a setting's value as: a row of switches, one a step, kept as its data, such as a Timing part's
-/// steps; or a row of numbers, each blank or between its kind's limits, drawn as a vertical gauge, such as an Arp's
-/// offsets.
+/// steps; a row of numbers, each blank or between its kind's limits, drawn as a vertical gauge, such as an Arp's
+/// offsets; or an Accompaniment's bar, a cell a stroke each accented or not, its Bar, its Accents and its Cell.
 #[derive(Clone, Copy)]
 pub enum EditedRow {
     Switches(&'static Setting<CheckedDataKind>),
     Gauge(&'static Setting<OptionalListKind<WholeKind>>),
+    Bar,
 }
 
-/// The steps of an editor's row as its setting holds them: switches, each on or off; or numbers, each blank or a number.
+/// The steps of an editor's row as its setting holds them: switches, each on or off; numbers, each blank or a number;
+/// or a guitar's bar.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HeldSteps {
     Switches(Vec<bool>),
     Numbers(Vec<Option<i64>>),
+    Bar(HeldBar),
+}
+
+/// A guitar's bar as an Accompaniment plays it: its cells' strokes, and the length each cell lasts as written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldBar {
+    pub strokes: Vec<HeldStroke>,
+    pub cell: String,
+}
+
+/// A cell of a guitar's bar: the stroke played on it, and whether it is accented.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HeldStroke {
+    pub stroke: GuitarStroke,
+    pub is_accented: bool,
 }
 
 /// The fewest and the most steps a row holds.
@@ -77,7 +105,7 @@ pub enum StepRowEdit {
 }
 
 /// Every setting edited on a page of its own, a line each.
-static OWN_EDITORS: [OwnEditor; 5] = [
+static OWN_EDITORS: [OwnEditor; 6] = [
     timing_part(
         &RUSH_STEPS,
         timing::MSG_RUSH_ROW_NAME,
@@ -103,6 +131,12 @@ static OWN_EDITORS: [OwnEditor; 5] = [
         label: arp::MSG_OFFSET_ROW_NAME,
         remark: arp::MSG_STEPS_START_AGAIN_WITH_EACH_CHORD_AND_A_BLANK_STEP_IS_SILENT_NOTE,
         counts: OFFSET_STEP_COUNTS,
+    },
+    OwnEditor {
+        row: EditedRow::Bar,
+        label: accompaniment::MSG_STROKE_ROW_LABEL,
+        remark: accompaniment::MSG_GUITAR_BAR_NOTE,
+        counts: BAR_CELL_COUNTS,
     },
 ];
 
@@ -149,12 +183,13 @@ impl OwnEditor {
         match self.row {
             EditedRow::Switches(setting) => setting.id(),
             EditedRow::Gauge(setting) => setting.id(),
+            EditedRow::Bar => BAR.id(),
         }
     }
 
     /// The row's steps as the setting of the rows holds them: switches as their data holds them, a new row's where it
-    /// holds none; numbers as the setting's row holds them, none where it holds none. None where there are no such
-    /// rows.
+    /// holds none; numbers as the setting's row holds them, none where it holds none; a bar as its strokes, accents and
+    /// cell play, the folk strum where it writes none. None where there are no such rows.
     pub fn held(&self, rows: &SharedRows, scope: ReadScope<'_>) -> Option<HeldSteps> {
         let row = rows.row(scope, self.setting())?;
         Some(match self.row {
@@ -164,7 +199,33 @@ impl OwnEditor {
             EditedRow::Gauge(setting) => {
                 HeldSteps::Numbers(setting.kind().value_of(&row.own).unwrap_or_default())
             }
+            EditedRow::Bar => HeldSteps::Bar(held_bar(rows, scope)?),
         })
+    }
+
+    /// The remark above the row saying what a step does, a bar's naming its cell.
+    pub fn remark(&self, held: &HeldSteps) -> String {
+        match held {
+            HeldSteps::Bar(bar) => named(self.remark, &[(fill::CELL, bar.cell.as_str().into())]),
+            _ => self.remark.to_string(),
+        }
+    }
+
+    /// The line under the remark saying what the cursor's step plays: a bar's cell's stroke and whether it is
+    /// accented; none for any other row.
+    pub fn step_note(&self, held: &HeldSteps, step: usize) -> Option<String> {
+        let HeldSteps::Bar(bar) = held else { return None };
+        let held = bar.strokes.get(step)?;
+        let note = if held.is_accented {
+            accompaniment::MSG_GUITAR_CELL_ACCENTED_NOTE
+        } else {
+            accompaniment::MSG_GUITAR_CELL_NOTE
+        };
+        let number = step + 1;
+        Some(named(
+            note,
+            &[(fill::NUMBER, number.into()), (fill::STROKE, held.stroke.shown_name().into())],
+        ))
     }
 
     /// The lowest and highest number a step of a gauge's row takes; none for a row of switches.
@@ -201,6 +262,20 @@ impl OwnEditor {
                     (Some(_), StepRowEdit::Insert(_) | StepRowEdit::Remove(_)) => None,
                 };
                 edited_steps(steps, self.counts, edit, changed).map(HeldSteps::Numbers)
+            }
+            HeldSteps::Bar(bar) => {
+                let changed = |held: Option<&HeldStroke>| match (held, edit) {
+                    (None, _) => Some(NEW_STROKE),
+                    (Some(held), StepRowEdit::Flip(_)) => {
+                        Some(HeldStroke { is_accented: !held.is_accented, ..*held })
+                    }
+                    (Some(held), StepRowEdit::Step(_, by)) => {
+                        Some(HeldStroke { stroke: held.stroke.cycle(by), ..*held })
+                    }
+                    _ => None,
+                };
+                let strokes = edited_steps(&bar.strokes, self.counts, edit, changed)?;
+                Some(HeldSteps::Bar(HeldBar { strokes, cell: bar.cell.clone() }))
             }
         }
     }
@@ -241,9 +316,28 @@ impl OwnEditor {
                     .flatten();
                 rows.write(edited, setting.id(), written)
             }
+            (EditedRow::Bar, Some(HeldSteps::Bar(bar))) => {
+                let strokes = bar.strokes.iter().map(|held| Data::text(held.stroke.word()));
+                let accents = bar.strokes.iter().map(|held| Data::Bool(held.is_accented));
+                rows.write_data(edited, &BAR, Some(Data::List(strokes.collect())))?;
+                rows.write_data(edited, &ACCENTS, Some(Data::List(accents.collect())))
+            }
             _ => Ok(()),
         }
     }
+}
+
+/// An Accompaniment's bar as the rows hold it: its strokes and accents as their data writes them, the folk strum's
+/// where neither is written, and its Cell as it plays; none where there are no such rows.
+fn held_bar(rows: &SharedRows, scope: ReadScope<'_>) -> Option<HeldBar> {
+    let (bar, accents) = (rows.data(scope, &BAR), rows.data(scope, &ACCENTS));
+    let cell = rows.row(scope, CELL.id())?.effective.choice_text().unwrap_or_default();
+    let strokes = bar_of(bar.as_ref())
+        .into_iter()
+        .zip(accents_of(bar.as_ref(), accents.as_ref()))
+        .map(|(stroke, is_accented)| HeldStroke { stroke, is_accented })
+        .collect();
+    Some(HeldBar { strokes, cell })
 }
 
 impl HeldSteps {
@@ -252,6 +346,7 @@ impl HeldSteps {
         match self {
             HeldSteps::Switches(steps) => steps.len(),
             HeldSteps::Numbers(steps) => steps.len(),
+            HeldSteps::Bar(bar) => bar.strokes.len(),
         }
     }
 }
@@ -382,6 +477,59 @@ mod tests {
         assert_eq!(offsets.edited(&one, StepRowEdit::Remove(step)), none);
         let new = Some(HeldSteps::Numbers(vec![Some(NEW_NUMBER)]));
         assert_eq!(offsets.edited(&HeldSteps::Numbers(Vec::new()), StepRowEdit::Insert(step)), new);
+    }
+
+    fn bar(strokes: &[(GuitarStroke, bool)]) -> HeldSteps {
+        let strokes = strokes
+            .iter()
+            .map(|(stroke, is_accented)| HeldStroke { stroke: *stroke, is_accented: *is_accented });
+        HeldSteps::Bar(HeldBar { strokes: strokes.collect(), cell: String::new() })
+    }
+
+    #[test]
+    fn a_bars_stroke_steps_round_the_strokes_and_its_accent_flips() {
+        let editor = editor(BAR.id());
+        let step = 0;
+        let before = bar(&[(GuitarStroke::Down, false)]);
+        let stepped = editor.edited(&before, StepRowEdit::Step(step, 1));
+        assert_eq!(stepped, Some(bar(&[(GuitarStroke::Up, false)])));
+        let first = bar(&[(GuitarStroke::Nothing, false)]);
+        let last = *GuitarStroke::ALL.last().expect("a stroke");
+        assert_eq!(editor.edited(&first, StepRowEdit::Step(step, -1)), Some(bar(&[(last, false)])));
+        let flipped = editor.edited(&before, StepRowEdit::Flip(step));
+        assert_eq!(flipped, Some(bar(&[(GuitarStroke::Down, true)])));
+        assert_eq!(editor.edited(&before, StepRowEdit::Set(step, None)), None, "no number");
+    }
+
+    #[test]
+    fn a_cell_put_into_a_bar_plays_nothing_and_its_last_cell_is_never_taken_out() {
+        let editor = editor(BAR.id());
+        let step = 0;
+        let one = bar(&[(GuitarStroke::Down, true)]);
+        let inserted = editor.edited(&one, StepRowEdit::Insert(step));
+        assert_eq!(
+            inserted,
+            Some(bar(&[(GuitarStroke::Nothing, false), (GuitarStroke::Down, true)]))
+        );
+        assert_eq!(
+            editor.edited(&one, StepRowEdit::Remove(step)),
+            None,
+            "a bar has a cell at least"
+        );
+        let full = bar(&[(GuitarStroke::Down, false); MOST_BAR_CELLS]);
+        assert_eq!(editor.edited(&full, StepRowEdit::Insert(step)), None, "no more than the most");
+    }
+
+    #[test]
+    fn a_bars_remark_names_its_cell_and_its_note_the_cursors_stroke() {
+        let editor = editor(BAR.id());
+        let cell = "1/16";
+        let strokes = vec![HeldStroke { stroke: GuitarStroke::Up, is_accented: true }];
+        let held = HeldSteps::Bar(HeldBar { strokes, cell: cell.to_string() });
+        assert!(editor.remark(&held).contains(cell));
+        let note = editor.step_note(&held, 0).expect("a note");
+        assert!(note.contains(GuitarStroke::Up.shown_name()), "{note}");
+        assert_eq!(editor.step_note(&held, 1), None, "past the bar");
     }
 
     #[test]

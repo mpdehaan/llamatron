@@ -70,13 +70,13 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       {details.tabs.length > 0 && <GlassTabs labels={details.tabs} kind="tabs" cursor={details.cursor} />}
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
-          {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
           {/* A pattern's steps stand under their header, the drawing; on any other page the fields stand first. */}
           {details.grid && hasSections && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
           {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
           {hasSections && details.closing && <CharacterGrid grid={details.closing} cursor={details.cursor} />}
-          {details.groups.length > 0 && (
-            <div class="tab-groups" style={{ '--tab-rows': details.tab_box.rows }}>
+          {(details.list || details.groups.length > 0 || details.table) && (
+            <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
+              {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
               {details.groups.map((group) => (
                 <ColumnRow>
                   {boxes(group.columns).map((run) =>
@@ -92,9 +92,9 @@ export function Details({ details }: { details: UiDetailsDescription }) {
                   )}
                 </ColumnRow>
               ))}
+              {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
             </div>
           )}
-          {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
           {details.grid && !hasSections && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
         </div>
         <ScrollArrows />

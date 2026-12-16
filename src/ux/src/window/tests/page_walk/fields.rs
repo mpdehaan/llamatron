@@ -19,7 +19,7 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
-use llamatron_model::objects::generators::{accompaniment, chords};
+use llamatron_model::objects::generators::chords;
 use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
@@ -87,9 +87,9 @@ impl UiTakes {
     }
 }
 
-/// The settings edited on a page of their own that is not built yet, whose ENTER says so, by their labels: an
-/// Accompaniment's Bar and a Chords generator's chords.
-const NOT_BUILT: [&str; 2] = [accompaniment::MSG_BAR_LABEL, chords::MSG_LABEL];
+/// The settings edited on a page of their own that is not built yet, whose ENTER says so, by their labels: a Chords
+/// generator's chords.
+const NOT_BUILT: [&str; 1] = [chords::MSG_LABEL];
 
 /// A setting's field on the tab: where it is, and what it changes.
 #[derive(Clone)]

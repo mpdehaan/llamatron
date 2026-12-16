@@ -124,9 +124,17 @@ pub const MSG_SCALE_CHORD_NAME: &str = "scale chord";
 pub const MSG_THIRD_ABOVE_NAME: &str = "third above";
 pub const MSG_DOUBLE_STOP_NAME: &str = "double stop";
 pub const MSG_AS_WRITTEN_NAME: &str = "as written";
+pub const MSG_STROKE_ROW_LABEL: &str = "Stroke";
+pub const MSG_ACCENT_ROW_LABEL: &str = "Accent";
+pub const MSG_GUITAR_BAR_NOTE: &str =
+    "one stroke a cell of {cell}, played on whatever sounds, following the song's bars";
+pub const MSG_GUITAR_CELL_NOTE: &str = "cell {number}: {stroke}";
+pub const MSG_GUITAR_CELL_ACCENTED_NOTE: &str = "cell {number}: {stroke}, accented";
 
 /// A guitar's strings, and how many the Accompaniment plays where it names none.
 pub const GUITAR_STRINGS: usize = 6;
+/// The most cells a guitar's bar holds.
+pub const MOST_BAR_CELLS: usize = 32;
 /// How long each stroke of the bar lasts where the Accompaniment names none.
 const DEFAULT_CELL: &str = "1/8";
 /// The lengths a bar's cell steps through, in turn, in the bar's editor.
@@ -371,15 +379,19 @@ fn plays_strings(accompaniment: &GeneratorSettings) -> bool {
     !plays_keys_band(accompaniment)
 }
 
-/// The bar of strokes it writes, where it writes one that is not empty.
-fn written_bar(accompaniment: &GeneratorSettings) -> Option<Vec<Data>> {
-    let bar = accompaniment.own(&BAR)?;
-    bar.as_list().filter(|bar| !bar.is_empty()).map(<[Data]>::to_vec)
+/// The strokes a bar's data writes, where it writes some.
+fn written_strokes(bar: Option<&Data>) -> Option<&[Data]> {
+    bar?.as_list().filter(|bar| !bar.is_empty())
 }
 
 /// Its guitar's bar of strokes: as written, else the folk strum; every word a stroke's, as the bar's check holds it.
 pub fn bar(accompaniment: &GeneratorSettings) -> Vec<GuitarStroke> {
-    match written_bar(accompaniment) {
+    bar_of(accompaniment.own(&BAR).as_ref())
+}
+
+/// A bar's strokes as its data writes them, else the folk strum's.
+pub fn bar_of(bar: Option<&Data>) -> Vec<GuitarStroke> {
+    match written_strokes(bar) {
         Some(bar) => {
             bar.iter().filter_map(|stroke| GuitarStroke::from_word(stroke.as_str()?)).collect()
         }
@@ -391,16 +403,20 @@ pub fn bar(accompaniment: &GeneratorSettings) -> Vec<GuitarStroke> {
     }
 }
 
-/// Which of the bar's strokes are accented, one for each stroke: the folk strum's where it writes neither, else each
-/// stroke as its accents say, a stroke past them unaccented.
+/// Which of the bar's strokes are accented, one for each stroke.
 pub fn accents(accompaniment: &GeneratorSettings) -> Vec<bool> {
-    let accents = accompaniment.own(&ACCENTS);
-    if written_bar(accompaniment).is_none() && accents.is_none() {
+    accents_of(accompaniment.own(&BAR).as_ref(), accompaniment.own(&ACCENTS).as_ref())
+}
+
+/// Which of a bar's strokes are accented, by the data of its strokes and of its accents: the folk strum's where neither
+/// is written, else each stroke as its accents say, a stroke past them unaccented.
+pub fn accents_of(bar: Option<&Data>, accents: Option<&Data>) -> Vec<bool> {
+    if written_strokes(bar).is_none() && accents.is_none() {
         return DEFAULT_READY_BAR.accents.to_vec();
     }
     let listed: Vec<bool> =
-        accents.as_ref().and_then(Data::as_list).unwrap_or(&[]).iter().map(Data::is_true).collect();
-    (0..bar(accompaniment).len())
+        accents.and_then(Data::as_list).unwrap_or(&[]).iter().map(Data::is_true).collect();
+    (0..bar_of(bar).len())
         .map(|place| listed.get(place).is_some_and(|accented| *accented))
         .collect()
 }

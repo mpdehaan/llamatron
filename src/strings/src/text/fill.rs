@@ -102,6 +102,7 @@ pub const START: &str = "start";
 pub const STATE: &str = "state";
 pub const STEP: &str = "step";
 pub const STEPS: &str = "steps";
+pub const STROKE: &str = "stroke";
 pub const SYMBOL: &str = "symbol";
 pub const SYMBOLS: &str = "symbols";
 pub const TAP: &str = "tap";

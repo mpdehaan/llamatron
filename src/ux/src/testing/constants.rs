@@ -26,8 +26,10 @@ pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";
 pub const WIZARD_SET: &str = "wizard_song.yml";
 /// The folder under it the window's tests export into.
 pub const EXPORTS_FOLDER: &str = "exports";
-/// The folder under a kind's the command line's export goes to.
+/// The folders under the exports' that the command line's export and the Export dialog's go to, apart so that their
+/// tests, run at once, never empty each other's.
 pub const COMMAND_LINE_FOLDER: &str = "command_line";
+pub const DIALOG_FOLDER: &str = "dialog";
 pub const WIZARD_SEED: i64 = 1;
 /// The words after each kind's name that name the generator of it a walk of every page adds.
 pub const ADDED_GENERATOR: &str = "added";

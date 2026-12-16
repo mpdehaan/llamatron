@@ -1,0 +1,150 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! An Accompaniment's bar editor as a person uses it: ENTER on Bar opens it on the folk strum, its remark naming the
+//! cell and the line under it the cursor's cell's stroke; `[` and `]` step a cell's stroke round the strokes; Space
+//! accents a cell as one undo step, and a click on the cursor's cell does the same; Insert step puts in a cell playing
+//! nothing.
+
+use std::path::Path;
+
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_document::Document;
+use llamatron_model::addresses::generator_address::GeneratorAddress;
+use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
+use llamatron_model::objects::generators::accompaniment::{self, MSG_BAR_LABEL};
+use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::ready_bars::DEFAULT_READY_BAR;
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::set_session::SetSession;
+
+use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
+use crate::testing::live_pages::with_every_generator;
+use crate::testing::UiDescriptionReader;
+use crate::window::input::{
+    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
+};
+use crate::window::UiWindow;
+
+/// The lines of the editor's drawing: the remark, the cursor's cell's note under it, the cells' numbers, and the
+/// strokes over the accents.
+const REMARK_LINE: usize = 0;
+const NOTE_LINE: usize = 1;
+const NUMBERS_LINE: usize = 3;
+const STROKES_LINE: usize = 5;
+/// The first cell's number as the line of the cells' numbers shows it, between spaces.
+const FIRST_CELL_NUMBER: &str = " 1 ";
+/// The length each cell of the folk strum lasts, as its remark names it.
+const FOLK_STRUM_CELL: &str = "1/8";
+/// The keys of Undo, `]` and Insert step.
+const UNDO_KEY: Key = Key::Control('z');
+const STEP_UP_KEY: Key = Key::Character(']');
+const STEP_DOWN_KEY: Key = Key::Character('[');
+const INSERT_STEP_KEY: Key = Key::Character('i');
+
+/// The name of the Accompaniment the tests edit.
+fn accompaniment_name() -> String {
+    format!("{} {ADDED_GENERATOR}", generators::ACCOMPANIMENT)
+}
+
+/// A reader on the editor of an Accompaniment's bar, opened by ENTER on the field.
+fn on_bar() -> UiDescriptionReader {
+    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
+    let address = PageAddress::Item { mode: SidebarMode::Generators, name: accompaniment_name() };
+    assert!(window.open(address), "the Accompaniment's page opens");
+    let mut reader = UiDescriptionReader::of(window);
+    reader.read();
+    assert!(reader.move_to(MSG_BAR_LABEL), "the cursor reaches Bar");
+    reader.press(Key::Enter);
+    assert!(
+        matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
+        "ENTER opens the editor"
+    );
+    reader
+}
+
+/// The strokes of the Accompaniment's bar and whether each is accented, as it plays them.
+fn played(reader: &UiDescriptionReader) -> Vec<(GuitarStroke, bool)> {
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == generators::ACCOMPANIMENT);
+    let section = entry.expect("the Accompaniment's kind").section;
+    let address = GeneratorAddress::Named { section, name: accompaniment_name() };
+    let settings = address.settings(reader.window().session.document.scope()).expect("it is there");
+    accompaniment::bar(&settings).into_iter().zip(accompaniment::accents(&settings)).collect()
+}
+
+/// The folk strum's strokes and accents, which the bar plays where it writes none.
+fn folk_strum() -> Vec<(GuitarStroke, bool)> {
+    let strokes = DEFAULT_READY_BAR.strokes.iter().filter_map(|word| GuitarStroke::from_word(word));
+    strokes.zip(DEFAULT_READY_BAR.accents.iter().copied()).collect()
+}
+
+/// A line of the editor's drawing.
+fn line(reader: &UiDescriptionReader, line: usize) -> String {
+    let grid = reader.details().and_then(|page| page.grid.clone()).expect("the editor's drawing");
+    grid.lines[line].clone()
+}
+
+/// A click of the main button on the first cell's stroke.
+fn click_first_cell(reader: &mut UiDescriptionReader) {
+    let numbers = line(reader, NUMBERS_LINE);
+    let at = numbers.find(FIRST_CELL_NUMBER).expect("the first cell's number");
+    let column = u32::try_from(numbers[..=at].chars().count()).expect("a column");
+    let target = reader.details().and_then(|page| page.grid.as_ref()?.target).expect("a target");
+    let line = u32::try_from(STROKES_LINE).expect("a line");
+    let cell = Some(UiGridCell { line, column });
+    let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
+    reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
+}
+
+#[test]
+fn enter_on_bar_opens_its_editor_on_the_folk_strum_naming_its_cell_and_the_first_cells_stroke() {
+    let reader = on_bar();
+    let (first, _) = folk_strum()[0];
+    assert!(line(&reader, REMARK_LINE).contains(FOLK_STRUM_CELL), "{}", line(&reader, REMARK_LINE));
+    assert!(line(&reader, NOTE_LINE).contains(first.shown_name()), "{}", line(&reader, NOTE_LINE));
+    assert!(line(&reader, STROKES_LINE).contains(first.mark()), "{}", line(&reader, STROKES_LINE));
+    assert_eq!(played(&reader), folk_strum(), "opening it writes nothing");
+}
+
+#[test]
+fn brackets_step_a_cells_stroke_round_the_strokes_its_accents_written_with_it() {
+    let mut reader = on_bar();
+    let mut expected = folk_strum();
+    reader.press(STEP_UP_KEY);
+    expected[0].0 = expected[0].0.cycle(1);
+    assert_eq!(played(&reader), expected);
+    let steps_down = 2;
+    for _ in 0..steps_down {
+        reader.press(STEP_DOWN_KEY);
+    }
+    expected[0].0 = expected[0].0.cycle(-steps_down);
+    assert_eq!(played(&reader), expected);
+    let shown = line(&reader, NOTE_LINE);
+    assert!(shown.contains(expected[0].0.shown_name()), "the note follows the stroke: {shown}");
+}
+
+#[test]
+fn space_accents_a_cell_as_one_undo_step_and_a_click_on_the_cursors_cell_does_the_same() {
+    let mut reader = on_bar();
+    let mut expected = folk_strum();
+    reader.press(Key::Space);
+    expected[0].1 = !expected[0].1;
+    assert_eq!(played(&reader), expected);
+    reader.press(UNDO_KEY);
+    assert_eq!(played(&reader), folk_strum(), "the accent is one undo step");
+    click_first_cell(&mut reader);
+    assert_eq!(played(&reader), expected, "a click on the cursor's cell accents it");
+}
+
+#[test]
+fn insert_step_puts_in_a_cell_playing_nothing() {
+    let mut reader = on_bar();
+    reader.press(INSERT_STEP_KEY);
+    let mut expected = folk_strum();
+    expected.insert(0, (GuitarStroke::Nothing, false));
+    assert_eq!(played(&reader), expected);
+}

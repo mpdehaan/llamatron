@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row of steps a setting is edited as on a page of its own, as every front end draws it: the remark saying what a
-//! step does, then the steps' numbers over the row, the cursor's step drawn reversed; a row of switches as a line of
-//! them, a row of numbers as a vertical gauge rising or falling from its zero line over the line of the numbers.
+//! step does and the line saying what the cursor's step plays, then the steps' numbers over the row, the cursor's step
+//! drawn reversed; a row of switches as a line of them, a row of numbers as a vertical gauge rising or falling from its
+//! zero line over the line of the numbers, a guitar's bar as its strokes' marks over their accents.
 
+use llamatron_model::objects::generators::accompaniment;
 use llamatron_model::pages::own_editors::{HeldSteps, OwnEditor};
 use llamatron_strings::{labels, marks};
 
@@ -66,16 +68,18 @@ impl StepRowDrawing<'_> {
         Some(from_zero.clamp(-GAUGE_LEVELS, GAUGE_LEVELS))
     }
 
-    /// The row's grid: the remark, a blank line, the steps' numbers, the row's lines, and the rules around them.
+    /// The row's grid: the remark, the cursor's step's note or a blank line, the steps' numbers, the row's lines, and
+    /// the rules around them.
     fn grid(&self) -> RowGrid {
         let count = self.held.count();
+        let note = self.editor.step_note(self.held, self.step).unwrap_or_default();
         let mut lines = vec![
             RowGridLine::Heading {
-                text: self.editor.remark.to_string(),
+                text: self.editor.remark(self.held),
                 style: HeadingStyle::Dim,
                 steps_text: String::new(),
             },
-            RowGridLine::Drawn(Text::default()),
+            RowGridLine::Drawn(Text::plain(&note)),
             RowGridLine::Rule { edge: FrameEdge::Top, count },
             self.row(StepLine::Numbers, |step| (step + 1).to_string()),
             RowGridLine::Rule { edge: FrameEdge::Between, count },
@@ -85,6 +89,13 @@ impl StepRowDrawing<'_> {
                 lines.push(self.row(StepLine::Own, |step| switch_text(switches[step])));
             }
             HeldSteps::Numbers(numbers) => lines.extend(self.gauge(numbers)),
+            HeldSteps::Bar(bar) => {
+                let strokes = &bar.strokes;
+                lines.push(self.row(StepLine::Own, |step| strokes[step].stroke.mark().to_string()));
+                lines.push(
+                    self.row(StepLine::Accent, |step| switch_text(strokes[step].is_accented)),
+                );
+            }
         }
         lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
         RowGrid { lines, cell_width: CELL_WIDTH }
@@ -114,6 +125,7 @@ impl StepRowDrawing<'_> {
             StepLine::Numbers => (labels::MSG_STEP_NUMBER_ROW_LABEL, None),
             StepLine::Level => ("", None),
             StepLine::Own => (self.editor.label, Some(self.step)),
+            StepLine::Accent => (accompaniment::MSG_ACCENT_ROW_LABEL, None),
         };
         RowGridLine::Row {
             label: label.to_string(),
@@ -124,12 +136,14 @@ impl StepRowDrawing<'_> {
     }
 }
 
-/// A line of a row's steps: the steps' numbers, a level of a gauge, or the row's own line.
+/// A line of a row's steps: the steps' numbers, a level of a gauge, the row's own line, or a bar's accents under its
+/// strokes.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StepLine {
     Numbers,
     Level,
     Own,
+    Accent,
 }
 
 /// A switch's mark, on or off.

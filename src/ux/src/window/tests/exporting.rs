@@ -11,16 +11,19 @@ use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 
-use crate::testing::constants::{COMMAND_LINE_FOLDER, EXPORTS_FOLDER, WINDOW_TESTS_FOLDER};
+use crate::testing::constants::{
+    COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, WINDOW_TESTS_FOLDER,
+};
 use crate::testing::test_window;
 use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::{choose, key};
 
-/// An empty folder of its own for one kind's export.
-fn empty_folder(kind: ExportKind) -> PathBuf {
+/// An empty folder of its own for one kind's export by one way of exporting.
+fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(WINDOW_TESTS_FOLDER)
         .join(EXPORTS_FOLDER)
+        .join(way)
         .join(kind.key());
     // The folder may not be there yet.
     let _ = std::fs::remove_dir_all(&folder);
@@ -43,7 +46,7 @@ fn files_in(folder: &Path) -> Vec<String> {
 fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
     for (place, kind) in ExportKind::ALL.into_iter().enumerate() {
         let mut window = test_window();
-        let folder = empty_folder(kind);
+        let folder = empty_folder(DIALOG_FOLDER, kind);
         window.perform(choose(Command::Export));
         for _ in 0..place {
             window.perform(key(Key::Down));
@@ -70,7 +73,7 @@ fn the_command_lines_export_writes_every_song_and_writes_over_an_earlier_one_onl
     let window = test_window();
     let set = window.session.document.path().expect("the tests' set has a file").to_path_buf();
     let songs = window.session.document.setlist().song_names().len();
-    let folder = empty_folder(kind).join(COMMAND_LINE_FOLDER);
+    let folder = empty_folder(COMMAND_LINE_FOLDER, kind);
     let export = SetExport { set, kind, folder: Some(folder.clone()), replace: false };
     let lines = export.write().expect("the set exports");
     assert_eq!(lines.len(), songs, "a line for each song");

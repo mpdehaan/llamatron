@@ -23,4 +23,13 @@ pub trait ClosedSet: Copy + PartialEq + 'static {
         let place = Self::WORDS.iter().position(|each| *each == word)?;
         Self::ALL.get(place).copied()
     }
+
+    /// The value some places on in the table's order, back for a negative count, going round from either end to the
+    /// other, as a row of choices cycles.
+    fn cycle(self, by: i64) -> Self {
+        let count = i64::try_from(Self::ALL.len()).unwrap_or(i64::MAX);
+        let place = i64::try_from(self.index()).unwrap_or_default().saturating_add(by);
+        let cycled = usize::try_from(place.rem_euclid(count.max(1))).unwrap_or_default();
+        Self::ALL.get(cycled).copied().unwrap_or(self)
+    }
 }

@@ -147,7 +147,9 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     stepping_a_gauge_through_its_range_moves_no_field(tour);
     a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
-    every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(tour, &tabs);
+    every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_in_a_tab_box_of_one_height(
+        tour, &tabs,
+    );
     menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
 }
 
@@ -340,32 +342,47 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
 
-fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
+/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its side, a tab of a table such as
+/// the Mod Matrix's and one of a list such as More Generators' included.
+fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_in_a_tab_box_of_one_height(
     tour: &mut UiTour,
     tabs: &[UiDetailsDescription],
 ) {
+    let mut heights: BTreeMap<String, Option<f64>> = BTreeMap::new();
     for page in tabs {
         let side = page.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
         let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
-        if let Some(side) = side {
-            tour.click(&side);
+        if let Some(side) = &side {
+            tour.click(side);
         }
         tour.click(&tab);
         let shown = tour.stop().shown;
-        let columns = page.groups.iter().flat_map(|group| &group.columns);
-        let first_row = columns.flat_map(|column| &column.fields).next().map(|field| &field.label);
-        let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
-        let first_listed = page.list.iter().flat_map(|list| &list.rows).next();
-        let first_line =
-            page.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
-        let expected = first_row
-            .cloned()
-            .or_else(|| first_heading.map(|heading| heading.title.clone()))
-            .or_else(|| first_listed.map(|row| row.name().to_string()))
-            .or_else(|| first_line.map(|line| line.trim().to_string()));
-        let shows_rows = expected.is_some_and(|words| shown.text.contains(&words));
+        let shows_rows = first_words(page).is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
+        let measured: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
+        let height = measured.tab_box.map(|tab_box| tab_box.height);
+        let first = heights.entry(side.unwrap_or_default()).or_insert(height);
+        let is_same = (*first)
+            .zip(height)
+            .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
+        tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its side's {first:?}"));
     }
+}
+
+/// The first words a tab shows of its own: its first field's label, its table's first heading, its list's first row
+/// or its drawing's first line.
+fn first_words(page: &UiDetailsDescription) -> Option<String> {
+    let columns = page.groups.iter().flat_map(|group| &group.columns);
+    let first_row = columns.flat_map(|column| &column.fields).next().map(|field| &field.label);
+    let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
+    let first_listed = page.list.iter().flat_map(|list| &list.rows).next();
+    let first_line =
+        page.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
+    first_row
+        .cloned()
+        .or_else(|| first_heading.map(|heading| heading.title.clone()))
+        .or_else(|| first_listed.map(|row| row.name().to_string()))
+        .or_else(|| first_line.map(|line| line.trim().to_string()))
 }
 
 pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour: &mut UiTour) {
