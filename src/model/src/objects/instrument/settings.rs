@@ -188,14 +188,22 @@ fn fluidsynth_channel(
     }
 }
 
-/// Why it cannot take an engine now: FluidSynth, when it has no channels for the tracks that play this instrument.
-fn engine_refusal(
+/// The engines it cannot take now: FluidSynth, when it has no channels for the tracks that play this instrument.
+fn unavailable_engines(
     _instrument: &Instrument,
+    around: &InstrumentContext<'_>,
+) -> Vec<PlainValue> {
+    let fluidsynth = SOUND_ENGINE.kind().to_plain(&SoundEngine::Fluidsynth);
+    (!around.song.can_play_fluidsynth(around.track)).then_some(fluidsynth).into_iter().collect()
+}
+
+/// Why it cannot take an engine now: FluidSynth's limit, for an engine it cannot take.
+fn engine_refusal(
+    instrument: &Instrument,
     around: &InstrumentContext<'_>,
     engine: &PlainValue,
 ) -> Option<Refused> {
-    let is_fluidsynth = *engine == SOUND_ENGINE.kind().to_plain(&SoundEngine::Fluidsynth);
-    (is_fluidsynth && !around.song.can_play_fluidsynth(around.track)).then(fluidsynth_limit)
+    unavailable_engines(instrument, around).contains(engine).then(fluidsynth_limit)
 }
 
 /// The other tracks of the song whose instruments it may play through, in the song's order.
@@ -228,7 +236,10 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
     let fixed_channel = ObjectSetting::of(&CHANNEL).again();
     let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&SOUND_ENGINE).refusing(engine_refusal).not_cleared(),
+        ObjectSetting::of(&SOUND_ENGINE)
+            .refusing(engine_refusal)
+            .unavailable(unavailable_engines)
+            .not_cleared(),
         ObjectSetting::of(&DEVICE).when(plays_midi),
         ObjectSetting::of(&CHANNEL).titled(channel).when(plays_midi),
         ObjectSetting::of(&GM_SOUND)

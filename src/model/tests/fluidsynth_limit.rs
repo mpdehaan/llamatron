@@ -2,16 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The FluidSynth limit as a person meets it: one more melodic track given FluidSynth, unmuted or pasted as a copy is
-//! refused under the limit's title, and each is taken while FluidSynth has a channel free.
+//! refused under the limit's title, and each is taken while FluidSynth has a channel free; `[` and `]` on the Engine
+//! field step over FluidSynth while it is full.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::AddressedObject as _;
-use llamatron_model::addresses::scope::EditScope;
+use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::{InstrumentRef, TrackRef};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::commands::prompt::{Answer, Prompt};
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::file::constants::file_format::SoundEngineWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::fluidsynth_tracks::{fluidsynth_limit, MOST_FLUIDSYNTH_TRACKS};
 use llamatron_model::objects::ids::TrackId;
@@ -51,6 +54,29 @@ fn give_engine(set: &mut Setlist, track: TrackId, engine: SoundEngine) -> Result
     instrument.write(&mut scope, SOUND_ENGINE.id(), chosen)
 }
 
+/// A person's edit of a track's Engine field, such as `]`, stored as the field stores it.
+fn edit_engine(set: &mut Setlist, track: TrackId, edit: FieldEdit<'_>) -> Result<(), Refused> {
+    let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
+    let mut scope = EditScope { setlist: set, song: SONG.to_string() };
+    llamatron_model::addresses::addressed::SettingRows::edit(
+        &instrument,
+        &mut scope,
+        SOUND_ENGINE.id(),
+        edit,
+    )
+}
+
+/// The engine a track's instrument holds itself; None where it leaves it out.
+fn engine_of(set: &Setlist, track: TrackId) -> Option<Data> {
+    let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
+    instrument.stored_value(ReadScope::new(set, SONG)?, SOUND_ENGINE.id())
+}
+
+/// An engine as a track's instrument holds it.
+fn held(engine: SoundEngine) -> Option<Data> {
+    SOUND_ENGINE.kind().to_plain(&engine).into_data()
+}
+
 /// A track's Mute field given a value, as the field stores it.
 fn store_mute(set: &mut Setlist, track: TrackId, muted: Data) -> Result<(), Refused> {
     let mut scope = EditScope { setlist: set, song: SONG.to_string() };
@@ -81,6 +107,47 @@ fn fluidsynth_given_to_one_more_melodic_track_is_refused_under_the_limits_title(
     let title = refused.as_ref().err().and_then(|refusal| refusal.title);
     assert_eq!(title, Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
     assert_eq!(refused, Err(fluidsynth_limit()));
+}
+
+#[test]
+fn stepping_the_engine_up_steps_over_fluidsynth_while_it_has_no_channel_left() {
+    let (mut set, _, more) = full_set().expect("a full set");
+    assert_eq!(give_engine(&mut set, more, SoundEngine::Midi), Ok(()));
+    let up = 1;
+    assert_eq!(edit_engine(&mut set, more, FieldEdit::Step(up)), Ok(()));
+    assert_eq!(engine_of(&set, more), held(SoundEngine::Synth));
+}
+
+#[test]
+fn stepping_the_engine_down_steps_over_fluidsynth_while_it_has_no_channel_left() {
+    let (mut set, _, more) = full_set().expect("a full set");
+    assert_eq!(give_engine(&mut set, more, SoundEngine::Synth), Ok(()));
+    let down = -1;
+    assert_eq!(edit_engine(&mut set, more, FieldEdit::Step(down)), Ok(()));
+    assert_eq!(engine_of(&set, more), held(SoundEngine::Midi));
+}
+
+#[test]
+fn stepping_the_engine_takes_fluidsynth_while_it_has_a_channel_free() {
+    let (mut set, first, more) = full_set().expect("a full set");
+    assert_eq!(mute(&mut set, first), Ok(()));
+    assert_eq!(give_engine(&mut set, more, SoundEngine::Midi), Ok(()));
+    let up = 1;
+    assert_eq!(edit_engine(&mut set, more, FieldEdit::Step(up)), Ok(()));
+    assert_eq!(engine_of(&set, more), held(SoundEngine::Fluidsynth));
+}
+
+#[test]
+fn choosing_fluidsynth_in_the_engine_picker_with_no_channel_left_is_refused_under_the_limits_title()
+{
+    let (mut set, _, more) = full_set().expect("a full set");
+    assert_eq!(give_engine(&mut set, more, SoundEngine::Midi), Ok(()));
+    let fluidsynth = SoundEngineWords::FLUIDSYNTH;
+    let refused = edit_engine(&mut set, more, FieldEdit::Choose(Some(fluidsynth)));
+    let title = refused.as_ref().err().and_then(|refusal| refusal.title);
+    assert_eq!(title, Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
+    assert_eq!(refused, Err(fluidsynth_limit()));
+    assert_eq!(engine_of(&set, more), held(SoundEngine::Midi));
 }
 
 #[test]
