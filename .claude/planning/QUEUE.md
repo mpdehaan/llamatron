@@ -364,6 +364,25 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    handling and touch none of the refactoring's files, now: the documents' FluidSynth sentence (2064 A), H, I, J, L,
    N.2, N.3, N.5 and the TypeScript lint tooling (1753 A); then C4's Arrange grid. The port items that add input
    behavior (E, G, M, the wiring plan's pages) wait for C2 to C5.
+   LANDED (lane3, run 56): 944275ade 2064 A (INSTRUMENTS.md's limit in the dialog's words); fb33566d4 H, not
+   reproduced: the Arrange tour now drops every set on the window and checks a "+" column for each kind, a "+" row and
+   each "+" whole and centred (a DropFile step in the test door); fc5d86e9c I (the marks at the cell's right edge,
+   2303 B; the ban icon on a muted track; the kinds Melodic, Drum voice, Drum kit in the table, the kit pattern's
+   caption, the refusals and 12 documents) and N.5 (2304 A); cf5b87da7 J (three octaves); fa6a84ea0 N.2 and N.3
+   (2305 A: Tap 1, Tap 1 time, Tap 1 level; a test that no label or value holds a placeholder). Decision 2308. Gaps
+   2309 (Boot.tsx compares a mode as a string), 2310 (the kind labels' constants keep their old names, MSG_NORMAL_KIND
+   and the others: renamed with lane3's next run). Left for lane3: 1753 (2306 A: TypeScript 6.0.3 until
+   typescript-eslint supports 7, a gap to move back; 2307 A: held files ignored until lane's batch lands; the trial
+   config and findings in scratch/worktrees/lane3/scratch/lint_trial), then L after lane's translation-layer batch.
+   2311 A (the user): ARRANGE.md's paste paragraph keeps its own words for the limit.
+   LANDED (lane2, run 55): 4ed495863 C6 items 2 to 4 (ClipSlot::marks; the About lines in model/pages/about.rs;
+   saving in document/src/saving.rs; Document::random), -3; 3636c5326 item 1's first part (Roll in
+   model/objects/pattern/roll.rs, RowSection in model/pages/row_sections.rs), +6. Decisions 2280 to 2285. Gaps 2287
+   (the rest of item 1: a. RowsViewInputs and RowName to the model, their texts as shown values, the Degree gauge
+   rows and fitting.rs to drawing; b. the pattern drawings, header, describing and scrolling math and the kit's drawing
+   to a pattern folder in the drawing crate; c. PatternView split by 2286 A, the scroll as the window's
+   UiPatternScroll per visit; d. chord_dialog/drawing.rs to drawing; e. CODE.md's Today notes), 2288 (the session
+   uses drawing until then). Estimate for a to e: about 2,500 lines moved, net about -50.
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
    first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
    TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
