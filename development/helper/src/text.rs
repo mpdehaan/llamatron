@@ -57,8 +57,9 @@ pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
 Rust file.";
 pub(crate) const MSG_CHECK_SHELL_COMMAND: &str =
     "Claude Code's hook before every shell command: refuses a build, the \
-check, a format or a commit followed by ; or ||, the check piped, a write into the repository from the shell, an edit \
-in place of its files, and an inline script that writes files; reads the command as JSON on standard input.";
+check, a format or a commit followed by ; or ||, the check piped, git add, git rm, git reset, python3 -c and pgrep, \
+echo, printf or a heredoc writing into a file, a write into the repository from the shell, an edit in place of its \
+files, and an inline script that writes files; reads the command as JSON on standard input.";
 /// Why the hook refuses each kind of command.
 pub(crate) const MSG_FOLLOWED: &str =
     "'{name}' is followed by another command after ; or ||, or the \
@@ -74,6 +75,19 @@ pub(crate) const MSG_BUILD_OLDER: &str =
     "the built program is older than the code: run sh build.sh first";
 pub(crate) const MSG_INLINE_WRITES: &str = "an inline script writes files: save the script in \
 scratch/scripts/ and run it by its path";
+pub(crate) const MSG_GIT_ADD: &str =
+    "git add stages files: name each file to the commit script, which stages it";
+pub(crate) const MSG_GIT_RM: &str =
+    "git rm stages a removal: remove the file with rm on its exact path";
+pub(crate) const MSG_GIT_RESET: &str =
+    "git reset changes what is staged or undoes work: leave staging to the commit script";
+pub(crate) const MSG_PYTHON_INLINE: &str = "python3 -c runs an inline script: save the script in \
+scratch/scripts/ and run it by its path";
+pub(crate) const MSG_PGREP: &str =
+    "pgrep looks for a process by polling: wait for a background job \
+by its completion notice, or by its process id with kill -0";
+pub(crate) const MSG_PRINTED_INTO: &str =
+    "echo, printf or a heredoc writes {file}: write a file with the editing tool";
 
 pub(crate) const MSG_GENERATE_BOOT_ART_ARGUMENTS: &str = "[FOLDER]";
 pub(crate) const MSG_GENERATE_BOOT_ART: &str =

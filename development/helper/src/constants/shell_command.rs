@@ -2,8 +2,26 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The words of the shell-command hook: the commands that run in a call of their own, what may follow them, what marks
-//! a write, and the keys of what Claude Code hands a hook and reads back from it.
+//! a write, the commands refused wherever they stand, and the keys of what Claude Code hands a hook and reads back from
+//! it.
 
+use crate::shell_command::ForbiddenCommand;
+use crate::text::{MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE};
+
+/// The commands refused wherever they stand on a line: a program, the word among its options or first after them that
+/// makes it the command, and why it is refused.
+pub(crate) const FORBIDDEN: [ForbiddenCommand; 5] = [
+    ForbiddenCommand::new("git", Some("add"), MSG_GIT_ADD),
+    ForbiddenCommand::new("git", Some("rm"), MSG_GIT_RM),
+    ForbiddenCommand::new("git", Some("reset"), MSG_GIT_RESET),
+    ForbiddenCommand::new("python3", Some("-c"), MSG_PYTHON_INLINE),
+    ForbiddenCommand::new("pgrep", None, MSG_PGREP),
+];
+/// The start of an option, and the option naming the folder a program works in, skipped with that folder.
+pub(crate) const OPTION_START: char = '-';
+pub(crate) const FOLDER_OPTION: &str = "-C";
+/// The commands that print, refused when they write into any file.
+pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
 /// The commands a build, the check, a format, a fix and a commit are, which run in a call of their own.
 pub(crate) const ALONE: [&str; 14] = [
     "sh build.sh",

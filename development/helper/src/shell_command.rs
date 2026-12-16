@@ -18,11 +18,62 @@ use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
-    FOLDER, FOLLOWERS, HEREDOC, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS,
-    IN_PLACE_OPTION, NOT_FILES, OUTPUT, PIPE, PRE_TOOL_USE, REASON, REDIRECT, SCRATCH, SHELL,
-    SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORKTREES, WRITES,
+    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, HEREDOC, HOME, HOME_START, INLINE_OPTIONS,
+    INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OPTION_START, OUTPUT, PIPE,
+    PRE_TOOL_USE, PRINTERS, REASON, REDIRECT, SCRATCH, SHELL, SINGLE_QUOTE, TARGET_ENDS, TEE,
+    TEE_APPEND, THE_CHECK, TOOL_INPUT, WORKTREES, WRITES,
 };
-use crate::text::{MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_WRITES_INTO};
+use crate::text::{
+    MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
+};
+
+/// A command refused wherever it stands on a line: its program, the word that makes it the command (`add` of `git`),
+/// or none where the program alone is refused, and why it is refused.
+pub(crate) struct ForbiddenCommand {
+    program: &'static str,
+    word: Option<&'static str>,
+    message: &'static str,
+}
+
+impl ForbiddenCommand {
+    pub(crate) const fn new(
+        program: &'static str,
+        word: Option<&'static str>,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            program,
+            word,
+            message,
+        }
+    }
+
+    /// Whether one command's words run this command: its program, after any variables set for it, then its word as one
+    /// of the options or as the first word that is not an option, the folder option `-C` skipped with its folder.
+    fn is_run_by(&self, words: &[String]) -> bool {
+        let Some((program, arguments)) = program_and_arguments(words) else {
+            return false;
+        };
+        program == self.program
+            && self
+                .word
+                .is_none_or(|word| is_leading_word(arguments, word))
+    }
+}
+
+/// Whether a word is one of the options at the start of a command's arguments or the first argument after them, the
+/// folder option `-C` skipped with its folder.
+fn is_leading_word(arguments: &[String], word: &str) -> bool {
+    match arguments {
+        [] => false,
+        [first, rest @ ..] if first == FOLDER_OPTION => {
+            is_leading_word(rest.get(1..).unwrap_or_default(), word)
+        }
+        [first, rest @ ..] => {
+            first == word || (first.starts_with(OPTION_START) && is_leading_word(rest, word))
+        }
+    }
+}
 
 /// Read the command Claude Code hands over and answer with a denial where the shell rule refuses it; anything unreadable passes,
 /// since a hook must never stop work it cannot judge.
@@ -59,10 +110,22 @@ fn denial(why: &str) -> Data {
 /// Why the shell rule refuses a command run from a folder, or None where it passes.
 pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
     let line = first_line(command);
-    followed(line)
+    run_refusal(line)
+        .or_else(|| write_refusal(line, folder))
+        .or_else(|| inline_writes(command))
+}
+
+/// Why a line runs a command the shell rule refuses wherever it stands: one followed after it ran, or a forbidden one.
+fn run_refusal(line: &str) -> Option<String> {
+    followed(line).or_else(|| forbidden(line))
+}
+
+/// Why a line writes a file from the shell: by `echo`, `printf` or a heredoc anywhere, or into the repository by a
+/// redirect, `tee` or an edit in place.
+fn write_refusal(line: &str, folder: &Path) -> Option<String> {
+    printed_into(line)
         .or_else(|| written(line, folder))
         .or_else(|| edited_in_place(line, folder))
-        .or_else(|| inline_writes(command))
 }
 
 /// The command without a heredoc's body, which is text handed to it, never commands.
@@ -147,6 +210,51 @@ fn is_word_break(character: char) -> bool {
     character.is_whitespace() || COMMAND_BREAKS.contains(&character)
 }
 
+/// Why one of a line's commands is a forbidden command; None where none is.
+fn forbidden(line: &str) -> Option<String> {
+    let commands = commands_of(line);
+    let found = commands
+        .iter()
+        .find_map(|words| FORBIDDEN.iter().find(|command| command.is_run_by(words)))?;
+    Some(found.message.to_string())
+}
+
+/// Why `echo`, `printf` or a heredoc writes into a file, even one in the scratch folder; None where it writes none.
+/// A heredoc's line is judged whole, since what writes may be the command the heredoc is handed to, such as `cat`.
+fn printed_into(line: &str) -> Option<String> {
+    let bare = unquoted(line);
+    let heredoc_targets = if bare.contains(HEREDOC) {
+        redirect_targets(&bare)
+    } else {
+        Vec::new()
+    };
+    let printer_targets = command_texts(line)
+        .into_iter()
+        .filter(|text| is_printer(&words_of(text)))
+        .flat_map(|text| redirect_targets(&unquoted(text)));
+    let into = heredoc_targets.into_iter().chain(printer_targets).next()?;
+    Some(named(
+        MSG_PRINTED_INTO,
+        &[(fill::FILE, into.as_str().into())],
+    ))
+}
+
+/// Whether one command's words run `echo` or `printf`.
+fn is_printer(words: &[String]) -> bool {
+    program_and_arguments(words).is_some_and(|(program, _)| PRINTERS.contains(&program))
+}
+
+/// One command's program and the words after it, the variables set for it before it, such as `PATH=...`, skipped.
+fn program_and_arguments(words: &[String]) -> Option<(&str, &[String])> {
+    let at = words.iter().position(|word| !is_assignment(word))?;
+    Some((words[at].as_str(), &words[at + 1..]))
+}
+
+/// Whether a word sets a variable for the command after it, such as `PATH=...`.
+fn is_assignment(word: &str) -> bool {
+    word.contains(ASSIGNMENT) && !word.starts_with(OPTION_START)
+}
+
 /// Why the command writes into the repository by a redirect or `tee`; None where it does not.
 fn written(line: &str, folder: &Path) -> Option<String> {
     let bare = unquoted(line);
@@ -214,21 +322,27 @@ fn is_edit_in_place(words: &[String]) -> bool {
     editing && words.iter().any(|word| is_in_place_option(word))
 }
 
-/// A line's commands, each its words, split at each separator (`;`, `|`, `&`, `(`) outside quotes.
+/// A line's commands, each its words, the empty ones left out.
 fn commands_of(line: &str) -> Vec<Vec<String>> {
+    let mut commands: Vec<Vec<String>> = command_texts(line).into_iter().map(words_of).collect();
+    commands.retain(|words| !words.is_empty());
+    commands
+}
+
+/// A line's commands, each its text, split at each separator (`;`, `|`, `&`, `(`) outside quotes.
+fn command_texts(line: &str) -> Vec<&str> {
     let bare = unquoted(line);
-    let mut commands = Vec::new();
+    let mut texts = Vec::new();
     let mut start = 0;
     // The quote-blanked line has a character for each of the line's, so the two are read side by side.
     for ((at, character), blanked) in line.char_indices().zip(bare.chars()) {
         if COMMAND_BREAKS.contains(&blanked) {
-            commands.push(words_of(&line[start..at]));
+            texts.push(&line[start..at]);
             start = at + character.len_utf8();
         }
     }
-    commands.push(words_of(&line[start..]));
-    commands.retain(|words| !words.is_empty());
-    commands
+    texts.push(&line[start..]);
+    texts
 }
 
 /// Whether a word is an editor's option that edits in place: `-i`, or a group of letters holding it, such as `-Ei`.
@@ -329,20 +443,20 @@ fn repository() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::text::{MSG_GIT_ADD, MSG_GIT_RESET, MSG_GIT_RM, MSG_PGREP, MSG_PYTHON_INLINE};
 
     const FOLLOWED_BUILD: &str = "sh build.sh; git status";
     const PIPED_CHECK: &str = "make -f Makefile.dev check 2>&1 | tail -5";
     const PIPED_BUILD: &str = "cargo build -q 2>&1 | grep error";
-    const REDIRECT_INTO_REPOSITORY: &str = "echo text > src/written.rs";
+    const REDIRECT_INTO_REPOSITORY: &str = "ls > src/written.rs";
     const SED_ON_A_REPOSITORY_FILE: &str = "sed -i '' 's/old/new/' README.md";
     /// A worktree standing in the scratch folder and a file of it, made by the test, since an edit in place is judged
     /// only of a file that is there; and the start of an edit of it in place.
     const TEST_WORKTREE: &str = "shell-command-test";
     const WORKTREE_FILE: &str = "lib.rs";
     const SED_IN_PLACE: &str = "sed -i '' 's/old/new/'";
-    const WRITE_INTO_A_WORKTREES_SCRATCH: &str =
-        "echo text > scratch/worktrees/run/scratch/notes.txt";
-    const INLINE_WRITER: &str = "python3 -c \"open('notes.txt', 'w').write('x')\"";
+    const WRITE_INTO_A_WORKTREES_SCRATCH: &str = "ls > scratch/worktrees/run/scratch/notes.txt";
+    const INLINE_WRITER: &str = ".venv/bin/python -c \"open('notes.txt', 'w').write('x')\"";
     const QUOTED_ARROW: &str =
         "grep -n \"(MORPH_TO, Edit::Enter) =>\" legacy/tracker/src/pages/arrange/clip_page.rs";
     const BUILD_ALONE: &str = "sh build.sh > scratch/build.log 2>&1";
@@ -399,5 +513,128 @@ mod tests {
         ] {
             assert_eq!(refusal(command, &top), None, "{command}");
         }
+    }
+
+    /// Why the hook refuses a command run from the top folder.
+    fn refusal_at_top(command: &str) -> Option<String> {
+        refusal(command, &repository())
+    }
+
+    /// The text of a refusal naming the file written.
+    fn printed_into_refusal(file: &str) -> Option<String> {
+        Some(named(MSG_PRINTED_INTO, &[(fill::FILE, file.into())]))
+    }
+
+    #[test]
+    fn git_add_is_refused() {
+        let command = "git add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_add_after_the_folder_option_is_refused() {
+        let command = "git -C scratch/worktrees/lane add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_add_with_its_intent_option_is_refused() {
+        let command = "git add -N src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_add_after_a_variable_set_for_it_is_refused() {
+        let command = "GIT_INDEX_FILE=scratch/index git add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_add_after_another_command_is_refused() {
+        let command = "cd scratch/worktrees/lane && git add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_rm_is_refused() {
+        let command = "git rm src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_RM.to_string()));
+    }
+
+    #[test]
+    fn git_reset_is_refused() {
+        let command = "git reset --hard";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_RESET.to_string()));
+    }
+
+    #[test]
+    fn python3_with_an_inline_script_is_refused() {
+        let command = "python3 -c \"print(1)\"";
+        assert_eq!(refusal_at_top(command), Some(MSG_PYTHON_INLINE.to_string()));
+    }
+
+    #[test]
+    fn python3_with_an_option_before_its_inline_script_is_refused() {
+        let command = "python3 -I -c \"print(1)\"";
+        assert_eq!(refusal_at_top(command), Some(MSG_PYTHON_INLINE.to_string()));
+    }
+
+    #[test]
+    fn pgrep_is_refused() {
+        let command = "pgrep -f nextest";
+        assert_eq!(refusal_at_top(command), Some(MSG_PGREP.to_string()));
+    }
+
+    #[test]
+    fn a_word_of_the_table_after_another_subcommand_passes() {
+        let command = "git log --oneline --grep add";
+        assert_eq!(refusal_at_top(command), None);
+    }
+
+    #[test]
+    fn python3_running_a_script_given_the_inline_option_passes() {
+        let command = "python3 scratch/scripts/rename.py -c";
+        assert_eq!(refusal_at_top(command), None);
+    }
+
+    #[test]
+    fn echo_into_a_scratch_file_is_refused() {
+        let file = "scratch/notes.txt";
+        let command = format!("echo text > {file}");
+        assert_eq!(refusal_at_top(&command), printed_into_refusal(file));
+    }
+
+    #[test]
+    fn printf_added_to_a_scratch_file_is_refused() {
+        let file = "scratch/notes.txt";
+        let command = format!("FORMAT=x printf '%s' text >> {file}");
+        assert_eq!(refusal_at_top(&command), printed_into_refusal(file));
+    }
+
+    #[test]
+    fn a_heredoc_whose_first_line_writes_a_file_is_refused() {
+        let file = "scratch/notes.txt";
+        let command = format!("cat <<'EOF' > {file}\ntext\nEOF");
+        assert_eq!(refusal_at_top(&command), printed_into_refusal(file));
+    }
+
+    #[test]
+    fn echo_to_the_null_device_or_a_descriptor_passes() {
+        for command in ["echo text > /dev/null", "echo text >&2", "echo text 2>&1"] {
+            assert_eq!(refusal_at_top(command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn the_commit_script_with_its_message_in_a_heredoc_passes() {
+        let command =
+            "development/scripts/commit.sh src/lib.rs <<'MESSAGE'\nThe code.\n\ngit add\nMESSAGE";
+        assert_eq!(refusal_at_top(command), None);
+    }
+
+    #[test]
+    fn a_quoted_heredoc_mark_beside_a_write_into_scratch_passes() {
+        let command = "grep -n \"<<\" src/lib.rs > scratch/found.txt";
+        assert_eq!(refusal_at_top(command), None);
     }
 }
