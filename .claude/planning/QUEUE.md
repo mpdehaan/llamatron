@@ -1150,8 +1150,17 @@ When a question waits on the user, do synth work that needs no mockup.
   song is; Save As's untitled.yml unchanged.
 - Open's file chooser (the user, 2698; lane): started from a terminal in a checkout, it starts in that folder
   (from the desktop, as today); only files ending in .yml may be chosen. Save As and Export unchanged.
-- Every button's tooltip shows its key (the user, 2697; lane): "Back to Arrange (Esc)"; the key read from the one key
-  table, fixed once for every button. Tooltips stay WebKit's own (2695: "if it's slow, it's slow").
+- Every button's tooltip shows its key (the user, 2697): "Back to Arrange (Esc)"; set aside by the user for now
+  (2706: Esc goes back one layer, so it reaches Arrange only from a page opened straight from Arrange). Tooltips stay
+  WebKit's own (2695: "if it's slow, it's slow").
+- The export status shorter (the user, 2707 A, 2708 A; lane): "exported {kind} to {folder}", the words "Live set",
+  "stems", "MIDI file", "clips", "General MIDI file", "WAV file", the folder only.
+- Titled refusals and notices get an OK button (the user, 2860 B; lane).
+- A groove's cells table scrolls sideways (the user, 2710 B: "anytime something doesn't fit we have to scroll").
+- Grooves editable by mouse and keys (the user, 3012; lane2, after the guitar bar's first picture): the text UI's
+  groove editor on the editor mechanism, with the cells' scrolling and the remarks' wrap.
+- The tabs' More marks drawn with Font Awesome's backward and forward icons (the user, 2714; lane3).
+- C4's rest after a design of where a page's places are declared (the user, 2931 A): the coordinator writes it.
 - Words of the retired text UI left in code (lane4's finding; the next code lane with the files free): the model
   crate's description says "the tracker" (it feeds ARCHITECTURE.md's generated crate table), and
   src/ux/src/window/arrange_edits.rs's first comment names "the tracker's Arrange".

@@ -19,7 +19,8 @@ edges and no gradients, shadows or rounded corners; text is its monospace font (
 pickers are boxes drawn on the glass, touching what opened them, with no raised buttons, textures, shadows, smooth
 panels or dimming; raised calculator keys stand only outside the glass (1479 A). Every bar of a kind is drawn one way;
 where two bars of a kind differ, the difference is a named style of the kind. A page keeps its height in every state,
-and live drawing moves at a calm rate, nothing strobing or flashing.
+and live drawing moves at a calm rate, nothing strobing or flashing. Whatever does not fit its area scrolls, the cursor
+kept in view; nothing is cut off or hidden, however small the window (2932 A).
 
 ## Keys
 
