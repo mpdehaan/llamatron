@@ -10,10 +10,11 @@ use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
-use llamatron_song_writing::chorus_methods::operations::LineOperation;
-use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::form::{refrain_form, section, FormSection};
 use llamatron_song_writing::genres::presets_of;
+
+use crate::lines::hook_lines;
 
 const SEEDS: [i64; 4] = [1, 2, 3, 5];
 const HOME_DEGREE: i64 = 1;
@@ -52,17 +53,6 @@ fn baroque_chart(seed: i64) -> Option<Chart> {
     Some(Chart::write(&WizardChoices::new(subgenre, seed)))
 }
 
-/// The lines a plan states the hook in unchanged, its ending aside.
-fn refrain_lines(plan: LinePlan) -> Vec<usize> {
-    let exact = LineRole::FromHook(&[LineOperation::Exact]);
-    plan.lines()
-        .iter()
-        .enumerate()
-        .filter(|(_, planned)| planned.role == LineRole::Hook || planned.role == exact)
-        .map(|(place, _)| place)
-        .collect()
-}
-
 /// The rhythm of a line of a tune, placed from the line's start.
 fn rhythm_of_line(tune: &[TuneNote], line: usize) -> Vec<(usize, usize)> {
     tune.iter()
@@ -88,7 +78,7 @@ fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
 fn assert_refrain_stated(tune: &[TuneNote], refrain: &[TuneNote], plan: LinePlan) {
     let rhythm: Vec<(usize, usize)> =
         refrain.iter().map(|note| (note.start, note.length)).collect();
-    for line in refrain_lines(plan) {
+    for line in hook_lines(plan) {
         assert_eq!(rhythm_of_line(tune, line), rhythm, "{plan:?}, line {line}");
     }
     assert_eq!(tune.last().map(|note| note.degree()), Some(HOME_DEGREE), "{plan:?}");

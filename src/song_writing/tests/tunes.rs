@@ -15,11 +15,12 @@ use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, KEY};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
-use llamatron_song_writing::chorus_methods::operations::LineOperation;
-use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
+use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 use llamatron_strings::utils::pairs::lookup;
+
+use crate::lines::hook_lines;
 
 const SEEDS: [i64; 8] = [1, 2, 3, 5, 8, 13, 21, 34];
 /// The scale steps under the main idea's peak that the verse stays at least: a third.
@@ -49,18 +50,6 @@ fn statement_at(tune: &[TuneNote], from: usize, count: usize) -> Vec<TuneNote> {
         .filter(|note| note.start >= from)
         .take(count)
         .map(|note| TuneNote { start: note.start - from, ..*note })
-        .collect()
-}
-
-/// The places of the lines a plan states the hook unchanged in, its ending aside.
-#[cfg(test)]
-fn hook_lines(plan: LinePlan) -> Vec<usize> {
-    let exact = LineRole::FromHook(&[LineOperation::Exact]);
-    plan.lines()
-        .iter()
-        .enumerate()
-        .filter(|(_, planned)| planned.role == LineRole::Hook || planned.role == exact)
-        .map(|(place, _)| place)
         .collect()
 }
 

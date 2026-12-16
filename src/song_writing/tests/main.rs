@@ -12,6 +12,7 @@ mod drum_grooves;
 mod fill_styles;
 mod grids;
 mod last_chorus;
+mod lines;
 mod made_song;
 mod own_chords;
 mod pre_choruses;
