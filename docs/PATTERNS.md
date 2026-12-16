@@ -242,8 +242,8 @@ instrument cannot sound, the status stripe says why.
 ## Munge
 
 Press `M` for a list of ways to transform a pattern, in tabs. Left and Right,
-or a click on a tab, show another tab. Type to search. `Ctrl+Z` undoes a
-munge.
+or a click on a tab, show another tab, and `Tab` shows the next one. Type to
+search. `Ctrl+Z` undoes a munge.
 
 `(at cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E

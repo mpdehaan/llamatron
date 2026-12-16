@@ -201,6 +201,28 @@ fn munge_shows_its_munges_in_tabs_each_in_the_order_of_the_alphabet() {
     assert_eq!(listed, MUNGES.len(), "every munge is listed once");
 }
 
+/// Tab shows a dialog's next tab, after the last the first, in Help (F1) and in Munge, a picker in tabs, the dialog
+/// staying open over the pattern's page.
+#[test]
+fn tab_shows_a_dialogs_next_tab_and_after_the_last_the_first() {
+    let name = melodic_pattern(&wizard_song());
+    for opener in [Key::F1, MUNGE_KEY] {
+        let mut window = on_pattern(&name);
+        press(&mut window, &[opener]);
+        let shown_tabs = |window: &mut UiWindow| {
+            subwindow_tabs(&window.description().subwindow.expect("the dialog is open"))
+        };
+        let (titles, opened) = shown_tabs(&mut window);
+        assert!(titles.len() > 1, "{opener:?} shows tabs");
+        let at = titles.iter().position(|title| Some(title) == opened.as_ref());
+        let at = at.expect("a tab is shown");
+        for title in titles.iter().cycle().skip(at + 1).take(titles.len()) {
+            press(&mut window, &[Key::Tab]);
+            assert_eq!(shown_tabs(&mut window).1.as_ref(), Some(title), "{opener:?}");
+        }
+    }
+}
+
 /// A click on Munge's Roll tab shows it, and choosing roll left (at cursor) there rolls the steps up to the cursor
 /// left, as the session's munge does: one undo step.
 #[test]

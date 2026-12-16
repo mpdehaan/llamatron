@@ -137,7 +137,7 @@ and last step; `PgUp`, `PgDn` the section before and after.
 
 - A picker: Up and Down move · `ENTER` or `Space` chooses · typing searches · `ESC` or Cancel refuses; one opened as a
   dialog has OK and Cancel under its list; one in tabs (Munge's): Left and PgUp the tab before, Right and PgDn the tab
-  after, as on Help, and a click on a tab shows it
+  after, `Tab` the tab after (after the last the first), as on Help, and a click on a tab shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
@@ -146,5 +146,6 @@ and last step; `PgUp`, `PgDn` the section before and after.
   close it, `ENTER` borrows · OK keeps the chord, Cancel or `ESC` puts it back
 - The Keyswitch dialog: Up and Down move · `Space` or a digit flips a slot · `ENTER` or OK writes the slots · `ESC` or
   Cancel leaves the step as it was
-- Help: Left, Right, `PgUp`, `PgDn` change tab (Keyboard Navigation, About) · `ESC` or its X closes
+- Help: Left, Right, `PgUp`, `PgDn` change tab (Keyboard Navigation, About), `Tab` the next tab, after the last the
+  first · `ESC` or its X closes
 - Any dialog: a click outside it closes it as `ESC` does

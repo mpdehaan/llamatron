@@ -65,8 +65,7 @@ impl UiHelpDialog {
             .with_close_button(Some(UiBarButton::of(Command::Back, Availability::Enabled)))
     }
 
-    /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false
-    /// for any other key.
+    /// A key on Help: the keys that show another of a dialog's tabs (stepped_tab); false for any other key.
     pub fn press(&mut self, key: Key) -> bool {
         let at = TABS.iter().position(|name| *name == self.shown).unwrap_or_default();
         let Some(stepped) = stepped_tab(key, at, TABS.len()) else { return false };

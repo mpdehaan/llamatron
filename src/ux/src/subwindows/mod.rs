@@ -36,11 +36,13 @@ pub(crate) fn dialog_tab_at(target: UiTargetId) -> Option<usize> {
 }
 
 /// The tab a key shows in a subwindow's row of tabs, from the tab at a place among so many: Left and PgUp the tab
-/// before, Right and PgDn the tab after, stopping at either end; none for any other key.
+/// before, Right and PgDn the tab after, stopping at either end, and Tab the tab after, after the last the first, as on
+/// a pattern's page; none for any other key.
 pub(crate) fn stepped_tab(key: Key, at: usize, count: usize) -> Option<usize> {
     let stepped = match key {
         Key::Left | Key::PageUp => at.checked_sub(1),
         Key::Right | Key::PageDown => Some(at + 1).filter(|after| *after < count),
+        Key::Tab => (at + 1).checked_rem(count),
         _ => return None,
     };
     Some(stepped.unwrap_or(at))
