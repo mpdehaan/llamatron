@@ -331,6 +331,19 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (lane2, run 39): 4e1922e15 one page walk (describe_sourced_page for every page of fields; describe_layout_page
+   and UiLayoutPage gone), -63; 021182c8c the track and scene tour stops on the Instrument side under Off, MIDI, the
+   General MIDI player and another track's instrument (6 new pictures), +5; 81e676c34 the Engine's column counted
+   from the declarations (engine_column_lines, can_show), each Modulators slot a block (TabBlock::headed, one
+   item_block for effects and slots), matrix_lanes off SoundPage, +93; 30d449b96 follow_voice_name off SoundPage, -1.
+   N5 at +198. Decisions 1970 to 1974. Gaps: 1975 sound_tabs.rs, describe_shown_page and the UiShown* types stand: the
+   Settings tab, Voice, Oscillators (a kit's voices), Envelopes, Filter, Amp, the Mod Matrix table and the mixer's tab
+   each become a declaration read by the one walk (rows each carrying its own rows source and setting, blocks, a
+   table; each address giving its own row labels); 1976 the Mod Matrix route's context built twice until then; 1977
+   engine_column_lines finds the Settings tab by its label (waits for TabName); 1978 not started: the clip's and
+   generator's pages, S3d, S3f, the Scales list and mode and the registries. 1980 A (coordinator): lane2 may change
+   src/model/src/addresses/ for the one method giving each row's labels (SettingRows), replacing the session's
+   item_labels, VoicePartRef::labels and SoundRef::labels, so that every row is labelled by its own address.
    LANDED (run 37): f7efa5123 N3 COMPLETE: Insert scene, Solo, a pattern dropped on a cell, Bksp on a clip's
    patterns, Move by drag, Copy, Add on Scales and Grooves, Bksp on More Generators, a kit voice's rename and Rename
    from a Name field are model operations; their session and window shapes deleted. N3's total: +732 in src/ outside
