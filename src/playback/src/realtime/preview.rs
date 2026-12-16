@@ -75,8 +75,6 @@ pub enum PreviewSource {
     /// One note of a pattern played once, as it was placed, by the pattern's name.
     Note(String),
     Sound(usize),
-    /// Clips of a copy of a set that is not the open one, such as a song the song wizard would make, by what is heard.
-    Copy(String),
 }
 
 impl PreviewSource {
@@ -237,30 +235,6 @@ impl PatternPreview {
         self.scale = scale;
     }
 
-    /// Play clips of a scene of a copy of a set through its tracks' own instruments, again and again with forever, in
-    /// place of whatever the preview played; what is heard is told by its name.
-    pub fn play_copy(
-        &mut self,
-        copy: &Document,
-        launch: ClipLaunch,
-        heard: &str,
-    ) -> Result<(), String> {
-        self.stop();
-        let launched: Vec<(TrackId, TrackOutput)> =
-            routes(copy).into_iter().filter(|(track, _)| launch.tracks.contains(track)).collect();
-        self.transport.play_routed(copy, launch, launched)?;
-        self.now_playing(PreviewSource::Copy(heard.to_string()), None);
-        Ok(())
-    }
-
-    /// What a copy of a set plays now, by its name, or None.
-    pub fn playing_copy(&self) -> Option<&str> {
-        match self.playing() {
-            Some(PreviewSource::Copy(heard)) => Some(heard),
-            _ => None,
-        }
-    }
-
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
     /// or not connected, or FluidSynth is not installed for it.
     pub fn instrument_refusal(document: &Document, name: &str) -> Option<Refused> {
@@ -328,13 +302,9 @@ impl PatternPreview {
                         None
                     }
                 },
-                // A sound's trial and a scale play once, as they were asked for, and a copy of a set holds no edits to
-                // follow.
+                // A sound's trial, a scale and a note play once, as they were asked for.
                 Some(
-                    PreviewSource::Sound(_)
-                    | PreviewSource::Scale(_)
-                    | PreviewSource::Note(_)
-                    | PreviewSource::Copy(_),
+                    PreviewSource::Sound(_) | PreviewSource::Scale(_) | PreviewSource::Note(_),
                 ) => None,
                 None => None,
             };
