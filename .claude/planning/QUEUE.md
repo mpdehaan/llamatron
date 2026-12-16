@@ -408,7 +408,28 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    Sweep (a value a knob sweeps from its lowest to its highest by equal ratios) is for the drums, never a helper
    made only to pass the check; a likeness that is not one idea is left, saying why. Before building, the lane lists
    each proposed idea (its name, one sentence of what it is, and the places it replaces), and the list comes to the
-   user. Every export byte for byte. The names review stays at the queue's end.
+   user. Every export byte for byte. 2316 B (the user): no new rule; the judgment stays with this item.
+   LANDED (lane3, run 57): b96ea4329 (2310, the kind label constants renamed); b9b7ec2c6 (1753 A: the page's
+   TypeScript checked by TypeScript 6.0.3, ESLint, typescript-eslint and Prettier in the check's page step, 0.81 s to
+   4.55 s); d4592debb (lane's former files linted); 7954d077d (L: each Patterns row's kind icon, TrackType::icon).
+   Decisions 2320, 2322, 2323. Gaps: move the page back to TypeScript 7 once typescript-eslint supports it; 2321 the
+   page still compares Rust case names as typed strings in Subwindow, PageFrame, apply, Details, CharacterGrid, door,
+   Sidebar, ButtonBar, input and Boot (fixed with lane's 2362 constants). 2324 (coordinator, settled by the user's
+   names for the kinds in every shown text): the Patterns list's Kind column and the status line show the kinds'
+   own labels from TrackType::label; MSG_NORMAL_KIND_COLUMN and its two siblings go.
+   LANDED (run 59): d067d7a62 C2's first part: the model's Availability, Fact, CommandContext, CommandScope and
+   AvailabilityRule (model/src/commands/availability.rs), each command's scope and rule in the definitions table; the
+   session's CommandDispatcher (session/src/commands/dispatcher.rs); the window's command_context.rs gathering the
+   facts; the clipboard (session/src/clipboard.rs) and status message (session/src/status.rs) in the session (2225
+   A); a button's availability (2361) and the generated <Type>Values constants (2362). +277; C1 to C5 so far +353
+   against the design's about -600. Decisions 2360 (the context is named facts the front end gathers, until the
+   cursor and tabs are the session's in C4), 2363. Gaps: C2 item 1's CommandAction performed by the dispatcher, the
+   FocusAfter-to-Focus translation into the session, the export commands' pairing declared once; the facts computed
+   from the window's descriptions until C4; UiWindow::is_enabled for the menu bar.
+   2317 A (the user): the design ../llamatron_designs/DUPLICATION.md is approved, its rendered channel taking the
+   channel as a choice (left or right), not the left alone. lane3: Sweep, held_to_next, last_second_spectrum, the chip
+   release, every test idea, then the repeated matches; lane (after C2): ClipPosition, Transport::launch,
+   PatternPreview::play_copy, BackendAnswers::channel; lane2 (with its drawing work): the doubled positions. The names review stays at the queue's end.
    LANDED (lane2, run 55): 4ed495863 C6 items 2 to 4 (ClipSlot::marks; the About lines in model/pages/about.rs;
    saving in document/src/saving.rs; Document::random), -3; 3636c5326 item 1's first part (Roll in
    model/objects/pattern/roll.rs, RowSection in model/pages/row_sections.rs), +6. Decisions 2280 to 2285. Gaps 2287
