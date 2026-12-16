@@ -18,12 +18,12 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
-    ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
-    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HERE_STRING, HOME,
-    HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES,
-    OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS, REDIRECT, SCRATCH,
-    SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT,
-    WORKTREES, WRITES,
+    ALONE, ASSIGNMENT, CHANGE_FOLDER, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE,
+    ESCAPE, EVENT, FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC,
+    HERE_STRING, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION,
+    NOT_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS,
+    REDIRECT, SCRATCH, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
+    TOOL_INPUT, WORKTREES, WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
@@ -295,11 +295,11 @@ fn is_space(character: char) -> bool {
 
 /// Why one of a line's commands, run from a folder, is a forbidden command where it is refused; None where none is.
 fn forbidden(line: &str, folder: &Path) -> Option<String> {
-    let commands = commands_of(line);
-    let found = commands.iter().find_map(|words| {
+    let commands = commands_in_folders(line, folder);
+    let found = commands.iter().find_map(|command| {
         FORBIDDEN
             .iter()
-            .find(|command| command.is_refused(words, folder))
+            .find(|forbidden| forbidden.is_refused(&command.words, &command.folder))
     })?;
     Some(found.message.to_string())
 }
@@ -340,14 +340,18 @@ fn is_assignment(word: &str) -> bool {
     word.contains(ASSIGNMENT) && !word.starts_with(OPTION_START)
 }
 
-/// Why the command writes into the repository by a redirect or `tee`; None where it does not.
+/// Why the command writes into the repository by a redirect or `tee`, each target found from the folder its command
+/// runs in; None where it does not.
 fn written(line: &str, folder: &Path) -> Option<String> {
-    let bare = unquoted(line);
-    let mut targets = redirect_targets(&bare);
-    targets.extend(tee_target(&bare));
-    let into = targets
-        .into_iter()
-        .find(|target| is_in_repository(target, folder))?;
+    let commands = commands_in_folders(line, folder);
+    let into = commands.into_iter().find_map(|command| {
+        let bare = unquoted(command.text);
+        let mut targets = redirect_targets(&bare);
+        targets.extend(tee_target(&bare));
+        targets
+            .into_iter()
+            .find(|target| is_in_repository(target, &command.folder))
+    })?;
     Some(named(
         MSG_WRITES_INTO,
         &[(fill::FILE, into.as_str().into())],
@@ -388,14 +392,19 @@ fn tee_target(bare: &str) -> Option<String> {
     Some((*target).to_string())
 }
 
-/// Why the command edits a file of the repository in place with `sed -i` or `perl -i`; None where it does not.
+/// Why the command edits a file of the repository in place with `sed -i` or `perl -i`, each file found from the folder
+/// its command runs in; None where it does not.
 fn edited_in_place(line: &str, folder: &Path) -> Option<String> {
-    let edits = commands_of(line)
-        .into_iter()
-        .find(|words| is_edit_in_place(words))?;
-    let files = edits.iter().filter(|word| names_a_file(word, folder));
-    let mut inside = files.filter(|word| is_in_repository(word, folder));
-    inside.next().map(|_| MSG_EDITS_IN_PLACE.to_string())
+    let commands = commands_in_folders(line, folder);
+    let edits_inside = commands.iter().any(|command| {
+        let folder = &command.folder;
+        let mut files = command
+            .words
+            .iter()
+            .filter(|word| names_a_file(word, folder));
+        is_edit_in_place(&command.words) && files.any(|word| is_in_repository(word, folder))
+    });
+    edits_inside.then(|| MSG_EDITS_IN_PLACE.to_string())
 }
 
 /// Whether one command's words are an editor run with its option to edit in place: `sed -i`, never `grep -i` beside
@@ -407,11 +416,40 @@ fn is_edit_in_place(words: &[String]) -> bool {
     editing && words.iter().any(|word| is_in_place_option(word))
 }
 
-/// A line's commands, each its words, the empty ones left out.
-fn commands_of(line: &str) -> Vec<Vec<String>> {
-    let mut commands: Vec<Vec<String>> = command_texts(line).into_iter().map(words_of).collect();
-    commands.retain(|words| !words.is_empty());
+/// One command of a line: its text, its words, and the folder it runs in.
+struct ShellCommand<'line> {
+    text: &'line str,
+    words: Vec<String>,
+    folder: PathBuf,
+}
+
+/// A line's commands, the empty ones left out, each run in the folder the line runs from as every `cd` before it
+/// changes it, so that a path after `cd` is found where the shell finds it.
+fn commands_in_folders<'line>(line: &'line str, folder: &Path) -> Vec<ShellCommand<'line>> {
+    let mut current = folder.to_path_buf();
+    let mut commands = Vec::new();
+    for text in command_texts(line) {
+        let words = words_of(text);
+        if words.is_empty() {
+            continue;
+        }
+        let moved = changed_folder(&words, &current);
+        let command = ShellCommand {
+            text,
+            words,
+            folder: current.clone(),
+        };
+        current = moved.unwrap_or(current);
+        commands.push(command);
+    }
     commands
+}
+
+/// The folder a `cd` moves to from a folder, the home folder where it names none; None where the command is no `cd`.
+fn changed_folder(words: &[String], folder: &Path) -> Option<PathBuf> {
+    let (program, arguments) = program_and_arguments(words)?;
+    let target = arguments.first().map_or(HOME_START, String::as_str);
+    (program == CHANGE_FOLDER).then(|| resolved(target, folder))
 }
 
 /// A line's commands, each its text, split at each separator (`;`, `|`, `&`, `(`) outside quotes.
@@ -540,6 +578,7 @@ mod tests {
     /// only of a file that is there; and the start of an edit of it in place.
     const TEST_WORKTREE: &str = "shell-command-test";
     const WORKTREE_FILE: &str = "lib.rs";
+    const WORKTREE_SCRATCH_FILE: &str = "scratch/notes.txt";
     const SED_IN_PLACE: &str = "sed -i '' 's/old/new/'";
     const WRITE_INTO_A_WORKTREES_SCRATCH: &str = "ls > scratch/worktrees/run/scratch/notes.txt";
     const INLINE_WRITER: &str = ".venv/bin/python -c \"open('notes.txt', 'w').write('x')\"";
@@ -557,14 +596,69 @@ mod tests {
         "PATH=\"$HOME/.cargo/bin:$PATH\" cargo clippy -q > scratch/clippy.log; grep error x";
     const FOLLOWED_CHECK_SCRIPT: &str = "development/scripts/check_before_commit.sh; echo done";
 
+    /// A worktree the test makes anew in the scratch folder's worktrees, under a folder name of its own, holding a file
+    /// and a file of its own scratch folder, since an edit in place is judged only of a file that is there.
+    fn test_worktree(name: &str) -> PathBuf {
+        let worktree = repository().join(SCRATCH).join(WORKTREES).join(name);
+        if worktree.exists() {
+            std::fs::remove_dir_all(&worktree).expect("the last run's worktree is removed");
+        }
+        std::fs::create_dir_all(worktree.join(SCRATCH)).expect("the worktree's folders are made");
+        for file in [WORKTREE_FILE, WORKTREE_SCRATCH_FILE] {
+            std::fs::write(worktree.join(file), "").expect("the worktree's file is made");
+        }
+        worktree
+    }
+
+    /// Why the hook refuses a command run from the top folder after `cd` into a worktree made for the test, with the
+    /// worktree removed after.
+    fn refusal_in_worktree(name: &str, command_after_cd: &str) -> Option<String> {
+        let worktree = test_worktree(name);
+        let command = format!("cd {} && {command_after_cd}", worktree.display());
+        let refused = refusal_at_top(&command);
+        std::fs::remove_dir_all(&worktree).expect("the worktree is removed");
+        refused
+    }
+
+    #[test]
+    fn sed_in_place_on_a_worktrees_file_after_cd_into_it_is_refused() {
+        let command = format!("{SED_IN_PLACE} {WORKTREE_FILE}");
+        let refused = refusal_in_worktree("shell-command-cd-sed", &command);
+        assert_eq!(refused, Some(MSG_EDITS_IN_PLACE.to_string()));
+    }
+
+    #[test]
+    fn a_redirect_out_of_a_worktrees_scratch_after_cd_into_it_is_refused() {
+        let name = "shell-command-cd-redirect";
+        let target = format!("../{WORKTREE_FILE}");
+        let command = format!("cd {SCRATCH} && ls > {target}");
+        let refused = refusal_in_worktree(name, &command);
+        assert_eq!(
+            refused,
+            Some(named(MSG_WRITES_INTO, &[(fill::FILE, target.into())]))
+        );
+    }
+
+    #[test]
+    fn sed_in_place_on_a_worktrees_own_scratch_file_after_cd_into_it_passes() {
+        let command = format!("{SED_IN_PLACE} {WORKTREE_SCRATCH_FILE}");
+        let refused = refusal_in_worktree("shell-command-cd-scratch-sed", &command);
+        assert_eq!(refused, None);
+    }
+
+    #[test]
+    fn a_redirect_into_a_worktrees_own_scratch_after_cd_into_it_passes() {
+        let command = format!("ls > {WORKTREE_SCRATCH_FILE}");
+        let refused = refusal_in_worktree("shell-command-cd-scratch-redirect", &command);
+        assert_eq!(refused, None);
+    }
+
     #[test]
     fn a_followed_build_a_piped_check_a_write_into_the_repository_and_an_inline_writer_are_refused()
     {
         let top = repository();
-        let worktree = top.join(SCRATCH).join(WORKTREES).join(TEST_WORKTREE);
+        let worktree = test_worktree(TEST_WORKTREE);
         let worktree_file = worktree.join(WORKTREE_FILE);
-        std::fs::create_dir_all(&worktree).expect("the worktree's folder is made");
-        std::fs::write(&worktree_file, "").expect("the worktree's file is made");
         let sed_on_a_worktrees_file = format!("{SED_IN_PLACE} {}", worktree_file.display());
         let passed: Vec<&str> = [
             FOLLOWED_BUILD,
@@ -637,13 +731,13 @@ mod tests {
 
     #[test]
     fn git_add_after_another_command_is_refused() {
-        let command = "cd scratch/worktrees/lane && git add src/lib.rs";
+        let command = "cd src && git add lib.rs";
         assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
     }
 
     #[test]
     fn git_add_on_the_line_after_another_command_is_refused() {
-        let command = "cd scratch/worktrees/lane\ngit add src/lib.rs";
+        let command = "cd src\ngit add lib.rs";
         assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
     }
 
