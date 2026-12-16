@@ -14,6 +14,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
@@ -30,8 +31,8 @@ use llamatron_strings::{fill, labels, named};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription,
-    UiFieldEdit, UiFieldTable, UiFieldTableRow, UiPageColor, UiPageStripe, UiTabBoxMeasure,
-    UiTabLabel, UiTextArea,
+    UiFieldEdit, UiFieldTable, UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
+    UiTextArea,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::lists::songs_by_name;
@@ -91,17 +92,18 @@ impl UiDetailsNumbers {
 
     /// A tab's or a side's label, of a kind the window draws, its target the next number, neither chosen nor starting a
     /// group; none for a tab of another kind, which still takes its number.
-    fn tab_label(&mut self, title: &str, color: UiPageColor) -> Option<UiTabLabel> {
+    fn tab_label(&mut self, name: TabName) -> Option<UiTabLabel> {
         let target = self.target();
-        let id = tab_id(title, color)?;
-        let title = title.to_string();
-        Some(UiTabLabel { target, id, title, is_chosen: false, is_group_start: false, is_on: None })
+        let id = tab_id(name)?;
+        let title = name.label();
+        let (is_chosen, is_group_start, is_on) = (false, false, None);
+        Some(UiTabLabel { target, id, title, is_chosen, is_group_start, is_on, name: Some(name) })
     }
 }
 
-/// A page's row of sides, such as a track's Track and Instrument, each by its title, and the side shown.
+/// A page's row of sides, such as a track's Track and Instrument, each by its name, and the side shown.
 pub struct UiSides {
-    pub titles: &'static [&'static str],
+    pub names: &'static [TabName],
     pub chosen: usize,
 }
 
@@ -112,20 +114,19 @@ pub struct UiSourcedPage {
     pub tabs: Vec<PageTab>,
 }
 
-/// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown, the sides
+/// The page as the open set shows it on the tab of a name, else on its first, the cursor on the tab shown, the sides
 /// numbered first where it has them, its tab box as tall as its tallest tab's lines, so that it keeps its size from tab
 /// to tab; None for a page of no tabs.
 pub fn describe_sourced_page(
     page: UiSourcedPage,
-    title: Option<&str>,
+    name: Option<TabName>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
-    let chosen = page.tabs.iter().position(|tab| Some(tab.label.as_str()) == title).unwrap_or(0);
+    let chosen = page.tabs.iter().position(|tab| Some(tab.name) == name).unwrap_or(0);
     let tallest = page.tabs.iter().map(|tab| tab_lines(tab, document)).max().unwrap_or(0);
     let shown = page.tabs.get(chosen)?;
     let mut numbers = UiDetailsNumbers::default();
-    let color = page.stripe.color;
-    let sides = page.sides.as_ref().map(|sides| side_labels(sides, color, &mut numbers));
+    let sides = page.sides.as_ref().map(|sides| side_labels(sides, &mut numbers));
     let tabs = tab_labels(&page, chosen, &mut numbers);
     let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
     let mut groups: Vec<_> = head.map(|head| head_group(&head, &mut numbers)).into_iter().collect();
@@ -239,16 +240,12 @@ fn shown_facts(rows: &[PageRow], document: &Document) -> Vec<Option<ResolvedRow>
 }
 
 /// A page's sides, the one shown chosen.
-fn side_labels(
-    sides: &UiSides,
-    color: UiPageColor,
-    numbers: &mut UiDetailsNumbers,
-) -> Vec<UiTabLabel> {
-    let label = |(place, title): (usize, &&'static str)| {
-        let label = numbers.tab_label(title, color)?;
+fn side_labels(sides: &UiSides, numbers: &mut UiDetailsNumbers) -> Vec<UiTabLabel> {
+    let label = |(place, name): (usize, &TabName)| {
+        let label = numbers.tab_label(*name)?;
         Some(UiTabLabel { is_chosen: place == sides.chosen, is_group_start: place == 0, ..label })
     };
-    sides.titles.iter().enumerate().filter_map(label).collect()
+    sides.names.iter().enumerate().filter_map(label).collect()
 }
 
 /// The page's tabs in order, each of a kind the window draws, with its marks, the chosen one marked chosen.
@@ -258,7 +255,7 @@ fn tab_labels(
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
     let label = |(place, tab): (usize, &PageTab)| {
-        let label = numbers.tab_label(&tab.label, page.stripe.color)?;
+        let label = numbers.tab_label(tab.name)?;
         let is_group_start = place == 0 || tab.is_group_start;
         Some(UiTabLabel { is_chosen: place == chosen, is_group_start, is_on: tab.is_on, ..label })
     };

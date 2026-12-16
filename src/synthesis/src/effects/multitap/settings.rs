@@ -16,7 +16,6 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_strings::synths;
 
 use super::{
     constants, text, ANALOG_FEEDBACK_FROM, ANALOG_FEEDBACK_PERCENT, ANALOG_LOW_CUT_HERTZ,
@@ -24,7 +23,7 @@ use super::{
     DIVISION_WIDTH, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MIX, MODE, NOISE, SYNC, TAPS,
     TAP_MS_WIDTH, TIME_CHANGE, TONE, WOW,
 };
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 
 /// How a tap reaches a changed time: fading from the old to the new, or gliding the head along the line.
@@ -186,7 +185,7 @@ impl HasLayout for MultiTapEffect {
             ObjectSetting::of(&FLUTTER).when(analog),
             ObjectSetting::of(&MIX),
         ]);
-        ObjectLayout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(tabs::FX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

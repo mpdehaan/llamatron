@@ -34,7 +34,7 @@ use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::{marks, synths};
+use llamatron_strings::marks;
 
 use self::acid_gate::AcidGateEnvelope;
 use self::adsr::AdsrEnvelope;
@@ -44,7 +44,7 @@ use self::chip_fall::ChipFallEnvelope;
 use self::chip_steps::ChipStepsEnvelope;
 use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Photocell;
 use crate::synth::sound::PartType;
@@ -206,7 +206,7 @@ impl EnvelopeType {
 pub(crate) fn envelope_layout<O: HasLayout>(
     entries: Vec<described::ObjectSetting<O>>,
 ) -> ObjectLayout<O> {
-    ObjectLayout::column(synths::MSG_ENVELOPES_TAB, entries)
+    ObjectLayout::column(tabs::ENVELOPES, entries)
 }
 
 /// The longest an envelope's stage of attack, decay or release reaches, in milliseconds, and where the ADSR, the AR and

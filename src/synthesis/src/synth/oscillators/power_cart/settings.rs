@@ -10,10 +10,9 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{text, CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOICE};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::chip::{DUTY, NOISE};
 use crate::synth::oscillators::{detuning, CompiledOscillators, OscillatorSettings};
@@ -99,7 +98,7 @@ impl HasLayout for PowerCartOscillators {
             (Some(text::MSG_SWEEP_HEADING), ids(&sweep)),
         ];
         let filed = [voice, sweep, tone].into_iter().flatten().collect();
-        ObjectLayout::filed(filed).tab(synths::MSG_OSCILLATORS_TAB, columns)
+        ObjectLayout::filed(filed).tab(tabs::OSCILLATORS, columns)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

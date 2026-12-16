@@ -14,6 +14,7 @@ use llamatron_core::editing::visibility::UnsetText;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
+use crate::constants::tabs;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::choices::time_lengths::bar_choices;
 use crate::objects::generators::constants::generators;
@@ -94,5 +95,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     }
     columns.push((None, vec![RESTART.id()]));
     entries.extend([ObjectSetting::of(&SWELL_ACCENT), ObjectSetting::of(&RESTART)]);
-    ObjectLayout::filed(entries).tab(MSG_LABEL, columns)
+    ObjectLayout::filed(entries).tab(tabs::SHAPES_GENERATOR, columns)
 }

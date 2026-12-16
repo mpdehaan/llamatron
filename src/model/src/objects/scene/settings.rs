@@ -22,6 +22,7 @@ use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::{PERCENT, UNCHANGED_PERCENT};
@@ -31,7 +32,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 
 use super::Scene;
-use crate::constants::problem_keys;
+use crate::constants::{problem_keys, tabs};
 use crate::file::constants::file_format::{
     SceneWords, SetSectionWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES,
     PLACED_SHAPES,
@@ -236,13 +237,13 @@ const fn velocity(name: &'static str, label: &'static str) -> Setting<WholeKind>
 
 /// The loudness tab a scene and a clip share: the loudness above the ramps in and out.
 pub fn velocity_tab() -> SettingsTab {
-    ramps_tab(labels::MSG_VELOCITY_TAB, vec![VELOCITY.id()], [&VELOCITY_IN, &VELOCITY_OUT])
+    ramps_tab(tabs::VELOCITY, vec![VELOCITY.id()], [&VELOCITY_IN, &VELOCITY_OUT])
 }
 
 /// The tab of the draws a scene and a clip start again.
 pub fn reset_draws_tab() -> SettingsTab {
     SettingsTab {
-        label: labels::MSG_RESET_DRAWS_TAB,
+        name: tabs::RESET_DRAWS,
         top: Vec::new(),
         columns: vec![(None, vec![RESET_DRAWS.id()])],
     }
@@ -279,7 +280,7 @@ pub fn shapes_tab() -> SettingsTab {
         Some((Some(Shape::from_word(word)?.shown_name()), shape_settings(word)?.ids()))
     };
     SettingsTab {
-        label: labels::MSG_SHAPES_TAB,
+        name: tabs::SHAPES,
         top: Vec::new(),
         columns: PLACED_SHAPES.iter().filter_map(column).collect(),
     }
@@ -287,12 +288,12 @@ pub fn shapes_tab() -> SettingsTab {
 
 /// A tab of a ramp in and a ramp out, each a column under its heading, below the keys above them.
 fn ramps_tab<K: ValueKind>(
-    label: &'static str,
+    name: TabName,
     top: Vec<SettingId>,
     [ramp_in, ramp_out]: [&RampSettings<K>; RAMPS_IN_A_TAB],
 ) -> SettingsTab {
     SettingsTab {
-        label,
+        name,
         top,
         columns: vec![
             (Some(labels::MSG_RAMP_IN_HEADING), ramp_in.ids()),
@@ -396,12 +397,9 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         let playing =
             [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
         ObjectLayout::filed(entries)
-            .tab(
-                labels::MSG_SETTINGS_TAB,
-                vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())],
-            )
+            .tab(tabs::SETTINGS, vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())])
             .with_tab(velocity_tab())
-            .with_tab(ramps_tab(labels::MSG_TEMPO_RAMPS_TAB, Vec::new(), TEMPO_RAMPS))
+            .with_tab(ramps_tab(tabs::TEMPO_RAMPS, Vec::new(), TEMPO_RAMPS))
             .with_tab(shapes_tab())
             .with_tab(reset_draws_tab())
     }

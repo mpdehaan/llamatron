@@ -7,10 +7,9 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{DriveCurve, AMOUNT, CURVE, MIX};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 
 impl ClosedSet for DriveCurve {
@@ -42,7 +41,7 @@ impl HasLayout for DriveEffect {
 
     fn layout() -> ObjectLayout<DriveEffect> {
         ObjectLayout::column(
-            synths::MSG_FX_TAB,
+            tabs::FX,
             vec![ObjectSetting::of(&CURVE), ObjectSetting::of(&AMOUNT), ObjectSetting::of(&MIX)],
         )
     }

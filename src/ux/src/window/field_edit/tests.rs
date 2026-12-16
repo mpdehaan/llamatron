@@ -148,9 +148,9 @@ fn every_percentage_is_a_gauge_that_steps_a_twentieth_of_its_range() {
     for address in live_addresses(&walk.window.session.document) {
         walk.window.show_arrange();
         assert!(walk.window.open(address.clone()), "{address:?} opens");
-        for title in every_tab(&mut walk.window) {
-            walk.window.trail.top_mut().tab = title.clone();
-            let page = format!("{address:?} {title:?}");
+        for tab in every_tab(&mut walk.window) {
+            walk.window.trail.top_mut().tab = tab;
+            let page = format!("{address:?} {tab:?}");
             walked += walked_fields(&walk.window)
                 .iter()
                 .filter(|field| walk.step_percentage(field, &page))
@@ -391,7 +391,7 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
         window.open(address);
         let tabs = window.live_page().map(|page| page.tabs).unwrap_or_default();
         for tab in tabs {
-            window.trail.top_mut().tab = Some(tab.title);
+            window.trail.top_mut().tab = tab.name;
             let document = &window.session.document;
             let is_long = |field: &UiWalkedField| {
                 let range =

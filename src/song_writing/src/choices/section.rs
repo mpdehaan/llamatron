@@ -20,6 +20,7 @@ use llamatron_strings::labels;
 
 use crate::chart::{Chart, Fade, Section, SectionKind};
 use crate::choices::{word_or_nothing, WizardChoicesContext, GAUGED};
+use crate::constants::tabs::FORM_TAB;
 use crate::constants::wizard::ChoiceWord;
 use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
 use crate::form::{FormSection, FEWEST_BARS, MOST_BARS};
@@ -129,7 +130,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for ChosenSection {
         ];
         let shown = entries.iter().map(ObjectSetting::id).collect();
         entries.push(ObjectSetting::of(&WHO_PLAYS));
-        ObjectLayout::filed(entries).tab(labels::MSG_WIZARD_FORM_TAB, vec![(None, shown)])
+        ObjectLayout::filed(entries).tab(FORM_TAB, vec![(None, shown)])
     }
 }
 

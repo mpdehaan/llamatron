@@ -19,14 +19,13 @@ use llamatron_model::objects::pattern::STEP_SIZE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{importing, named};
 
-use crate::constants::ImportChoiceWords;
+use crate::constants::{ImportChoiceWords, IMPORT_TAB};
 
 /// The longest pattern the import may make, in steps, as the import dialog offers it.
 const LONGEST_PATTERN_CHOICES: [i64; 5] = [8, 16, 32, 64, 128];
 const DEFAULT_LONGEST_PATTERN: i64 = 32;
 /// The step sizes offered in place of the one worked out of the file, as fractions of a whole note.
 const STEP_SIZES: [(i128, i128); 4] = [(1, 32), (1, 16), (1, 8), (1, 4)];
-
 /// The name of the song the import makes.
 pub static SONG_NAME: Setting<TypedTextKind> =
     Setting::new(ImportChoiceWords::SONG_NAME, importing::MSG_IMPORT_SONG_NAME, TypedTextKind);
@@ -101,7 +100,7 @@ impl HasLayout for ImportChoices {
             .unset_label(found_step_text)
             .none_labeled(importing::MSG_IMPORT_AUTO);
         ObjectLayout::column(
-            importing::MSG_IMPORT_TITLE,
+            IMPORT_TAB,
             vec![
                 ObjectSetting::of(&SONG_NAME).not_cleared(),
                 ObjectSetting::of(&LONGEST_PATTERN),

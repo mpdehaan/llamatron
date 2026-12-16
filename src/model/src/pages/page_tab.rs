@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SharedRows;
 
@@ -93,12 +94,12 @@ pub enum TabHead {
     CurrentSong(String),
 }
 
-/// A tab of a page: its label, what stands above its rows, its rows above its columns, its columns, its blocks beside
+/// A tab of a page: its name, what stands above its rows, its rows above its columns, its columns, its blocks beside
 /// them, its table under them, its list in their place, its mark where it has one, and whether it starts a group of
 /// tabs, as a page's first tab always does.
 #[derive(Clone, Debug)]
 pub struct PageTab {
-    pub label: String,
+    pub name: TabName,
     pub head: Option<TabHead>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
@@ -110,10 +111,10 @@ pub struct PageTab {
 }
 
 impl PageTab {
-    /// A tab of a label, with nothing on it yet.
-    pub fn new(label: String) -> PageTab {
+    /// A tab of a name, with nothing on it yet.
+    pub fn new(name: TabName) -> PageTab {
         PageTab {
-            label,
+            name,
             head: None,
             top: Vec::new(),
             columns: Vec::new(),
@@ -133,7 +134,7 @@ impl PageTab {
         PageTab {
             top: PageRow::settings(rows, &placed.top),
             columns: placed.columns.into_iter().map(column).collect(),
-            ..PageTab::new(placed.label.to_string())
+            ..PageTab::new(placed.name)
         }
     }
 }

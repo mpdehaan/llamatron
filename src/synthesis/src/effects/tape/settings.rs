@@ -8,11 +8,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{
     constants, text, ASPERITY, BUMP, DRIVE, DROPOUTS, FLUTTER, HISS, MIX, SPEED, STEREO, WEAR, WOW,
 };
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 /// How fast the tape runs, in inches a second.
@@ -66,7 +66,7 @@ impl HasLayout for TapeEffect {
             ObjectSetting::of(&DROPOUTS),
         ];
         ObjectLayout::columns(
-            synths::MSG_FX_TAB,
+            tabs::FX,
             vec![(None, machine), (Some(text::MSG_SERVICE_HEADING), service)],
         )
     }

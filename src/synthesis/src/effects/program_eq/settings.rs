@@ -7,12 +7,12 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
 
 use super::{
     constants, text, BANDWIDTH, HIGH_ATTEN, HIGH_BOOST, HIGH_FREQ, LOW_ATTEN, LOW_BOOST, LOW_FREQ,
     MIX, SHELF,
 };
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -50,7 +50,7 @@ impl HasLayout for ProgramEqEffect {
             ObjectSetting::of(&SHELF),
         ];
         ObjectLayout::columns(
-            synths::MSG_FX_TAB,
+            tabs::FX,
             vec![(Some(text::MSG_LOW_HEADING), low), (Some(text::MSG_HIGH_HEADING), high)],
         )
     }

@@ -22,6 +22,7 @@ use llamatron_strings::{errors, labels};
 
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
+use crate::constants::tabs;
 use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::kinds::step_length::StepLengthKind;
@@ -161,7 +162,7 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&PROTECTED),
         ])
         .tab(
-            labels::MSG_SET_TAB,
+            tabs::SET,
             vec![
                 (Some(labels::MSG_GENERAL_HEADING), general),
                 (Some(labels::MSG_DEFAULTS_HEADING), starting),

@@ -15,6 +15,7 @@ mod tests;
 
 use std::path::Path;
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
@@ -308,6 +309,13 @@ impl UiDescriptionReader {
         self.details()?.chosen_tab().map(|tab| tab.title.as_str())
     }
 
+    /// The place of the page's tab or side of a title, as a person reads it.
+    #[expect(clippy::expect_used, reason = "a test names a tab its page shows")]
+    pub fn tab_place(&self, title: &str) -> UiCursorPlace {
+        let name = self.details().and_then(|details| tab_named(details, title));
+        UiCursorPlace::Tab(name.expect("the page shows a tab of that title"))
+    }
+
     /// The clip in a track's column on a scene's row of Arrange.
     pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
         let Some(UiCursorPlace::Clip { track, scene }) = self.cell(track, scene) else {
@@ -420,9 +428,8 @@ impl UiDescriptionReader {
             UiCursorPlace::SceneHeader(id) => arrange
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
                 .map(|row| row.header.name.as_str()),
-            UiCursorPlace::Tab(name) | UiCursorPlace::Section(name) | UiCursorPlace::Row(name) => {
-                Some(name.as_str())
-            }
+            UiCursorPlace::Tab(name) => return name.label(),
+            UiCursorPlace::Section(name) | UiCursorPlace::Row(name) => Some(name.as_str()),
             UiCursorPlace::Field(field) => Some(field.label.as_str()),
             UiCursorPlace::Corner
             | UiCursorPlace::Clip { .. }
@@ -477,6 +484,12 @@ pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescr
         },
         UiSubwindowDescription::Closed => None,
     }
+}
+
+/// The name of a page's tab or side of a title, as a person reads it.
+pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName> {
+    let labels = details.sides.iter().chain(&details.tabs);
+    labels.filter(|label| label.title == title).find_map(|label| label.name)
 }
 
 /// A field's place by its column's heading, where the column has one, and its label.

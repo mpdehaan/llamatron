@@ -13,10 +13,11 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::{fill, labels, named, synths};
+use llamatron_strings::{labels, synths};
 
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::declared::gauge;
 use crate::dsp::PERCENT;
 use crate::synth::amp;
@@ -41,13 +42,11 @@ impl MixerPlace {
         (0..SUBMIXERS).map(MixerPlace::Submixer).chain([MixerPlace::Master]).collect()
     }
 
-    /// The mixer's name, a submixer's by its number counted from 1.
-    pub fn label(self) -> String {
+    /// The mixer's tab on the mixers' page, a submixer's at its place.
+    pub fn tab(self) -> TabName {
         match self {
-            MixerPlace::Submixer(index) => {
-                named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, (index + 1).into())])
-            }
-            MixerPlace::Master => synths::MSG_MASTER_TAB.to_string(),
+            MixerPlace::Submixer(index) => tabs::SUBMIXER.at(index),
+            MixerPlace::Master => tabs::MASTER,
         }
     }
 }

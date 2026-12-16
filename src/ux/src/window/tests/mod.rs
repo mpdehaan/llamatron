@@ -8,15 +8,17 @@ mod pages;
 mod set_page;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
 use llamatron_document::Document;
+use llamatron_model::constants::tabs::{INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
+use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
@@ -922,7 +924,7 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
         if matches!(address, UiPageAddress::Track { .. }) {
-            window.trail.top_mut().tab = Some(labels::MSG_INSTRUMENT_SIDE.to_string());
+            window.trail.top_mut().tab = Some(INSTRUMENT_SIDE);
         }
         let buttons = page_buttons(&mut window);
         assert!(
@@ -1128,7 +1130,7 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
         if matches!(address, UiPageAddress::Track { .. }) {
-            let side = UiCursorPlace::Tab(labels::MSG_INSTRUMENT_SIDE.to_string());
+            let side = UiCursorPlace::Tab(INSTRUMENT_SIDE);
             window.perform_on_page(&UiPageInput::Click(side, UiClickCount::Single));
         }
         window.give_keys(UiKeyRegion::Page);
@@ -1164,18 +1166,19 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
 fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
     let mut window = test_window();
     assert!(window.open(UiPageAddress::Track { track: track_id(&window, TEST_TRACK) }));
-    for side in [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE] {
-        window.trail.top_mut().tab = Some(side.to_string());
+    for side in [TRACK_SIDE, INSTRUMENT_SIDE] {
+        window.trail.top_mut().tab = Some(side);
         let page = shown_details(&mut window).expect("the side");
-        let titles: Vec<String> = page.tabs.iter().map(|tab| tab.title.clone()).collect();
-        assert!(titles.len() > 1, "the {side} side has tabs");
+        let names: Vec<TabName> = page.tabs.iter().filter_map(|tab| tab.name).collect();
+        let side = side.label();
+        assert!(names.len() > 1, "the {side} side has tabs");
         let mut lines = Vec::new();
-        for title in &titles {
-            window.trail.top_mut().tab = Some(title.clone());
+        for name in &names {
+            window.trail.top_mut().tab = Some(*name);
             lines.push(shown_details(&mut window).map(|page| page.tab_box.rows));
         }
         let is_same = lines.iter().all(|rows| *rows == lines[0] && rows.is_some());
-        assert!(is_same, "{side}: {titles:?}: {lines:?}");
+        assert!(is_same, "{side}: {names:?}: {lines:?}");
     }
 }
 
@@ -1185,7 +1188,7 @@ fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
 fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
-    let grid = UiPatternTab::Grid.title();
+    let grid = UiPatternTab::Grid.name();
     let has_grid = |window: &UiWindow, name: &str| {
         let pattern = window.session.document.setlist().pattern(name);
         pattern.is_some_and(|pattern| {
@@ -1203,7 +1206,7 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     let target = row_target(&window, first);
     click(&mut window, target);
     let page = shown_details(&mut window).expect("the pattern's page");
-    let tab = page.tabs.iter().find(|tab| tab.title == grid).expect("the Grid tab").target;
+    let tab = page.tabs.iter().find(|tab| tab.name == Some(grid)).expect("the Grid tab").target;
     click(&mut window, tab);
     assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "a click shows the Grid");
     let target = row_target(&window, second);
@@ -1211,7 +1214,7 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     assert_eq!(*window.page_address(), pattern_page(second));
     assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "the next pattern shows its Grid");
     let page = shown_details(&mut window).expect("the pattern's page");
-    let chosen = page.tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.title.as_str());
+    let chosen = page.tabs.iter().find(|tab| tab.is_chosen).and_then(|tab| tab.name);
     assert_eq!(chosen, Some(grid), "the Grid tab is drawn chosen");
     window.show_arrange();
     click_mode(&mut window, UiModeId::Patterns);
@@ -1269,7 +1272,7 @@ fn enter_on_the_more_generators_add_row(
 ) -> Vec<(String, bool)> {
     window.show_arrange();
     assert!(window.open(address.clone()), "{address:?} opens");
-    window.trail.top_mut().tab = Some(labels::MSG_USER_TAB.to_string());
+    window.trail.top_mut().tab = Some(MORE_GENERATORS);
     window.give_keys(UiKeyRegion::Page);
     let before = page_rows(window);
     let Some((add, true)) = before.last().cloned() else {
@@ -1321,7 +1324,7 @@ fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
         scene: scene_id(&window, TEST_SCENE),
     };
     assert!(window.open(clip));
-    window.trail.top_mut().tab = Some(labels::MSG_PATTERNS_LABEL.to_string());
+    window.trail.top_mut().tab = Some(PATTERNS);
     let list = shown_details(&mut window).and_then(|page| page.list).expect("the clip's patterns");
     let widest = list.headings.first().map(|heading| heading.cells).unwrap_or_default();
     let long_name = "a pattern named at forty characters long";
@@ -1336,7 +1339,7 @@ fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
 fn the_mod_matrixs_polarity_column_is_headed_polarity() {
     let mut window = test_window();
     assert!(window.open(UiPageAddress::Track { track: track_id(&window, TEST_TRACK) }));
-    window.trail.top_mut().tab = Some(llamatron_strings::synths::MSG_MATRIX_TAB.to_string());
+    window.trail.top_mut().tab = Some(part_tabs::MATRIX);
     let page = shown_details(&mut window).expect("the Instrument side");
     let columns = page.table.iter().flat_map(|table| &table.columns);
     let headings: Vec<String> = columns.map(|column| column.title.clone()).collect();

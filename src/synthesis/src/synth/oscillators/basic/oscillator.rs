@@ -7,10 +7,9 @@
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{DETUNE, FINE, LEVEL, SHOWN_NUMBER, WAVEFORM};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::synth::oscillators::tables::Waveform;
 
 /// An oscillator's Wave, or Off.
@@ -80,6 +79,6 @@ impl HasLayout for BasicOscillator {
             ObjectSetting::of(&LEVEL),
         ];
         let numbered = entries.into_iter().map(|entry| entry.numbered(SHOWN_NUMBER));
-        ObjectLayout::column(synths::MSG_OSCILLATORS_TAB, numbered.collect())
+        ObjectLayout::column(tabs::OSCILLATORS, numbered.collect())
     }
 }

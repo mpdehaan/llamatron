@@ -25,6 +25,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, legends, marks, messages, named, TemplateValue};
 
 use super::ClipSlot;
+use crate::constants::tabs;
 use crate::file::constants::file_format::{ClipSlotWords, FileLayout, SetSectionWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
@@ -238,7 +239,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ];
         ObjectLayout::filed(entries)
             .tab(
-                labels::MSG_SETTINGS_TAB,
+                tabs::SETTINGS,
                 vec![
                     (Some(labels::MSG_ORDER_HEADING), order),
                     (Some(labels::MSG_PLAYING_HEADING), vec![SCALE.id(), GRAB_TRACK.id()]),

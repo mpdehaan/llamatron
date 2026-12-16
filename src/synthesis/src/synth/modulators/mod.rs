@@ -23,11 +23,10 @@ use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting}
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::synths;
 
 use self::lfo::LfoModulator;
 use self::snail::{Snail, SnailModulator, OUTPUT_COUNT, WEIGHTED_COUNT};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
 use crate::registry::{self, Registered, RegisteredChoice};
@@ -218,7 +217,7 @@ pub(crate) fn is_on(slot: &Data) -> bool {
 /// A slot type's page: one tab, its settings in one column, which the page shows under the type in its slot's column
 /// of the Modulators tab.
 pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
-    ObjectLayout::column(synths::MSG_LFOS_TAB, entries)
+    ObjectLayout::column(tabs::MODULATORS, entries)
 }
 
 /// The number from 1 of the Modulators slot a Mod Matrix name reads, such as 1 for `lfo1` or `lfo1_slow_x`, where it

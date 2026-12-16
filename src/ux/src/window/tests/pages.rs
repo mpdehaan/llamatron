@@ -198,7 +198,7 @@ fn page_problems(
         let column = details.groups.first()?.columns.first()?;
         Some(UiCursorPlace::Field(column.name_of(column.fields.first()?)))
     };
-    let chosen = details.chosen_tab().map(|tab| UiCursorPlace::Tab(tab.title.clone()));
+    let chosen = details.chosen_tab().and_then(|tab| tab.name).map(UiCursorPlace::Tab);
     let first = chosen.or_else(first_field);
     if first.is_some() && reader.cursor() != first {
         problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
@@ -216,7 +216,7 @@ fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_dow
     };
     let second = tabs(&reader).get(1).map(|tab| tab.title.clone()).expect("a track has tabs");
     reader.press(Key::Right);
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab(second.clone())));
+    assert_eq!(reader.cursor(), Some(reader.tab_place(&second)));
     let chosen = reader.details().and_then(|details| details.chosen_tab().cloned());
     assert_eq!(chosen.map(|tab| tab.title), Some(second));
     reader.press(Key::Down);
@@ -327,7 +327,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
 fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Track Settings".to_string())));
+    assert_eq!(reader.cursor(), Some(reader.tab_place("Track Settings")));
     reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
     reader.press(Key::Down);
@@ -356,7 +356,7 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     reader.click(TEST_TRACK, UiClickCount::Double);
     reader.press(Key::Right);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("MIDI CCs".to_string())));
+    assert_eq!(reader.cursor(), Some(reader.tab_place("MIDI CCs")));
     reader.press(Key::Left);
     reader.press(Key::Left);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
@@ -379,8 +379,8 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.click("Instrument", UiClickCount::Single);
     assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(field_place(None, "Engine")));
     reader.press(Key::Up);
-    let tab = UiCursorPlace::Tab("Instrument Settings".to_string());
-    assert_eq!(reader.cursor(), Some(tab), "Up from the top field reaches the row of tabs");
+    let tab = Some(reader.tab_place("Instrument Settings"));
+    assert_eq!(reader.cursor(), tab, "Up from the top field reaches the row of tabs");
 }
 
 /// An instrument's Settings tab takes the same lines whether its Engine adds nothing (Off) or the most (MIDI), so that
@@ -407,9 +407,8 @@ fn the_settings_tab_takes_the_same_lines_whatever_the_engine_adds() {
 fn a_shapes_over_offers_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(
-        reader.click_place(&UiCursorPlace::Tab(MSG_SHAPES_TAB.to_string()), UiClickCount::Single)
-    );
+    let shapes = reader.tab_place(MSG_SHAPES_TAB);
+    assert!(reader.click_place(&shapes, UiClickCount::Single));
     let columns = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
     let over = columns.iter().flat_map(|group| &group.columns).find_map(|column| {
         let field = column.fields.iter().find(|field| field.label == MSG_OVER_SHAPE_PART)?;
@@ -441,7 +440,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     assert_eq!(tabs.first().map(String::as_str), Some("Patterns"));
     assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));
     assert_eq!(reader.chosen_tab(), Some("Patterns"));
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Patterns".to_string())));
+    assert_eq!(reader.cursor(), Some(reader.tab_place("Patterns")));
     reader.press(Key::Down);
     let first_pattern = "stabs";
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Row(first_pattern.to_string())));

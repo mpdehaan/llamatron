@@ -25,6 +25,7 @@ use llamatron_strings::{labels, messages, synths};
 use crate::band::{Job, MemberType};
 use crate::band_choices::{BandMember, TouchSetting};
 use crate::choices::{word_or_nothing, WizardChoicesContext};
+use crate::constants::tabs::BAND_TAB;
 use crate::constants::wizard::ChoiceWord;
 use crate::last_chorus::LeadDouble;
 
@@ -81,7 +82,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
                     word_or_nothing(at.chart.subgenre_double(at.place))
                 }),
         );
-        ObjectLayout::column(labels::MSG_WIZARD_BAND_TAB, entries)
+        ObjectLayout::column(BAND_TAB, entries)
     }
 }
 

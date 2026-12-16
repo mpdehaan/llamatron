@@ -4,6 +4,7 @@
 //! The details look: any object's tabs of column groups of columns of fields.
 
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -87,7 +88,7 @@ impl UiDetailsDescription {
     pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
         let labels = self.sides.iter().chain(&self.tabs);
         let mut places: Vec<(UiTargetId, UiCursorPlace)> =
-            labels.map(|tab| (tab.target, UiCursorPlace::Tab(tab.title.clone()))).collect();
+            labels.filter_map(|tab| Some((tab.target, UiCursorPlace::Tab(tab.name?)))).collect();
         places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
         places.extend(
             self.sections
@@ -183,7 +184,8 @@ pub enum UiPageColor {
 }
 
 /// A tab or a side: which it is, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
-/// tab that switches something on, such as a generator's, whether it is on.
+/// tab that switches something on, such as a generator's, whether it is on. A page's tab carries its name, never shown,
+/// by which the cursor and the trail find it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTabLabel {
@@ -193,6 +195,8 @@ pub struct UiTabLabel {
     pub is_chosen: bool,
     pub is_group_start: bool,
     pub is_on: Option<bool>,
+    #[serde(skip)]
+    pub name: Option<TabName>,
 }
 
 /// Every kind of tab and side, by the name a front end finds its icon by: a track's sides; a track's, a clip's, a

@@ -60,7 +60,7 @@ impl ListedRow {
 
 /// A song's mixers, each a row of its name alone.
 pub fn mixer_rows() -> Vec<ListedRow> {
-    MixerPlace::every().into_iter().map(|mixer| named_row(mixer.label())).collect()
+    MixerPlace::every().into_iter().map(|mixer| named_row(mixer.tab().label())).collect()
 }
 
 /// The draws a scene starts again, each a row of its name alone.

@@ -5,6 +5,7 @@
 //! tabs come from, in order; and the tabs it gives for an object as it stands.
 
 use llamatron_core::editing::described::SettingsTab;
+use llamatron_core::editing::tab_name::TabName;
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::generator_address::GeneratorAddress;
@@ -90,11 +91,11 @@ impl TabSource {
     }
 }
 
-/// A tab that is a list of an object's: its label, its list's heading, the words naming each item the object lists,
+/// A tab that is a list of an object's: its name, its list's heading, the words naming each item the object lists,
 /// and whether the list scrolls in a box of its own.
 #[derive(Clone, Copy)]
 pub struct TabList {
-    pub label: &'static str,
+    pub name: TabName,
     pub heading: &'static str,
     pub rows: fn(&PageObject, ReadScope<'_>) -> Vec<String>,
     pub is_scrolled: bool,
@@ -105,6 +106,6 @@ impl TabList {
     fn tab(&self, object: &PageObject, scope: ReadScope<'_>) -> PageTab {
         let rows = (self.rows)(object, scope);
         let list = PageList { heading: self.heading, rows, is_scrolled: self.is_scrolled };
-        PageTab { list: Some(list), ..PageTab::new(self.label.to_string()) }
+        PageTab { list: Some(list), ..PageTab::new(self.name) }
     }
 }

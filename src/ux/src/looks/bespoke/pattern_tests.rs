@@ -15,6 +15,7 @@ use llamatron_strings::text::labels::{
     PageName, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_STEP_SIZE_LABEL,
     MSG_TIME_SIGNATURE_LABEL,
 };
+use llamatron_strings::text::window::MSG_WINDOW_GRID_TAB;
 
 use super::*;
 use crate::description::grid::UiGridMark;

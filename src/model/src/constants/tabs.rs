@@ -1,0 +1,46 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The tabs of the set's objects' pages, each named once: the tabs the objects place their own settings on, the
+//! generators' tabs, the tabs that are lists, and a track's page's two sides.
+
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::{labels, synths};
+
+use crate::objects::generators::{
+    accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
+};
+
+/// A scene's and a clip's first tab.
+pub const SETTINGS: TabName = TabName::new("settings", labels::MSG_SETTINGS_TAB);
+pub const TRACK_SETTINGS: TabName = TabName::new("track_settings", labels::MSG_TRACK_SETTINGS_TAB);
+pub const CC_LANES: TabName = TabName::new("cc_lanes", labels::MSG_CC_LANES_TAB);
+pub const VELOCITY: TabName = TabName::new("velocity", labels::MSG_VELOCITY_TAB);
+pub const TEMPO_RAMPS: TabName = TabName::new("tempo_ramps", labels::MSG_TEMPO_RAMPS_TAB);
+pub const SHAPES: TabName = TabName::new("shapes", labels::MSG_SHAPES_TAB);
+pub const RESET_DRAWS: TabName = TabName::new("reset_draws", labels::MSG_RESET_DRAWS_TAB);
+pub const SONG: TabName = TabName::new("song", labels::MSG_SONG_TAB);
+pub const SET: TabName = TabName::new("set", labels::MSG_SET_TAB);
+pub const DETAILS: TabName = TabName::new("details", labels::MSG_DETAILS_TAB);
+pub const INSTRUMENT_SETTINGS: TabName =
+    TabName::new("instrument_settings", synths::MSG_INSTRUMENT_SETTINGS_TAB);
+pub const VOICE: TabName = TabName::new("voice", synths::MSG_VOICE_TAB);
+
+/// Each kind of generator's tab.
+pub const ACCOMPANIMENT: TabName = TabName::new("accompaniment", accompaniment::MSG_TAB_LABEL);
+pub const ARP: TabName = TabName::new("arp", arp::MSG_TAB_LABEL);
+pub const CHORDS: TabName = TabName::new("chords", chords::MSG_TAB_LABEL);
+pub const DRIFT: TabName = TabName::new("drift", drift::MSG_LABEL);
+pub const HOCKET: TabName = TabName::new("hocket", hocket::MSG_LABEL);
+pub const MUSICIAN: TabName = TabName::new("musician", musician::MSG_TAB_LABEL);
+pub const PHRASING: TabName = TabName::new("phrasing", phrasing::MSG_TAB_LABEL);
+pub const SHAPES_GENERATOR: TabName = TabName::new("shapes_generator", shapes::MSG_LABEL);
+pub const TIMING: TabName = TabName::new("timing", timing::MSG_TAB_LABEL);
+
+/// The tabs that are lists: a track's, a scene's and a clip's More Generators, and a clip's Patterns.
+pub const MORE_GENERATORS: TabName = TabName::new("more_generators", labels::MSG_USER_TAB);
+pub const PATTERNS: TabName = TabName::new("patterns", labels::MSG_PATTERNS_LABEL);
+
+/// A track's page's two sides, each a row of tabs of its own.
+pub const TRACK_SIDE: TabName = TabName::new("track_side", labels::MSG_TRACK_SIDE);
+pub const INSTRUMENT_SIDE: TabName = TabName::new("instrument_side", labels::MSG_INSTRUMENT_SIDE);

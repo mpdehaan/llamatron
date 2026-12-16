@@ -58,9 +58,11 @@ mod tests;
 
 use std::sync::Arc;
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::constants::tabs;
 use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_playback::realtime::backend::choose_sound_output;
@@ -70,7 +72,7 @@ use llamatron_session::prompts::Reply;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{self, MSG_NO_FILE_CRUMB};
+use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
 };
@@ -861,29 +863,28 @@ impl UiWindow {
         }
     }
 
-    /// Whether the page shown is the set's page on a tab of a title.
-    fn is_on_set_page_tab(&self, title: &str) -> bool {
+    /// Whether the page shown is the set's page on a tab of a name, its Set tab where it names none.
+    fn is_on_set_page_tab(&self, name: TabName) -> bool {
         let visit = self.trail.top();
-        let shown = visit.tab.as_deref().unwrap_or(labels::MSG_SET_TAB);
-        visit.address == UiPageAddress::SetFile && shown == title
+        visit.address == UiPageAddress::SetFile && visit.tab.unwrap_or(tabs::SET) == name
     }
 
     /// Whether the page shown is the set's page on its Set tab, under which Save and Save As stand.
     pub(crate) fn is_on_set_tab(&self) -> bool {
-        self.is_on_set_page_tab(labels::MSG_SET_TAB)
+        self.is_on_set_page_tab(tabs::SET)
     }
 
     /// Whether the page shown is the set's page on its Song tab, which shows the current song.
     pub(crate) fn is_on_song_tab(&self) -> bool {
-        self.is_on_set_page_tab(labels::MSG_SONG_TAB)
+        self.is_on_set_page_tab(tabs::SONG)
     }
 
-    /// Open the set's page on a tab of a title over the page shown, the keys going to it.
-    fn open_set_page_on(&mut self, title: &str) {
+    /// Open the set's page on a tab of a name over the page shown, the keys going to it.
+    fn open_set_page_on(&mut self, name: TabName) {
         if *self.page_address() != UiPageAddress::SetFile {
             self.open_with_keys(UiPageAddress::SetFile);
         }
-        self.trail.top_mut().tab = Some(title.to_string());
+        self.trail.top_mut().tab = Some(name);
         self.open_cursor();
     }
 
@@ -979,7 +980,7 @@ impl UiWindow {
 
     /// Open the set's page on its Song tab over the page shown.
     pub(crate) fn open_song_settings(&mut self) {
-        self.open_set_page_on(labels::MSG_SONG_TAB);
+        self.open_set_page_on(tabs::SONG);
     }
 
     /// Open the set's page over the page shown; close it where it is the page shown.

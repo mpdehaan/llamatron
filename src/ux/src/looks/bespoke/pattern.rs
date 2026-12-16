@@ -5,21 +5,21 @@
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading).
 
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::text::Text;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::PatternRef;
+use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::page_tab::{PageTab, TabHead};
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
-use llamatron_strings::text::labels::MSG_DETAILS_TAB;
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_PATTERN_CAPTION, MSG_WINDOW_KIT_TAB,
-    MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_ROLL_TAB,
+    ActionTitle, MSG_WINDOW_KIT_PATTERN_CAPTION, MSG_WINDOW_PATTERN_CAPTION,
 };
 use llamatron_strings::{fill, named};
 
@@ -29,6 +29,7 @@ use crate::description::details::{
 };
 use crate::description::grid::UiCharacterGrid;
 use crate::description::sidebar::UiModeId;
+use crate::looks::bespoke::constants::{GRID_TAB, KIT_TAB, ROLL_TAB};
 use crate::looks::bespoke::{character_grid, UiBespokePage};
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::window::page_address::UiPageAddress;
@@ -59,12 +60,12 @@ pub enum UiPatternTab {
 }
 
 impl UiPatternTab {
-    pub(crate) fn title(self) -> &'static str {
+    pub(crate) fn name(self) -> TabName {
         match self {
-            UiPatternTab::Details => MSG_DETAILS_TAB,
-            UiPatternTab::Kit => MSG_WINDOW_KIT_TAB,
-            UiPatternTab::Roll => MSG_WINDOW_ROLL_TAB,
-            UiPatternTab::Grid => MSG_WINDOW_GRID_TAB,
+            UiPatternTab::Details => tabs::DETAILS,
+            UiPatternTab::Kit => KIT_TAB,
+            UiPatternTab::Roll => ROLL_TAB,
+            UiPatternTab::Grid => GRID_TAB,
         }
     }
 
@@ -102,8 +103,7 @@ fn pattern_name<'a>(document: &Document, visit: &'a UiPageVisit) -> Option<&'a s
 fn tabs_of(document: &Document, visit: &UiPageVisit) -> Option<(&'static [UiPatternTab], usize)> {
     let name = pattern_name(document, visit)?;
     let tabs = UiPatternTab::of(document.setlist().pattern(name)?.get(&TRACK_TYPE));
-    let title = visit.tab.as_deref();
-    let chosen = tabs.iter().position(|tab| Some(tab.title()) == title).unwrap_or(0);
+    let chosen = tabs.iter().position(|tab| Some(tab.name()) == visit.tab).unwrap_or(0);
     Some((tabs, chosen))
 }
 
@@ -151,7 +151,7 @@ pub fn show_next_tab(document: &Document, visit: &mut UiPageVisit) -> bool {
     let Some((tabs, chosen)) = tabs_of(document, visit) else {
         return false;
     };
-    visit.tab = Some(tabs[(chosen + 1) % tabs.len()].title().to_string());
+    visit.tab = Some(tabs[(chosen + 1) % tabs.len()].name());
     true
 }
 
@@ -162,11 +162,11 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
     let page = PatternPage { document, name, opened_track: None, view: &view };
     let mut placed = Pattern::layout().tab_placements();
     placed.extend(tabs[1..].iter().map(|tab| SettingsTab {
-        label: tab.title(),
+        name: tab.name(),
         top: Vec::new(),
         columns: Vec::new(),
     }));
-    let title = placed.get(chosen).map(|tab| tab.label);
+    let shown = placed.get(chosen).map(|tab| tab.name);
     let rows = PatternRef { name: name.to_string() }.shared();
     let mut tabs: Vec<PageTab> =
         placed.into_iter().map(|tab| PageTab::from_placed(tab, &rows)).collect();
@@ -178,7 +178,7 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
         sides: None,
         tabs,
     };
-    let mut described = describe_sourced_page(layout, title, document)?;
+    let mut described = describe_sourced_page(layout, shown, document)?;
     let next = UiTargetId(described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0));
     if tab == UiPatternTab::Details {
         add_size(&mut described, &page, next);

@@ -10,12 +10,12 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{
     constants, text, DECAY, DRAWBARS, HARMONIC, KEY_CLICK, LEAKAGE, PERCUSSION, VIBRATO, VOLUME,
     WHEEL_AGE,
 };
+use crate::constants::tabs;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 use crate::FULL_PERCENT;
@@ -145,7 +145,7 @@ impl HasLayout for OrganOscillators {
             ObjectSetting::of(&VIBRATO),
         ];
         ObjectLayout::columns(
-            synths::MSG_OSCILLATORS_TAB,
+            tabs::OSCILLATORS,
             vec![
                 (Some(text::MSG_DRAWBARS_HEADING), drawbars),
                 (Some(text::MSG_PERCUSSION_HEADING), percussion),

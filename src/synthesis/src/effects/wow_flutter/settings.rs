@@ -10,9 +10,9 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{constants, CATCHES, DRIFT, FLUTTER, MACHINE, MIX, SCRAPE, STEREO, UNEVEN, WOW};
+use crate::constants::tabs;
 use crate::dsp::tape_transport::{
     MotionAmounts, TransportRates, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL,
 };
@@ -99,7 +99,7 @@ impl HasLayout for WowFlutterEffect {
             ObjectSetting::of(&STEREO),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(tabs::FX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

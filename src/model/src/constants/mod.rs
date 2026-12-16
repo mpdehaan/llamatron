@@ -5,3 +5,4 @@
 
 pub mod characters;
 pub mod problem_keys;
+pub mod tabs;

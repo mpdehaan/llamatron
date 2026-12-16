@@ -23,6 +23,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::utils::pairs::put;
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{AccompanimentWords, SetlistWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::musician::{
@@ -238,7 +239,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&BY_SECTION).shown_by(|_, _| String::new()),
     ])
     .tab(
-        MSG_TAB_LABEL,
+        tabs::MUSICIAN,
         vec![
             (Some(MSG_PLAYER_HEADING), player),
             (Some(MSG_TOUCH_HEADING), touch),

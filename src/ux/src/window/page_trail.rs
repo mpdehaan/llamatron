@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages open, one over another, Arrange always first.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_session::pattern_page::PatternView;
 
 use crate::window::cursor_place::UiCursorPlace;
@@ -18,10 +19,10 @@ const FIRST_VOICE: usize = 1;
 pub struct UiPageTrail {
     arrange: UiPageVisit,
     over: Vec<UiPageVisit>,
-    pattern_tab: Option<String>,
+    pattern_tab: Option<TabName>,
 }
 
-/// One page open, the cursor's place on it, none until the page first puts it somewhere, the title of the tab it
+/// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open and the step
 /// that sounded as the window last described it, on a kit's Instrument side the voice whose settings it shows, by its
 /// number from 1, and the digits being typed into a field or the drag along a gauge going on, where one is.
@@ -29,7 +30,7 @@ pub struct UiPageTrail {
 pub struct UiPageVisit {
     pub address: UiPageAddress,
     pub cursor: Option<UiCursorPlace>,
-    pub tab: Option<String>,
+    pub tab: Option<TabName>,
     pub pattern: PatternView,
     pub kit_voice: usize,
     pub sounding: Option<usize>,
@@ -69,7 +70,7 @@ impl UiPageTrail {
     fn note_pattern_tab(&mut self) {
         let top = self.top();
         if top.address.is_pattern() {
-            self.pattern_tab = top.tab.clone();
+            self.pattern_tab = top.tab;
         }
     }
 
@@ -90,7 +91,7 @@ impl UiPageTrail {
     /// already comes back to the top, the pages opened over it closed, so that no page stands in the trail twice.
     pub fn open(&mut self, address: UiPageAddress) {
         self.note_pattern_tab();
-        let tab = address.is_pattern().then(|| self.pattern_tab.clone()).flatten();
+        let tab = self.pattern_tab.filter(|_| address.is_pattern());
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
             None => {

@@ -9,9 +9,9 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{constants, CIRCUIT, DEPTH, MIX, SPEED};
+use crate::constants::tabs;
 use crate::registry::part_heading;
 use crate::FULL_PERCENT;
 
@@ -76,7 +76,7 @@ impl HasLayout for ChorusEffect {
             ObjectSetting::of(&DEPTH),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(tabs::FX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

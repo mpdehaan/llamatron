@@ -11,11 +11,11 @@ use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_strings::synths;
 
 use super::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING, MSG_KIT_VOICE_NAMES};
 use super::{starting_voices, LEVEL, NAME, NOTE, PAN};
 use crate::constants::spec::KIT_VOICES;
+use crate::constants::tabs;
 use crate::synth::oscillators::drum_voice::{self, CHOKE, OVERLAP};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -53,7 +53,7 @@ impl HasLayout for KitVoiceSettings {
             ObjectSetting::of(&NOTE).not_cleared(),
         ]);
         let columns = vec![(None, sound), (Some(MSG_KIT_MIX_HEADING), mix.to_vec())];
-        ObjectLayout::filed(entries).tab(synths::MSG_OSCILLATORS_TAB, columns)
+        ObjectLayout::filed(entries).tab(tabs::OSCILLATORS, columns)
     }
 }
 

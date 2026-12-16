@@ -28,6 +28,7 @@ use llamatron_strings::{errors, labels, marks, messages, named, synths};
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
@@ -247,6 +248,6 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&SOUND),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
-    .tab(synths::MSG_INSTRUMENT_SETTINGS_TAB, vec![(None, engines)])
-    .tab(synths::MSG_VOICE_TAB, vec![(None, voice)])
+    .tab(tabs::INSTRUMENT_SETTINGS, vec![(None, engines)])
+    .tab(tabs::VOICE, vec![(None, voice)])
 }

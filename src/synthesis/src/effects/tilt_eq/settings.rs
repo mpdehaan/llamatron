@@ -6,9 +6,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
 
 use super::{constants, PIVOT, TILT};
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -32,10 +32,7 @@ impl HasLayout for TiltEqEffect {
     }
 
     fn layout() -> ObjectLayout<TiltEqEffect> {
-        ObjectLayout::column(
-            synths::MSG_FX_TAB,
-            vec![ObjectSetting::of(&TILT), ObjectSetting::of(&PIVOT)],
-        )
+        ObjectLayout::column(tabs::FX, vec![ObjectSetting::of(&TILT), ObjectSetting::of(&PIVOT)])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

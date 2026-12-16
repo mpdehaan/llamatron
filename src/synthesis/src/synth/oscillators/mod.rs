@@ -42,11 +42,10 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
 
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
@@ -266,7 +265,7 @@ fn untuned(_spec: &Data) -> f64 {
 
 /// The Oscillators tab of a type's page whose settings stand in one column, headed as the part.
 fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
-    ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(part_column_heading(), entries)])
+    ObjectLayout::columns(tabs::OSCILLATORS, vec![(part_column_heading(), entries)])
 }
 
 /// The heading of a column of a type's page that has none of its own: the part's.

@@ -6,9 +6,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
 
 use super::{constants, BITS, DITHER, MIX, RATE};
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -38,7 +38,7 @@ impl HasLayout for BitcrushEffect {
             ObjectSetting::of(&RATE),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(tabs::FX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

@@ -16,21 +16,19 @@ use llamatron_strings::{fill, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
+use crate::looks::bespoke::constants::NO_TAB;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Scales, describe };
 
-/// The label of the one tab a scale's page places its settings on, which shows no row of tabs.
-const NO_TAB: &str = "";
-
 fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetailsDescription> {
     let setlist = document.setlist();
     setlist.named_scale(name)?;
     let caption = named(MSG_WINDOW_SCALE_CAPTION, &[(fill::NAME, name.into())]);
     let settings = SettingsTab {
-        label: NO_TAB,
+        name: NO_TAB,
         top: Vec::new(),
         columns: vec![(None, NamedScale::shown_settings())],
     };

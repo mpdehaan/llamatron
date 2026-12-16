@@ -9,14 +9,13 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::oscillator::AshevilleSpeed;
 use super::sound::{Character, OSCILLATOR_COUNT};
 use super::{
     text, CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
 };
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::{part_column_heading, CompiledOscillators, OscillatorSettings};
 use crate::synth::speeds;
@@ -150,7 +149,7 @@ impl HasLayout for AshevilleOscillators {
         let mut filed = model;
         filed.extend(oscillators.into_iter().flatten());
         filed.extend(mixer);
-        ObjectLayout::filed(filed).tab(synths::MSG_OSCILLATORS_TAB, columns)
+        ObjectLayout::filed(filed).tab(tabs::OSCILLATORS, columns)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

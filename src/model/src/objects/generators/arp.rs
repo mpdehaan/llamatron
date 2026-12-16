@@ -15,6 +15,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, marks};
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirectionWords};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::time_lengths::time_choices;
@@ -134,5 +135,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let placed = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(notes);
-    ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, vec![(Some(MSG_NOTES_HEADING), placed)])
+    ObjectLayout::filed(entries).tab(tabs::ARP, vec![(Some(MSG_NOTES_HEADING), placed)])
 }

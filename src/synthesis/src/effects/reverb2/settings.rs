@@ -8,12 +8,12 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{
     constants, DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY,
     HIGH_FACTOR, HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, MIX, POSITION, PRE_DELAY, PROGRAM,
 };
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 /// Reverb 2's programs.
@@ -110,7 +110,7 @@ impl HasLayout for Reverb2Effect {
             ObjectSetting::of(&HIGH_ROLLOFF).when(hall),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(tabs::FX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

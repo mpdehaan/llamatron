@@ -4,8 +4,8 @@
 //! The moves of a page's cursor: over Arrange's headers and cells, stopping at every edge, and opening a track's, a
 //! scene's or a clip's page; up and down a page's rows and the sidebar's list.
 
+use llamatron_model::constants::tabs::PATTERNS;
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::MSG_PATTERNS_LABEL;
 
 use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
@@ -159,7 +159,7 @@ pub fn details_stops(details: &UiDetailsDescription) -> Vec<UiCursorPlace> {
     let labels = details.sides.iter().chain(&details.tabs);
     let chosen: Vec<UiCursorPlace> = labels
         .filter(|label| label.is_chosen)
-        .map(|label| UiCursorPlace::Tab(label.title.clone()))
+        .filter_map(|label| Some(UiCursorPlace::Tab(label.name?)))
         .collect();
     let places = details.places().into_iter().map(|(_, place)| place);
     places
@@ -190,7 +190,7 @@ pub fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -
         return UiPageMove::Nothing;
     };
     let mut rows = details.list.iter().flat_map(|list| &list.rows);
-    let is_patterns = details.chosen_tab().is_some_and(|tab| tab.title == MSG_PATTERNS_LABEL);
+    let is_patterns = details.chosen_tab().is_some_and(|tab| tab.name == Some(PATTERNS));
     match rows.find(|row| row.name() == name) {
         Some(row) if row.is_new_item => UiPageMove::AddRow(place.clone()),
         Some(_) if is_patterns => UiPageMove::Open(UiPageAddress::pattern(name)),

@@ -10,9 +10,9 @@ use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
 
 use super::{constants, text, HIGH_BAND, LOW_BAND};
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 /// One shelf's keys: where it starts, in hertz, how far it lifts or cuts, in half decibels, and its slope, in decibels
@@ -57,7 +57,7 @@ impl HasLayout for ShelfEqEffect {
 
     fn layout() -> ObjectLayout<ShelfEqEffect> {
         ObjectLayout::columns(
-            synths::MSG_FX_TAB,
+            tabs::FX,
             vec![
                 (Some(text::MSG_LOW_HEADING), LOW_BAND.entries()),
                 (Some(text::MSG_HIGH_HEADING), HIGH_BAND.entries()),

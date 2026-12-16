@@ -21,7 +21,7 @@ use super::text::{MSG_CC_SHOWN, MSG_POLARITY_MARKS, MSG_POLARITY_NAMES};
 use super::{
     control_named, control_word, AMOUNT, DEFAULT_CONTROL, DESTINATION, POLARITY, SOURCE, VIA,
 };
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::dsp::HIGHEST_CONTROL;
 use crate::registry::part_heading;
 use crate::synth::sound::list_item::SoundListItem;
@@ -136,7 +136,7 @@ impl HasLayout<RouteContext> for MatrixRoute {
                 .when(MatrixRoute::reads_control),
             control_entry(&VIA, synths::MSG_SLOT_VIA_CC_LABEL).when(MatrixRoute::scales_by_control),
         ];
-        ObjectLayout::column(synths::MSG_MATRIX_TAB, entries)
+        ObjectLayout::column(tabs::MATRIX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

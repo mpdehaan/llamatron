@@ -10,9 +10,9 @@
 use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::constants::tabs::{MORE_GENERATORS, PATTERNS};
 use llamatron_model::objects::song::clip_patterns::{ADD_TO_CLIP, REMOVE_CLIP_PATTERN};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
-use llamatron_strings::text::labels::{MSG_PATTERNS_LABEL, MSG_USER_TAB};
 
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
@@ -51,17 +51,17 @@ impl UiWindow {
     fn page_list(&self, place: Option<&UiCursorPlace>) -> Option<(UiPageList, Option<usize>)> {
         let page = self.describe_page();
         let UiPageDescription::Details(details) = &*page else { return None };
-        let tab = details.chosen_tab()?.title.clone();
+        let tab = details.chosen_tab()?.name?;
         let rows = details.list.iter().flat_map(|list| &list.rows).filter(|row| !row.is_new_item);
         let at = match place {
             Some(UiCursorPlace::Row(name)) => rows.clone().position(|row| row.name() == name),
             _ => None,
         };
         let list = match self.page_address() {
-            &UiPageAddress::Clip { track, scene } if tab == MSG_PATTERNS_LABEL => {
+            &UiPageAddress::Clip { track, scene } if tab == PATTERNS => {
                 UiPageList::Patterns(ArrangePlace::Cell { scene, track })
             }
-            address if tab == MSG_USER_TAB => {
+            address if tab == MORE_GENERATORS => {
                 UiPageList::Generators(address.generator_owner(self.session.document.song())?)
             }
             _ => return None,

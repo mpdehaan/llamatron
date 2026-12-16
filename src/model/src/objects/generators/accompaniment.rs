@@ -23,6 +23,7 @@ use llamatron_strings::errors;
 use llamatron_strings::labels::MSG_OWN_BAR;
 use llamatron_strings::text::fill;
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{
     self, AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
     ChordColorWords, SingleNotesWords, StrumDirectionWords, TuningWords,
@@ -475,7 +476,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&RESTART).when(plays_strings),
     ])
     .with_tab(SettingsTab {
-        label: MSG_TAB_LABEL,
+        name: tabs::ACCOMPANIMENT,
         top: vec![MODE.id()],
         columns: vec![
             (None, keys_band),

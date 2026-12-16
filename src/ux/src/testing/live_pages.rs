@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
@@ -49,7 +50,7 @@ pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     let draw = |name: &&str| UiPageAddress::Item { mode: UiModeId::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
     // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
-    let mixers = mixer_tabs(document.scope()).into_iter().next().map(|tab| tab.label);
+    let mixers = mixer_tabs(document.scope()).into_iter().next().map(|tab| tab.name.label());
     addresses.extend(mixers.map(|name| UiPageAddress::Item { mode: UiModeId::Mixers, name }));
     let generator = |(name, _)| UiPageAddress::Item { mode: UiModeId::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
@@ -104,8 +105,8 @@ pub fn click_tab(window: &mut UiWindow, title: &str) {
 }
 
 /// Every tab of the page shown, on each of its sides, each side and tab clicked in turn as a person does, by its
-/// title; one of None for a page of no tabs.
-pub fn every_tab(window: &mut UiWindow) -> Vec<Option<String>> {
+/// title, and given by its name; one of None for a page of no tabs.
+pub fn every_tab(window: &mut UiWindow) -> Vec<Option<TabName>> {
     let sides = details(window).map(|page| page.sides).unwrap_or_default();
     let sides: Vec<Option<String>> = match sides.is_empty() {
         true => vec![None],
@@ -119,7 +120,7 @@ pub fn every_tab(window: &mut UiWindow) -> Vec<Option<String>> {
         let tabs = details(window).map(|page| page.tabs).unwrap_or_default();
         for tab in tabs {
             click_tab(window, &tab.title);
-            titles.push(Some(tab.title));
+            titles.push(tab.name);
         }
     }
     if titles.is_empty() {

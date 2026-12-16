@@ -26,6 +26,7 @@ use llamatron_strings::{errors, labels, marks, messages};
 pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
 
 use super::Song;
+use crate::constants::tabs;
 use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
@@ -172,7 +173,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&MIXERS),
             ObjectSetting::of(&MASTER),
         ])
-        .tab(labels::MSG_SONG_TAB, vec![(None, musical), (None, vec![GENRE.id(), SUBGENRE.id()])])
+        .tab(tabs::SONG, vec![(None, musical), (None, vec![GENRE.id(), SUBGENRE.id()])])
     }
 }
 

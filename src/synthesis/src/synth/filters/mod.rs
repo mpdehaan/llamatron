@@ -27,13 +27,13 @@ use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::{marks, synths};
+use llamatron_strings::marks;
 
 use self::common::CompiledCommon;
 use self::diode::{AcidFilterState, DiodeFilter};
 use self::ladder::{CompiledLadder, LadderFilter, LadderState};
 use self::multimode::{CompiledMultimode, MultimodeFilter, MultimodeState};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
@@ -207,7 +207,7 @@ pub(crate) struct FilterBuild {
 pub(crate) fn filter_layout<O: HasLayout>(
     entries: Vec<described::ObjectSetting<O>>,
 ) -> ObjectLayout<O> {
-    ObjectLayout::column(synths::MSG_FILTER_TAB, entries)
+    ObjectLayout::column(tabs::FILTER, entries)
 }
 
 /// A filter's settings, shared by every note that has its own.

@@ -7,9 +7,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
 
 use super::{constants, text, HIGH_FREQ, HIGH_SLOPE, LOW_FREQ, LOW_SLOPE};
+use crate::constants::tabs;
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -34,7 +34,7 @@ impl HasLayout for CutFilterEffect {
 
     fn layout() -> ObjectLayout<CutFilterEffect> {
         ObjectLayout::columns(
-            synths::MSG_FX_TAB,
+            tabs::FX,
             vec![
                 (
                     Some(text::MSG_LOW_HEADING),

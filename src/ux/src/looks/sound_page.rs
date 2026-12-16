@@ -4,6 +4,7 @@
 //! A track's Instrument side drawn from the open set: the instrument's tabs as the model gives them, a kit's voice the
 //! cursor was last on chosen, under the track's sides.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
@@ -15,12 +16,12 @@ use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStrip
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
 use crate::looks::track_page::TRACK_SIDES;
 
-/// A track's Instrument side on the tab of a title, else on its first, a kit's voice of a number from 1 chosen; None
+/// A track's Instrument side on the tab of a name, else on its first, a kit's voice of a number from 1 chosen; None
 /// where the song has no such track.
 pub fn describe_instrument_side(
     document: &Document,
     track: TrackId,
-    title: Option<&str>,
+    tab: Option<TabName>,
     kit_voice: usize,
 ) -> Option<UiDetailsDescription> {
     let key = InstrumentOwner { song: document.current_song_name(), track }.key();
@@ -29,8 +30,8 @@ pub fn describe_instrument_side(
     let caption = named(MSG_WINDOW_INSTRUMENT_CAPTION, &[(fill::NAME, name.into())]);
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Instruments, caption },
-        sides: Some(UiSides { titles: TRACK_SIDES, chosen: 1 }),
+        sides: Some(UiSides { names: TRACK_SIDES, chosen: 1 }),
         tabs,
     };
-    describe_sourced_page(page, title, document)
+    describe_sourced_page(page, tab, document)
 }

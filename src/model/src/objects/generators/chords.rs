@@ -22,6 +22,7 @@ use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, TemplateValue};
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{
     self, Accidental, ChordQualityWords, ChordSymbol, NamedProgressionWords, PatternRowWords,
     SetSectionWords, StatementPart, TrackWords,
@@ -500,7 +501,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&RESTART),
     ])
     .with_tab(SettingsTab {
-        label: MSG_TAB_LABEL,
+        name: tabs::CHORDS,
         top: vec![MODE.id()],
         columns: vec![
             (Some(MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),

@@ -39,6 +39,7 @@ use crate::choices::composition::{Composition, TuneNode};
 use crate::choices::drummer::DrummerChoices;
 use crate::choices::member::MemberChoices;
 use crate::choices::section::ChosenSection;
+use crate::constants::tabs::{FORM_TAB, GENRE_TAB};
 use crate::constants::wizard::ChoiceWord;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::energy::{Arc, LEAST_CONTRAST, MOST_CONTRAST};
@@ -186,13 +187,10 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for WizardChoices {
         entries.extend(song);
         ObjectLayout::filed(entries)
             .tab(
-                labels::MSG_WIZARD_GENRE_TAB,
+                GENRE_TAB,
                 vec![(Some(labels::MSG_WIZARD_GENRE_HEADING), style), (None, vec![TEMPO.id()])],
             )
-            .tab(
-                labels::MSG_WIZARD_FORM_TAB,
-                vec![(Some(labels::MSG_WIZARD_SONG_HEADING), song_ids)],
-            )
+            .tab(FORM_TAB, vec![(Some(labels::MSG_WIZARD_SONG_HEADING), song_ids)])
     }
 }
 

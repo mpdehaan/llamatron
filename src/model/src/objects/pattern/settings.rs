@@ -14,6 +14,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, labels, messages};
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{PatternWords, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
@@ -78,7 +79,7 @@ pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
         ObjectSetting::of(&SCALE_LENGTH).when(|pattern| !pattern.is_drum()),
     ])
     .tab(
-        labels::MSG_DETAILS_TAB,
+        tabs::DETAILS,
         vec![(
             None,
             vec![

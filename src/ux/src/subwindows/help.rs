@@ -53,6 +53,7 @@ impl UiHelpDialog {
                     is_chosen: *id == self.shown,
                     is_group_start: false,
                     is_on: None,
+                    name: None,
                 }
             });
         let dialog = UiSubwindowDescription::dialog(

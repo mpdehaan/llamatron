@@ -19,6 +19,7 @@ use llamatron_midi::MAX_VELOCITY;
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, labels, TemplateValue};
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{ClipSlotWords, DriftDirection, StatementPart};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::drifted_value::DriftedValue;
@@ -215,5 +216,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     ];
     entries.extend(a.into_iter().chain(b));
     entries.push(ObjectSetting::of(&RESTART));
-    ObjectLayout::filed(entries).tab(MSG_LABEL, vec![(None, shown)])
+    ObjectLayout::filed(entries).tab(tabs::DRIFT, vec![(None, shown)])
 }

@@ -9,12 +9,12 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
 
 use super::{
     constants, text, AGE, BASS, BRIGHTNESS, CELLO, CRESCENDO, DETUNE, HORN, SUSTAIN, TRUMPET,
     VIOLA, VIOLIN,
 };
+use crate::constants::tabs;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 use crate::FULL_PERCENT;
@@ -61,7 +61,7 @@ impl HasLayout for StringyOscillators {
             ObjectSetting::of(&AGE),
         ];
         ObjectLayout::columns(
-            synths::MSG_OSCILLATORS_TAB,
+            tabs::OSCILLATORS,
             vec![
                 (Some(text::MSG_SECTIONS_HEADING), sections),
                 (Some(text::MSG_TONE_HEADING), tone),

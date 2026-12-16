@@ -10,10 +10,11 @@
 //! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
 //! shows (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_session::input::key::Key;
 
 use crate::actions::UiActionId;
-use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
+use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit, UiTabLabel};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
@@ -61,8 +62,8 @@ fn move_of(
     }
     match input {
         UiPageInput::Key(key) => press(details, visit, current.as_ref(), *key),
-        UiPageInput::Click(place @ UiCursorPlace::Tab(title), _) => {
-            if show(details, visit, title) {
+        UiPageInput::Click(place @ UiCursorPlace::Tab(name), _) => {
+            if show(details, visit, *name) {
                 UiPageMove::Cursor(place.clone())
             } else {
                 UiPageMove::Nothing
@@ -167,13 +168,14 @@ fn press(
             }
         }
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
-        (Key::Left | Key::Right, Some(UiCursorPlace::Tab(title))) => {
-            beside(details, visit, title, by)
-                .map_or(UiPageMove::Nothing, |title| UiPageMove::Cursor(UiCursorPlace::Tab(title)))
+        (Key::Left | Key::Right, Some(UiCursorPlace::Tab(name))) => {
+            beside(details, visit, *name, by)
+                .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(UiCursorPlace::Tab(name)))
         }
         (Key::PageUp | Key::PageDown, _) => {
-            let shown = details.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
-            beside(details, visit, &shown, by).map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
+            let shown = details.chosen_tab().and_then(|tab| tab.name);
+            let moved = shown.and_then(|shown| beside(details, visit, shown, by));
+            moved.map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
         }
         (Key::Enter, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
         (Key::Backspace, Some(place @ UiCursorPlace::Row(_))) => removed_from_list(details, place),
@@ -184,30 +186,29 @@ fn press(
     }
 }
 
-/// Show a tab or a side by its title, a side on its first tab, the visit remembering it; false where the page has none
-/// by that title.
-fn show(details: &UiDetailsDescription, visit: &mut UiPageVisit, title: &str) -> bool {
-    let is_shown = details.sides.iter().chain(&details.tabs).any(|tab| tab.title == title);
+/// Show a tab or a side by its name, a side on its first tab, the visit remembering it; false where the page has none
+/// by that name.
+fn show(details: &UiDetailsDescription, visit: &mut UiPageVisit, name: TabName) -> bool {
+    let is_shown = details.sides.iter().chain(&details.tabs).any(|tab| tab.name == Some(name));
     if is_shown {
-        visit.tab = Some(title.to_string());
+        visit.tab = Some(name);
     }
     is_shown
 }
 
-/// Show the tab or side a number of places before or after a tab or side in its row, and say its title; none past
-/// either end.
+/// Show the tab or side a number of places before or after a tab or side in its row, and say its name; none past either
+/// end.
 fn beside(
     details: &UiDetailsDescription,
     visit: &mut UiPageVisit,
-    title: &str,
+    name: TabName,
     by: isize,
-) -> Option<String> {
-    let row = [&details.sides, &details.tabs]
-        .into_iter()
-        .find(|row| row.iter().any(|tab| tab.title == title))?;
-    let at = row.iter().position(|tab| tab.title == title)?;
-    let next = row.get(at.checked_add_signed(by)?)?.title.clone();
-    show(details, visit, &next).then_some(next)
+) -> Option<TabName> {
+    let is_it = |tab: &UiTabLabel| tab.name == Some(name);
+    let row = [&details.sides, &details.tabs].into_iter().find(|row| row.iter().any(is_it))?;
+    let at = row.iter().position(is_it)?;
+    let next = row.get(at.checked_add_signed(by)?)?.name?;
+    show(details, visit, next).then_some(next)
 }
 
 #[cfg(test)]

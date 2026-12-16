@@ -8,13 +8,12 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::waves::WaveSource;
 use super::{
     text, ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, MODE, MORPH, SOURCE, SPREAD,
 };
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::grain::GRAIN;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
@@ -85,7 +84,7 @@ impl HasLayout for GlitchDrumOscillators {
             ObjectSetting::of(&BEND_TIME).when(GlitchDrumOscillators::is_bent),
         ];
         ObjectLayout::columns(
-            synths::MSG_OSCILLATORS_TAB,
+            tabs::OSCILLATORS,
             vec![(Some(text::MSG_TONE_HEADING), tone), (Some(text::MSG_HIT_HEADING), hit)],
         )
     }

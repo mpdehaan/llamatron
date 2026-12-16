@@ -10,6 +10,7 @@
 
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::Answer;
+use llamatron_model::constants::tabs::INSTRUMENT_SIDE;
 use llamatron_model::objects::pattern::hit_edits::{
     CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
@@ -18,7 +19,6 @@ use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::questions::PageQuestion;
-use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
 use crate::window::page_address::UiPageAddress;
@@ -119,7 +119,7 @@ impl UiWindow {
             return;
         };
         if self.open(UiPageAddress::Track { track }) {
-            self.trail.top_mut().tab = Some(MSG_INSTRUMENT_SIDE.to_string());
+            self.trail.top_mut().tab = Some(INSTRUMENT_SIDE);
         }
     }
 }

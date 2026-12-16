@@ -25,6 +25,7 @@ use crate::editing::row::{CellLine, Readout};
 use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
 use crate::editing::tab::Tab;
+use crate::editing::tab_name::TabName;
 use crate::editing::value::ValueAccess;
 use crate::editing::value_error::{NearestValueError, ValueError};
 use crate::editing::visibility::{LockRule, UnsetText, Visibility};
@@ -530,11 +531,11 @@ fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Opt
     (setting.is_optional() || own != settings.default_value(setting)).then(|| held.clone())
 }
 
-/// A page's tab as its settings are placed: its label, the settings it shows above its columns, and its columns, each
+/// A page's tab as its settings are placed: its name, the settings it shows above its columns, and its columns, each
 /// headed or not, of the settings it shows.
 #[derive(Clone)]
 pub struct SettingsTab {
-    pub label: &'static str,
+    pub name: TabName,
     pub top: Vec<SettingId>,
     pub columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
 }
@@ -547,22 +548,19 @@ pub struct ObjectLayout<O, C = ()> {
 
 impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// One tab of one column, its entries in the file's order.
-    pub fn column(label: &'static str, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
-        ObjectLayout::columns(label, vec![(None, entries)])
+    pub fn column(name: TabName, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
+        ObjectLayout::columns(name, vec![(None, entries)])
     }
 
     /// One tab of columns side by side, each headed or not, the file writing them column after column.
-    pub fn columns(
-        label: &'static str,
-        columns: Vec<ObjectSettingColumn<O, C>>,
-    ) -> ObjectLayout<O, C> {
+    pub fn columns(name: TabName, columns: Vec<ObjectSettingColumn<O, C>>) -> ObjectLayout<O, C> {
         let mut layout = ObjectLayout { entries: Vec::new(), tabs: Vec::new() };
         let mut tab_placements = Vec::new();
         for (heading, entries) in columns {
             tab_placements.push((heading, entries.iter().map(|entry| entry.id).collect()));
             layout.entries.extend(entries);
         }
-        layout.tab(label, tab_placements)
+        layout.tab(name, tab_placements)
     }
 
     /// The entries in the file's order, placed on no tab yet, for an object whose page shows them in another order.
@@ -573,10 +571,10 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// The layout with a tab more, its columns of settings each headed or not.
     pub fn tab(
         self,
-        label: &'static str,
+        name: TabName,
         columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
-        self.with_tab(SettingsTab { label, top: Vec::new(), columns })
+        self.with_tab(SettingsTab { name, top: Vec::new(), columns })
     }
 
     /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
@@ -624,7 +622,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.filed_entries().map(|entry| entry.name).collect()
     }
 
-    /// Each tab's label, and its columns, each headed or not, of the settings it shows.
+    /// Each tab's name, and its columns, each headed or not, of the settings it shows.
     pub fn tab_placements(&self) -> Vec<SettingsTab> {
         self.tabs.clone()
     }
@@ -708,6 +706,7 @@ mod tests {
     const LEVEL_START: i64 = 5;
     const LEVEL_HIGHEST: i64 = 10;
     const PANEL_LABEL: &str = "Panel";
+    const PANEL_TAB: TabName = TabName::new(PANEL_NAME, PANEL_LABEL);
     const LEVEL_LABEL: &str = "Level";
     const ON_LABEL: &str = "On";
     const DEPTH_LABEL: &str = "Depth";
@@ -720,8 +719,9 @@ mod tests {
         pub(super) const LEVEL_NAME: &str = "level";
         pub(super) const ON_NAME: &str = "on";
         pub(super) const DEPTH_NAME: &str = "depth";
+        pub(super) const PANEL_NAME: &str = "panel";
     }
-    use test_names::{DEPTH_NAME, LEVEL_NAME, ON_NAME};
+    use test_names::{DEPTH_NAME, LEVEL_NAME, ON_NAME, PANEL_NAME};
 
     static LEVEL: Setting<WholeKind> =
         Setting::new(LEVEL_NAME, LEVEL_LABEL, WholeKind::between(0, LEVEL_HIGHEST))
@@ -762,7 +762,7 @@ mod tests {
         fn layout() -> ObjectLayout<LevelAndDepthPanel> {
             let depth = ObjectSetting::of(&DEPTH).when(LevelAndDepthPanel::is_on);
             ObjectLayout::filed(vec![depth, ObjectSetting::of(&LEVEL), ObjectSetting::of(&ON)])
-                .tab(PANEL_LABEL, vec![(None, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
+                .tab(PANEL_TAB, vec![(None, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
         }
     }
 
@@ -803,7 +803,7 @@ mod tests {
                 .inherited_from(InheritedFrom::Song, |_, around: &Around| {
                     PlainValue::Whole(around.depth)
                 });
-            ObjectLayout::column(PANEL_LABEL, vec![level, depth])
+            ObjectLayout::column(PANEL_TAB, vec![level, depth])
         }
     }
 

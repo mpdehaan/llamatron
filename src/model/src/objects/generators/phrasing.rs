@@ -11,6 +11,7 @@ use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::SetlistWords;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
@@ -115,5 +116,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let placed = shown.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![enabled_entry()];
     entries.extend(shown);
-    ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, vec![(None, placed)])
+    ObjectLayout::filed(entries).tab(tabs::PHRASING, vec![(None, placed)])
 }

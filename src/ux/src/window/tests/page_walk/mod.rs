@@ -16,6 +16,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::objects::setlist::Setlist;
@@ -294,7 +295,7 @@ fn page_unmet_tabs(
     pattern_tab_problems(walk, address);
     let mut unmet = Vec::new();
     for tab in tabs_shown(walk) {
-        walk.window.trail.top_mut().tab.clone_from(&tab);
+        walk.window.trail.top_mut().tab = tab;
         if seen.insert(signature(&walk.window, kind)) {
             let visit = walk.window.trail.top().clone();
             unmet.push(UiUnmetTab { set, visit, at: format!("{page} {tab:?}") });
@@ -327,29 +328,29 @@ fn walk_tabs(tabs: &[UiUnmetTab], next: &AtomicUsize) -> UiWalkFindings {
 
 /// Every tab of the page shown, on each of its sides, each clicked in turn as a person does; one of None for a page of
 /// no tabs.
-fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<String>> {
+fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<TabName>> {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else {
         return vec![None];
     };
     let (sides, tabs) = (page.sides.clone(), page.tabs.clone());
-    let mut titles = Vec::new();
+    let mut names = Vec::new();
     for side in sides.iter().map(Some).chain(sides.is_empty().then_some(None)) {
-        if let Some(side) = side {
-            walk.click_place(&UiCursorPlace::Tab(side.title.clone()), UiClickCount::Single);
+        if let Some(side) = side.and_then(|side| side.name) {
+            walk.click_place(&UiCursorPlace::Tab(side), UiClickCount::Single);
         }
         let shown = match &*walk.window.describe_page() {
             UiPageDescription::Details(page) => page.tabs.clone(),
             _ => tabs.clone(),
         };
-        for tab in shown {
-            walk.click_place(&UiCursorPlace::Tab(tab.title.clone()), UiClickCount::Single);
-            titles.push(Some(tab.title));
+        for name in shown.iter().filter_map(|tab| tab.name) {
+            walk.click_place(&UiCursorPlace::Tab(name), UiClickCount::Single);
+            names.push(Some(name));
         }
     }
-    if titles.is_empty() {
-        titles.push(None);
+    if names.is_empty() {
+        names.push(None);
     }
-    titles
+    names
 }
 
 /// What a tab of a kind of page is, by what it shows: its sides and tabs, the tab chosen, and its fields' places and
@@ -424,42 +425,42 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     let Some(kind) = setlist.pattern(name).map(|pattern| pattern.get(&TRACK_TYPE)) else {
         return walk.problem("the set has no such pattern");
     };
-    let expected: Vec<&str> = UiPatternTab::of(kind).iter().map(|tab| tab.title()).collect();
+    let expected: Vec<TabName> = UiPatternTab::of(kind).iter().map(|tab| tab.name()).collect();
     let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
         UiPageDescription::Details(page) => {
-            let titles = page.tabs.iter().map(|tab| tab.title.clone()).collect::<Vec<_>>();
-            let chosen = page.chosen_tab().map(|tab| tab.title.clone());
+            let names = page.tabs.iter().filter_map(|tab| tab.name).collect::<Vec<_>>();
+            let chosen = page.chosen_tab().and_then(|tab| tab.name);
             let is_drawn = page.grid.is_some() || !page.sections.is_empty();
-            (titles, chosen, is_drawn)
+            (names, chosen, is_drawn)
         }
         _ => (Vec::new(), None, false),
     };
-    let (titles, chosen, _) = shown(walk);
-    let start = expected.iter().position(|title| Some(*title) == chosen.as_deref());
-    let Some(start) = start.filter(|_| titles == expected) else {
-        return walk.problem(&format!("its tabs are {titles:?} on {chosen:?}, not {expected:?}"));
+    let (names, chosen, _) = shown(walk);
+    let start = expected.iter().position(|name| Some(*name) == chosen);
+    let Some(start) = start.filter(|_| names == expected) else {
+        return walk.problem(&format!("its tabs are {names:?} on {chosen:?}, not {expected:?}"));
     };
-    for title in expected.iter().cycle().skip(start + 1).take(expected.len()) {
+    for name in expected.iter().cycle().skip(start + 1).take(expected.len()) {
         walk.press(Key::Tab);
         let (_, chosen, is_drawn) = shown(walk);
-        let is_details = Some(*title) == expected.first().copied();
-        if chosen.as_deref() != Some(*title) || is_drawn == is_details {
-            walk.problem(&format!("Tab shows {chosen:?}, drawn {is_drawn}, not {title}"));
+        let is_details = Some(name) == expected.first();
+        if chosen != Some(*name) || is_drawn == is_details {
+            walk.problem(&format!("Tab shows {chosen:?}, drawn {is_drawn}, not {name:?}"));
         }
         if is_drawn {
-            landing_problems(walk, title);
+            landing_problems(walk, *name);
         }
     }
 }
 
 /// A pattern's drawn tab, just shown by Tab, has the cursor in its drawing, never on the tab's word, as a click on the
 /// tab puts it too.
-fn landing_problems(walk: &mut UiPageWalk, title: &str) {
+fn landing_problems(walk: &mut UiPageWalk, name: TabName) {
     let tabbed = walk.cursor();
-    walk.click_place(&UiCursorPlace::Tab(title.to_string()), UiClickCount::Single);
+    walk.click_place(&UiCursorPlace::Tab(name), UiClickCount::Single);
     for (way, cursor) in [("Tab", tabbed), ("a click on it", walk.cursor())] {
         if matches!(cursor, None | Some(UiCursorPlace::Tab(_))) {
-            walk.problem(&format!("{title} shown by {way} puts the cursor on {cursor:?}"));
+            walk.problem(&format!("{name:?} shown by {way} puts the cursor on {cursor:?}"));
         }
     }
 }

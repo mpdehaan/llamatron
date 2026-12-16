@@ -13,6 +13,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::labels;
 
 use crate::choices::WizardChoicesContext;
+use crate::constants::tabs::BAND_TAB;
 use crate::constants::wizard::ChoiceWord;
 use crate::drums::{DrumFeel, FillStyle};
 use crate::grid::RhythmGrid;
@@ -55,7 +56,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for DrummerChoices {
     /// The drummer's choices, as the Drums panel on the Band tab shows them, each the subgenre's where left out.
     fn layout() -> ObjectLayout<DrummerChoices, WizardChoicesContext<'a>> {
         ObjectLayout::column(
-            labels::MSG_WIZARD_BAND_TAB,
+            BAND_TAB,
             vec![
                 ObjectSetting::of(&GRID).inherited_from(InheritedFrom::Subgenre, |_, at| {
                     GRID.kind().to_plain(&at.chart.subgenre.grid)

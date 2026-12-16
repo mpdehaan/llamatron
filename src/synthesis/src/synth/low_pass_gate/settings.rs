@@ -13,16 +13,16 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::{seconds_from_tenths, share};
-use llamatron_strings::synths;
 
 use super::{
     CompiledGate, GateMode, GateSignal, GateTrigger, GateValues, AGE, GATE_KEY_TRACK, GATE_MODE,
     GATE_MODE_IN_AMP, GATE_RESONANCE, IN_AMP, IN_FILTER, MEMORY, OPEN, PING_TIME, RESPONSE, SIGNAL,
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 
 impl ClosedSet for GateTrigger {
@@ -54,7 +54,7 @@ pub(crate) trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const TRIGGER: &'static Setting<ChoiceKind<GateTrigger, NamedWords>>;
     const GATE_MODE: &'static Setting<ChoiceKind<GateMode, NamedWords>>;
-    const TAB: &'static str;
+    const TAB: TabName;
 }
 
 /// The Filter's place, where the gate is the filter and the Amp still follows it.
@@ -65,7 +65,7 @@ impl GatePosition for InFilter {
     const NAME: &'static str = IN_FILTER.name;
     const TRIGGER: &'static Setting<ChoiceKind<GateTrigger, NamedWords>> = &TRIGGER;
     const GATE_MODE: &'static Setting<ChoiceKind<GateMode, NamedWords>> = &GATE_MODE;
-    const TAB: &'static str = synths::MSG_FILTER_TAB;
+    const TAB: TabName = tabs::FILTER;
 }
 
 /// The Amp's place, where the gate is the note's last stage.
@@ -76,7 +76,7 @@ impl GatePosition for InAmp {
     const NAME: &'static str = IN_AMP.name;
     const TRIGGER: &'static Setting<ChoiceKind<GateTrigger, NamedWords>> = &TRIGGER_IN_AMP;
     const GATE_MODE: &'static Setting<ChoiceKind<GateMode, NamedWords>> = &GATE_MODE_IN_AMP;
-    const TAB: &'static str = synths::MSG_AMP_TAB;
+    const TAB: TabName = tabs::AMP;
 }
 
 #[derive(Clone, Debug, PartialEq)]

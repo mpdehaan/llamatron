@@ -6,13 +6,13 @@
 
 use llamatron_document::testing::fixtures;
 use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::constants::tabs::INSTRUMENT_SIDE;
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::KitFocus;
-use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use super::arrange_edits_tests::type_and_answer;
 use super::pattern_edits_tests::{operated, press, set};
@@ -52,8 +52,8 @@ pub(super) fn on_kit() -> UiWindow {
     window.trail.top_mut().cursor = Some(UiCursorPlace::Clip { track, scene });
     press(&mut window, &[BLANK_PATTERN_KEY]);
     assert!(window.page_address().is_pattern(), "B opens the new kit pattern");
-    let kit = UiPatternTab::Kit.title().to_string();
-    window.trail.top_mut().tab = Some(kit.clone());
+    let kit = UiPatternTab::Kit.name();
+    window.trail.top_mut().tab = Some(kit);
     window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(kit));
     press(&mut window, &[DOWN_KEY]);
     window
@@ -86,7 +86,7 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_its_instrument_side() {
     window.perform(choose(UiActionId::Stop));
     press(&mut window, &[INSTRUMENT_KEY]);
     assert!(matches!(window.page_address(), UiPageAddress::Track { .. }), "I opens a track's page");
-    assert_eq!(window.trail.top().tab.as_deref(), Some(MSG_INSTRUMENT_SIDE));
+    assert_eq!(window.trail.top().tab, Some(INSTRUMENT_SIDE));
 }
 
 /// The kit's voices and its lanes are one column for the arrows (1492 A): Down from the bottom voice reaches the first

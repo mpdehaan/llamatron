@@ -8,12 +8,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{
     constants, DrumSpeed, ACCELERATION, BALANCE, DISTANCE, DRIVE, DRUM_SPEED, MIX, SPEED, WIDTH,
 };
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 
 impl ClosedSet for DrumSpeed {
@@ -53,7 +52,7 @@ impl HasLayout for RotaryEffect {
             ObjectSetting::of(&BALANCE),
             ObjectSetting::of(&MIX),
         ];
-        ObjectLayout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(tabs::FX, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

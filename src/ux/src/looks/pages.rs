@@ -4,6 +4,7 @@
 //! The pages the window draws from the open set itself, by their addresses: an object's page as the model declares it,
 //! under its stripe.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::objects::generators::registry::kind_of;
@@ -23,13 +24,13 @@ use crate::looks::track_page::describe_track_page;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
 
-/// The page a visit shows as the open set shows it, on the tab of its title, else its first; None on Arrange, the
-/// stress table, and a page of something the set does not hold.
+/// The page a visit shows as the open set shows it, on the tab it names, else its first; None on Arrange, the stress
+/// table, and a page of something the set does not hold.
 pub fn describe_live_page(
     document: &Document,
     visit: &UiPageVisit,
 ) -> Option<UiDetailsDescription> {
-    let tab = visit.tab.as_deref();
+    let tab = visit.tab;
     match &visit.address {
         UiPageAddress::Item { mode: UiModeId::Generators, name } => {
             let object = PageObject::generator(document.scope(), name)?;
@@ -46,14 +47,14 @@ pub fn describe_live_page(
     }
 }
 
-/// An object's page as the model declares it, under its stripe, on the tab of a title, else its first; None for an object
+/// An object's page as the model declares it, under its stripe, on the tab of a name, else its first; None for an object
 /// no page shows, or one the set does not hold.
 fn describe_object_page(
     object: &PageObject,
-    title: Option<&str>,
+    tab: Option<TabName>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
-    describe_sourced_page(object_page(object, None, document)?, title, document)
+    describe_sourced_page(object_page(object, None, document)?, tab, document)
 }
 
 /// An object's page as the model declares it, under its stripe, with its sides where it has them; None for an object no

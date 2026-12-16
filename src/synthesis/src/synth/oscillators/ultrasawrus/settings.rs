@@ -8,10 +8,9 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
 
 use super::{text, CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
@@ -95,7 +94,7 @@ impl HasLayout for UltrasawrusOscillators {
             ObjectSetting::of(&CHORUS),
         ];
         ObjectLayout::columns(
-            synths::MSG_OSCILLATORS_TAB,
+            tabs::OSCILLATORS,
             vec![(Some(text::MSG_SAWS_HEADING), saws), (Some(text::MSG_LAYERS_HEADING), layers)],
         )
     }

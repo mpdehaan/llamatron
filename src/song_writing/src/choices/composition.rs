@@ -23,6 +23,7 @@ use crate::chorus_methods::plans::{
     LinePlan, LINE_PLANS, LINE_PLAN_NAMES, REFRAIN_PLANS, VERSE_PLANS,
 };
 use crate::chorus_methods::ChorusWriter;
+use crate::constants::tabs::COMPOSITION_TAB;
 use crate::constants::wizard::ChoiceWord;
 use crate::pre_chorus_tune::PreChorusPlan;
 use crate::verse_tune::HookBorrowing;
@@ -116,7 +117,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for Composition {
     /// out.
     fn layout() -> ObjectLayout<Composition, WizardChoicesContext<'a>> {
         ObjectLayout::column(
-            labels::MSG_WIZARD_COMPOSITION_TAB,
+            COMPOSITION_TAB,
             vec![
                 ObjectSetting::of(&THREAD)
                     .inherited_from(InheritedFrom::Subgenre, subgenre_thread)

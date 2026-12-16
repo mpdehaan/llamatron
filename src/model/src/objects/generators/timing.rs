@@ -15,6 +15,7 @@ use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
 use llamatron_strings::{errors, marks};
 
+use crate::constants::tabs;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
@@ -287,5 +288,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         entries.extend([steps, step, amount]);
     }
     entries.push(ObjectSetting::of(&RESTART));
-    ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, columns)
+    ObjectLayout::filed(entries).tab(tabs::TIMING, columns)
 }

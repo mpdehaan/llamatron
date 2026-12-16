@@ -49,8 +49,8 @@ impl UiPageDescription {
     /// page with tabs; else on its first field, the first row of its first column; none on a page with neither.
     pub fn first_place(&self) -> Option<UiCursorPlace> {
         if let UiPageDescription::Details(details) = self {
-            if let Some(tab) = details.chosen_tab() {
-                return Some(UiCursorPlace::Tab(tab.title.clone()));
+            if let Some(name) = details.chosen_tab().and_then(|tab| tab.name) {
+                return Some(UiCursorPlace::Tab(name));
             }
         }
         let mut places = self.places().into_iter().map(|(_, place)| place);

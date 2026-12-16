@@ -59,8 +59,8 @@ const ROLL_KEYS: [(Key, &Operation); 7] = [
 pub(super) fn on_roll() -> UiWindow {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let roll = UiPatternTab::Roll.title().to_string();
-    window.trail.top_mut().tab = Some(roll.clone());
+    let roll = UiPatternTab::Roll.name();
+    window.trail.top_mut().tab = Some(roll);
     window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(roll));
     press(&mut window, &[DOWN_KEY]);
     window
@@ -127,7 +127,7 @@ fn the_roll_shows_a_short_legend_of_its_own_keys_and_details_none() {
         !shown.contains(&ActionTitle::UNDO.to_string()),
         "the window's own keys are F1's alone"
     );
-    window.trail.top_mut().tab = Some(UiPatternTab::Details.title().to_string());
+    window.trail.top_mut().tab = Some(UiPatternTab::Details.name());
     assert!(titles(&mut window).is_empty(), "Details has no legend");
 }
 
@@ -173,7 +173,7 @@ fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(UiPageAddress::pattern(&name)));
     window.give_keys(UiKeyRegion::Page);
-    let roll = UiCursorPlace::Tab(UiPatternTab::Roll.title().to_string());
+    let roll = UiCursorPlace::Tab(UiPatternTab::Roll.name());
     let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
     click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
     assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));

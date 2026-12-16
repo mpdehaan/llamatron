@@ -3,6 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The importers' named values.
 
+use llamatron_core::editing::tab_name::TabName;
+use llamatron_strings::importing;
+
+/// The one tab the import's choices are placed on.
+pub(crate) const IMPORT_TAB: TabName = TabName::new("import", importing::MSG_IMPORT_TITLE);
+
 /// The names the import's choices go by; nothing writes them to a file.
 pub(crate) struct ImportChoiceWords;
 

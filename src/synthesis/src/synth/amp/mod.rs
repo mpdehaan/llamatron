@@ -20,11 +20,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::setting::SettingId;
-use llamatron_strings::synths;
 
 use self::clean::CleanAmp;
 use self::saturating::{OtaAmp, TransistorAmp};
-use crate::constants::spec;
+use crate::constants::{spec, tabs};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
 use crate::registry::{self, Registered};
@@ -249,7 +248,7 @@ pub fn compiled(spec: &Data) -> CompiledAmp {
 pub(crate) fn amp_layout<O: HasLayout>(
     entries: Vec<described::ObjectSetting<O>>,
 ) -> ObjectLayout<O> {
-    ObjectLayout::column(synths::MSG_AMP_TAB, entries)
+    ObjectLayout::column(tabs::AMP, entries)
 }
 
 /// The settings of the Amp type of a name that act on a mixer, which holds the Amp open; none for a name no registry

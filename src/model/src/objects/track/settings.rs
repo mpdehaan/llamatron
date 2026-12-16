@@ -26,6 +26,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages};
 
 use super::Track;
+use crate::constants::tabs;
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::fluidsynth_tracks::fluidsynth_limit;
@@ -220,13 +221,13 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         ]);
         ObjectLayout::filed(entries)
             .tab(
-                labels::MSG_TRACK_SETTINGS_TAB,
+                tabs::TRACK_SETTINGS,
                 vec![
                     (Some(labels::MSG_ROUTING_HEADING), routing),
                     (Some(labels::MSG_NOTES_HEADING), notes),
                 ],
             )
-            .tab(labels::MSG_CC_LANES_TAB, vec![(None, lane_ids)])
+            .tab(tabs::CC_LANES, vec![(None, lane_ids)])
     }
 }
 

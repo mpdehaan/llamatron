@@ -49,7 +49,11 @@ fn unlisted_placings<O: HasSettings, C>(object: &str, layout: ObjectLayout<O, C>
         let columns = tab.columns.iter().flat_map(|(_, settings)| settings);
         for setting in tab.top.iter().chain(columns) {
             if !listed.contains(setting) {
-                unlisted.push(format!("{object}'s {} tab places {}", tab.label, setting.name()));
+                unlisted.push(format!(
+                    "{object}'s {} tab places {}",
+                    tab.name.label(),
+                    setting.name()
+                ));
             }
         }
     }

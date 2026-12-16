@@ -114,7 +114,7 @@ impl UiWindow {
             return false;
         }
         match self.trail.top().cursor.clone() {
-            Some(UiCursorPlace::Tab(title)) if key == Key::Down && title == shown.tab.title() => {
+            Some(UiCursorPlace::Tab(name)) if key == Key::Down && name == shown.tab.name() => {
                 let place = drawing_place(&shown.page(&self.session.document));
                 self.trail.top_mut().cursor = Some(place);
                 true
@@ -140,7 +140,7 @@ impl UiWindow {
         if moved == shown.view {
             return match way {
                 PatternMove::Up => {
-                    visit.cursor = Some(UiCursorPlace::Tab(shown.tab.title().to_string()));
+                    visit.cursor = Some(UiCursorPlace::Tab(shown.tab.name()));
                     true
                 }
                 PatternMove::Left => false,

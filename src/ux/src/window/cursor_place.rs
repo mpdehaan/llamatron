@@ -4,11 +4,12 @@
 //! Where the cursor is on a page, by the names drawn there or the ids of the tracks and scenes, so that it stays put
 //! while targets are numbered afresh.
 
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), the `+` that adds a track (of the drum tracks' kind or the others') or the `+` that adds a scene;
-/// a tab or a side by its title; a section that opens and closes by its title; a field by its column's heading and its
+/// a tab or a side by its name; a section that opens and closes by its title; a field by its column's heading and its
 /// label; a list's row by its name; a drawing with a cursor of its own, such as a pattern's steps, whose own cursor
 /// says where in it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -19,7 +20,7 @@ pub enum UiCursorPlace {
     Clip { track: TrackId, scene: SceneId },
     AddTrack { is_drums: bool },
     AddScene,
-    Tab(String),
+    Tab(TabName),
     Section(String),
     Field(UiFieldName),
     Row(String),

@@ -13,6 +13,7 @@ use llamatron_strings::labels;
 
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
+use crate::constants::tabs;
 use crate::objects::clip::ClipSlot;
 use crate::objects::generators::registry::listed_generator;
 use crate::objects::scene::Scene;
@@ -69,7 +70,7 @@ pub static PAGES: [Page; 5] = [
 
 /// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.
 const LISTED_GENERATORS: TabList = TabList {
-    label: labels::MSG_USER_TAB,
+    name: tabs::MORE_GENERATORS,
     heading: labels::MSG_GENERATORS_FIELD_LABEL,
     rows: listed_generators,
     is_scrolled: false,
@@ -77,7 +78,7 @@ const LISTED_GENERATORS: TabList = TabList {
 
 /// A clip's Patterns tab: the patterns it plays, in its list's order.
 const CLIP_PATTERNS: TabList = TabList {
-    label: labels::MSG_PATTERNS_LABEL,
+    name: tabs::PATTERNS,
     heading: labels::MSG_PATTERNS_LABEL,
     rows: clip_patterns,
     is_scrolled: true,
