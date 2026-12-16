@@ -121,15 +121,24 @@ export function fitCharactersToOneCell(): void {
   };
 }
 
-/** Loads the glass's type, and draws the window again, every character measured anew, whenever a type loads after a
- * character was measured, so that every drawing measures each character in its own type however soon it is drawn. */
+/** Every character measured anew in a window drawn again. */
+function measureAgain(drawAgain: () => void): void {
+  isMeasuredSinceLoad = false;
+  shares.clear();
+  drawAgain();
+}
+
+/** Loads the glass's types, and draws the window again, every character measured anew, whenever a type loads after a
+ * character was measured, and once both types have loaded, so that every drawing measures each character in its own
+ * type however soon it is drawn and in whatever order the loads end. */
 export function loadGlassFont(drawAgain: () => void): void {
   document.fonts.addEventListener('loadingdone', () => {
     if (isMeasuredSinceLoad) {
-      isMeasuredSinceLoad = false;
-      shares.clear();
-      drawAgain();
+      measureAgain(drawAgain);
     }
   });
-  void document.fonts.load(fontOf(GLASS_FONT));
+  const loaded = () => {
+    measureAgain(drawAgain);
+  };
+  void Promise.all(GLASS_FONTS.map((property) => document.fonts.load(fontOf(property)))).then(loaded, loaded);
 }
