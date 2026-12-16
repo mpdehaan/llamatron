@@ -13,7 +13,9 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE, I};
-use llamatron_music_theory::tune::{degree_of, eighths, TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_music_theory::tune::{
+    degree_of, eighths, held_to_next, TuneNote, TICKS_IN_AN_EIGHTH,
+};
 use llamatron_strings::labels;
 
 use crate::chorus_methods::lines::{end, moved, tones_at, Ending, STRONG_BEAT_TICKS};
@@ -764,9 +766,7 @@ impl FinalChecks<'_> {
     /// out of the last bar but for the hand-off, the last bar thinned where it is far busier than the chorus, and the
     /// hole left before the chorus.
     fn finished(&self, mut notes: Vec<TuneNote>) -> Vec<TuneNote> {
-        notes.sort_by_key(|note| note.start);
-        notes.dedup_by_key(|note| note.start);
-        trimmed_to_the_next(&mut notes);
+        held_to_next(&mut notes, PRE_CHORUS_BARS * TICKS_IN_A_BAR);
         for note in &mut notes {
             note.step = note.step.min(self.ceiling);
         }
@@ -811,14 +811,6 @@ impl FinalChecks<'_> {
     }
 }
 
-/// Each note held only until the next starts.
-fn trimmed_to_the_next(notes: &mut [TuneNote]) {
-    let starts: Vec<usize> = notes.iter().skip(1).map(|note| note.start).collect();
-    for (note, next) in notes.iter_mut().zip(starts) {
-        note.length = note.length.min(next - note.start).max(1);
-    }
-}
-
 /// The last note held two beats or more and stopping an eighth before the chorus, or cut to a quarter with silence
 /// after it, moved earlier where it starts too late for that, the notes it would overlap left out.
 fn with_hole(notes: &mut Vec<TuneNote>, ending: PreChorusEnding) {
@@ -832,10 +824,7 @@ fn with_hole(notes: &mut Vec<TuneNote>, ending: PreChorusEnding) {
     };
     last.start = last.start.min(section_end - gap - least);
     notes.retain(|note| note.start < last.start);
-    trimmed_to_the_next(notes);
-    if let Some(before) = notes.last_mut() {
-        before.length = before.length.min(last.start - before.start).max(1);
-    }
+    held_to_next(notes, last.start);
     last.length = match ending {
         PreChorusEnding::Held => section_end - gap - last.start,
         PreChorusEnding::Cut => CUT_LENGTH,

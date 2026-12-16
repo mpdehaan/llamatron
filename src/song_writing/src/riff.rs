@@ -9,7 +9,7 @@
 //! notes that would land on the riff's hits move into its gaps.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_music_theory::tune::{held_to_next, TuneNote, TICKS_IN_AN_EIGHTH};
 
 use crate::band::{Hit, HitTone, Job};
 use crate::chart::SectionKind;
@@ -146,13 +146,7 @@ impl Riff {
             .iter()
             .map(|note| TuneNote { start: self.free_start(note.start), ..*note })
             .collect();
-        notes.sort_by_key(|note| note.start);
-        notes.dedup_by_key(|note| note.start);
-        let ends: Vec<usize> =
-            notes.iter().skip(1).map(|note| note.start).chain([tune_end]).collect();
-        for (note, end) in notes.iter_mut().zip(ends) {
-            note.length = note.length.min(end.saturating_sub(note.start)).max(1);
-        }
+        held_to_next(&mut notes, tune_end);
         notes
     }
 

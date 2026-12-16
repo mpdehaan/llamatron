@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
+use llamatron_music_theory::tune::{degree_of, eighths, held_to_next, step_of, TuneNote};
 use llamatron_strings::labels;
 
 use crate::subgenre::TICKS_IN_A_BAR;
@@ -119,12 +119,6 @@ pub(crate) fn chorus_of(lines: &[Vec<TuneNote>; LINES]) -> Vec<TuneNote> {
 fn fitted(line: &[TuneNote]) -> Vec<TuneNote> {
     let mut notes: Vec<TuneNote> =
         line.iter().filter(|note| note.start < LINE_TICKS).copied().collect();
-    notes.sort_by_key(|note| note.start);
-    notes.dedup_by_key(|note| note.start);
-    let ends: Vec<usize> =
-        notes.iter().skip(1).map(|note| note.start).chain([LINE_TICKS]).collect();
-    for (note, end) in notes.iter_mut().zip(ends) {
-        note.length = note.length.min(end - note.start).max(1);
-    }
+    held_to_next(&mut notes, LINE_TICKS);
     notes
 }
