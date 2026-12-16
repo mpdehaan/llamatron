@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs.
+//! llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments
+//! it needs.
 
 pub(crate) mod chord_naming;
 mod constants;

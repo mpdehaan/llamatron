@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's
-//! positions into notes with exact times.
+//! llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing,
+//! lengths, a scene's notes).
 
 pub(crate) mod chord_source;
 pub mod clip;

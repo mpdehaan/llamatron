@@ -6,7 +6,7 @@ name = "llamatron-importers"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's importers: a MIDI file made into a song of a set (the Python package importers/)"
+description = "llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs"
 publish = false
 
 [lib]
