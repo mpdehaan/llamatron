@@ -52,6 +52,29 @@ fn is_at(lines: &[String], (line, column): (u32, u32), text: &str) -> bool {
     drawn.chars().skip(column as usize).collect::<String>().starts_with(text)
 }
 
+/// What a dialog's off marks stand for: the Chord dialog's tensions and the Keyswitch dialog's slots.
+const TENSION: &str = "the Chord dialog's tension";
+const SLOT: &str = "the Keyswitch dialog's slot";
+
+/// A click on the first off mark a dialog draws, which turns it on: where it is and the lines drawn after the click;
+/// none, with the fault told, where no mark is off or the click flips nothing.
+fn flipped_on_by_a_click(
+    tour: &mut UiTour,
+    lines: &[String],
+    what: &str,
+) -> Option<((u32, u32), Vec<String>)> {
+    let Some(mark) = found(lines, OFF_MARK) else {
+        tour.fault(format!("{what} is drawn nowhere off: {lines:#?}"));
+        return None;
+    };
+    let lines = click(tour, mark);
+    tour.expect(
+        is_at(&lines, mark, ON_MARK),
+        format!("a click on {what} flips nothing: {lines:#?}"),
+    );
+    Some((mark, lines))
+}
+
 /// The title of the dialog open; none where none is.
 fn dialog_title(tour: &mut UiTour) -> Option<String> {
     let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
@@ -79,14 +102,9 @@ pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &
     let lines = click(tour, SECOND_QUALITY);
     let problem = format!("a click on a quality puts no cursor there: {lines:#?}");
     tour.expect(is_on_second_quality(&lines), problem);
-    let Some(tension) = found(&lines, OFF_MARK) else {
-        return tour.fault(format!("the Chord dialog draws no tension off: {lines:#?}"));
+    let Some((_, lines)) = flipped_on_by_a_click(tour, &lines, TENSION) else {
+        return;
     };
-    let lines = click(tour, tension);
-    tour.expect(
-        is_at(&lines, tension, ON_MARK),
-        format!("a click on a tension flips nothing: {lines:#?}"),
-    );
     a_borrow_scale_row_clicked_opens_its_flyout_which_esc_closes_alone(tour, &lines);
     tour.press(&[TAB_KEY, ENTER_KEY]);
     let is_shown = is_open(tour, CHORD_TITLE);
@@ -132,14 +150,9 @@ fn the_keyswitch_dialog_takes_a_click_and_enter(tour: &mut UiTour) {
     let is_shown = is_open(tour, KEYSWITCH_TITLE);
     tour.expect(is_shown, "K opens no Keyswitch dialog");
     let lines = click(tour, CORNER);
-    let Some(slot) = found(&lines, OFF_MARK) else {
-        return tour.fault(format!("the Keyswitch dialog draws no slot off: {lines:#?}"));
+    let Some((slot, _)) = flipped_on_by_a_click(tour, &lines, SLOT) else {
+        return;
     };
-    let lines = click(tour, slot);
-    tour.expect(
-        is_at(&lines, slot, ON_MARK),
-        format!("a click on a slot flips nothing: {lines:#?}"),
-    );
     let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_PICTURE) });
     tour.press(&[ENTER_KEY]);
     let is_shown = is_open(tour, KEYSWITCH_TITLE);
