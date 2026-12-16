@@ -4,6 +4,8 @@
 //! A track's page drawn from the open set, on either of its sides: the Track side's own tabs, then the generators built
 //! into it after a gap, then the generators it lists.
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{GeneratorOwner, TrackRef};
@@ -36,11 +38,11 @@ pub fn describe_track_page(
     let held = TrackRef { id: track };
     let kind = held.track_in(document.song())?.get(&TRACK_TYPE);
     let (shown, name) = (document.song().track_name(track), document.song().track_own_name(track));
-    let mut tabs: Vec<UiSourcedTab<'_>> = Track::placed()
+    let mut tabs: Vec<UiSourcedTab> = Track::placed()
         .into_iter()
         .map(|placed| UiSourcedTab {
             placed,
-            rows: Box::new(held),
+            rows: Arc::new(held),
             is_on: None,
             is_group_start: false,
         })
@@ -52,14 +54,14 @@ pub fn describe_track_page(
         let is_on = Some(address.is_enabled(document.scope()));
         tabs.push(UiSourcedTab {
             placed,
-            rows: Box::new(address),
+            rows: Arc::new(address),
             is_on,
             is_group_start: place == 0,
         });
     }
     tabs.push(UiSourcedTab {
         placed: generators_tab(),
-        rows: Box::new(held),
+        rows: Arc::new(held),
         is_on: None,
         is_group_start: false,
     });

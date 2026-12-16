@@ -4,6 +4,8 @@
 //! A clip's page drawn from the open set: its Patterns tab of the patterns it plays, its own tabs, its name above the
 //! first, the generators built into it, then the generators it lists.
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner};
@@ -37,7 +39,7 @@ pub fn describe_clip_page(
     let held = ClipRef { scene: index, track };
     let patterns = clip_patterns(document, scene, track)?;
     let own =
-        |placed| UiSourcedTab { placed, rows: Box::new(held), is_on: None, is_group_start: false };
+        |placed| UiSourcedTab { placed, rows: Arc::new(held), is_on: None, is_group_start: false };
     let list_tab =
         SettingsTab { label: labels::MSG_PATTERNS_LABEL, top: Vec::new(), columns: Vec::new() };
     let mut tabs = vec![UiSourcedTab { is_group_start: true, ..own(list_tab) }];
@@ -51,7 +53,7 @@ pub fn describe_clip_page(
         let address = GeneratorAddress::BuiltIn { holder: holder.clone(), kind };
         let Some(placed) = address.shown_tab(document.scope()) else { continue };
         let is_on = Some(address.is_enabled(document.scope()));
-        tabs.push(UiSourcedTab { placed, rows: Box::new(address), is_on, is_group_start: false });
+        tabs.push(UiSourcedTab { placed, rows: Arc::new(address), is_on, is_group_start: false });
     }
     tabs.push(own(generators_tab()));
     let words = [

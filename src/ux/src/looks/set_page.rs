@@ -4,6 +4,8 @@
 //! The set's page, drawn from the open set: its Set tab of the set's own settings, and its Song tab, where the current
 //! song is chosen among the set's, a new one added from its last row, above the chosen song's name and settings.
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::addresses::{SetRef, SongRef};
 use llamatron_model::objects::setlist::Setlist;
@@ -25,8 +27,8 @@ pub fn describe_set_page(document: &Document, title: Option<&str>) -> Option<UiD
     let set = Setlist::layout().tab_placements().into_iter().next()?;
     let song = Song::placed().into_iter().next()?;
     let tabs = vec![
-        UiSourcedTab { placed: set, rows: Box::new(SetRef), is_on: None, is_group_start: true },
-        UiSourcedTab { placed: song, rows: Box::new(SongRef), is_on: None, is_group_start: false },
+        UiSourcedTab { placed: set, rows: Arc::new(SetRef), is_on: None, is_group_start: true },
+        UiSourcedTab { placed: song, rows: Arc::new(SongRef), is_on: None, is_group_start: false },
     ];
     let current = document.current_song_name().to_string();
     let head = UiHeadFields { tab: SONG_TAB, songs: Some(song_choices(document)), name: current };

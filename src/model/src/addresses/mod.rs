@@ -13,12 +13,14 @@ pub mod sound_addresses;
 pub mod sound_resets;
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 
-use crate::addresses::addressed::{changed, AddressedObject};
+use crate::addresses::addressed::{changed, AddressedObject, SharedRows};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::objects::clip::{self, ClipContext, ClipSlot};
 use crate::objects::generators::GeneratorSettings;
@@ -341,7 +343,7 @@ impl AddressedObject for MixerPlace {
     }
 }
 
-/// The track, scene or clip whose generators a page lists and builds in.
+/// The track, scene or clip whose page shows its own settings and the generators it lists and builds in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GeneratorOwner {
     Track(TrackRef),
@@ -395,6 +397,27 @@ impl GeneratorOwner {
             GeneratorOwner::Track(track) => song.track_type(track.id),
             GeneratorOwner::Clip(clip) => song.track_type(clip.track),
             GeneratorOwner::Scene(_) => TrackType::Normal,
+        }
+    }
+
+    /// The rows of its own settings.
+    pub fn rows(&self) -> SharedRows {
+        match self {
+            GeneratorOwner::Track(track) => Arc::new(*track),
+            GeneratorOwner::Scene(scene) => Arc::new(*scene),
+            GeneratorOwner::Clip(clip) => Arc::new(*clip),
+        }
+    }
+
+    /// Its own name, which its page renames: a track's or a clip's as the song holds it, empty where it holds none; a
+    /// scene's, else the name a new scene in its place takes.
+    pub fn own_name(&self, song: &Song) -> String {
+        match self {
+            GeneratorOwner::Track(track) => song.track_own_name(track.id),
+            GeneratorOwner::Scene(scene) => song.scene_own_name(scene.index),
+            GeneratorOwner::Clip(held) => {
+                held.clip_in(song).and_then(|slot| slot.own(&clip::NAME)).unwrap_or_default()
+            }
         }
     }
 }

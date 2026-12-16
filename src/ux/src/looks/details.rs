@@ -103,25 +103,25 @@ pub struct UiSides {
 
 /// A tab of a page whose tabs show the rows of different things, such as a track's own tabs and its generators': how
 /// it places its settings, whose rows it shows, its mark where it has one, and whether it starts a group of tabs.
-pub struct UiSourcedTab<'a> {
+pub struct UiSourcedTab {
     pub placed: SettingsTab,
-    pub rows: Box<dyn SettingRows + 'a>,
+    pub rows: SharedRows,
     pub is_on: Option<bool>,
     pub is_group_start: bool,
 }
 
 /// A page of such tabs: its stripe, its sides where it has them, its tabs, and the fields above a tab's columns.
-pub struct UiSourcedPage<'a> {
+pub struct UiSourcedPage {
     pub stripe: UiPageStripe,
     pub sides: Option<UiSides>,
-    pub tabs: Vec<UiSourcedTab<'a>>,
+    pub tabs: Vec<UiSourcedTab>,
     pub head: Option<UiHeadFields>,
 }
 
 /// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown; None for a
 /// page of no tabs.
 pub fn describe_sourced_page(
-    page: UiSourcedPage<'_>,
+    page: UiSourcedPage,
     title: Option<&str>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {

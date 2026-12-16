@@ -4,6 +4,8 @@
 //! A generator's own page, which its row of the sidebar's Generators opens, drawn from the open set: its name above its
 //! kind's tab as a track's built-in generator's tab shows it.
 
+use std::sync::Arc;
+
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_session::document::Document;
@@ -34,7 +36,7 @@ pub fn describe_generator_page(document: &Document, name: &str) -> Option<UiDeta
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Generators, caption },
         sides: None,
-        tabs: vec![UiSourcedTab { placed, rows: Box::new(address), is_on, is_group_start: true }],
+        tabs: vec![UiSourcedTab { placed, rows: Arc::new(address), is_on, is_group_start: true }],
         head: Some(UiHeadFields::name(name)),
     };
     describe_sourced_page(page, None, document)
