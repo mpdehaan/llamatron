@@ -36,10 +36,11 @@ The videos may show older versions of the songs or of llamatron.
 
 ## Exporting a Demo to Live
 
-Open the demo, click Export at the top and choose Ableton Live set. Open the
-result in Live and add an instrument to each track. Launch the scenes from the
-top. Exporting from the command line: (not available in the application yet,
-porting in progress)
+Exporting a demo as an Ableton Live set, from the application or from the
+command line: (not available in the application yet, porting in progress)
+
+Open the exported set in Live and add an instrument to each track. Launch the
+scenes from the top.
 
 A track with SILENT in its name is muted. Other tracks grab notes from it.
 Turn it on to hear it.
