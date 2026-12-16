@@ -31,7 +31,7 @@ use llamatron_strings::{importing, named};
 
 use crate::cutting::{CutPattern, CutScene, CutSong, SceneClip};
 use crate::keys::MusicalKey;
-use crate::steps::{ControlSteps, NoteStep, Step, StepDegree};
+use crate::steps::{ControlSteps, ImportedSteps, NoteStep, Step, StepDegree};
 use crate::voices::ImportedLine;
 
 const NOTE_ROWS: [&str; 11] = [
@@ -126,6 +126,30 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
 /// A pattern's data: its steps, its step size where it isn't the set's, whether it is a drum's, and each row holding a value.
 fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
     let (drum, step_size, steps, controls) = pattern;
+    let rows = step_rows(steps);
+    let mut data = vec![(text(file_format::PatternWords::STEPS), Data::Whole(steps.len() as i128))];
+    if *step_size != set_step_size {
+        data.push((text(file_format::SetlistWords::STEP_SIZE), fraction_text(*step_size)));
+    }
+    if *drum {
+        data.push((text(file_format::TrackWords::TRACK_TYPE), text(TrackTypeWords::DRUM)));
+    }
+    for (row, values) in rows {
+        let holds = if SWITCH_ROWS.contains(&row) {
+            values.contains(&Data::Bool(true))
+        } else {
+            values.iter().any(|value| !value.is_null())
+        };
+        if holds {
+            data.push((text(row), Data::List(values)));
+        }
+    }
+    data.extend(control_rows(controls));
+    Data::Map(data)
+}
+
+/// Each note row's and switch row's values over a pattern's steps: a tie, and each note's values.
+fn step_rows(steps: &ImportedSteps) -> Vec<(&'static str, Vec<Data>)> {
     let count = steps.len();
     let mut rows: Vec<(&str, Vec<Data>)> =
         NOTE_ROWS.iter().map(|row| (*row, vec![Data::Null; count])).collect();
@@ -146,25 +170,7 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
             None => {}
         }
     }
-    let mut data = vec![(text(file_format::PatternWords::STEPS), Data::Whole(count as i128))];
-    if *step_size != set_step_size {
-        data.push((text(file_format::SetlistWords::STEP_SIZE), fraction_text(*step_size)));
-    }
-    if *drum {
-        data.push((text(file_format::TrackWords::TRACK_TYPE), text(TrackTypeWords::DRUM)));
-    }
-    for (row, values) in rows {
-        let holds = if SWITCH_ROWS.contains(&row) {
-            values.contains(&Data::Bool(true))
-        } else {
-            values.iter().any(|value| !value.is_null())
-        };
-        if holds {
-            data.push((text(row), Data::List(values)));
-        }
-    }
-    data.extend(control_rows(controls));
-    Data::Map(data)
+    rows
 }
 
 fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {

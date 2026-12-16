@@ -9,8 +9,7 @@ use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 
 use super::{
-    AudioEngine, EngineEvent, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART,
-    TEMPO_TENTHS,
+    AudioEngine, EngineEvent, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,
 };
 use crate::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
@@ -21,12 +20,10 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{CompiledSound, Patch};
 
 impl AudioEngine {
-    pub(super) fn begin(&mut self, mut event: EngineEvent) {
+    pub(super) fn begin(&mut self, event: EngineEvent) {
         let instrument = event.instrument;
         if self.instruments.get(instrument).is_none_or(Option::is_none) {
-            if let Some(hit) = event.hit.take() {
-                self.throw_away(Trash::Hit(hit));
-            }
+            self.throw_away_hit(event.hit);
             return;
         }
         match event.kind {
@@ -101,80 +98,34 @@ impl AudioEngine {
         playing: &mut VoiceList,
         mut event: EngineEvent,
     ) {
-        let instrument = event.instrument;
-        // A one-voice instrument with Glide on slides to a note that starts while its last is still held, at its Glide
-        // time, its envelopes going on, as a monosynth plays legato; a note that starts as the last ends is struck afresh.
-        // A one-voice instrument given a chord, its notes starting together, plays its lowest, as a monosynth's low-note
-        // priority does: a higher note starting with a lower one is let go, a lower one takes the voice.
         if patch.drums().is_some() && event.hit.is_none() {
             return;
         }
-        if patch.voices == 1 && patch.drums().is_none() {
-            let together = playing.iter().any(|voice| {
-                voice.start == event.sample && voice.pitch <= event.pitch && voice.cut_at.is_none()
-            });
-            if together {
-                if let Some(hit) = event.hit.take() {
-                    self.throw_away(Trash::Hit(hit));
-                }
-                return;
-            }
+        if is_above_lower_note(patch, playing, &event) {
+            self.throw_away_hit(event.hit.take());
+            return;
         }
-        if patch.glides && patch.voices == 1 && patch.drums().is_none() {
-            let held = playing
-                .iter()
-                .position(|voice| voice.release_at.is_none() && voice.cut_at.is_none());
-            if let Some(place) = held {
-                let pitch = playing[place].pitch;
-                if self.end_due_with(instrument, pitch, event.sample) {
-                    playing[place].release_at = Some(event.sample);
-                } else {
-                    patch.slide_to(&mut playing[place], event.pitch, event.sample);
-                    return;
-                }
-            }
+        if self.slide_held_voice(patch, playing, &event) {
+            return;
         }
         if playing.is_full() || self.voice_count() + playing.len() >= MOST_VOICES {
             self.counts.dropped_notes += 1;
-            if let Some(hit) = event.hit.take() {
-                self.throw_away(Trash::Hit(hit));
-            }
+            self.throw_away_hit(event.hit.take());
             return;
         }
         self.next_voice += 1;
         let mut voice = Voice::new(NoteStart {
             id: self.next_voice,
-            instrument,
+            instrument: event.instrument,
             pitch: event.pitch,
             start: event.sample,
             level: event.velocity / MAX_VELOCITY,
             hit: event.hit.take(),
         });
         voice.keys_down = keys_down_at(playing, event.sample);
-        // A one-voice instrument struck again while its last note still sounds restrikes in place, from where it was.
-        if voice.hit.is_none() && patch.voices == 1 {
-            let sounding = playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none());
-            if let Some(place) = sounding {
-                patch.begin(&mut voice);
-                voice.restrike_from(&playing[place]);
-                patch.retune(&mut voice);
-                playing.replace(place, voice);
-                return;
-            }
-        }
-        // An instrument whose every voice is busy takes its oldest and restarts it in place for the new note, as an
-        // analog polysynth reassigns a voice: its oscillators and filter carry on and its envelopes rise from where
-        // they are, with no second voice fading beside it. The voice moves to the end, the newest, so that the next
-        // note takes the next oldest.
-        if voice.hit.is_none() {
-            if let Some(place) = oldest_busy_voice(playing, patch.voices) {
-                patch.begin(&mut voice);
-                voice.restrike_from(&playing[place]);
-                patch.retune(&mut voice);
-                playing.replace_as_newest(place, voice);
-                return;
-            }
-        }
+        let Some(mut voice) = take_over_voice(patch, playing, voice) else {
+            return;
+        };
         if voice.hit.is_some() {
             self.cut_drums(patch, playing, &event);
             patch.lfos.note_on();
@@ -184,14 +135,36 @@ impl AudioEngine {
         // The list was not full above, so a voice is never handed back; were it, its hit would go off the audio thread.
         if let Err(refused) = playing.push(voice) {
             self.counts.dropped_notes += 1;
-            if let Some(hit) = refused {
-                self.throw_away(Trash::Hit(hit));
-            }
+            self.throw_away_hit(refused);
         }
     }
 
+    /// Slide a one-voice instrument with Glide on to a note that starts while its last is still held, at its Glide
+    /// time, its envelopes going on, as a monosynth plays legato; whether it slid. A held note that ends as this one
+    /// starts is released instead, the note struck afresh.
+    fn slide_held_voice(
+        &mut self,
+        patch: &mut Patch,
+        playing: &mut VoiceList,
+        event: &EngineEvent,
+    ) -> bool {
+        if !patch.glides || patch.voices != 1 || patch.drums().is_some() {
+            return false;
+        }
+        let held =
+            playing.iter().position(|voice| voice.release_at.is_none() && voice.cut_at.is_none());
+        let Some(place) = held else {
+            return false;
+        };
+        if self.end_due_with(event.instrument, playing[place].pitch, event.sample) {
+            playing[place].release_at = Some(event.sample);
+            return false;
+        }
+        patch.slide_to(&mut playing[place], event.pitch, event.sample);
+        true
+    }
+
     /// Every voice of every instrument, in the order they began, for a test to read.
-    #[cfg(test)]
     #[cfg(test)]
     pub(super) fn voices_in_order(&self) -> Vec<&Voice> {
         let mut voices: Vec<&Voice> =
@@ -222,9 +195,7 @@ impl AudioEngine {
             else {
                 return;
             };
-            if let Some(hit) = hit {
-                self.throw_away(Trash::Hit(hit));
-            }
+            self.throw_away_hit(hit);
         }
     }
 
@@ -326,6 +297,47 @@ pub(super) fn oldest_busy_voice(playing: &VoiceList, most: usize) -> Option<usiz
         return None;
     }
     playing.iter().position(|voice| voice.cut_at.is_none())
+}
+
+/// Whether a one-voice instrument given a chord, its notes starting together, lets this note go: as a monosynth's
+/// low-note priority does, a higher note starting with a lower one is let go, a lower one takes the voice.
+fn is_above_lower_note(patch: &Patch, playing: &VoiceList, event: &EngineEvent) -> bool {
+    patch.voices == 1
+        && patch.drums().is_none()
+        && playing.iter().any(|voice| {
+            voice.start == event.sample && voice.pitch <= event.pitch && voice.cut_at.is_none()
+        })
+}
+
+/// A tone restruck in a voice it takes over: a one-voice instrument's sounding voice in place, or, where every voice
+/// is busy, the oldest, which moves to the end, the newest, so that the next note takes the next oldest, as an analog
+/// polysynth reassigns a voice. The voice handed back where it takes none over: a drum's hit, or a voice to spare.
+fn take_over_voice(patch: &mut Patch, playing: &mut VoiceList, mut voice: Voice) -> Option<Voice> {
+    if voice.hit.is_some() {
+        return Some(voice);
+    }
+    let sounding = (patch.voices == 1)
+        .then(|| playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none()))
+        .flatten();
+    if let Some(place) = sounding {
+        restrike(patch, &mut voice, &playing[place]);
+        playing.replace(place, voice);
+        return None;
+    }
+    let Some(place) = oldest_busy_voice(playing, patch.voices) else {
+        return Some(voice);
+    };
+    restrike(patch, &mut voice, &playing[place]);
+    playing.replace_as_newest(place, voice);
+    None
+}
+
+/// Start a voice for a note from where the voice it takes over was: its oscillators and filter carry on and its
+/// envelopes rise from where they are, with no second voice fading beside it.
+fn restrike(patch: &mut Patch, voice: &mut Voice, old: &Voice) {
+    patch.begin(voice);
+    voice.restrike_from(old);
+    patch.retune(voice);
 }
 
 /// Whether an instrument's other keys are all up at a sample: none of its voices still held, as the Organ's percussion

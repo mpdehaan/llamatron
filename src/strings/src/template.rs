@@ -235,19 +235,7 @@ fn formatted(value: &TemplateValue, spec: &str) -> String {
         return value.shown();
     }
     let characters: Vec<char> = spec.chars().collect();
-    let mut place = 0;
-    let is_align = |character: char| {
-        matches!(character, ALIGN_LEFT | ALIGN_RIGHT | ALIGN_CENTER | ALIGN_AFTER_SIGN)
-    };
-    let (mut fill_character, mut align) = (' ', None);
-    if characters.len() >= FILL_AND_ALIGN && is_align(characters[1]) {
-        fill_character = characters[0];
-        align = Some(characters[1]);
-        place = FILL_AND_ALIGN;
-    } else if !characters.is_empty() && is_align(characters[0]) {
-        align = Some(characters[0]);
-        place = 1;
-    }
+    let (mut fill_character, mut align, mut place) = fill_and_align(&characters);
     let mut sign = None;
     if place < characters.len()
         && matches!(characters[place], SIGN_ALWAYS | SIGN_NEGATIVE | SIGN_SPACE)
@@ -260,16 +248,12 @@ fn formatted(value: &TemplateValue, spec: &str) -> String {
         align = Some(ALIGN_AFTER_SIGN);
         place += 1;
     }
-    let digits: String =
-        characters[place..].iter().take_while(|character| character.is_ascii_digit()).collect();
+    let digits = digits_from(&characters[place..]);
     place += digits.len();
     let width: usize = digits.parse().unwrap_or(0);
     let mut precision = None;
     if place < characters.len() && characters[place] == PRECISION_MARK {
-        let places: String = characters[place + 1..]
-            .iter()
-            .take_while(|character| character.is_ascii_digit())
-            .collect();
+        let places = digits_from(&characters[place + 1..]);
         place += 1 + places.len();
         precision = places.parse::<usize>().ok();
     }
@@ -279,6 +263,26 @@ fn formatted(value: &TemplateValue, spec: &str) -> String {
     let align = align.unwrap_or(if numeric { ALIGN_RIGHT } else { ALIGN_LEFT });
     let padding = Padding { width, fill_character, align };
     padding.around(sign_text(value, sign), &body)
+}
+
+/// A spec's fill character and alignment at its start, with how many characters they take: a fill is written only
+/// before an alignment, and is a space where none is.
+fn fill_and_align(characters: &[char]) -> (char, Option<char>, usize) {
+    let is_align = |character: char| {
+        matches!(character, ALIGN_LEFT | ALIGN_RIGHT | ALIGN_CENTER | ALIGN_AFTER_SIGN)
+    };
+    if characters.len() >= FILL_AND_ALIGN && is_align(characters[1]) {
+        return (characters[0], Some(characters[1]), FILL_AND_ALIGN);
+    }
+    match characters.first() {
+        Some(&align) if is_align(align) => (' ', Some(align), 1),
+        _ => (' ', None, 0),
+    }
+}
+
+/// The digits a spec's characters start with.
+fn digits_from(characters: &[char]) -> String {
+    characters.iter().take_while(|character| character.is_ascii_digit()).collect()
 }
 
 /// A value's text without its sign: a number's size, to the places a precision gives, or a text as it is. A whole

@@ -337,17 +337,12 @@ pub(crate) fn song_file_of(
         let events = track_events(grid, column, &starts, keyswitches)?;
         tracks.push(MidiFileTrack::of(&column.name, events, end, opening));
     }
-    let filename = if general_midi {
-        named(
-            crate::constants::name_templates::MIDI_GM_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        )
+    let template = if general_midi {
+        crate::constants::name_templates::MIDI_GM_FILE
     } else {
-        named(
-            crate::constants::name_templates::MIDI_SONG_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        )
+        crate::constants::name_templates::MIDI_SONG_FILE
     };
+    let filename = named(template, &[(fill::NAME, name.to_string().into())]);
     Ok((filename, midi_file(MULTI_TRACK_FILE, tracks)))
 }
 

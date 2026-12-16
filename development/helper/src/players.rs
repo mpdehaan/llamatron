@@ -149,60 +149,13 @@ pub(super) const PLAYER_STOP_STEP: usize = 20;
 pub(super) fn players(
     setlist: &llamatron_model::objects::setlist::Setlist,
 ) -> llamatron_engine::error::Rendered<String> {
-    use llamatron_playback::realtime::player::{ClipLaunch, Player};
     let mut texts = Vec::new();
     for name in setlist.song_names() {
         let Some(song) = setlist.song(name) else {
             continue;
         };
         texts.push(format!("song {name}"));
-        let routes = made_up_routes(&song.track_ids());
-        let score = llamatron_playback::realtime::score::PlayableSong::new(
-            setlist,
-            song,
-            &routes,
-            Some(COMPARISON_SEED),
-        )?;
-        let steps = (score.song_seconds() / PLAYER_STEP) as usize + PLAYER_STEPS_PAST_THE_END;
-        let scenes = score.scene_count();
-        if scenes == 0 {
-            texts.push("no scenes".to_string());
-            continue;
-        }
-        let mut sender = RecordingSender::new(song);
-        let mut player = Player::new(score, 0.0);
-        let mut now = 0.0;
-        player.play_song(&mut sender, now);
-        for _ in 0..steps {
-            if !player.is_playing(now) {
-                break;
-            }
-            now += PLAYER_STEP;
-            player.tick(&mut sender, now);
-        }
-        sender.lines.push(format!(
-            "ended {}",
-            llamatron_math::number::shortest_float_text(now)
-        ));
-        let tracks = song.track_ids();
-        player.play_scene(&mut sender, now, 1.min(scenes.saturating_sub(1)));
-        for step in 0..PLAYER_SCENARIO_STEPS {
-            now += PLAYER_STEP;
-            player.tick(&mut sender, now);
-            if step == PLAYER_CLIP_STEP && !tracks.is_empty() {
-                let launch = ClipLaunch {
-                    scene: 0,
-                    tracks: vec![tracks[0]],
-                    forever: false,
-                };
-                player.play_clips(&mut sender, now, launch);
-            }
-            if step == PLAYER_STOP_STEP && tracks.len() > 1 {
-                player.stop_clip(&mut sender, now, tracks[1]);
-            }
-        }
-        player.stop_all(&mut sender);
-        texts.extend(sender.lines);
+        texts.extend(played_lines(setlist, song)?);
     }
     // The live edits play a copy of the set of their own, so that each song's edits start from the set as its file holds it.
     for name in setlist.song_names() {
@@ -213,6 +166,60 @@ pub(super) fn players(
         .join("\n")
         .trim_end_matches(characters::NEWLINE)
         .to_string())
+}
+
+/// What the real-time player hands its sender for one song, as players plays it.
+fn played_lines(
+    setlist: &llamatron_model::objects::setlist::Setlist,
+    song: &Song,
+) -> llamatron_engine::error::Rendered<Vec<String>> {
+    use llamatron_playback::realtime::player::{ClipLaunch, Player};
+    let routes = made_up_routes(&song.track_ids());
+    let score = llamatron_playback::realtime::score::PlayableSong::new(
+        setlist,
+        song,
+        &routes,
+        Some(COMPARISON_SEED),
+    )?;
+    let steps = (score.song_seconds() / PLAYER_STEP) as usize + PLAYER_STEPS_PAST_THE_END;
+    let scenes = score.scene_count();
+    if scenes == 0 {
+        return Ok(vec!["no scenes".to_string()]);
+    }
+    let mut sender = RecordingSender::new(song);
+    let mut player = Player::new(score, 0.0);
+    let mut now = 0.0;
+    player.play_song(&mut sender, now);
+    for _ in 0..steps {
+        if !player.is_playing(now) {
+            break;
+        }
+        now += PLAYER_STEP;
+        player.tick(&mut sender, now);
+    }
+    sender.lines.push(format!(
+        "ended {}",
+        llamatron_math::number::shortest_float_text(now)
+    ));
+    let tracks = song.track_ids();
+    player.play_scene(&mut sender, now, 1.min(scenes.saturating_sub(1)));
+    for step in 0..PLAYER_SCENARIO_STEPS {
+        now += PLAYER_STEP;
+        player.tick(&mut sender, now);
+        if step == PLAYER_CLIP_STEP && !tracks.is_empty() {
+            let launch = ClipLaunch {
+                scene: 0,
+                tracks: vec![tracks[0]],
+                forever: false,
+            };
+            player.play_clips(&mut sender, now, launch);
+        }
+        if step == PLAYER_STOP_STEP && tracks.len() > 1 {
+            player.stop_clip(&mut sender, now, tracks[1]);
+        }
+    }
+    player.stop_all(&mut sender);
+    Ok(sender.lines)
 }
 
 /// What a player hands its sender for a song played from the top and edited while it plays, each edit's score rendered

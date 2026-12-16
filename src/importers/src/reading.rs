@@ -160,6 +160,27 @@ fn key_name(sharps: i8, minor: u8) -> String {
     }
 }
 
+/// A meta event's message by its kind: a track's name, a tempo, a time signature or a key; any other, or one too short
+/// to read, is none of these.
+fn meta_message(kind: u8, payload: &[u8]) -> Message {
+    match kind {
+        midi_file::TRACK_NAME => {
+            Message::TrackName(payload.iter().map(|byte| *byte as char).collect())
+        }
+        midi_file::SET_TEMPO if payload.len() >= midi_file::SET_TEMPO_LENGTH as usize => {
+            let [high, middle, low] = [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
+            Message::Tempo(u32::from_be_bytes([0, high, middle, low]) as i64)
+        }
+        midi_file::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => {
+            Message::TimeSignature(payload[0] as i64, 1i64 << payload[1])
+        }
+        midi_file::KEY_SIGNATURE if payload.len() >= midi_file::KEY_SIGNATURE_LENGTH => {
+            Message::Key(key_name(payload[0] as i8, payload[1]))
+        }
+        _ => Message::Other,
+    }
+}
+
 /// A track's messages, each with the ticks since the one before.
 fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, MidiFileError> {
     let mut bytes = Bytes { data, place: 0 };
@@ -180,27 +201,7 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, MidiFileError> {
                 let length = bytes.variable()? as usize;
                 let payload = bytes.take(length)?.to_vec();
                 running = None;
-                match kind {
-                    midi_file::TRACK_NAME => {
-                        Message::TrackName(payload.iter().map(|byte| *byte as char).collect())
-                    }
-                    midi_file::SET_TEMPO
-                        if payload.len() >= midi_file::SET_TEMPO_LENGTH as usize =>
-                    {
-                        let [high, middle, low] =
-                            [payload[0], payload[1], payload[TEMPO_LOW_PLACE]];
-                        Message::Tempo(u32::from_be_bytes([0, high, middle, low]) as i64)
-                    }
-                    midi_file::TIME_SIGNATURE if payload.len() >= TIME_SIGNATURE_READ => {
-                        Message::TimeSignature(payload[0] as i64, 1i64 << payload[1])
-                    }
-                    midi_file::KEY_SIGNATURE
-                        if payload.len() >= midi_file::KEY_SIGNATURE_LENGTH =>
-                    {
-                        Message::Key(key_name(payload[0] as i8, payload[1]))
-                    }
-                    _ => Message::Other,
-                }
+                meta_message(kind, &payload)
             }
             midi_file::SYSTEM_EXCLUSIVE | midi_file::ESCAPE => {
                 let length = bytes.variable()? as usize;

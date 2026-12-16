@@ -204,18 +204,8 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
         reported.map(|player| start_reporter(player, answers.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
-    let mut closed = None;
     let mut sender = SenderSession { ports: &setup.ports, player: &mut player, hits: &hits, rate };
-    while let Ok(request) = requests.recv() {
-        if matches!(request, LiveRequest::Close) {
-            let (answered, answer_inbox) = mpsc::channel();
-            let names = setup.ports.iter().map(|port| port.name.clone()).collect();
-            let _ = commands.send(SenderCommand::Close(names, answered));
-            closed = answer_inbox.recv().ok();
-            break;
-        }
-        take(request, &commands, &mut sender);
-    }
+    let closed = take_until_closed(requests, &commands, &mut sender);
     drop(commands);
     let _ = thread.join();
     reporting.store(false, std::sync::atomic::Ordering::Relaxed);
@@ -232,6 +222,25 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     }
     log::info!("the sender closed");
     0
+}
+
+/// Act on playback's requests to an open sender until told to close or playback's side of the channel goes: the
+/// sender's report of closing, none where the channel went first.
+fn take_until_closed(
+    requests: &Receiver<LiveRequest>,
+    commands: &mpsc::Sender<SenderCommand>,
+    sender: &mut SenderSession<'_>,
+) -> Option<ClosingReport> {
+    while let Ok(request) = requests.recv() {
+        if matches!(request, LiveRequest::Close) {
+            let (answered, answer_inbox) = mpsc::channel();
+            let names = sender.ports.iter().map(|port| port.name.clone()).collect();
+            let _ = commands.send(SenderCommand::Close(names, answered));
+            return answer_inbox.recv().ok();
+        }
+        take(request, commands, sender);
+    }
+    None
 }
 
 /// What the daemon's reader keeps of an open sender: its ports, its player, the drums' hits and the sample rate.

@@ -3,7 +3,7 @@
 too-many-lines-threshold = 88
 excessive-nesting-threshold = 5
 too-many-arguments-threshold = 4
-cognitive-complexity-threshold = 14
+cognitive-complexity-threshold = 10
 # Tests may unwrap, expect and panic: a failure there is the test's report.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

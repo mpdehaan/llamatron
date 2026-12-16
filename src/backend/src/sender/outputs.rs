@@ -20,6 +20,7 @@ use llamatron_midi::{
     control, ALL_NOTES_OFF, ALL_SOUND_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF,
     NOTE_ON,
 };
+use llamatron_synthesis::drums::HitSamples;
 
 use crate::audio::clock;
 use crate::audio::player::{self, AudioCommand, Commands};
@@ -44,6 +45,12 @@ impl Shared {
 
     fn forget_after(&self) -> f64 {
         clock::now() - self.delay
+    }
+
+    /// The samples a drum's hit plays for a note struck; none for an instrument with no drums, or where the store is
+    /// out of reach.
+    fn drum_hit(&self, struck: &DrumHitRequest) -> Option<HitSamples> {
+        self.hits.lock().ok().and_then(|mut hits| hits.hit(struck, self.rate))
     }
 }
 
@@ -168,13 +175,9 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
         CONTROL_CHANGE => (event::CONTROL, number as f64, value as f64),
         _ => return,
     };
-    let mut hit = None;
-    if engine_kind == event::NOTE_ON {
-        if let Ok(mut hits) = shared.hits.lock() {
-            let struck = DrumHitRequest { instrument, pitch, velocity };
-            hit = hits.hit(&struck, shared.rate);
-        }
-    }
+    let hit = (engine_kind == event::NOTE_ON)
+        .then(|| shared.drum_hit(&DrumHitRequest { instrument, pitch, velocity }))
+        .flatten();
     shared.send(AudioCommand::Note { when, kind: engine_kind, instrument, pitch, velocity, hit });
 }
 

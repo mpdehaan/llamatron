@@ -243,15 +243,8 @@ fn pass_controls(lanes: &[Vec<Option<i64>>], begin: usize, length: usize) -> Con
     if lanes.is_empty() {
         return vec![None; length];
     }
-    let mut points: Vec<Vec<Option<i64>>> = vec![vec![None; length]; lanes.len()];
-    for (lane, values) in lanes.iter().enumerate() {
-        for place in 0..length {
-            let value = values[begin + place];
-            if value.is_some() && (place == 0 || values[begin + place - 1] != value) {
-                points[lane][place] = value;
-            }
-        }
-    }
+    let mut points: Vec<Vec<Option<i64>>> =
+        lanes.iter().map(|values| changes(values, begin, length)).collect();
     let mut slides = vec![false; length];
     for place in 0..length {
         let holding: Vec<usize> =
@@ -285,6 +278,17 @@ fn pass_controls(lanes: &[Vec<Option<i64>>], begin: usize, length: usize) -> Con
                 (0..lanes.len()).map(|lane| points[lane][place]).collect();
             (!values.iter().all(Option::is_none))
                 .then_some(ControlStep { values, slide: slides[place] })
+        })
+        .collect()
+}
+
+/// A lane's values over the steps of a pass from begin where they change: its value at the pass's first step, and each
+/// value unlike the step's before.
+fn changes(values: &[Option<i64>], begin: usize, length: usize) -> Vec<Option<i64>> {
+    (0..length)
+        .map(|place| {
+            let value = values[begin + place];
+            value.filter(|_| place == 0 || values[begin + place - 1] != value)
         })
         .collect()
 }

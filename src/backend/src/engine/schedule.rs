@@ -72,9 +72,7 @@ impl AudioEngine {
     pub fn schedule(&mut self, mut event: EngineEvent) {
         if self.events.len() >= MOST_EVENTS {
             self.counts.dropped_notes += 1;
-            if let Some(hit) = event.hit.take() {
-                self.throw_away(Trash::Hit(hit));
-            }
+            self.throw_away_hit(event.hit.take());
             return;
         }
         self.order += 1;
@@ -89,10 +87,7 @@ impl AudioEngine {
         while place < kept.len() {
             let event = &kept[place];
             if (first..=last).contains(&event.instrument) && event.sample >= sample {
-                let mut gone = kept.swap_remove(place);
-                if let Some(hit) = gone.hit.take() {
-                    self.throw_away(Trash::Hit(hit));
-                }
+                self.throw_away_hit(kept.swap_remove(place).hit);
             } else {
                 place += 1;
             }
@@ -103,10 +98,8 @@ impl AudioEngine {
     /// Forget every event, stop every voice at once, and clear the output's latch.
     pub(crate) fn silence(&mut self) {
         let mut events = std::mem::take(&mut self.events).into_vec();
-        for mut event in events.drain(..) {
-            if let Some(hit) = event.hit.take() {
-                self.throw_away(Trash::Hit(hit));
-            }
+        for event in events.drain(..) {
+            self.throw_away_hit(event.hit);
         }
         self.events = BinaryHeap::from(events);
         for number in 0..self.instruments.len() {

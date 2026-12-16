@@ -20,6 +20,7 @@ pub(crate) mod workers;
 
 use std::collections::BinaryHeap;
 
+use llamatron_synthesis::drums::HitSamples;
 use safety::OutputGuard;
 
 pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
@@ -124,6 +125,13 @@ impl AudioEngine {
         if let Some(bin) = &mut self.bin {
             // A full bin frees here, which only a flood of edits could cause.
             let _ = bin.push(trash);
+        }
+    }
+
+    /// Let go of a drum's hit, where there is one, off the audio thread.
+    fn throw_away_hit(&mut self, hit: Option<HitSamples>) {
+        if let Some(hit) = hit {
+            self.throw_away(Trash::Hit(hit));
         }
     }
 }

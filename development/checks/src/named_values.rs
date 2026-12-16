@@ -313,24 +313,8 @@ impl LiteralFinder {
             .last()
             .map(|segment| segment.ident.to_string())
             .unwrap_or_default();
-        let format_place = if FORMAT_FIRST.contains(&name.as_str()) {
-            Some(FIRST_PLACE)
-        } else if FORMAT_SECOND.contains(&name.as_str()) {
-            Some(SECOND_PLACE)
-        } else if FORMAT_THIRD.contains(&name.as_str()) {
-            Some(THIRD_PLACE)
-        } else {
-            None
-        };
-        // A `matches!` holds a value, a pattern and perhaps a guard, each read.
         if name == rust_names::MATCHES {
-            if let Ok((value, pattern, guard)) = called.parse_body_with(parse_matches) {
-                self.visit_expr(&value);
-                self.visit_pat(&pattern);
-                if let Some(guard) = guard {
-                    self.visit_expr(&guard);
-                }
-            }
+            self.read_matches(called);
             return;
         }
         // A list made by `vec!` is read as the array or the repeated value it holds, such as `vec![0.0; 128]`.
@@ -345,36 +329,49 @@ impl LiteralFinder {
         else {
             return;
         };
+        let format_place = format_place(&name);
         for (place, argument) in arguments.iter().enumerate() {
-            let is_format = Some(place) == format_place
-                && matches!(
-                    argument,
-                    Expr::Lit(ExprLit {
-                        lit: Lit::Str(_),
-                        ..
-                    })
-                );
-            if !is_format {
-                self.visit_expr(argument);
-                continue;
-            }
-            let is_text = TEXT_MACROS.contains(&name.as_str());
-            if let (
-                true,
-                true,
+            match argument {
                 Expr::Lit(ExprLit {
                     lit: Lit::Str(format),
                     ..
-                }),
-            ) = (self.reads_formats, is_text, argument)
-            {
-                if has_words(&format.value()) {
-                    let shown = format!("{FORMAT_SHOWN} {:?}", format.value());
-                    self.found.push((format.span().start().line, shown));
-                }
+                }) if Some(place) == format_place => self.read_format(&name, format),
+                _ => self.visit_expr(argument),
             }
         }
     }
+
+    /// Read a `matches!`'s value, the pattern it is matched against and its guard, if any.
+    fn read_matches(&mut self, called: &Macro) {
+        let Ok((value, pattern, guard)) = called.parse_body_with(parse_matches) else {
+            return;
+        };
+        self.visit_expr(&value);
+        self.visit_pat(&pattern);
+        if let Some(guard) = guard {
+            self.visit_expr(&guard);
+        }
+    }
+
+    /// Find a macro's format text that shows a person words, where formats are read and the macro shows its text.
+    fn read_format(&mut self, name: &str, format: &syn::LitStr) {
+        if self.reads_formats && TEXT_MACROS.contains(&name) && has_words(&format.value()) {
+            let shown = format!("{FORMAT_SHOWN} {:?}", format.value());
+            self.found.push((format.span().start().line, shown));
+        }
+    }
+}
+
+/// The place of a macro's format text among its arguments, by the macro's name; none for a macro without one.
+fn format_place(name: &str) -> Option<usize> {
+    [
+        (&FORMAT_FIRST[..], FIRST_PLACE),
+        (&FORMAT_SECOND[..], SECOND_PLACE),
+        (&FORMAT_THIRD[..], THIRD_PLACE),
+    ]
+    .into_iter()
+    .find(|(names, _)| names.contains(&name))
+    .map(|(_, place)| place)
 }
 
 impl<'tree> Visit<'tree> for LiteralFinder {
