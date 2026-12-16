@@ -5,7 +5,7 @@
 //! sound, and a mixer's tab, its settings and its effect blocks; each row read and changed through the object it is of.
 
 use llamatron_core::editing::block::TabBlock;
-use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_core::editing::edited::{VisibleColumn, VisibleRow};
 use llamatron_core::editing::listing::NamedObject;
 use llamatron_core::editing::setting::SettingId;
@@ -58,7 +58,8 @@ pub fn instrument_tabs(
     let sound = owner.sound_in(scope)?;
     let shown = SoundTabs { scope, owner, sound, sound_ref: Some(sound_ref) };
     let engine = scope.setlist().instrument(instrument)?.get(&SOUND_ENGINE);
-    let mut tabs = vec![shown.settings_tab(instrument, engine)];
+    let rows: SharedRows = InstrumentRef { name: instrument.to_string() }.shared();
+    let mut tabs = vec![shown.settings_tab(&rows, engine)];
     match engine {
         SoundEngine::Synth => {
             tabs.push(shown.oscillators_tab(kit_voice));
@@ -69,7 +70,7 @@ pub fn instrument_tabs(
             tabs.extend([shown.modulators_tab(), shown.matrix_tab()]);
         }
         SoundEngine::Fluidsynth => {
-            tabs.push(shown.instrument_tab(instrument, VOICE));
+            tabs.push(instrument_tab(&rows, VOICE));
             tabs.push(shown.effects_tab());
         }
         SoundEngine::Off | SoundEngine::Midi | SoundEngine::OtherTrack => {}
@@ -105,26 +106,17 @@ struct BlockItem {
 }
 
 impl SoundTabs<'_> {
-    /// The Settings tab: the Engine above two columns, the settings every instrument has and beside them, under the
-    /// Engine's heading, what the Engine adds, a built-in synth's with its sound's Filter sharing, the column keeping the
+    /// The Settings tab of the instrument's rows, as its layout places them, the Engine above its column, under the
+    /// Engine's heading what the Engine adds, a built-in synth's with its sound's Filter sharing, the column keeping the
     /// room of the engine that adds the most. An instrument used from another track has only its Engine and its Track.
-    fn settings_tab(&self, instrument: &str, engine: SoundEngine) -> PageTab {
-        let mut tab = self.instrument_tab(instrument, INSTRUMENT_SETTINGS);
+    fn settings_tab(&self, rows: &SharedRows, engine: SoundEngine) -> PageTab {
+        let mut tab = instrument_tab(rows, INSTRUMENT_SETTINGS);
         if let Some(last) = tab.columns.last_mut() {
             last.heading = engine.heading().map(str::to_string);
             last.rows.extend(self.sound_rows(&engine_sound_settings(engine)));
             last.fewest_lines = engine_column_lines(INSTRUMENT_SETTINGS);
         }
-        let rows: SharedRows = InstrumentRef { name: instrument.to_string() }.shared();
-        tab.top = PageRow::settings(&rows, &[SOUND_ENGINE.id()]);
         tab
-    }
-
-    /// The instrument's tab of a name, its settings as its layout places them.
-    fn instrument_tab(&self, instrument: &str, name: TabName) -> PageTab {
-        let placed = Instrument::layout().tab_placements().into_iter().find(|tab| tab.name == name);
-        let rows: SharedRows = InstrumentRef { name: instrument.to_string() }.shared();
-        placed.map_or_else(|| PageTab::new(name), |placed| PageTab::from_placed(placed, &rows))
     }
 
     /// The Oscillators tab: the type, Voices and Glide over the oscillators' settings, or, for a kit, its voices.
@@ -217,12 +209,10 @@ impl SoundTabs<'_> {
     /// A mixer's tab: its Volume, a submixer's Mute, its Character and the Character's settings that act on it, what
     /// plays into it, and its effects' blocks.
     fn mixer_tab(&self, mixer: MixerPlace) -> PageTab {
-        let rows: SharedRows = mixer.shared();
-        let mut top = PageRow::settings(&rows, &[VOLUME.id()]);
-        if let MixerPlace::Submixer(_) = mixer {
-            top.extend(PageRow::settings(&rows, &[MUTE.id()]));
-        }
-        top.extend(PageRow::settings(&rows, &[CHARACTER.id()]));
+        let mute = matches!(mixer, MixerPlace::Submixer(_)).then(|| MUTE.id());
+        let settings: Vec<SettingId> =
+            [Some(VOLUME.id()), mute, Some(CHARACTER.id())].into_iter().flatten().collect();
+        let mut top = PageRow::settings(&mixer.shared(), &settings);
         let held_open = amp::held_open(&self.sound.part_type(AMP));
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let part = VoicePartRef { owner: self.owner.clone(), place: VoicePlace::Part(AMP) };
@@ -308,15 +298,26 @@ fn engine_sound_settings(engine: SoundEngine) -> Vec<SettingId> {
     }
 }
 
+/// The instrument's tab of a name, of an instrument's rows, its settings as its layout places them.
+fn instrument_tab(rows: &SharedRows, name: TabName) -> PageTab {
+    let placed = placed_instrument_tab(name);
+    placed.map_or_else(|| PageTab::new(name), |placed| PageTab::from_placed(placed, rows))
+}
+
+/// Where the instrument's layout places the settings of its tab of a name.
+fn placed_instrument_tab(name: TabName) -> Option<SettingsTab> {
+    Instrument::layout().tab_placements().into_iter().find(|tab| tab.name == name)
+}
+
 /// The lines the Engine's column, the last of the instrument's tab of a name, takes: its heading and the rows of the
 /// engine that adds the most, each counted from its declaration, so that changing the Engine never changes the tab's
 /// height.
 fn engine_column_lines(name: TabName) -> usize {
-    let layout = Instrument::layout();
-    let placed = layout.tab_placements().into_iter().find(|tab| tab.name == name);
+    let placed = placed_instrument_tab(name);
     let Some((_, engine_column)) = placed.and_then(|tab| tab.columns.last().cloned()) else {
         return 0;
     };
+    let layout = Instrument::layout();
     let lines = |engine: &SoundEngine| {
         let mut instrument = Instrument::off();
         instrument.put(&SOUND_ENGINE, Some(*engine));

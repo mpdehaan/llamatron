@@ -10,25 +10,19 @@ use llamatron_model::pages::page_object::PageObject;
 
 use crate::description::details::{UiPageColor, UiPageStripe};
 
-/// Each group of pages, with its color.
-const GROUP_COLORS: [(PageGroup, UiPageColor); 9] = [
-    (PageGroup::Arrange, UiPageColor::Arrange),
-    (PageGroup::Patterns, UiPageColor::Patterns),
-    (PageGroup::Generators, UiPageColor::Generators),
-    (PageGroup::Scales, UiPageColor::Scales),
-    (PageGroup::Grooves, UiPageColor::Grooves),
-    (PageGroup::Mixers, UiPageColor::Mixers),
-    (PageGroup::Instruments, UiPageColor::Instruments),
-    (PageGroup::Draws, UiPageColor::Draws),
-    (PageGroup::Set, UiPageColor::SetFile),
-];
-
 /// The color of a group of pages.
 pub fn page_color(group: PageGroup) -> UiPageColor {
-    GROUP_COLORS
-        .iter()
-        .find(|(known, _)| *known == group)
-        .map_or(UiPageColor::Home, |(_, color)| *color)
+    match group {
+        PageGroup::Arrange => UiPageColor::Arrange,
+        PageGroup::Patterns => UiPageColor::Patterns,
+        PageGroup::Generators => UiPageColor::Generators,
+        PageGroup::Scales => UiPageColor::Scales,
+        PageGroup::Grooves => UiPageColor::Grooves,
+        PageGroup::Mixers => UiPageColor::Mixers,
+        PageGroup::Instruments => UiPageColor::Instruments,
+        PageGroup::Draws => UiPageColor::Draws,
+        PageGroup::Set => UiPageColor::SetFile,
+    }
 }
 
 /// The stripe over an object's page as the model declares it: its group's color and its caption; None for an object of

@@ -16,6 +16,7 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, labels};
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::{DrawDirectionWords, DrawWords, StepDirectionWords};
 use crate::objects::choices::step_direction::StepDirection;
 use crate::objects::song::Draw;
@@ -118,13 +119,17 @@ fn slot_counts(_draw: &Draw, _around: &()) -> RangeInclusive<i64> {
     MIN_DRAW_SLOTS..=MAX_DRAW_SLOTS
 }
 
-/// A draw's settings in the file's order, which is the order its page shows them in.
+/// A draw's settings in the file's order, which is the order its page's one tab shows them in, above the strip of its
+/// slots.
 pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
-    ObjectLayout::filed(vec![
-        ObjectSetting::of(&DIRECTION),
-        ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
-        ObjectSetting::of(&LOWEST),
-        ObjectSetting::of(&HIGHEST),
-        ObjectSetting::of(&CONDITIONS_REDRAW),
-    ])
+    ObjectLayout::column(
+        tabs::NO_TAB,
+        vec![
+            ObjectSetting::of(&DIRECTION),
+            ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
+            ObjectSetting::of(&LOWEST),
+            ObjectSetting::of(&HIGHEST),
+            ObjectSetting::of(&CONDITIONS_REDRAW),
+        ],
+    )
 }

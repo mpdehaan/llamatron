@@ -10,7 +10,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
@@ -82,16 +82,6 @@ impl ClipSlot {
     /// The clip as a file holds it, its patterns always a list, of one or more.
     pub fn to_data(&self) -> Data {
         Data::map_of(layout().written(&self.settings))
-    }
-
-    /// The tabs the clip's page places its settings on, its name at the top of the first, which its page shows in place of
-    /// a name above its tabs.
-    pub fn placed() -> Vec<SettingsTab> {
-        let mut placed = layout().tab_placements();
-        if let Some(first) = placed.first_mut() {
-            first.top = vec![NAME.id()];
-        }
-        placed
     }
 
     /// A new clip playing one pattern once.

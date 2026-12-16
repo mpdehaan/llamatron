@@ -44,23 +44,24 @@ pub enum ListedSections {
 }
 
 /// A list of the set's: the sections its items are of, its columns' headings, its rows as the set holds them, how a
-/// row's name shows, whether a person adds to it, its list ending in the row that adds an item, and its groups where
-/// it shows its rows a group at a time.
+/// row's name shows, and whether a person adds to it, its list ending in the row that adds an item.
 pub struct ItemList {
     pub sections: ListedSections,
     pub headings: &'static [&'static str],
-    pub rows: fn(ReadScope<'_>) -> Vec<ListedRow>,
+    pub rows: ListRows,
     pub label: fn(&str) -> &str,
     pub is_added_to: bool,
-    pub groups: Option<ListGroups>,
 }
 
-/// How a list shows its rows a group at a time: its groups as the set holds them, in order, and the rows of items by
-/// name.
+/// A list's rows as the set holds them: every row at once; or a group at a time, its groups as the set holds them, in
+/// order, and the rows of a group's items by name.
 #[derive(Clone, Copy)]
-pub struct ListGroups {
-    pub groups: fn(ReadScope<'_>) -> Vec<ListGroup>,
-    pub rows: fn(ReadScope<'_>, &[String]) -> Vec<ListedRow>,
+pub enum ListRows {
+    Every(fn(ReadScope<'_>) -> Vec<ListedRow>),
+    Grouped {
+        groups: fn(ReadScope<'_>) -> Vec<ListGroup>,
+        rows: fn(ReadScope<'_>, &[String]) -> Vec<ListedRow>,
+    },
 }
 
 /// A group of a list's rows: its title, which of the set's groups it is, and the names of the items it holds.
@@ -108,10 +109,9 @@ pub static SCALES: ItemList = ItemList {
         ColumnHeadings::NOTES,
         ColumnHeadings::USED,
     ],
-    rows: scale_rows,
+    rows: ListRows::Every(scale_rows),
     label: name_as_it_is,
     is_added_to: true,
-    groups: None,
 };
 
 /// The set's patterns, a group at a time: each one's kind, steps, time at the song's tempo and how many things use it.
@@ -124,10 +124,9 @@ pub static PATTERNS: ItemList = ItemList {
         ColumnHeadings::TIME,
         ColumnHeadings::USED,
     ],
-    rows: every_pattern_row,
+    rows: ListRows::Grouped { groups: pattern_groups, rows: pattern_rows },
     label: name_as_it_is,
     is_added_to: true,
-    groups: Some(ListGroups { groups: pattern_groups, rows: pattern_rows }),
 };
 
 /// The factory grooves, then the set's own, each by its label: where it comes from, its cells, a cell's length and how
@@ -141,40 +140,36 @@ pub static GROOVES: ItemList = ItemList {
         ColumnHeadings::CELL,
         ColumnHeadings::USED,
     ],
-    rows: groove_rows,
+    rows: ListRows::Every(groove_rows),
     label: groove_label,
     is_added_to: true,
-    groups: None,
 };
 
 /// The set's generators in its order: each one's kind and how many things use it.
 pub static GENERATORS: ItemList = ItemList {
     sections: ListedSections::OfKind,
     headings: &[ColumnHeadings::SELECT_ANY_GENERATOR, ColumnHeadings::KIND, ColumnHeadings::USED],
-    rows: generator_rows,
+    rows: ListRows::Every(generator_rows),
     label: name_as_it_is,
     is_added_to: true,
-    groups: None,
 };
 
 /// A song's mixers, each by its name alone.
 pub static MIXERS: ItemList = ItemList {
     sections: ListedSections::Nothing,
     headings: &[],
-    rows: mixer_rows,
+    rows: ListRows::Every(mixer_rows),
     label: name_as_it_is,
     is_added_to: false,
-    groups: None,
 };
 
 /// The draws a scene starts again, each by its name alone.
 pub static DRAWS: ItemList = ItemList {
     sections: ListedSections::Nothing,
     headings: &[],
-    rows: draw_rows,
+    rows: ListRows::Every(draw_rows),
     label: name_as_it_is,
     is_added_to: false,
-    groups: None,
 };
 
 /// The set's songs by name, in the order of the alphabet whatever their letters' case, as the song's pickers list them.
@@ -236,28 +231,19 @@ fn scale_rows(scope: ReadScope<'_>) -> Vec<ListedRow> {
 /// group; then each group of the set's by name.
 fn pattern_groups(scope: ReadScope<'_>) -> Vec<ListGroup> {
     let setlist = scope.setlist();
-    let named = |name: String| ListGroup {
-        title: name.clone(),
-        names: setlist.patterns_in(Some(&name)),
-        kind: ListGroupKind::Named(name),
+    let group = |title: &str, kind, names| ListGroup { title: title.to_string(), kind, names };
+    let named = |name: String| {
+        let names = setlist.patterns_in(Some(&name));
+        group(&name, ListGroupKind::Named(name.clone()), names)
     };
     let named: Vec<ListGroup> = setlist.pattern_groups().into_iter().map(named).collect();
     let ungrouped = setlist.patterns_in(None);
     let every = named.iter().flat_map(|group| group.names.clone()).chain(ungrouped.clone());
     let first = [
-        (MSG_WINDOW_ALL_PATTERNS, ListGroupKind::Every, every.collect()),
-        (MSG_WINDOW_UNGROUPED_PATTERNS, ListGroupKind::Ungrouped, ungrouped),
+        group(MSG_WINDOW_ALL_PATTERNS, ListGroupKind::Every, every.collect()),
+        group(MSG_WINDOW_UNGROUPED_PATTERNS, ListGroupKind::Ungrouped, ungrouped),
     ];
-    let group = |(title, kind, names): (&str, ListGroupKind, Vec<String>)| ListGroup {
-        title: title.to_string(),
-        kind,
-        names,
-    };
-    first.into_iter().map(group).chain(named).collect()
-}
-
-fn every_pattern_row(scope: ReadScope<'_>) -> Vec<ListedRow> {
-    pattern_rows(scope, &scope.setlist().names_of(SetSectionWords::PATTERNS))
+    first.into_iter().chain(named).collect()
 }
 
 /// The rows of patterns by name: each one's kind, steps, time at the song's tempo and how many things use it.

@@ -8,13 +8,12 @@ pub(crate) mod pickers;
 pub(crate) mod settings;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::constants::tabs;
 use crate::file::constants::file_format::ScaleWords;
 use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::scale::settings::scale_layout;
@@ -32,12 +31,6 @@ pub struct NamedScale {
 const SCALE_KEYS: [&str; 2] = [ScaleWords::ROOT, ScaleWords::TYPE];
 
 impl NamedScale {
-    /// The one tab a scale's page places its settings on, under its name.
-    pub fn placed() -> Vec<SettingsTab> {
-        let columns = vec![(None, vec![ROOT.id(), KIND.id()])];
-        vec![SettingsTab { name: tabs::NO_TAB, top: Vec::new(), columns }]
-    }
-
     /// A scale read from its data: its root and its type and nothing else, each refused in its check's words where
     /// the check refuses it, since a scale never stands without either.
     pub(crate) fn from_data(data: &Data) -> Result<NamedScale, NearestValueError> {

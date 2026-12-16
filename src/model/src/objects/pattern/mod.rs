@@ -26,7 +26,7 @@ pub mod voice_leading;
 pub mod whole_pattern;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::typed::WholeRange;
@@ -233,11 +233,6 @@ impl Pattern {
             self.clear_sound(step)?;
         }
         Ok(())
-    }
-
-    /// The tabs the pattern's page places its settings on.
-    pub fn placed() -> Vec<SettingsTab> {
-        pattern_layout().tab_placements()
     }
 
     pub fn step_count(&self) -> i128 {

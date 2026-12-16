@@ -10,7 +10,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::errors;
@@ -82,11 +82,6 @@ impl Scene {
         let mut settings = Settings::default();
         settings.put(&NAME, Some(name.to_string()));
         Scene { id, settings, clip_slots: Vec::new() }
-    }
-
-    /// The tabs the scene's page places its keys on.
-    pub fn placed() -> Vec<SettingsTab> {
-        layout().tab_placements()
     }
 
     /// The scene's id in its song.

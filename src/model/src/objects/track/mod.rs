@@ -10,7 +10,7 @@ pub mod solo;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -112,11 +112,6 @@ impl Track {
     /// The track's name, which is only a comment: another track may have the same one.
     pub fn name(&self) -> String {
         self.own(&NAME).unwrap_or_default()
-    }
-
-    /// The tabs the track's page places its settings on.
-    pub fn placed() -> Vec<SettingsTab> {
-        layout().tab_placements()
     }
 
     /// The track's instrument, which may play through another track's.

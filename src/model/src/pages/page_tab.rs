@@ -4,7 +4,7 @@
 //! A tab of a page as every front end shows it: its rows above its columns, its columns, its blocks beside them and its
 //! table under them, each row carrying the rows it is read and changed through.
 
-use llamatron_core::editing::described::SettingsTab;
+use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 
@@ -126,9 +126,10 @@ impl PageTab {
         }
     }
 
-    /// The tabs of an object's rows, each placed as its layout places it.
-    pub fn all_placed(placed: fn() -> Vec<SettingsTab>, rows: &SharedRows) -> Vec<PageTab> {
-        placed().into_iter().map(|tab| PageTab::from_placed(tab, rows)).collect()
+    /// The tabs of the rows of an object of a type, each placed as the type's layout places it.
+    pub fn all_placed<O: HasLayout<C>, C>(rows: &SharedRows) -> Vec<PageTab> {
+        let placed = O::layout().tab_placements();
+        placed.into_iter().map(|tab| PageTab::from_placed(tab, rows)).collect()
     }
 
     /// A tab of an object's rows, placed as its layout places them.

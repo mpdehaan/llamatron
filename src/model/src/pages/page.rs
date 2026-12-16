@@ -4,19 +4,21 @@
 //! A page of one of the set's objects, declared as data for every front end: its stripe, what stands above its tabs,
 //! and where its tabs come from, in order; and the tabs it gives for an object as it stands.
 
-use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::{fill, named};
 
-use crate::addresses::addressed::SettingRows as _;
+use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::{GeneratorOwner, SongRef};
+use crate::objects::song::settings::SongContext;
+use crate::objects::song::Song;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageList, PageTab, TabHead};
+use crate::pages::sound_tabs::mixer_tabs;
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, PATTERN_PAGE, SCALE_PAGE, SCENE_PAGE, SET_PAGE,
-    TRACK_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, MIXERS_PAGE, PATTERN_PAGE, SCALE_PAGE,
+    SCENE_PAGE, SET_PAGE, TRACK_PAGE,
 };
 
 /// A page: its stripe, what stands above its tabs, its sides where it has them, each a row of tabs of its own under a
@@ -48,6 +50,8 @@ impl Page {
             PageObject::Scale(_) => &SCALE_PAGE,
             PageObject::Draw(_) => &DRAW_PAGE,
             PageObject::Pattern(_) => &PATTERN_PAGE,
+            PageObject::Groove(_) => &GROOVE_PAGE,
+            PageObject::Mixers => &MIXERS_PAGE,
             PageObject::Set => &SET_PAGE,
         }
     }
@@ -131,14 +135,15 @@ pub enum PageHead {
     Name,
 }
 
-/// Where some of a page's tabs come from: the object's own tabs as its layout places them; the current song's tabs, the
-/// choice of the current song above the first; a tab for each generator the object holds itself, the first starting a
-/// group of tabs or not; a tab that is a list of the object's; or the tabs of a name each that a front end draws the
-/// object on, as it stands.
+/// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them; the
+/// current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
+/// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs of a name each
+/// that a front end draws the object on, as it stands; or a tab for each of the current song's mixers.
 #[derive(Clone, Copy)]
 pub enum TabSource {
-    Own(fn() -> Vec<SettingsTab>),
-    CurrentSong(fn() -> Vec<SettingsTab>),
+    Own(fn(&SharedRows) -> Vec<PageTab>),
+    CurrentSong,
+    Mixers,
     Generators { is_group_start: bool },
     List(TabList),
     Drawings(fn(&PageObject, ReadScope<'_>) -> &'static [TabName]),
@@ -149,9 +154,10 @@ impl TabSource {
     /// object.
     fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         match self {
-            TabSource::Own(placed) => PageTab::all_placed(*placed, &object.rows()),
-            TabSource::CurrentSong(placed) => {
-                let mut tabs = PageTab::all_placed(*placed, &SongRef.shared());
+            TabSource::Own(placed) => object.rows().map_or_else(Vec::new, |rows| placed(&rows)),
+            TabSource::Mixers => mixer_tabs(scope),
+            TabSource::CurrentSong => {
+                let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
                 if let Some(first) = tabs.first_mut() {
                     first.head = Some(TabHead::CurrentSong(scope.song_name().to_string()));
                 }

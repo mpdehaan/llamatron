@@ -16,29 +16,33 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::window::{
     MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_DRAW_CAPTION, MSG_WINDOW_FILE_SETTINGS_CAPTION,
-    MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_KIT_PATTERN_CAPTION,
-    MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION, MSG_WINDOW_SCENE_CAPTION,
-    MSG_WINDOW_TRACK_CAPTION,
+    MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_GROOVE_CAPTION, MSG_WINDOW_INSTRUMENT_CAPTION,
+    MSG_WINDOW_KIT_PATTERN_CAPTION, MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION,
+    MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
 };
 use llamatron_strings::{fill, labels, named};
 
 use crate::addresses::scope::ReadScope;
 use crate::addresses::GeneratorOwner;
 use crate::constants::tabs;
+use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::generators::registry::{kind_of, listed_generator};
 use crate::objects::pattern::kit_rows::kit_rows;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
+use crate::objects::scene::settings::SceneContext;
 use crate::objects::scene::Scene;
 use crate::objects::setlist::Setlist;
-use crate::objects::song::{Draw, Song};
+use crate::objects::song::Draw;
+use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::page::{
     Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabList, TabSource,
 };
 use crate::pages::page_object::PageObject;
+use crate::pages::page_tab::PageTab;
 
 /// The stripe over a track's page on its Track side.
 const TRACK_STRIPE: PageStripe =
@@ -50,7 +54,7 @@ pub static TRACK_PAGE: Page = Page::new(
     TRACK_STRIPE,
     PageHead::Name,
     &[
-        TabSource::Own(Track::placed),
+        TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
         TabSource::Generators { is_group_start: true },
         TabSource::List(LISTED_GENERATORS),
     ],
@@ -70,7 +74,10 @@ pub static TRACK_PAGE: Page = Page::new(
 pub static SCENE_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_SCENE_CAPTION) },
     PageHead::Name,
-    &[TabSource::Own(Scene::placed), TabSource::List(LISTED_GENERATORS)],
+    &[
+        TabSource::Own(PageTab::all_placed::<Scene, SceneContext<'static>>),
+        TabSource::List(LISTED_GENERATORS),
+    ],
 );
 
 /// A clip's: the patterns it plays, its own tabs with its name at the top of the first, the generators built into it,
@@ -80,7 +87,7 @@ pub static CLIP_PAGE: Page = Page::new(
     PageHead::Nothing,
     &[
         TabSource::List(CLIP_PATTERNS),
-        TabSource::Own(ClipSlot::placed),
+        TabSource::Own(PageTab::all_placed::<ClipSlot, ClipContext<'static>>),
         TabSource::Generators { is_group_start: false },
         TabSource::List(LISTED_GENERATORS),
     ],
@@ -97,21 +104,38 @@ pub static GENERATOR_PAGE: Page = Page::new(
 pub static SCALE_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Scales, caption: PageCaption::Named(MSG_WINDOW_SCALE_CAPTION) },
     PageHead::Name,
-    &[TabSource::Own(NamedScale::placed)],
+    &[TabSource::Own(PageTab::all_placed::<NamedScale, ()>)],
 );
 
 /// A draw's, which its row of the sidebar's Draws opens: its settings.
 pub static DRAW_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Draws, caption: PageCaption::Named(MSG_WINDOW_DRAW_CAPTION) },
     PageHead::Nothing,
-    &[TabSource::Own(Draw::placed)],
+    &[TabSource::Own(PageTab::all_placed::<Draw, ()>)],
 );
 
 /// A pattern's, which its row of the sidebar's Patterns opens: its name above its Details, then the tabs it is drawn on.
 pub static PATTERN_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
     PageHead::Name,
-    &[TabSource::Own(Pattern::placed), TabSource::Drawings(pattern_drawings)],
+    &[TabSource::Own(PageTab::all_placed::<Pattern, ()>), TabSource::Drawings(pattern_drawings)],
+);
+
+/// A groove's, which its row of the sidebar's Grooves opens: its caption alone, over the cells a front end draws.
+pub static GROOVE_PAGE: Page = Page::new(
+    PageStripe {
+        group: PageGroup::Grooves,
+        caption: PageCaption::Named(MSG_WINDOW_GROOVE_CAPTION),
+    },
+    PageHead::Nothing,
+    &[],
+);
+
+/// The current song's mixers', which each row of the sidebar's Mixers opens on its mixer's tab: a tab a mixer.
+pub static MIXERS_PAGE: Page = Page::new(
+    PageStripe { group: PageGroup::Mixers, caption: PageCaption::Text(labels::Crumb::MIXERS) },
+    PageHead::Nothing,
+    &[TabSource::Mixers],
 );
 
 /// The set's: its own tab, then the current song's, under the choice of the current song and its name.
@@ -121,7 +145,7 @@ pub static SET_PAGE: Page = Page::new(
         caption: PageCaption::Text(MSG_WINDOW_FILE_SETTINGS_CAPTION),
     },
     PageHead::Nothing,
-    &[TabSource::Own(Setlist::placed), TabSource::CurrentSong(Song::placed)],
+    &[TabSource::Own(PageTab::all_placed::<Setlist, ()>), TabSource::CurrentSong],
 );
 
 /// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.

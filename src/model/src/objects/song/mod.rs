@@ -19,7 +19,7 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_core::editing::refused::Refused;
@@ -43,7 +43,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
 use crate::commands::prompt::{Answer, Choice, Question};
-use crate::constants::{problem_keys, tabs};
+use crate::constants::problem_keys;
 use crate::file::constants::file_format::{FileLayout, SetSectionWords, DRAW_NAMES};
 use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::choices::sound_engine::SoundEngine;
@@ -58,8 +58,7 @@ use crate::objects::naming::{display_name, name_order, new_track_name};
 use crate::objects::rename::Rename;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
-    draw_layout, CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS,
-    SLOTS, STARTING_SLOTS,
+    draw_layout, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
 };
 use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
@@ -124,13 +123,6 @@ pub struct Draw {
 }
 
 impl Draw {
-    /// The one tab a draw's page places its settings on, above the strip of its slots.
-    pub fn placed() -> Vec<SettingsTab> {
-        let shown =
-            vec![DIRECTION.id(), SLOTS.id(), LOWEST.id(), HIGHEST.id(), CONDITIONS_REDRAW.id()];
-        vec![SettingsTab { name: tabs::NO_TAB, top: Vec::new(), columns: vec![(None, shown)] }]
-    }
-
     /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
     /// them taking the nearer; refused where its data holds no settings.
     pub(crate) fn from_data(data: &Data) -> Result<Draw, NearestValueError> {
@@ -473,11 +465,6 @@ impl Song {
         };
         held.replace_or_add_clip(track_id, ClipSlot::from_data(clip, names, track_id)?);
         Ok(())
-    }
-
-    /// The tabs the song's page places its settings on.
-    pub fn placed() -> Vec<SettingsTab> {
-        layout().tab_placements()
     }
 
     pub fn tracks(&self) -> &[Track] {

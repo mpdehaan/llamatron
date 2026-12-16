@@ -26,7 +26,7 @@ use llamatron_model::pages::lists::{songs_by_name, ListGroupKind};
 use crate::actions::UiActionScope;
 use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
-use crate::looks::lists::{pattern_group_place, shown_mode, shown_pattern_group};
+use crate::looks::lists::{pattern_group_place, shown_mode, shown_named_group};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
@@ -127,12 +127,12 @@ impl UiWindow {
     pub(crate) fn is_on_group_name(&self) -> bool {
         self.key_region == UiKeyRegion::Group
             && !self.has_subwindow()
-            && shown_pattern_group(&self.session.document, &self.sidebar).is_some()
+            && self.shown_named_group().is_some()
     }
 
-    /// The group of patterns the sidebar shows, where it shows one.
-    pub(crate) fn shown_pattern_group(&self) -> Option<String> {
-        shown_pattern_group(&self.session.document, &self.sidebar)
+    /// The name of the group of patterns the sidebar shows, where it shows one of the set's named groups.
+    pub(crate) fn shown_named_group(&self) -> Option<String> {
+        shown_named_group(&self.session.document, &self.sidebar)
     }
 
     /// The sidebar's mode shown.
@@ -147,7 +147,7 @@ impl UiWindow {
             UiModeId::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
             UiModeId::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
             UiModeId::Patterns => {
-                let group = Target::Group(self.shown_pattern_group());
+                let group = Target::Group(self.shown_named_group());
                 self.run_operation(&ADD_PATTERN, Request::new(group));
             }
             UiModeId::Generators => self.run_operation(&ADD_GENERATOR, Request::new(Target::Song)),
@@ -216,7 +216,7 @@ impl UiWindow {
 
     /// Run an operation of the group of patterns the sidebar shows, where it shows one.
     fn run_on_shown_group(&mut self, operation: &'static Operation) {
-        if let Some(group) = self.shown_pattern_group() {
+        if let Some(group) = self.shown_named_group() {
             self.run_operation(operation, Request::new(Target::Group(Some(group))));
         }
     }

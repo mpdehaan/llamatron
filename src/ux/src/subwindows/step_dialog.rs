@@ -7,14 +7,16 @@
 use llamatron_document::Document;
 use llamatron_drawing::text::Text;
 use llamatron_model::objects::pattern::step_rows::StepWrite;
+use llamatron_model::pages::PATTERN_PAGE;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 
-use crate::description::details::{UiPageColor, UiPageStripe};
+use crate::description::details::UiPageStripe;
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::{character_grid, drawn_page};
+use crate::looks::page_colors::page_color;
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::confirmation::{ok_cancel_buttons, UiAnswer};
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
@@ -35,8 +37,8 @@ pub struct UiDrawnCursor {
     pub width: usize,
 }
 
-/// A dialog of a title holding a drawing of some lines, its target, the cursor marked where it is drawn, and OK and
-/// Cancel under it.
+/// A dialog of a title holding a drawing of some lines in the color of a pattern's page, its target, the cursor marked
+/// where it is drawn, and OK and Cancel under it.
 pub fn drawing_dialog(
     title: &str,
     lines: &[Text],
@@ -51,7 +53,8 @@ pub fn drawing_dialog(
         width: to_u32(cursor.width),
         mark: UiGridMark::Cursor,
     });
-    let stripe = UiPageStripe { color: UiPageColor::Patterns, caption: String::new() };
+    let color = page_color(PATTERN_PAGE.stripe(None).group);
+    let stripe = UiPageStripe { color, caption: String::new() };
     let mut page = drawn_page(stripe, grid);
     page.cursor = Some(target);
     UiSubwindowDescription::dialog(

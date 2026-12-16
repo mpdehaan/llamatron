@@ -8,7 +8,7 @@
 
 use llamatron_document::Document;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::pages::lists::{ItemList, ListGroup, ListGroupKind, ListedRow};
+use llamatron_model::pages::lists::{ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
 use llamatron_model::pages::sidebar_modes::{
     SidebarMode, DRAWS_MODE, GENERATORS_MODE, GROOVES_MODE, MIXERS_MODE, PATTERNS_MODE, SCALES_MODE,
 };
@@ -71,7 +71,10 @@ impl UiModeId {
 /// The groups of a mode's rows from the open set, in order, as the model declares its list's; none in a mode of one
 /// group.
 fn groups_of(document: &Document, mode: UiModeId) -> Vec<ListGroup> {
-    mode.list().groups.map_or(Vec::new(), |grouped| (grouped.groups)(document.scope()))
+    match mode.list().rows {
+        ListRows::Grouped { groups, .. } => groups(document.scope()),
+        ListRows::Every(_) => Vec::new(),
+    }
 }
 
 /// The group at a place among groups, taken round; none where there are none.
@@ -84,13 +87,17 @@ fn group_at(groups: &[ListGroup], place: usize) -> Option<&ListGroup> {
 /// the names it shows, whatever their letters' case, the file's order left as it is.
 fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup {
     let list = mode.list();
-    let groups = groups_of(document, mode);
-    let mut group = match (list.groups, group_at(&groups, place)) {
-        (Some(grouped), Some(shown)) => UiListGroup {
-            group: Some(shown.title.clone()),
-            rows: (grouped.rows)(document.scope(), &shown.names),
-        },
-        _ => UiListGroup { group: None, rows: (list.rows)(document.scope()) },
+    let scope = document.scope();
+    let mut group = match list.rows {
+        ListRows::Every(rows) => UiListGroup { group: None, rows: rows(scope) },
+        ListRows::Grouped { groups, rows } => {
+            let groups = groups(scope);
+            let shown = group_at(&groups, place);
+            UiListGroup {
+                group: shown.map(|shown| shown.title.clone()),
+                rows: shown.map_or_else(Vec::new, |shown| rows(scope, &shown.names)),
+            }
+        }
     };
     if list.is_added_to {
         group.rows.sort_by_key(|row| name_order((list.label)(&row.name)));
@@ -98,9 +105,9 @@ fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup 
     group
 }
 
-/// The set's group of items the shown mode's list shows, where it shows one of the set's groups; none for every item,
-/// those in no group, and a mode of one group.
-pub fn shown_pattern_group(document: &Document, state: &UiSidebarState) -> Option<String> {
+/// The name of the set's group of items the shown mode's list shows, where it shows one of the set's named groups; none
+/// for every item, those in no group, and a mode of one group.
+pub fn shown_named_group(document: &Document, state: &UiSidebarState) -> Option<String> {
     let groups = groups_of(document, shown_mode(state));
     match &group_at(&groups, state.group)?.kind {
         ListGroupKind::Named(name) => Some(name.clone()),

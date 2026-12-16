@@ -9,7 +9,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -174,7 +176,8 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ClipSlot { settings }
     }
 
-    /// The clip's settings in the file's order; its page places them itself.
+    /// The clip's settings in the file's order, and its page's tabs, its name at the top of the first, which its page
+    /// shows in place of a name above its tabs.
     fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
@@ -237,14 +240,16 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             MORPH_STYLE.id(),
             FOLLOW_ACTION.id(),
         ];
+        let settings = SettingsTab {
+            name: tabs::SETTINGS,
+            top: vec![NAME.id()],
+            columns: vec![
+                (Some(labels::MSG_ORDER_HEADING), order),
+                (Some(labels::MSG_PLAYING_HEADING), vec![SCALE.id(), GRAB_TRACK.id()]),
+            ],
+        };
         ObjectLayout::filed(entries)
-            .tab(
-                tabs::SETTINGS,
-                vec![
-                    (Some(labels::MSG_ORDER_HEADING), order),
-                    (Some(labels::MSG_PLAYING_HEADING), vec![SCALE.id(), GRAB_TRACK.id()]),
-                ],
-            )
+            .with_tab(settings)
             .with_tab(scene::velocity_tab())
             .with_tab(scene::shapes_tab())
             .with_tab(scene::reset_draws_tab())

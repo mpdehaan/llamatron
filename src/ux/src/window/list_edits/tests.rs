@@ -265,7 +265,7 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     press(&mut window, Key::Enter);
     assert_eq!(group_of(&window, &pattern).as_deref(), Some(NEW_GROUP));
     assert_eq!(
-        window.shown_pattern_group().as_deref(),
+        window.shown_named_group().as_deref(),
         Some(NEW_GROUP),
         "the list shows the new group"
     );
@@ -283,7 +283,7 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     press(&mut window, COPY_KEY);
     press(&mut window, Key::Enter);
     let copies =
-        window.session.document.setlist().patterns_in(window.shown_pattern_group().as_deref());
+        window.session.document.setlist().patterns_in(window.shown_named_group().as_deref());
     assert!(
         !copies.is_empty() && !copies.contains(&pattern),
         "the copy's group is shown, with its copies"

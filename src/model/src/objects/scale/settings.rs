@@ -12,6 +12,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, fill, labels, messages, named, TemplateValue};
 
+use crate::constants::tabs;
 use crate::file::constants::file_format::ScaleWords;
 use crate::kinds::checked::CheckedKind;
 use crate::objects::row_choices::{choice_of, ChoiceNaming};
@@ -31,19 +32,22 @@ pub static KIND: Setting<CheckedKind<String>> =
     Setting::optional(ScaleWords::TYPE, labels::MSG_KIND_LABEL, SCALE_TYPE_KIND)
         .drawn(ControlKind::Chosen);
 
-/// A scale's settings in the file's order: its root, then its type.
+/// A scale's settings in the file's order, its root, then its type, which its page's one tab shows under its name.
 pub(crate) fn scale_layout() -> ObjectLayout<NamedScale> {
-    ObjectLayout::filed(vec![
-        ObjectSetting::of(&ROOT)
-            .offering(root_names)
-            .titled(messages::MSG_ROOT_TITLE.to_string())
-            .grouped(root_keyboard),
-        ObjectSetting::of(&KIND)
-            .offering(scale_types)
-            .titled_by(kind_title)
-            .grouped(kind_pages)
-            .detailed_by(kind_notes),
-    ])
+    ObjectLayout::column(
+        tabs::NO_TAB,
+        vec![
+            ObjectSetting::of(&ROOT)
+                .offering(root_names)
+                .titled(messages::MSG_ROOT_TITLE.to_string())
+                .grouped(root_keyboard),
+            ObjectSetting::of(&KIND)
+                .offering(scale_types)
+                .titled_by(kind_title)
+                .grouped(kind_pages)
+                .detailed_by(kind_notes),
+        ],
+    )
 }
 
 /// The notes a scale may start on, spelled with sharps, then those spelled with flats.

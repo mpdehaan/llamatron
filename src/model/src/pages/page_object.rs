@@ -1,20 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The object a page shows: a track, a scene or a clip, with the generators it lists and builds in; a generator, a scale
-//! or a pattern the set names; one of the current song's draws; or the set itself. Whether the set holds it, and how its
-//! rows, its names and the generators it holds itself are found.
+//! The object a page shows: a track, a scene or a clip, with the generators it lists and builds in; a generator, a
+//! scale, a pattern or a groove the set names; one of the current song's draws; the current song's mixers; or the set
+//! itself. Whether the set holds it, and how its rows, its names and the generators it holds itself are found.
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::{DrawRef, GeneratorOwner, PatternRef, ScaleRef, SetRef};
-use crate::file::constants::file_format::DRAW_NAMES;
+use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use crate::objects::generators::registry::kind_of;
+use crate::objects::groove::choice::groove_label;
 use crate::objects::pattern::notes::shown_pattern_name;
 
-/// The object a page shows: a track, a scene or a clip; a generator, a scale or a pattern the set names; a draw; or the
-/// set.
+/// The object a page shows: a track, a scene or a clip; a generator, a scale, a pattern or a groove, by the name the set
+/// holds it under; a draw; the current song's mixers; or the set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageObject {
     Holder(GeneratorOwner),
@@ -22,6 +23,8 @@ pub enum PageObject {
     Scale(ScaleRef),
     Draw(DrawRef),
     Pattern(PatternRef),
+    Groove(String),
+    Mixers,
     Set,
 }
 
@@ -40,24 +43,29 @@ impl PageObject {
             PageObject::Scale(scale) => scope.setlist().named_scale(&scale.name).is_some(),
             PageObject::Draw(draw) => DRAW_NAMES.contains(&draw.name.as_str()),
             PageObject::Pattern(pattern) => scope.setlist().pattern(&pattern.name).is_some(),
-            PageObject::Set => true,
+            PageObject::Groove(name) => {
+                scope.setlist().names_of(SetSectionWords::GROOVES).contains(name)
+            }
+            PageObject::Mixers | PageObject::Set => true,
         }
     }
 
-    /// The rows of its own settings.
-    pub fn rows(&self) -> SharedRows {
+    /// The rows of its own settings; none for a groove and the mixers, which show none of their own.
+    pub fn rows(&self) -> Option<SharedRows> {
         match self {
-            PageObject::Holder(holder) => holder.rows(),
-            PageObject::Generator(generator) => generator.shared(),
-            PageObject::Scale(scale) => scale.shared(),
-            PageObject::Draw(draw) => draw.shared(),
-            PageObject::Pattern(pattern) => pattern.shared(),
-            PageObject::Set => SetRef.shared(),
+            PageObject::Holder(holder) => Some(holder.rows()),
+            PageObject::Generator(generator) => Some(generator.shared()),
+            PageObject::Scale(scale) => Some(scale.shared()),
+            PageObject::Draw(draw) => Some(draw.shared()),
+            PageObject::Pattern(pattern) => Some(pattern.shared()),
+            PageObject::Set => Some(SetRef.shared()),
+            PageObject::Groove(_) | PageObject::Mixers => None,
         }
     }
 
     /// Its own name, which its page renames: a holder's as its song holds it, a generator's, a scale's or a pattern's as
-    /// the set names it; None for a draw, which keeps its name, and the set, which names itself by its file.
+    /// the set names it; None for a draw, which keeps its name, a groove and the mixers, whose pages rename nothing, and
+    /// the set, which names itself by its file.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(holder) => Some(holder.own_name(scope.song())),
@@ -65,12 +73,14 @@ impl PageObject {
             PageObject::Scale(ScaleRef { name }) | PageObject::Pattern(PatternRef { name }) => {
                 Some(name.clone())
             }
-            PageObject::Draw(_) | PageObject::Set => None,
+            PageObject::Draw(_) | PageObject::Groove(_) | PageObject::Mixers | PageObject::Set => {
+                None
+            }
         }
     }
 
-    /// The name it is shown by: a track's or a scene's as Arrange shows it, a pattern's as the sidebar shows it, any other
-    /// named thing's own; None for a clip and the set, which have none.
+    /// The name it is shown by: a track's or a scene's as Arrange shows it, a pattern's or a groove's as the sidebar shows
+    /// it, any other named thing's own; None for a clip, the mixers and the set, which have none.
     pub fn shown_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(GeneratorOwner::Track(track)) => {
@@ -86,7 +96,10 @@ impl PageObject {
             PageObject::Scale(ScaleRef { name }) | PageObject::Draw(DrawRef { name }) => {
                 Some(name.clone())
             }
-            PageObject::Holder(GeneratorOwner::Clip(_)) | PageObject::Set => None,
+            PageObject::Groove(name) => Some(groove_label(name).to_string()),
+            PageObject::Holder(GeneratorOwner::Clip(_)) | PageObject::Mixers | PageObject::Set => {
+                None
+            }
         }
     }
 
@@ -103,6 +116,8 @@ impl PageObject {
             PageObject::Scale(_)
             | PageObject::Draw(_)
             | PageObject::Pattern(_)
+            | PageObject::Groove(_)
+            | PageObject::Mixers
             | PageObject::Set => Vec::new(),
         }
     }

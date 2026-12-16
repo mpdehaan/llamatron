@@ -9,7 +9,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
-use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasSettings as _, ObjectLayout, ObjectSetting, SettingsTab,
+};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -248,6 +250,10 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&SOUND),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
-    .tab(tabs::INSTRUMENT_SETTINGS, vec![(None, engines)])
+    .with_tab(SettingsTab {
+        name: tabs::INSTRUMENT_SETTINGS,
+        top: vec![SOUND_ENGINE.id()],
+        columns: vec![(None, engines)],
+    })
     .tab(tabs::VOICE, vec![(None, voice)])
 }
