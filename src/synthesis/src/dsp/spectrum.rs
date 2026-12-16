@@ -15,6 +15,15 @@ const SMALLEST_ENERGY: f64 = 1e-30;
 /// The bins either side of a harmonic counted as the harmonic's own.
 const HARMONIC_WIDTH: usize = 2;
 
+/// The spectrum of a sound's last second: its last `rate` samples, one bin a hertz.
+fn last_second_spectrum(samples: &[f32], rate: usize) -> Vec<Complex<f64>> {
+    let second = &samples[samples.len() - rate..];
+    let mut bins: Vec<Complex<f64>> =
+        second.iter().map(|sample| Complex::new(*sample as f64, 0.0)).collect();
+    FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
+    bins
+}
+
 /// The stray energy of a second of a steady tone against its harmonics' energy, in decibels: the last `rate` samples
 /// read with one bin a hertz, so that a whole-hertz fundamental's harmonics fall exactly on bins.
 pub(crate) fn stray_decibels(samples: &[f32], rate: usize, fundamental: usize) -> f64 {
@@ -29,10 +38,7 @@ pub(crate) fn stray_decibels_under(
     fundamental: usize,
     top_hertz: usize,
 ) -> f64 {
-    let second = &samples[samples.len() - rate..];
-    let mut bins: Vec<Complex<f64>> =
-        second.iter().map(|sample| Complex::new(*sample as f64, 0.0)).collect();
-    FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
+    let bins = last_second_spectrum(samples, rate);
     let mut harmonic = 0.0;
     let mut stray = 0.0;
     for (hertz, bin) in bins.iter().enumerate().take(rate / 2).skip(1) {
@@ -55,10 +61,7 @@ pub(crate) fn harmonic_decibels(
     fundamental: usize,
     harmonic: usize,
 ) -> f64 {
-    let second = &samples[samples.len() - rate..];
-    let mut bins: Vec<Complex<f64>> =
-        second.iter().map(|sample| Complex::new(*sample as f64, 0.0)).collect();
-    FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
+    let bins = last_second_spectrum(samples, rate);
     let energy_near = |hertz: usize| -> f64 {
         (hertz - HARMONIC_WIDTH..=hertz + HARMONIC_WIDTH).map(|bin| bins[bin].norm_sqr()).sum()
     };
