@@ -14,15 +14,16 @@ use llamatron_drawing::step_grid::StepGrid;
 use llamatron_drawing::text::Text;
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
+use llamatron_model::constants::row_sections::KEYSWITCH_SECTION;
 use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
+use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_strings::marks;
 
-use crate::pattern_page::constants::{KEYSWITCH_SECTION, LINES_AROUND_ROWS};
+use crate::pattern_page::constants::LINES_AROUND_ROWS;
 use crate::pattern_page::cursor::{visible_step_count, PitchSpan};
 use crate::pattern_page::describing::append_description;
 use crate::pattern_page::header::PatternHeader;
-use crate::pattern_page::roll::Roll;
-use crate::pattern_page::rows::sections::RowSection;
 use crate::pattern_page::rows::{RowName, RowsGridView, RowsViewInputs, PINNED_ROWS};
 use crate::pattern_page::{PatternPage, PatternView, StepsLine};
 
@@ -118,7 +119,7 @@ impl PatternPage<'_> {
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(&mut map));
-        let roll = Roll::of(self.document, self.name);
+        let roll = Roll::of(self.document.scope(), self.name);
         PageImage {
             lines: append_description(lines, &self.describe(&roll), body),
             map: map.below(above),
@@ -135,7 +136,7 @@ impl PatternPage<'_> {
     /// The header over the piano roll, and its grid in the room a window has, no step sounding.
     fn roll_drawn(&self, body: Size) -> (Vec<Text>, RollGrid) {
         let Size { width, height } = body;
-        let roll = Roll::of(self.document, self.name);
+        let roll = Roll::of(self.document.scope(), self.name);
         let rows = roll.rows();
         let pitch = self.view.cursor_pitch(&roll, &rows);
         let label_width = self.label_width(&roll);
@@ -183,7 +184,7 @@ impl PatternPage<'_> {
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(&mut map));
-        let roll = Roll::of(self.document, self.name);
+        let roll = Roll::of(self.document.scope(), self.name);
         PageImage {
             lines: append_description(lines, &self.describe(&roll), body),
             map: map.below(above),
@@ -259,7 +260,7 @@ impl PatternPage<'_> {
         shown: &[RowName],
         width: usize,
     ) -> (Vec<Text>, StepGrid) {
-        let roll = Roll::of(self.document, self.name);
+        let roll = Roll::of(self.document.scope(), self.name);
         let label_width = self.label_width(&roll);
         let count = roll.pattern.step_count() as usize;
         let (first, last) =

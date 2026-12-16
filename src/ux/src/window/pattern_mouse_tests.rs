@@ -8,9 +8,9 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::roll::Roll;
 
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
@@ -114,7 +114,7 @@ fn spot_cell(window: &mut UiWindow, pitch: i64, step: usize, grip: RollGrip) -> 
 /// The first empty step drawn with a step free after it for the tests' drags, and the pitch of the roll's cursor row.
 fn empty_spot(window: &mut UiWindow) -> RollSpot {
     let name = roll_name(window);
-    let roll = Roll::of(&window.session.document, &name);
+    let roll = Roll::of(window.session.document.scope(), &name);
     let is_free = |step: usize| {
         (step..=step + 2 * STEPS_DRAGGED).all(|each| !roll.covering.contains_key(&each))
     };
@@ -131,7 +131,7 @@ fn empty_spot(window: &mut UiWindow) -> RollSpot {
 /// The pitch the note starting on a step sounds, where one starts there.
 fn pitch_at(window: &UiWindow, step: usize) -> Option<i64> {
     let name = roll_name(window);
-    let roll = Roll::of(&window.session.document, &name);
+    let roll = Roll::of(window.session.document.scope(), &name);
     roll.pattern.has_sound(step).then(|| roll.pitch_of(step)).flatten()
 }
 
@@ -208,7 +208,7 @@ fn a_note_passed_over_in_a_drag_is_left_as_it_was() {
 /// How many steps the note starting on a step lasts.
 fn span_at(window: &UiWindow, step: usize) -> usize {
     let name = roll_name(window);
-    let roll = Roll::of(&window.session.document, &name);
+    let roll = Roll::of(window.session.document.scope(), &name);
     note_span(roll.pattern, step, roll.step_size)
 }
 

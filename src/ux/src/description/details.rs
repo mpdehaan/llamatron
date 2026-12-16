@@ -7,8 +7,8 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_session::pattern_page::rows::sections::RowSection;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

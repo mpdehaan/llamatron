@@ -14,7 +14,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_strings::text::marks;
-use llamatron_strings::{errors, messages};
+use llamatron_strings::{errors, fill, messages};
 
 use super::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
 use super::{data_text, RowsViewInputs};

@@ -14,15 +14,15 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::pattern::notes::{self, scale_half_steps, scale_root, value};
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::messages;
+use llamatron_strings::{fill, messages};
 
 use crate::pattern_page::constants::{LINES_AFTER_GRID, REFERENCE_OCTAVE};
-use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 use crate::prelude::*;
 

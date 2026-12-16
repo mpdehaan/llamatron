@@ -16,7 +16,7 @@ use llamatron_model::objects::pattern::keyswitches::{
 };
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::StepRows;
-use llamatron_strings::{marks, messages};
+use llamatron_strings::{fill, marks, messages};
 
 use crate::prelude::*;
 

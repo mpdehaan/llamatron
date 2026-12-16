@@ -5,9 +5,9 @@
 //! its rows, pitches or a kit's voices and lanes, to the first or last step, and to the steps' section before or after.
 
 use llamatron_model::objects::pattern::kit_lanes::LANES;
+use llamatron_model::objects::pattern::roll::Roll;
 
 use crate::pattern_page::kit::{voice_line, KitFocus};
-use crate::pattern_page::roll::Roll;
 use crate::pattern_page::rows::RowName;
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
@@ -65,7 +65,7 @@ impl PatternPage<'_> {
                 view.rows.row = stepped(self.view.rows.row.min(count - 1), count, by);
             }
             PatternShown::PianoRoll => {
-                let roll = Roll::of(self.document, self.name);
+                let roll = Roll::of(self.document.scope(), self.name);
                 let rows = roll.rows();
                 let pitch = self.view.cursor_pitch(&roll, &rows);
                 let place = rows.iter().position(|row| *row == pitch).unwrap_or(0);

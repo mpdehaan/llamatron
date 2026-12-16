@@ -15,7 +15,7 @@ use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::KitRow;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_strings::marks;
+use llamatron_strings::{fill, marks};
 
 use super::{voice_line, KitFocus};
 use crate::pattern_page::{PatternPage, PatternView};

@@ -1,35 +1,36 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Converts between a pattern's notes and the piano roll's rows.
+//! Converts between a pattern's notes and the piano roll's rows, and gives each row its label.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
-use llamatron_document::Document;
-use llamatron_drawing::text::cell_width;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::chord_tones::chord_tones;
-use llamatron_model::objects::pattern::notes::{
-    self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
-};
-use llamatron_model::objects::pattern::rows::MIN_DEGREE;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scale::NamedScale;
-use llamatron_model::objects::setlist::shown::shown_octave;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_model::values::scale::SPELLING_OCTAVE;
-use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::{labels, marks};
+use llamatron_strings::{fill, labels, marks, named};
 
-use crate::pattern_page::constants::DIATONIC_NOTES;
-use crate::prelude::*;
+use crate::addresses::scope::ReadScope;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::PatternRowWords;
+use crate::objects::pattern::chord_tones::chord_tones;
+use crate::objects::pattern::notes::{
+    self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
+};
+use crate::objects::pattern::rows::MIN_DEGREE;
+use crate::objects::pattern::Pattern;
+use crate::objects::scale::NamedScale;
+use crate::objects::setlist::shown::shown_octave;
+use crate::objects::setlist::Setlist;
+use crate::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
+use crate::values::scale::SPELLING_OCTAVE;
+use crate::values::tables::note::ROOT_NAMES;
 
+/// The notes of a scale of seven, the fewest degrees a pattern without a scale has rows for.
+pub const DIATONIC_NOTES: usize = 7;
+
+/// A pattern as the piano roll shows it: its scale's steps in every octave, and the step each note covers from.
 pub struct Roll<'a> {
     pub setlist: &'a Setlist,
     pub pattern: &'a Pattern,
@@ -44,9 +45,10 @@ pub struct Roll<'a> {
 }
 
 impl<'a> Roll<'a> {
-    pub fn of(document: &'a Document, name: &str) -> Roll<'a> {
-        let setlist = document.setlist();
-        let song = document.song();
+    /// The pattern of a name as the piano roll shows it, in the song of a scope.
+    pub fn of(scope: ReadScope<'a>, name: &str) -> Roll<'a> {
+        let setlist = scope.setlist();
+        let song = scope.song();
         #[expect(
             clippy::expect_used,
             reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
@@ -268,7 +270,9 @@ impl<'a> Roll<'a> {
         label(format!("{name}{}", shown(sounding)), degree.to_string())
     }
 
-    pub fn widest_row_label(&self) -> usize {
+    /// The labels of the rows whose labels are the widest a row of the pattern can have, which a front end measures
+    /// to make room for any row's label.
+    pub fn widest_row_labels(&self) -> Vec<String> {
         let octave = [MIN_OCTAVE, MAX_OCTAVE]
             .iter()
             .map(|number| shown_octave(self.setlist, *number).to_string())
@@ -280,17 +284,15 @@ impl<'a> Roll<'a> {
         notes
             .iter()
             .map(|note| {
-                let label = named(
+                named(
                     labels::MSG_ROLL_ROW_LABEL,
                     &[
                         (fill::NOTE, note.as_str().into()),
                         (fill::DEGREE, self.size.to_string().as_str().into()),
                     ],
-                );
-                cell_width(&label)
+                )
             })
-            .max()
-            .unwrap_or(0)
+            .collect()
     }
 
     pub fn starts_an_octave(&self, pitch: i64) -> bool {

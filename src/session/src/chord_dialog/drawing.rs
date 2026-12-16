@@ -17,7 +17,7 @@ use llamatron_model::fundamentals::chord_text::in_title_case;
 use llamatron_model::fundamentals::scale_types::SCALE_CATEGORIES;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{labels, marks, messages, shown};
+use llamatron_strings::{fill, labels, marks, messages, shown};
 
 use crate::chord_dialog::{
     row_of_scale_type, scale_types_in_row, ChordList, ChordPicker, NOT_BORROWED_ROW,

@@ -12,7 +12,6 @@ mod header;
 pub mod kit;
 pub mod moves;
 pub mod questions;
-pub mod roll;
 pub mod roll_edits;
 pub mod rows;
 
@@ -21,6 +20,7 @@ use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::map::PageImage;
 use llamatron_drawing::open_headings::OpenHeadings;
+use llamatron_drawing::text::cell_width;
 use llamatron_drawing::LABEL_GAP;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -29,14 +29,14 @@ use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };
 use llamatron_model::objects::pattern::notes::pattern_scale;
+use llamatron_model::objects::pattern::roll::{Roll, DIATONIC_NOTES};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::pages::row_sections::RowSection;
 
-use self::constants::{DIATONIC_NOTES, OPEN_AT_START};
+use self::constants::OPEN_AT_START;
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
-use self::roll::Roll;
-use self::rows::sections::RowSection;
 use self::rows::{RowName, RowsViewInputs};
 
 /// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
@@ -220,7 +220,8 @@ impl<'a> PatternPage<'a> {
         if roll.pattern.is_drum() {
             return rows_width;
         }
-        rows_width.max(roll.widest_row_label() + LABEL_GAP)
+        let roll_width = roll.widest_row_labels().iter().map(|label| cell_width(label)).max();
+        rows_width.max(roll_width.unwrap_or(0) + LABEL_GAP)
     }
 
     pub fn beats(&self, pattern: &Pattern) -> Vec<usize> {

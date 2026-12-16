@@ -4,4 +4,3 @@
 //! The names most of the session's files use.
 
 pub(crate) use llamatron_strings::named;
-pub(crate) use llamatron_strings::text::fill;

@@ -11,9 +11,9 @@ use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
-use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::rows::RowName;
 use llamatron_strings::marks;
 

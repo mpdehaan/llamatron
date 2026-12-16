@@ -15,15 +15,15 @@ use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::notes::{
     self, scale_half_steps, scale_root, scales_of_pattern,
 };
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
 use llamatron_model::objects::scale::KIND;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{labels, marks, messages, names, shown};
+use llamatron_strings::{fill, labels, marks, messages, names, shown};
 
-use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 use crate::prelude::*;
 

@@ -6,12 +6,12 @@
 mod drawing;
 pub mod edits;
 mod fitting;
-pub mod sections;
 pub mod statements;
 mod text;
 
 use llamatron_core::data::Data;
 use llamatron_drawing::open_headings::OpenHeadings;
+use llamatron_model::constants::row_sections::{DRAW_APPLY, KEYSWITCH_SECTION};
 use llamatron_model::file::constants::file_format::{
     PatternRowWords, StepStatement, TrackWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
@@ -24,12 +24,11 @@ use llamatron_model::objects::pattern::rows::{
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_strings::reprs;
 use llamatron_synthesis::constants::file_format::LfoWords;
 
 pub use self::drawing::RowsGridView;
-use self::sections::RowSection;
-use crate::pattern_page::constants::{DRAW_APPLY, KEYSWITCH_SECTION};
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
 const GAUGE_MIN_ROWS: usize = 3;

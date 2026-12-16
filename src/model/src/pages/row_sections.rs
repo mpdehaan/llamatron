@@ -1,17 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sections the pattern editor's rows view groups its rows under, each with its heading and the hint shown while
-//! the cursor is in it.
+//! The sections the pattern editor's rows view groups its rows under, each with the word it is known by, its heading
+//! and the hint shown while the cursor is in it.
 
-use llamatron_model::file::constants::file_format::TrackWords;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_strings::labels;
 
-use crate::pattern_page::constants::{
+use crate::constants::row_sections::{
     ADVANCED, BASICS, CHORD_SECTION, DRAW_APPLY, KEYSWITCH_SECTION, MUTE_WHEN, RESTART_WHEN,
     STOP_WHEN,
 };
+use crate::file::constants::file_format::TrackWords;
+use crate::objects::generators::constants::generators;
 
 /// A section of the rows view, in the order the view lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

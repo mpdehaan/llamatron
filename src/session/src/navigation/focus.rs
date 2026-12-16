@@ -8,8 +8,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::objects::ids::{SceneId, TrackId};
-
-use crate::pattern_page::rows::sections::RowSection;
+use llamatron_model::pages::row_sections::RowSection;
 
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), the `+` that adds a track (of the drum tracks' kind or the others') or the `+` that adds a scene;

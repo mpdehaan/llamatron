@@ -13,11 +13,11 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::{
     NotePlace, ERASE_NOTE, PLACE_NOTE, SHARP_OR_FLAT,
 };
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::roll::Roll;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
 use crate::subwindows::chord::UiChordDialog;
@@ -47,7 +47,7 @@ impl UiWindow {
         if place.covering.is_none() {
             self.act_on_roll(&PLACE_NOTE);
         }
-        let roll = Roll::of(&self.session.document, &shown.name);
+        let roll = Roll::of(self.session.document.scope(), &shown.name);
         if let Some(start) = roll.covering.get(&place.step).copied() {
             self.pick_chord(&shown.name, start, ChordList::Quality);
         }
@@ -89,7 +89,7 @@ impl UiWindow {
     /// Sharp or flat: the note under the cursor stepped sharp or flat, the cursor following it to its new pitch.
     pub(crate) fn step_sharp_or_flat(&mut self) {
         let Some(place) = self.act_on_roll(&SHARP_OR_FLAT) else { return };
-        let roll = Roll::of(&self.session.document, &place.name);
+        let roll = Roll::of(self.session.document.scope(), &place.name);
         let pitch = place.note_under_cursor.and_then(|start| roll.pitch_of(start));
         self.session.navigation.trail_mut().top_mut().pattern.go_to_pitch(pitch);
     }

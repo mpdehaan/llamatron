@@ -17,7 +17,7 @@ use llamatron_model::objects::pattern::notes::{
 use llamatron_model::objects::pattern::rows::INVERSIONS;
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_strings::{marks, messages};
+use llamatron_strings::{fill, marks, messages};
 
 use crate::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};
 use crate::prelude::*;

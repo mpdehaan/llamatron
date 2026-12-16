@@ -20,7 +20,7 @@ use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, M
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::values::note::MAX_OCTAVE;
-use llamatron_strings::{errors, messages};
+use llamatron_strings::{errors, fill, messages};
 
 use super::statements::StatementQuestion;
 use super::{data_text, described, RowsViewInputs};

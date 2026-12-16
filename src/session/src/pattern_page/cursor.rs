@@ -8,9 +8,9 @@ use llamatron_drawing::pattern_grid::CELL_WIDTH;
 use llamatron_drawing::viewport::{ScrollingList, VariableSizeList};
 use llamatron_drawing::LABEL_GAP;
 use llamatron_model::objects::pattern::notes;
+use llamatron_model::objects::pattern::roll::Roll;
 
 use crate::pattern_page::constants::LINES_AROUND_ROWS;
-use crate::pattern_page::roll::Roll;
 use crate::pattern_page::rows::{RowName, RowsViewInputs};
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
@@ -126,7 +126,7 @@ impl PatternPage<'_> {
             page.scroll_kit_to_cursor(&mut view, body);
             return view;
         }
-        let roll = Roll::of(self.document, self.name);
+        let roll = Roll::of(self.document.scope(), self.name);
         let label_width = page.label_width(&roll);
         let count = roll.pattern.step_count() as usize;
         let steps_shown = visible_step_count(body.width, label_width);

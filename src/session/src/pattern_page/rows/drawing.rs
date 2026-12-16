@@ -25,11 +25,11 @@ use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
+use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::values::scale::scale_notes;
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{labels, marks};
+use llamatron_strings::{fill, labels, marks};
 
-use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
 use crate::prelude::*;

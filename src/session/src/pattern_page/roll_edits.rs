@@ -8,9 +8,9 @@ use llamatron_core::data::Data;
 use llamatron_document::Document;
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
 use llamatron_model::objects::pattern::notes::{NoteMove, StepNote};
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::Pattern;
 
-use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 
 /// A note of the piano roll dragged by the pointer, by the step it starts on: by its body, so that it starts on another
@@ -25,7 +25,7 @@ impl PatternPage<'_> {
     /// Where the piano roll's cursor is, on the pattern as it stands.
     pub fn note_place(&self) -> NotePlace {
         let step = self.cursor_step();
-        let roll = Roll::of(self.document, self.name);
+        let roll = Roll::of(self.document.scope(), self.name);
         let rows = roll.rows();
         let pitch = self.view.cursor_pitch(&roll, &rows);
         let covering = roll.covering.get(&step).copied();
@@ -45,7 +45,7 @@ impl RollDrag {
     pub fn to_note_drag(self, document: &Document, name: &str, before: &Pattern) -> NoteDrag {
         let shape = match self {
             RollDrag::Move { start, to, pitch } => {
-                let note = step_note(&Roll::of(document, name), pitch);
+                let note = step_note(&Roll::of(document.scope(), name), pitch);
                 DragShape::Move(NoteMove { start, to, note })
             }
             RollDrag::Stretch { start, last } => DragShape::Stretch { start, last },
