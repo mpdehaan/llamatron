@@ -36,7 +36,7 @@ pub fn describe_generator_page(document: &Document, name: &str) -> Option<UiDeta
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Generators, caption },
         sides: None,
-        tabs: vec![UiSourcedTab { placed, rows: Arc::new(address), is_on, is_group_start: true }],
+        tabs: vec![UiSourcedTab { is_on, ..UiSourcedTab::new(placed, Arc::new(address)) }],
         head: Some(UiHeadFields::name(name)),
     };
     describe_sourced_page(page, None, document)

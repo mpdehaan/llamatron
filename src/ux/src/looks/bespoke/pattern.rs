@@ -4,9 +4,12 @@
 //! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading).
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::text::Text;
+use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::Pattern;
@@ -28,7 +31,7 @@ use crate::description::details::{
 use crate::description::grid::UiCharacterGrid;
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_layout_page, UiHeadFields, UiLayoutPage};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetId;
@@ -164,14 +167,15 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
         top: Vec::new(),
         columns: Vec::new(),
     }));
-    let layout = UiLayoutPage {
-        address: &PatternRef { name: name.to_string() },
+    let title = placed.get(chosen).map(|tab| tab.label);
+    let rows: SharedRows = Arc::new(PatternRef { name: name.to_string() });
+    let layout = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Patterns, caption: caption(&page) },
-        tabs: placed,
-        chosen,
+        sides: None,
+        tabs: placed.into_iter().map(|tab| UiSourcedTab::new(tab, Arc::clone(&rows))).collect(),
         head: Some(UiHeadFields::name(name)),
     };
-    let mut described = describe_layout_page(&layout, document);
+    let mut described = describe_sourced_page(layout, title, document)?;
     let next = UiTargetId(described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0));
     if tab == UiPatternTab::Details {
         add_size(&mut described, &page, next);

@@ -38,11 +38,10 @@ pub fn describe_clip_page(
     let index = song.scene_index(scene)?;
     let held = ClipRef { scene: index, track };
     let patterns = clip_patterns(document, scene, track)?;
-    let own =
-        |placed| UiSourcedTab { placed, rows: Arc::new(held), is_on: None, is_group_start: false };
+    let own = |placed| UiSourcedTab::new(placed, Arc::new(held));
     let list_tab =
         SettingsTab { label: labels::MSG_PATTERNS_LABEL, top: Vec::new(), columns: Vec::new() };
-    let mut tabs = vec![UiSourcedTab { is_group_start: true, ..own(list_tab) }];
+    let mut tabs = vec![own(list_tab)];
     let mut placed = ClipSlot::placed();
     if let Some(settings) = placed.first_mut() {
         settings.top = vec![clip::NAME.id()];

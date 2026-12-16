@@ -4,6 +4,8 @@
 //! A scale's page: its name above the settings its page shows, then its notes, what uses it, and its notes on a
 //! keyboard.
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_drawing::scale_keyboard::scale_remarks;
 use llamatron_model::addresses::ScaleRef;
@@ -15,7 +17,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_layout_page, UiHeadFields, UiLayoutPage};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Scales, describe };
@@ -32,14 +34,13 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
         top: Vec::new(),
         columns: vec![(None, NamedScale::shown_settings())],
     };
-    let page = UiLayoutPage {
-        address: &ScaleRef { name: name.to_string() },
+    let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Scales, caption },
-        tabs: vec![settings],
-        chosen: 0,
+        sides: None,
+        tabs: vec![UiSourcedTab::new(settings, Arc::new(ScaleRef { name: name.to_string() }))],
         head: Some(UiHeadFields::name(name)),
     };
-    let mut described = describe_layout_page(&page, document);
+    let mut described = describe_sourced_page(page, None, document)?;
     described.grid = Some(character_grid(&scale_remarks(setlist, name)));
     Some(described)
 }

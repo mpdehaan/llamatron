@@ -36,16 +36,6 @@ const GAUGE_CELLS: u32 = 11;
 /// The cell between a value and where it comes from (`.field .value`'s gap).
 const SOURCE_GAP_CELLS: u32 = 1;
 
-/// A page of an addressed object, as its look draws it: the object, its stripe, its tabs as its layout places them, the
-/// tab shown, and the name it is called by where the page renames it, which its first tab shows.
-pub struct UiLayoutPage<'a, T: ?Sized> {
-    pub address: &'a T,
-    pub stripe: UiPageStripe,
-    pub tabs: Vec<SettingsTab>,
-    pub chosen: usize,
-    pub head: Option<UiHeadFields>,
-}
-
 /// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
 /// Song tab, the choice of the current song among the set's.
 pub struct UiHeadFields {
@@ -84,30 +74,26 @@ impl UiDetailsNumbers {
     }
 }
 
-/// The page as the open set shows it, the cursor on the tab shown.
-pub fn describe_layout_page<T: SettingRows + ?Sized>(
-    page: &UiLayoutPage<'_, T>,
-    document: &Document,
-) -> UiDetailsDescription {
-    let tallest = page.tabs.iter().enumerate().map(|(at, tab)| {
-        tab_lines(page.address, tab, page.head.as_ref().filter(|head| head.tab == at), document)
-    });
-    describe_on_side(page, None, tallest.max().unwrap_or(0), document)
-}
-
 /// A page's row of sides, such as a track's Track and Instrument, each by its title, and the side shown.
 pub struct UiSides {
     pub titles: &'static [&'static str],
     pub chosen: usize,
 }
 
-/// A tab of a page whose tabs show the rows of different things, such as a track's own tabs and its generators': how
-/// it places its settings, whose rows it shows, its mark where it has one, and whether it starts a group of tabs.
+/// A tab of a page: how it places its settings, whose rows it shows, such as a track's own or one of its generators',
+/// its mark where it has one, and whether it starts a group of tabs, as a page's first tab always does.
 pub struct UiSourcedTab {
     pub placed: SettingsTab,
     pub rows: SharedRows,
     pub is_on: Option<bool>,
     pub is_group_start: bool,
+}
+
+impl UiSourcedTab {
+    /// A tab of an object's rows, placed as given, with no mark, starting no group of its own.
+    pub fn new(placed: SettingsTab, rows: SharedRows) -> UiSourcedTab {
+        UiSourcedTab { placed, rows, is_on: None, is_group_start: false }
+    }
 }
 
 /// A page of such tabs: its stripe, its sides where it has them, its tabs, and the fields above a tab's columns.
@@ -118,84 +104,48 @@ pub struct UiSourcedPage {
     pub head: Option<UiHeadFields>,
 }
 
-/// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown; None for a
-/// page of no tabs.
+impl UiSourcedPage {
+    /// The fields of the page's head where they stand above a tab, by its place.
+    fn head_over(&self, tab: usize) -> Option<&UiHeadFields> {
+        self.head.as_ref().filter(|head| head.tab == tab)
+    }
+}
+
+/// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown, the sides
+/// numbered first where it has them, its tab box as tall as its tallest tab's lines, so that it keeps its size from tab
+/// to tab; None for a page of no tabs.
 pub fn describe_sourced_page(
     page: UiSourcedPage,
     title: Option<&str>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
     let chosen = page.tabs.iter().position(|tab| Some(tab.placed.label) == title).unwrap_or(0);
-    let marks: Vec<_> =
-        page.tabs.iter().map(|tab| (tab.placed.label, tab.is_on, tab.is_group_start)).collect();
-    let tabs = page.tabs;
-    let tallest = tabs.iter().enumerate().map(|(at, tab)| {
-        let head = page.head.as_ref().filter(|head| head.tab == at);
-        tab_lines(tab.rows.as_ref(), &tab.placed, head, document)
-    });
-    let tallest = tallest.max().unwrap_or(0);
-    let shown = tabs.get(chosen)?;
-    let placed = tabs.iter().map(|tab| tab.placed.clone()).collect();
-    let layout = UiLayoutPage {
-        address: shown.rows.as_ref(),
-        stripe: page.stripe,
-        tabs: placed,
-        chosen,
-        head: page.head,
+    let tab_lines = |(at, tab): (usize, &UiSourcedTab)| {
+        let mut numbers = UiDetailsNumbers::default();
+        let head = page.head_over(at).map(|head| head_group(head, &mut numbers));
+        let mut groups: Vec<_> = head.into_iter().collect();
+        groups.extend(tab_groups(tab.rows.as_ref(), &tab.placed, document, &mut numbers));
+        groups_lines(&groups)
     };
-    let mut described = describe_on_side(&layout, page.sides.as_ref(), tallest, document);
-    // Each tab's marks go to the tab of its title, since a tab the window draws no kind of is left out of the row.
-    for label in &mut described.tabs {
-        let found = marks.iter().find(|(title, ..)| *title == label.title);
-        if let Some((_, is_on, is_group_start)) = found {
-            label.is_on = *is_on;
-            label.is_group_start = *is_group_start;
-        }
-    }
-    Some(described)
-}
-
-/// The lines a tab shows, with the fields of the page's head where they stand above it.
-fn tab_lines<T: SettingRows + ?Sized>(
-    address: &T,
-    tab: &SettingsTab,
-    head: Option<&UiHeadFields>,
-    document: &Document,
-) -> u32 {
+    let tallest = page.tabs.iter().enumerate().map(tab_lines).max().unwrap_or(0);
+    let shown = page.tabs.get(chosen)?;
     let mut numbers = UiDetailsNumbers::default();
-    let mut groups: Vec<_> = head.map(|head| head_group(head, &mut numbers)).into_iter().collect();
-    groups.extend(tab_groups(address, tab, document, &mut numbers));
-    groups_lines(&groups)
-}
-
-/// The page on a side where it has sides, the sides numbered first, its tab box as tall as its tallest tab's lines, so
-/// that it keeps its size from tab to tab.
-fn describe_on_side<T: SettingRows + ?Sized>(
-    page: &UiLayoutPage<'_, T>,
-    sides: Option<&UiSides>,
-    tallest: u32,
-    document: &Document,
-) -> UiDetailsDescription {
-    let mut numbers = UiDetailsNumbers::default();
-    let sides = sides.map(|sides| side_labels(sides, page.stripe.color, &mut numbers));
-    let tabs = tab_labels(page, &mut numbers);
-    let mut groups = Vec::new();
-    if let Some(head) = page.head.as_ref().filter(|head| head.tab == page.chosen) {
-        groups.push(head_group(head, &mut numbers));
-    }
-    if let Some(tab) = page.tabs.get(page.chosen) {
-        groups.extend(tab_groups(page.address, tab, document, &mut numbers));
-    }
+    let color = page.stripe.color;
+    let sides = page.sides.as_ref().map(|sides| side_labels(sides, color, &mut numbers));
+    let tabs = tab_labels(&page, chosen, &mut numbers);
+    let mut groups: Vec<_> =
+        page.head_over(chosen).map(|head| head_group(head, &mut numbers)).into_iter().collect();
+    groups.extend(tab_groups(shown.rows.as_ref(), &shown.placed, document, &mut numbers));
     let rows = groups_lines(&groups).max(tallest);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
-    UiDetailsDescription {
+    Some(UiDetailsDescription {
         sides: sides.unwrap_or_default(),
         tabs,
         tab_box: UiTabBoxMeasure { rows },
         groups,
         cursor,
-        ..UiDetailsDescription::new(page.stripe.clone())
-    }
+        ..UiDetailsDescription::new(page.stripe)
+    })
 }
 
 /// A page's sides, the one shown chosen.
@@ -211,14 +161,16 @@ fn side_labels(
     sides.titles.iter().enumerate().filter_map(label).collect()
 }
 
-/// The page's tabs in its layout's order, each of a kind the window draws, the chosen one marked.
-fn tab_labels<T: ?Sized>(
-    page: &UiLayoutPage<'_, T>,
+/// The page's tabs in order, each of a kind the window draws, with its marks, the chosen one marked chosen.
+fn tab_labels(
+    page: &UiSourcedPage,
+    chosen: usize,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
-    let label = |(place, tab): (usize, &SettingsTab)| {
-        let label = numbers.tab_label(tab.label, page.stripe.color)?;
-        Some(UiTabLabel { is_chosen: place == page.chosen, is_group_start: place == 0, ..label })
+    let label = |(place, tab): (usize, &UiSourcedTab)| {
+        let label = numbers.tab_label(tab.placed.label, page.stripe.color)?;
+        let is_group_start = place == 0 || tab.is_group_start;
+        Some(UiTabLabel { is_chosen: place == chosen, is_group_start, is_on: tab.is_on, ..label })
     };
     page.tabs.iter().enumerate().filter_map(label).collect()
 }

@@ -26,10 +26,8 @@ const SONG_TAB: usize = 1;
 pub fn describe_set_page(document: &Document, title: Option<&str>) -> Option<UiDetailsDescription> {
     let set = Setlist::layout().tab_placements().into_iter().next()?;
     let song = Song::placed().into_iter().next()?;
-    let tabs = vec![
-        UiSourcedTab { placed: set, rows: Arc::new(SetRef), is_on: None, is_group_start: true },
-        UiSourcedTab { placed: song, rows: Arc::new(SongRef), is_on: None, is_group_start: false },
-    ];
+    let tabs =
+        vec![UiSourcedTab::new(set, Arc::new(SetRef)), UiSourcedTab::new(song, Arc::new(SongRef))];
     let current = document.current_song_name().to_string();
     let head = UiHeadFields { tab: SONG_TAB, songs: Some(song_choices(document)), name: current };
     let stripe = UiPageStripe {

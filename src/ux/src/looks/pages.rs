@@ -49,18 +49,14 @@ pub fn describe_live_page(
     Some(described)
 }
 
-/// An object's page as its declaration places it, under its stripe, its first tab starting a group.
+/// An object's page as its declaration places it, under its stripe.
 fn sourced_page(
     page: &Page,
     owner: &GeneratorOwner,
     stripe: UiPageStripe,
     document: &Document,
 ) -> UiSourcedPage {
-    let mut tabs: Vec<UiSourcedTab> =
-        page.tabs().iter().flat_map(|source| source_tabs(*source, owner)).collect();
-    if let Some(first) = tabs.first_mut() {
-        first.is_group_start = true;
-    }
+    let tabs = page.tabs().iter().flat_map(|source| source_tabs(*source, owner)).collect();
     let head = match page.head() {
         PageHead::Name => Some(UiHeadFields::name(&owner.own_name(document.song()))),
         PageHead::Nothing => None,
@@ -70,8 +66,7 @@ fn sourced_page(
 
 /// The tabs a source of a page gives, each on the object's own rows.
 fn source_tabs(source: TabSource, owner: &GeneratorOwner) -> Vec<UiSourcedTab> {
-    let own =
-        |placed| UiSourcedTab { placed, rows: owner.rows(), is_on: None, is_group_start: false };
+    let own = |placed| UiSourcedTab::new(placed, owner.rows());
     match source {
         TabSource::Own(placed) => placed().into_iter().map(own).collect(),
         TabSource::One(placed) => vec![own(placed())],

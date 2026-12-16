@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A draw's page, AD to HD, each its own, on one screen: the draw's settings as fields, then the strip of its slots.
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_drawing::slot_strip::SlotStrip;
 use llamatron_model::addresses::DrawRef;
@@ -15,7 +17,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_layout_page, UiLayoutPage};
+use crate::looks::details::{describe_sourced_page, UiSourcedPage, UiSourcedTab};
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Draws, describe };
@@ -33,11 +35,10 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
         columns: vec![(None, Draw::shown_settings())],
     };
     let caption = named(MSG_WINDOW_DRAW_CAPTION, &[(fill::NAME, name.into())]);
-    let page = UiLayoutPage {
-        address: &DrawRef { name: name.to_string() },
+    let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Draws, caption },
-        tabs: vec![settings],
-        chosen: 0,
+        sides: None,
+        tabs: vec![UiSourcedTab::new(settings, Arc::new(DrawRef { name: name.to_string() }))],
         head: None,
     };
     let values: Vec<String> = document
@@ -55,7 +56,7 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
         lit: None,
         has_cursor: false,
     };
-    let mut described = describe_layout_page(&page, document);
+    let mut described = describe_sourced_page(page, None, document)?;
     described.grid = Some(character_grid(&strip.lines()));
     Some(described)
 }

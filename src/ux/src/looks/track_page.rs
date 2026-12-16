@@ -40,12 +40,7 @@ pub fn describe_track_page(
     let (shown, name) = (document.song().track_name(track), document.song().track_own_name(track));
     let mut tabs: Vec<UiSourcedTab> = Track::placed()
         .into_iter()
-        .map(|placed| UiSourcedTab {
-            placed,
-            rows: Arc::new(held),
-            is_on: None,
-            is_group_start: false,
-        })
+        .map(|placed| UiSourcedTab::new(placed, Arc::new(held)))
         .collect();
     for (place, kind) in kind.built_in_kinds().into_iter().enumerate() {
         let holder = GeneratorOwner::Track(held);
@@ -59,15 +54,7 @@ pub fn describe_track_page(
             is_group_start: place == 0,
         });
     }
-    tabs.push(UiSourcedTab {
-        placed: generators_tab(),
-        rows: Arc::new(held),
-        is_on: None,
-        is_group_start: false,
-    });
-    if let Some(first) = tabs.first_mut() {
-        first.is_group_start = true;
-    }
+    tabs.push(UiSourcedTab::new(generators_tab(), Arc::new(held)));
     let caption = named(MSG_WINDOW_TRACK_CAPTION, &[(fill::NAME, shown.into())]);
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
