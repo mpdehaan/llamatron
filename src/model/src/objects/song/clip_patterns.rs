@@ -12,8 +12,7 @@ use llamatron_strings::text::labels::{
     MSG_ADD_PATTERN_TITLE, MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE,
 };
 use llamatron_strings::text::messages::{
-    MSG_NEW_PATTERN_CHOICE, MSG_NEW_PATTERN_PROMPT, MSG_PASTE_CLIP_AMONG_ITS_KIND,
-    MSG_PATTERN_FOR_CLIP_TITLE,
+    MSG_NEW_PATTERN_CHOICE, MSG_NEW_PATTERN_PROMPT, MSG_PATTERN_FOR_CLIP_TITLE,
 };
 use llamatron_strings::text::window::ActionTitle;
 
@@ -142,9 +141,7 @@ fn drop_pattern(
     };
     let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     let clip = ClipSlot::playing(pattern)?;
-    if !read.song().suits_track(read.setlist(), &clip, track) {
-        return Err(Refused::said(MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string()));
-    }
+    read.song().check_clip_kind(read.setlist(), &clip, track)?;
     if clip_patterns(read, index, track).is_empty() {
         put_clip(scope, index, track, clip)?;
     } else {

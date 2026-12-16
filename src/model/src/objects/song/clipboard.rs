@@ -156,10 +156,18 @@ impl Song {
         self.shown_tracks().iter().position(|track| track.id() == id)
     }
 
-    /// Whether a clip's patterns are of a track's kind.
-    pub fn suits_track(&self, setlist: &Setlist, clip: &ClipSlot, track: TrackId) -> bool {
+    /// Checks that a clip's patterns are of a track's kind; refused onto a track of the other kind.
+    pub(crate) fn check_clip_kind(
+        &self,
+        setlist: &Setlist,
+        clip: &ClipSlot,
+        track: TrackId,
+    ) -> Result<(), Refused> {
         let pattern = setlist.pattern(&clip.first_pattern_name());
-        pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == self.track_type(track))
+        let suits =
+            pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == self.track_type(track));
+        let refused = || Refused::said(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string());
+        suits.then_some(()).ok_or_else(refused)
     }
 
     /// A clip as it lands in a cell, by its scene's place: its grab dropped where it would go round in a circle there,
@@ -367,9 +375,7 @@ impl Paste<'_> {
         scene: SceneId,
         track: TrackId,
     ) -> Result<Outcome, Refused> {
-        if !self.song.suits_track(self.setlist, clip, track) {
-            return Err(Refused::said(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string()));
-        }
+        self.song.check_clip_kind(self.setlist, clip, track)?;
         let Some(index) = self.song.scene_index(scene) else { return Ok(Outcome::default()) };
         let (clip, said) = self.song.landed(clip.clone(), index, track);
         self.song.replace_or_add_clip(index, track, clip);
