@@ -1,36 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A new set started, or a set file opened in the window, chosen through Open or dropped on it, Open's chooser taking
-//! only a set file and starting in the folder the session holds for it: asked first where the set open has unsaved
-//! changes, as the text UI asks; then whatever plays stopped, the set opened as the program opens one at its start, and
-//! the window back on Arrange of its first song, its sidebar and its songs read from it. A file that does not open is
-//! refused in the status, the set open kept.
+//! A new set started, or a set file opened in the window, chosen through Open or dropped on it: asked first where the
+//! set open has unsaved changes; then whatever plays stopped, the set opened as the program opens one at its start,
+//! and the window back on Arrange of its first song. A file that does not open is refused in the status.
 
 use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::{Document, LoadedDocument};
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::set_file::OPEN;
 use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
-use crate::window::engine_request::UiFileChoice;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Ask the system's chooser for a set file to open, only a file of the set's first extension, starting in the
-    /// folder the session holds for Open.
-    pub(crate) fn ask_set_file(&mut self) {
-        let folder = self.session.open_folder().map(Path::to_path_buf);
-        self.choose_file(UiFileChoice::Open { folder, extension: SET_EXTENSIONS[0] });
-    }
-
     /// Open a set file, asking first where the set open has changes not saved.
     pub(crate) fn open_set_file(&mut self, path: String) {
-        let file = self.session.document.set_file(self.session.is_drafting());
+        let file = self.session.set_file();
         self.run_operation(&OPEN, Request::new(Target::Opening { file, path }));
     }
 

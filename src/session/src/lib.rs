@@ -10,6 +10,7 @@ pub mod commands;
 mod constants;
 pub mod dialog_values;
 pub mod editing;
+pub mod file_chooser;
 pub mod input;
 pub mod keyswitch_dialog;
 pub mod navigation;

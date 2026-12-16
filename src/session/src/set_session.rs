@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
 //! draft held over the set while one is open, the operation waiting on a prompt, the clipboard, the status message and
-//! the notice open and the folder Open's chooser starts in.
+//! the notice open, the folder Open's chooser starts in, what the chooser waits to answer and quitting once saved.
 
 use std::path::{Path, PathBuf};
 
@@ -13,6 +13,7 @@ use llamatron_model::file::set_file::SetFile;
 use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
+use crate::file_chooser::FileChoice;
 use crate::navigation::Navigation;
 use crate::program_start::terminal_folder;
 use crate::prompts::PromptState;
@@ -37,7 +38,10 @@ pub struct SetSession {
     behind_draft: Option<Document>,
     /// The folder Open's chooser starts in while the program runs: the folder of the set last opened in place of
     /// another, else the one the program was started in from a terminal; none where the system chooses.
-    open_folder: Option<PathBuf>,
+    pub(crate) open_folder: Option<PathBuf>,
+    /// What the system's chooser was asked for, while it waits on its answer.
+    pub(crate) choosing: Option<FileChoice>,
+    pub(crate) is_quitting: bool,
 }
 
 impl SetSession {
@@ -52,6 +56,8 @@ impl SetSession {
             notice: None,
             behind_draft: None,
             open_folder: None,
+            choosing: None,
+            is_quitting: false,
         }
     }
 
@@ -64,11 +70,6 @@ impl SetSession {
         }
         self.document = document;
         self.navigation.start_over();
-    }
-
-    /// The folder Open's chooser starts in; none where the system chooses.
-    pub fn open_folder(&self) -> Option<&Path> {
-        self.open_folder.as_deref()
     }
 
     /// Open's chooser starting in the folder the program was started in, where a terminal started it.

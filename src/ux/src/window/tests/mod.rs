@@ -42,7 +42,7 @@ use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
     click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, press_on, test_window,
 };
-use crate::window::engine_request::UiFileChoice;
+use crate::window::engine_request::FileChoice;
 use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
 
 /// The keys this file presses, each by what it does here.
@@ -293,7 +293,7 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
         }
         assert_eq!(
             window.perform(key(ok)),
-            [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder(ExportKind::ALL[export]))]
+            [UiEngineRequest::ChooseFile(FileChoice::ExportFolder(ExportKind::ALL[export]))]
         );
         assert!(!window.has_subwindow(), "{ok:?} chooses and closes the dialog");
     }
@@ -464,10 +464,10 @@ fn help_closes_by_a_click_outside_it_and_by_its_x() {
 fn open_and_an_export_ask_the_engine_for_its_chooser() {
     let mut window = test_window();
     let control_o = key(OPEN_KEY);
-    let open = UiFileChoice::Open { folder: None, extension: SET_EXTENSIONS[0] };
+    let open = FileChoice::Open { folder: None, extension: SET_EXTENSIONS[0] };
     assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(open)]);
     let wav = window.perform(choose(Command::ExportWav));
-    assert_eq!(wav, [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder(ExportKind::Wav))]);
+    assert_eq!(wav, [UiEngineRequest::ChooseFile(FileChoice::ExportFolder(ExportKind::Wav))]);
     assert_eq!(window.perform(key(Key::F3)), Vec::new(), "F3 opens Help on About");
     let Some(UiSubwindowDescription::Open { title, tabs, .. }) = window.description().subwindow
     else {
@@ -493,7 +493,7 @@ fn open_starts_in_the_folder_of_the_set_last_opened() {
     let mut window = test_window();
     window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(TEST_SET.to_string()) }));
     let folder = std::path::Path::new(TEST_SET).parent().map(std::path::Path::to_path_buf);
-    let open = UiFileChoice::Open { folder, extension: SET_EXTENSIONS[0] };
+    let open = FileChoice::Open { folder, extension: SET_EXTENSIONS[0] };
     assert_eq!(window.perform(key(OPEN_KEY)), [UiEngineRequest::ChooseFile(open)]);
 }
 

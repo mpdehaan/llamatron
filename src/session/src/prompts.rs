@@ -237,8 +237,7 @@ mod tests {
     fn an_operation_asking_the_program_changes_nothing_of_the_set() {
         let mut session = SetSession::new(empty_set());
         let before = session.document.setlist().clone();
-        let file = session.document.set_file(session.is_drafting());
-        let result = session.run(&QUIT, Request::new(Target::File(file)));
+        let result = session.run(&QUIT, Request::new(Target::File(session.set_file())));
         let outcome = result.expect("Quit asks nothing").expect("Quit is not refused");
         assert_eq!(outcome.request, Some(ProgramRequest::Quit));
         assert_eq!(session.document.setlist(), &before, "the set is as it was");
@@ -250,8 +249,7 @@ mod tests {
     fn save_while_a_draft_is_held_is_refused() {
         let mut session = SetSession::new(empty_set());
         session.open_draft(empty_set());
-        let file = session.document.set_file(session.is_drafting());
-        let result = session.run(&SAVE, Request::new(Target::File(file)));
+        let result = session.run(&SAVE, Request::new(Target::File(session.set_file())));
         assert!(matches!(result, Some(Err(_))), "Save is refused");
         assert!(session.prompt().is_none(), "nothing is asked");
     }

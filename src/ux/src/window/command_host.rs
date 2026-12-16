@@ -5,7 +5,6 @@
 //! the window describes, an operation's prompts and result shown, and each action that reads where the cursor stands
 //! or a dialog the window holds, until the cursor's place (C4) and the dialogs (C5) are the session's.
 
-use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, TargetKind};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
@@ -17,7 +16,7 @@ use llamatron_session::set_session::SetSession;
 
 use crate::subwindows::confirmation::UiAnswer;
 use crate::window::arrange_clipboard::UiEdit;
-use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::engine_request::UiEngineRequest;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::glass::UiTypeSizeStep;
 use crate::window::history::UiHistoryDirection;
@@ -93,22 +92,25 @@ impl CommandHost for UiWindow {
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
-            ProgramRequest::ChooseSetFile => self.ask_set_file(),
-            ProgramRequest::Export(key) => {
-                if let Some(kind) = ExportKind::of_key(key) {
-                    self.choose_file(UiFileChoice::ExportFolder(kind));
+            ProgramRequest::ChooseSetFile
+            | ProgramRequest::ChooseSavePath
+            | ProgramRequest::Export(_) => {
+                if let Some(choice) = self.session.choose_file(&request) {
+                    self.asked.push(UiEngineRequest::ChooseFile(choice));
                 }
             }
             ProgramRequest::NextGlassColor => self.step_glass_color(),
             ProgramRequest::LargerType => self.step_type_size(UiTypeSizeStep::Larger),
             ProgramRequest::SmallerType => self.step_type_size(UiTypeSizeStep::Smaller),
-            ProgramRequest::ChooseSavePath => self.ask_save_as(),
             ProgramRequest::Write => self.write_in_place(),
             ProgramRequest::MarkSaved => {
                 self.session.document.mark_saved_if_file_matches();
             }
             ProgramRequest::Quit => self.asked.push(UiEngineRequest::Quit),
-            ProgramRequest::SaveThenQuit => self.save_then_quit(),
+            ProgramRequest::SaveThenQuit => {
+                self.session.quit_once_saved();
+                self.save();
+            }
             ProgramRequest::NewSet => self.start_new_set(),
             ProgramRequest::Open(path) => self.open_set_now(&path),
         }

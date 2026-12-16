@@ -121,7 +121,7 @@ use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
-use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::engine_request::UiEngineRequest;
 use crate::window::glass::{UiGlassColor, UiTypeSize};
 use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
@@ -166,9 +166,7 @@ pub struct UiWindow {
     revision: u64,
     boot: Option<UiBootDescription>,
     is_off: bool,
-    choosing: Option<UiFileChoice>,
     asked: Vec<UiEngineRequest>,
-    is_quitting: bool,
     glass_color: UiGlassColor,
     type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
@@ -205,9 +203,7 @@ impl UiWindow {
             revision: 0,
             boot: Some(UiBootDescription { times: BOOT_TIMES, shutdown: SHUTDOWN_TIMES }),
             is_off: false,
-            choosing: None,
             asked: Vec::new(),
-            is_quitting: false,
             glass_color: UiGlassColor::default(),
             type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
@@ -226,7 +222,9 @@ impl UiWindow {
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(page, _)| trail.pages().any(|open| open.address == *page));
-        self.go_on_quitting();
+        if self.session.go_on_quitting(self.has_subwindow()) {
+            self.asked.push(UiEngineRequest::Quit);
+        }
         let requests = std::mem::take(&mut self.asked);
         #[cfg(test)]
         crate::testing::record::record_requests(&requests);

@@ -4,7 +4,7 @@
 //! The system's own chooser of files and folders (answer 998), its answer sent back to the window as an input, none
 //! where the person cancelled.
 
-use llamatron_ux::window::engine_request::UiFileChoice;
+use llamatron_ux::window::engine_request::FileChoice;
 use llamatron_ux::window::input::{UiChosenPath, UiUserInput};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -13,7 +13,7 @@ use crate::commands::push;
 
 /// The chooser shown for what the window asks: a file to open, of its extension alone, the filter named by it; a file
 /// to save as; or the folder an export goes to.
-pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) {
+pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: FileChoice) {
     let chooser = app.dialog().file();
     let answering = app.clone();
     let answer = move |path: Option<FilePath>| {
@@ -21,14 +21,14 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) 
         push(&answering, UiUserInput::Chosen(UiChosenPath { path }));
     };
     match choice {
-        UiFileChoice::Open { folder, extension } => {
+        FileChoice::Open { folder, extension } => {
             let mut chooser = chooser.add_filter(extension, &[extension]);
             if let Some(folder) = folder {
                 chooser = chooser.set_directory(folder);
             }
             chooser.pick_file(answer);
         }
-        UiFileChoice::SaveAs { offer } => {
+        FileChoice::SaveAs { offer } => {
             let mut chooser = chooser;
             if let Some(name) = offer.file_name() {
                 chooser = chooser.set_file_name(name.to_string_lossy());
@@ -38,6 +38,6 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) 
             }
             chooser.save_file(answer);
         }
-        UiFileChoice::ExportFolder(_) => chooser.pick_folder(answer),
+        FileChoice::ExportFolder(_) => chooser.pick_folder(answer),
     }
 }

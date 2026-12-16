@@ -24,7 +24,7 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
 use crate::testing::{test_window, UiDescriptionReader};
-use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::engine_request::{FileChoice, UiEngineRequest};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
 use crate::window::tests::{choose, key};
 use crate::window::UiWindow;
@@ -175,7 +175,7 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     let offer = save_as_offer(None);
     let offered = typed_set_path(&offer.display().to_string());
     assert_eq!(offered.as_ref(), Some(&offer), "the name offered has the set's suffix already");
-    assert_eq!(asked, [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs { offer })]);
+    assert_eq!(asked, [UiEngineRequest::ChooseFile(FileChoice::SaveAs { offer })]);
     let path = saved_path(NEW_SET_FILE);
     let file = typed_set_path(&path.display().to_string()).expect("the file is named");
     let _ = std::fs::remove_file(&file);
@@ -218,7 +218,7 @@ fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
     let asked = window.perform(key(Key::Enter));
     assert_eq!(
         asked,
-        [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs {
+        [UiEngineRequest::ChooseFile(FileChoice::SaveAs {
             offer: save_as_offer(window.session.document.path())
         })],
         "YES goes on to Save As"
@@ -270,12 +270,35 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
     let offer = save_as_offer(None);
     assert_eq!(
         asked,
-        [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs { offer })],
+        [UiEngineRequest::ChooseFile(FileChoice::SaveAs { offer })],
         "Save asks where"
     );
     let path = saved_path(NEW_SET_FILE).with_file_name(NEW_SONG);
     let chosen = UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) });
     assert_eq!(window.perform(chosen), [UiEngineRequest::Quit], "saved, then quit");
+}
+
+/// "Save, then Quit" is given up where the system's chooser closes with no file chosen: the window stays, and a Save
+/// afterwards saves without quitting.
+#[test]
+fn save_then_quit_is_given_up_where_the_chooser_closes_with_no_file() {
+    let mut window = UiWindow::on_set(None).expect("a new set opens");
+    let song = window.session.document.current_song_name().to_string();
+    let renamed = (window.session.document)
+        .change_whole_set(|scope, _| ListedItem::song(&song).rename(scope, NEW_SONG));
+    renamed.expect("the song is renamed");
+    window.session.document.record_edit();
+    window.perform(choose(Command::Quit));
+    window.perform(key(Key::Down));
+    window.perform(key(Key::Enter));
+    let closed = UiUserInput::Chosen(UiChosenPath { path: None });
+    assert_eq!(window.perform(closed), Vec::new(), "the window stays");
+    assert!(window.session.document.is_dirty(), "nothing is saved");
+    window.perform(choose(Command::Save));
+    let path = saved_path("quit_given_up.yml");
+    let chosen = UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) });
+    assert_eq!(window.perform(chosen), Vec::new(), "saved, the window staying");
+    assert!(!window.session.document.is_dirty(), "the set is saved");
 }
 
 /// New starts a new set at once where the set open has no unsaved changes; where it has, it asks first, NO keeping the
