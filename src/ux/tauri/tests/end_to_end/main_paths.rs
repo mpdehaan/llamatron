@@ -585,38 +585,25 @@ fn hold_a_patterns_drawing(
     let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
 }
 
-/// The time signatures a pattern's lines are pictured at, each with the grouping chosen for it (UX-77's examples, and
-/// 11/8 counted 3+3+3+2), set on its Details.
-const PICTURED_METERS: [(&str, Option<&str>); 5] =
-    [("4/4", None), ("3/4", None), ("6/8", None), ("7/8", None), ("11/8", Some("3+3+3+2"))];
-/// The most `]` a field of choices is pressed to reach a choice before the choice is typed.
-const MOST_STEPS_TO_A_CHOICE: usize = 16;
-
-/// A field of a pattern's Details showing a value: stepped by `]` until it shows the value, else typed after ENTER.
+/// The time signature of the tests' set's songs, which a pattern plays until its own is chosen.
+const SONGS_METER: &str = "4/4";
+/// The time signatures chosen on a pattern's Details for its lines' pictures, each with the grouping chosen for it
+/// (UX-77's examples, and 9/8 counted 2+2+2+3).
+const PICTURED_METERS: [(&str, Option<&str>); 4] =
+    [("3/4", None), ("6/8", None), ("7/8", None), ("9/8", Some("2+2+2+3"))];
+/// A field of choices on a pattern's Details given a value as a person gives it: a click on the field opens its
+/// picker, and a click on the value's row chooses it.
 fn set_details_field(tour: &mut UiTour, label: &str, value: &str) {
     tour.click(DETAILS_TAB);
     tour.click(label);
-    let shows = |tour: &mut UiTour| {
-        let field: UiFieldShown = tour.ask(&UiDoorStep::Field { label: label.to_string() });
-        field.value.is_some_and(|shown| shown.split_whitespace().next() == Some(value))
-    };
-    let mut steps = 0;
-    while !shows(tour) && steps < MOST_STEPS_TO_A_CHOICE {
-        tour.press(&[STEP_UP]);
-        steps += 1;
-    }
-    if !shows(tour) {
-        tour.press(&[ENTER]);
-        let _: Value = tour.ask(&UiDoorStep::TypeBox { text: value.to_string() });
-        tour.press(&[ENTER]);
-    }
-    let is_shown = shows(tour);
-    tour.expect(is_shown, format!("{label} shows {value}"));
+    tour.click(value);
+    let field: UiFieldShown = tour.ask(&UiDoorStep::Field { label: label.to_string() });
+    let is_shown = field.value.as_deref() == Some(value);
+    tour.expect(is_shown, format!("{label} shows {:?}, not {value}", field.value));
 }
 
 /// A melodic pattern's Roll and Grid, as the sidebar opens them, pictured in each meter set on its Details, under the
-/// tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps; the pattern's time
-/// signature and grouping then given back to its song.
+/// tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps.
 pub(crate) fn a_patterns_roll_and_grid_are_pictured_in_each_meter(tour: &mut UiTour) {
     let (hint, patterns) = pattern_rows().unwrap_or_default();
     let _: Value = tour.ask(&UiDoorStep::Button { hint });
@@ -625,20 +612,21 @@ pub(crate) fn a_patterns_roll_and_grid_are_pictured_in_each_meter(tour: &mut UiT
         tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
     });
     tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
+    picture_roll_and_grid(tour, SONGS_METER);
     for (meter, grouping) in PICTURED_METERS {
         set_details_field(tour, TIME_SIGNATURE.label(), meter);
         if let Some(grouping) = grouping {
             set_details_field(tour, GROUPING.label(), grouping);
         }
-        for tab in [ROLL_TAB, STEPS_TAB] {
-            tour.click(tab);
-            tour.stop_named(&format!("pattern {tab} in {meter}"));
-        }
+        picture_roll_and_grid(tour, meter);
     }
-    for label in [GROUPING.label(), TIME_SIGNATURE.label()] {
-        tour.click(DETAILS_TAB);
-        tour.click(label);
-        tour.press(&[CLEAR]);
+}
+
+/// The open pattern's Roll and Grid, each at a stop named by its tab and its meter.
+fn picture_roll_and_grid(tour: &mut UiTour, meter: &str) {
+    for tab in [ROLL_TAB, STEPS_TAB] {
+        tour.click(tab);
+        tour.stop_named(&format!("pattern {tab} in {meter}"));
     }
 }
 
