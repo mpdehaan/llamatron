@@ -7,6 +7,7 @@
 // the ink at half strength; and while the page's cursor is in it, the drawing is the cursor's one place and the cells
 // its own cursor covers are inverted, as the tracker draws them. Its lines, boxes and paths, such as the piano roll's
 // notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.
+import type { ComponentChildren } from 'preact';
 import type {
   Drawing as DrawingShown,
   Primitive,
@@ -51,6 +52,7 @@ const DOTS_ACROSS_TOKEN = '--dots-across';
 const DOTS_DOWN_TOKEN = '--dots-down';
 /** The class of the layer of shapes laid under a drawing's text, and the mark of its play head's line. */
 export const SHAPES_CLASS = 'drawing-shapes';
+const PLAY_HEAD_LAYER_CLASS = 'play-head-layer';
 export const PLAY_HEAD_ATTRIBUTE = 'data-play-head';
 
 /** A measure of the page's from its style sheet. */
@@ -101,35 +103,49 @@ function Shape({ primitive }: { primitive: Primitive }) {
   }
 }
 
-/** The drawing's primitives laid under its text, cell for cell, in dots; and the line of the moment playing where the
- * drawing has one, placed each frame by the lights. */
-function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
+/** A layer of shapes over the drawing's cells, in dots. */
+function Layer({ drawing, kind, children }: { drawing: DrawingShown; kind: string; children: ComponentChildren }) {
   const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
-  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
-  const span = drawing.play_head;
   return (
     <svg
-      class={SHAPES_CLASS}
+      class={kind}
       style={{ '--columns': columns, '--lines': lines }}
       viewBox={`0 0 ${columns * cellDots().across} ${lines * cellDots().down}`}
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {shown.map((primitive) => (
-        <Shape primitive={primitive} />
-      ))}
-      {span && (
-        <line
-          class={roleClass(RoleValues.PlayHead)}
-          {...{ [PLAY_HEAD_ATTRIBUTE]: '' }}
-          x1={span.left}
-          x2={span.left}
-          y1={span.top}
-          y2={span.bottom}
-        />
-      )}
+      {children}
     </svg>
+  );
+}
+
+/** The drawing's primitives laid under its text, cell for cell, in dots; and the line of the moment playing where the
+ * drawing has one, placed each frame by the lights, in a layer of its own, as WebKit draws a filter such as the line's
+ * glow on a layer and never on a shape inside one. */
+function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
+  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
+  const span = drawing.play_head;
+  return (
+    <>
+      <Layer drawing={drawing} kind={SHAPES_CLASS}>
+        {shown.map((primitive) => (
+          <Shape primitive={primitive} />
+        ))}
+      </Layer>
+      {span && (
+        <Layer drawing={drawing} kind={`${SHAPES_CLASS} ${PLAY_HEAD_LAYER_CLASS}`}>
+          <line
+            class={roleClass(RoleValues.PlayHead)}
+            {...{ [PLAY_HEAD_ATTRIBUTE]: '' }}
+            x1={span.left}
+            x2={span.left}
+            y1={span.top}
+            y2={span.bottom}
+          />
+        </Layer>
+      )}
+    </>
   );
 }
 

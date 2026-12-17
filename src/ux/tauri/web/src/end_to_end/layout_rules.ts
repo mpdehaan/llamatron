@@ -720,6 +720,58 @@ function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   });
 }
 
+/** Rule 30: every run of a drawing's text stands on its own line and column of the drawing's layer of shapes, its
+ * middle on its line's middle, so that each row's label and each cell's value sit between the lines drawn around them
+ * from the top of the drawing to its foot. */
+function textOnItsShapes(glass: HTMLElement): string[] {
+  return all(glass, '.character-grid').flatMap((drawing) => {
+    const layer = drawing.querySelector<SVGSVGElement>(`:scope > .${SHAPES_CLASS}`);
+    if (!layer) {
+      return [];
+    }
+    const box = layer.getBoundingClientRect();
+    const lines = Number(layer.style.getPropertyValue('--lines'));
+    const columns = Number(layer.style.getPropertyValue('--columns'));
+    if (!lines || !columns) {
+      return [];
+    }
+    const [across, down] = [box.width / columns, box.height / lines];
+    const walker = document.createTreeWalker(drawing, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const problems: string[] = [];
+    let [line, column] = [0, 0];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      let offset = 0;
+      for (const character of characters(node.textContent ?? '')) {
+        const start = offset;
+        offset += character.length;
+        if (character === '\n') {
+          [line, column] = [line + 1, 0];
+          continue;
+        }
+        if (character.trim()) {
+          range.setStart(node, start);
+          range.setEnd(node, offset);
+          const glyph = range.getBoundingClientRect();
+          const middle = glyph.top + glyph.height * HALF;
+          const isOff =
+            Math.abs(middle - (box.top + (line + HALF) * down)) > 1 ||
+            Math.abs(glyph.left - (box.left + column * across)) > 1;
+          if (isOff) {
+            problems.push(`30: "${character}" on a drawing's line ${line + 1} stands off its place among the lines`);
+            break;
+          }
+        }
+        column += 1;
+      }
+      if (problems.length > 0) {
+        break;
+      }
+    }
+    return problems;
+  });
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -840,6 +892,7 @@ export function brokenRules(): string[] {
     ...arrowsShowOnlyForWhatIsHeld(),
     ...scrollBoxesEndOnWholeLines(glass),
     ...shapesInsideTheirDrawing(glass),
+    ...textOnItsShapes(glass),
   ];
 }
 

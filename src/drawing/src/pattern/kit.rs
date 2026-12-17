@@ -153,11 +153,7 @@ impl<'a> PatternDrawing<'a> {
         let KitView { steps, height } = view;
         let voices = self.voices();
         let chosen = self.cursor.kit.voice();
-        let mut parts = vec![
-            StepGridPart::Rule(RuledLineKind::Top),
-            StepGridPart::StepNumbers,
-            StepGridPart::Rule(RuledLineKind::Heading),
-        ];
+        let mut parts = StepGridPart::head();
         for line in self.voices_window(voices.len(), height).visible_items() {
             let place = voice_line(line, voices.len());
             let voice = &voices[place];

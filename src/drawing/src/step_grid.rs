@@ -17,6 +17,9 @@ use crate::text::Text;
 use crate::vertical_gauge::bar_box;
 use crate::SPACE;
 
+/// The lines between a row's gauge and its value, where the rule under the gauge stands.
+pub const GAUGE_RULE_LINES: usize = 1;
+
 pub enum StepGridPart {
     Rule(RuledLineKind),
     StepNumbers,
@@ -24,6 +27,15 @@ pub enum StepGridPart {
 }
 
 impl StepGridPart {
+    /// The parts every grid of steps starts with: the frame's top, the step numbers and the rule under them.
+    pub fn head() -> Vec<StepGridPart> {
+        vec![
+            StepGridPart::Rule(RuledLineKind::Top),
+            StepGridPart::StepNumbers,
+            StepGridPart::Rule(RuledLineKind::Heading),
+        ]
+    }
+
     /// The lines the part is drawn on.
     fn height(&self) -> usize {
         match self {
@@ -132,9 +144,14 @@ impl StepGrid {
         drawing.widen_to_shapes();
     }
 
-    /// The bars of a row's gauge, a box on each line a step's bar fills, the row's first line on a line of the drawing.
+    /// The bars of a row's gauge, a box on each line a step's bar fills, and the rule under the gauge, through the
+    /// middle of the line after it; the row's first line on a line of the drawing.
     fn add_gauge(&self, drawing: &mut Drawing, row: &RowLines, top: u32) {
         let columns = self.columns();
+        if let Some(fills) = row.gauge.first() {
+            let rule = line_middle(top + fills.len() as u32);
+            drawing.primitives.push(columns.across(rule, RuledLineKind::Inner.role()));
+        }
         for (step, fills) in (row.first..).zip(&row.gauge) {
             let Some(column) = columns.cell_column(step) else { continue };
             let bars = (top..)

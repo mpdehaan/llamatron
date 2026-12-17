@@ -58,8 +58,8 @@
      2026-12-17). */
   --cursor-outline: 2px;
   --play-head: rgb(255 255 255 / 95%);
-  --play-glow: drop-shadow(0 0 2px rgb(255 255 255 / 90%)) drop-shadow(0 0 6px rgb(255 255 255 / 60%))
-    drop-shadow(0 0 14px rgb(255 255 255 / 35%));
+  --play-glow: drop-shadow(0 0 3px rgb(255 255 255 / 100%)) drop-shadow(0 0 8px rgb(255 255 255 / 75%))
+    drop-shadow(0 0 18px rgb(255 255 255 / 50%));
   /* The ink's tints a drawing's lines take: a step line, a pitch's row line and an octave's boundary (the user's
      mockup). */
   --step-line-ink: color-mix(in srgb, var(--glass-ink) 25%, transparent);

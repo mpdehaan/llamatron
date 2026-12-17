@@ -332,6 +332,10 @@
   visibility: hidden;
   stroke: var(--play-head);
   stroke-width: var(--heavy-line);
+}
+
+/* The glow stands on the play head's own layer: WebKit draws a filter on a layer, never on a shape inside one. */
+.play-head-layer {
   filter: var(--play-glow);
 }
 

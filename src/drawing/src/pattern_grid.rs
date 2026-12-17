@@ -318,7 +318,8 @@ pub struct RowLines {
     pub blocked: Vec<usize>,
     /// The steps whose cells show the value their track or song gives, having none of their own.
     pub inherited: Vec<usize>,
-    /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge.
+    /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge. The
+    /// line after the gauge's is the rule under it, left blank.
     pub gauge: Vec<Vec<GaugeFill>>,
 }
 
