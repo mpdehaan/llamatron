@@ -48,7 +48,6 @@ impl UiWindow {
 
     /// The facts that hold where the person is.
     fn command_context(&self) -> CommandContext {
-        let place = self.arrange_place();
         let address = self.page_address();
         CommandContext::of(
             [
@@ -73,19 +72,6 @@ impl UiWindow {
                     matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),
                 ),
                 (Fact::NoDialogOpen, !self.has_subwindow()),
-                (Fact::OnArrange, *address == PageAddress::Arrange),
-                (
-                    Fact::OnSceneOrClip,
-                    matches!(
-                        place,
-                        Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)
-                    ),
-                ),
-                (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader(_)))),
-                (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
-                (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
-                (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
-                (Fact::OnAddScene, place == Some(Focus::AddScene)),
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
@@ -95,9 +81,27 @@ impl UiWindow {
                 (Fact::OnSection, matches!(self.page_cursor(), Some(Focus::Section(_)))),
             ]
             .into_iter()
+            .chain(self.arrange_facts())
             .chain(self.steps_facts())
             .chain(self.sidebar_facts()),
         )
+    }
+
+    /// The facts of Arrange: whether it is shown and what its cursor is on.
+    fn arrange_facts(&self) -> Vec<(Fact, bool)> {
+        let place = self.arrange_place();
+        vec![
+            (Fact::OnArrange, *self.page_address() == PageAddress::Arrange),
+            (
+                Fact::OnSceneOrClip,
+                matches!(place, Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)),
+            ),
+            (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader(_)))),
+            (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
+            (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
+            (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
+            (Fact::OnAddScene, place == Some(Focus::AddScene)),
+        ]
     }
 
     /// The facts of the sidebar: the mode shown and what its cursor is on.
