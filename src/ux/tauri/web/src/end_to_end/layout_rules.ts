@@ -720,11 +720,10 @@ function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   });
 }
 
-/** The width in characters of the cell a run of a drawing's text is centered across; none for text standing a
- * character a column. */
-function centeredCellWidth(node: Node): number | null {
+/** The cell a run of a drawing's text is centered across; none for text standing a character a column. */
+function centeredCell(node: Node): HTMLElement | null {
   const cell = node.parentElement?.closest(`.${CENTERED_CELL_CLASS}`);
-  return cell instanceof HTMLElement ? Number(cell.style.getPropertyValue(CELL_WIDTH_TOKEN)) : null;
+  return cell instanceof HTMLElement ? cell : null;
 }
 
 /** A drawing's layer of shapes as measured: its box and the size of a character's cell across and down. */
@@ -740,11 +739,18 @@ function placedTexts(drawing: HTMLElement): PlacedText[] {
   const range = document.createRange();
   const placed: PlacedText[] = [];
   let [line, column] = [0, 0];
+  let lastCell: HTMLElement | null = null;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const width = centeredCellWidth(node);
-    if (width !== null) {
-      range.selectNodeContents(node);
-      const text = node.textContent ?? '';
+    const cell = centeredCell(node);
+    if (cell) {
+      // A cell is placed once, whole, however many text nodes the engine splits its value into.
+      if (cell === lastCell) {
+        continue;
+      }
+      lastCell = cell;
+      const text = cell.textContent;
+      const width = Number(cell.style.getPropertyValue(CELL_WIDTH_TOKEN));
+      range.selectNodeContents(cell);
       placed.push({ text, line, column, width, isCentered: true, drawn: range.getBoundingClientRect() });
       column += width;
       continue;
