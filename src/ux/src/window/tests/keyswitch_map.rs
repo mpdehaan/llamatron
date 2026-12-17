@@ -5,18 +5,24 @@
 //! K or the Keyswitch map button opens it; N renames a slot in its box; ENTER opens the one-octave note picker, whose
 //! arrows move the note and whose ENTER takes it; Bksp empties a slot; OK writes the map as one undo step, and Cancel
 //! or ESC leaves the instrument as it was; ESC closes the note picker alone; a click on a slot's note puts the cursor
-//! there.
+//! there, and a double click opens its note picker, or on its name its box; a click on a picker's key takes its note;
+//! an empty slot shows none for its name and note, and the picker its keys' legend.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_session::input::key::Key;
-use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace};
+use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace, NOTE_PICKER_LEGEND};
 use llamatron_session::open_dialog::{AnswerButton, OpenDialog};
 use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
+use llamatron_strings::marks::{MSG_NONE_SHOWN, MSG_PICKER_MARK};
 use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
+use llamatron_strings::text::legends::{MSG_LEGEND_LABEL, MSG_LEGEND_WHAT};
+use llamatron_strings::{fill, named};
 
+use crate::description::grid::UiCharacterGrid;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::TEST_TRACK;
@@ -169,28 +175,127 @@ fn cancel_and_esc_leave_the_instrument_as_it_was() {
     assert_eq!(written_map(&reader), None, "ESC writes nothing");
 }
 
-/// A click on a character of the open dialog's drawing.
-fn click_in_drawing(reader: &mut UiDescriptionReader, cell: UiGridCell) {
-    let target = match reader.subwindow() {
-        Some(UiSubwindowDescription::Open { look, .. }) => match look.as_ref() {
-            UiPageDescription::Details(details) => {
-                details.grid.as_ref().and_then(|grid| grid.target)
-            }
+/// The open dialog's drawing.
+fn drawing(reader: &UiDescriptionReader) -> Option<&UiCharacterGrid> {
+    match reader.subwindow()? {
+        UiSubwindowDescription::Open { look, .. } => match look.as_ref() {
+            UiPageDescription::Details(details) => details.grid.as_ref(),
             _ => None,
         },
         _ => None,
+    }
+}
+
+/// A click, or a double click's two, on a character of the open dialog's drawing.
+fn click_in_drawing(reader: &mut UiDescriptionReader, cell: UiGridCell, clicks: UiClickCount) {
+    let target = drawing(reader).and_then(|grid| grid.target).expect("the map's drawing");
+    let button = UiPointerButton::Main;
+    let presses = match clicks {
+        UiClickCount::Single => vec![UiClickCount::Single],
+        UiClickCount::Double => vec![UiClickCount::Single, UiClickCount::Double],
     };
-    let target = target.expect("the map's drawing");
-    let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
-    reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: Some(cell) }));
+    for clicks in presses {
+        let press = UiPointerPress { target, button, clicks, cell: Some(cell) };
+        reader.send(UiUserInput::Pointer(press));
+    }
+}
+
+/// The character of a slot's cell, its note's far to the right of its name.
+fn slot_cell(slot: usize, column: MapColumn) -> UiGridCell {
+    let (heading_lines, name_column, far_right) = (1, 6, 40);
+    let line = u32::try_from(slot + heading_lines).unwrap_or_default();
+    let column = match column {
+        MapColumn::Name => name_column,
+        MapColumn::Note => far_right,
+    };
+    UiGridCell { line, column }
 }
 
 #[test]
 fn a_click_on_a_slots_note_puts_the_cursor_there() {
     let mut reader = open_map();
-    let (slot, heading_lines, far_right) = (3, 1, 40);
-    let line = u32::try_from(slot + heading_lines).unwrap_or_default();
-    click_in_drawing(&mut reader, UiGridCell { line, column: far_right });
+    let slot = 3;
+    click_in_drawing(&mut reader, slot_cell(slot, MapColumn::Note), UiClickCount::Single);
     let place = map(&reader).map(KeyswitchMap::place);
     assert_eq!(place, Some(MapPlace::Cell(slot, MapColumn::Note)), "the cursor stands on the note");
+}
+
+#[test]
+fn a_slot_with_no_name_or_note_shows_none_for_each_and_its_note_the_mark_of_its_picker() {
+    let reader = open_map();
+    let heading_lines = 1;
+    let name_and_note = 2;
+    let line = drawing(&reader).and_then(|grid| grid.lines.get(heading_lines)).cloned();
+    let line = line.expect("the first slot's line");
+    assert_eq!(line.matches(MSG_NONE_SHOWN).count(), name_and_note, "{line}");
+    assert!(line.trim_end().ends_with(MSG_PICKER_MARK), "{line}");
+}
+
+#[test]
+fn a_double_click_on_a_slots_note_opens_its_note_picker() {
+    let mut reader = open_map();
+    let slot = 2;
+    click_in_drawing(&mut reader, slot_cell(slot, MapColumn::Note), UiClickCount::Double);
+    let place = map(&reader).map(KeyswitchMap::place);
+    assert_eq!(place, Some(MapPlace::Cell(slot, MapColumn::Note)), "the cursor stands on the note");
+    assert!(map(&reader).and_then(KeyswitchMap::picked_note).is_some(), "the note picker opens");
+}
+
+#[test]
+fn a_double_click_on_a_slots_name_opens_its_box() {
+    let mut reader = open_map();
+    let slot = 2;
+    click_in_drawing(&mut reader, slot_cell(slot, MapColumn::Name), UiClickCount::Double);
+    let place = map(&reader).map(KeyswitchMap::place);
+    assert_eq!(place, Some(MapPlace::Cell(slot, MapColumn::Name)), "the cursor stands on the name");
+    assert!(map(&reader).is_some_and(|map| map.typed_name().is_some()), "the slot's box opens");
+}
+
+/// The character of a white key's name under the note picker's keys, by its pitch class.
+fn key_name_cell(reader: &UiDescriptionReader, pitch_class: usize) -> UiGridCell {
+    let name = format!(" {} ", SHARP_NAMES[pitch_class]);
+    let lines = drawing(reader).map(|grid| grid.lines.clone()).unwrap_or_default();
+    let found = lines.iter().enumerate().find_map(|(line, text)| {
+        let at = text.find(&name)?;
+        let column = text[..at].chars().count() + 1;
+        Some(UiGridCell { line: u32::try_from(line).ok()?, column: u32::try_from(column).ok()? })
+    });
+    found.expect("the key's name under the picker's keys")
+}
+
+#[test]
+fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
+    let mut reader = open_map();
+    reader.press(Key::Enter);
+    let opened = map(&reader).and_then(KeyswitchMap::picked_note).expect("the note picker opens");
+    let g = 7;
+    let g_key = key_name_cell(&reader, g);
+    click_in_drawing(&mut reader, g_key, UiClickCount::Single);
+    assert_eq!(
+        map(&reader).and_then(KeyswitchMap::picked_note),
+        None,
+        "the click closes the picker"
+    );
+    down_to_ok(&mut reader);
+    reader.press(Key::Enter);
+    let written = written_map(&reader).unwrap_or_default();
+    let first = written.first().cloned().flatten().and_then(|slot| slot.own(&NOTE));
+    let octave = i64::try_from(SHARP_NAMES.len()).unwrap_or_default();
+    let g_of_the_octave = opened - opened.rem_euclid(octave) + g as i64;
+    assert_eq!(first, Some(g_of_the_octave), "the key's note in the picker's octave is written");
+}
+
+#[test]
+fn the_note_picker_shows_its_keys_legend() {
+    let mut reader = open_map();
+    reader.press(Key::Enter);
+    let text = drawing(&reader).map(|grid| grid.lines.join("\n")).unwrap_or_default();
+    for (name, what) in NOTE_PICKER_LEGEND {
+        let entry = format!(
+            "{}{}",
+            named(MSG_LEGEND_LABEL, &[(fill::LABEL, name.into())]),
+            named(MSG_LEGEND_WHAT, &[(fill::WHAT, what.into())]).trim_end()
+        );
+        assert!(text.contains(&entry), "{entry} in {text}");
+    }
 }

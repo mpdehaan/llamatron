@@ -105,7 +105,6 @@ src/strings/src/text/labels.rs MSG_WIZARD_WITH_BAND_BUTTON
 src/strings/src/text/labels.rs MSG_WIZARD_WRITTEN_BY_HAND
 src/strings/src/text/labels.rs MSG_WIZARD_WRITTEN_BY_WIZARD
 src/strings/src/text/legends.rs CARRY
-src/strings/src/text/legends.rs LegendWord
 src/strings/src/text/legends.rs MSG_ANOTHER_TAKE_WHAT
 src/strings/src/text/legends.rs MSG_APPLY_WHAT
 src/strings/src/text/legends.rs MSG_EDIT_NOTES_WHAT
@@ -119,7 +118,6 @@ src/strings/src/text/marks.rs MSG_ENERGY_FULL
 src/strings/src/text/marks.rs MSG_MOVING_CLOSE
 src/strings/src/text/marks.rs MSG_MOVING_OPEN
 src/strings/src/text/marks.rs MSG_NEW_ROW
-src/strings/src/text/marks.rs MSG_PICKER_MARK
 src/strings/src/text/marks.rs MSG_TREE_OPEN_MARK
 src/strings/src/text/messages.rs MSG_WIZARD_ANOTHER_TAKE
 src/strings/src/text/messages.rs MSG_WIZARD_LISTENING_ALONE

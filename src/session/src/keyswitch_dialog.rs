@@ -18,27 +18,26 @@ use llamatron_model::objects::pattern::keyswitches::{
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::{fill, marks, messages, named};
+use llamatron_strings::{fill, messages, named};
 
 use crate::input::key::Key;
 use crate::open_dialog::AnswerButton;
 
-/// An instrument's keyswitch slots as a keyswitch dialog lists them: each slot's name, the mark for none where it has
-/// none, and its note's text, empty where it has none.
+/// An instrument's keyswitch slots as a keyswitch dialog lists them: each slot's name and its note's text, where it has
+/// them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyswitchSlots {
-    names: Vec<String>,
-    notes: Vec<String>,
+    names: Vec<Option<String>>,
+    notes: Vec<Option<String>>,
 }
 
 impl KeyswitchSlots {
     /// The slots of a keyswitch map, their notes named as the set names notes.
     pub fn new(setlist: &Setlist, keyswitches: &[NamedKeyswitch]) -> KeyswitchSlots {
-        let none = || marks::MSG_NONE_SHOWN.to_string();
-        let names = keyswitches.iter().map(|keyswitch| keyswitch.own(&NAME).unwrap_or_else(none));
-        let notes = keyswitches.iter().map(|keyswitch| {
-            keyswitch.own(&NOTE).map_or(String::new(), |note| note_text(setlist, note))
-        });
+        let names = keyswitches.iter().map(|keyswitch| keyswitch.own(&NAME));
+        let notes = keyswitches
+            .iter()
+            .map(|keyswitch| keyswitch.own(&NOTE).map(|note| note_text(setlist, note)));
         KeyswitchSlots { names: names.collect(), notes: notes.collect() }
     }
 
@@ -47,13 +46,14 @@ impl KeyswitchSlots {
         self.names.len()
     }
 
-    pub fn name(&self, slot: usize) -> &str {
-        &self.names[slot]
+    /// A slot's name, where it has one.
+    pub fn name(&self, slot: usize) -> Option<&str> {
+        self.names[slot].as_deref()
     }
 
-    /// A slot's note, empty where the slot has none.
-    pub fn note(&self, slot: usize) -> &str {
-        &self.notes[slot]
+    /// A slot's note, where it has one.
+    pub fn note(&self, slot: usize) -> Option<&str> {
+        self.notes[slot].as_deref()
     }
 }
 

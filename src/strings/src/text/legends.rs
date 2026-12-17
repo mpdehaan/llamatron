@@ -18,6 +18,8 @@ impl KeyName {
     pub const F3: &'static str = "F3";
     pub const PAGE_UP: &'static str = "PgUp";
     pub const PAGE_DOWN: &'static str = "PgDn";
+    pub const UP_DOWN: &'static str = "↑↓";
+    pub const LEFT_RIGHT: &'static str = "←→";
 }
 
 pub const MSG_FROM_SUBGENRE_WHAT: &str = "from subgenre";
@@ -26,7 +28,15 @@ pub struct LegendWord;
 impl LegendWord {
     pub const CARRY: &'static str = "carry";
     pub const RESET: &'static str = "reset";
+    pub const CHOOSE: &'static str = "choose";
+    pub const CLOSE: &'static str = "close";
 }
+
+/// A key's name in a legend drawn in a dialog, and the word after it saying what the key does.
+pub const MSG_LEGEND_LABEL: &str = " {label} ";
+pub const MSG_LEGEND_WHAT: &str = " {what}  ";
+pub const MSG_PLACE_NOTE_WHAT: &str = "note";
+pub const MSG_KEYSWITCH_OCTAVE_WHAT: &str = "octave";
 
 pub const MSG_SONG_WHAT: &str = "song ({name})";
 pub const MSG_PATTERN_WHAT: &str = "pattern ({name})";

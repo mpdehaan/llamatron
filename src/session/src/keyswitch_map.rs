@@ -11,9 +11,11 @@ use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::keyswitches::{
-    instrument_keyswitches, next_keyswitch_note, note_by_octaves, note_within_octave,
+    instrument_keyswitches, next_keyswitch_note, note_at_pitch_class, note_by_octaves,
+    note_within_octave,
 };
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_strings::text::legends::{self, KeyName, LegendWord};
 use llamatron_strings::{fill, messages, named};
 
 use crate::input::key::Key;
@@ -26,6 +28,13 @@ const RENAME_KEY: Key = Key::Character('n');
 /// A step of the note picker up and down, by a semitone or an octave.
 const UPWARD: i64 = 1;
 const DOWNWARD: i64 = -1;
+/// The note picker's keys as its legend shows them, in the text UI's order: each key's name and what it does.
+pub const NOTE_PICKER_LEGEND: [(&str, &str); 4] = [
+    (KeyName::ESCAPE, LegendWord::CLOSE),
+    (KeyName::LEFT_RIGHT, legends::MSG_PLACE_NOTE_WHAT),
+    (KeyName::UP_DOWN, legends::MSG_KEYSWITCH_OCTAVE_WHAT),
+    (KeyName::ENTER, LegendWord::CHOOSE),
+];
 
 /// A column of the map's table: a slot's name or its note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -124,7 +133,7 @@ impl KeyswitchMap {
                 return None;
             }
             (MapPlace::Cell(..), RENAME_KEY) => {
-                self.typed_name = Some(self.slot().and_then(|(_, name)| name).unwrap_or_default());
+                self.start_rename();
                 return None;
             }
             (MapPlace::Cell(slot, _), Key::Backspace) => {
@@ -146,6 +155,11 @@ impl KeyswitchMap {
             (place, _) => place,
         };
         None
+    }
+
+    /// The box of the slot under the cursor opened to type its name in, holding its name.
+    fn start_rename(&mut self) {
+        self.typed_name = Some(self.slot().and_then(|(_, name)| name).unwrap_or_default());
     }
 
     /// A key on the note picker open on a note.
@@ -201,11 +215,34 @@ impl KeyswitchMap {
         self.picked_note.take().is_some() || self.typed_name.take().is_some()
     }
 
+    /// Whether neither the note picker nor a name's box is open over the table.
+    fn is_table_shown(&self) -> bool {
+        self.picked_note.is_none() && self.typed_name.is_none()
+    }
+
     /// A click on a slot's cell, the cursor put there.
     pub fn click_cell(&mut self, slot: usize, column: MapColumn) {
-        if slot < self.keyswitches.len() && self.picked_note.is_none() && self.typed_name.is_none()
-        {
+        if slot < self.keyswitches.len() && self.is_table_shown() {
             self.place = MapPlace::Cell(slot, column);
+        }
+    }
+
+    /// A double click on a slot's cell opens what its first click put the cursor on: a name's box to type it in, a
+    /// note's picker; elsewhere nothing.
+    pub fn open_cell(&mut self, slot: usize, column: MapColumn) {
+        if self.place != MapPlace::Cell(slot, column) || !self.is_table_shown() {
+            return;
+        }
+        match column {
+            MapColumn::Name => self.start_rename(),
+            MapColumn::Note => self.open_note_picker(),
+        }
+    }
+
+    /// A click on a key of the note picker: the note of the key's pitch class in the picker's octave taken.
+    pub fn click_note_key(&mut self, pitch_class: i64) {
+        if let Some(note) = self.picked_note {
+            self.take_note(note_at_pitch_class(note, pitch_class));
         }
     }
 

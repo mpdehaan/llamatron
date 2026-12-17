@@ -32,6 +32,8 @@ pub const BOX_SIDES: usize = 2;
 pub const BOX_INDENT: usize = 2;
 /// A fly-out box's top edge, above its first line.
 pub const BOX_TOP: usize = 1;
+/// The column a fly-out's text starts at: past its shift, its left side and the cell inside it.
+pub const FLYOUT_TEXT_COLUMN: usize = FLYOUT_SHIFT + (BOX_SIDES + BOX_INDENT) / 2;
 
 /// A fly-out's lines in a box laid over a dialog's lines of a width, from their top, shifted right as the text UI shifts
 /// it, the box covering at least so many lines.
@@ -99,8 +101,9 @@ pub fn drawing_dialog(
 }
 
 /// The place of a pattern's step dialog under the pointer, on its drawing: a row of the Chord dialog or of its fly-out,
-/// a slot of the Keyswitch dialog, else the drawing; none off its drawing. The second click of a double click lands on
-/// the drawing alone, so that a double click flips a tension or a slot once (2554).
+/// a slot of the Keyswitch dialog, the Keyswitch Map's place, else the drawing; none off its drawing. The second click of
+/// a double click lands on the drawing alone, so that a double click flips a tension or a slot once (2554), except on
+/// the Keyswitch Map, where it opens the cell its first click stood on.
 pub fn step_dialog_spot(
     dialog: &OpenDialog,
     document: &Document,
@@ -114,10 +117,11 @@ pub fn step_dialog_spot(
     if press.target != UiTargetId(range.first()) {
         return None;
     }
-    let spot = match (dialog, press.cell.filter(|_| press.clicks == UiClickCount::Single)) {
+    let single = press.cell.filter(|_| press.clicks == UiClickCount::Single);
+    let spot = match (dialog, single) {
+        (OpenDialog::KeyswitchMap(map), _) => keyswitch_map_spot(map, document, press),
         (OpenDialog::Chord(chord), Some(cell)) => chord_spot(chord, cell),
         (OpenDialog::Keyswitch(_), Some(cell)) => keyswitch_spot(cell),
-        (OpenDialog::KeyswitchMap(map), Some(cell)) => keyswitch_map_spot(map, document, cell),
         _ => None,
     };
     Some(spot.unwrap_or(DialogSpot::Drawing))

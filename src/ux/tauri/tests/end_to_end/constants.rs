@@ -58,10 +58,12 @@ pub(crate) const JUMP: &str = "j";
 pub(crate) const INSERT: &str = "i";
 pub(crate) const COPY: &str = "c";
 pub(crate) const PASTE: &str = "v";
-/// The pictures of the Chord dialog, its fly-out and the Keyswitch dialog.
+/// The pictures of the Chord dialog, its fly-out, the Keyswitch dialog, the Keyswitch Map and the map's note picker.
 pub(crate) const CHORD_PICTURE: &str = "chord_dialog";
 pub(crate) const FLYOUT_PICTURE: &str = "chord_dialog_flyout";
 pub(crate) const KEYSWITCH_PICTURE: &str = "keyswitch_dialog";
+pub(crate) const KEYSWITCH_MAP_PICTURE: &str = "keyswitch_map";
+pub(crate) const NOTE_PICKER_PICTURE: &str = "keyswitch_map_note_picker";
 
 /// The page's call of an input, where its input says its kind, the input that asks the program to close, and the call
 /// that asks what the window shows.

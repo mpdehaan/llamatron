@@ -7,12 +7,15 @@
 //! again; K opens the Keyswitch dialog, a click on a slot flips it, and ENTER writes it. Each is taken back by Undo.
 
 use llamatron_model::pages::chord_lists::ChordList;
+use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 
 use crate::constants::{
-    CHORD_KEY, CHORD_PICTURE, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_PICTURE, UNDO,
+    CHORD_KEY, CHORD_PICTURE, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_MAP_PICTURE,
+    KEYSWITCH_PICTURE, NOTE_PICKER_PICTURE, UNDO,
 };
 use crate::roll::drag;
 use crate::tour::{picture_path, UiTour};
+use crate::window::UiShown;
 use crate::{UiDoorStep, UiSubwindowShown};
 
 const ENTER_KEY: &str = "Enter";
@@ -30,6 +33,9 @@ const LARGE_WINDOW: (u32, u32) = (1920, 1200);
 /// The Chord dialog's title's start, and the Keyswitch dialog's.
 const CHORD_TITLE: &str = "Chord:";
 const KEYSWITCH_TITLE: &str = "Keyswitches:";
+/// The Keyswitch Map's title's start, and its note picker's title's start.
+const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map:";
+const NOTE_PICKER_TITLE: &str = "Note of slot";
 /// The Chord dialog's first list's heading.
 const QUALITY_HEADING: &str = "SELECT QUALITY";
 /// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
@@ -210,4 +216,28 @@ fn the_keyswitch_dialog_takes_a_click_and_enter(tour: &mut UiTour) {
     let lines = click(tour, CORNER);
     tour.expect(is_at(&lines, slot, ON_MARK), format!("the slot written is not shown: {lines:#?}"));
     tour.press(&[ESCAPE_KEY, UNDO]);
+}
+
+/// The first track's Instrument side: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
+/// and ESC the map; each pictured.
+pub(crate) fn the_instrument_sides_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
+    let (track, _) = crate::first_track_tabs();
+    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
+    tour.click(INSTRUMENT_SIDE);
+    tour.press(&[KEYSWITCH_KEY]);
+    let is_shown = is_open(tour, KEYSWITCH_MAP_TITLE);
+    tour.expect(is_shown, "K opens no Keyswitch Map");
+    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_MAP_PICTURE) });
+    tour.press(&[ENTER_KEY]);
+    let lines = click(tour, CORNER);
+    let has_picker = found(&lines, NOTE_PICKER_TITLE).is_some();
+    tour.expect(has_picker, format!("ENTER opens no note picker: {lines:#?}"));
+    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(NOTE_PICKER_PICTURE) });
+    tour.press(&[ESCAPE_KEY]);
+    let is_shown = is_open(tour, KEYSWITCH_MAP_TITLE);
+    tour.expect(is_shown, "ESC on the note picker closes the map");
+    tour.press(&[ESCAPE_KEY]);
+    let is_shown = is_open(tour, KEYSWITCH_MAP_TITLE);
+    tour.expect(!is_shown, "ESC leaves the Keyswitch Map open");
+    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }

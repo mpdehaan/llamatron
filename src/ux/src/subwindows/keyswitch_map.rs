@@ -4,36 +4,67 @@
 //! An instrument's Keyswitch Map, the session's (`KeyswitchMap`), drawn on the glass as the text UI draws it: the
 //! slots' table every keyswitch dialog draws, each slot after its number, the cursor on a slot's name or note; while a
 //! slot is renamed, the line asking its name over the box it is typed in; the one-octave note picker laid over it as a
-//! fly-out; OK and Cancel at its foot, the cursor on one where it stands there; and the slot's cell a click lands on.
+//! fly-out with its keys' legend; OK and Cancel at its foot, the cursor on one where it stands there; and the slot's
+//! cell or the picker's key a click lands on.
 
 use llamatron_document::Document;
-use llamatron_drawing::keyboard::{one_octave_rows, KeyboardView};
-use llamatron_drawing::text::Text;
-use llamatron_drawing::Styles;
+use llamatron_drawing::keyboard::{one_octave_key_at, one_octave_rows, KeyboardView};
+use llamatron_drawing::text::{cell_width, Text};
+use llamatron_drawing::{fit, Styles, SPACE};
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::keyswitches::{note_octave, note_text};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace};
+use llamatron_session::keyswitch_dialog::KeyswitchSlots;
+use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace, NOTE_PICKER_LEGEND};
 use llamatron_session::open_dialog::DialogSpot;
+use llamatron_strings::text::legends;
 use llamatron_strings::{fill, marks, messages, named};
 
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::subwindows::confirmation::answer_command;
-use crate::subwindows::keyswitch::{slot_table, UiSlotTable, HEADING_LINES};
+use crate::subwindows::keyswitch::{slot_table, UiSlotRow, UiSlotTable, HEADING_LINES};
 use crate::subwindows::step_dialog::{
-    drawing_dialog, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, FLYOUT_SHIFT,
+    drawing_dialog, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, BOX_TOP, FLYOUT_SHIFT,
+    FLYOUT_TEXT_COLUMN,
 };
-use crate::window::input::UiGridCell;
+use crate::window::input::{UiClickCount, UiPointerPress};
 use crate::window::targets::{UiTargetId, UiTargetRange};
+
+/// The note picker's lines above its keys: its title and a blank line.
+const PICKER_LINES_ABOVE_KEYS: usize = 2;
+
+/// The note column's width, as the text UI's, the mark of its picker in its last character.
+const NOTE_WIDTH: usize = 12;
+
+/// A cell of the map: its text, else the mark for none dimmed.
+fn map_cell(text: Option<&str>) -> (&str, &'static str) {
+    match text {
+        Some(text) => (text, Styles::PLAIN),
+        None => (marks::MSG_NONE_SHOWN, Styles::DIM),
+    }
+}
+
+/// A slot's row of the map, as the text UI draws it: its number, its name and its note, the mark for none dimmed where
+/// it has none, the note followed by the mark of its picker.
+fn map_row(slots: &KeyswitchSlots, slot: usize) -> UiSlotRow {
+    let (name, name_style) = map_cell(slots.name(slot));
+    let (note, note_style) = map_cell(slots.note(slot));
+    let mark_width = cell_width(marks::MSG_PICKER_MARK);
+    let mut note_cell = Text::styled(&fit(note, NOTE_WIDTH - mark_width), note_style);
+    note_cell.append(marks::MSG_PICKER_MARK, Styles::DIM);
+    UiSlotRow {
+        lead: Text::plain(&named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())])),
+        name: Text::styled(name, name_style),
+        note: note_cell,
+    }
+}
 
 /// The map's table of slots, each after its number.
 fn table(map: &KeyswitchMap, setlist: &Setlist) -> UiSlotTable {
     let slots = map.slots(setlist);
-    let leads: Vec<String> = (0..slots.count())
-        .map(|slot| named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]))
-        .collect();
-    slot_table(&leads, &slots)
+    let rows: Vec<UiSlotRow> = (0..slots.count()).map(|slot| map_row(&slots, slot)).collect();
+    slot_table(&rows)
 }
 
 /// The note picker's lines: its title naming the slot, the octave's keys with the note's lit, the note and its octave.
@@ -56,6 +87,25 @@ fn note_picker_lines(map: &KeyswitchMap, setlist: &Setlist, note: i64) -> Vec<Te
     let octave_line =
         named(messages::MSG_KEYSWITCH_PICKED_OCTAVE, &[(fill::OCTAVE, octave.into())]);
     lines.push(Text::plain(&octave_line));
+    lines
+}
+
+/// A legend of some keys, each key's name and what it does, as the text UI draws one at a dialog's foot, the lines
+/// broken where the next key would pass a width. The names are plain: a drawing's inverted cells are its cursor's.
+fn legend_lines(keys: &[(&str, &str)], width: usize) -> Vec<Text> {
+    let mut lines = Vec::new();
+    let mut line = Text::plain(SPACE);
+    for (name, what) in keys {
+        let label = named(legends::MSG_LEGEND_LABEL, &[(fill::LABEL, (*name).into())]);
+        let what = named(legends::MSG_LEGEND_WHAT, &[(fill::WHAT, (*what).into())]);
+        if line.cell_len() + cell_width(&label) + cell_width(&what) > width
+            && line.cell_len() > SPACE.len()
+        {
+            lines.push(std::mem::replace(&mut line, Text::plain(SPACE)));
+        }
+        line.append(&format!("{label}{what}"), Styles::PLAIN);
+    }
+    lines.push(line);
     lines
 }
 
@@ -101,7 +151,9 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSub
     let drawn = lines.iter().map(Text::cell_len).max().unwrap_or(0);
     let width = drawn.max(picker.as_ref().map_or(0, |_| picker_width + around));
     let cursor = drawn_cursor(map, &table, width);
-    if let Some(picker) = picker {
+    if let Some(mut picker) = picker {
+        picker.push(Text::default());
+        picker.extend(legend_lines(&NOTE_PICKER_LEGEND, width - around));
         lay_flyout_over(&mut lines, &picker, width, picker.len() + BOX_SIDES);
     }
     let target = UiTargetId(UiTargetRange::KeyswitchDrawing.first());
@@ -121,17 +173,28 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSub
     }
 }
 
-/// The slot's cell under a character of the Keyswitch Map's drawing: its note at or right of the note column, else its
-/// name; none above the slots or below them.
+/// The place of the Keyswitch Map under a press on its drawing: while the note picker is open, the key under it; else
+/// the slot's cell under it, its note at or right of the note column, else its name, a double click's second click
+/// opening it; none above the slots or below them.
 pub fn keyswitch_map_spot(
     map: &KeyswitchMap,
     document: &Document,
-    cell: UiGridCell,
+    press: &UiPointerPress,
 ) -> Option<DialogSpot> {
+    let cell = press.cell?;
+    let (line, column) = (cell.line as usize, cell.column as usize);
+    if map.picked_note().is_some() {
+        let row = line.checked_sub(BOX_TOP + PICKER_LINES_ABOVE_KEYS)?;
+        let pitch_class = one_octave_key_at(row, column.checked_sub(FLYOUT_TEXT_COLUMN)?)?;
+        return Some(DialogSpot::NoteKey(pitch_class));
+    }
     let table = table(map, document.setlist());
-    let slot = (cell.line as usize).checked_sub(HEADING_LINES)?;
+    let slot = line.checked_sub(HEADING_LINES)?;
     let slots = table.lines.len() - HEADING_LINES;
-    let column =
-        if cell.column as usize >= table.note_start { MapColumn::Note } else { MapColumn::Name };
-    (slot < slots).then_some(DialogSpot::MapCell(slot, column))
+    let column = if column >= table.note_start { MapColumn::Note } else { MapColumn::Name };
+    let spot = match press.clicks {
+        UiClickCount::Single => DialogSpot::MapCell(slot, column),
+        UiClickCount::Double => DialogSpot::OpenMapCell(slot, column),
+    };
+    (slot < slots).then_some(spot)
 }

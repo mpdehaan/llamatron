@@ -29,6 +29,9 @@ const KEY_GAP: usize = 1;
 const KEY_STRIDE: usize = KEY_WIDTH + KEY_GAP;
 const WHITE_ROW_INDENT: usize = 4;
 const BLACK_KEY_SHIFT: usize = 2;
+/// The rows one octave's keys are drawn in: the black keys (the first), the white keys and their names.
+const ONE_OCTAVE_ROWS: usize = 3;
+const BLACK_ROW: usize = 0;
 /// The pieces a key takes in a row of keys: the key and the gap after it.
 const PIECES_A_KEY: usize = 2;
 /// Signed, because the result may be negative when a name is wider than its key.
@@ -322,6 +325,23 @@ pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
     ]
 }
 
+/// The pitch class of the key under a character of one octave's rows (`one_octave_rows`), by its row from 0 and its
+/// column: a black key on the first row, a white key on the white keys' row or on its name under it; none elsewhere.
+pub fn one_octave_key_at(row: usize, column: usize) -> Option<i64> {
+    let indent =
+        if row == BLACK_ROW { WHITE_ROW_INDENT + BLACK_KEY_SHIFT } else { WHITE_ROW_INDENT };
+    let along = column.checked_sub(indent)?;
+    if along % KEY_STRIDE >= KEY_WIDTH || row >= ONE_OCTAVE_ROWS {
+        return None;
+    }
+    let white = *WHITE_KEYS.get(along / KEY_STRIDE)?;
+    if row == BLACK_ROW {
+        black_after(white)
+    } else {
+        Some(white)
+    }
+}
+
 pub struct KeyboardView {
     pub rows: Vec<KeyRow>,
 }
@@ -454,9 +474,39 @@ mod tests {
         }
     }
 
-    /// The rows of a scale's keyboard: its black keys, its white keys.
-    const BLACK_ROW: usize = 0;
+    /// The row of a keyboard's white keys, under its black keys' (`BLACK_ROW`).
     const WHITE_ROW: usize = 1;
+
+    /// The row, first column and width of the lit key among one row's pieces, if that row holds it.
+    fn lit_key_place(
+        row: usize,
+        pieces: &[(String, Option<KeyKind>)],
+    ) -> Option<(usize, usize, usize)> {
+        let mut column = 0;
+        for (text, kind) in pieces {
+            if *kind == Some(KeyKind::Chord) {
+                return Some((row, column, cell_width(text)));
+            }
+            column += cell_width(text);
+        }
+        None
+    }
+
+    /// A click on any character of the lit key of one octave's keys finds that key, for every pitch class, black or
+    /// white; a click on a gap between keys finds none.
+    #[test]
+    fn the_key_under_a_character_of_one_octave_is_the_key_drawn_there() {
+        for pitch_class in 0..HALF_STEPS_PER_OCTAVE {
+            let rows = one_octave_rows(pitch_class);
+            let lit = rows.iter().enumerate().find_map(|(row, pieces)| lit_key_place(row, pieces));
+            let (row, first, width) = lit.expect("the pitch class's key is lit");
+            for column in first..first + width {
+                assert_eq!(one_octave_key_at(row, column), Some(pitch_class), "{row} {column}");
+            }
+            let gap = first + width;
+            assert_eq!(one_octave_key_at(row, gap), None);
+        }
+    }
     /// The black keys of an octave, and F sharp's place among them from 0.
     const BLACK_KEYS: usize = 5;
     const F_SHARP_AMONG_BLACK_KEYS: usize = 2;

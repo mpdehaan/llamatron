@@ -47,7 +47,7 @@ pub enum AnswerButton {
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
 /// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, a slot's cell of the Keyswitch
-/// Map, or elsewhere on a drawn dialog's drawing.
+/// Map clicked once or twice, a key of its note picker by its pitch class, or elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -56,6 +56,8 @@ pub enum DialogSpot {
     FlyoutRow(usize),
     Slot(usize),
     MapCell(usize, MapColumn),
+    OpenMapCell(usize, MapColumn),
+    NoteKey(i64),
     Drawing,
 }
 
@@ -196,7 +198,8 @@ impl SetSession {
     }
 
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
-    /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it; a click elsewhere, none,
+    /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it, a Keyswitch Map's cell
+    /// stood on or opened, or its note picker's key taken; a click elsewhere, none,
     /// closes the dialog as ESC does, as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
@@ -218,6 +221,12 @@ impl SetSession {
             }
             (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::MapCell(slot, column)) => {
                 map.click_cell(slot, column);
+            }
+            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::OpenMapCell(slot, column)) => {
+                map.open_cell(slot, column);
+            }
+            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::NoteKey(pitch_class)) => {
+                map.click_note_key(pitch_class);
             }
             (Some(OpenDialog::Chord(_)), DialogSpot::ChordRow(list, row)) => {
                 self.with_chord(|chord, session| chord.click_row(session, list, row));

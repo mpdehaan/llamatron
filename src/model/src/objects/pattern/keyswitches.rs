@@ -89,6 +89,12 @@ pub fn note_within_octave(note: i64, by: i64) -> i64 {
     (note - within + moved).min(MAX_MIDI_NUMBER)
 }
 
+/// A keyswitch's note moved to a pitch class within its octave, as a click on a key of the Keyswitch Map's note picker
+/// moves it, stopping at the highest MIDI note.
+pub fn note_at_pitch_class(note: i64, pitch_class: i64) -> i64 {
+    note_within_octave(note, pitch_class - note.rem_euclid(HALF_STEPS_PER_OCTAVE))
+}
+
 /// A keyswitch's note moved by some octaves, as the Keyswitch Map's note picker moves it, staying where the move would
 /// leave the MIDI notes.
 pub fn note_by_octaves(note: i64, by: i64) -> i64 {
