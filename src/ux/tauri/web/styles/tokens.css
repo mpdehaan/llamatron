@@ -199,6 +199,16 @@
   --arrange-divider-width: 2px;
   --arrange-drums-room: 12px;
   --arrange-drums-extra: calc(2 * var(--arrange-drums-room) + var(--arrange-divider-width));
+  /* The steady light behind the playing scene's header and each playing clip (the user's mockup): the backlight
+     brightened inside the box, and a soft glow round it, its spread measured from the box although a shadow starts at
+     the outer edge of the box's margin. */
+  --arrange-lit: rgb(255 255 255);
+  --arrange-lit-scene: color-mix(in srgb, var(--arrange-lit) 30%, transparent);
+  --arrange-lit-clip: color-mix(in srgb, var(--arrange-lit) 22%, transparent);
+  --arrange-lit-scene-glow: 0 0 18px calc(6px - var(--arrange-margin))
+    color-mix(in srgb, var(--arrange-lit) 35%, transparent);
+  --arrange-lit-clip-glow: 0 0 16px calc(4px - var(--arrange-margin))
+    color-mix(in srgb, var(--arrange-lit) 30%, transparent);
 
   /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the sidebar; and the stripe in the
      top bar, as tall as its buttons, with a little plain bar at each end (its margin and the bar's gap), the status

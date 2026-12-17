@@ -1056,7 +1056,30 @@
 }
 
 .scene-header:not(.add) {
-  box-shadow: inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
+  --arrange-rule-shadow: inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
+  box-shadow: var(--arrange-rule-shadow);
+}
+
+/* The playing scene's header and each playing clip lit, steadily, with a glow round the box, while it plays, until it
+   stops (a clip queued to stop still plays); a clip queued to start is not lit. A scene's header lit more than a clip.
+   A clip's box takes no fill but this one, under the cursor's. */
+.scene-header {
+  --arrange-lit-fill: var(--arrange-lit-scene);
+  --arrange-lit-glow: var(--arrange-lit-scene-glow);
+}
+
+.clip-cell {
+  --arrange-fill: transparent;
+  --arrange-lit-fill: var(--arrange-lit-clip);
+  --arrange-lit-glow: var(--arrange-lit-clip-glow);
+  --arrange-rule-shadow: 0 0 transparent;
+  background-image: linear-gradient(var(--arrange-fill), var(--arrange-fill));
+  background-clip: padding-box;
+}
+
+.arrange-grid > .playable:has(> .play-button:is([data-state='Playing'], [data-state='QueuedToStop'])) {
+  --arrange-fill: var(--arrange-lit-fill);
+  box-shadow: var(--arrange-rule-shadow), var(--arrange-lit-glow);
 }
 
 .corner {

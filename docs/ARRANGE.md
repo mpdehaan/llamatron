@@ -45,7 +45,9 @@ plays.
 | Red | The track is muted |
 | Blue | The track is soloed |
 
-A scene's or a clip's play button shows a stop square while it plays.
+A scene's or a clip's play button shows a stop square while it plays. The
+playing scene's name and each playing clip are lit, with a soft glow round
+them, until they stop. A clip waiting to start is not lit.
 
 ## Adding Tracks and Scenes
 
