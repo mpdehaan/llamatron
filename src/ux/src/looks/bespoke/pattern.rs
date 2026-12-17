@@ -10,11 +10,9 @@ use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_drawing::text::Text;
-use llamatron_model::addresses::PatternRef;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::pages::page::Page;
-use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::FieldId;
@@ -29,8 +27,8 @@ use crate::description::details::{
 };
 use crate::description::grid::UiCharacterGrid;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_sourced_page, header_group};
-use crate::looks::pages::{object_page, UiShownVisit};
+use crate::looks::details::{describe_sourced_page, header_group, UiSourcedPage};
+use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetId;
 
@@ -68,8 +66,8 @@ fn pattern_name<'a>(document: &Document, visit: &'a PageVisit) -> Option<&'a str
 /// The tabs of the pattern's page a visit shows, as the model declares them, and the place of the one shown: the
 /// visit's, else the first; none for another page.
 fn tabs_of(document: &Document, visit: &PageVisit) -> Option<(Vec<TabName>, usize)> {
-    let object =
-        PageObject::Pattern(PatternRef { name: pattern_name(document, visit)?.to_string() });
+    pattern_name(document, visit)?;
+    let object = visit.address.page_object(document.scope())?;
     let tabs = Page::of(&object).tabs(&object, document.scope());
     let names: Vec<TabName> = tabs.into_iter().map(|tab| tab.name).collect();
     let chosen = names.iter().position(|name| Some(*name) == visit.tab).unwrap_or(0);
@@ -152,13 +150,16 @@ pub fn show_next_tab(document: &Document, visit: &mut PageVisit) -> bool {
     true
 }
 
-fn describe(document: &Document, name: &str, shown: &UiShownVisit) -> Option<UiDetailsDescription> {
+fn describe(
+    document: &Document,
+    name: &str,
+    layout: UiSourcedPage,
+    shown: &UiShownVisit,
+) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;
     let tab = shown_tab(document, visit)?;
     let view = view_on(tab, visit);
     let page = PatternPage { document, name, view: &view, opened_track: visit.opened_track };
-    let layout =
-        object_page(&PageObject::Pattern(PatternRef { name: name.to_string() }), document)?;
     let mut described = describe_sourced_page(layout, Some(tab), document)?;
     let last = described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0);
     let size_target = UiTargetId(last + 1);

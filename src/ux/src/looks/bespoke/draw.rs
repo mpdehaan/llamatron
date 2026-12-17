@@ -6,19 +6,21 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::slot_strip::SlotStrip;
-use llamatron_model::addresses::DrawRef;
-use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::describe_sourced_page;
-use crate::looks::pages::{object_page, UiShownVisit};
+use crate::looks::details::{describe_sourced_page, UiSourcedPage};
+use crate::looks::pages::UiShownVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Draws, describe };
 
-fn describe(document: &Document, name: &str, _: &UiShownVisit) -> Option<UiDetailsDescription> {
-    let page = object_page(&PageObject::Draw(DrawRef { name: name.to_string() }), document)?;
+fn describe(
+    document: &Document,
+    name: &str,
+    page: UiSourcedPage,
+    _: &UiShownVisit,
+) -> Option<UiDetailsDescription> {
     let values: Vec<String> = document
         .song()
         .draw(name)

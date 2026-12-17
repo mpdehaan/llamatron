@@ -19,29 +19,31 @@ use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 
 use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
+use crate::looks::details::UiSourcedPage;
 use crate::looks::mixers_page::MIXERS_PAGE;
 use crate::looks::pages::UiShownVisit;
 
 /// A page drawn as the terminal draws it: the sidebar's mode whose rows open it, and its description from the open set
-/// by the row's name, as its visit shows it; none where the set has nothing by that name.
+/// by the row's name and the page of the row's object as the model declares it, as its visit shows it; none where the
+/// set has nothing by that name.
 pub struct UiBespokePage {
     pub mode: SidebarMode,
-    pub describe: fn(&Document, &str, &UiShownVisit) -> Option<UiDetailsDescription>,
+    pub describe: fn(&Document, &str, UiSourcedPage, &UiShownVisit) -> Option<UiDetailsDescription>,
 }
 
 /// Every bespoke page, a line each.
-pub const BESPOKE_PAGES: [UiBespokePage; 3] = [scale::PAGE, draw::PAGE, pattern::PAGE];
+static BESPOKE_PAGES: [UiBespokePage; 3] = [scale::PAGE, draw::PAGE, pattern::PAGE];
 
 /// The pages of the sidebar's rows that are fields alone, with no drawing, a line each: the Mixers page.
-pub const FIELD_PAGES: [UiBespokePage; 1] = [MIXERS_PAGE];
+static FIELD_PAGES: [UiBespokePage; 1] = [MIXERS_PAGE];
 
-/// The page a visit to a row of the sidebar shows, from the open set; none for an address no such page draws.
-pub fn describe_bespoke(document: &Document, shown: &UiShownVisit) -> Option<UiDetailsDescription> {
-    let PageAddress::Item { mode, name } = &shown.visit.address else {
+/// The bespoke page an address of a sidebar's row opens, with the row's name; none for an address no such page draws.
+pub fn bespoke_page(address: &PageAddress) -> Option<(&'static UiBespokePage, &str)> {
+    let PageAddress::Item { mode, name } = address else {
         return None;
     };
     let page = BESPOKE_PAGES.iter().chain(&FIELD_PAGES).find(|page| page.mode == *mode)?;
-    (page.describe)(document, name, shown)
+    Some((page, name))
 }
 
 /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its cursor

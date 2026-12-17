@@ -16,26 +16,26 @@ use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::grid::UiCharacterGrid;
 use crate::looks::bespoke::pattern::drawing_room;
 use crate::looks::bespoke::{character_grid, drawn_page};
+use crate::looks::pages::UiShownVisit;
 use crate::window::input::{UiGlassRoom, UiGridCell};
 use crate::window::targets::UiTargetId;
 
 /// The target the editor's drawing stands for, the page's only one.
 const DRAWING: UiTargetId = UiTargetId(1);
 
-/// A setting's own editor, its cursor on a place, drawn in the room the glass has: the stripe of the page of what the
-/// setting is of, over the row's drawing, the cursor in it as the page opens; none where the set holds no such
-/// setting.
+/// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the stripe of the
+/// page of the object the setting is of, over the row's drawing, the cursor in it as the page opens; none where the set
+/// holds no such setting.
 pub fn describe_own_editor(
     document: &Document,
+    object: &PageObject,
     edited: &EditedSetting,
-    place: StepPlace,
-    room: Option<UiGlassRoom>,
+    shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
-    let (scope, address) = (document.scope(), edited.rows.address());
-    let object = PageObject::showing(scope, &address)?;
-    let stripe = UiPageStripe::of(&object, side_showing(&address), scope)?;
-    let page = EditorPage { document, edited, place };
-    let lines = with_drawing(&page, room, |drawing| drawing.lines())?;
+    let scope = document.scope();
+    let stripe = UiPageStripe::of(object, side_showing(&edited.rows.address()), scope)?;
+    let page = EditorPage { document, edited, place: shown.visit.editor_place };
+    let lines = with_drawing(&page, shown.room, |drawing| drawing.lines())?;
     let grid = UiCharacterGrid { target: Some(DRAWING), ..character_grid(&lines) };
     let mut described = drawn_page(stripe, grid);
     described.cursor = Some(DRAWING);
