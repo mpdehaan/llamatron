@@ -213,7 +213,8 @@
 
 /* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
    a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
-   with no rule, mark or blank line; the cursor's field inverted. */
+   each column as wide as its measure and a line's last field running on past it, with no rule, mark or blank line;
+   the cursor's field inverted. */
 .column-row.header {
   padding-left: var(--header-indent);
   font-family: var(--font-grid);
@@ -227,13 +228,16 @@
 
 .column-row.header .column {
   display: flex;
+  flex: none;
   flex-direction: column;
+  width: calc((var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--value-gap));
   padding-left: 0;
   border-left: none;
 }
 
 .column-row.header .field {
   display: flex;
+  width: max-content;
   gap: var(--value-gap);
 }
 

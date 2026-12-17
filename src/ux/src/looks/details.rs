@@ -196,17 +196,35 @@ fn line_fields(
 }
 
 /// Lines of fields as the text UI's header stood them: each column the fields at one place of every line, so that the
-/// columns line up the lines' words.
+/// columns line up the lines' words, measured as the header measures it.
 pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDescription {
     let widest = lines.iter().map(Vec::len).max().unwrap_or(0);
     let column = |place: usize| {
         let fields = lines.iter().filter_map(|line| line.get(place).cloned()).collect();
-        column_of(None, fields)
+        let padded = lines.iter().filter(|line| place + 1 < line.len()).map(|line| &line[place]);
+        UiColumnDescription { measure: header_measure(padded), ..column_of(None, fields) }
     };
     UiColumnGroupDescription {
         columns: (0..widest).map(column).collect(),
         style: UiGroupStyle::Header,
     }
+}
+
+/// The room a header's column takes, as the text UI padded its cells: the widest of the fields given, those that are
+/// not their line's last, by what each shows (its label, then its value with its source), so that a line's last field
+/// runs on past its column.
+fn header_measure<'a>(fields: impl Iterator<Item = &'a UiFieldDescription>) -> UiColumnMeasure {
+    let widths: Vec<(u32, u32)> =
+        fields.map(|field| (cells(&field.label), shown_value_cells(field))).collect();
+    let label_cells = widths.iter().map(|(label, _)| *label).max().unwrap_or(0);
+    let whole = widths.iter().map(|(label, value)| label + value).max().unwrap_or(0);
+    UiColumnMeasure { label_cells, value_cells: whole - label_cells }
+}
+
+/// The cells a field's value takes as it shows now, with where a value from above comes from.
+fn shown_value_cells(field: &UiFieldDescription) -> u32 {
+    let source = field.source_text.as_deref().map_or(0, |source| VALUE_GAP_CELLS + cells(source));
+    cells(&field.value_text) + source
 }
 
 /// The rows of a line of fields, in order.
@@ -481,9 +499,7 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
     // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.
     // An area of text takes its own columns, whatever its lines hold; a switch its square; a gauge its segments too.
     let widest_value = |field: &UiFieldDescription| {
-        let source =
-            field.source_text.as_deref().map_or(0, |source| VALUE_GAP_CELLS + cells(source));
-        let shown = cells(&field.value_text) + source;
+        let shown = shown_value_cells(field);
         match &field.control {
             UiFieldControl::Choice { choices: Some(choices) } => {
                 let widest = choices.choices.iter().map(|choice| cells(&choice.name)).max();
@@ -633,6 +649,6 @@ fn cell_field(
 }
 
 /// The width of a text in character cells.
-fn cells(text: &str) -> u32 {
+pub(crate) fn cells(text: &str) -> u32 {
     u32::try_from(text.chars().count()).unwrap_or(u32::MAX)
 }

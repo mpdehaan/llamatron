@@ -35,6 +35,8 @@ use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSectio
 use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::looks::details::cells;
+use crate::looks::measures::VALUE_GAP_CELLS;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
@@ -209,6 +211,35 @@ fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_dr
         let shown: Vec<Vec<&str>> =
             lines.iter().map(|labels| labels.iter().map(String::as_str).collect()).collect();
         assert_eq!(shown, expected, "the fields over {tab:?}");
+    }
+}
+
+/// The cells a header's field shows: its label, its value and where a value from above comes from, a cell apart.
+fn shown_cells(field: &UiFieldDescription) -> u32 {
+    let source = field.source_text.as_ref().map_or(0, |source| VALUE_GAP_CELLS + cells(source));
+    cells(&field.label) + cells(&field.value_text) + source
+}
+
+/// Over every drawing each column of fields is as wide as the widest field it shows that is not its line's last, as
+/// the text UI padded its header's cells, so that a line's last field (Direction, Entry) runs on past its column and
+/// widens nothing.
+#[test]
+fn over_each_drawing_a_lines_last_field_does_not_widen_its_column() {
+    for (tab, window) in on_every_drawing() {
+        let page = window.live_page().expect("the pattern's page");
+        let [group] = page.groups.as_slice() else { panic!("one header over {tab:?}") };
+        let lines = group.header_lines();
+        let mut runs_on = false;
+        for (place, column) in group.columns.iter().enumerate() {
+            let padded =
+                lines.iter().filter(|line| place + 1 < line.len()).map(|line| &line[place]);
+            let widest = padded.map(shown_cells).max().unwrap_or(0);
+            let width = column.measure.label_cells + column.measure.value_cells;
+            assert_eq!(width, widest, "column {place} over {tab:?}");
+            let last = lines.iter().filter(|line| line.len() == place + 1).map(|line| &line[place]);
+            runs_on |= last.map(shown_cells).any(|shown| shown > width);
+        }
+        assert!(runs_on, "a line's last field runs on past its column over {tab:?}");
     }
 }
 
