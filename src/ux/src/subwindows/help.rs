@@ -16,7 +16,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
 use crate::subwindows::dialog_tab;
 use crate::subwindows::keys_list::keys_list;
 use crate::window::targets::UiTargetRange;
@@ -52,6 +52,7 @@ impl UiHelpDialog {
         });
         let dialog = UiSubwindowDescription::dialog(
             ActionTitle::HELP,
+            UiSubwindowStyle::Wide,
             UiPageDescription::List(list),
             Vec::new(),
         );

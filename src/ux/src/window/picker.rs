@@ -17,7 +17,7 @@ use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
+use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiSubwindowStyle};
 use crate::subwindows::dialog_tab;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -74,6 +74,7 @@ impl UiPicker {
             UiPickerFrame::Dropdown(anchor) => UiSubwindowDescription::dropdown(*anchor, list),
             UiPickerFrame::Dialog { title, buttons } => UiSubwindowDescription::dialog(
                 title,
+                UiSubwindowStyle::Plain,
                 UiPageDescription::List(list),
                 buttons.clone(),
             ),

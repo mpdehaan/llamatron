@@ -28,7 +28,9 @@ use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiTextBox};
+use crate::description::subwindow::{
+    UiDropdownAnchor, UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
+};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
@@ -53,7 +55,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 76] = [
+const DECLARATIONS: [fn(&Config) -> String; 77] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -72,6 +74,7 @@ const DECLARATIONS: [fn(&Config) -> String; 76] = [
     StatusMessage::decl,
     UiPageDescription::decl,
     UiSubwindowDescription::decl,
+    UiSubwindowStyle::decl,
     UiDropdownAnchor::decl,
     UiTextBox::decl,
     UiDetailsDescription::decl,

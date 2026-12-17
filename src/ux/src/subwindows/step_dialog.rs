@@ -16,7 +16,7 @@ use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 use crate::description::details::UiPageStripe;
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
 use crate::looks::bespoke::{character_grid, drawn_page};
 use crate::subwindows::chord::chord_spot;
 use crate::subwindows::confirmation::ok_cancel_buttons;
@@ -95,6 +95,7 @@ pub fn drawing_dialog(
     page.cursor = Some(target);
     UiSubwindowDescription::dialog(
         title,
+        UiSubwindowStyle::Plain,
         UiPageDescription::Details(Box::new(page)),
         ok_cancel_buttons(),
     )

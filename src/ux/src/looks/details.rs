@@ -619,7 +619,7 @@ fn table_of(
     let heading = |column: &PageTableColumn| {
         let widest = column.values.iter().map(|value| cells(value)).max();
         let width = cells(column.heading).max(widest.unwrap_or(0));
-        UiListHeading { title: column.heading.to_string(), cells: width }
+        UiListHeading::new(column.heading, width)
     };
     let mut row = |shown: &PageTableRow| UiFieldTableRow {
         label: shown.label.clone(),

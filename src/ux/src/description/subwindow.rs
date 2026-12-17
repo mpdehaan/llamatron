@@ -14,7 +14,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
 
-/// Whether a subwindow is open: a dialog with its title, the action a click on the glass round it closes it by, the
+/// Whether a subwindow is open: a dialog with its title, the style of its margins, the action a click on the glass round it closes it by, the
 /// button in its upper right corner that closes it where it has one (Help's), its tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
 /// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
 /// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
@@ -26,6 +26,7 @@ pub enum UiSubwindowDescription {
     Closed,
     Open {
         title: String,
+        style: UiSubwindowStyle,
         close: Option<Command>,
         close_button: Option<UiBarButton>,
         tabs: UiTabRow,
@@ -43,15 +44,17 @@ pub enum UiSubwindowDescription {
 }
 
 impl UiSubwindowDescription {
-    /// A dialog over the glass with its title, holding a look, closed by Back (ESC) or a click on the glass round it,
-    /// and buttons under the look.
+    /// A dialog over the glass with its title and the style of its margins, holding a look, closed by Back (ESC) or a
+    /// click on the glass round it, and buttons under the look.
     pub fn dialog(
         title: &str,
+        style: UiSubwindowStyle,
         look: UiPageDescription,
         buttons: Vec<UiBarButton>,
     ) -> UiSubwindowDescription {
         UiSubwindowDescription::Open {
             title: title.to_string(),
+            style,
             close: Some(Command::Back),
             close_button: None,
             tabs: UiTabRow::new(Vec::new()),
@@ -105,6 +108,14 @@ impl UiSubwindowDescription {
             matches!(anchor, UiDropdownAnchor::TopBarButton(_)).then_some(Command::Back);
         UiSubwindowDescription::Dropdown { anchor, list, leaving_closes }
     }
+}
+
+/// The room a dialog leaves at its left and right: every dialog's plain margins, or the wide ones Help's two tabs stand
+/// in (3098).
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiSubwindowStyle {
+    Plain,
+    Wide,
 }
 
 /// A box in a dialog to type a text into: its target, which the text typed names, its text now, its size where it is

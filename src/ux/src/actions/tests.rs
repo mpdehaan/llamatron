@@ -32,7 +32,7 @@ use crate::actions::{hint, is_built, perform, shown_keys, title};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
+use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, COLUMNS_A_HEADING, KEY_COLUMNS};
 use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
@@ -145,7 +145,8 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
 
 /// F1's keys list lists every key that acts where the person is, each once and in its column, on every page, with
 /// something playing and with the keys list itself open: the window's own under GLOBAL, the page's under THIS SCREEN
-/// with ESC, Space and ENTER for what they do there, THIS SCREEN's keys split evenly between its two columns.
+/// with ESC, Space and ENTER for what they do there, GLOBAL's keys and THIS SCREEN's each split evenly between two
+/// columns (3105).
 #[test]
 fn the_keys_list_lists_every_key_once_in_its_column() {
     let mut is_esc_listed = false;
@@ -155,7 +156,8 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         let enters =
             list.rows.iter().flat_map(|row| &row.cells).filter(|cell| **cell == enter).count();
         assert!(enters <= 1, "{name}: ENTER is listed {enters} times");
-        let [global, first, second] = listed_titles(&list);
+        let [global_first, global_second, first, second] = listed_titles(&list);
+        let global = [global_first, global_second].concat();
         let screen: Vec<&String> = first.iter().chain(&second).collect();
         let dispatcher = window.dispatcher();
         let screens = dispatcher.screens_keys(is_built);
@@ -181,7 +183,6 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         titles.sort();
         titles.dedup();
         assert_eq!(titles.len(), count, "{name}: a key is in the keys list twice");
-        assert!(first.len() - second.len() <= 1, "{name}: THIS SCREEN's columns are uneven");
         let is_enter_listed = screen.iter().any(|title| {
             [MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_EDIT].contains(&title.as_str())
                 || screens.iter().any(|command| {
@@ -194,6 +195,47 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         }
     }
     assert!(is_esc_listed, "ESC is listed for what it does on a screen");
+}
+
+/// F1's keys list on every page lists GLOBAL's keys and THIS SCREEN's each in the order of their titles, ignoring case,
+/// down its first column and on down its second (3099).
+#[test]
+fn the_keys_list_sorts_each_headings_keys_by_title_ignoring_case() {
+    for (name, window) in every_window() {
+        let columns = listed_titles(&keys_list(&window));
+        for heading in columns.chunks(COLUMNS_A_HEADING) {
+            let titles = heading.concat();
+            let mut sorted = titles.clone();
+            sorted.sort_by_key(|title| title.to_lowercase());
+            assert_eq!(titles, sorted, "{name}: a heading's keys are out of order");
+        }
+    }
+}
+
+/// F1's keys list on every page splits GLOBAL's keys and THIS SCREEN's each evenly between two columns, the first
+/// holding the one more where they are odd (3105).
+#[test]
+fn the_keys_list_splits_each_headings_keys_evenly_between_two_columns() {
+    for (name, window) in every_window() {
+        let columns = listed_titles(&keys_list(&window));
+        for heading in columns.chunks(COLUMNS_A_HEADING) {
+            let [first, second] = heading else { panic!("{name}: a heading has two columns") };
+            let difference = first.len().checked_sub(second.len());
+            assert!(matches!(difference, Some(0 | 1)), "{name}: a heading's columns are uneven");
+        }
+    }
+}
+
+/// F1's keys list draws a line at the left of each of its four columns of keys, on each key's keys, and none between a
+/// key's keys and its title (3105).
+#[test]
+fn the_keys_list_draws_a_line_at_the_left_of_each_column() {
+    let (_, window) = every_window().next().expect("a window to open the keys list over");
+    let list = keys_list(&window);
+    let ruled: Vec<bool> = list.headings.iter().map(|heading| heading.is_ruled).collect();
+    let expected: Vec<bool> =
+        (0..KEY_COLUMNS * CELLS_A_KEY).map(|cell| cell % CELLS_A_KEY == 0).collect();
+    assert_eq!(ruled, expected);
 }
 
 /// The top bar's paint roller lights every glass in the next color: green, electric blue, red, white, then green.
@@ -336,7 +378,7 @@ fn the_keys_list_lists_next_tab_with_pgup_and_pgdn_on_a_page_with_other_tabs() {
     assert!(is_listed, "the scene's page lists Next tab with PgUp/PgDn");
 }
 
-/// The titles of the keys list's columns, GLOBAL's and THIS SCREEN's two, each a key's title its last cell.
+/// The titles of the keys list's columns, GLOBAL's two and THIS SCREEN's two, each a key's title its last cell.
 fn listed_titles(list: &UiListDescription) -> [Vec<String>; KEY_COLUMNS] {
     std::array::from_fn(|column| {
         let last = (column + 1) * CELLS_A_KEY - 1;

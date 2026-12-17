@@ -14,7 +14,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
+use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
@@ -40,7 +40,8 @@ pub fn confirmation_subwindow(
         is_on_last_line: false,
     });
     let action = answer_command(prompt.button());
-    UiSubwindowDescription::dialog(title, lines_look(lines), buttons).asking(action, text_box)
+    UiSubwindowDescription::dialog(title, UiSubwindowStyle::Plain, lines_look(lines), buttons)
+        .asking(action, text_box)
 }
 
 /// The command of a dialog's answer button, which its cursor is on.
@@ -69,7 +70,12 @@ pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
 /// closed with ESC.
 pub fn notice_subwindow(notice: &Dialog) -> UiSubwindowDescription {
     let look = lines_look(&notice.message);
-    UiSubwindowDescription::dialog(&notice.title, look, enabled_buttons(notice.buttons))
+    UiSubwindowDescription::dialog(
+        &notice.title,
+        UiSubwindowStyle::Plain,
+        look,
+        enabled_buttons(notice.buttons),
+    )
 }
 
 /// A dialog's lines, a row each.

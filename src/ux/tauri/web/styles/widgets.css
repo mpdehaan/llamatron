@@ -529,6 +529,18 @@
   text-overflow: ellipsis;
 }
 
+/* A table's column with a line at its left, as a settings page's column has, its rows' lines touching into one; one
+   after the first stands further from the column before it. */
+.table-row .cell.ruled {
+  align-self: stretch;
+  padding-left: var(--glass-cell-gap);
+  border-left: var(--column-rule);
+}
+
+.table-row .cell.spaced {
+  margin-left: var(--ruled-column-space);
+}
+
 /* A fixed number of rows in a box, scrolling inside it, its text arrows at its right. */
 .scroll-box {
   display: flex;

@@ -20,8 +20,7 @@ const STRESS_CELL_CELLS: u32 = 3;
 /// cell a number of three digits.
 pub fn describe_stress_table(revision: u64) -> UiListDescription {
     let letters = (STRESS_FIRST_COLUMN..).take(STRESS_COLUMNS as usize);
-    let headings =
-        letters.map(|letter| UiListHeading { title: letter.to_string(), cells: STRESS_CELL_CELLS });
+    let headings = letters.map(|letter| UiListHeading::new(&letter.to_string(), STRESS_CELL_CELLS));
     let count = u32::try_from(revision % u64::from(STRESS_VALUES)).unwrap_or_default();
     let rows = (0..STRESS_ROWS).map(|row| UiListRow {
         target: UiTargetId(UiTargetRange::StressTable.first() + row),

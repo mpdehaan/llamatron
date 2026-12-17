@@ -33,10 +33,7 @@ impl UiListDescription {
             .map(|column| {
                 let cells = rows.iter().filter_map(|row| row.get(column));
                 let widest = cells.map(|cell| cell.chars().count()).max().unwrap_or_default();
-                UiListHeading {
-                    title: String::new(),
-                    cells: u32::try_from(widest).unwrap_or(u32::MAX),
-                }
+                UiListHeading::new("", u32::try_from(widest).unwrap_or(u32::MAX))
             })
             .collect();
         let rows = rows
@@ -62,7 +59,7 @@ impl UiListDescription {
         let mut list = UiListDescription::of_rows(rows, first);
         let widest = list.headings.first().map_or(0, |heading| heading.cells);
         let cells = widest.max(u32::try_from(title.chars().count()).unwrap_or(u32::MAX));
-        list.headings = vec![UiListHeading { title: title.to_string(), cells }];
+        list.headings = vec![UiListHeading::new(title, cells)];
         if let Some(new_row) = list.rows.last_mut() {
             new_row.is_new_item = true;
         }
@@ -86,12 +83,21 @@ impl UiListDescription {
     }
 }
 
-/// A column's heading, and its width in character cells: the widest of its contents.
+/// A column's heading, its width in character cells, the widest of its contents, and whether a line stands at the
+/// column's left, as at a settings page's column's (3105).
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListHeading {
     pub title: String,
     pub cells: u32,
+    pub is_ruled: bool,
+}
+
+impl UiListHeading {
+    /// A heading with its title over a column as wide as a number of cells, with no line at its left.
+    pub fn new(title: &str, cells: u32) -> UiListHeading {
+        UiListHeading { title: title.to_string(), cells, is_ruled: false }
+    }
 }
 
 /// A row: its cells, its light, whether it is the row that adds an item to the list, the name of the item it stands

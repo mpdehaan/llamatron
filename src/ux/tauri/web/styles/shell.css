@@ -522,7 +522,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  /* Three of the glass's cells of room at its left and right (2478 B). */
+  /* Three of the glass's cells of room at its left and right (2478 B); eight in the wide style, Help's (3098). */
   padding: var(--glass-padding) calc(3 * var(--glass-cell));
   box-sizing: border-box;
   background-color: var(--glass-backlight);
@@ -532,6 +532,10 @@ body {
   font-family: var(--font-glass);
   font-size: var(--glass-size);
   line-height: var(--glass-line);
+}
+
+.subwindow.wide {
+  padding-inline: calc(8 * var(--glass-cell));
 }
 
 .subwindow .glass {

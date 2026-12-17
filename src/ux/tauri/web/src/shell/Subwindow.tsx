@@ -10,7 +10,13 @@
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import type { UiDropdownAnchor, UiSubwindowDescription, UiTextBox } from '../generated/descriptions';
+import {
+  type UiDropdownAnchor,
+  type UiSubwindowDescription,
+  type UiSubwindowStyle,
+  UiSubwindowStyleValues,
+  type UiTextBox,
+} from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -25,6 +31,11 @@ const CLOSE_CORNER = 'close-corner';
 export const UNSEEN_TAB = 'unseen-tab';
 /** A dialog's box standing on its drawing's last line. */
 const ON_LAST_LINE = 'on-last-line';
+/** A dialog's class for the style of its margins: every dialog's plain ones, or Help's wide ones. */
+const STYLE_CLASSES: Record<UiSubwindowStyle, string> = {
+  [UiSubwindowStyleValues.Plain]: 'subwindow',
+  [UiSubwindowStyleValues.Wide]: 'subwindow wide',
+};
 
 export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') {
@@ -32,7 +43,7 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
   }
   return (
     <div class={SHADE} data-closing-action={subwindow.close ?? undefined}>
-      <div class="subwindow">
+      <div class={STYLE_CLASSES[subwindow.style]}>
         <div class="subwindow-head">
           <div class="subwindow-title">{subwindow.title}</div>
           {subwindow.close_button && (
