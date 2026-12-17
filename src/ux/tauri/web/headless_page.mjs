@@ -7,15 +7,14 @@
 // step, given to the page's door as the window's door gives it, and the door's answer goes out after `ANSWER`. The
 // steps `Picture` and `Size` are this program's own: the first saves a picture of the page, the second makes the page
 // as tall as given, in pixels. No step presses with Playwright's mouse: headless WebKit places its presses far from
-// where they are aimed, so every press goes through the door. It ends when standard input does.
+// where they are aimed, so every press goes through the door. It ends when standard input does. The page opens at the
+// width and height given, in the page's pixels.
 //
-//     node src/ux/tauri/web/headless_page.mjs DIST_FOLDER
+//     node src/ux/tauri/web/headless_page.mjs DIST_FOLDER WIDTH HEIGHT
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { webkit } from 'playwright';
 
-/** The smallest window the page must look right in (answer 979), in the page's pixels. */
-const VIEWPORT = { width: 1280, height: 800 };
 /** Device pixels to the page's pixel, as a high-density display draws it, so that the pictures show what it shows. */
 const PIXEL_RATIO = 2;
 /** Where the page is served from; nothing is fetched there, every file comes from the built page's folder. */
@@ -35,9 +34,10 @@ const SAVED = 'saved';
  * slides to end, so they end at once; the real window keeps the page's own time. */
 const SLIDE_TIME = '1ms';
 
-const [dist] = process.argv.slice(2);
+const [dist, width, height] = process.argv.slice(2);
 const browser = await webkit.launch({ headless: true });
-const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: PIXEL_RATIO });
+const viewport = { width: Number(width), height: Number(height) };
+const page = await browser.newPage({ viewport, deviceScaleFactor: PIXEL_RATIO });
 page.on('pageerror', (error) => console.error(`the page failed: ${error.message}`));
 
 /** The page's calls waiting for Rust's answer, oldest first. */

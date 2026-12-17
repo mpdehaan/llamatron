@@ -24,11 +24,10 @@ const TAB_KEY: &str = "Tab";
 /// The rows walked down each of the Chord dialog's lists, past the ten a list shows at once.
 const ROWS_WALKED: usize = 14;
 /// The keys that make the glass's type a size larger and smaller, by the web engine's names; the keys pressed before
-/// each walk, the type as it stands, a size larger, and a size smaller than it stood; and a large window's size.
+/// each walk, the type as it stands, a size larger, and a size smaller than it stood.
 const LARGER_TYPE: &str = "Control+=";
 const SMALLER_TYPE: &str = "Control+-";
 const TYPE_SIZES: [&[&str]; 3] = [&[], &[LARGER_TYPE], &[SMALLER_TYPE, SMALLER_TYPE]];
-const LARGE_WINDOW: (u32, u32) = (1920, 1200);
 /// The Chord dialog's title's start, and the Keyswitch dialog's.
 const CHORD_TITLE: &str = "Chord:";
 const KEYSWITCH_TITLE: &str = "Keyswitches:";
@@ -138,15 +137,15 @@ pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &
 }
 
 /// The Chord dialog keeps its height as the cursor moves down each of its lists, past the rows each shows, in the
-/// glass's type at its every size and in a large window (2711 A).
+/// glass's type at its every size in the window's least size, and in the pictures' size, a large window (2711 A).
 pub(crate) fn the_chord_dialog_keeps_its_height_down_every_list(tour: &mut UiTour) {
-    for keys in TYPE_SIZES {
-        tour.press(keys);
-        walk_down_every_chord_list(tour, keys);
-    }
-    tour.press(&[LARGER_TYPE]);
-    let (width, height) = LARGE_WINDOW;
-    let _: String = tour.ask(&UiDoorStep::Size { width, height });
+    tour.at_least_size(|tour| {
+        for keys in TYPE_SIZES {
+            tour.press(keys);
+            walk_down_every_chord_list(tour, keys);
+        }
+        tour.press(&[LARGER_TYPE]);
+    });
     walk_down_every_chord_list(tour, &["a large window"]);
 }
 

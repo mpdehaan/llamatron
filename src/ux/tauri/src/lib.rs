@@ -82,7 +82,7 @@ pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 }
 
 /// The window as it opens: nine tenths of the screen's room (the screen less the menu bar and the Dock) each way, in
-/// its middle, never smaller than `tauri.conf.json` makes it (1280 by 800); left as it is where no screen is found.
+/// its middle, never smaller than the least size `tauri.conf.json` gives it; left as it is where no screen is found.
 fn fit_to_screen<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
     let Some(screen) = window.current_monitor()? else {
         return Ok(());

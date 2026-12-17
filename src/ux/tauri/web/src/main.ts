@@ -9,6 +9,7 @@ import '../styles/glass.css';
 import '../styles/shell.css';
 import '../styles/widgets.css';
 import '../styles/boot.css';
+import { app } from '../../tauri.conf.json';
 import { apply, drawAgain } from './apply';
 import { connect } from './bridge';
 import { listenForInputs } from './input';
@@ -18,7 +19,20 @@ import { fitCharactersToOneCell, loadGlassFont } from './widgets/one_cell_charac
 
 /** The mode of the tests' build of the page. */
 const TESTS_BUILD = 'test';
+/** The window's least size, in the page's pixels, declared once in the window program's configuration, and the
+ * properties the style sheet reads it by. */
+const [MAIN_WINDOW] = app.windows;
+const LEAST_WIDTH = '--window-least-width';
+const LEAST_HEIGHT = '--window-least-height';
 
+/** The page never drawn smaller than the window's least size. */
+function showLeastSize(): void {
+  const root = document.documentElement.style;
+  root.setProperty(LEAST_WIDTH, `${MAIN_WINDOW.minWidth}px`);
+  root.setProperty(LEAST_HEIGHT, `${MAIN_WINDOW.minHeight}px`);
+}
+
+showLeastSize();
 listenForBoot();
 listenForInputs();
 if (import.meta.env.MODE === TESTS_BUILD) {

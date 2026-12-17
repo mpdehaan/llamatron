@@ -121,6 +121,15 @@ impl UiTour {
         self.door.ask(step)
     }
 
+    /// Steps taken in the window's least size, the window coming back to the pictures' size after.
+    pub(crate) fn at_least_size(&mut self, steps: impl FnOnce(&mut UiTour)) {
+        let (width, height) = crate::least_window();
+        let _: String = self.ask(&UiDoorStep::Size { width, height });
+        steps(self);
+        let (width, height) = crate::constants::PICTURES_WINDOW;
+        let _: String = self.ask(&UiDoorStep::Size { width, height });
+    }
+
     /// Something read from the window the page shows, as it stands.
     pub(crate) fn door_window<T: Send + 'static>(
         &self,
@@ -389,8 +398,8 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     tour.reach();
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
-    arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
-        &mut tour,
+    tour.at_least_size(
+        arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole,
     );
     menus::the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamatron_elsewhere(
         &mut tour,

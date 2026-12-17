@@ -76,7 +76,7 @@ function reachInRow(item: HTMLElement): number {
   return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
 }
 
-/** Show the run of whole items of a row, a row of tabs, of columns or of the top bar's groups, that fits its area: from
+/** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from
  * a first item where one is given; else from the first shown before, where the kept item (the cursor's, or the tab
  * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
  * and, where the area has grown wider, from earlier where the items before it now fit too. Every other item is hidden
@@ -259,7 +259,7 @@ function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
   area.style.maxHeight = `${(isPaddingInside ? pads : 0) + lines * line}px`;
 }
 
-/** The reference for what holds an area that scrolls and its arrows, marked whenever it is drawn or changes size with
+/** The reference for what holds an area that scrolls and its arrows, marked whenever it is drawn, changes size or what it holds does, with
  * whether the area holds more than it shows, the area ending on a whole line. */
 export function useOverflowMark() {
   const holder = useRef<HTMLDivElement>(null);
@@ -279,6 +279,10 @@ export function useOverflowMark() {
     }
     const sizes = new ResizeObserver(mark);
     sizes.observe(room);
+    // What the area holds grows with the glass's type, its room unchanged.
+    for (const child of area.children) {
+      sizes.observe(child);
+    }
     return () => {
       sizes.disconnect();
     };

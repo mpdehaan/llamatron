@@ -317,17 +317,10 @@ function topsMeet(sidebar: HTMLElement): string[] {
     : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
 
-/** The box of the first element a selector names, where it is drawn: none where it is absent or hidden whole, as a
- * group of the top bar that does not fit the window. */
-function drawnBox(selector: string): DOMRect | undefined {
-  const element = document.querySelector(selector);
-  return element && !element.closest('[hidden]') ? element.getBoundingClientRect() : undefined;
-}
-
 /** Rule 13: the top bar's first button, Back to Arrange, stands in line with the page's glass, its left edge the
- * glass's, wherever it is shown. */
+ * glass's. */
 function firstButtonOverGlass(): string[] {
-  const first = drawnBox(".top-bar [data-action='BackToArrange']");
+  const first = document.querySelector(".top-bar [data-action='BackToArrange']")?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
   if (!first || !stack || isOneEdge([first.left, stack.left])) {
     return [];
@@ -335,9 +328,9 @@ function firstButtonOverGlass(): string[] {
   return [`13: the top bar's first button starts at ${first.left}, the glass at ${stack.left}`];
 }
 
-/** Rule 14: the top bar's clock ends on the right where the page's glass does, wherever it is shown. */
+/** Rule 14: the top bar's clock ends on the right where the page's glass does. */
 function clockOverGlass(): string[] {
-  const clock = drawnBox('.clock');
+  const clock = document.querySelector('.clock')?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
   if (!clock || !stack || isOneEdge([clock.right, stack.right])) {
     return [];

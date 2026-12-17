@@ -31,19 +31,17 @@ const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
-/// The tab of a track's page whose fourth column runs past the glass at 1280 by 800, and that column's first label.
+/// The tab of a track's page whose fourth column runs past the glass at the window's least size, and that column's
+/// first label.
 const WIDE_TAB: &str = "Timing";
 const PAST_THE_EDGE: &str = "Shorten step";
 /// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last, in the row its first field stands in.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
-/// A page's height in pixels short enough that a track's tallest tab is taller than its glass, and the headless page's
-/// own height (`src/ux/tauri/web/headless_page.mjs`).
-const SHORT_PAGE: u32 = 480;
-const FULL_PAGE: u32 = 800;
-/// The page's width while its height changes: the window's least.
-const PAGE_WIDTH: u32 = 1280;
+/// Steps of the glass's type from its first size to its largest, which makes a track's tallest tab taller than its
+/// glass in the window's least size, the window never shorter.
+const STEPS_TO_THE_LARGEST_TYPE: usize = 5;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
 const GAUGE: &str = "Loudness";
@@ -138,7 +136,9 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     let (track, tabs) = crate::first_track_tabs();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
     tour.stop();
-    menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(tour);
+    tour.at_least_size(
+        menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more,
+    );
     the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(tour);
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
@@ -183,18 +183,20 @@ fn the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scro
 ) {
     let fits: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
     tour.expect(!fits.overflows && !fits.is_shown, format!("the tab box fits the glass: {fits:?}"));
-    let _: String = tour.ask(&UiDoorStep::Size { width: PAGE_WIDTH, height: SHORT_PAGE });
-    let scrolled: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
-    tour.expect(
-        scrolled.overflows && scrolled.is_shown,
-        format!("the short page shows no arrow: {scrolled:?}"),
-    );
-    tour.expect(scrolled.rows == 1, format!("the arrow scrolls {scrolled:?}"));
-    tour.expect(
-        scrolled.glass.abs() < f64::EPSILON,
-        format!("the glass itself scrolls: {scrolled:?}"),
-    );
-    let _: String = tour.ask(&UiDoorStep::Size { width: PAGE_WIDTH, height: FULL_PAGE });
+    tour.at_least_size(|tour| {
+        tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+        let scrolled: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
+        tour.expect(
+            scrolled.overflows && scrolled.is_shown,
+            format!("the largest type shows no arrow: {scrolled:?}"),
+        );
+        tour.expect(scrolled.rows == 1, format!("the arrow scrolls {scrolled:?}"));
+        tour.expect(
+            scrolled.glass.abs() < f64::EPSILON,
+            format!("the glass itself scrolls: {scrolled:?}"),
+        );
+        tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+    });
 }
 
 fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour: &mut UiTour) {
@@ -296,6 +298,12 @@ fn move_columns(tour: &mut UiTour, chevrons: i32) -> Vec<UiColumnRow> {
 fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(
     tour: &mut UiTour,
 ) {
+    tour.at_least_size(the_wide_tabs_columns_move_in_blocks_to_the_last);
+    tour.stop();
+}
+
+/// In the window's least size, where the wide tab's columns do not all fit.
+fn the_wide_tabs_columns_move_in_blocks_to_the_last(tour: &mut UiTour) {
     tour.click(WIDE_TAB);
     let at_first = move_columns(tour, 0);
     tour.expect(
@@ -322,7 +330,6 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
     let shorten = columns.find(|column| column.name.starts_with("Shorten"));
     let is_whole = shorten.is_some_and(|column| column.is_shown && column.is_whole);
     tour.expect(is_whole, format!("the cursor's column is not shown whole: {reached:#?}"));
-    tour.stop();
 }
 
 fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(

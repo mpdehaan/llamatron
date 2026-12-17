@@ -14,7 +14,7 @@
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
 //! button holding the web engine's focus;
 //! the keys list opened and closed, Help's two tabs whole at the least size and a large one, its keys list reached
-//! whole by its chevrons at the least size; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
+//! whole by its chevrons at the least size; the top bar's every button whole at the least size; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
 //! opened.
 
@@ -32,6 +32,7 @@ use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
+use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
@@ -40,14 +41,14 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOUBLE_CLICK, DOWN, INSERT, JUMP, LEAST_WINDOW, LEFT, NARROW_WIDTH, PASTE, RENAME, RIGHT,
+    COPY, DOUBLE_CLICK, DOWN, INSERT, JUMP, LEFT, PASTE, PICTURES_WINDOW, RENAME, RIGHT,
     SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
-use crate::UiDoorStep;
+use crate::{least_window, UiDoorStep};
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
@@ -69,8 +70,11 @@ const EDITS_MADE: usize = 3;
 const ARRANGE_EDITS_MADE: usize = 4;
 /// Help's tabs, by their titles, each with the key that shows it from the other.
 const HELP_TABS: [(&str, &str); 2] = [("Keyboard Navigation", LEFT), ("About", RIGHT)];
-/// The sizes Help is held whole at: the window's least, and a large one.
-const HELP_SIZES: [(u32, u32); 2] = [(1280, 800), (1920, 1200)];
+/// The sizes Help is held whole at: the window's least, and the pictures' size.
+fn help_sizes() -> Vec<(u32, u32)> {
+    vec![least_window(), PICTURES_WINDOW]
+}
+
 /// Where Help's pictures are saved, in the top folder's scratch folder, for a person to look at.
 const HELP_PICTURES: &str = "../../../scratch/pattern_pictures";
 /// The tabs of a pattern's page that draw the piano roll and show its settings.
@@ -80,13 +84,15 @@ const DETAILS_TAB: &str = "Details";
 /// a scroll box ending on a whole line, and the roll filling the glass.
 const PATTERN_RULES: [&str; 2] = ["16:", "19:"];
 /// The pictures of a pattern's Grid tab, and of F1's keys list over it.
-const GRID_PICTURE: &str = "pattern_grid_1280.png";
-const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid_1280.png";
+const GRID_PICTURE: &str = "pattern_grid.png";
+const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid.png";
 /// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
 const CUT_RULE: &str = "16:";
 /// The keys that choose the second and third of the sidebar's modes, and a digit typed into a number field.
 const SECOND_MODE: &str = "Control+l";
 const THIRD_MODE: &str = "Control+m";
+/// The key that shows Arrange from any page.
+const ARRANGE_KEY: &str = "Control+a";
 const TYPED_DIGIT: &str = "3";
 /// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open, which
 /// shows the system's chooser of files, a window of its own; and Power, which switches the box off and has a walk of its
@@ -314,6 +320,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
+    the_top_bar_shows_every_button_whole_at_the_least_size(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
@@ -323,8 +330,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
     crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
     crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
-    crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_in_a_narrow_window(walk.tour);
-    the_top_bar_is_reached_whole_in_a_narrow_window(&mut walk);
+    crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(walk.tour);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -500,7 +506,7 @@ fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<Strin
 
 /// A melodic pattern's Roll and Grid at the window's least size and a large one, as the sidebar opens it: the roll
 /// fills the glass at each (layout rule 19, held at every stop) and no scroll box or status cuts a text (rule 16),
-/// each tab's picture saved for a person to look at.
+/// each tab's picture saved for a person to look at, the window left at the pictures' size, the large one.
 fn a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -513,7 +519,7 @@ fn a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(
         walk.tour.stop().tabs.iter().any(|tab| tab == ROLL_TAB)
     });
     walk.tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
-    for (width, height) in HELP_SIZES {
+    for (width, height) in help_sizes() {
         let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
         for tab in [ROLL_TAB, STEPS_TAB] {
             walk.tour.click(tab);
@@ -529,20 +535,18 @@ fn a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(
             let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
         }
     }
-    let (width, height) = HELP_SIZES[0];
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
     // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
     walk.tour.click(DETAILS_TAB);
     walk.leave();
 }
 
 /// Help, opened by F1, shows every text of its two tabs whole, the keys list and About, at the window's least size and
-/// at a large one, each tab's picture saved for a person to look at; the window comes back to its least size after.
+/// at the pictures' size, each tab's picture saved for a person to look at, the window left at the pictures' size.
 fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut UiMainPaths<'_>) {
     let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
     let _ = std::fs::create_dir_all(&pictures);
     walk.tour.press(&[KEYS_LIST]);
-    for (width, height) in HELP_SIZES {
+    for (width, height) in help_sizes() {
         let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
         for (tab, key) in HELP_TABS {
             walk.tour.press(&[key]);
@@ -555,8 +559,6 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
             let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
         }
     }
-    let (width, height) = HELP_SIZES[0];
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
     walk.tour.press(&[ESC]);
 }
 
@@ -573,28 +575,35 @@ struct UiScrolledAcross {
 /// show every text of its four columns of keys whole in turn, its last end then having nothing past it; the picture of
 /// each end saved for a person to look at; ESC closes it.
 fn helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(walk: &mut UiMainPaths<'_>) {
+    walk.tour.at_least_size(helps_keys_list_is_reached_whole_by_its_chevrons);
+}
+
+/// The most clicks of a chevron it takes to cross Help's keys list from one end to the other.
+const CLICKS_TO_AN_END: i32 = 20;
+
+/// Help's keys list, in the window as it stands, the least size, reached whole by its chevrons.
+fn helps_keys_list_is_reached_whole_by_its_chevrons(tour: &mut UiTour) {
     let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
-    let (width, height) = LEAST_WINDOW;
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-    walk.tour.press(&[KEYS_LIST]);
+    let (width, _) = least_window();
+    tour.press(&[KEYS_LIST]);
     let mut run: Vec<UiScrolledAcross> =
-        walk.tour.ask(&UiDoorStep::ScrolledAcross { chevrons: -CLICKS_TO_AN_END });
-    walk.tour.expect(run.len() == 1, format!("Help shows {} areas that scroll across", run.len()));
+        tour.ask(&UiDoorStep::ScrolledAcross { chevrons: -CLICKS_TO_AN_END });
+    tour.expect(run.len() == 1, format!("Help shows {} areas that scroll across", run.len()));
     let first = format!("help_keys_first_end_{width}.png");
-    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(first) });
+    let _: String = tour.ask(&UiDoorStep::Picture { path: pictures.join(first) });
     let mut seen = BTreeSet::new();
     for _ in 0..CLICKS_TO_AN_END {
         seen.extend(run.iter().flat_map(|area| area.whole.iter().cloned()));
-        run = walk.tour.ask(&UiDoorStep::ScrolledAcross { chevrons: 1 });
+        run = tour.ask(&UiDoorStep::ScrolledAcross { chevrons: 1 });
     }
     seen.extend(run.iter().flat_map(|area| area.whole.iter().cloned()));
     let last = format!("help_keys_last_end_{width}.png");
-    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(last) });
+    let _: String = tour.ask(&UiDoorStep::Picture { path: pictures.join(last) });
     let all: BTreeSet<String> = run.iter().flat_map(|area| area.texts.iter().cloned()).collect();
     let unseen: Vec<&String> = all.difference(&seen).collect();
-    walk.tour.expect(unseen.is_empty(), format!("Help's chevrons never show whole {unseen:?}"));
-    walk.tour.expect(run.iter().all(|area| !area.more_after), format!("Help's last end: {run:?}"));
-    walk.tour.press(&[ESC]);
+    tour.expect(unseen.is_empty(), format!("Help's chevrons never show whole {unseen:?}"));
+    tour.expect(run.iter().all(|area| !area.more_after), format!("Help's last end: {run:?}"));
+    tour.press(&[ESC]);
 }
 
 /// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action, or
@@ -621,18 +630,17 @@ impl UiMainPaths<'_> {
     }
 
     /// The buttons of a bar the keys' cursor stands on, from its first to its last by Right: the top bar's or a foot's.
-    /// The bar is read by a function of the walk at each step.
-    fn walk_along(&mut self, mut read: impl FnMut(&mut Self) -> Option<String>) -> Vec<String> {
+    fn walk_along(&mut self, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
         self.press_times(LEFT, PRESSES_TO_AN_EDGE);
         // Left from the top bar's first goes on to the sidebar's mode keys, from whose last Right comes back.
         for _ in 0..PRESSES_TO_AN_EDGE {
-            if read(self).is_some() {
+            if read(&self.keys_cursor()).is_some() {
                 break;
             }
             self.tour.press(&[RIGHT]);
         }
         let mut walked: Vec<String> = Vec::new();
-        while let Some(on) = read(self) {
+        while let Some(on) = read(&self.keys_cursor()) {
             if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
                 break;
             }
@@ -643,67 +651,29 @@ impl UiMainPaths<'_> {
     }
 }
 
-/// The top bar after its chevrons are clicked: every thing's name, those shown whole inside the window, whether each
-/// end has things past it, and the button under the keys' cursor with whether it shows whole.
-#[derive(Deserialize, Debug)]
-struct UiTopBarRun {
-    names: Vec<String>,
-    whole: Vec<String>,
-    more_before: bool,
-    more_after: bool,
-    cursor: Option<String>,
-    is_cursor_whole: Option<bool>,
-}
+/// The layout rules that hold the top bar whole, by the start of their problems: nothing of it runs past the bar or
+/// over another (3), and its clock ends where the glass does (14).
+const WHOLE_TOP_BAR_RULES: [&str; 2] = [NOTHING_RUNS_PAST_RULE, "14:"];
 
-/// The most clicks of a chevron it takes to cross the top bar's groups from one end to the other.
-const CLICKS_TO_AN_END: i32 = 20;
-
-fn top_bar_run(walk: &mut UiMainPaths<'_>, chevrons: i32) -> UiTopBarRun {
-    walk.tour.ask(&UiDoorStep::TopBarRun { chevrons })
-}
-
-/// In a window too narrow for the whole top bar, from Arrange: nothing of the bar runs past the window (layout rule 3);
-/// its chevrons, clicked from its first end to its last, show every thing of it whole in turn, its last end then having
-/// nothing past it; and the arrows reach every button of it, each shown whole as the keys' cursor stands on it. Back at
-/// the least size, the whole bar shows again.
-fn the_top_bar_is_reached_whole_in_a_narrow_window(walk: &mut UiMainPaths<'_>) {
-    while walk.can_go_back() {
-        walk.tour.press(&[ESC]);
-    }
-    let (_, height) = LEAST_WINDOW;
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width: NARROW_WIDTH, height });
-    let running_past = problems_of_rule(walk.tour, NOTHING_RUNS_PAST_RULE);
-    walk.tour.expect(running_past.is_empty(), format!("the top bar, narrow: {running_past:?}"));
-    let first = top_bar_run(walk, -CLICKS_TO_AN_END);
-    walk.tour.picture_named(&format!("Top bar {NARROW_WIDTH} wide first"));
-    let mut seen: BTreeSet<String> = first.whole.iter().cloned().collect();
-    let mut run = first;
-    for _ in 0..CLICKS_TO_AN_END {
-        run = top_bar_run(walk, 1);
-        seen.extend(run.whole.iter().cloned());
-    }
-    walk.tour.picture_named(&format!("Top bar {NARROW_WIDTH} wide last"));
-    let all: BTreeSet<String> = run.names.iter().cloned().collect();
-    walk.tour.expect(seen == all, format!("the chevrons show {seen:?} of {all:?}"));
-    walk.tour.expect(!run.more_after && run.more_before, format!("the last end shows {run:?}"));
+/// At the window's least size, on a track's Instrument side, where the top bar shows the most buttons (Preview pattern
+/// beside Listen): every button of the bar shows whole, nothing of it running past the bar or over another, and the
+/// clock ends where the glass does (3958 A). The window comes back to the pictures' size after.
+fn the_top_bar_shows_every_button_whole_at_the_least_size(walk: &mut UiMainPaths<'_>) {
+    walk.tour.press(&[ARRANGE_KEY]);
+    let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
+    walk.tour.click(INSTRUMENT_SIDE);
+    let preview = format!("{:?}", Command::PreviewPattern);
     let buttons = top_bar_actions(walk);
-    let mut cut = Vec::new();
-    walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let walked = walk.walk_along(|walk| {
-        let run = top_bar_run(walk, 0);
-        if run.is_cursor_whole == Some(false) {
-            cut.extend(run.cursor.clone());
-        }
-        run.cursor
-    });
-    walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
-    walk.tour.expect(cut.is_empty(), format!("the keys' cursor stands on {cut:?} not shown whole"));
-    let (width, height) = LEAST_WINDOW;
-    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-    let full = top_bar_run(walk, 0);
     walk.tour
-        .expect(full.whole == full.names, format!("the top bar at {width} wide shows {full:?}"));
-    walk.tour.press(&[DOWN]);
+        .expect(buttons.contains(&preview), format!("the Instrument side's top bar: {buttons:?}"));
+    walk.tour.at_least_size(|tour| {
+        let (width, _) = least_window();
+        let broken: Vec<String> =
+            WHOLE_TOP_BAR_RULES.iter().flat_map(|rule| problems_of_rule(tour, rule)).collect();
+        tour.expect(broken.is_empty(), format!("the top bar at {width} wide: {broken:?}"));
+        tour.picture_named(&format!("Top bar {width} wide"));
+    });
+    walk.leave();
 }
 
 /// The top bar's buttons where the person is, by their actions' names, from its left.
@@ -720,7 +690,7 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let buttons = top_bar_actions(walk);
     let modes = crate::first_sidebar().modes.len();
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let walked = walk.walk_along(|walk| walk.keys_cursor().top_bar);
+    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
     walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
     for (at, name) in buttons.iter().enumerate() {
         if NEVER_PRESSED.iter().any(|id| format!("{id:?}") == *name) {
@@ -798,7 +768,7 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
     let offered =
         walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &[SIDEBAR_FOOT]));
-    let foot = walk.walk_along(|walk| walk.keys_cursor().foot);
+    let foot = walk.walk_along(|cursor| cursor.foot.clone());
     let offered: Vec<String> =
         offered.iter().map(|button| format!("{:?}", button.action)).collect();
     walk.tour.expect(

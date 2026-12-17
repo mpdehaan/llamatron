@@ -12,8 +12,8 @@
 // Keys and the box's small power key (Boot.tsx); and last, farthest right, the clock on a pane of glass, which the
 // lights' loop moves. Each button is its icon alone, its words under the pointer
 // (the style sheet's). A button that is not shown moves nothing at its right. While
-// the keys are on the bar, the button under their cursor is ringed in the cursor's color. Where the window is too
-// narrow for them all, the controls after the mode keys show as a run of whole groups, never cut.
+// the keys are on the bar, the button under their cursor is ringed in the cursor's color. The window is never narrower
+// than the bar with every button whole (its least size, `tauri.conf.json`).
 import type { ComponentChildren } from 'preact';
 import type {
   Command,
@@ -26,8 +26,6 @@ import type {
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
-import { Chevron } from '../widgets/Chevron';
-import { itemWithCursor, useFittedRow } from '../widgets/scrolling';
 import { SidebarModes } from './Sidebar';
 
 /** The stripe's color on Arrange's own grid, under every page, which belongs to no group of pages. */
@@ -101,46 +99,26 @@ type Bar = {
   status: StatusMessage | null;
 };
 
-/** The bar's controls after the sidebar's mode keys, as a row of whole groups that fits the bar: a group that does not
- * fit is hidden whole, never cut, the group under the keys' cursor kept shown, and a chevron at each end with groups
- * past it, a click on it showing the next group that way, as a row of tabs does. */
-function Controls({
-  bar,
-  color,
-  status,
-}: {
-  bar: UiTopBarDescription;
-  color: PageGroup | null;
-  status: StatusMessage | null;
-}) {
-  const area = useFittedRow<HTMLDivElement>(itemWithCursor);
-  return (
-    <>
-      <Chevron end="before" />
-      <div class="bar-controls" ref={area}>
-        <ButtonBar buttons={bar.arrange_buttons} cursor={bar.cursor} />
-        <span class={marked('set-name', bar.is_set_unsaved, false)}>
-          <CutText text={bar.set_name} />
-        </span>
-        <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
-        <Song song={bar.song} cursor={bar.cursor} />
-        <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
-        <span class="stripe" data-page-color={color ?? HOME}>
-          <Status status={status} />
-        </span>
-        <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
-        <span class="clock">{bar.clock_text}</span>
-      </div>
-      <Chevron end="after" />
-    </>
-  );
-}
-
 export function TopBar({ bar, color, sidebar, status }: Bar) {
   return (
     <header class="top-bar">
       <SidebarModes sidebar={sidebar} />
-      {bar && <Controls bar={bar} color={color} status={status} />}
+      {bar && (
+        <>
+          <ButtonBar buttons={bar.arrange_buttons} cursor={bar.cursor} />
+          <span class={marked('set-name', bar.is_set_unsaved, false)}>
+            <CutText text={bar.set_name} />
+          </span>
+          <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
+          <Song song={bar.song} cursor={bar.cursor} />
+          <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
+          <span class="stripe" data-page-color={color ?? HOME}>
+            <Status status={status} />
+          </span>
+          <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
+          <span class="clock">{bar.clock_text}</span>
+        </>
+      )}
     </header>
   );
 }

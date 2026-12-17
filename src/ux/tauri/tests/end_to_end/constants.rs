@@ -28,10 +28,9 @@ pub(crate) const SHUTTING_DOWN: &str = "shutdown";
 pub(crate) const OFF: &str = "off";
 /// The boot's pictures in each of its stages, at a third and two thirds of the way through.
 pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
-/// The window's least size (answer 979), and a narrow window's width, where the top bar's things and Munge's tabs do
-/// not all fit (nothing may be cut however small the window: 2932 A).
-pub(crate) const LEAST_WINDOW: (u32, u32) = (1280, 800);
-pub(crate) const NARROW_WIDTH: u32 = 800;
+/// The window the headless page opens in and the tours walk, the size of their pictures, as wide as most screens
+/// (3958 A); the window's least size is the window program's (`least_window`).
+pub(crate) const PICTURES_WINDOW: (u32, u32) = (1920, 1080);
 /// The clicks in a row of a click and of a double click.
 pub(crate) const SINGLE_CLICK: u32 = 1;
 pub(crate) const DOUBLE_CLICK: u32 = 2;

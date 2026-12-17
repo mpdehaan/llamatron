@@ -55,7 +55,6 @@ const STEP = {
   SystemItem: 'SystemItem',
   Back: 'Back',
   Columns: 'Columns',
-  TopBarRun: 'TopBarRun',
   ScrolledAcross: 'ScrolledAcross',
   Open: 'Open',
   Sidebar: 'Sidebar',
@@ -104,7 +103,6 @@ type DoorStep =
   | { step: typeof STEP.SystemItem; event: string; in_box: boolean }
   | { step: typeof STEP.Back }
   | { step: typeof STEP.Columns; chevrons: number }
-  | { step: typeof STEP.TopBarRun; chevrons: number }
   | { step: typeof STEP.ScrolledAcross; chevrons: number }
   | { step: typeof STEP.Open; text: string }
   | { step: typeof STEP.Sidebar }
@@ -771,53 +769,10 @@ function isCursorOnTab(): boolean {
 /** The top bar's things from left to right after the sidebar's mode keys, each by its name (the set's file name, a
  * button's or a part of the song's button's action, the clock) with its box. */
 function topBar(): object {
-  return topBarThings().map(([thing, name]) => ({ name, box: boxOf(thing) }));
-}
-
-/** The top bar's things from left to right after the sidebar's mode keys, each with its name. */
-function topBarThings(): [HTMLElement, string][] {
   const things = [...document.querySelectorAll<HTMLElement>('.top-bar :is(.set-name, [data-action], .clock)')];
   // A thing without an action by its own class alone, not a mark such as unsaved that it carries for a while.
-  return things.map((thing) => [thing, thing.dataset.action ?? thing.classList[0]]);
-}
-
-/** Whether a thing of the top bar is drawn whole inside the window: not hidden, and inside the box of its controls,
- * which cuts what runs past it, and the window's. */
-function isWholeOnTopBar(thing: HTMLElement): boolean {
-  const controls = document.querySelector('.top-bar .bar-controls')?.getBoundingClientRect();
-  const box = thing.getBoundingClientRect();
-  const window = new DOMRect(0, 0, innerWidth, innerHeight);
-  const isShown = !thing.closest('[hidden]') && box.width > 0;
-  return isShown && !!controls && isInside(box, controls) && isInside(box, window);
-}
-
-/** The top bar after a chevron at one end of its controls is clicked a number of times (after, or before where the
- * number is less than nothing): every thing's name, the names of those drawn whole inside the window, whether each end
- * has things past it, and the button under the keys' cursor with whether it is drawn whole, none while the keys are
- * elsewhere. */
-async function topBarRun(chevrons: number): Promise<object> {
-  const bar = document.querySelector<HTMLElement>('.top-bar');
-  if (!bar) {
-    return { error: 'the top bar is not shown' };
-  }
-  const end = chevrons < 0 ? 'before' : 'after';
-  for (let click = 0; click < Math.abs(chevrons); click += 1) {
-    const chevron = bar.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
-    if (chevron && getComputedStyle(chevron).display !== 'none') {
-      clickOn(chevron);
-    }
-    await painted();
-  }
-  const things = topBarThings();
-  const cursor = bar.querySelector<HTMLElement>('.cursor');
-  return {
-    names: things.map(([, name]) => name),
-    whole: things.filter(([thing]) => isWholeOnTopBar(thing)).map(([, name]) => name),
-    more_before: bar.hasAttribute('data-more-before'),
-    more_after: bar.hasAttribute('data-more-after'),
-    cursor: cursor?.dataset.action ?? null,
-    is_cursor_whole: cursor ? isWholeOnTopBar(cursor) : null,
-  };
+  const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
+  return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }
 
 /** Every area that scrolls across, as a dialog's text, after the chevron at one end of each that shows it is clicked a
@@ -1461,8 +1416,6 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return back();
     case STEP.Columns:
       return columns(step.chevrons);
-    case STEP.TopBarRun:
-      return topBarRun(step.chevrons);
     case STEP.ScrolledAcross:
       return scrolledAcross(step.chevrons);
     case STEP.Open:

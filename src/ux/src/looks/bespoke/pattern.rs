@@ -34,11 +34,12 @@ use crate::window::targets::UiTargetId;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Patterns, describe };
 
-/// The room the glass has for a pattern's drawing at 1280 by 800, in cells, under the header's two lines and over the
-/// short legend's lines, until the page has measured its own.
-const BODY: Size = Size { width: 100, height: 21 };
+/// The room the glass has for a pattern's drawing in the window's least size, 1308 by 800, in cells, as the page
+/// measures it on a pattern's Roll in the glass's first type size, until the page has measured its own: the least size
+/// fits every window.
+const BODY: Size = Size { width: 97, height: 14 };
 
-/// The room the glass has for a pattern's drawing, in cells: as the page measured it, else at 1280 by 800.
+/// The room the glass has for a pattern's drawing, in cells: as the page measured it, else in the window's least size.
 pub(crate) fn drawing_room(room: Option<UiGlassRoom>) -> Size {
     room.map_or(BODY, |room| Size {
         width: usize::from(room.columns),

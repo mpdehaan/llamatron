@@ -64,7 +64,12 @@ use serde_json::{json, Value};
 use tauri::test::MockRuntime;
 use tauri::{App, Manager, WebviewWindow};
 
-use crate::constants::{BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE};
+use crate::constants::{
+    BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE, PICTURES_WINDOW,
+};
+
+/// The window program's configuration, which declares the window's least size.
+const WINDOW_CONFIG: &str = include_str!("../../tauri.conf.json");
 
 /// What starts each line the door answers with, each call the headless page makes, and each answer to a call.
 const ANSWER_MARK: &str = "ANSWER ";
@@ -201,6 +206,16 @@ pub fn from_crate(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
+/// The window's least width and height, in the page's pixels, as the window program's configuration declares them.
+#[cfg(test)]
+pub fn least_window() -> (u32, u32) {
+    let config: tauri::Config =
+        serde_json::from_str(WINDOW_CONFIG).expect("the window program's configuration reads");
+    let window = config.app.windows.first().expect("the configuration declares the window");
+    let least = |length: Option<f64>| length.expect("the window declares its least size") as u32;
+    (least(window.min_width), least(window.min_height))
+}
+
 /// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
 /// stop of the tour checks (`tour::UiStopReport`); press keys in turn, each press timed to the frame that shows its
 /// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; click the place a
@@ -212,8 +227,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say what the subwindow
 /// shows; click the tabs' after-chevron a number of times and say which ends have more; click the back icon and say how
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
-/// less than nothing) and say which columns show whole; click a chevron of the top bar's controls a number of times and
-/// say which of its things show whole and where the keys' cursor stands; click a chevron of each area that scrolls
+/// less than nothing) and say which columns show whole; click a chevron of each area that scrolls
 /// across a number of times and say which of its texts show whole; double-click a named thing and say what the glass shows; press the glass's drawing on a
 /// character, move to another and let go there, and say the drawing's lines; say
 /// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
@@ -229,7 +243,6 @@ pub enum UiDoorStep {
     Stop,
     Back,
     Columns { chevrons: i32 },
-    TopBarRun { chevrons: i32 },
     ScrolledAcross { chevrons: i32 },
     Open { text: String },
     Sidebar,
@@ -377,7 +390,9 @@ impl UiPageDoor {
     /// The built page run headless on Arrange.
     pub fn headless() -> UiPageDoor {
         let mut command = Command::new(NODE);
+        let (width, height) = PICTURES_WINDOW;
         command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
+        command.arg(width.to_string()).arg(height.to_string());
         command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
         UiPageDoor::start(command, Some(common::program(test_window())))
     }

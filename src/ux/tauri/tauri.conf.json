@@ -8,8 +8,8 @@
     "windows": [
       {
         "label": "main",
-        "width": 1280,
-        "height": 800,
+        "minWidth": 1308,
+        "minHeight": 800,
         "visible": false
       }
     ],
