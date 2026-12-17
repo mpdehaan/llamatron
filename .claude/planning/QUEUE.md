@@ -1333,5 +1333,9 @@ When a question waits on the user, do synth work that needs no mockup.
   actually be able to click it there with the mouse on the tab as well").
 - OTH-118, Fades on the Scene and Pattern pages (the user: "feature idea to put at end of queue"; its ideas file entry
   holds the answers).
+- Musician's fixes (the user, 3306 A: "just fix it for now", without bringing the design): the findings 3296 to 3305
+  in scratch/reviews/musician_review.md; 3310 A (a Musician follows Chords from whatever its Instrument, except on a
+  drum track); 3311 A (Some and Often about 6 dB and 12 dB softer, Often also drops the notes between the beats, Plays
+  in the gaps silent under a tune that never rests); tests that check what is heard.
 - N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
   queue"): last of everything.
