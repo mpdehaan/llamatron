@@ -191,6 +191,9 @@
   --arrange-header-rule: 4px;
   --arrange-empty-line: color-mix(in srgb, var(--glass-ink) 30%, transparent);
   --arrange-empty-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  /* The dashes of the places that add: a `+` column's header and the `+` row's `+`, and a `+` column's cells. */
+  --arrange-add-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
+  --arrange-add-cell-line: color-mix(in srgb, var(--glass-ink) 25%, transparent);
   /* The line before the drum tracks, standing in the middle of the room between the groups: that room each side of
      it, and what the drums' first column takes beyond a column's width for the line and its room. */
   --arrange-divider-width: 2px;

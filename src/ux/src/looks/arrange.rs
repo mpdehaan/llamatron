@@ -11,6 +11,7 @@ use llamatron_engine::realizer::lengths::Lengths;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::Song;
 use llamatron_playback::clock::clock;
+use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_ADD;
 
 use crate::description::arrange::{
     UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
@@ -62,6 +63,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
     let cursor = Some(scenes.first().map_or(corner.target, |row| row.header.target));
     let arrange = UiArrangeDescription {
         title: None,
+        add_text: MSG_WINDOW_ARRANGE_ADD.to_string(),
         play_hint: None,
         corner,
         track_groups,

@@ -1000,7 +1000,7 @@
 }
 
 /* What stays in place covers the cells scrolled under it, margins included, with the backlight and its scanlines; a
-   header's box is filled in the ink's light tint over them, outlined in the ink. The `+` places take no box. */
+   header's box is filled in the ink's light tint over them, outlined in the ink. */
 .corner,
 .track-header,
 .scene-header {
@@ -1012,10 +1012,16 @@
   outline: var(--arrange-box-line) solid var(--glass-ink);
 }
 
+/* The places that add are not filled but dashed: a `+` column's header and the `+` row's `+` heavier than the cells of
+   a `+` column; the `+` row's other cells, which only a drag lands on, take no box. */
 .track-header.add,
 .scene-header.add {
   --arrange-fill: transparent;
-  outline: none;
+  outline: var(--arrange-box-line) dashed var(--arrange-add-line);
+}
+
+.clip-cell.add:not(.add-row) {
+  outline: var(--hairline) dashed var(--arrange-add-cell-line);
 }
 
 /* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, a
@@ -1059,8 +1065,8 @@
     inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
 }
 
-/* The line before the drum tracks: down the middle of the room left of the drums' first column, through every row.
-   The room is the column's margin, outside its box, so that the box, its fill and its outline stay as every other's. */
+/* The line before the drum tracks: down the middle of the room left of the drums' first column, through every row but
+   the `+` row, above which it stops. The room is the column's margin, outside its box, so that the box, its fill and its outline stay as every other's. */
 .arrange-grid > .drums-start {
   margin-left: var(--arrange-drums-extra);
 }
@@ -1069,7 +1075,7 @@
   position: relative;
 }
 
-.drums-start::before {
+.drums-start:not(.add-row)::before {
   content: '';
   position: absolute;
   top: calc(-1 * var(--arrange-margin));

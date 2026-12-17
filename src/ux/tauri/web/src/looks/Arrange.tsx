@@ -5,8 +5,9 @@
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
 // row under the scenes adds a scene. Each place is a box with room round it: the headers in a light tint of the ink,
 // each with a heavier rule on the side facing the clips; a clip outlined; an empty cell dashed with a dim "+"; a line
-// in the room before the drum tracks parts them from the others. The `+` row is drawn whole, an empty cell under
-// every track. A scene's or a clip's play button stands at
+// in the room before the drum tracks parts them from the others, down to the `+` row. The places that add are dashed:
+// a `+` column's header and the `+` row's `+` heavier than a `+` column's cells. The `+` row is drawn whole, an empty
+// cell under every track that only a drag lands on, with no box. The "+" comes in the description. A scene's or a clip's play button stands at
 // its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
@@ -23,8 +24,9 @@ import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 
-/** What the column and the row that add a track or a scene show. */
-const ADD = '+';
+/** The class of a cell of the `+` row under the scenes, which only a drag lands on: no box, and the line before the
+ * drum tracks stops above it. */
+const ADD_ROW_CELL = 'clip-cell add-row';
 
 /** The class a thing on the grid takes where the cursor is on it. */
 function marked(base: string, target: UiTargetId, cursor: UiTargetId | null): string {
@@ -106,11 +108,13 @@ function Cell({
   base,
   cursor,
   hint,
+  addText,
 }: {
   cell: UiArrangeCell;
   base: string;
   cursor: UiTargetId | null;
   hint: string | null;
+  addText: string;
 }) {
   const { clip } = cell;
   return (
@@ -124,7 +128,7 @@ function Cell({
           </span>
         </>
       ) : (
-        ADD
+        addText
       )}
     </div>
   );
@@ -156,7 +160,7 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
             </div>
           ))}
           <div class={marked(addColumn('track-header', group), group.add_track, cursor)} data-target={group.add_track}>
-            {ADD}
+            {arrange.add_text}
           </div>
         </>
       ))}
@@ -186,6 +190,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
                   base={trackColumn('clip-cell', arrange.track_groups[group], at)}
                   cursor={cursor}
                   hint={arrange.play_hint}
+                  addText={arrange.add_text}
                 />
               ))}
               <div
@@ -197,19 +202,19 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
         </>
       ))}
       <div class={marked('scene-header add', arrange.add_scene, cursor)} data-target={arrange.add_scene}>
-        {ADD}
+        {arrange.add_text}
       </div>
       {byGroupOf(arrange, arrange.add_scene_drops.cells).map((groupCells, group) => (
         <>
           {groupCells.map((target, at) => (
             <div
-              class={marked(trackColumn('clip-cell', arrange.track_groups[group], at), target, cursor)}
+              class={marked(trackColumn(ADD_ROW_CELL, arrange.track_groups[group], at), target, cursor)}
               data-target={dropTarget(arrange, target)}
             />
           ))}
           <div
             class={marked(
-              addColumn('clip-cell', arrange.track_groups[group]),
+              addColumn(ADD_ROW_CELL, arrange.track_groups[group]),
               arrange.add_scene_drops.add_tracks[group],
               cursor,
             )}

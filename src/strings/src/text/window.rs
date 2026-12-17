@@ -145,6 +145,9 @@ pub const MSG_WINDOW_PATTERN_CAPTION: &str = "EDITING PATTERN: {name}";
 pub const MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION: &str = "EDITING DRUM KIT PATTERN: {name}   {count} VOICES";
 /// The word after the gear in Arrange's upper-left cell, which opens the song's settings.
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
+/// What Arrange's places that add show: the `+` column after each group of tracks, the `+` row under the scenes, and
+/// an empty cell, where a clip would be added.
+pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
 /// The caption of a track's page on its Instrument side.
