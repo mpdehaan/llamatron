@@ -298,23 +298,13 @@ impl StepColumns<'_> {
 }
 
 /// The line of a grid's step numbers, the lines at its ends and between its steps left blank for their shapes.
-pub fn step_numbers_line(
-    span: StepSpan<'_>,
-    sounding: Option<usize>,
-    widths: PatternGridWidths,
-) -> Text {
+pub fn step_numbers_line(span: StepSpan<'_>, widths: PatternGridWidths) -> Text {
     let StepSpan { first, last, beats } = span;
     let mut line = Text::plain(SPACE);
     line.append(&fit(labels::MSG_STEP_HEADING, widths.label), Styles::BOLD);
     for step in first..last {
         line.append(SPACE, Styles::PLAIN);
-        let style = if Some(step) == sounding {
-            Styles::READ_HEAD
-        } else if beats.is_beat(step) {
-            Styles::BOLD
-        } else {
-            Styles::PLAIN
-        };
+        let style = if beats.is_beat(step) { Styles::BOLD } else { Styles::PLAIN };
         line.append_cell(&(step + 1).to_string(), widths.cell, style);
     }
     line.append(SPACE, Styles::PLAIN);

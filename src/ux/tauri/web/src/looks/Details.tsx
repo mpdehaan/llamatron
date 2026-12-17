@@ -8,7 +8,7 @@
 // slot's columns in a box of their own, a table of fields such as the Mod Matrix's, as tall as the page's tallest
 // tab's so that nothing under them moves from tab to tab; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
-// pattern's steps'; two blank lines under the tab box, the page's own buttons,
+// pattern's steps', and over them the one line of the moment playing; two blank lines under the tab box, the page's own buttons,
 // drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
@@ -19,6 +19,7 @@ import { FieldRow } from '../widgets/FieldRow';
 import { FieldTable } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
+import { PlayHead } from '../widgets/PlayHead';
 import { ScrollArrows } from '../widgets/ScrollBox';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
@@ -55,6 +56,12 @@ function boxes(columns: UiColumnDescription[]): UiColumnDescription[][] {
     }
   }
   return runs;
+}
+
+/** Whether any drawing of the tab box shows where the line of the moment playing can stand, so that the box has one. */
+function hasPlayHead(details: UiDetailsDescription): boolean {
+  const drawings = [details.grid, ...details.sections.map((section) => section.grid)];
+  return drawings.some((drawing) => drawing?.drawing.play_head);
 }
 
 export function Details({ details }: { details: UiDetailsDescription }) {
@@ -95,6 +102,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
           {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
           {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
           {hasSections && details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
+          {hasPlayHead(details) && <PlayHead />}
         </div>
         <ScrollArrows />
       </div>

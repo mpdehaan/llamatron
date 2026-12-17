@@ -206,9 +206,7 @@
   text-align: center;
 }
 
-/* A drawing's lit cells, such as the number of the step playing: half lit behind its ink; and a cell that can hold no
-   value there, filled in the same unlit ink (the user, 2026-12-14). */
-.character-grid .role-Playing,
+/* A cell that can hold no value there, filled in the unlit ink (the user, 2026-12-14). */
 .character-grid .role-Blocked {
   background: var(--glass-unlit);
 }
@@ -348,24 +346,31 @@
   cursor: ew-resize;
 }
 
-/* A thin line of light sweeps across the drawing at the moment playing, a soft white glow around it, with no block lit
-   behind the step playing (3273, 3276 A; the user, 2026-12-17), shown only while the lights place it. */
-.drawing-shapes .role-PlayHead {
-  stroke: var(--play-head);
-  stroke-width: var(--heavy-line);
+/* A thin line of light sweeps across the tab box's drawings at the moment playing, unbroken from their first row to
+   their foot, a soft white glow around it, with nothing lit behind it (3273, 3276 A; the user, 2026-12-17), shown only
+   while the lights place it. It stands at the drawings' left edge, measured in the drawings' type so that a character
+   is as wide as theirs, and is slid to the dot playing, which the screen's compositor does without drawing the line
+   and its glow again; it is left out while nothing plays, so that no frame filters it. */
+.tab-box:has(> .play-head) {
+  position: relative;
 }
 
-/* The glow stands on the play head's own layer, one dot wide at the drawing's left edge: WebKit draws a filter on a
-   layer, never on a shape inside one. The layer is slid to the dot playing, which the screen's compositor does without
-   drawing the layer and its glow again, and left out while nothing plays, so that no frame filters it. */
-.play-head-layer {
+.play-head {
   display: none;
+  position: absolute;
+  z-index: 1;
+  width: var(--heavy-line);
+  margin-left: calc(var(--heavy-line) / -2);
+  font-family: var(--font-grid);
+  font-size: var(--grid-size);
+  background: var(--play-head);
   filter: var(--play-glow);
   transform: translateX(calc(var(--play-head-dot) * 1ch / var(--dots-across)));
   will-change: transform;
+  pointer-events: none;
 }
 
-.play-head-layer[data-shown] {
+.play-head[data-shown] {
   display: block;
 }
 

@@ -132,9 +132,9 @@ A held note is one unbroken bar. A note shorter than a step fills part of the
 cell. The cursor is an outline around the note or the empty cell it is on. On
 a note, a bar marks the right edge to drag.
 
-While the pattern plays, a thin line sweeps across the roll at the moment
-playing, and the step playing glows. The line sweeps right to left where the
-pattern plays backward.
+While the pattern plays, a thin glowing line sweeps across the roll at the
+moment playing. The line sweeps right to left where the pattern plays
+backward.
 
 Drawing a note inside a held note splits the held note. Drawing one over the
 end of another shortens the earlier note. Drawing on a chord moves the chord

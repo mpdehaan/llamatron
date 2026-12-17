@@ -3,19 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The screen-rate loop, outside the toolkit for speed: while anything plays or blinks, it asks Rust for the lights once
 // a frame and moves the clock and each light's element directly, from a table of each light's elements made once for
-// each description applied, writing only what changed since the last frame; it moves each drawing's play head to the
-// dot the report gives; where the step playing of the pattern shown moves, it asks for the page again, which draws
-// that step's glow.
-import { lights, refresh } from './bridge';
+// each description applied, writing only what changed since the last frame; and it moves the play head to the dot the
+// report gives, where playback stands at that moment, so that the line moves each frame by the time gone by.
+import { lights } from './bridge';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
-import { PLAY_HEAD_DOT_TOKEN, PLAY_HEAD_LAYER_CLASS } from './widgets/Drawing';
+import { PLAY_HEAD_CLASS, PLAY_HEAD_DOT_TOKEN } from './widgets/PlayHead';
 
 /** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
 const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
 
 let isRunning = false;
-/** The step of the pattern shown that played at the last frame. */
-let lastStep: number | null = null;
 /** Each light's elements on the page, the state each light was last given, and the clock's text last written. */
 let elements = new Map<number, HTMLElement[]>();
 let lastStates = new Map<number, UiLightState>();
@@ -33,16 +30,15 @@ function findLights(): void {
   lastClock = null;
 }
 
-/** Each drawing's layer of the line of the moment playing, slid to the dot across the report gives, shown only while
- * it gives one. */
+/** The line of the moment playing, slid to the dot across the report gives, shown only while it gives one. */
 function movePlayHeads(dot: number | null): void {
-  for (const layer of document.querySelectorAll<SVGSVGElement>(`.${PLAY_HEAD_LAYER_CLASS}`)) {
+  for (const line of document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)) {
     if (dot === null) {
-      delete layer.dataset.shown;
+      delete line.dataset.shown;
       continue;
     }
-    layer.style.setProperty(PLAY_HEAD_DOT_TOKEN, String(dot));
-    layer.dataset.shown = '';
+    line.style.setProperty(PLAY_HEAD_DOT_TOKEN, String(dot));
+    line.dataset.shown = '';
   }
 }
 
@@ -67,11 +63,7 @@ function show(report: UiLightReport): void {
 async function frame(): Promise<void> {
   const report = await lights();
   show(report);
-  if (report.playing_step !== lastStep) {
-    lastStep = report.playing_step;
-    await refresh();
-  }
-  isRunning = report.playing_step !== null || report.lights.some((reading) => MOVING.includes(reading.state));
+  isRunning = report.is_playing || report.lights.some((reading) => MOVING.includes(reading.state));
   if (isRunning) {
     requestAnimationFrame(() => {
       void frame();

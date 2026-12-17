@@ -187,11 +187,9 @@ impl<'a> PatternDrawing<'a> {
         parts
     }
 
-    /// The kit's grid under the line of its steps and voices on screen in a body of a size, the step sounding where
-    /// one is.
-    pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {
-        let (lines, mut grid) = self.kit_drawn(pattern, size);
-        grid.sounding = sounding;
+    /// The kit's grid under the line of its steps and voices on screen in a body of a size.
+    pub fn kit_body(&self, pattern: &Pattern, size: Size) -> PageImage {
+        let (lines, grid) = self.kit_drawn(pattern, size);
         let mut map = Map::default();
         let drawing = grid.drawing(&lines, &mut map);
         PageImage { drawing, map: map.below(lines.len()) }
@@ -217,8 +215,7 @@ impl<'a> PatternDrawing<'a> {
         Some((kit_row, step))
     }
 
-    /// The line of the steps and voices on screen over a kit's grid, and the grid in the room a window has, no step
-    /// sounding.
+    /// The line of the steps and voices on screen over a kit's grid, and the grid in the room a window has.
     fn kit_drawn(&self, pattern: &Pattern, size: Size) -> (Vec<Text>, StepGrid) {
         let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
@@ -231,7 +228,6 @@ impl<'a> PatternDrawing<'a> {
             first,
             last,
             beats: beats.clone(),
-            sounding: None,
             widths,
         };
         let window = self.voices_window(self.voices().len(), height);

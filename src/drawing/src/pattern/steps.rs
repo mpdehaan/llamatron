@@ -28,13 +28,12 @@ use crate::LABEL_GAP;
 /// The characters a cell's text takes, inside its borders.
 pub const CELL_TEXT_WIDTH: usize = 5;
 
-/// The steps on screen, the step under the cursor, the width of the labels and the step sounding where one is.
+/// The steps on screen, the step under the cursor and the width of the labels.
 #[derive(Clone, Copy)]
 pub struct RowsGridView<'a> {
     pub span: StepSpan<'a>,
     pub step: usize,
     pub label_width: usize,
-    pub sounding: Option<usize>,
 }
 
 /// The rows of a pattern drawn as the steps' grid.
@@ -214,7 +213,6 @@ impl StepsGrid<'_> {
             first: view.span.first,
             last: view.span.last,
             beats: view.span.beats.clone(),
-            sounding: view.sounding,
             widths: PatternGridWidths::with_label(view.label_width),
         }
     }
@@ -270,14 +268,13 @@ pub struct DrawnSection {
 }
 
 impl PatternDrawing<'_> {
-    /// The steps with every row of every section, the Degree gauge whole, across a width, the step sounding where one
-    /// is, cut before each section's heading: the drawing above the first heading, each section's drawing below it,
-    /// and the rule closing the steps' box, ending the last section's drawing where it is open and else apart.
-    pub fn steps_sections(&self, width: usize, sounding: Option<usize>) -> StepsDrawing {
+    /// The steps with every row of every section, the Degree gauge whole, across a width, cut before each section's
+    /// heading: the drawing above the first heading, each section's drawing below it, and the rule closing the steps'
+    /// box, ending the last section's drawing where it is open and else apart.
+    pub fn steps_sections(&self, width: usize) -> StepsDrawing {
         let rows = self.rows();
         let every_row = rows.every_row();
         let (header, mut grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
-        grid.sounding = sounding;
         let mut parts = std::mem::take(&mut grid.parts);
         let closing: Vec<StepGridPart> = parts.pop().into_iter().collect();
         let mut above = Vec::new();
@@ -372,8 +369,7 @@ impl PatternDrawing<'_> {
         Some((gauge - from_top, gauge))
     }
 
-    /// The line of the steps on screen over the steps, and the grid of the rows shown, across a width, no step
-    /// sounding.
+    /// The line of the steps on screen over the steps, and the grid of the rows shown, across a width.
     fn steps_drawn(
         &self,
         rows: &PatternRows<'_>,
@@ -392,7 +388,6 @@ impl PatternDrawing<'_> {
             span: StepSpan { first, last, beats: &beats },
             step: self.cursor.step,
             label_width: label_width.max(grid.widest_label()),
-            sounding: None,
         };
         (lines, grid.grid(shown, &cursor, &view))
     }

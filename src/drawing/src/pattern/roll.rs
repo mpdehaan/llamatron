@@ -91,11 +91,9 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
-    /// The piano roll in a body of a size, the step sounding where one is, with the line describing the cursor's step
-    /// under it.
-    pub fn roll_body(&self, body: Size, sounding: Option<usize>) -> PageImage {
-        let (mut lines, mut grid) = self.roll_drawn(body);
-        grid.sounding = sounding;
+    /// The piano roll in a body of a size, with the line describing the cursor's step under it.
+    pub fn roll_body(&self, body: Size) -> PageImage {
+        let (mut lines, grid) = self.roll_drawn(body);
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(&mut map));
@@ -142,7 +140,7 @@ impl<'a> PatternDrawing<'a> {
         })
     }
 
-    /// The line of the steps on screen over the piano roll, and its grid in the room a window has, no step sounding.
+    /// The line of the steps on screen over the piano roll, and its grid in the room a window has.
     fn roll_drawn(&self, body: Size) -> (Vec<Text>, RollGrid) {
         let Size { width, height } = body;
         let roll = self.roll();
@@ -164,8 +162,7 @@ impl<'a> PatternDrawing<'a> {
         parts.extend(pitches.iter().map(|each| self.pitch_row(&roll, *each, &window)));
         parts.push(RollPart::Rule(RuledLineKind::Bottom));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
-        let sounding = None;
-        (lines, RollGrid { parts, first, last, beats, sounding, keyswitched, label_width })
+        (lines, RollGrid { parts, first, last, beats, keyswitched, label_width })
     }
 }
 

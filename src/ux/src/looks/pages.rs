@@ -19,12 +19,11 @@ use crate::looks::track_page::describe_track_page;
 use crate::window::input::UiGlassRoom;
 
 /// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
-/// it, the step of the pattern shown that sounds, and how far a pattern's drawing is scrolled.
+/// it, and how far a pattern's drawing is scrolled.
 #[derive(Clone, PartialEq)]
 pub struct UiShownVisit {
     pub visit: PageVisit,
     pub room: Option<UiGlassRoom>,
-    pub sounding: Option<usize>,
     pub scroll: PatternScroll,
 }
 
@@ -108,9 +107,9 @@ mod tests {
         assert!(describe_live_page(&document, &shown(missing)).is_none());
     }
 
-    /// A page's visit shown before the page has measured its glass, nothing sounding, nothing scrolled.
+    /// A page's visit shown before the page has measured its glass, nothing scrolled.
     fn shown(address: PageAddress) -> UiShownVisit {
         let visit = PageVisit::from_address(address);
-        UiShownVisit { visit, room: None, sounding: None, scroll: PatternScroll::default() }
+        UiShownVisit { visit, room: None, scroll: PatternScroll::default() }
     }
 }

@@ -32,15 +32,15 @@ pub enum UiLightState {
     Soloed,
 }
 
-/// The clock's text, every light's state, the step of the pattern shown that plays, and the dot across the page's
-/// drawing where its play head stands.
+/// The clock's text, every light's state, whether anything plays, and the dot across the page's drawing, a part of a
+/// dot carried, where its play head stands.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
     pub clock_text: String,
     pub lights: Vec<UiLightReading>,
-    pub playing_step: Option<u32>,
-    pub play_head: Option<u32>,
+    pub is_playing: bool,
+    pub play_head: Option<f64>,
 }
 
 /// The pattern a page shows, where it shows one, and where its drawing's play head can stand, where it has one.
@@ -60,8 +60,8 @@ pub struct UiLightReading {
 
 impl UiLightReport {
     /// Every light of Arrange as the session plays; the clock: where the song is and how long it lasts while it plays,
-    /// else the song's length; and the step of the pattern shown, where one is, that plays now, in its Listen or in a
-    /// playing clip, with where the play head stands across its drawing.
+    /// else the song's length; whether anything plays; and where the play head stands across the drawing of the
+    /// pattern shown, where it plays now, in its Listen or in a playing clip.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
@@ -88,14 +88,13 @@ impl UiLightReport {
         let place = played
             .pattern
             .and_then(|pattern| session.playback.playing_place(&session.document, pattern));
-        let playing_step = place.and_then(|place| u32::try_from(place.step).ok());
         let play_head = played
             .span
             .zip(place)
-            .zip(playing_step)
-            .and_then(|((span, place), step)| span.dot(step, place.across()));
+            .and_then(|(span, place)| span.dot(u32::try_from(place.step).ok()?, place.across()));
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
-        UiLightReport { clock_text, lights, playing_step, play_head }
+        let is_playing = session.playback.is_playing();
+        UiLightReport { clock_text, lights, is_playing, play_head }
     }
 }
 

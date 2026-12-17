@@ -6,6 +6,7 @@
 // sheet; and under an open one its drawing.
 import type { UiPageSection, UiTargetId } from '../generated/descriptions';
 import { Drawing } from './Drawing';
+import { SECTION_HEADING_CLASS } from './PlayHead';
 
 /** The tracker's marks of an open and a closed section. */
 const OPEN_MARK = '-';
@@ -33,7 +34,7 @@ export function Sections({ sections, cursor }: { sections: UiPageSection[]; curs
       {sections.map((section) => (
         <>
           <div
-            class={section.target === cursor ? 'section-heading cursor' : 'section-heading'}
+            class={section.target === cursor ? `${SECTION_HEADING_CLASS} cursor` : SECTION_HEADING_CLASS}
             data-target={section.target}
           >
             <Heading section={section} />

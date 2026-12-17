@@ -3,12 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A drawing, one fixed cell a character, its box characters lining up; it scrolls inside the glass where it is larger
 // than the room it has. Each run of its text takes the class of the role it plays, which the style sheet gives its look:
-// the step playing lit, a cell that can hold no value filled, a value given from elsewhere in the unlit ink, dim text in
+// a cell that can hold no value filled, a value given from elsewhere in the unlit ink, dim text in
 // the ink at half strength; and while the page's cursor is in it, the drawing is the cursor's one place and the cells
 // its own cursor covers are inverted, as the tracker draws them. A value the drawing names a cell for, such as a grid
 // step's, is centered across its cell's whole width, finer than a character. Its lines, boxes and paths, such as the piano roll's
 // notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.
-import type { ComponentChildren } from 'preact';
 import type {
   CellSpan,
   Drawing as DrawingShown,
@@ -19,6 +18,7 @@ import type {
   UiTargetId,
 } from '../generated/descriptions';
 import { PrimitiveKinds, RoleValues } from '../generated/descriptions';
+import { PLAY_HEAD_BOTTOM_ATTRIBUTE, PLAY_HEAD_TOP_ATTRIBUTE } from './PlayHead';
 import { SCROLL_AREA } from './scrolling';
 
 /** A role's class, made from its name, so that a new role needs only its look in the style sheet. */
@@ -84,11 +84,8 @@ function Line({ text, runs, centered }: { text: string; runs: RoleRun[]; centere
 /** The style sheet's tokens of the dots a character cell holds across and down, written from the Rust. */
 const DOTS_ACROSS_TOKEN = '--dots-across';
 const DOTS_DOWN_TOKEN = '--dots-down';
-/** The class of the layer of shapes laid under a drawing's text, and of its play head's own layer; the style sheet's
- * token of the dot across the play head's layer is slid to. */
+/** The class of the layer of shapes laid under a drawing's text. */
 export const SHAPES_CLASS = 'drawing-shapes';
-export const PLAY_HEAD_LAYER_CLASS = 'play-head-layer';
-export const PLAY_HEAD_DOT_TOKEN = '--play-head-dot';
 
 /** A measure of the page's from its style sheet. */
 const tokenOf = (name: string) => Number(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -138,54 +135,27 @@ function Shape({ primitive }: { primitive: Primitive }) {
   }
 }
 
-/** A layer of shapes over the drawing's cells, in dots, `columns` characters wide (a part of one where narrower) and as
- * tall as the drawing's lines. */
-function Layer({
-  drawing,
-  columns,
-  kind,
-  children,
-}: {
-  drawing: DrawingShown;
-  columns: number;
-  kind: string;
-  children: ComponentChildren;
-}) {
+/** The drawing's primitives laid under its text, cell for cell, in dots, as wide as its longest line and as tall as its
+ * lines; where the line of the moment playing can stand down the drawing, its first and last dot down, which the tab
+ * box's one play head reads. */
+function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
+  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
+  const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
+  const span = drawing.play_head;
   return (
     <svg
-      class={kind}
+      class={SHAPES_CLASS}
       style={{ '--columns': columns, '--lines': lines }}
       viewBox={`0 0 ${columns * cellDots().across} ${lines * cellDots().down}`}
       preserveAspectRatio="none"
       aria-hidden="true"
+      {...{ [PLAY_HEAD_TOP_ATTRIBUTE]: span?.top, [PLAY_HEAD_BOTTOM_ATTRIBUTE]: span?.bottom }}
     >
-      {children}
+      {shown.map((primitive) => (
+        <Shape primitive={primitive} />
+      ))}
     </svg>
-  );
-}
-
-/** The drawing's primitives laid under its text, cell for cell, in dots; and the line of the moment playing where the
- * drawing has one, in a layer of its own one dot wide at the drawing's left edge, which the lights show and slide to
- * the dot playing each frame: WebKit draws a filter such as the line's glow on a layer and never on a shape inside
- * one, and a layer only slid is moved by the screen's compositor without being drawn and filtered again. */
-function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
-  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
-  const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
-  const span = drawing.play_head;
-  return (
-    <>
-      <Layer drawing={drawing} columns={columns} kind={SHAPES_CLASS}>
-        {shown.map((primitive) => (
-          <Shape primitive={primitive} />
-        ))}
-      </Layer>
-      {span && (
-        <Layer drawing={drawing} columns={1 / cellDots().across} kind={`${SHAPES_CLASS} ${PLAY_HEAD_LAYER_CLASS}`}>
-          <line class={roleClass(RoleValues.PlayHead)} x1={0} x2={0} y1={span.top} y2={span.bottom} />
-        </Layer>
-      )}
-    </>
   );
 }
 

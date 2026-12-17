@@ -100,7 +100,6 @@ pub struct RollGrid {
     pub first: usize,
     pub last: usize,
     pub beats: BeatSteps,
-    pub sounding: Option<usize>,
     pub keyswitched: Vec<usize>,
     pub label_width: usize,
 }
@@ -165,7 +164,7 @@ impl RollGrid {
         let columns = self.columns();
         match part {
             RollPart::Rule(_) => Text::plain(&SPACE.repeat(columns.right_column() + 1)),
-            RollPart::StepNumbers => step_numbers_line(columns.span, self.sounding, columns.widths),
+            RollPart::StepNumbers => step_numbers_line(columns.span, columns.widths),
             RollPart::Pitch(row) => roll_row_line(row, self.label_width),
         }
     }
@@ -384,7 +383,6 @@ mod tests {
             first: FIRST,
             last: LAST,
             beats: BeatSteps::default(),
-            sounding: None,
             keyswitched: vec![FIRST],
             label_width: LABEL_WIDTH,
         }
@@ -616,22 +614,24 @@ mod tests {
         assert!(drawing.primitives.iter().all(|shape| shape.role() != Role::DragHandle));
     }
 
-    /// The play head can stand across every step on screen, down the pitch rows, with no block glowing behind the
-    /// step sounding (the user, 2026-12-17).
+    /// The play head can stand across every step on screen, down the pitch rows, at a part of a dot between two dots,
+    /// so that it moves smoothly (the user, 2026-12-17).
     #[test]
-    fn the_play_head_spans_the_pitch_rows_with_no_glow_behind_the_step_sounding() {
-        let mut grid = roll_of(empty_cells());
-        let sounding = 2;
-        grid.sounding = Some(sounding);
+    fn the_play_head_spans_the_pitch_rows_and_stands_between_dots() {
+        let grid = roll_of(empty_cells());
+        let step = 2;
         let drawing = shapes_of(&grid);
-        assert!(drawing.boxes_of(Role::Playing).is_empty());
         let span = drawing.play_head.expect("where the play head can stand");
         assert_eq!((span.first_step, span.last_step), (FIRST as u32, LAST as u32));
         let row_top = PITCH_LINE as u32 * DOTS_DOWN;
         assert_eq!((span.top, span.bottom), (row_top, row_top + DOTS_DOWN));
-        let left = dot_of(&grid, sounding);
-        let start = span.dot(sounding as u32, 0.0).expect("the step on screen");
-        assert!(start < left && start + span.step_width == left + CELL_DOTS);
+        let left = dot_of(&grid, step);
+        let start = span.dot(step as u32, 0.0).expect("the step on screen");
+        assert!(start < f64::from(left));
+        assert_eq!(start + f64::from(span.step_width), f64::from(left + CELL_DOTS));
+        let quarter = 0.25;
+        let between = span.dot(step as u32, quarter).expect("the step on screen");
+        assert_eq!(between, start + quarter * f64::from(span.step_width));
         assert_eq!(span.dot(LAST as u32, 0.0), None, "a step off screen");
     }
 

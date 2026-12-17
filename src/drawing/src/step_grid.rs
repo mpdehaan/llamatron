@@ -66,7 +66,6 @@ pub struct StepGrid {
     pub first: usize,
     pub last: usize,
     pub beats: BeatSteps,
-    pub sounding: Option<usize>,
     pub widths: PatternGridWidths,
 }
 
@@ -86,7 +85,6 @@ impl StepGrid {
             first: self.first,
             last: self.last,
             beats: self.beats.clone(),
-            sounding: self.sounding,
             widths: self.widths,
         }
     }
@@ -111,8 +109,8 @@ impl StepGrid {
         drawing
     }
 
-    /// The grid's shapes over its text, which a drawing holds from a line: the glow under the step sounding and where
-    /// the line of the moment playing can stand, down its rows; its rules and the frame's sides; the lines between its
+    /// The grid's shapes over its text, which a drawing holds from a line: where the line of the moment playing can
+    /// stand, down its rows; its rules and the frame's sides; the lines between its
     /// steps down its cells, reaching the middle of a rule next to them; and the cursor's outline.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let columns = self.columns();
@@ -235,7 +233,7 @@ impl StepGrid {
         match part {
             StepGridPart::Rule(_) => vec![Text::plain(&SPACE.repeat(columns.right_column() + 1))],
             StepGridPart::StepNumbers => {
-                vec![step_numbers_line(columns.span, self.sounding, self.widths)]
+                vec![step_numbers_line(columns.span, self.widths)]
             }
             StepGridPart::Row(row) => row_lines(row, self.widths),
         }
@@ -318,7 +316,6 @@ mod tests {
             first,
             last,
             beats: BeatSteps::default(),
-            sounding: None,
             widths: PatternGridWidths::with_label(label_width),
         }
     }
@@ -378,11 +375,9 @@ mod tests {
     }
 
     #[test]
-    fn the_play_head_runs_down_the_rows_alone_with_no_glow_under_the_step_sounding() {
-        let mut grid = grid_with_cursor();
-        grid.sounding = Some(CURSOR_STEP);
+    fn the_play_head_runs_down_the_rows() {
+        let grid = grid_with_cursor();
         let drawing = grid.drawing(&[], &mut Map::default());
-        assert!(drawing.boxes_of(Role::Playing).is_empty());
         let span = drawing.play_head.expect("where the play head can stand");
         assert_eq!((span.top, span.bottom), (ROW_LINE * DOTS_DOWN, (ROW_LINE + 1) * DOTS_DOWN));
     }
@@ -460,7 +455,6 @@ mod tests {
             first,
             last,
             beats: BeatSteps::default(),
-            sounding: None,
             widths: PatternGridWidths::with_label(label_width),
         };
         let mut map = Map::default();

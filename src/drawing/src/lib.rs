@@ -79,11 +79,9 @@ impl Styles {
     /// Reads equally well on a white terminal and a black one.
     pub const CURSOR: &'static str = "rgb(30,120,230)";
     pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
-    pub const PLAYING: &'static str = "bold red";
     pub const SOUNDING: &'static str = "bold green";
     pub const CHORD_KEY: &'static str = "bold color(2)";
     pub const SCALE_KEY: &'static str = "color(6)";
-    pub const READ_HEAD: &'static str = styles::KHAKI1;
     pub const KEYSWITCH_LIGHT: &'static str = "bold magenta";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     pub const DETAILS_DIVIDER: &'static str = styles::BLUE;

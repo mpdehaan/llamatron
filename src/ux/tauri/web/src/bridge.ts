@@ -37,11 +37,6 @@ export async function perform(input: UiUserInput): Promise<number> {
   return performance.now();
 }
 
-/** Asks what the window shows now and applies it, as the lights ask when the pattern's playing step moves. */
-export async function refresh(): Promise<void> {
-  receive(await invoke<UiWindowDescription>('describe'));
-}
-
 export function lights(): Promise<UiLightReport> {
   return invoke<UiLightReport>('lights');
 }

@@ -12,7 +12,6 @@ pub const DIM: &str = "dim";
 pub const ENCIRCLE: &str = "encircle";
 pub const FRAME: &str = "frame";
 pub const ITALIC: &str = "italic";
-pub const KHAKI1: &str = "khaki1";
 pub const NOT: &str = "not";
 pub const ON: &str = "on";
 pub const OVERLINE: &str = "overline";

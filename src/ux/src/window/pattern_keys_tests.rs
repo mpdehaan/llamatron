@@ -489,45 +489,35 @@ fn l_starts_and_stops_listening_and_space_puts_a_note_meanwhile() {
     assert!(!window.is_playing(), "L stops it");
 }
 
-/// While the pattern's Listen plays it, the Grid lights the number of the step playing, and the Roll draws the glow
-/// under the step playing, its play head standing inside that step down the pitch rows.
+/// While the pattern's Listen plays it, the Grid and the Roll draw just as they do silent, nothing lighting the step
+/// playing, and only the play head shows where play stands, across the steps on screen (the user, 2026-12-17).
 #[test]
-fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
+fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
     let (mut window, _) = on_grid();
-    let silent_roll = {
-        window.session.navigation.trail_mut().top_mut().tab = Some(tabs::ROLL);
+    let silent = [tabs::GRID, tabs::ROLL].map(|tab| {
+        window.session.navigation.trail_mut().top_mut().tab = Some(tab);
         window.live_page().and_then(|page| page.grid)
-    };
-    window.session.navigation.trail_mut().top_mut().tab = Some(tabs::GRID);
+    });
     window.perform(choose(Command::Listen));
     let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     for _ in 0..WAIT_STEPS {
-        if window.lights().playing_step.is_some() {
+        if window.lights().play_head.is_some() {
             break;
         }
         window.tick();
         std::thread::sleep(wait);
     }
-    let _ = window.description();
-    let grid = window.live_page().and_then(|page| page.grid).expect("the steps");
-    assert!(grid.drawing.runs_of(Role::Playing).next().is_some(), "the step playing is lit");
-    window.session.navigation.trail_mut().top_mut().tab = Some(tabs::ROLL);
-    let _ = window.description();
-    let roll = window.live_page().and_then(|page| page.grid);
-    assert_ne!(roll, silent_roll, "the step playing is drawn");
-    let roll = roll.expect("the roll");
-    assert!(roll.drawing.runs_of(Role::Playing).next().is_some(), "the step playing is lit");
-    let is_glowing = roll.drawing.primitives.iter().any(|shape| shape.role() == Role::Playing);
-    assert!(!is_glowing, "no block glows behind the step playing (the user, 2026-12-17)");
-    let span = roll.drawing.play_head.expect("where the play head can stand");
-    let lights = window.lights();
-    let step_left = lights.playing_step.and_then(|step| span.dot(step, 0.0));
-    if let Some(step_left) = step_left {
-        let dot = lights.play_head.expect("a step playing on screen has its play head");
-        assert!(
-            (step_left..=step_left + span.step_width).contains(&dot),
-            "inside the step playing"
-        );
+    for (tab, silent) in [tabs::GRID, tabs::ROLL].into_iter().zip(silent) {
+        window.session.navigation.trail_mut().top_mut().tab = Some(tab);
+        let _ = window.description();
+        let drawn = window.live_page().and_then(|page| page.grid);
+        assert_eq!(drawn, silent, "{tab:?}: nothing lights the step playing");
+        let span =
+            drawn.and_then(|grid| grid.drawing.play_head).expect("where the play head stands");
+        let dot = window.lights().play_head.expect("the play head while the pattern plays");
+        let first = span.dot(span.first_step, 0.0).expect("the first step on screen");
+        let steps = f64::from(span.last_step - span.first_step);
+        assert!((first..=first + steps * f64::from(span.step_width)).contains(&dot), "{tab:?}");
     }
     window.perform(choose(Command::Stop));
     assert_eq!(window.lights().play_head, None, "Stop takes the play head away");

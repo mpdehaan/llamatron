@@ -33,8 +33,6 @@ pub enum Role {
     ChordKey,
     ScaleKey,
     OutsideKey,
-    /// What is playing, such as the number of the step playing.
-    Playing,
     Sounding,
     Stock,
     GridFrame,
@@ -53,8 +51,6 @@ pub enum Role {
     OnNote,
     /// The bar at a note's right edge, shown while the pointer is over the area a drag changes its length from.
     DragHandle,
-    /// The line across a drawing at the moment playing.
-    PlayHead,
     /// The line between two steps where neither a beat nor a bar starts.
     StepLine,
     /// The line at the left of a step that starts a beat.
@@ -103,14 +99,14 @@ pub struct PlayHeadSpan {
 }
 
 impl PlayHeadSpan {
-    /// The dot across where the line stands a fraction of the way across a step, from its left; none for a step off
-    /// screen.
-    pub fn dot(&self, step: u32, fraction: f64) -> Option<u32> {
+    /// The dot across where the line stands a fraction of the way across a step, from its left, a part of a dot
+    /// carried so that the line moves smoothly between dots; none for a step off screen.
+    pub fn dot(&self, step: u32, fraction: f64) -> Option<f64> {
         if !(self.first_step..self.last_step).contains(&step) {
             return None;
         }
-        let within = (fraction.clamp(0.0, 1.0) * f64::from(self.step_width)).round() as u32;
-        Some(self.left + (step - self.first_step) * self.step_width + within)
+        let within = fraction.clamp(0.0, 1.0) * f64::from(self.step_width);
+        Some(f64::from(self.left + (step - self.first_step) * self.step_width) + within)
     }
 }
 
@@ -302,8 +298,8 @@ fn is_blocked_mark(style: &Style, text: &str) -> bool {
         && text.trim() == MSG_BLOCKED_CELL
 }
 
-/// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked; drawn in the
-/// read head's color, playing; in the inherited style, inherited; dim and not blank, a remark; else none.
+/// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked;
+/// in the inherited style, inherited; dim and not blank, a remark; else none.
 fn role_of(style: &Style, text: &str, is_blocked: bool) -> Option<Role> {
     let dim = Style::parse(Styles::DIM);
     if style.is_on(Styles::REVERSE) {
@@ -312,10 +308,8 @@ fn role_of(style: &Style, text: &str, is_blocked: bool) -> Option<Role> {
         Some(Role::Blocked)
     } else if *style == Style::parse(Styles::INHERITED) {
         Some(Role::Inherited)
-    } else if *style == dim && !text.trim().is_empty() {
-        Some(Role::Remark)
     } else {
-        (*style == Style::parse(Styles::READ_HEAD)).then_some(Role::Playing)
+        (*style == dim && !text.trim().is_empty()).then_some(Role::Remark)
     }
 }
 
@@ -357,7 +351,6 @@ mod tests {
         let text = "64";
         let cases = [
             (Styles::REVERSE, Role::Cursor),
-            (Styles::READ_HEAD, Role::Playing),
             (Styles::INHERITED, Role::Inherited),
             (Styles::DIM, Role::Remark),
         ];

@@ -154,7 +154,6 @@ pub enum UiPageInput {
 pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
-    sounding: Option<usize>,
     pattern_scrolls: Vec<(PageAddress, PatternScroll)>,
     help_lists: Option<UiHelpDialog>,
     described: UiDescribedRegions,
@@ -187,7 +186,6 @@ impl UiWindow {
         UiWindow {
             session,
             room: None,
-            sounding: None,
             pattern_scrolls: Vec::new(),
             help_lists: None,
             described: UiDescribedRegions::default(),
@@ -272,11 +270,6 @@ impl UiWindow {
     /// boot is described once, in the first.
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
-        let pattern = self.page_address().pattern_name();
-        let session = &self.session;
-        let place =
-            pattern.and_then(|pattern| session.playback.playing_place(&session.document, pattern));
-        self.sounding = place.map(|place| place.step);
         self.lay_out_roll();
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
@@ -477,16 +470,10 @@ impl UiWindow {
         self.page_cache.description(revision, &shown, || self.build_page(&shown))
     }
 
-    /// The page on top as the window shows it, in the room the glass has, with the step sounding and its pattern's
-    /// drawing scrolled.
+    /// The page on top as the window shows it, in the room the glass has, with its pattern's drawing scrolled.
     fn shown_visit(&self) -> UiShownVisit {
         let visit = self.session.navigation.trail().top().clone();
-        UiShownVisit {
-            visit,
-            room: self.room,
-            sounding: self.sounding,
-            scroll: self.pattern_scroll(),
-        }
+        UiShownVisit { visit, room: self.room, scroll: self.pattern_scroll() }
     }
 
     /// Arrange and the song's length, worked out again only once the set changes.

@@ -179,12 +179,7 @@ fn describe(
         *group = header_group(&lines);
     }
     let drawing = drawing_of(document, name, &view, shown.scroll);
-    draw(
-        &mut described,
-        (&page, &drawing),
-        (size_target, shown.sounding),
-        drawing_room(shown.room),
-    );
+    draw(&mut described, (&page, &drawing), size_target, drawing_room(shown.room));
     Some(described)
 }
 
@@ -198,29 +193,29 @@ fn size_field(page: &PatternPage<'_>, tab: TabName, target: UiTargetId) -> UiFie
         .with_value(page.step_count().to_string())
 }
 
-/// The pattern's drawing in the view the tab shows, the step sounding where one is, in the room the glass has for it:
+/// The pattern's drawing in the view the tab shows, in the room the glass has for it:
 /// the steps with every section under its heading, or the piano roll or a kit's grid, laid out to keep the cursor in
 /// sight; each heading and each drawing numbered after the last target, a drawing's number standing for the cursor in
 /// it.
 fn draw(
     described: &mut UiDetailsDescription,
     (page, pattern): (&PatternPage<'_>, &PatternDrawing<'_>),
-    (last, sounding): (UiTargetId, Option<usize>),
+    last: UiTargetId,
     body: Size,
 ) {
     let mut targets = (last.0 + 1..).map(UiTargetId);
     let drawn = match page.shown() {
-        PatternShown::KitGrid => page
-            .pattern()
-            .map(|held| pattern.kit_laid_out(body, held).kit_body(held, body, sounding)),
-        PatternShown::PianoRoll => Some(pattern.roll_laid_out(body).roll_body(body, sounding)),
+        PatternShown::KitGrid => {
+            page.pattern().map(|held| pattern.kit_laid_out(body, held).kit_body(held, body))
+        }
+        PatternShown::PianoRoll => Some(pattern.roll_laid_out(body).roll_body(body)),
         PatternShown::Steps => None,
     };
     if let Some(drawn) = drawn {
         described.grid = Some(UiDrawing { target: targets.next(), drawing: drawn.drawing });
         return;
     }
-    let steps = pattern.steps_sections(body.width, sounding);
+    let steps = pattern.steps_sections(body.width);
     described.grid = Some(UiDrawing { target: targets.next(), drawing: steps.above });
     let grids: Vec<UiDrawing> = (steps.sections.iter())
         .map(|section| UiDrawing { target: targets.next(), drawing: section.drawing.clone() })
