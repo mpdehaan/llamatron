@@ -21,14 +21,15 @@ lasts. A scene whose clips all loop shows how long its longest clip lasts
 played once ([Scene Length](SCENES.md#scene-length)).
 
 Melodic tracks come first, then drum tracks, and each group ends in a `+`
-column that adds a track of its kind. A drum track is either a drum voice
+column that adds a track of its kind. A line parts the drum tracks from the
+melodic tracks. A drum track is either a drum voice
 track, which plays one drum, or a drum kit track, which plays a whole kit. A
 track's kind is chosen when it is made, and cannot be changed. A track plays
 only [patterns of its kind](PATTERNS.md#pattern-kinds). The row after the last
 scene adds a scene.
 
 A clip shows its play button, the name of its pattern and its
-[marks](#clip-marks).
+[marks](#clip-marks). An empty cell shows a dim `+`.
 
 ## Lights
 

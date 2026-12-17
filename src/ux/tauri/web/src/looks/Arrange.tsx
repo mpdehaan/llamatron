@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The arrange look on the glass: the song's grid, scrolling inside the glass while the corner and the tracks' headers
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
-// row under the scenes adds a scene. Lines in darker ink part the headers from the clips and the drum tracks from the
-// others. The `+` row is drawn whole, an empty cell under every track. A scene's or a clip's play button stands at
+// row under the scenes adds a scene. Each place is a box with room round it: the headers in a light tint of the ink,
+// each with a heavier rule on the side facing the clips; a clip outlined; an empty cell dashed with a dim "+"; a line
+// in the room before the drum tracks parts them from the others. The `+` row is drawn whole, an empty cell under
+// every track. A scene's or a clip's play button stands at
 // its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
@@ -52,10 +54,24 @@ function PlayButton({ target, light, hint }: { target: UiTargetId; light: UiLigh
   );
 }
 
+/** Whether a column, by its place in its group, the add column last, is the drums' first: their first track, or their
+ * add column where they have no tracks yet. */
+function isDrumsStart(group: UiTrackGroup, at: number): boolean {
+  return group.is_drums && at === 0;
+}
+
+/** A column's width: the drums' first column wider by the room of the line that parts them from the others. */
+function columnWidth(width: string, group: UiTrackGroup, at: number): string {
+  return isDrumsStart(group, at) ? `calc(${width} + var(--arrange-drums-extra))` : width;
+}
+
 /** The grid's columns: the Scenes column, then each group's tracks followed by its `+` column. */
 function columns(arrange: UiArrangeDescription): string {
   const groups = arrange.track_groups.map((group) =>
-    [...group.tracks.map(() => 'var(--arrange-track-width)'), 'var(--arrange-add-width)'].join(' '),
+    [
+      ...group.tracks.map((_, at) => columnWidth('var(--arrange-track-width)', group, at)),
+      columnWidth('var(--arrange-add-width)', group, group.tracks.length),
+    ].join(' '),
   );
   return ['var(--arrange-scene-width)', ...groups].join(' ');
 }
@@ -68,9 +84,9 @@ function byGroupOf<Cell>(arrange: UiArrangeDescription, cells: Cell[]): Cell[][]
 }
 
 /** The class of a column's header or cell by its place in its group, the add column last: the drums' first column
- * has the line that parts them from the others, their add column where they have no tracks yet. */
+ * has the line that parts them from the others. */
 function trackColumn(base: string, group: UiTrackGroup, at: number): string {
-  return group.is_drums && at === 0 ? `${base} drums-start` : base;
+  return isDrumsStart(group, at) ? `${base} drums-start` : base;
 }
 
 /** The target of a cell only a drag lands on, there to land on only while a drag carries something. */
@@ -83,8 +99,8 @@ function addColumn(base: string, group: UiTrackGroup): string {
   return trackColumn(`${base} add`, group, group.tracks.length);
 }
 
-/** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it;
- * nothing in an empty cell. */
+/** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it; an
+ * empty cell's "+" where a clip's name would stand. */
 function Cell({
   cell,
   base,
@@ -98,8 +114,8 @@ function Cell({
 }) {
   const { clip } = cell;
   return (
-    <div class={marked(clip ? `${base} playable` : base, cell.target, cursor)} data-target={cell.target}>
-      {clip && (
+    <div class={marked(clip ? `${base} playable` : `${base} empty`, cell.target, cursor)} data-target={cell.target}>
+      {clip ? (
         <>
           <PlayButton target={clip.play} light={clip.light} hint={hint} />
           <span class="line">
@@ -107,6 +123,8 @@ function Cell({
             <span class="marks">{clip.marks}</span>
           </span>
         </>
+      ) : (
+        ADD
       )}
     </div>
   );

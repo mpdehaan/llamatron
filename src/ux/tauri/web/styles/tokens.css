@@ -170,22 +170,32 @@
   --light-glow: 0 0 4px;
   --blink-time: 1s;
   --blue-solo: #5aa8ff;
-  /* Arrange's grid: its columns (a track's 26 characters, half again the tracker's 17; the Scenes column's 25, the
-     `+` column's 5), its rows, the padding in a cell, and the faint rules between cells; and how far a cell's words
-     stand in from the play button and the light at its left edge (3 characters). */
-  --arrange-track-width: calc(26 * var(--glass-cell));
+  /* Arrange's grid: each place a box with the room of its margin round it (the user's mockup, LCD.5). Its columns
+     (a track's 26 characters, half again the tracker's 17; the Scenes column's 25, the `+` column's 5) and its rows,
+     each with its margins; the padding in a box; and how far a box's words stand in from the play button and the light
+     at its left edge (3 characters). */
+  --arrange-margin: 6px;
+  --arrange-track-width: calc(26 * var(--glass-cell) + 2 * var(--arrange-margin));
   --arrange-inset: calc(3 * var(--glass-cell));
-  --arrange-scene-width: calc(25 * var(--glass-cell));
-  --arrange-add-width: calc(5 * var(--glass-cell));
+  --arrange-scene-width: calc(25 * var(--glass-cell) + 2 * var(--arrange-margin));
+  --arrange-add-width: calc(5 * var(--glass-cell) + 2 * var(--arrange-margin));
   --arrange-cell-padding: 4px;
-  --arrange-header-height: calc(var(--glass-line) + 2 * var(--arrange-cell-padding));
-  --arrange-row-height: calc(2 * var(--glass-line) + 2 * var(--arrange-cell-padding));
-  --arrange-rule: rgb(27 40 16 / 25%);
+  --arrange-header-height: calc(var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
+  --arrange-row-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */
   --arrange-gear-size: calc(var(--glass-line) * 0.75);
-  /* The darker lines on Arrange: under the tracks' headers, right of the Scenes column, left of the drum tracks. */
-  --arrange-divider: var(--glass-ink);
+  /* Arrange's boxes: a header's light tint of the ink and its heavier rule on the side facing the clips; a clip's
+     outline; an empty cell's dashed outline and its dim "+" (the user's mockup). */
+  --arrange-header-tint: color-mix(in srgb, var(--glass-ink) 22%, transparent);
+  --arrange-box-line: var(--heavy-line);
+  --arrange-header-rule: 4px;
+  --arrange-empty-line: color-mix(in srgb, var(--glass-ink) 30%, transparent);
+  --arrange-empty-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  /* The line before the drum tracks, standing in the middle of the room between the groups: that room each side of
+     it, and what the drums' first column takes beyond a column's width for the line and its room. */
   --arrange-divider-width: 2px;
+  --arrange-drums-room: 12px;
+  --arrange-drums-extra: calc(2 * var(--arrange-drums-room) + var(--arrange-divider-width));
 
   /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the sidebar; and the stripe in the
      top bar, as tall as its buttons, with a little plain bar at each end (its margin and the bar's gap), the status
@@ -308,7 +318,6 @@
   --glass-ink: #06253a;
   --glass-unlit: rgb(6 37 58 / 16%);
   --glass-scanline: rgb(6 37 58 / 6%);
-  --arrange-rule: rgb(6 37 58 / 25%);
 }
 
 :root[data-glass='Red'],
@@ -317,7 +326,6 @@
   --glass-ink: #2e0a06;
   --glass-unlit: rgb(46 10 6 / 16%);
   --glass-scanline: rgb(46 10 6 / 6%);
-  --arrange-rule: rgb(46 10 6 / 25%);
 }
 
 :root[data-glass='White'],
@@ -326,7 +334,6 @@
   --glass-ink: #1d2024;
   --glass-unlit: rgb(29 32 36 / 16%);
   --glass-scanline: rgb(29 32 36 / 6%);
-  --arrange-rule: rgb(29 32 36 / 25%);
 }
 
 /* Each page's color, from the tracker's own (legacy/tracker/src/screen/themes.rs). The color shows only in the stripe in

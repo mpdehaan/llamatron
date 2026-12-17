@@ -905,6 +905,9 @@
   white-space: pre;
 }
 
+/* Each place on the grid is a box with its margin round it, the margin a border of its own, so that what fills a place
+   that stays in place fills its margin too and covers the cells scrolled under it; a box's outline stands just
+   outside its padding, in its margin. */
 .arrange-grid > * {
   display: flex;
   flex-direction: column;
@@ -912,8 +915,22 @@
   min-width: 0;
   padding: var(--arrange-cell-padding) var(--glass-cell);
   box-sizing: border-box;
-  border-right: var(--hairline) solid var(--arrange-rule);
-  border-bottom: var(--hairline) solid var(--arrange-rule);
+  border: var(--arrange-margin) solid transparent;
+  outline-offset: calc(-1 * var(--arrange-margin));
+}
+
+/* A clip outlined in the ink; an empty cell dashed in a light tint, its "+" dim where a clip's name would stand. */
+.arrange-grid > .clip-cell.playable {
+  outline: var(--arrange-box-line) solid var(--glass-ink);
+}
+
+.arrange-grid > .clip-cell.empty {
+  outline: var(--hairline) dashed var(--arrange-empty-line);
+  padding-left: calc(var(--glass-cell) + var(--arrange-inset));
+}
+
+.arrange-grid > .clip-cell.empty:not(.cursor) {
+  color: var(--arrange-empty-ink);
 }
 
 .arrange-grid .line {
@@ -982,11 +999,23 @@
   z-index: 1;
 }
 
-/* What stays in place covers the cells scrolled under it. */
+/* What stays in place covers the cells scrolled under it, margins included, with the backlight and its scanlines; a
+   header's box is filled in the ink's light tint over them, outlined in the ink. The `+` places take no box. */
 .corner,
 .track-header,
 .scene-header {
-  background: var(--glass-backlight);
+  --arrange-fill: var(--arrange-header-tint);
+  background-color: var(--glass-backlight);
+  background-image: linear-gradient(var(--arrange-fill), var(--arrange-fill)), var(--glass-scanlines);
+  background-clip: padding-box, border-box;
+  background-attachment: scroll, fixed;
+  outline: var(--arrange-box-line) solid var(--glass-ink);
+}
+
+.track-header.add,
+.scene-header.add {
+  --arrange-fill: transparent;
+  outline: none;
 }
 
 /* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, a
@@ -1014,32 +1043,45 @@
   align-items: center;
 }
 
-/* The darker lines: under the row of headers, right of the Scenes column, and left of the first drum track. */
-.corner,
-.track-header {
-  border-bottom: var(--arrange-divider-width) solid var(--arrange-divider);
+/* A header's heavier rule on the side facing the clips: under a track's, right of a scene's, both on the corner; the
+   outline's ink made heavier inside the box. */
+.track-header:not(.add) {
+  box-shadow: inset 0 calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 var(--glass-ink);
 }
 
-.corner,
-.scene-header {
-  border-right: var(--arrange-divider-width) solid var(--arrange-divider);
+.scene-header:not(.add) {
+  box-shadow: inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
 }
 
-/* The Scenes column's `+` stands in its cell's middle, its divider on the right matched by room on the left. */
-.scene-header.add {
-  padding-left: calc(var(--glass-cell) + var(--arrange-divider-width));
+.corner {
+  box-shadow:
+    inset 0 calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 var(--glass-ink),
+    inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
 }
 
-.drums-start {
-  border-left: var(--arrange-divider-width) solid var(--arrange-divider);
+/* The line before the drum tracks: down the middle of the room left of the drums' first column, through every row.
+   The room is the column's margin, outside its box, so that the box, its fill and its outline stay as every other's. */
+.arrange-grid > .drums-start {
+  margin-left: var(--arrange-drums-extra);
+}
+
+.clip-cell.drums-start {
+  position: relative;
+}
+
+.drums-start::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--arrange-margin));
+  bottom: calc(-1 * var(--arrange-margin));
+  left: calc(var(--arrange-drums-room) - var(--arrange-margin) - var(--arrange-drums-extra));
+  width: var(--arrange-divider-width);
+  background: var(--glass-ink);
 }
 
 /* Nothing on the glass is smooth: whatever it fills shows the lines of its dots, dark over the backlight and light
    over the ink, fixed to the window so that they run on unbroken from one fill to the next. Last of the sheets, so that
-   no fill's shorthand clears them. */
-.corner,
-.track-header,
-.scene-header,
+   no fill's shorthand clears them. Arrange's headers lay their own, under their tint. */
 .subwindow {
   background-image: var(--glass-scanlines);
   background-attachment: fixed;
@@ -1058,6 +1100,15 @@
 .gauge .segment.lit {
   background-image: var(--ink-scanlines);
   background-attachment: fixed;
+}
+
+/* The cursor on a place of Arrange's grid inverts its box, its margin left as the glass, so that a header that stays
+   in place still covers what scrolls under it. */
+.arrange-grid > .cursor {
+  background-color: var(--glass-backlight);
+  background-image: var(--ink-scanlines), linear-gradient(var(--glass-ink), var(--glass-ink)), var(--glass-scanlines);
+  background-clip: padding-box, padding-box, border-box;
+  background-attachment: fixed, scroll, fixed;
 }
 
 /* The short legend at the foot of a pattern's drawing (the user, 2026-12-14): its page's own keys in cells lined up in
