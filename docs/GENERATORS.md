@@ -45,6 +45,9 @@ each with its kind. Typing in the search box above the list narrows it.
 | `C` | Copies it |
 | `Bksp` | Deletes it, after asking. A generator in use is refused, and the dialog lists its uses. |
 
+The Copy button under a generator's page, or `C` there, copies the generator
+shown.
+
 ## Enabled
 
 Every generator has an Enabled setting, which is on by default. Turn it off

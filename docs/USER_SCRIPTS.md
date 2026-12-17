@@ -132,5 +132,6 @@ Installing). [Recording](RECORDING.md) describes making videos.
 
 ### `make record`
 
-Records a video of a set playing. (not available in the application yet,
-porting in progress)
+Records a video of a set playing on Arrange, with its sound, into
+`output/recordings/<set>.mov`. [Takes](RECORDING.md#takes) describes the
+take and its options.

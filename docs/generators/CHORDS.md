@@ -67,7 +67,26 @@ as `dom7` is a dominant seventh on every chord.
 The chord editor writes a progression of 1 to 32 chords, each a degree of the
 scale with its inversion, its kind of chord, its tensions and a scale to
 borrow it from, or one of 24 named progressions, such as Pop or Andalusian.
-(not available in the application yet, porting in progress)
+Press `ENTER` on Chords, with Mode set to Progression, to open the editor on
+a page of its own.
+
+The editor sums up the chord under the cursor, such as "chord 1: in G Major,
+the chord on 1 is G Major (G B D)". Under the summary stand the chords'
+numbers, a gauge of their degrees, their numerals and names, and a line for
+each part of a chord: the degree, `#/b`, Quality, Tens., Scale and Inv.
+
+| Key | What it does |
+| --- | --- |
+| Up, Down | Move between the lines |
+| Left, Right, `Home`, `End` | Move along the chords |
+| A digit | Types a degree. On Inv., chooses that inversion, and `0` none. |
+| `[`, `]` | Step the part. The sharp or flat and the inversion go from the last choice round to the first, and the other parts stop at their ends. |
+| `Space` | Steps the part on |
+| `ENTER` | On Quality, Tens. or Scale, opens the [Chord dialog](../PATTERNS.md#chord-dialog) on the chord. OK keeps the choice, and `ESC` puts the chord back. A double click does the same. |
+| `Bksp` | Clears the part |
+| `I` | Inserts a chord |
+| `D` | Removes a chord |
+| `H` | Pick progression: chooses one of the 24 named progressions, in two tabs, "Pop and rock" and "Blues, jazz, folk and more", and writes it in the song's scale |
 
 ### Chords Outside the Scale
 

@@ -22,17 +22,17 @@ moment before the song to just before llamatron quits.
 With `--interactive`, nothing plays by itself. Press Space on Arrange's corner
 to start the song, and stop everything, or leave Arrange, to end the take.
 
-Some options of the take are not back yet. These are playing through a DAW
-(`--sound daw`), the details view (`--detail`), scrolling text
-(`--scroll-text`), naming each scene as it starts (`--announce`) and recording
-a window chosen by its id (`--window-id`). The script takes each of these and
-records the take without it.
+These options of the take are taken but have no effect yet: playing through a
+DAW (`--sound daw`), the details view (`--detail`), scrolling text
+(`--scroll-text`), naming each scene as it starts (`--announce`) and
+recording a window chosen by its id (`--window-id`). (not available in the
+application yet, porting in progress)
 
 ## Launch Options
 
 llamatron's own command line takes these options with a set.
 
-- `--autoplay` plays the song from its first scene as the window opens.
+- `--autoplay` plays the song from its first scene as llamatron opens.
 - `--autoplay-quit-when-finished` plays it, and quits once it has stopped and
   rung out.
 - `--max-seconds N` quits after N seconds, whatever plays.
@@ -42,4 +42,5 @@ llamatron's own command line takes these options with a set.
 - `--interactive`, with `--launch-for-recording`, plays nothing by itself. It
   quits once the song has been played and stopped, or Arrange is left.
 
-Routing every track to a MIDI port from the command line is not back yet.
+Routing every track to a MIDI port from the command line: (not available in
+the application yet, porting in progress)

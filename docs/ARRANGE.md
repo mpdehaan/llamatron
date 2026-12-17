@@ -48,10 +48,11 @@ A scene's or a clip's play button shows a stop square while it plays.
 
 ## Adding Tracks and Scenes
 
-Press `ENTER` on the `+` after the melodic tracks to add a melodic track.
-Press `ENTER` on the `+` after the drum tracks to add a drum track, and choose
-Drum voice or Drum kit. Press `I` on a track's name to add a track of its
-group after it.
+Each `+` column runs down every row, and Right from any scene's row reaches
+it. Press `ENTER` on the `+` column after the melodic tracks to add a melodic
+track. Press `ENTER` on the `+` column after the drum tracks to add a drum
+track, and choose Drum voice or Drum kit. Press `I` on a track's name to add
+a track of its group after it.
 
 Press `ENTER` on the row after the last scene to add a scene at the end.
 Press `I` on a scene's row to add a scene after it.

@@ -19,9 +19,9 @@ It sends realtime MIDI to hardware and software synthesizers, plays its own
 built-in synths, and plays samples through FluidSynth, all at once if a song
 wants.
 
-Llamatron imports MIDI (not available in the application yet, porting in
-progress), exports MIDI in several variations, exports WAV audio, and exports
-Ableton Live sets rendered from its music-theory oriented object structures.
+Llamatron imports MIDI, exports MIDI in several variations, exports WAV audio,
+and exports Ableton Live sets rendered from its music-theory oriented object
+structures.
 
 Its built-in synth (not a VST) is semi-modular, with various percussion
 engines, slightly favoring classic synths, classic effects, and a weird mix of

@@ -16,6 +16,7 @@ instrument's settings.
 | --- | --- |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
 | `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor |
+| `K` | Opens the [Keyswitch Map](#keyswitch-map) |
 | `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
 
 ## Engine
@@ -76,7 +77,7 @@ Its Voice tab holds the sound it plays:
 
 | Setting | What it does |
 | --- | --- |
-| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker, which searches as a name is typed. `Bksp` sets none. |
+| GM sound | Which of General MIDI's 128 sounds to play. By default, choosing Sampled (FluidSynth) sets it to 1, the Acoustic Grand Piano. A drum instrument plays the drum channel and has no GM sound. `ENTER` opens the sounds' picker, which searches as a name is typed. In the picker, `L` plays the sound under the cursor once, a run up and down C major in eighth notes from the C below middle C. `L` again, a move, a choice or `ESC` stops it. `Bksp` sets none. |
 | Channel | Chosen automatically. Drum tracks use channel 10 and its drum kit. |
 
 Its FX tab has the same two effect slots a built-in synth has (see
@@ -102,6 +103,10 @@ top bar, opens the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
 back to the Instrument side.
 
+The buttons under the Instrument side are Preview pattern, Keyswitch map,
+Listen and Stop. A track set to Use from other track has no sound of its own,
+so it offers none of them.
+
 ## Keyswitches
 
 A keyswitch is a note, usually very low, that tells a sample library how to
@@ -112,8 +117,22 @@ each step ([Patterns](PATTERNS.md)), so one pattern works with any library.
 ### Keyswitch Map
 
 The Keyswitch Map names each slot and gives it a note, such as `C0 (24)` with
-its MIDI number. A slot with no note sends nothing. Editing the Keyswitch Map:
-(not available in the application yet, porting in progress)
+its MIDI number. A slot with no note sends nothing, and shows `(none)`.
+
+Press `K` on the Instrument side, or the Keyswitch map button under it, to
+open the map of the instrument the track plays through.
+
+| Key | What it does |
+| --- | --- |
+| Up, Down | Move over the ten slots, and down to OK and Cancel |
+| Left, Right | Move between a slot's name and its note, or between the buttons |
+| `N` | Types the slot's name in a box. `ENTER` takes the name, and `ESC` drops it. |
+| `ENTER` | Opens the note picker on the slot. There Left and Right move a semitone, Up and Down an octave, and `ENTER` takes the note. |
+| `Bksp` | Empties the slot |
+| OK | Writes the map |
+| Cancel, `ESC` | Leaves the map as it was |
+
+A click puts the cursor on a slot's name or note, and a double click opens it.
 
 ### How Keyswitches Play
 

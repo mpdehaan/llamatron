@@ -26,7 +26,9 @@ and quits without opening llamatron.
 [MIDI Setup](MIDI_SETUP.md#llamatron-setup) lists the MIDI ports, and
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 
-llamatron opens on Arrange. A new set has one song, called `song-1`, with a
+llamatron opens on Arrange, at nine tenths of the screen's size. It cannot be
+made smaller than 1308 by 800 pixels, so that every button of the top bar
+shows whole. A new set has one song, called `song-1`, with a
 melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
 
@@ -87,12 +89,15 @@ a clip, a pattern, a scale or an instrument.
 - `[` and `]` step a value down and up.
 - `Space` turns a toggle on or off. Elsewhere it plays or stops.
 - `Bksp` clears a field, or deletes the item under the cursor, asking first.
-- `Tab` shows the next tab of a pattern's page.
+- `Tab` shows the next tab of a pattern's page. On any other page with tabs,
+  `PgUp` and `PgDn` show the tab before and after.
 - `ESC` closes a dialog or goes back one page. It never quits.
 - A dialog that only tells something, such as Cannot export, has an OK
   button, which `ENTER` also presses.
 - `J` jumps from a clip to its pattern.
-- `F1` lists every key of the page shown. `F3` shows About.
+- `F1` lists every key of the page shown. `F3` shows About. The list has
+  four columns. GLOBAL, the keys that work on every page, fills the first two,
+  and THIS SCREEN, the page's own keys, the other two, each sorted by name.
 - `Ctrl+Z` undoes, and `Ctrl+Y` redoes. On a Mac, `Cmd+Z` and `Shift+Cmd+Z`
   do the same.
 - `Ctrl+T` stops every sound at once.

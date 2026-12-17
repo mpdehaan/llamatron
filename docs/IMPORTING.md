@@ -6,8 +6,21 @@ scenes, and keeps every note it can.
 ## Starting an Import
 
 Click Import MIDI in the top bar, or choose it from the File menu, and choose
-a MIDI file. The import dialog shows what the file holds and what the import
-will make. Click Import, and the new song becomes the current song.
+a file ending in `.mid` or `.midi`. A file that is not MIDI is refused. The
+import dialog shows what the file holds above its settings, and what the
+import will make below them.
+
+| Key | What it does |
+| --- | --- |
+| Up, Down | Pick a setting |
+| `[`, `]` | Step the setting |
+| `Space` | Turns Use unique names or Import CCs on or off |
+| `ENTER` | On Song name, types the name in its box |
+| `Bksp` | Gives the setting back its default |
+
+Click Import, and the new song becomes the current song, shown on Arrange.
+The status stripe says what the import made, and `Ctrl+Z` undoes it. Cancel,
+or `ESC`, adds nothing.
 
 The files in `examples/midi/` are public domain tunes to try.
 

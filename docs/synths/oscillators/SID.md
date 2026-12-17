@@ -12,7 +12,7 @@ leads and swept pulse basses.
 | Ring | Adds a bell-like clang from a second oscillator. It is off by default. |
 | Sync | Makes a tearing lead. The note keeps its pitch, and Interval moves the bright peak. It is off by default. |
 | Interval | How far the second oscillator is from the note. Move `Osc / Interval` in the Mod Matrix to sweep it. |
-| Arpeggio | Half steps played very fast, for chords on one voice. See [Arpeggio](#arpeggio). |
+| Arpeggio | Semitone offsets played very fast, for chords on one voice. See [Arpeggio](#arpeggio). |
 | Detune | Tunes it in cents |
 | Fine | Tunes it in tenths of a cent |
 
@@ -23,8 +23,8 @@ SID is designed to use the envelope [SID ADSR](../envelopes/SID_ADSR.md).
 ## Arpeggio
 
 The arpeggio is up to 8 steps, played one after another 50 times a second
-for as long as the note sounds. Each step moves the note by its number of half
-steps, from -24 to 24. A blank step is silent for its turn.
+for as long as the note sounds. Each step moves the note by its number of
+semitones, from -24 to 24. A blank step is silent for its turn.
 
 Arpeggio shows `(none)` until it has steps. Press `ENTER` on Arpeggio, or
 double click it, to edit it on a page of its own. The page works as the

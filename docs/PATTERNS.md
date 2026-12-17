@@ -22,7 +22,9 @@ listed](screenshots/pattern_details.png)
 | `Bksp` | Deletes it, after asking. A pattern in use is refused, and the dialog lists its uses. |
 
 The buttons under the list, Add, Group and Delete, do the same as `A`, `G` and
-`Bksp`. Drag a pattern onto a cell of Arrange to play it there.
+`Bksp`. Drag a pattern onto a cell of Arrange to play it there. The Copy
+button under a pattern's page, or `C` there, copies the pattern shown, and
+the page stays open.
 
 | Key on the group's name | What it does |
 | --- | --- |
@@ -44,9 +46,9 @@ pattern's settings. The next tabs show its steps, by the pattern's
 | --- | --- |
 | Name | Renames the pattern, with `ENTER` |
 | Size | The number of steps, from 1 to 4096 |
-| Step size | How long a step is. By default it is the set's, on the [Set tab](MODEL.md#set-tab). |
-| Time signature | The pattern's own time signature. By default it is the song's. |
-| Entry size | How long a note placed on the roll is. By default it is the song's. |
+| Step size | How long a step is. By default it is the set's, on the [Set tab](MODEL.md#set-tab), shown with `(from set)`. |
+| Time signature | The pattern's own time signature. By default it is the song's, shown with `(from song)`. |
+| Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
 | Step direction | The order the steps play in. See [Play Directions](#play-directions). |
 
 Over the Roll, the Grid and the Kit stand the pattern's fields in two rows:
@@ -213,7 +215,7 @@ Such a hit shows a full block, and its Velocity lane shows `?`.
 | `[`, `]` | Make the hit softer or harder |
 | `Bksp` | Removes the hit |
 | `H` | Plays the drum under the cursor |
-| `I` | Opens the Instrument side of the track that plays the pattern |
+| `I` | Opens the Instrument side of the track that plays the pattern, with the voice under the cursor chosen |
 
 A click does what `Space` does, a double click what `ENTER` does, and a right
 click what `Bksp` does.
