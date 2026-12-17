@@ -15,6 +15,7 @@ use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::open_dialog::OpenDialog;
@@ -35,7 +36,6 @@ use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::UiDescriptionReader;
-use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
     UiUserInput,
@@ -295,7 +295,7 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
             press(&mut window, &[key]);
             assert_eq!(set(&window), expected, "{key:?} on {row}");
             if set(&window) != before {
-                window.step_history(UiHistoryDirection::Undo);
+                window.session.step_history(HistoryDirection::Undo);
                 assert_eq!(set(&window), before, "{key:?} on {row} is one undo step");
             }
             if !kinds.contains(&kind) {
@@ -339,7 +339,7 @@ fn a_number_is_typed_digit_by_digit_or_answered_in_its_box() {
     let before = set(&window);
     press(&mut window, &TYPED_DIGITS);
     assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(TYPED));
-    window.step_history(UiHistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "the number's digits are one undo step");
     press(&mut window, &[ENTER_KEY]);
     type_and_answer(&mut window, &ANSWERED.to_string());
@@ -530,7 +530,7 @@ fn click_and_edit(
     press(window, &[key_of(kind).0]);
     let is_edited = set(window) != before;
     if is_edited {
-        window.step_history(UiHistoryDirection::Undo);
+        window.session.step_history(HistoryDirection::Undo);
     }
     is_edited.then_some(kind)
 }
@@ -656,6 +656,6 @@ fn a_digit_typed_on_the_inversion_row_chooses_that_inversion_and_0_none() {
     assert_eq!(set(&window), before, "{PAST_LAST} is past the last inversion");
     press(&mut window, &[NONE]);
     assert_eq!(inversion(&window), None, "0 is no inversion");
-    window.step_history(UiHistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
     assert_eq!(inversion(&window), Some(second_inversion), "the digit is one undo step");
 }

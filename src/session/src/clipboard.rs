@@ -5,7 +5,6 @@
 //! nothing changing yet; Cut and Paste are the model's operations, a scene or a track copied pasting as a copy, as
 //! often as asked, one cut pasting once, under its own name.
 
-use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, CUT, PASTE};
@@ -18,9 +17,6 @@ use crate::set_session::SetSession;
 pub struct Clipboard {
     item: Option<(ArrangeItem, Taking)>,
 }
-
-/// An operation's result as the session's `run` gives it: none while a prompt waits.
-pub type RunResult = Option<Result<Outcome, Refused>>;
 
 impl Clipboard {
     /// Whether what the clipboard holds pastes at a place of Arrange: a scene on a scene's row, a track on a track's
@@ -49,28 +45,27 @@ impl SetSession {
         }
     }
 
-    /// Take the scene, track or clip at a place of Arrange out and put it on the clipboard; none where there is nothing
-    /// there.
-    pub fn cut_arranged(&mut self, place: &Focus) -> Option<RunResult> {
+    /// Take the scene, track or clip at a place of Arrange out and put it on the clipboard, the outcome as `run` gives
+    /// it; none where there is nothing there.
+    pub fn cut_arranged(&mut self, place: &Focus) -> Option<Outcome> {
         let (place, item) = self.arranged_item(place)?;
         let is_playing = self.playback.transport().is_playing();
-        let result = self.run(&CUT, Request::new(Target::Arranged { place, is_playing }));
-        if matches!(result, Some(Ok(_))) {
-            self.clipboard.item = Some((item, Taking::Cut));
-        }
-        Some(result)
+        let outcome = self.run(&CUT, Request::new(Target::Arranged { place, is_playing }))?;
+        self.clipboard.item = Some((item, Taking::Cut));
+        Some(outcome)
     }
 
     /// Put what the clipboard holds at a place of Arrange: a scene after the row, a track after the track whose header
-    /// it is, a clip into the cell; what was cut leaves the clipboard once pasted. None where nothing pastes there.
-    pub fn paste_at(&mut self, place: &Focus) -> Option<RunResult> {
+    /// it is, a clip into the cell; what was cut leaves the clipboard once pasted. The outcome as `run` gives it; none
+    /// where nothing pastes there.
+    pub fn paste_at(&mut self, place: &Focus) -> Option<Outcome> {
         let (item, taking) = self.clipboard.item.clone()?;
         let after = paste_place(&item, place)?;
-        let result = self.run(&PASTE, Request::new(Target::Paste { item, taking, after }));
-        if taking == Taking::Cut && matches!(result, Some(Ok(_))) {
+        let outcome = self.run(&PASTE, Request::new(Target::Paste { item, taking, after }))?;
+        if taking == Taking::Cut {
             self.clipboard.item = None;
         }
-        Some(result)
+        Some(outcome)
     }
 }
 

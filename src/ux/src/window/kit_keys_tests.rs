@@ -13,6 +13,7 @@ use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_strings::marks;
 
@@ -21,7 +22,6 @@ use super::tests::choose;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::window::history::UiHistoryDirection;
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
@@ -71,9 +71,9 @@ fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
         press(&mut window, &[key]);
         assert_eq!(set(&window), expected, "{key:?} makes the model's edit");
         assert_ne!(set(&window), before, "{key:?} changes the hit");
-        window.step_history(UiHistoryDirection::Undo);
+        window.session.step_history(HistoryDirection::Undo);
         assert_eq!(set(&window), before, "{key:?} is one undo step");
-        window.step_history(UiHistoryDirection::Redo);
+        window.session.step_history(HistoryDirection::Redo);
     }
 }
 
@@ -217,7 +217,7 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     press(&mut window, &[Key::Enter]);
     type_and_answer(&mut window, &lowest.to_string());
     assert_eq!(hit(&window).expect("a hit").velocity, HitVelocity::Own(lowest));
-    window.step_history(UiHistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
     assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
 }
 

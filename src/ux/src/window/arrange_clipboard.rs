@@ -45,15 +45,14 @@ impl UiWindow {
     /// Do an edit of what the page's cursor is on.
     pub(crate) fn edit_on_page(&mut self, edit: UiEdit) {
         let Some(place) = self.arrange_place() else { return };
-        let was_live = self.live_pages();
-        let result = match edit {
+        let outcome = match edit {
             UiEdit::Cut => self.session.cut_arranged(&place),
             UiEdit::Copy => return self.session.copy_arranged(&place),
             UiEdit::Paste => self.session.paste_at(&place),
             UiEdit::Delete => return self.run_on_arranged(&DELETE),
         };
-        if let Some(result) = result {
-            self.go_on(result, &was_live);
+        if let Some(outcome) = outcome {
+            self.follow_outcome(outcome);
         }
     }
 

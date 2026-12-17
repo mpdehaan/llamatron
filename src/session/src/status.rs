@@ -1,12 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What an input told: the status message, shown until the next input, a refusal lit.
+//! What an input told: the status message, shown until the next input, a refusal lit, or under its title in a dialog.
 
+use llamatron_core::editing::refused::Refused;
+use llamatron_model::commands::dialog::Dialog;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
+use crate::open_dialog::OpenDialog;
 use crate::set_session::SetSession;
 
 /// The status message's text, empty when there is nothing to tell, and whether it is a refusal, which is lit.
@@ -36,9 +39,15 @@ impl SetSession {
         self.status = StatusMessage::new(text);
     }
 
-    /// Tell a refusal in the status, lit.
-    pub fn tell_refusal(&mut self, text: String) {
-        self.status = StatusMessage { text, is_refusal: true };
+    /// Show a refusal, wherever it comes from: in a dialog under its title where it has one, else lit in the status.
+    pub fn show_refusal(&mut self, refusal: Refused) {
+        let Refused { title, lines } = refusal;
+        match title {
+            Some(title) => self.open_dialog(OpenDialog::Notice(Dialog::notice(title, lines))),
+            None => {
+                self.status = StatusMessage { text: lines.into_iter().collect(), is_refusal: true }
+            }
+        }
     }
 
     /// Tell in the status that what a title names is not built yet.

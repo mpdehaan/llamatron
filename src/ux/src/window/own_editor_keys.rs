@@ -177,7 +177,7 @@ impl UiWindow {
     /// An edit of a setting's own editor made as one undo step, a refusal lit in the status.
     fn edit_own(&mut self, edited: &EditedSetting, edit: StepRowEdit) {
         if let Err(refusal) = self.session.edit_own(edited, edit) {
-            self.show_refusal(refusal);
+            self.session.show_refusal(refusal);
         }
     }
 }

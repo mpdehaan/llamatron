@@ -214,9 +214,4 @@ impl UiWindow {
             self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(pattern));
         }
     }
-
-    /// Say what an edit did in the status.
-    pub(in crate::window) fn tell(&mut self, text: String) {
-        self.session.tell(text);
-    }
 }

@@ -7,7 +7,6 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::SceneId;
 use llamatron_playback::realtime::player::PlayPlace;
-use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 
@@ -25,7 +24,7 @@ impl UiWindow {
     /// playback that ended by itself, which only a bug does, go to the status.
     pub fn tick(&mut self) {
         if self.session.playback.take_ended() {
-            self.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
+            self.session.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }
         if let Some(said) = self.session.playback.tick(&self.session.document) {
             self.session.tell(said);
@@ -61,7 +60,7 @@ impl UiWindow {
         } else {
             self.session.navigation.trail_mut().top_mut().cursor = Some(place);
             let started = self.session.play();
-            self.say_started(started);
+            self.session.say_started(started);
         }
     }
 

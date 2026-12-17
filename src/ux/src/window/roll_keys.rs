@@ -45,7 +45,7 @@ impl UiWindow {
     pub(crate) fn pick_keyswitches_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = shown.page(&self.session.document).note_place().covering else {
-            return self.show_refusal(Refused::said(ERR_NO_NOTE_ON_STEP.to_string()));
+            return self.session.show_refusal(Refused::said(ERR_NO_NOTE_ON_STEP.to_string()));
         };
         self.session.pick_keyswitches(&shown.name, start);
     }

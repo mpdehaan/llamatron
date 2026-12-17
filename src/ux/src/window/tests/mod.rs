@@ -418,7 +418,7 @@ fn a_titled_refusal_closes_by_its_ok_and_by_enter() {
     let mut window = test_window();
     let problem = "the folder is not there".to_string();
     let refusal = Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem]);
-    window.show_refusal(refusal.clone());
+    window.session.show_refusal(refusal.clone());
     let Some(UiSubwindowDescription::Open { buttons, .. }) = window.description().subwindow else {
         panic!("a titled refusal opens a dialog");
     };
@@ -427,7 +427,7 @@ fn a_titled_refusal_closes_by_its_ok_and_by_enter() {
     window.perform(choose(Command::CloseNotice));
     assert!(!window.has_subwindow(), "OK closes it");
     assert_eq!(window.dispatcher().command_for(Key::Enter), None, "ENTER is not OK once it closed");
-    window.show_refusal(refusal);
+    window.session.show_refusal(refusal);
     assert_eq!(window.dispatcher().command_for(Key::Enter), Some(Command::CloseNotice));
     window.perform(key(Key::Enter));
     assert!(!window.has_subwindow(), "ENTER closes it");

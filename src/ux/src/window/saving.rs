@@ -47,7 +47,7 @@ impl UiWindow {
     fn tell_saved(&mut self, written: Result<String, Refused>) {
         match written {
             Ok(said) => self.session.tell(said),
-            Err(failure) => self.show_refusal(failure),
+            Err(failure) => self.session.show_refusal(failure),
         }
     }
 }

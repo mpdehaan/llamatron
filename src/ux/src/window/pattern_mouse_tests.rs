@@ -18,6 +18,7 @@ use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::OpenDialog;
@@ -26,7 +27,6 @@ use llamatron_session::prompts::Reply;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::window::history::UiHistoryDirection;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
@@ -222,7 +222,7 @@ fn a_note_dragged_by_its_body_moves_and_one_undo_takes_it_back() {
     drag(&mut window, cell, &[other]);
     assert_eq!(pitch_at(&window, spot.step), None, "the step left is empty");
     assert_eq!(pitch_at(&window, to.step), Some(to.pitch), "the note starts where it was dropped");
-    window.step_history(UiHistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "one undo step takes the whole drag back");
 }
 
@@ -283,7 +283,7 @@ fn a_click_on_a_kits_voice_puts_a_hit_as_space_does() {
     by_key.session.navigation.trail_mut().top_mut().pattern =
         window.session.navigation.trail().top().pattern.clone();
     let clicked = set(&window);
-    window.step_history(UiHistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "one undo step");
     press(&mut by_key, &[SPACE_KEY]);
     assert_eq!(set(&by_key), clicked, "the click puts the hit Space puts");

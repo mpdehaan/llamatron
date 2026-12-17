@@ -15,6 +15,7 @@ use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBO
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::commands::host::CommandHost as _;
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
@@ -24,7 +25,6 @@ use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
@@ -140,7 +140,7 @@ fn ok_keeps_the_chord_chosen_as_one_undo_step() {
     window.answer_dialog(DialogAnswer::Yes);
     assert!(dialog_drawing(&mut window).is_none(), "OK closes the dialog");
     assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[1])), "OK keeps it");
-    window.step_history(UiHistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
     assert_eq!(
         *window.session.document.setlist(),
         before,

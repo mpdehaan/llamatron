@@ -1,21 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window's side of an operation the session runs: the prompt it waits on shown as a page's field is asked, by its
-//! picker or its box, or as a question answered YES, and its result applied once, the cursor where the outcome puts
-//! it, a notice in a dialog, what it asks of the program carried out; a pattern page's question asked the same way, its
-//! edit made once answered; and the one way every refusal is shown, in a dialog under its title where it has one, else
-//! in the status.
+//! The window's side of an operation the session runs and applies: once its result is applied, the cursor where the
+//! outcome puts it and what it asks of the program carried out; a pattern page's question asked as every prompt is, its
+//! edit made once answered; and a failure of the window shown as a refusal.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_document::history::Renames;
-use llamatron_model::commands::dialog::{Answer, Dialog};
+use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request};
-use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
+use llamatron_model::commands::outcome::{FocusAfter, Outcome};
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
@@ -23,35 +19,21 @@ use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Run an operation on a request: its prompt shown, or its result applied.
+    /// Run an operation on a request: its prompt shown, or its result applied, the window then doing its part of it.
     pub(crate) fn run_operation(&mut self, operation: &'static Operation, request: Request) {
-        let was_live = self.live_pages();
-        let result = self.session.run(operation, request);
-        self.go_on(result, &was_live);
-    }
-
-    /// Ask a pattern page's question by its dialog, shown as every dialog is.
-    pub(crate) fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
-        self.session.ask_on_page(question, dialog);
+        if let Some(outcome) = self.session.run(operation, request) {
+            self.follow_outcome(outcome);
+        }
     }
 
     /// Answer the prompt shown: an operation's result applied once it asks nothing more; a pattern page's question's
     /// edit made.
     pub(crate) fn answer_prompt(&mut self, reply: Reply) {
-        let was_live = self.live_pages();
         match self.session.answer(reply) {
-            Some(Answered::Operation(result)) => self.apply_result(result, &was_live),
+            Some(Answered::Operation(outcome)) => self.follow_outcome(outcome),
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
             Some(Answered::Field(field, answer)) => self.answer_field(&field, answer),
             None => {}
-        }
-    }
-
-    /// The operation's result applied where it has one, the pages open as they were before it following its change;
-    /// else its prompt waits.
-    pub(crate) fn go_on(&mut self, result: Option<Result<Outcome, Refused>>, was_live: &[bool]) {
-        if let Some(result) = result {
-            self.apply_result(result, was_live);
         }
     }
 
@@ -60,35 +42,18 @@ impl UiWindow {
         match (question, answer) {
             (PageQuestion::Row { at, question }, answer) => match question.answered(answer) {
                 Ok(edit) => self.make_row_edit(&at, edit),
-                Err(refusal) => self.show_refusal(refusal),
+                Err(refusal) => self.session.show_refusal(refusal),
             },
             (PageQuestion::Lane, Answer::Text(text)) => self.type_lane_number(text),
             (PageQuestion::Lane, _) => {}
         }
     }
 
-    /// An operation's result, the session having made its undo step: a refusal said in the status, or in a dialog under
-    /// its title where it has one; else every page open following what it renamed or took away, the cursor where the
-    /// outcome puts it, its line in the status and its notice in a dialog.
-    fn apply_result(&mut self, result: Result<Outcome, Refused>, was_live: &[bool]) {
-        let outcome = match result {
-            Ok(outcome) => outcome,
-            Err(refusal) => return self.show_refusal(refusal),
-        };
-        let renames = outcome.renamed.map_or_else(Renames::default, |renamed| {
-            Renames::one(renamed.section, &renamed.old, &renamed.new)
-        });
-        self.follow_set_change(was_live, &renames);
+    /// The window's part of an operation's outcome, the session having applied its result: the cursor where the
+    /// outcome puts it, and what it asks of the program carried out.
+    pub(in crate::window) fn follow_outcome(&mut self, outcome: Outcome) {
         if let Some(focus_after) = outcome.focus_after {
             self.focus(focus_after);
-        }
-        match outcome.status {
-            Some(Status::Told(text)) => self.tell(text),
-            Some(Status::Refusal(refusal)) => self.show_refusal(refusal),
-            None => {}
-        }
-        if let Some(notice) = outcome.notice {
-            self.session.open_dialog(OpenDialog::Notice(notice));
         }
         if let Some(request) = outcome.request {
             self.carry_out(request);
@@ -135,19 +100,8 @@ impl UiWindow {
         }
     }
 
-    /// Show a refusal, wherever it comes from: in a dialog under its title where it has one, else lit in the status.
-    pub fn show_refusal(&mut self, refusal: Refused) {
-        let Refused { title, lines } = refusal;
-        match title {
-            Some(title) => {
-                self.session.open_dialog(OpenDialog::Notice(Dialog::notice(title, lines)));
-            }
-            None => self.session.tell_refusal(lines.into_iter().collect()),
-        }
-    }
-
     /// Show what went wrong where the window failed, as a refusal said in a line is shown.
     pub fn show_failure(&mut self, text: String) {
-        self.show_refusal(Refused::said(text));
+        self.session.show_refusal(Refused::said(text));
     }
 }

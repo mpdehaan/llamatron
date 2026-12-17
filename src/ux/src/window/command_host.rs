@@ -11,14 +11,12 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::host::CommandHost;
-use llamatron_session::playing::Started;
 use llamatron_session::set_session::SetSession;
 
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::glass::UiTypeSizeStep;
-use crate::window::history::UiHistoryDirection;
 use crate::window::UiWindow;
 
 /// Step back one mode, or on one.
@@ -77,16 +75,6 @@ impl CommandHost for UiWindow {
         }
     }
 
-    /// What starting to play says in the status, a refusal lit.
-    fn say_started(&mut self, started: Started) {
-        match started {
-            Some(Ok(said)) if said.is_empty() => {}
-            Some(Ok(said)) => self.session.tell(said),
-            Some(Err(refusal)) => self.show_refusal(refusal),
-            None => {}
-        }
-    }
-
     /// Carry out what only the program can do: the box switched off; the system's chooser asked for a set file, where to
     /// save a copy or the folder an export of a kind goes to; the glass's color and type size stepped; the set written to its
     /// file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new set started; a
@@ -127,11 +115,10 @@ impl CommandHost for UiWindow {
 
     /// An edit of what the cursor is on: Copy copies a list's row where it offers it, else what Arrange's cursor is
     /// on; Delete deletes what Arrange's cursor is on where the keys are on the page, else the list's row or the item
-    /// the page stands for.
+    /// the page stands for. Undo and Redo are the session's own, which never reach the window.
     fn edit_under_cursor(&mut self, edit: EditRequest) {
         match edit {
-            EditRequest::Undo => self.step_history(UiHistoryDirection::Undo),
-            EditRequest::Redo => self.step_history(UiHistoryDirection::Redo),
+            EditRequest::Undo | EditRequest::Redo => {}
             EditRequest::Cut => self.edit_on_page(UiEdit::Cut),
             EditRequest::Copy if self.can_copy() => self.copy_row(),
             EditRequest::Copy => self.edit_on_page(UiEdit::Copy),

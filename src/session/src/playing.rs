@@ -31,6 +31,16 @@ impl SetSession {
         self.tell(MSG_STOPPED.to_string());
     }
 
+    /// What starting to play says in the status, a refusal shown as every refusal is.
+    pub fn say_started(&mut self, started: Started) {
+        match started {
+            Some(Ok(said)) if said.is_empty() => {}
+            Some(Ok(said)) => self.tell(said),
+            Some(Err(refusal)) => self.show_refusal(refusal),
+            None => {}
+        }
+    }
+
     /// The emergency stop: everything stopped, even where no channel needs silencing, and every channel the
     /// instruments use silenced, as the status says.
     pub fn silence(&mut self) {

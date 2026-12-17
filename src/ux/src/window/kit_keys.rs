@@ -13,7 +13,6 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_model::objects::pattern::kit_hits::HitVelocity;
-use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
@@ -42,7 +41,7 @@ impl UiWindow {
     /// ENTER on a lane's number: the number asked in a box holding it.
     pub(crate) fn ask_lane_number(&mut self, shown: &UiShownPattern) {
         if let Some(prompt) = shown.page(&self.session.document).lane_prompt() {
-            self.ask_on_page(PageQuestion::Lane, prompt);
+            self.session.ask_on_page(PageQuestion::Lane, prompt);
         }
     }
 
@@ -64,7 +63,7 @@ impl UiWindow {
         let session = &mut self.session;
         let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));
         let heard = heard.map(|()| String::new());
-        self.say_started(Some(heard));
+        self.session.say_started(Some(heard));
     }
 
     /// Whether a kit's grid is shown whose instrument a track plays it through, which I opens.

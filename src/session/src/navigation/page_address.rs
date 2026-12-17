@@ -4,7 +4,10 @@
 //! Which page is open, on which object.
 
 use llamatron_document::history::Renames;
-use llamatron_model::addresses::{ClipRef, GeneratorOwner, GrooveRef, SceneRef, TrackRef};
+use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::addresses::{
+    ClipRef, DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SceneRef, TrackRef,
+};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::Song;
 use llamatron_model::pages::own_editors::EditedSetting;
@@ -48,6 +51,37 @@ impl PageAddress {
             }
             _ => None,
         }
+    }
+
+    /// The object the page shows; none for Arrange and the stress table, which show no one object, and where the set
+    /// holds no generator of the page's name or the song no such scene.
+    pub fn page_object(&self, scope: ReadScope<'_>) -> Option<PageObject> {
+        let item = |mode: &SidebarMode, name: &str| {
+            let name = name.to_string();
+            Some(match mode {
+                SidebarMode::Patterns => PageObject::Pattern(PatternRef { name }),
+                SidebarMode::Scales => PageObject::Scale(ScaleRef { name }),
+                SidebarMode::Draws => PageObject::Draw(DrawRef { name }),
+                SidebarMode::Grooves => PageObject::Groove(GrooveRef { name }),
+                SidebarMode::Mixers => PageObject::Mixers,
+                SidebarMode::Generators => return PageObject::generator(scope, &name),
+            })
+        };
+        match self {
+            PageAddress::Arrange | PageAddress::StressTable => None,
+            PageAddress::SetFile => Some(PageObject::Set),
+            PageAddress::Item { mode, name } => item(mode, name),
+            PageAddress::OwnEditor(edited) => PageObject::showing(&edited.rows.address()),
+            PageAddress::Track { .. } | PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
+                self.generator_owner(scope.song()).map(PageObject::Holder)
+            }
+        }
+    }
+
+    /// Whether the set as it now stands holds what the page shows, so that its page can stand; never on Arrange or the
+    /// stress table.
+    pub fn is_live(&self, scope: ReadScope<'_>) -> bool {
+        self.page_object(scope).is_some_and(|object| object.exists(scope))
     }
 
     /// The page J opens from the page with its cursor on a place: from a clip's cell on Arrange,

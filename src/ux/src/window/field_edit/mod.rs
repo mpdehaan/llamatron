@@ -152,7 +152,7 @@ impl UiWindow {
             _ => self.session.edit(|_, _| Ok(())),
         };
         if let Err(refusal) = done {
-            self.show_refusal(refusal);
+            self.session.show_refusal(refusal);
         }
     }
 

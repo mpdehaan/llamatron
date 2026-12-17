@@ -14,6 +14,7 @@ use llamatron_model::objects::pattern::note_edits::{
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::text::window::ActionTitle;
@@ -25,7 +26,6 @@ use super::*;
 use crate::description::grid::UiGridMark;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
-use crate::window::history::UiHistoryDirection;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetTable;
 
@@ -83,9 +83,9 @@ fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
         let is_changed = set(&window) != before;
         assert!(is_changed || key != SPACE_KEY, "Space puts a note");
         if is_changed {
-            window.step_history(UiHistoryDirection::Undo);
+            window.session.step_history(HistoryDirection::Undo);
             assert_eq!(set(&window), before, "{key:?} is one undo step");
-            window.step_history(UiHistoryDirection::Redo);
+            window.session.step_history(HistoryDirection::Redo);
         }
     }
 }

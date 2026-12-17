@@ -30,13 +30,6 @@ pub struct UiShownVisit {
     pub scroll: PatternScroll,
 }
 
-impl UiShownVisit {
-    /// A visit shown before the page has measured its glass, nothing sounding, nothing scrolled.
-    pub fn from_visit(visit: PageVisit) -> UiShownVisit {
-        UiShownVisit { visit, room: None, sounding: None, scroll: PatternScroll::default() }
-    }
-}
-
 /// The page a visit shows as the open set shows it: a setting's own editor where that is the page's body, else the page
 /// on the tab it names, else its first; None on Arrange, the stress table, and a page of something the set does not
 /// hold.
@@ -113,11 +106,8 @@ mod tests {
                 document.change_whole_set(|scope, _| scope.setlist.add_generator(entry, &name));
             added.expect("a generator is added");
             let address = PageAddress::Item { mode: SidebarMode::Generators, name: name.clone() };
-            let page = describe_live_page(
-                &document,
-                &UiShownVisit::from_visit(PageVisit::from_address(address)),
-            )
-            .unwrap_or_else(|| panic!("{} opens", entry.name));
+            let page = describe_live_page(&document, &shown(address))
+                .unwrap_or_else(|| panic!("{} opens", entry.name));
             let fields: Vec<_> = page.fields().collect();
             assert_eq!(fields[0].label, labels::MSG_NAME_LABEL, "{}", entry.name);
             assert_eq!(fields[0].value_text, name);
@@ -131,7 +121,12 @@ mod tests {
         }
         let missing =
             PageAddress::Item { mode: SidebarMode::Generators, name: generators::ARPS.into() };
-        let shown = UiShownVisit::from_visit(PageVisit::from_address(missing));
-        assert!(describe_live_page(&document, &shown).is_none());
+        assert!(describe_live_page(&document, &shown(missing)).is_none());
+    }
+
+    /// A page's visit shown before the page has measured its glass, nothing sounding, nothing scrolled.
+    fn shown(address: PageAddress) -> UiShownVisit {
+        let visit = PageVisit::from_address(address);
+        UiShownVisit { visit, room: None, sounding: None, scroll: PatternScroll::default() }
     }
 }

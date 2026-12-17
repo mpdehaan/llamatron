@@ -16,7 +16,6 @@ pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
 pub mod glass;
-pub mod history;
 pub mod input;
 pub mod instrument_side;
 pub mod kit_keys;
@@ -89,7 +88,6 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
-use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Dropdown;
@@ -962,9 +960,8 @@ impl UiWindow {
     /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on
     /// its first place, where the set has what it shows, or it is the stress table; whether it opened.
     pub(crate) fn open(&mut self, address: PageAddress) -> bool {
-        let shown = UiShownVisit::from_visit(PageVisit::from_address(address.clone()));
-        let is_shown = address == PageAddress::StressTable
-            || describe_live_page(&self.session.document, &shown).is_some();
+        let is_shown =
+            address == PageAddress::StressTable || address.is_live(self.session.document.scope());
         if is_shown {
             self.session.navigation.open(address);
             self.open_cursor();

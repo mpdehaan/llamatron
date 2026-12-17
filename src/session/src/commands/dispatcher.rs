@@ -5,13 +5,14 @@
 //! program's own, the command a key gives there, and performing a command's action.
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::commands::action::{CommandAction, PlaybackRequest, TargetKind};
+use llamatron_model::commands::action::{CommandAction, EditRequest, PlaybackRequest, TargetKind};
 use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
 
 use crate::commands::host::CommandHost;
 use crate::commands::keys::command_keys;
+use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::navigation::KeyRegion;
 
@@ -169,14 +170,20 @@ impl CommandDispatcher {
             CommandAction::Playback(PlaybackRequest::Silence) => host.session().silence(),
             CommandAction::Playback(PlaybackRequest::Play) => {
                 let started = host.session().play();
-                host.say_started(started);
+                host.session().say_started(started);
             }
             CommandAction::Playback(PlaybackRequest::Listen) => {
                 let started = host.session().listen();
-                host.say_started(started);
+                host.session().say_started(started);
             }
             CommandAction::HostRequest(request) => host.carry_out(request),
             CommandAction::OpenModal(modal) => host.open_modal(modal),
+            CommandAction::Edit(EditRequest::Undo) => {
+                host.session().step_history(HistoryDirection::Undo);
+            }
+            CommandAction::Edit(EditRequest::Redo) => {
+                host.session().step_history(HistoryDirection::Redo);
+            }
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),
             CommandAction::Answer(answer) => host.answer_dialog(answer),
         }

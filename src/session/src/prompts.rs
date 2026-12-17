@@ -2,17 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The prompt state machine: an operation run on a target asks its prompts one at a time, each reply checked into an
-//! answer, and is applied once it asks nothing more, its change one undo step; a pattern page's question, and a page's
+//! answer, and is applied once it asks nothing more, its change one undo step, its result applied once (the pages
+//! following it, the status, a notice, a refusal shown); a pattern page's question, and a page's
 //! field typed in its box or chosen in its dropdown, the songs' dropdown and the sidebar's groups' ask their one prompt
 //! the same way, the answer handed back for the page's edit. The prompt waiting is the dialog shown, with its cursor.
 
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
+use llamatron_document::history::Renames;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Change, Operation, Request};
-use llamatron_model::commands::outcome::Outcome;
+use llamatron_model::commands::outcome::{Outcome, Status};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::objects::setlist::Setlist;
@@ -22,7 +24,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
 use crate::navigation::KeyRegion;
-use crate::open_dialog::AnswerButton;
+use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
 
@@ -57,10 +59,10 @@ pub enum Dropdown {
     Group,
 }
 
-/// What a reply to the prompt led to: the operation's result, a pattern page's question with its answer, or a page's
-/// field with the text typed in its box or the place of the choice chosen in its dropdown.
+/// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
+/// answer, or a page's field with the text typed in its box or the place of the choice chosen in its dropdown.
 pub enum Answered {
-    Operation(Result<Outcome, Refused>),
+    Operation(Outcome),
     Page(PageQuestion, Answer),
     Field(FieldId, Answer),
 }
@@ -171,20 +173,42 @@ fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
 
 impl SetSession {
     /// Run an operation on a request, answered so far as it is: its next prompt shown and waiting, or, where it asks
-    /// nothing more, its result, its change made. None while a prompt waits.
-    pub fn run(
-        &mut self,
-        operation: &'static Operation,
-        request: Request,
-    ) -> Option<Result<Outcome, Refused>> {
-        match operation.dialog(self.document.scope(), &request) {
-            Err(refused) => Some(Err(refused)),
+    /// nothing more, its change made and its result applied (`apply_result`). The outcome where it was applied, for
+    /// what the front end still does of it; none while a prompt waits or where it was refused.
+    pub fn run(&mut self, operation: &'static Operation, request: Request) -> Option<Outcome> {
+        let was_live = self.live_pages();
+        let result = match operation.dialog(self.document.scope(), &request) {
+            Err(refused) => Err(refused),
             Ok(Some(dialog)) => {
                 self.ask(Asking::Operation { operation, request }, dialog, None);
-                None
+                return None;
             }
-            Ok(None) => Some(self.apply(operation, &request)),
+            Ok(None) => self.apply(operation, &request),
+        };
+        self.apply_result(result, &was_live)
+    }
+
+    /// An operation's result applied once, its undo step made: a refusal shown; else every page open following what
+    /// it renamed or took away, its line in the status and its notice in a dialog.
+    fn apply_result(
+        &mut self,
+        result: Result<Outcome, Refused>,
+        was_live: &[bool],
+    ) -> Option<Outcome> {
+        let outcome = result.map_err(|refusal| self.show_refusal(refusal)).ok()?;
+        let renames = outcome.renamed.as_ref().map_or_else(Renames::default, |renamed| {
+            Renames::one(renamed.section, &renamed.old, &renamed.new)
+        });
+        self.follow_set_change(was_live, &renames);
+        match outcome.status.clone() {
+            Some(Status::Told(text)) => self.tell(text),
+            Some(Status::Refusal(refusal)) => self.show_refusal(refusal),
+            None => {}
         }
+        if let Some(notice) = outcome.notice.clone() {
+            self.open_dialog(OpenDialog::Notice(notice));
+        }
+        Some(outcome)
     }
 
     /// The prompt waiting, where one is.
@@ -257,15 +281,18 @@ impl SetSession {
         }
     }
 
-    /// Answer the prompt waiting: an operation's next prompt shown, or its result once it asks nothing more; a page's
-    /// question given its answer; a field's or the songs' dropdown's choice handed back; a group of the sidebar's list
-    /// shown, the keys going to the list; a text that is no answer refused. None while a prompt waits, or where none
-    /// did.
+    /// Answer the prompt waiting: an operation's next prompt shown, or its result applied once it asks nothing more; a
+    /// page's question given its answer; a field's or the songs' dropdown's choice handed back; a group of the
+    /// sidebar's list shown, the keys going to the list; a text that is no answer refused, as every refusal is shown.
+    /// None while a prompt waits, where none did, or where the answer or the operation was refused.
     pub fn answer(&mut self, reply: Reply) -> Option<Answered> {
         let mut state = self.prompt.take()?;
         let answer = match state.answer(reply, self.document.setlist())? {
             Ok(answer) => answer,
-            Err(refused) => return Some(Answered::Operation(Err(refused))),
+            Err(refused) => {
+                self.show_refusal(refused);
+                return None;
+            }
         };
         match state.asking {
             Asking::Operation { operation, mut request } => {
@@ -377,7 +404,8 @@ mod tests {
         let mut session = SetSession::new(empty_set());
         let before = session.document.setlist().clone();
         let result = session.run(&COPIES_THEN_REFUSES, Request::new(Target::Song));
-        assert!(matches!(result, Some(Err(_))), "the operation is refused");
+        assert!(result.is_none(), "the operation is refused");
+        assert!(session.status().is_refusal, "the refusal is lit in the status");
         assert_eq!(session.document.setlist(), &before, "the set is as it was");
         assert!(!session.document.is_dirty(), "nothing is unsaved");
     }
@@ -388,7 +416,7 @@ mod tests {
         let mut session = SetSession::new(empty_set());
         let before = session.document.setlist().clone();
         let result = session.run(&QUIT, Request::new(Target::File(session.set_file())));
-        let outcome = result.expect("Quit asks nothing").expect("Quit is not refused");
+        let outcome = result.expect("Quit asks nothing and is not refused");
         assert_eq!(outcome.request, Some(ProgramRequest::Quit));
         assert_eq!(session.document.setlist(), &before, "the set is as it was");
         assert!(!session.document.is_dirty(), "nothing is unsaved");
@@ -400,7 +428,9 @@ mod tests {
         let mut session = SetSession::new(empty_set());
         session.open_draft(empty_set());
         let result = session.run(&SAVE, Request::new(Target::File(session.set_file())));
-        assert!(matches!(result, Some(Err(_))), "Save is refused");
+        assert!(result.is_none(), "Save is refused");
+        let is_shown = session.status().is_refusal || session.notice().is_some();
+        assert!(is_shown, "the refusal is shown");
         assert!(session.prompt().is_none(), "nothing is asked");
     }
 }

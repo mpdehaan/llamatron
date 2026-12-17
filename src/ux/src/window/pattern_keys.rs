@@ -202,7 +202,7 @@ impl UiWindow {
             self.run_on_cell(&WRITE_STEP, Target::Step(write));
         }
         if let Some(refusal) = edit.refusal {
-            self.show_refusal(refusal);
+            self.session.show_refusal(refusal);
         }
     }
 
@@ -213,7 +213,7 @@ impl UiWindow {
             return self.pick_chord(home, opens_on);
         }
         if let Some(prompt) = question.prompt() {
-            self.ask_on_page(PageQuestion::Row { at: at.clone(), question }, prompt);
+            self.session.ask_on_page(PageQuestion::Row { at: at.clone(), question }, prompt);
         }
     }
 

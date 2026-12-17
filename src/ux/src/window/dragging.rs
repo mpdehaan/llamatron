@@ -223,7 +223,7 @@ impl UiWindow {
         }
         match self.naming_field(mode, place) {
             Ok(field) => self.change_field(&field, FieldEdit::Choose(Some(name))),
-            Err(refusal) => self.show_refusal(refusal),
+            Err(refusal) => self.session.show_refusal(refusal),
         }
     }
 
