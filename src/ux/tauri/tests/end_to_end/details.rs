@@ -141,7 +141,9 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     tour.at_least_size(
         menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more,
     );
-    the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(tour);
+    the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(
+        tour, &tabs,
+    );
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
     a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour);
@@ -179,26 +181,50 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// On a track's page and its first tab.
+/// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both sides
+/// whose own rows stand past the glass shows the arrows, which scroll it a line, and every other shows none.
 fn the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(
     tour: &mut UiTour,
+    tabs: &[UiDetailsDescription],
 ) {
     let fits: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
     tour.expect(!fits.overflows && !fits.is_shown, format!("the tab box fits the glass: {fits:?}"));
     tour.at_least_size(|tour| {
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
-        let scrolled: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
-        tour.expect(
-            scrolled.overflows && scrolled.is_shown,
-            format!("the largest type shows no arrow: {scrolled:?}"),
-        );
-        tour.expect(scrolled.rows == 1, format!("the arrow scrolls {scrolled:?}"));
-        tour.expect(
-            scrolled.glass.abs() < f64::EPSILON,
-            format!("the glass itself scrolls: {scrolled:?}"),
-        );
+        let mut overflowing = 0;
+        for page in tabs {
+            let tab = click_side_and_tab(tour, page);
+            let scrolled: UiArrowScroll =
+                tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
+            tour.expect(
+                scrolled.overflows == scrolled.is_shown,
+                format!("{tab}'s arrows show only where it overflows: {scrolled:?}"),
+            );
+            if scrolled.overflows {
+                overflowing += 1;
+                tour.expect(scrolled.rows == 1, format!("{tab}'s arrow scrolls {scrolled:?}"));
+                tour.expect(
+                    scrolled.glass.abs() < f64::EPSILON,
+                    format!("the glass itself scrolls on {tab}: {scrolled:?}"),
+                );
+            }
+        }
+        tour.expect(overflowing > 0, "no tab stands past the glass at the largest type");
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
+    if let Some(first) = tabs.first() {
+        click_side_and_tab(tour, first);
+    }
+}
+
+/// The side and the tab a page of a tab stands on clicked, so that the page shows that tab; the tab's title.
+fn click_side_and_tab(tour: &mut UiTour, page: &UiDetailsDescription) -> String {
+    if let Some(side) = page.sides.labels.iter().find(|side| side.is_chosen) {
+        tour.click(&side.title);
+    }
+    let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
+    tour.click(&tab);
+    tab
 }
 
 fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour: &mut UiTour) {
@@ -362,11 +388,7 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_in_a_tab_box_of_o
     for page in tabs {
         let side =
             page.sides.labels.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
-        let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
-        if let Some(side) = &side {
-            tour.click(side);
-        }
-        tour.click(&tab);
+        let tab = click_side_and_tab(tour, page);
         let shown = tour.stop().shown;
         let shows_rows = first_words(page).is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
