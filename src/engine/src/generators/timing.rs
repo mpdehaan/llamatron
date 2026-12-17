@@ -11,7 +11,6 @@ use llamatron_model::objects::generators::timing::{
     glide_amount, part_share, part_step, part_steps, TimingPart,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::BarsOrLength;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
@@ -34,11 +33,7 @@ impl StepRow {
         if !steps.iter().any(|step| *step) {
             return None;
         }
-        let step = match part_step(settings, part) {
-            None => pattern_step,
-            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
-            Some(BarsOrLength::Length(length)) => length,
-        };
+        let step = part_step(settings, part).map_or(pattern_step, |step| step.to_whole_notes(bar));
         Some(StepRow { steps, step })
     }
 

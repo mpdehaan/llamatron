@@ -117,7 +117,6 @@ pub const ERR_ITEM_NEEDS_ID: &str = "each item needs an id, a whole number from 
 pub const ERR_ID_TWICE: &str = "two items have the id ({id})";
 pub const ERR_BAD_CLIP_ENTRY: &str = "each clip needs its scene's id, its track's id and its settings, got {value!r}";
 pub const ERR_SCENE_NO_SUCH_SCALE: &str = "no scale called ({scale})";
-pub const ERR_BAD_RAMP_BARS: &str = "a ramp's bars must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_RESET_DRAWS: &str = "reset_draws must be a list of draws from: {names}, got {value!r}";
 pub const ERR_NAME_NOT_TEXT: &str = "name must be text, got {value!r}";
 pub const ERR_NOT_A_SETLIST: &str = "expected the set's settings at the top of the file";
@@ -304,3 +303,5 @@ pub const ERR_MIDI_RUNNING_STATUS_ALONE: &str = "running status with no status b
 pub const ERR_MIDI_HEADER_NOT_FOUND: &str = "MThd not found";
 /// A number stepped past the end of its range, which keeps its value.
 pub const ERR_STEPPED_PAST_LIMIT: &str = "{label}: must be from {lowest} to {highest}, got {value}";
+/// A gauge of choices stepped past its first or last choice, which keeps its value.
+pub const ERR_STEPPED_PAST_CHOICES: &str = "{label}: must be from {lowest} to {highest}";

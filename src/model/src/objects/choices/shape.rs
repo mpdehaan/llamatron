@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
-use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -15,9 +14,8 @@ use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::ShapeThenWords;
-use crate::kinds::checked::CheckedKind;
-use crate::schema::validation::check_time_length;
-use crate::values::written_length::WrittenLength;
+use crate::kinds::length::LengthKind;
+use crate::objects::choices::time_lengths;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,7 +66,7 @@ impl ClosedSet for ShapeThen {
 pub struct ShapeSettings {
     pub start: Setting<WholeKind>,
     pub end: Setting<WholeKind>,
-    pub over: Setting<CheckedKind<WrittenLength>>,
+    pub over: Setting<LengthKind>,
     pub then: Setting<ChoiceKind<ShapeThen>>,
 }
 
@@ -84,9 +82,7 @@ impl ShapeSettings {
         ShapeSettings {
             start: shape_percent(start, percent).short(labels::MSG_START_SHAPE_PART),
             end: shape_percent(end, percent).short(labels::MSG_END_SHAPE_PART),
-            over: Setting::optional(over.0, over.1, CheckedKind::by(check_time_length))
-                .short(labels::MSG_OVER_SHAPE_PART)
-                .drawn(ControlKind::Chosen),
+            over: time_lengths::over(over.0, over.1).short(labels::MSG_OVER_SHAPE_PART),
             then: Setting::new(then.0, then.1, ChoiceKind::as_written())
                 .short(labels::MSG_THEN_SHAPE_PART),
         }

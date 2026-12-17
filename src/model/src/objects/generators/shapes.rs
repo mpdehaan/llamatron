@@ -16,14 +16,13 @@ use llamatron_strings::{labels, marks};
 
 use crate::constants::tabs;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
-use crate::objects::choices::time_lengths::bar_choices;
+use crate::objects::choices::time_lengths::over_lengths;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
 use crate::objects::scene::{ARTICULATE, DENSITY};
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
-use crate::values::written_length::WrittenLength;
 
 /// The most a swell adds on an accent.
 const MAX_SWELL_ACCENT: i64 = 50;
@@ -60,7 +59,7 @@ pub fn shape_settings(shape: &str) -> Option<&'static ShapeSettings> {
 }
 
 /// The entries of the shape of a place among the shapes, in the file's order: its start and end showing none while left
-/// out, and its length chosen among the lengths in bars and the one it holds.
+/// out, and its length stepped through the lengths in bars and the one it holds.
 pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetting<O, C>> {
     let shape = SHAPE_SETTINGS[SHAPE];
     let none: UnsetText<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN.to_string());
@@ -68,10 +67,7 @@ pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<Obje
         ObjectSetting::of(&shape.start).unset_label(none),
         ObjectSetting::of(&shape.end).unset_label(none),
         ObjectSetting::of(&shape.over)
-            .offering(|object: &O, _: &C| {
-                let held = object.own(&SHAPE_SETTINGS[SHAPE].over);
-                bar_choices(held.as_ref().map(WrittenLength::as_written))
-            })
+            .offering_around(over_lengths)
             .none_labeled(labels::MSG_WHOLE_SPAN),
         ObjectSetting::of(&shape.then),
     ]

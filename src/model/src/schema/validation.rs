@@ -134,6 +134,16 @@ pub enum BarsOrLength {
     Length(Rational),
 }
 
+impl BarsOrLength {
+    /// The time in whole notes, a count of bars at a bar's length.
+    pub fn to_whole_notes(self, bar: Rational) -> Rational {
+        match self {
+            BarsOrLength::Bars(count) => bar * Rational::whole(i128::from(count)),
+            BarsOrLength::Length(length) => length,
+        }
+    }
+}
+
 /// The count of bars a text like `2 bars` or `1 bar` says, or None.
 pub(crate) fn bars_written(value: &Data) -> Option<i64> {
     let text = value.as_str()?;

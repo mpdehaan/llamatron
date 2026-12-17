@@ -11,6 +11,7 @@ mod listening;
 mod page_walk;
 mod pages;
 mod placeholders;
+mod ramp_lengths;
 mod set_page;
 mod sound_picker;
 

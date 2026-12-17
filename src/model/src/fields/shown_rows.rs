@@ -35,9 +35,9 @@ pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
             let typed = row.effective.choice_text().filter(|text| !text.is_empty());
             own_text(typed.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string()))
         }
-        ControlKind::Gauge(_) => gauge_text(row, setlist),
         ControlKind::TextArea(_) => typed_text(row, |text| text),
         _ if row.choices.is_some() => choice_text(row),
+        ControlKind::Gauge(_) => gauge_text(row, setlist),
         _ if row.range.is_some() => number_text(row, setlist),
         _ => typed_text(row, |text| text.lines().next().unwrap_or_default().to_string()),
     }

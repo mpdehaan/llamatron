@@ -23,7 +23,6 @@ use llamatron_model::objects::generators::accompaniment::{
     LOOSE_TIMING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::{
     HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH,
@@ -181,12 +180,9 @@ impl Guitar {
     pub(crate) fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
         let GuitarPlace { bar_length, tempo, seed, offset } = *place;
         let bar = bar(settings);
-        let cell = match cell(settings)
+        let cell = cell(settings)
             .map_err(|problem| RenderError::Refused(problem.error.into_message()))?
-        {
-            BarsOrLength::Bars(count) => bar_length * Rational::whole(count as i128),
-            BarsOrLength::Length(length) => length,
-        };
+            .to_whole_notes(bar_length);
         let strings = settings.get(&STRINGS) as usize;
         let capo = settings.get(&CAPO);
         let tuned = open_strings(settings.get(&TUNING));

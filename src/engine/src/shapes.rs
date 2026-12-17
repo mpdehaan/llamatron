@@ -17,7 +17,6 @@ use llamatron_model::objects::choices::ramp::RampSettings;
 use llamatron_model::objects::choices::shape::ShapeThen;
 use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::scene;
-use llamatron_model::schema::validation::BarsOrLength;
 
 use crate::sound::{NoteSound, Playable};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
@@ -76,38 +75,34 @@ impl PlacedShape {
 pub struct ShapeParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
-    pub(crate) over: Option<BarsOrLength>,
+    pub(crate) over: Option<Rational>,
     pub(crate) then: Option<ShapeThen>,
 }
 
 impl ShapeParts {
-    /// A scene's, a clip's or a Shapes generator's shape of a kind, through the settings they declare; blank for a kind
-    /// it does not shape.
-    pub fn of<O: HasSettings>(object: &O, shape: &str) -> ShapeParts {
+    /// A scene's, a clip's or a Shapes generator's shape of a kind, through the settings they declare, its length in
+    /// whole notes at a bar's length; blank for a kind it does not shape.
+    pub fn of<O: HasSettings>(object: &O, shape: &str, bar: Rational) -> ShapeParts {
         let Some(declared) = shape_settings(shape) else { return ShapeParts::default() };
+        let over = object.own(&declared.over);
         ShapeParts {
             start: object.own(&declared.start).map(|start| Rational::whole(start.into())),
             end: object.own(&declared.end).map(|end| Rational::whole(end.into())),
-            over: object.own(&declared.over).and_then(|over| over.length()),
+            over: over.map(|over| declared.over.kind().to_whole_notes(over, bar)),
             then: object.own(&declared.then),
         }
     }
 }
 
-/// A shape's values from its parts, the over a length in whole notes of a bar, or None where both its start and end are
-/// blank.
-pub(crate) fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<ShapeValues> {
+/// A shape's values from its parts, or None where both its start and end are blank.
+pub(crate) fn shape_values(parts: ShapeParts, accent: i64) -> Option<ShapeValues> {
     if parts.start.is_none() && parts.end.is_none() {
         return None;
     }
-    let over = parts.over.map(|over| match over {
-        BarsOrLength::Bars(count) => bar * Rational::whole(count as i128),
-        BarsOrLength::Length(length) => length,
-    });
     Some(ShapeValues {
         start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         end: parts.end.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
-        over,
+        over: parts.over,
         then: parts.then.unwrap_or(ShapeThen::Hold),
         accent,
     })
@@ -157,8 +152,8 @@ pub(crate) struct PlacedVelocity {
     pub(crate) ramp_out: Option<PlacedRamp>,
 }
 
-/// One ramp as written, before it is placed: its ends as percentages of the written velocity, its bars, and whether the bars
-/// are the clip's own.
+/// One ramp as written, before it is placed: its ends as percentages of the written velocity, its length in whole notes,
+/// and whether the length is the clip's own.
 pub(crate) struct VelocityRamp {
     pub(crate) start: Rational,
     pub(crate) end: Rational,
@@ -174,8 +169,8 @@ fn scaled(level: Rational, percent: Option<Rational>) -> Rational {
     }
 }
 
-/// One loudness ramp as a clip or a scene holds it: its ends as percentages and its bars, each blank where unset, and
-/// whether its bars are the clip's own.
+/// One loudness ramp as a clip or a scene holds it: its ends as percentages and its length in whole notes, each blank
+/// where unset, and whether its length is the clip's own.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StoredRampParts {
     pub start: Option<Rational>,
@@ -219,13 +214,16 @@ pub struct StoredLoudness {
 }
 
 impl StoredLoudness {
-    /// A scene's or a clip's loudness, through the settings both declare.
-    pub fn of<O: HasSettings>(object: &O) -> StoredLoudness {
+    /// A scene's or a clip's loudness, through the settings both declare, its ramps' lengths in whole notes at a bar's
+    /// length.
+    pub fn of<O: HasSettings>(object: &O, bar: Rational) -> StoredLoudness {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
         let ramp = |declared: &RampSettings<WholeKind>| StoredRampParts {
             start: percent(object.own(&declared.start)),
             end: percent(object.own(&declared.end)),
-            over: percent(object.own(&declared.over)),
+            over: object
+                .own(&declared.over)
+                .map(|over| declared.over.kind().to_whole_notes(over, bar)),
             of_clip: false,
         };
         StoredLoudness {

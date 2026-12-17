@@ -20,7 +20,6 @@ use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::{every, GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::{
     HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH,
@@ -79,11 +78,7 @@ impl<'a> ChordsPlan<'a> {
     }
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
-        let every = match every(self.settings) {
-            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
-            Some(BarsOrLength::Length(length)) => length,
-            None => bar,
-        };
+        let every = every(self.settings, bar);
         let chords = chords::progression(self.settings);
         let accidentals = chords
             .iter()

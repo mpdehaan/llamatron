@@ -2,7 +2,6 @@
 # and its name. The unused-items check takes each one as in use where legacy/ names it, and only these, and reports a
 # line whose item the program uses again or no longer defines, so that the line goes when the port reaches its item
 # (1684 A).
-src/core/src/editing/facts.rs choice_values
 src/model/src/objects/generators/accompaniment.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/arp.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/chords.rs MSG_CAPTION_WORD

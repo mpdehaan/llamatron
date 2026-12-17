@@ -76,7 +76,11 @@ impl ResolvedRow {
         settings_only: &O,
     ) -> ResolvedRow {
         let (value, allowed) = (row.value(), row.allowed());
-        let choices = allowed.is_one_of().then(|| allowed.choices(object, context));
+        let own = value.own(object);
+        let choices = match row.offering_around {
+            Some(around) => Some(around(own.choice_key().as_deref())),
+            None => allowed.is_one_of().then(|| allowed.choices(object, context)),
+        };
         let choice_details = row.choice_details.zip(choices.as_ref()).map(|(details, choices)| {
             let key = |choice: &LabeledChoice| choice.value.choice_key().unwrap_or_default();
             choices.iter().map(|choice| details(object, context, &key(choice))).collect()
@@ -91,7 +95,7 @@ impl ResolvedRow {
             setting: Some(row.file_key()),
             line: row.line,
             number: row.number,
-            own: value.own(object),
+            own,
             choices,
             effective: effective_or_default(value.effective(object), default.as_ref()),
             default,
@@ -178,6 +182,16 @@ impl ResolvedRow {
     pub fn choice_values(&self) -> Option<Vec<String>> {
         let choices = self.choices.as_ref()?;
         Some(choices.iter().filter_map(|choice| choice.value.choice_key()).collect())
+    }
+
+    /// Where a gauge of choices stands: the place among them of the value from above where the object leaves it out,
+    /// else of the value in effect, with the first and last places; None for a row with no choices or a value off them.
+    pub fn choice_place(&self) -> Option<(i64, (i64, i64))> {
+        let keys = self.choice_values()?;
+        let value = self.inherited.as_ref().map_or(&self.effective, |(_, value)| value);
+        let key = value.choice_key()?;
+        let place = keys.iter().position(|each| *each == key)?;
+        Some((place as i64, (0, keys.len() as i64 - 1)))
     }
 
     /// The gauge the row's number is drawn as: the one its setting declares, else, for a percentage over a range,

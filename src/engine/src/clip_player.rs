@@ -405,7 +405,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 continue;
             }
             for shape in SHAPES {
-                if shape_values(ShapeParts::of(&step.settings, shape), 0, bar).is_some() {
+                if shape_values(ShapeParts::of(&step.settings, shape, bar), 0).is_some() {
                     named.insert(shape, step.settings.clone());
                 }
             }
@@ -422,14 +422,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let restart = settings.own(&RESTART);
                 let span = self.realizer.run_span(self.scene, restart, clip_length)?;
                 let offset = self.realizer.run_offset(self.scene, restart)?;
-                if let Some(values) = shape_values(ShapeParts::of(settings, shape), accent, bar) {
+                if let Some(values) = shape_values(ShapeParts::of(settings, shape, bar), accent) {
                     placed.insert(shape, PlacedShape { values, span, offset });
                 }
             } else if PLACED_SHAPES.contains(shape) {
-                if let Some(values) = shape_values(ShapeParts::of(self.clip_slot, shape), 0, bar) {
+                if let Some(values) = shape_values(ShapeParts::of(self.clip_slot, shape, bar), 0) {
                     placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
                 } else if let Some(values) =
-                    shape_values(ShapeParts::of(self.scene.scene, shape), 0, bar)
+                    shape_values(ShapeParts::of(self.scene.scene, shape, bar), 0)
                 {
                     placed.insert(shape, PlacedShape::from_the_start(values, scene_length));
                 }
@@ -463,8 +463,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let track = self.realizer.track(self.track)?;
         let percent = |value: i64| Rational::whole(i128::from(value));
         let velocity = ClipLoudness::of(
-            &StoredLoudness::of(self.scene.scene),
-            &StoredLoudness::of(self.clip_slot),
+            &StoredLoudness::of(self.scene.scene, bar),
+            &StoredLoudness::of(self.clip_slot, bar),
             track.own(&track::VELOCITY).map(percent),
         );
         if velocity.changes_nothing() {
@@ -474,7 +474,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let ramp_in = velocity.ramp_in.map(|ramp| PlacedRamp {
             start: ramp.start,
             end: ramp.end,
-            span: ramp.over * bar,
+            span: ramp.over,
             begins: if ramp.of_clip { Rational::ZERO } else { Rational::ZERO - before },
         });
         let ramp_out = match velocity.ramp_out {
@@ -494,8 +494,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 Some(PlacedRamp {
                     start: ramp.start,
                     end: ramp.end,
-                    span: ramp.over * bar,
-                    begins: end - ramp.over * bar,
+                    span: ramp.over,
+                    begins: end - ramp.over,
                 })
             }
         };

@@ -8,4 +8,4 @@ pub mod note;
 pub mod scale;
 pub mod tables;
 pub mod time_signature;
-pub(crate) mod written_length;
+pub mod written_length;

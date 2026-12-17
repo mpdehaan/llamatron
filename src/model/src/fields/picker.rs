@@ -93,7 +93,8 @@ impl FieldPicker {
     }
 
     /// The key of the choice a step moves to from the one the picker opens on, in its order, past the choices that
-    /// cannot be taken, going round from either end to the other, as every row of choices does.
+    /// cannot be taken, going round from either end to the other, as every row of choices does, except a gauge's, which
+    /// stops at its ends: None for a step past one.
     pub fn stepped_key(&self, row: &ResolvedRow, by: i64) -> Option<Option<String>> {
         let is_taken = |key: &Option<String>| {
             let mut unavailable = row.unavailable.iter().filter_map(PlainValue::choice_key);
@@ -104,7 +105,11 @@ impl FieldPicker {
             .collect();
         let at = places.iter().position(|place| *place == self.current)? as i64;
         let count = places.len() as i64;
-        let moved = (at + by).rem_euclid(count);
+        let moved = match row.gauge() {
+            Some(_) if !(0..count).contains(&(at + by)) => return None,
+            Some(_) => at + by,
+            None => (at + by).rem_euclid(count),
+        };
         self.keys.get(*places.get(usize::try_from(moved).ok()?)?).cloned()
     }
 }

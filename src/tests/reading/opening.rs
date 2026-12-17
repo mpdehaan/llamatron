@@ -8,12 +8,14 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords};
 use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
@@ -223,6 +225,77 @@ fn a_pattern_written_with_a_scale_length_opens_and_is_saved_without_it() {
     assert_eq!(tune.step_count(), steps);
     let again = Setlist::read_text(&opened.document.file_text()).expect("the saved set opens");
     assert_eq!(again.pattern(pattern).map(|each| each.to_data()), Some(tune.to_data()));
+}
+
+/// `data/opening/older_ramps.yml` as a version wrote it, opened.
+fn older_ramps(version: &str) -> Setlist {
+    let text = set_text("opening/older_ramps.yml").replace(OLDER_RAMPS_VERSION, version);
+    Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message))
+}
+
+/// The lengths in bars of the one scene's tempo and velocity ramps in and of its lead clip's velocity ramp out.
+fn ramp_lengths(setlist: &Setlist) -> Vec<Option<Rational>> {
+    let song = song_of(setlist);
+    let scene = &song.scenes()[0];
+    let clip = scene.clip_slot(track_id(song, test_names::LEAD)).expect("the clip opens");
+    vec![
+        scene.own(&scene::TEMPO_IN.over),
+        scene.own(&scene::VELOCITY_IN.over),
+        clip.own(&scene::VELOCITY_OUT.over),
+    ]
+}
+
+/// The version `older_ramps.yml` was written by, before 1.1.24.
+const OLDER_RAMPS_VERSION: &str = "1.0.20";
+
+/// A ramp's length a version before 1.1.24 wrote as a plain number of bars opens as that many bars, a scene's and a
+/// clip's alike, in 3/4 still 8 bars.
+#[test]
+fn a_ramps_length_written_before_1_1_24_opens_as_that_many_bars() {
+    let (eight, two) = (8, 2);
+    let (eight, two) = (Rational::whole(eight), Rational::whole(two));
+    assert_eq!(
+        ramp_lengths(&older_ramps(OLDER_RAMPS_VERSION)),
+        [Some(eight), Some(eight), Some(two)]
+    );
+}
+
+/// A shape's Over a version before 1.1.24 wrote in whole notes opens in bars of the song it plays in: a scene's 3
+/// whole notes in 3/4 as 4 bars, a set's Shapes generator's 3/2 whole notes as 2 bars of the set's first song.
+#[test]
+fn a_shapes_length_in_whole_notes_written_before_1_1_24_opens_in_bars() {
+    let (scene_bars, generator_bars) = (4, 2);
+    let setlist = older_ramps(OLDER_RAMPS_VERSION);
+    let scene = &song_of(&setlist).scenes()[0];
+    assert_eq!(scene.own(&scene::DENSITY.over), Some(Rational::whole(scene_bars)));
+    let rise = generator_data(&setlist, GeneratorKind::Shapes, test_names::RISE);
+    let over = rise.get(file_format::SceneWords::DENSITY_OVER);
+    assert_eq!(over, Some(&Data::whole(generator_bars)));
+}
+
+/// A length a version before 1.1.24 wrote in words, such as "2 bars", opens as its plain number of bars.
+#[test]
+fn a_length_written_in_words_opens_as_its_number_of_bars() {
+    let (in_words, bars) = ("fall", 2);
+    let setlist = older_ramps(OLDER_RAMPS_VERSION);
+    let fall = generator_data(&setlist, GeneratorKind::Shapes, in_words);
+    assert_eq!(fall.get(file_format::SceneWords::DENSITY_OVER), Some(&Data::whole(bars)));
+}
+
+/// A ramp's length set to a part of a bar is saved as a plain fraction and opens again as the same length.
+#[test]
+fn a_ramps_length_in_part_of_a_bar_saved_opens_as_the_same_length() {
+    let (eighths, eighth) = (3, 8);
+    let three_eighths = Rational::new(eighths, eighth);
+    let mut set = older_ramps(OLDER_RAMPS_VERSION);
+    let scene = set.song_mut(test_names::SONG).and_then(|song| song.scene_mut(0));
+    scene
+        .expect("the scene")
+        .set(&scene::TEMPO_IN.over, Some(three_eighths))
+        .expect("a length is taken");
+    let saved = Document::new(set.clone(), None).file_text();
+    let again = Setlist::read_text(&saved).unwrap_or_else(|problem| panic!("{}", problem.message));
+    assert_eq!(ramp_lengths(&again), ramp_lengths(&set));
 }
 
 /// A pattern a version before 1.0.30 wrote with octaves numbered as Live labels them opens with each two higher, its

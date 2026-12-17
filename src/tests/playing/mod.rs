@@ -23,6 +23,7 @@ mod looping;
 mod loudness;
 mod mixers;
 mod musician_over_accompaniment;
+mod ramp_lengths;
 mod shared_names;
 mod step_size;
 

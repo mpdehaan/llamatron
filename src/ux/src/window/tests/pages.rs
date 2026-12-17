@@ -468,10 +468,10 @@ fn the_settings_tab_takes_the_same_lines_whatever_the_engine_adds() {
     assert!(off.is_some() && off == midi, "Off {off:?}, MIDI {midi:?}");
 }
 
-/// A shape's Over, on a scene's Shapes tab, offers the pattern's gate lengths up to 4 bars, then each whole bar after
-/// them up to 64 bars, under the row that leaves it out (1503 B).
+/// A shape's Over, on a scene's Shapes tab, steps from the length left out through the pattern's gate lengths up to 4
+/// bars, then each whole bar after them up to 64 bars (1503 B), and stops there (3312).
 #[test]
-fn a_shapes_over_offers_the_gate_lengths_then_each_bar_up_to_64_bars() {
+fn a_shapes_over_steps_through_the_gate_lengths_then_each_bar_up_to_64_bars() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     let shapes = reader.tab_place(MSG_SHAPES_TAB);
@@ -482,9 +482,21 @@ fn a_shapes_over_offers_the_gate_lengths_then_each_bar_up_to_64_bars() {
         field.id().cloned().map(Focus::Field)
     });
     assert!(reader.click_place(&over.expect("a shape's Over"), UiClickCount::Single));
-    // The first row leaves the length out, the shape then spanning the whole.
-    let rows: Vec<String> = reader.subwindow_rows().into_iter().skip(1).collect();
-    let gates = ["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"];
+    // From the length left out, the shape then spanning the whole, `]` steps through each length to the longest.
+    let offered = 2 * LONGEST_BARS;
+    let mut rows: Vec<String> = Vec::new();
+    for _ in 0..offered {
+        reader.press(Key::Character(']'));
+        let shown = reader.value(MSG_OVER_SHAPE_PART).unwrap_or_default().to_string();
+        if rows.last() == Some(&shown) {
+            break;
+        }
+        rows.push(shown);
+    }
+    let gates = [
+        "1/64 bar", "1/32 bar", "1/16 bar", "1/8 bar", "1/4 bar", "1/2 bar", "1 bar", "2 bars",
+        "4 bars",
+    ];
     assert_eq!(rows.get(..gates.len()), Some(gates.map(str::to_string).as_slice()), "{rows:?}");
     // From the last gate length, 4 bars, on.
     let counts: Vec<i64> = rows[gates.len() - 1..]

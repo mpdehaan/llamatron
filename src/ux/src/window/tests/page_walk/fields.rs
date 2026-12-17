@@ -4,7 +4,8 @@
 //! Every setting a tab places, entered as a person enters it, with samples its declaration gives: a number's lowest and
 //! highest typed in its box (or stepped to, where it is only stepped), a step past either refused with its reason, a
 //! word typed in a number's box refused, and a number past its limits typed taking the nearest; each of a choice's
-//! values picked in its picker, one that cannot be taken where the object stands refused; `[` and `]` once from where
+//! values picked in its picker, one that cannot be taken where the object stands refused; a gauge of choices' first and
+//! last typed, a step past either refused; `[` and `]` once from where
 //! a number or a choice stands; a switch flipped by ENTER, by Space, by a click on its square and by a double click; a
 //! text typed, at its longest and past it, and a name already taken refused. Each value is stored and shown, each field
 //! is drawn as its setting's kind is (a kind that lists its values a picker of exactly those), every change of the set
@@ -47,6 +48,7 @@ const MOST_STEPS: usize = 2000;
 #[derive(Debug, PartialEq)]
 enum UiTakes {
     Number { lowest: i64, highest: i64 },
+    SteppedChoice,
     Choice,
     Flag,
     Text,
@@ -59,6 +61,7 @@ impl UiTakes {
         Some(match row.control {
             ControlKind::Toggle => UiTakes::Flag,
             ControlKind::OwnEditor | ControlKind::MultiPicker => UiTakes::Editor,
+            ControlKind::Gauge(_) if row.choices.is_some() => UiTakes::SteppedChoice,
             _ if row.choices.is_some() => UiTakes::Choice,
             ControlKind::Prompted => UiTakes::Prompted,
             control if control.typing_area().is_some() => UiTakes::Text,
@@ -76,6 +79,7 @@ impl UiTakes {
             UiTakes::Number { .. } => {
                 matches!(control, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped)
             }
+            UiTakes::SteppedChoice => matches!(control, UiFieldControl::Gauge { .. }),
             UiTakes::Choice => matches!(control, UiFieldControl::Choice { choices: Some(_) }),
             UiTakes::Flag => matches!(control, UiFieldControl::Toggle { .. }),
             UiTakes::Text => matches!(control, UiFieldControl::Typed | UiFieldControl::TextArea(_)),
@@ -193,6 +197,7 @@ fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFiel
     }
     match takes {
         UiTakes::Number { lowest, highest } => enter_numbers(walk, field, &row, (lowest, highest)),
+        UiTakes::SteppedChoice => step_through_choices(walk, field, &row),
         UiTakes::Choice => pick_every_choice(walk, field, &row),
         UiTakes::Flag => flip_every_way(walk, (&field.name, &field.label)),
         UiTakes::Text => enter_texts(walk, field, &row),
@@ -351,6 +356,36 @@ fn enter_numbers(
     step_once(walk, field);
     clear(walk, field);
     light_gauge(walk, field, row, (lowest, highest));
+}
+
+/// A gauge of choices, such as an Over: its picker's first and last choices typed in its box (nothing typed for a
+/// choice that leaves it out), each stored, and a step past either refused with its reason; a word typed refused; `[`
+/// and `]` once from where it stands; Bksp leaving it out.
+fn step_through_choices(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
+    let keys = FieldPicker::of(row).keys;
+    let ends = [
+        (keys.first().cloned().flatten(), Key::Character('[')),
+        (keys.last().cloned().flatten(), Key::Character(']')),
+    ];
+    for (key, past) in ends {
+        let change = walk.begin(format!("{key:?} typed, then {past:?} past it"));
+        walk.type_in_box(&field.name, key.as_deref().unwrap_or_default());
+        let stored = walk.row(field).and_then(|row| row.own.choice_key());
+        if stored != key {
+            walk.problem(&format!("{}: {key:?} typed stores {stored:?}", field.at()));
+        }
+        walk.put_cursor(&field.name);
+        walk.press(past);
+        check_change(walk, field, change, UiExpected::Refused);
+    }
+    let change = walk.begin("a word typed".to_string());
+    if walk.type_in_box(&field.name, WALKED_TEXT) {
+        check_change(walk, field, change, UiExpected::Refused);
+    } else {
+        walk.take_back(change);
+    }
+    step_once(walk, field);
+    clear(walk, field);
 }
 
 /// A gauge lights no segment at the number it fills from (zero where its range runs either side of zero, else its

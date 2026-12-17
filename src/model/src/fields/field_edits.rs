@@ -15,10 +15,10 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::named;
-use llamatron_strings::text::errors::ERR_STEPPED_PAST_LIMIT;
+use llamatron_strings::text::errors::{ERR_STEPPED_PAST_CHOICES, ERR_STEPPED_PAST_LIMIT};
 use llamatron_strings::text::fill;
 
-use crate::fields::picker::FieldPicker;
+use crate::fields::picker::{FieldPicker, PickerChoice};
 use crate::fields::shown_numbers::{held_number, held_text, numbered, whole_part};
 use crate::objects::setlist::Setlist;
 
@@ -55,12 +55,7 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
         return Edited::Keeps;
     }
     match edit {
-        FieldEdit::Step(offset) if row.choices.is_some() => {
-            match FieldPicker::of(row).stepped_key(row, offset) {
-                Some(key) => chosen(row, key.as_deref()),
-                None => Edited::Keeps,
-            }
-        }
+        FieldEdit::Step(offset) if row.choices.is_some() => stepped_choice(row, offset),
         FieldEdit::Step(offset) => stepped(row, offset, setlist),
         FieldEdit::Choose(key) => chosen(row, key),
         FieldEdit::Flip if row.control == ControlKind::Toggle => {
@@ -110,6 +105,24 @@ where
 /// What a choice by its key stores, none leaving the setting out.
 fn chosen(row: &ResolvedRow, key: Option<&str>) -> Edited {
     Edited::Stores(key.and_then(|key| unless_left_out(row, chosen_value(row, key))))
+}
+
+/// A choice stepped to the next in its picker's order; a gauge's step past either end refused, keeping the value.
+fn stepped_choice(row: &ResolvedRow, offset: i64) -> Edited {
+    let picker = FieldPicker::of(row);
+    match picker.stepped_key(row, offset) {
+        Some(key) => chosen(row, key.as_deref()),
+        None if row.gauge().is_some() => {
+            let name = |choice: Option<&PickerChoice>| choice.map_or("", |each| &each.name).into();
+            let words = [
+                (fill::LABEL, row.label_with_number(row.label).as_str().into()),
+                (fill::LOWEST, name(picker.choices.first())),
+                (fill::HIGHEST, name(picker.choices.last())),
+            ];
+            Edited::Refused(named(ERR_STEPPED_PAST_CHOICES, &words))
+        }
+        None => Edited::Keeps,
+    }
 }
 
 /// A number stepped by its gauge's strides, else by ones, in the numbering its field shows, from the value in effect;

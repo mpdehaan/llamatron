@@ -245,7 +245,7 @@ const STEP_DOWN: Key = Key::Character('[');
 
 /// A generator's Every and every shape's Over, on every page drawn from a set with a generator of every kind, a
 /// scene's among them, are stepped by `]` through each bar length they offer, in order, and by `[` back through each,
-/// each going round past either end (N.1, 4011).
+/// Every going round past either end (N.1, 4011) and Over, a gauge, stopping at its ends (3312).
 #[test]
 fn every_and_over_step_through_the_bar_lengths_they_offer() {
     let lengths = [EVERY.id(), DENSITY.over.id(), SWELL.over.id(), ARTICULATE.over.id()];
@@ -289,27 +289,34 @@ impl UiFieldEditWalk {
         places
     }
 
-    /// `]` pressed on a field once for each choice of its picker steps through each in order, going round from its
-    /// last to its first, back to where it stood; `[` as often steps back through each, going round from its first
-    /// to its last.
+    /// `]` pressed on a field once for each choice of its picker steps through each in order, a field of choices going
+    /// round from its last to its first, back to where it stood, and a gauge stopping at its last; `[` as often steps
+    /// back through each, going round from the first to the last, or stopping at the first.
     fn step_through_choices(&mut self, field: &UiWalkedField, page: &str) {
         let at = format!("{page}: {}", field.label);
         let steps = self.steps();
-        let picker = self.row(field).map(|row| FieldPicker::of(&row)).expect("the field's row");
+        let row = self.row(field).expect("the field's row");
+        let picker = FieldPicker::of(&row);
         let count = picker.keys.len();
         assert!(count > 1, "{at} offers bar lengths");
-        let from = picker.current;
-        let up: Vec<usize> = (1..=count).map(|by| (from + by) % count).collect();
+        let (from, last) = (picker.current, count - 1);
+        let is_gauge = row.gauge().is_some();
+        let up: Vec<usize> = (1..=count)
+            .map(|by| if is_gauge { (from + by).min(last) } else { (from + by) % count })
+            .collect();
         assert_eq!(
             self.places_stepped(field, &STEP_UP, count),
             up,
-            "{at}: `]` steps through each length in order, round from the last to the first"
+            "{at}: `]` steps through each length in order"
         );
-        let down: Vec<usize> = (1..=count).map(|by| (count + from - by) % count).collect();
+        let top = if is_gauge { last } else { from };
+        let down: Vec<usize> = (1..=count)
+            .map(|by| if is_gauge { top.saturating_sub(by) } else { (count + top - by) % count })
+            .collect();
         assert_eq!(
             self.places_stepped(field, &STEP_DOWN, count),
             down,
-            "{at}: `[` steps back through each length, round from the first to the last"
+            "{at}: `[` steps back through each length"
         );
         self.undo_since(steps);
     }

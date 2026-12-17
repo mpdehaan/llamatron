@@ -13,6 +13,7 @@ use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
 use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -269,10 +270,9 @@ fn plays_pitches(_: &ClipSlot, around: &ClipContext<'_>) -> bool {
 const VELOCITY_RAMPS: [&RampSettings<WholeKind>; 2] = [&VELOCITY_IN, &VELOCITY_OUT];
 const RAMP_IN: usize = 0;
 const RAMP_OUT: usize = 1;
-/// A ramp's parts, by their place in the file's order.
+/// A ramp's ends, by their place in the file's order.
 const START_PART: usize = 0;
 const END_PART: usize = 1;
-const OVER_PART: usize = 2;
 
 /// The entries of a loudness ramp of the clip, each part playing the scene's where the clip leaves it out.
 fn ramp_from_scene<'a, const RAMP: usize>() -> Vec<ObjectSetting<ClipSlot, ClipContext<'a>>> {
@@ -282,20 +282,29 @@ fn ramp_from_scene<'a, const RAMP: usize>() -> Vec<ObjectSetting<ClipSlot, ClipC
         ObjectSetting::of(&ramp.start)
             .inherited_from(from_scene, scene_ramp_part::<RAMP, START_PART>),
         ObjectSetting::of(&ramp.end).inherited_from(from_scene, scene_ramp_part::<RAMP, END_PART>),
-        ObjectSetting::of(&ramp.over)
-            .inherited_from(from_scene, scene_ramp_part::<RAMP, OVER_PART>),
+        ramp.over_entry().inherited_from(from_scene, scene_ramp_over::<RAMP>),
     ]
 }
 
-/// The scene's own value of a part of one of its loudness ramps, by its place; nothing where it has none.
+/// The scene's own value of an end of one of its loudness ramps, by its place; nothing where it has none.
 fn scene_ramp_part<const RAMP: usize, const PART: usize>(
     _clip: &ClipSlot,
     around: &ClipContext<'_>,
 ) -> PlainValue {
     let ramp = VELOCITY_RAMPS[RAMP];
-    let part = [&ramp.start, &ramp.end, &ramp.over][PART];
+    scene_own(around, [&ramp.start, &ramp.end][PART])
+}
+
+/// The scene's own length of one of its loudness ramps; nothing where it has none.
+fn scene_ramp_over<const RAMP: usize>(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
+    scene_own(around, &VELOCITY_RAMPS[RAMP].over)
+}
+
+/// The clip's scene's own value of a setting; nothing where it has none.
+fn scene_own<K: ValueKind>(around: &ClipContext<'_>, setting: &'static Setting<K>) -> PlainValue {
     let scene = around.song.scenes().get(around.scene);
-    scene.and_then(|scene| scene.own(part)).map_or(PlainValue::Nothing, PlainValue::Whole)
+    let own = scene.and_then(|scene| scene.own(setting));
+    own.map_or(PlainValue::Nothing, |value| setting.kind().to_plain(&value))
 }
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's

@@ -104,6 +104,8 @@ type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), NearestValueError>>;
 /// Why a value cannot be stored where the object stands; None where it can.
 type Refusal<O, C> = fn(&O, &C, &PlainValue) -> Option<Refused>;
+/// The choices offered around the key of the value an object holds.
+type OfferedAround = fn(Option<&str>) -> Vec<LabeledChoice>;
 /// A column of entries, headed or not.
 pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
@@ -144,6 +146,9 @@ pub struct ObjectSetting<O, C = ()> {
     /// full; None where every value the setting takes can be.
     refusal: Option<Refusal<O, C>>,
     offering: Option<fn(&O, &C) -> Vec<LabeledChoice>>,
+    /// The choices offered around the key of the value the object holds, such as the lengths a ramp's Over steps
+    /// through with a typed length among them; None where the choices do not depend on it.
+    pub(crate) offering_around: Option<OfferedAround>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
     pub(crate) locked: Option<LockRule<O, C>>,
@@ -205,6 +210,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             refusal: None,
             picker: PickerText::default(),
             offering: None,
+            offering_around: None,
             range: None,
             locked: None,
             unset_text: None,
@@ -352,6 +358,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
     pub fn offering(self, choices: fn(&O, &C) -> Vec<LabeledChoice>) -> ObjectSetting<O, C> {
         ObjectSetting { offering: Some(choices), ..self }
+    }
+
+    /// The entry, offering choices around the key of the value the object holds.
+    pub fn offering_around(self, choices: OfferedAround) -> ObjectSetting<O, C> {
+        ObjectSetting { offering_around: Some(choices), ..self }
     }
 
     /// The entry, its numbers between bounds that depend on the object, such as an octave that may not pass the other

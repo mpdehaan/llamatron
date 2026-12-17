@@ -54,7 +54,7 @@ to the scene's last bar.
 | --- | --- |
 | Start | The tempo the ramp starts at, from 10% to 400% of the scene's tempo. The default is 100%. |
 | End | The tempo the ramp reaches. The default is 100%. |
-| Over | How many bars the ramp takes, from 1 to 9999. There is no ramp until this is set. |
+| Over | How long the ramp takes, from 1/64 to 64 bars. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
 
 `Bksp` clears a setting. The tempo changes smoothly, at every step.
 
@@ -63,9 +63,9 @@ is used. The next scene starts at its own tempo, so set that scene's Tempo to
 stay at the tempo a ramp reached.
 
 In an example scenario, a song plays at 120 BPM and a scene is 8 bars long.
-Ramp In has Start at 50% and Over at 2. Ramp Out has End at 75% and Over at 1.
-The scene starts at 60 BPM, reaches 120 at bar 3, and slows to 90 through
-bar 8.
+Ramp In has Start at 50% and Over at 2 bars. Ramp Out has End at 75% and Over
+at 1 bar. The scene starts at 60 BPM, reaches 120 at bar 3, and slows to 90
+through bar 8.
 
 Open `examples/by_genre/electronic/minimal_techno.yml` to hear ramps that climb
 from 126 to 132 BPM, and slow to a stop at the end.
@@ -90,11 +90,11 @@ last bar.
 | --- | --- |
 | Start | The level the ramp starts at, from 0% to 200%. The default is 100%. |
 | End | The level the ramp reaches. The default is 100%. |
-| Over | How many bars the ramp takes, from 1 to 9999. There is no ramp until this is set. |
+| Over | How long the ramp takes, from 1/64 to 64 bars. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
 
 In an example scenario, a scene of 8 bars has Velocity at 80%. Ramp In has
-Start at 0% and Over at 2. Ramp Out has End at 50% and Over at 1. The scene
-fades in over 2 bars to 80%, then falls to 40% through bar 8.
+Start at 0% and Over at 2 bars. Ramp Out has End at 50% and Over at 1 bar. The
+scene fades in over 2 bars to 80%, then falls to 40% through bar 8.
 
 A clip has the same settings. Its Velocity multiplies with the scene's. A ramp
 setting on the clip replaces the scene's, and one left blank uses the scene's,

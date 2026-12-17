@@ -474,11 +474,8 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
 /// It fills from zero where its range runs either side of zero, else from its lowest; a number off that place lights
 /// one segment at least (the user, 2026-12-14).
 fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
-    let (lowest, highest) = row.range.unwrap_or_default();
     let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
-    let value = row.inherited.as_ref().map_or(&row.effective, |(_, value)| value);
-    let unset = row.unset_value.as_ref().and_then(whole_part);
-    let number = whole_part(value).or(unset).unwrap_or(lowest).clamp(lowest, highest);
+    let (number, (lowest, highest)) = row.choice_place().unwrap_or_else(|| gauge_number(row));
     let origin = if lowest < 0 && highest > 0 { 0 } else { lowest };
     let share = |at: i64| growth.share(at, (lowest, highest));
     let (from, to) = (share(origin.min(number)), share(origin.max(number)));
@@ -488,6 +485,16 @@ fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
         from < to && from < end / segments && to > start / segments
     });
     UiFieldControl::Gauge { lit: lit.collect() }
+}
+
+/// A gauge's number and its range: the level above's where the object leaves it out, else the one in effect, else
+/// what it shows while left out, else its lowest.
+fn gauge_number(row: &ResolvedRow) -> (i64, (i64, i64)) {
+    let (lowest, highest) = row.range.unwrap_or_default();
+    let value = row.inherited.as_ref().map_or(&row.effective, |(_, value)| value);
+    let unset = row.unset_value.as_ref().and_then(whole_part);
+    let number = whole_part(value).or(unset).unwrap_or(lowest).clamp(lowest, highest);
+    (number, (lowest, highest))
 }
 
 /// A column of fields under its heading, measured by its longest label and the widest value any of its fields can show.

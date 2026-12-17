@@ -5,6 +5,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
+use llamatron_model::kinds::length::LengthKind;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist;
 use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
@@ -34,12 +35,14 @@ fn rounded(value: f64, places: usize) -> f64 {
     format!("{value:.places$}").parse().unwrap_or(value)
 }
 
-/// A scene's tempo ramp one way, its ends tempos or None where blank and its bars, or None where it changes nothing.
+/// A scene's tempo ramp one way, its ends tempos or None where blank and its length in its kind's unit, or None where it
+/// changes nothing.
 #[derive(Clone, Copy)]
 struct TempoRamp {
     start: Option<f64>,
     end: Option<f64>,
     over: Rational,
+    over_kind: LengthKind,
 }
 
 /// Whether either of a scene's tempo ramps changes its tempo.
@@ -50,11 +53,13 @@ pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
         .any(|written| tempo_ramp(&written, base).is_some())
 }
 
-/// A scene's tempo ramp one way as the scene holds it: its ends as percentages of the song's tempo, and its bars.
+/// A scene's tempo ramp one way as the scene holds it: its ends as percentages of the song's tempo, and its length in
+/// its kind's unit.
 struct StoredRamp {
     start: Option<Rational>,
     end: Option<Rational>,
-    over: Option<i64>,
+    over: Option<Rational>,
+    over_kind: LengthKind,
 }
 
 impl StoredRamp {
@@ -63,6 +68,7 @@ impl StoredRamp {
             start: scene.own(&scene::TEMPO_IN.start),
             end: scene.own(&scene::TEMPO_IN.end),
             over: scene.own(&scene::TEMPO_IN.over),
+            over_kind: *scene::TEMPO_IN.over.kind(),
         }
     }
 
@@ -71,12 +77,13 @@ impl StoredRamp {
             start: scene.own(&scene::TEMPO_OUT.start),
             end: scene.own(&scene::TEMPO_OUT.end),
             over: scene.own(&scene::TEMPO_OUT.over),
+            over_kind: *scene::TEMPO_OUT.over.kind(),
         }
     }
 }
 
 fn tempo_ramp(written: &StoredRamp, base: Rational) -> Option<TempoRamp> {
-    let over = written.over?;
+    let (over, over_kind) = (written.over?, written.over_kind);
     let (start, end) = (written.start, written.end);
     if start.is_none() && end.is_none() {
         return None;
@@ -84,7 +91,8 @@ fn tempo_ramp(written: &StoredRamp, base: Rational) -> Option<TempoRamp> {
     Some(TempoRamp {
         start: start.and_then(|start| scaled_tempo(base, start)).map(|tempo| tempo.to_float()),
         end: end.and_then(|end| scaled_tempo(base, end)).map(|tempo| tempo.to_float()),
-        over: Rational::whole(i128::from(over)),
+        over,
+        over_kind,
     })
 }
 
@@ -112,7 +120,7 @@ impl RampedPlay {
         let (length, step) = (self.length, self.step);
         let base_float = self.base.to_float();
         let span = |ramp: &Option<TempoRamp>| match ramp {
-            Some(ramp) => ramp.over * self.bar,
+            Some(ramp) => ramp.over_kind.to_whole_notes(ramp.over, self.bar),
             None => length,
         };
         let in_span = span(&self.ramp_in);

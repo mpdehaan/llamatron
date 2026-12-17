@@ -25,6 +25,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::objects::clip::ClipSlot;
@@ -952,14 +953,14 @@ const FADED_LOUDNESS: i64 = 15;
 fn fade_in(scene: &mut Scene, bars: Option<i64>) -> Result<(), ValueError> {
     scene.set(&scene::VELOCITY_IN.start, Some(FADED_LOUDNESS))?;
     scene.set(&scene::VELOCITY_IN.end, Some(FULL_LOUDNESS))?;
-    scene.set(&scene::VELOCITY_IN.over, bars)
+    scene.set(&scene::VELOCITY_IN.over, bars.map(|count| Rational::whole(count.into())))
 }
 
 /// A scene's fade-out, from full to quiet over its bars.
 fn fade_out(scene: &mut Scene, bars: Option<i64>) -> Result<(), ValueError> {
     scene.set(&scene::VELOCITY_OUT.start, Some(FULL_LOUDNESS))?;
     scene.set(&scene::VELOCITY_OUT.end, Some(FADED_LOUDNESS))?;
-    scene.set(&scene::VELOCITY_OUT.over, bars)
+    scene.set(&scene::VELOCITY_OUT.over, bars.map(|count| Rational::whole(count.into())))
 }
 
 /// The drummer's bars through the section at a place, in its shape, building through its last bars where the next

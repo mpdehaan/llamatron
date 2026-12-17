@@ -18,7 +18,6 @@ use llamatron_model::objects::generators::drift::{
     self as drift, drift_at_defaults, DriftPath, DriftVersions,
 };
 use llamatron_model::objects::generators::{every, GeneratorSettings};
-use llamatron_model::schema::validation::BarsOrLength;
 
 /// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
 const THERE_AND_BACK: i128 = 2;
@@ -79,11 +78,7 @@ struct StoredDrift<'d> {
 impl StoredDrift<'_> {
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
-        match every(self.settings) {
-            Some(BarsOrLength::Bars(count)) => self.bar * Rational::whole(count as i128),
-            Some(BarsOrLength::Length(length)) => length,
-            None => self.bar,
-        }
+        every(self.settings, self.bar)
     }
 
     /// A drifting number's two versions, nothing where one is not written.

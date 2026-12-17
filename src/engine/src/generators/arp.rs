@@ -14,7 +14,7 @@ use llamatron_model::objects::generators::arp::{
     ArpOrder, OctaveJump, OCTAVE_JUMP, OCTAVE_RANGE, OFFSETS, ORDER, STEP,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::{time_length, BarsOrLength};
+use llamatron_model::schema::validation::time_length;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -57,11 +57,8 @@ impl Arp {
     ) -> Rendered<Arp> {
         let GeneratorContext { bar, seed, .. } = *place;
         let written_step = settings.own(&STEP).map(|step| time_length(&Data::text(&step)));
-        let step = match written_step.and_then(Result::ok) {
-            None => pattern_step,
-            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
-            Some(BarsOrLength::Length(length)) => length,
-        };
+        let written_step = written_step.and_then(Result::ok);
+        let step = written_step.map_or(pattern_step, |step| step.to_whole_notes(bar));
         Ok(Arp {
             step,
             order: settings.get(&ORDER),

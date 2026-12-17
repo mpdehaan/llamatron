@@ -1,0 +1,24 @@
+# llamatron: a set for the tests of a ramp's length: four quarter notes at velocity 100 in 4/4, in a scene whose
+# velocity ramps in from 50% over half a bar.
+scales:
+  - { name: c_major, root: C, type: major }
+
+patterns:
+  - name: tune
+    steps: 4
+    step_size: 1/4
+    degree: [1, 2, 3, 4]
+    velocity: [100, 100, 100, 100]
+
+songs:
+  - name: song
+    scale: c_major
+
+    tracks:
+      - { id: 1, name: plain }
+
+    scenes:
+      - { id: 1, name: one, velocity_in_start: 50, velocity_in_over: 1/2 }
+
+    clips:
+      - [1, 1, { patterns: [tune] }]
