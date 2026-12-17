@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scene's and a pattern's fades as they sound: the WAV export's level measured along a fade in and a fade out, once
-//! and each time, two fades multiplying, the fade's end without a click; an external MIDI track's events and the MIDI
+//! and each time, two fades multiplying, the fade's end without a click, a FluidSynth track's fade heard whole; an external MIDI track's events and the MIDI
 //! export left as they were; and a clip played after one stopped mid-fade starting at full gain.
 
 use llamatron_backend::constants::wire::{FADE_HUNDREDTHS, QUIETEST_FADE_DECIBELS, VALUE_PART};
@@ -10,6 +10,7 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_exporters::midi::SongFileKind;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_playback::realtime::player::{Player, Sender};
 use llamatron_playback::realtime::score::PlayableSong;
 use llamatron_playback::realtime::timeline::{
@@ -40,13 +41,22 @@ const SECOND_SCENE: f64 = 8.0;
 /// Decibels a factor of ten in amplitude makes.
 const DECIBELS_A_DECADE: f64 = 20.0;
 
-/// The scenario with fades written into its lines: each pair a line's start and the settings added after it.
-fn faded(fades: &[(&str, &str)]) -> Setlist {
-    let mut text = set_text(SCENARIO);
+/// The lead's built-in instrument as the scenario writes it, and a FluidSynth organ in its place.
+const BUILT_IN_LEAD: &str =
+    "instrument: { sound_engine: built_in, sound: { oscillators: { type: basic } } }";
+const FLUIDSYNTH_ORGAN: &str = "instrument: { sound_engine: fluidsynth, gm_sound: 19, mixer: 1 }";
+
+/// A set's text with fades written into its lines: each pair a line's start and the settings added after it.
+fn with_fades(mut text: String, fades: &[(&str, &str)]) -> Setlist {
     for (line, settings) in fades {
         text = text.replacen(line, &format!("{line} {settings}"), 1);
     }
     Setlist::read_text(&text).expect("the faded set reads")
+}
+
+/// The scenario with fades written into its lines.
+fn faded(fades: &[(&str, &str)]) -> Setlist {
+    with_fades(set_text(SCENARIO), fades)
 }
 
 /// The scenario as written, with no fades.
@@ -68,11 +78,17 @@ fn level_at(rate: f64, samples: &[f64], seconds: f64, window: f64) -> f64 {
     (stretch.iter().map(|sample| sample * sample).sum::<f64>() / stretch.len() as f64).sqrt()
 }
 
-/// How many decibels a faded export stands from the plain one at each moment, measured over stretches some seconds
-/// long.
+/// How many decibels the scenario's faded export stands from its plain one at each moment, measured over stretches
+/// some seconds long.
 fn decibels_from_plain(fades: &[(&str, &str)], moments: &[f64], window: f64) -> Vec<f64> {
-    let (rate, plain) = exported_left(&plain());
-    let (_, faded) = exported_left(&faded(fades));
+    decibels_between(&plain(), &faded(fades), moments, window)
+}
+
+/// How many decibels a faded set's export stands from a plain set's at each moment, measured over stretches some
+/// seconds long.
+fn decibels_between(plain: &Setlist, faded: &Setlist, moments: &[f64], window: f64) -> Vec<f64> {
+    let (rate, plain) = exported_left(plain);
+    let (_, faded) = exported_left(faded);
     let level = |samples: &[f64], at: f64| level_at(rate, samples, at, window);
     moments
         .iter()
@@ -111,6 +127,25 @@ fn a_scenes_fade_in_and_fade_out_are_heard_even_in_decibels() {
     let expected = [-45.0, -30.0, -15.0, 0.0, -15.0, -30.0, -45.0];
     let measured = decibels_from_plain(&[(DRONE_SCENE, fades)], &moments, WINDOW_SECONDS);
     assert_levels("a scene's fades", &moments, &measured, &expected);
+}
+
+/// A FluidSynth track plays dry, with no reverb or chorus of FluidSynth's own, so that its fade is heard whole: half way
+/// through a scene's fade in from silence over a bar, the organ is 30 dB down, as a built-in synth is.
+#[test]
+fn a_fluidsynth_tracks_fade_is_heard_whole() {
+    if !fluidsynth_installed() {
+        eprintln!("FluidSynth is not installed here, so its WAV export cannot be heard");
+        return;
+    }
+    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 1,";
+    let organ = set_text(SCENARIO).replacen(BUILT_IN_LEAD, FLUIDSYNTH_ORGAN, 1);
+    let plain = with_fades(organ.clone(), &[]);
+    let faded = with_fades(organ, &[(DRONE_SCENE, fades)]);
+    let half = 1.0;
+    let moments = [half];
+    let measured = decibels_between(&plain, &faded, &moments, WINDOW_SECONDS);
+    let thirty_down = -30.0;
+    assert_levels("a FluidSynth track's fade", &moments, &measured, &[thirty_down]);
 }
 
 /// The swell's fade in and fade out over a bar each, applied once, play over its first and last time in the clip;

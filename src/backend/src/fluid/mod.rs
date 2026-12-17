@@ -39,12 +39,16 @@ const THREAD_SAFE: &str = "synth.threadsafe-api";
 /// MIDI channel.
 const AUDIO_CHANNELS: &str = "synth.audio-channels";
 const AUDIO_GROUPS: &str = "synth.audio-groups";
+/// FluidSynth's only effects of its own, its reverb and its chorus, both turned off, so that each channel plays dry
+/// into its submixer, as every built-in synth does (3354 A).
+const OWN_EFFECTS: [&str; 2] = ["synth.reverb.active", "synth.chorus.active"];
+const OFF: c_int = 0;
 const FAILED: c_int = -1;
 
 /// The MIDI channels FluidSynth plays, each into a stereo pair of its own.
 pub const FLUID_CHANNELS: usize = 16;
-/// The buffers of FluidSynth's own effects, each a stereo pair: its reverb's, then its chorus's.
-const EFFECT_BUFFERS: usize = 4;
+/// No buffers for FluidSynth's own effects, which are off.
+const NO_EFFECT_BUFFERS: c_int = 0;
 
 use crate::constants::audio::STEREO;
 
@@ -172,7 +176,10 @@ impl Fluid {
             }
             (calls.set_number)(settings, text(SAMPLE_RATE).as_ptr(), rate);
             (calls.set_number)(settings, text(GAIN).as_ptr(), gain);
-            (calls.set_whole)(settings, text(THREAD_SAFE).as_ptr(), 0);
+            (calls.set_whole)(settings, text(THREAD_SAFE).as_ptr(), OFF);
+            for effect in OWN_EFFECTS {
+                (calls.set_whole)(settings, text(effect).as_ptr(), OFF);
+            }
             let pairs = FLUID_CHANNELS as c_int;
             (calls.set_whole)(settings, text(AUDIO_CHANNELS).as_ptr(), pairs);
             (calls.set_whole)(settings, text(AUDIO_GROUPS).as_ptr(), pairs);
@@ -218,8 +225,8 @@ impl Fluid {
         }
     }
 
-    /// Add the synth's next samples, from one place in the block to another, to the block's buffers: each MIDI channel
-    /// to its own pair, and FluidSynth's reverb and chorus to theirs.
+    /// Add the synth's next samples, from one place in the block to another, to the block's buffers, each MIDI channel
+    /// to its own pair.
     pub(crate) fn render(&mut self, block: &mut FluidBlock, from: usize, to: usize) {
         let to = to.min(block.frames());
         if to <= from {
@@ -227,16 +234,14 @@ impl Fluid {
         }
         let mut dry: [*mut f32; FLUID_CHANNELS * STEREO] =
             std::array::from_fn(|index| block.dry[index][from..].as_mut_ptr());
-        let mut effects: [*mut f32; EFFECT_BUFFERS] =
-            std::array::from_fn(|index| block.effects[index][from..].as_mut_ptr());
         // SAFETY: every buffer holds the block's frames, so each pointer has at least to - from floats after it; FluidSynth
-        // adds exactly that many to each, and the synth is this Fluid's own.
+        // adds exactly that many to each, is given no effect buffers to write, and the synth is this Fluid's own.
         unsafe {
             (self.calls.process)(
                 self.synth,
                 (to - from) as c_int,
-                EFFECT_BUFFERS as c_int,
-                effects.as_mut_ptr(),
+                NO_EFFECT_BUFFERS,
+                std::ptr::null_mut(),
                 dry.len() as c_int,
                 dry.as_mut_ptr(),
             );
@@ -245,27 +250,22 @@ impl Fluid {
 }
 
 /// The buffers one block of FluidSynth fills, made once with the engine so that the audio thread never allocates: a
-/// stereo pair for each MIDI channel, left then right, and a pair for each of its own effects.
+/// stereo pair for each MIDI channel, left then right.
 pub(crate) struct FluidBlock {
     dry: Vec<Vec<f32>>,
-    effects: Vec<Vec<f32>>,
     frames: usize,
 }
 
 impl FluidBlock {
     /// Buffers for blocks of up to a number of frames.
     pub(crate) fn new(most_frames: usize) -> FluidBlock {
-        FluidBlock {
-            dry: vec![vec![0.0; most_frames]; FLUID_CHANNELS * STEREO],
-            effects: vec![vec![0.0; most_frames]; EFFECT_BUFFERS],
-            frames: 0,
-        }
+        FluidBlock { dry: vec![vec![0.0; most_frames]; FLUID_CHANNELS * STEREO], frames: 0 }
     }
 
     /// Silence the buffers for a block of a number of frames, which FluidSynth then adds to.
     pub(crate) fn clear(&mut self, frames: usize) {
         self.frames = frames.min(self.dry.first().map_or(0, Vec::len));
-        for buffer in self.dry.iter_mut().chain(self.effects.iter_mut()) {
+        for buffer in &mut self.dry {
             buffer[..self.frames].fill(0.0);
         }
     }
@@ -286,19 +286,6 @@ impl FluidBlock {
         let left = STEREO * channel;
         let (before, after) = self.dry.split_at_mut(left + 1);
         (&mut before[left][..frames], &mut after[0][..frames])
-    }
-
-    /// Add FluidSynth's reverb and chorus to two channels, which stand outside every mixer.
-    pub(crate) fn add_effects(&self, left: &mut [f32], right: &mut [f32]) {
-        for pair in self.effects.chunks(STEREO) {
-            let [effect_left, effect_right] = pair else {
-                continue;
-            };
-            for place in 0..self.frames.min(left.len()).min(right.len()) {
-                left[place] += effect_left[place];
-                right[place] += effect_right[place];
-            }
-        }
     }
 }
 

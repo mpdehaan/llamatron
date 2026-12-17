@@ -57,7 +57,7 @@ pub struct AudioEngine {
     events: BinaryHeap<EngineEvent>,
     fluid: Option<Box<Fluid>>,
     midi: BinaryHeap<FluidMidiEvent>,
-    /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer, and its own effects'.
+    /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer.
     fluid_block: FluidBlock,
     /// The gain fades set on each built-in instrument, by its number, and on each FluidSynth channel.
     instrument_gains: Vec<FadeGain>,

@@ -28,7 +28,6 @@ impl AudioEngine {
         self.mix_instruments(frames);
         self.mix_fluid();
         self.mixers.finish(left, right);
-        self.fluid_block.add_effects(left, right);
         self.counts.voices = self.voice_count() as u64;
         self.guard.guard(left);
         self.right_guard.guard(right);
