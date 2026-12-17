@@ -492,16 +492,19 @@
   background-attachment: fixed;
 }
 
-/* A table's row is a line of its text tall even where its cells are blank, as a later part's heading row over no
-   titles, so that every part's rows stand on the same lines. */
 .table-row {
   display: grid;
-  min-height: 1lh;
   grid-template-columns: var(--table-columns);
   column-gap: var(--table-gap);
   align-items: center;
   white-space: pre;
   scroll-snap-align: start;
+}
+
+/* A table's row whose cells are all blank, as a later part's heading row over no titles, is a line of text tall, so
+   that every part's rows stand on the same lines; a row with text keeps its own height. */
+.table-row:not(:has(> .cell:not(:empty))) {
+  min-height: 1lh;
 }
 
 .table-row.heading {
