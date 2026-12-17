@@ -23,7 +23,7 @@ use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 use llamatron_strings::text::legends::{MSG_LEGEND_LABEL, MSG_LEGEND_WHAT};
 use llamatron_strings::{fill, named};
 
-use crate::description::grid::UiCharacterGrid;
+use crate::description::grid::{UiCharacterGrid, UiGridMark};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::TEST_TRACK;
@@ -268,6 +268,22 @@ fn a_slot_with_no_name_or_note_shows_none_for_each_and_its_note_the_mark_of_its_
     let line = line.expect("the first slot's line");
     assert_eq!(line.matches(MSG_NONE_SHOWN).count(), name_and_note, "{line}");
     assert!(line.trim_end().ends_with(MSG_PICKER_MARK), "{line}");
+}
+
+#[test]
+fn an_empty_slots_none_is_drawn_dim_as_the_text_ui_drew_it() {
+    let reader = open_map();
+    let grid = drawing(&reader).expect("the map's drawing");
+    let first_slot = slot_cell(&reader, 0, MapColumn::Name).line;
+    let line = grid.lines.get(first_slot as usize).cloned().unwrap_or_default();
+    let dim_texts: Vec<String> = grid
+        .marked(UiGridMark::Dim)
+        .filter(|span| span.line == first_slot)
+        .map(|span| line.chars().skip(span.column as usize).take(span.width as usize).collect())
+        .collect();
+    let nones = dim_texts.iter().filter(|text| text.trim() == MSG_NONE_SHOWN).count();
+    let name_and_note = 2;
+    assert_eq!(nones, name_and_note, "{dim_texts:?} in {line}");
 }
 
 #[test]

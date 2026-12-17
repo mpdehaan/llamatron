@@ -8,28 +8,40 @@
 // while the page's cursor is in it, the drawing is the cursor's one place and the cells its own cursor covers are
 // inverted, as the tracker draws them.
 import type { UiCharacterGrid as Grid, UiGridMark, UiGridSpan, UiTargetId } from '../generated/descriptions';
+import { UiGridMarkValues } from '../generated/descriptions';
 import { SCROLL_AREA } from './scrolling';
 
 /** Each mark's class: the step playing lit, a cell that can hold no value filled, a value given from elsewhere in the
- * unlit ink, the drawing's own cursor inverted. */
+ * unlit ink, dim text in the ink at half strength, the drawing's own cursor inverted. */
 const MARK_CLASSES: Record<UiGridMark, string> = {
   Lit: 'lit',
   Blocked: 'blocked',
   Inherited: 'inherited',
+  Dim: 'dim',
   Cursor: 'cursor-cell',
 };
 
-/** A line of the drawing, its cells of each kind of span drawn with the span's class. */
+/** A line of the drawing, each cell drawn with the class of the span over it, the drawing's own cursor over any other,
+ * such as dim text it covers; each run of cells of one class drawn as one part. */
 function Line({ text, spans }: { text: string; spans: [UiGridSpan, string][] }) {
   const characters = Array.from(text);
-  const parts = [];
-  let at = 0;
-  for (const [span, kind] of [...spans].sort(([a], [b]) => a.column - b.column)) {
-    parts.push(characters.slice(at, span.column).join(''));
-    parts.push(<span class={kind}>{characters.slice(span.column, span.column + span.width).join('')}</span>);
-    at = span.column + span.width;
+  const classes: (string | null)[] = characters.map(() => null);
+  const isCursor = (span: UiGridSpan) => Number(span.mark === UiGridMarkValues.Cursor);
+  const cursorLast = [...spans].sort(([a], [b]) => isCursor(a) - isCursor(b));
+  for (const [span, kind] of cursorLast) {
+    classes.fill(kind, span.column, Math.min(span.column + span.width, characters.length));
   }
-  parts.push(characters.slice(at).join(''));
+  const parts = [];
+  let start = 0;
+  for (let at = 1; at <= characters.length; at++) {
+    if (at < characters.length && classes[at] === classes[start]) {
+      continue;
+    }
+    const run = characters.slice(start, at).join('');
+    const kind = classes[start];
+    parts.push(kind === null ? run : <span class={kind}>{run}</span>);
+    start = at;
+  }
   return <>{parts}</>;
 }
 

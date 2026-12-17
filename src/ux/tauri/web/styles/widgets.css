@@ -199,6 +199,12 @@
   color: var(--glass-unlit);
 }
 
+/* A drawing's dim text, such as a slot's "(none)" or a grid's rules, as the text UI drew it dim: the glass's ink at
+   half strength, on every glass color (3750 A). */
+.character-grid .dim {
+  color: color-mix(in srgb, var(--glass-ink) 50%, transparent);
+}
+
 /* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at
    each end that has more. */
 .column-row {

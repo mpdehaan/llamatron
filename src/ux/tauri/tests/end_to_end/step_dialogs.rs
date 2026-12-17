@@ -36,6 +36,10 @@ const KEYSWITCH_TITLE: &str = "Keyswitches:";
 /// The Keyswitch Map's title's start, and its note picker's title's start.
 const KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map:";
 const NOTE_PICKER_TITLE: &str = "Note of slot";
+/// The Keyswitch Map's first slot's line, under its headings; what an empty slot shows for its name and its note.
+const FIRST_SLOT_LINE: usize = 1;
+const NONE_SHOWN: &str = "(none)";
+const NAME_AND_NOTE: usize = 2;
 /// The Chord dialog's first list's heading.
 const QUALITY_HEADING: &str = "SELECT QUALITY";
 /// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
@@ -227,6 +231,11 @@ pub(crate) fn the_instrument_sides_keyswitch_map_opens_with_its_note_picker(tour
     tour.press(&[KEYSWITCH_KEY]);
     let is_shown = is_open(tour, KEYSWITCH_MAP_TITLE);
     tour.expect(is_shown, "K opens no Keyswitch Map");
+    let lines = click(tour, CORNER);
+    let nones = lines.get(FIRST_SLOT_LINE).map_or(0, |line| line.matches(NONE_SHOWN).count());
+    let problem =
+        format!("the first slot draws other than none for its name and its note: {lines:#?}");
+    tour.expect(nones == NAME_AND_NOTE, problem);
     let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_MAP_PICTURE) });
     tour.press(&[ENTER_KEY]);
     let lines = click(tour, CORNER);
