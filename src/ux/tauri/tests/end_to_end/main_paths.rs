@@ -41,8 +41,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOUBLE_CLICK, DOWN, INSERT, JUMP, LEFT, PASTE, PICTURES_WINDOW, RENAME, RIGHT,
-    SINGLE_CLICK, UNDO, UP,
+    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, PASTE,
+    PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
@@ -80,6 +80,8 @@ const HELP_PICTURES: &str = "../../../scratch/pattern_pictures";
 /// The tabs of a pattern's page that draw the piano roll and show its settings.
 const ROLL_TAB: &str = "Roll";
 const DETAILS_TAB: &str = "Details";
+/// The tab of a kit pattern's page that draws its voices' hits.
+const KIT_TAB: &str = "Kit";
 /// The layout rules a pattern's Roll and Grid are held to at every size, by the start of their problems: no text cut,
 /// a scroll box ending on a whole line, and the roll filling the glass.
 const PATTERN_RULES: [&str; 2] = ["16:", "19:"];
@@ -312,6 +314,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
     a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(&mut walk);
+    a_patterns_grid_and_a_kits_show_on_every_glass_silent_and_listened_to(&mut walk);
     a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     for (hint, row) in sidebar_rows() {
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
@@ -335,7 +338,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
     the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
-    crate::roll::the_roll_shows_on_every_glass_silent_and_listened_to(walk.tour);
+    walk.tour.picture_on_every_glass(ROLL_PICTURES);
     crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
     crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
     crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(walk.tour);
@@ -545,6 +548,27 @@ fn a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(
     }
     // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
     walk.tour.click(DETAILS_TAB);
+    walk.leave();
+}
+
+/// A melodic pattern's Grid and a kit pattern's Kit, as the sidebar opens them, pictured on every glass color, silent
+/// and while the pattern is listened to.
+fn a_patterns_grid_and_a_kits_show_on_every_glass_silent_and_listened_to(
+    walk: &mut UiMainPaths<'_>,
+) {
+    let (hint, patterns) = pattern_rows().unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    for (tab, pictures) in [(STEPS_TAB, GRID_PICTURES), (KIT_TAB, KIT_PICTURES)] {
+        let has_tab = patterns.iter().any(|pattern| {
+            walk.tour.click_row(pattern);
+            walk.tour.stop().tabs.iter().any(|shown| shown == tab)
+        });
+        walk.tour.expect(has_tab, format!("the tests' set has no pattern with a {tab} tab"));
+        walk.tour.click(tab);
+        walk.tour.picture_on_every_glass(pictures);
+        // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
+        walk.tour.click(DETAILS_TAB);
+    }
     walk.leave();
 }
 

@@ -16,13 +16,14 @@ use std::{env, fs};
 
 use llamatron_model::commands::command::Command;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
+use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{PICTURES, PICTURE_EXTENSION};
+use crate::constants::{LISTEN, NEXT_GLASS, PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, boot, components, details, from_crate, keyboard, lists, main_paths, menus, UiDoorStep,
@@ -222,6 +223,17 @@ impl UiTour {
     pub(crate) fn picture_named(&mut self, name: &str) {
         self.place = name.to_string();
         self.record_picture();
+    }
+
+    /// What the page shows pictured under its name on each glass color in turn, silent and while what it shows is
+    /// listened to, the glass back on its first color after.
+    pub(crate) fn picture_on_every_glass(&mut self, name: &str) {
+        for glass in 0..UiGlassColor::ALL.len() {
+            self.picture_named(&format!("{name}_glass_{glass}"));
+            self.press(&[LISTEN]);
+            self.picture_named(&format!("{name}_listening_glass_{glass}"));
+            self.press(&[LISTEN, NEXT_GLASS]);
+        }
     }
 
     /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind

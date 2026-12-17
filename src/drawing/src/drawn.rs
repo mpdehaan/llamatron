@@ -154,6 +154,33 @@ impl Drawing {
             line.push_str(&SPACE.repeat(short));
         }
     }
+
+    /// The lines of a role, each from its first dot to its last.
+    #[cfg(test)]
+    pub(crate) fn lines_of(&self, wanted: Role) -> Vec<(Dot, Dot)> {
+        let lines = self.primitives.iter().filter_map(|primitive| match primitive {
+            Primitive::Line { from, to, role } if *role == wanted => Some((*from, *to)),
+            _ => None,
+        });
+        lines.collect()
+    }
+
+    /// The boxes of a role, as areas.
+    #[cfg(test)]
+    pub(crate) fn boxes_of(&self, wanted: Role) -> Vec<DotArea> {
+        let boxes = self.primitives.iter().filter_map(|primitive| match primitive {
+            Primitive::Box { area, role } if *role == wanted => Some(*area),
+            _ => None,
+        });
+        boxes.collect()
+    }
+
+    /// Whether a line of the text holds a character of Unicode's block of box drawing characters.
+    #[cfg(test)]
+    pub(crate) fn has_box_character(&self) -> bool {
+        const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257F}';
+        self.lines.iter().any(|line| line.chars().any(|character| BOX_DRAWING.contains(&character)))
+    }
 }
 
 /// A dot, counted across and down from the drawing's top left.
@@ -195,6 +222,12 @@ impl Drawing {
     /// The runs of text playing a role.
     pub fn runs_of(&self, role: Role) -> impl Iterator<Item = &RoleRun> {
         self.runs.iter().filter(move |run| run.role == role)
+    }
+
+    /// Whether the drawing draws its own cursor, as a run of text or as an outline.
+    pub fn has_cursor(&self) -> bool {
+        self.runs_of(Role::Cursor).next().is_some()
+            || self.primitives.iter().any(|primitive| primitive.role() == Role::Cursor)
     }
 
     /// A line added at the foot, with the roles of its runs.

@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::Role;
+use llamatron_drawing::drawn::{Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -131,7 +131,7 @@ fn down_from_the_grid_tab_reaches_the_fields_then_the_steps_and_up_from_their_to
     assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.live_page().expect("the pattern's page");
     let drawn = page.grid.as_ref().expect("the steps' drawing");
-    assert!(drawn.drawing.runs_of(Role::Cursor).next().is_some(), "the drawing's cursor is drawn");
+    assert!(drawn.drawing.has_cursor(), "the drawing's cursor is drawn");
     assert_eq!(page.cursor, drawn.target, "the page's cursor is in the drawing");
     let (_, step) = cursor_row(&window);
     press(&mut window, &[RIGHT_KEY]);
@@ -598,9 +598,13 @@ fn press_of(target: UiTargetId) -> UiPointerPress {
 fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool {
     let page = window.live_page().expect("the pattern's page");
     let section = page.sections.iter().find(|section| section.title == title);
+    let (top, across) = (line * DOTS_DOWN, column * DOTS_ACROSS);
     section.is_some_and(|section| {
-        section.grid.drawing.runs_of(Role::Cursor).any(|span| {
-            span.line == line && (span.column..span.column + span.width).contains(&column)
+        section.grid.drawing.primitives.iter().any(|primitive| match primitive {
+            Primitive::Box { area, role: Role::Cursor } => {
+                area.top == top && (area.left..area.left + area.width).contains(&across)
+            }
+            _ => false,
         })
     })
 }

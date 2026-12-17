@@ -10,9 +10,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
-use llamatron_drawing::boxes::Weight;
 use llamatron_drawing::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
-use llamatron_drawing::frame::Frame;
+use llamatron_drawing::SPACE;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern;
 use llamatron_model::values::time_signature::TimeSignature;
@@ -131,9 +130,16 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
     let document = wizard_song();
     let names = document.setlist().names_of(SetSectionWords::PATTERNS);
     let mut reader = on_patterns(document);
-    let side = Frame::new(Weight::Light).bar();
     let sections = |reader: &UiDescriptionReader| {
         reader.details().map(|page| page.sections.clone()).unwrap_or_default()
+    };
+    // The columns the frame's sides stand on in the drawing over the sections, which the style sheet draws on down
+    // each heading's first and last characters.
+    let side_columns = |reader: &UiDescriptionReader| {
+        let page = reader.details().cloned().expect("the pattern's page");
+        let drawing = page.grid.expect("the drawing over the sections").drawing;
+        let columns = step_line_columns(&drawing);
+        (columns.keys().min().copied(), columns.keys().max().copied())
     };
     for name in names {
         open_pattern(&mut reader, &name);
@@ -145,14 +151,75 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
                 let shown = sections(reader).into_iter().find(|each| each.title == section.title);
                 let shown = shown.expect("the section stays");
                 let at = format!("{name}: {} ({})", shown.title, shown.is_open);
-                assert!(shown.line.starts_with(side), "{at} has no left side: {:?}", shown.line);
-                assert!(shown.line.ends_with(side), "{at} has no right side: {:?}", shown.line);
+                let ends = (Some(0), shown.line.chars().count().checked_sub(1));
+                assert_eq!(
+                    side_columns(reader),
+                    ends,
+                    "{at}'s ends meet the sides: {:?}",
+                    shown.line
+                );
+                assert!(shown.line.starts_with(SPACE) && shown.line.ends_with(SPACE), "{at}");
             };
             check_heading(&reader);
             assert!(reader.click(&section.title, UiClickCount::Single));
             check_heading(&reader);
             reader.press(Key::Enter);
         }
+    }
+}
+
+/// Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame.
+fn ends_on_frame_rule(drawing: &Drawing) -> bool {
+    let frame: Vec<(u32, u32)> = drawing
+        .primitives
+        .iter()
+        .filter_map(|primitive| match primitive {
+            Primitive::Line { from, to, role: Role::GridFrame } => Some((from.y, to.y)),
+            _ => None,
+        })
+        .collect();
+    let lowest = frame.iter().map(|(_, to)| *to).max();
+    frame.iter().any(|(from, to)| from == to && Some(*to) == lowest)
+}
+
+/// Where the line of the moment playing stands in a drawing: its first step's dot and a step's width.
+fn play_head_place(drawing: &Drawing) -> Option<(u32, u32)> {
+    drawing.play_head.map(|span| (span.left, span.step_width))
+}
+
+/// The line of the moment playing stands at one place across the drawing over the sections and each section's, so
+/// that it runs through every open section; and the steps' box closes under the last section, open or closed: in the
+/// section's own drawing where it is open, and in a drawing apart where it is closed.
+#[test]
+fn the_play_head_runs_through_every_section_and_the_steps_box_closes_under_the_last() {
+    let document = wizard_song();
+    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
+    let mut reader = on_patterns(document);
+    let name = names.iter().find(|name| {
+        open_pattern(&mut reader, name);
+        reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single)
+    });
+    let name = name.expect("a pattern with steps");
+    let open_and_closed = 2;
+    for _ in 0..open_and_closed {
+        let page = reader.details().cloned().expect("the pattern's page");
+        let above = play_head_place(&page.grid.expect("the drawing over the sections").drawing);
+        assert!(above.is_some(), "{name}: the play head stands over the sections");
+        for section in &page.sections {
+            assert_eq!(play_head_place(&section.grid.drawing), above, "{name}: {}", section.title);
+        }
+        let last = page.sections.last().expect("a section");
+        let closing = page.closing.as_ref().map(|closing| &closing.drawing);
+        let closes = if last.is_open { Some(&last.grid.drawing) } else { closing };
+        assert!(
+            closes.is_some_and(ends_on_frame_rule),
+            "{name}: {} ({})",
+            last.title,
+            last.is_open
+        );
+        assert_eq!(closing.is_some(), !last.is_open, "{name}: one rule closes the box");
+        assert!(reader.click(&last.title, UiClickCount::Single));
+        reader.press(Key::Enter);
     }
 }
 
@@ -218,19 +285,17 @@ fn step_line_columns(drawing: &Drawing) -> HashMap<usize, bool> {
         Primitive::Line { from, role, .. } if roles.contains(role) => {
             vec![(column(from.x), *role == Role::BarLine)]
         }
-        Primitive::Box { area, role: Role::GridFrame } => {
-            vec![(column(area.left), false), (column(area.left + area.width), false)]
+        Primitive::Line { from, to, role: Role::GridFrame } if from.x == to.x => {
+            vec![(column(from.x), false)]
         }
         _ => Vec::new(),
     });
     lines.collect()
 }
 
-/// The step numbers a tab of the open pattern shows, each with whether the line at its left is a bar line, drawn as a
-/// box character or as a shape.
+/// The step numbers a tab of the open pattern shows, each with whether the line at its left, drawn as a shape, is a
+/// bar line.
 fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)> {
-    let light = Frame::new(Weight::Light).bar();
-    let double = Frame::new(Weight::Double).bar();
     let page = reader.details().cloned().expect("the pattern's page");
     let drawing = page
         .grid
@@ -244,12 +309,7 @@ fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)
     let mut texts = Vec::new();
     let mut text = String::new();
     for (column, character) in line.chars().map(String::from).enumerate() {
-        let is_bar = if character == light || character == double {
-            Some(character == double)
-        } else {
-            shapes.get(&column).copied()
-        };
-        if let Some(is_bar) = is_bar {
+        if let Some(is_bar) = shapes.get(&column).copied() {
             edges.push(is_bar);
             texts.push(std::mem::take(&mut text));
         } else {

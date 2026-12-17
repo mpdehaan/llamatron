@@ -5,8 +5,9 @@
 // door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
+import { RoleValues } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
-import { SHAPES_CLASS } from '../widgets/Drawing';
+import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { COLUMN_ROW, OVERFLOWS, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
@@ -485,19 +486,24 @@ function buttonsClearOfLegend(glass: HTMLElement): string[] {
   return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
 }
 
-/** The corner a pattern's steps' box closes on, at its bottom left. */
-const CLOSING_CORNER = '└';
+/** Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame. */
+function endsOnFrameRule(drawing: Element | null | undefined): boolean {
+  const frame = [...(drawing?.querySelectorAll(`.${SHAPES_CLASS} > line.${roleClass(RoleValues.GridFrame)}`) ?? [])];
+  const dots = (line: Element) => [Number(line.getAttribute('y1')), Number(line.getAttribute('y2'))];
+  const lowest = Math.max(...frame.map((line) => Math.max(...dots(line))));
+  return frame.some((line) => dots(line).every((y) => y === lowest));
+}
 
-/** Rule 21: a pattern's steps, in sections, close their box under the last section, open or closed. */
+/** Rule 21: a pattern's steps, in sections, close their box under the last section, open or closed: the drawing after
+ * the sections, or else the last section's own, ends on the frame's rule. */
 function stepsBoxCloses(glass: HTMLElement): string[] {
   const sections = glass.querySelector('.tab-box > .sections');
   if (!sections) {
     return [];
   }
-  const closing = sections.nextElementSibling;
-  const isClosed =
-    closing?.classList.contains('character-grid') && closing.textContent.trimStart().startsWith(CLOSING_CORNER);
-  return isClosed ? [] : ["21: the steps' box is not closed under its last section"];
+  const after = sections.nextElementSibling;
+  const last = after?.classList.contains('character-grid') ? after : sections.lastElementChild;
+  return endsOnFrameRule(last) ? [] : ["21: the steps' box is not closed under its last section"];
 }
 
 /** A text of the printable characters of the first 128, which every type of the glass draws one cell wide. */

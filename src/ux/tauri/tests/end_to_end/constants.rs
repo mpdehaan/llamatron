@@ -18,6 +18,10 @@ pub(crate) const PICTURE_EXTENSION: &str = "png";
 pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
 /// The picture's name of a choice field's dropdown open.
 pub(crate) const DROPDOWN_PICTURE: &str = "dropdown";
+/// The names the Roll's, the Grid's and the Kit's pictures on every glass color start with.
+pub(crate) const ROLL_PICTURES: &str = "roll";
+pub(crate) const GRID_PICTURES: &str = "grid";
+pub(crate) const KIT_PICTURES: &str = "kit";
 /// The top bar's clock's name, as the door reports it, by its mark on the page
 /// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const CLOCK: &str = "clock";

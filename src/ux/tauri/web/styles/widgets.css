@@ -259,9 +259,15 @@
   stroke-width: var(--hairline);
 }
 
-/* A grid's frame and the lines between its steps: a step line thin in the ink's light tint, a beat line thin in the
-   ink, a bar line heavy in the ink, and the boundary under an octave's lowest row heavy (LCD.13). */
+/* A grid's frame, the rules between its rows and the lines between its steps: a step line thin in the ink's light
+   tint, a rule and a beat line thin in the ink, a bar line heavy in the ink, and the boundary under an octave's lowest
+   row heavy (LCD.13). The frame's ends are squared, so that its sides and its rules meet at its corners. */
+.drawing-shapes .role-GridFrame {
+  stroke-linecap: square;
+}
+
 .drawing-shapes .role-GridFrame,
+.drawing-shapes .role-GridLine,
 .drawing-shapes .role-BeatLine {
   stroke: var(--glass-ink);
   stroke-width: var(--hairline);
@@ -589,6 +595,30 @@
   font-variant-ligatures: none;
   white-space: pre;
   scroll-snap-align: start;
+  position: relative;
+  width: max-content;
+}
+
+/* A heading's line carries the frame's sides of the drawings above and below it, down the middles of its first and
+   last characters, as the drawings draw them. */
+.section-heading::before,
+.section-heading::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--hairline);
+  background: var(--glass-ink);
+}
+
+.section-heading::before {
+  left: 0.5ch;
+  translate: -50% 0;
+}
+
+.section-heading::after {
+  right: 0.5ch;
+  translate: 50% 0;
 }
 
 /* The cursor on a heading inverts its marked title alone, as the tracker draws it, the box's sides left as they are. */

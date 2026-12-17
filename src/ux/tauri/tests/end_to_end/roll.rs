@@ -3,13 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll by the mouse, through the real page as a person's pointer reaches it, on a pattern's Roll: a click
 //! on an empty cell draws a note there, the note dragged by its body two steps on leaves its cell empty and is drawn
-//! there, and dragged by its right edge a step on is drawn a step longer; each is taken back by Undo. The Roll's
-//! pictures on every glass color, silent and listened to.
+//! there, and dragged by its right edge a step on is drawn a step longer; each is taken back by Undo.
 
-use llamatron_ux::window::glass::UiGlassColor;
 use serde::Deserialize;
 
-use crate::constants::{LISTEN, NEXT_GLASS, UNDO};
+use crate::constants::UNDO;
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
@@ -122,15 +120,4 @@ pub(crate) fn the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(tour: &mu
         format!("the note's right edge dragged a step on reaches {after} columns, not more than {before}"),
     );
     tour.press(&[UNDO, UNDO, UNDO]);
-}
-
-/// On a pattern's Roll, its picture on each glass color in turn, silent and while the pattern is listened to, the
-/// glass back on its first color after.
-pub(crate) fn the_roll_shows_on_every_glass_silent_and_listened_to(tour: &mut UiTour) {
-    for glass in 0..UiGlassColor::ALL.len() {
-        tour.picture_named(&format!("roll_glass_{glass}"));
-        tour.press(&[LISTEN]);
-        tour.picture_named(&format!("roll_listening_glass_{glass}"));
-        tour.press(&[LISTEN, NEXT_GLASS]);
-    }
 }

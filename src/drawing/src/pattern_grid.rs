@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws the lines, step numbers and cells that the pattern editor's grids are made of.
+//! Draws the step numbers and cells that the pattern editor's grids are made of, and the shapes they share: the rules,
+//! the frame's sides, the lines between steps, the cursor's outline, the glow under the step sounding and where the
+//! line of the moment playing can stand.
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_strings::{labels, marks};
 
-use crate::boxes::{junction, Arms, Weight};
-use crate::drawn::{Role, DOTS_ACROSS};
-use crate::frame::Frame;
+use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use crate::text::Text;
 use crate::theme::style_of;
 use crate::{fit, fit_aligned, Align, Styles, SPACE};
@@ -42,15 +42,23 @@ impl PatternGridWidths {
     }
 }
 
+/// A rule across a grid: the frame's top and bottom, the rule under its step numbers, or a rule between its rows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RuledLineKind {
     Top,
     Inner,
     Bottom,
-    Closing,
-    Opening,
-    Plain,
     Heading,
+}
+
+impl RuledLineKind {
+    /// The role of the rule's line: the frame's for the frame and the rule under the step numbers, else a grid line.
+    fn role(self) -> Role {
+        match self {
+            RuledLineKind::Top | RuledLineKind::Bottom | RuledLineKind::Heading => Role::GridFrame,
+            RuledLineKind::Inner => Role::GridLine,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -89,25 +97,6 @@ impl LabelKind {
     }
 }
 
-/// Without `joints`, the line is unbroken.
-pub struct RuledLine {
-    pub kind: RuledLineKind,
-    pub first: usize,
-    pub last: usize,
-    pub beats: BeatSteps,
-    pub joints: bool,
-}
-
-/// The line drawn at the left of a step: double where it starts a bar, light where it starts a beat, and light and dim
-/// between any other two steps, with its style.
-fn step_edge(beats: &BeatSteps, step: usize) -> (Weight, &'static str) {
-    match step_line_role(beats, step) {
-        Role::BarLine => (Weight::Double, Styles::PLAIN),
-        Role::BeatLine => (Weight::Light, Styles::PLAIN),
-        _ => (Weight::Light, Styles::DIM),
-    }
-}
-
 /// What the line at the left of a step is: a bar line where the step starts a bar, a beat line where it starts a beat,
 /// and a step line between any other two steps.
 pub fn step_line_role(beats: &BeatSteps, step: usize) -> Role {
@@ -120,89 +109,22 @@ pub fn step_line_role(beats: &BeatSteps, step: usize) -> Role {
     }
 }
 
-#[derive(Clone, Copy)]
-struct LineExtent {
-    up: bool,
-    down: bool,
+/// Half the line between two cells, in dots, which the cursor's outline and the glow reach into on each side.
+const HALF_EDGE_DOTS: u32 = EDGE_WIDTH as u32 * DOTS_ACROSS / 2;
+
+/// The dot across through the middle of a column.
+pub fn column_middle(column: usize) -> u32 {
+    column as u32 * DOTS_ACROSS + DOTS_ACROSS / 2
 }
 
-impl LineExtent {
-    const UP: LineExtent = LineExtent { up: true, down: false };
-    const DOWN: LineExtent = LineExtent { up: false, down: true };
-    const BOTH: LineExtent = LineExtent { up: true, down: true };
-
-    fn arms(self, weight: Weight) -> Arms {
-        let arm = |reaches: bool| if reaches { weight } else { Weight::None };
-        Arms { up: arm(self.up), down: arm(self.down), ..Arms::default() }
-    }
+/// The dot down through the middle of a line.
+pub fn line_middle(line: u32) -> u32 {
+    line * DOTS_DOWN + DOTS_DOWN / 2
 }
 
-struct RuleShape {
-    weight: Weight,
-    ends: LineExtent,
-    joints: LineExtent,
-}
-
-impl RuledLineKind {
-    fn shape(self) -> RuleShape {
-        let (weight, ends, joints) = match self {
-            RuledLineKind::Top => (Weight::Light, LineExtent::DOWN, LineExtent::DOWN),
-            RuledLineKind::Inner | RuledLineKind::Plain => {
-                (Weight::Light, LineExtent::BOTH, LineExtent::BOTH)
-            }
-            RuledLineKind::Bottom => (Weight::Light, LineExtent::UP, LineExtent::UP),
-            RuledLineKind::Closing => (Weight::Light, LineExtent::BOTH, LineExtent::UP),
-            RuledLineKind::Opening => (Weight::Light, LineExtent::BOTH, LineExtent::DOWN),
-            RuledLineKind::Heading => (Weight::Double, LineExtent::BOTH, LineExtent::BOTH),
-        };
-        RuleShape { weight, ends, joints }
-    }
-}
-
-fn horizontal_arms(left: Weight, right: Weight) -> Arms {
-    Arms { left, right, ..Arms::default() }
-}
-
-pub fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
-    let shape = rule.kind.shape();
-    let weight = shape.weight;
-    let run = junction(Arms::horizontal(weight));
-    let joint = |up_down: Weight, across: Weight| {
-        junction(shape.joints.arms(up_down).with(Arms::horizontal(across)))
-    };
-    let mut line = Text::default();
-    let left = junction(shape.ends.arms(Weight::Light).with(horizontal_arms(Weight::None, weight)));
-    line.append(&format!("{left}{}", run.repeat(widths.label)), Styles::DIM);
-    for step in rule.first..rule.last {
-        if rule.joints {
-            let (edge, style) = step_edge(&rule.beats, step);
-            line.append(joint(edge, weight), style);
-        } else {
-            line.append(run, Styles::DIM);
-        }
-        line.append(&run.repeat(widths.cell), Styles::DIM);
-    }
-    let right = shape.ends.arms(Weight::Light).with(horizontal_arms(weight, Weight::None));
-    line.append(junction(right), Styles::DIM);
-    line
-}
-
-/// How a grid's frame and the lines between its steps are drawn: as box characters in its text, or as shapes over it,
-/// the text leaving their columns blank.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum EdgeDrawing {
-    Characters,
-    Shapes,
-}
-
-impl EdgeDrawing {
-    /// The character of a line of a weight in a style, or a blank where the line is a shape.
-    fn append(self, line: &mut Text, weight: Weight, style: &str) {
-        match self {
-            EdgeDrawing::Characters => line.append(Frame::new(weight).bar(), style),
-            EdgeDrawing::Shapes => line.append(SPACE, Styles::PLAIN),
-        };
-    }
+/// The dot down through the middle of the line of a grid's rule of a kind, among its rules on their lines.
+pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Option<u32> {
+    rules.iter().find(|(_, kind)| *kind == wanted).map(|(line, _)| line_middle(*line))
 }
 
 #[derive(Clone, Copy)]
@@ -212,19 +134,132 @@ pub struct StepSpan<'a> {
     pub beats: &'a BeatSteps,
 }
 
+/// Where a grid's steps stand across: the steps on screen with their beats, the widths of its labels and cells, and
+/// the step sounding where one is; and the shapes every grid of steps draws from them, in dots.
+#[derive(Clone, Copy)]
+pub struct StepColumns<'a> {
+    pub span: StepSpan<'a>,
+    pub widths: PatternGridWidths,
+    pub sounding: Option<usize>,
+}
+
+impl StepColumns<'_> {
+    /// Where a step's cell starts; none for a step off screen.
+    pub fn cell_column(&self, step: usize) -> Option<usize> {
+        if !(self.span.first..self.span.last).contains(&step) {
+            return None;
+        }
+        self.widths.cell_column(self.span.first, step)
+    }
+
+    /// The dot across where a step's cell starts.
+    pub fn cell_dot(&self, step: usize) -> Option<u32> {
+        Some(self.cell_column(step)? as u32 * DOTS_ACROSS)
+    }
+
+    /// The dots across a whole cell.
+    pub fn cell_dots(&self) -> u32 {
+        self.widths.cell as u32 * DOTS_ACROSS
+    }
+
+    /// The column of the grid's right edge, the frame's last column.
+    pub fn right_column(&self) -> usize {
+        self.cell_column(self.span.last - 1).map_or(0, |left| left + self.widths.cell)
+    }
+
+    /// A line across the grid, from the frame's left side to its right, at a dot down.
+    pub fn across(&self, y: u32, role: Role) -> Primitive {
+        let (from, to) =
+            (Dot { x: column_middle(0), y }, Dot { x: column_middle(self.right_column()), y });
+        Primitive::Line { from, to, role }
+    }
+
+    /// The rules through the middles of their lines, and the frame's sides down the lines of a drawing from a line to
+    /// before a line: from the top rule, or the first line's top where the frame goes on above, to the bottom rule, or
+    /// the last line's foot where it goes on below.
+    pub fn add_frame(
+        &self,
+        drawing: &mut Drawing,
+        rules: &[(u32, RuledLineKind)],
+        (start, end): (u32, u32),
+    ) {
+        let top = rule_middle(rules, RuledLineKind::Top).unwrap_or(start * DOTS_DOWN);
+        let bottom = rule_middle(rules, RuledLineKind::Bottom).unwrap_or(end * DOTS_DOWN);
+        let across = rules.iter().map(|(line, kind)| self.across(line_middle(*line), kind.role()));
+        drawing.primitives.extend(across);
+        if bottom <= top {
+            return;
+        }
+        for x in [column_middle(0), column_middle(self.right_column())] {
+            let (from, to) = (Dot { x, y: top }, Dot { x, y: bottom });
+            drawing.primitives.push(Primitive::Line { from, to, role: Role::GridFrame });
+        }
+    }
+
+    /// The line at the left of a step, down from a dot to a dot, in the role its beat gives it.
+    pub fn step_line(&self, step: usize, (top, bottom): (u32, u32)) -> Option<Primitive> {
+        let x = column_middle(self.cell_column(step)? - EDGE_WIDTH);
+        let (from, to) = (Dot { x, y: top }, Dot { x, y: bottom });
+        Some(Primitive::Line { from, to, role: step_line_role(self.span.beats, step) })
+    }
+
+    /// The cursor's outline on a line, around the dots across from a left to a right and into the lines beside them.
+    pub fn outline(&self, (left, right): (u32, u32), line: u32) -> Primitive {
+        let area = DotArea {
+            left: left - HALF_EDGE_DOTS,
+            top: line * DOTS_DOWN,
+            width: right - left + 2 * HALF_EDGE_DOTS,
+            height: DOTS_DOWN,
+        };
+        Primitive::Box { area, role: Role::Cursor }
+    }
+
+    /// The cursor's outline around a step's cell on a line.
+    pub fn cell_outline(&self, step: usize, line: u32) -> Option<Primitive> {
+        let left = self.cell_dot(step)?;
+        Some(self.outline((left, left + self.cell_dots()), line))
+    }
+
+    /// The glow under the step sounding and where the line of the moment playing can stand, down the rows from a line
+    /// to a line.
+    pub fn add_playing(&self, drawing: &mut Drawing, (top, bottom): (u32, u32)) {
+        if let Some(left) = self.sounding.and_then(|step| self.cell_dot(step)) {
+            let area = DotArea {
+                left: left - HALF_EDGE_DOTS,
+                top: top * DOTS_DOWN,
+                width: self.cell_dots() + 2 * HALF_EDGE_DOTS,
+                height: (bottom + 1 - top) * DOTS_DOWN,
+            };
+            drawing.primitives.push(Primitive::Box { area, role: Role::Playing });
+        }
+        drawing.play_head = self.play_head_span((top, bottom));
+    }
+
+    /// Where the line of the moment playing can stand, down the rows from a line to a line.
+    fn play_head_span(&self, (top, bottom): (u32, u32)) -> Option<PlayHeadSpan> {
+        let left = (self.cell_column(self.span.first)? - EDGE_WIDTH) as u32 * DOTS_ACROSS;
+        Some(PlayHeadSpan {
+            first_step: self.span.first as u32,
+            last_step: self.span.last as u32,
+            left,
+            step_width: (self.widths.cell + EDGE_WIDTH) as u32 * DOTS_ACROSS,
+            top: top * DOTS_DOWN,
+            bottom: (bottom + 1) * DOTS_DOWN,
+        })
+    }
+}
+
+/// The line of a grid's step numbers, the lines at its ends and between its steps left blank for their shapes.
 pub fn step_numbers_line(
     span: StepSpan<'_>,
     sounding: Option<usize>,
     widths: PatternGridWidths,
-    edges: EdgeDrawing,
 ) -> Text {
     let StepSpan { first, last, beats } = span;
-    let mut line = Text::default();
-    edges.append(&mut line, Weight::Light, Styles::DIM);
+    let mut line = Text::plain(SPACE);
     line.append(&fit(labels::MSG_STEP_HEADING, widths.label), Styles::BOLD);
     for step in first..last {
-        let (weight, style) = step_edge(beats, step);
-        edges.append(&mut line, weight, style);
+        line.append(SPACE, Styles::PLAIN);
         let style = if Some(step) == sounding {
             Styles::READ_HEAD
         } else if beats.is_beat(step) {
@@ -234,7 +269,7 @@ pub fn step_numbers_line(
         };
         line.append(&fit_aligned(&(step + 1).to_string(), widths.cell, Align::Center), style);
     }
-    edges.append(&mut line, Weight::Light, Styles::DIM);
+    line.append(SPACE, Styles::PLAIN);
     line
 }
 
@@ -245,33 +280,30 @@ pub struct RowLines {
     pub cells: Vec<Vec<String>>,
     pub first: usize,
     pub last: usize,
-    pub beats: BeatSteps,
     pub selected: Option<(usize, usize)>,
     pub blocked: Vec<usize>,
     /// The steps whose cells show the value their track or song gives, having none of their own.
     pub inherited: Vec<usize>,
 }
 
+/// A row's lines of labels and cells, the lines at its ends and between its steps left blank for their shapes; a
+/// heading's line its label alone.
 pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
     let mut lines = Vec::new();
     for (line_index, label) in row.labels.iter().enumerate() {
-        let mut line = Text::default();
-        line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+        let mut line = Text::plain(SPACE);
         row.label_kinds[line_index].append_label(&mut line, label, widths.label);
         if row.heading {
             line.append(&SPACE.repeat((row.last - row.first) * (widths.cell + 1)), Styles::PLAIN);
-            line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+            line.append(SPACE, Styles::PLAIN);
             lines.push(line);
             continue;
         }
         for step in row.first..row.last {
-            let (weight, style) = step_edge(&row.beats, step);
-            EdgeDrawing::Characters.append(&mut line, weight, style);
+            line.append(SPACE, Styles::PLAIN);
             let text =
                 fit_aligned(&row.cells[step - row.first][line_index], widths.cell, Align::Center);
-            let style = if row.selected == Some((step, line_index)) {
-                Styles::REVERSE
-            } else if row.blocked.contains(&step) {
+            let style = if row.blocked.contains(&step) {
                 Styles::DIM
             } else if row.inherited.contains(&step) {
                 style_of(Role::Inherited)
@@ -280,7 +312,7 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
             };
             line.append(&text, style);
         }
-        line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+        line.append(SPACE, Styles::PLAIN);
         lines.push(line);
     }
     lines

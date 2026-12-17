@@ -7,7 +7,6 @@ use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_drawing::drawn::Role;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::command::Command;
@@ -116,8 +115,7 @@ impl UiDetailsDescription {
         // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
         let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
         let is_only = self.sections.is_empty();
-        let drawn =
-            grids.filter(|grid| is_only || grid.drawing.runs_of(Role::Cursor).next().is_some());
+        let drawn = grids.filter(|grid| is_only || grid.drawing.has_cursor());
         places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::GridCell))));
         places
     }

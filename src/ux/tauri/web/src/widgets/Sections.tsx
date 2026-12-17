@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A page's sections that open and close, as a pattern's steps': each its heading's line as the terminal draws it, the
-// box's sides at either end and its title marked open or closed as the tracker marks it, the cursor's title inverted;
-// and under an open one its lines as the terminal draws them.
+// A page's sections that open and close, as a pattern's steps': each its heading's line, its title marked open or
+// closed as the tracker marks it, the cursor's title inverted, the frame's sides at either end drawn by the style
+// sheet; and under an open one its drawing.
 import type { UiPageSection, UiTargetId } from '../generated/descriptions';
 import { Drawing } from './Drawing';
 

@@ -9,7 +9,6 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
-use llamatron_drawing::text::Text;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::pages::page::Page;
@@ -210,8 +209,6 @@ fn draw(
     body: Size,
 ) {
     let mut targets = (last.0 + 1..).map(UiTargetId);
-    let mut grid_of =
-        |lines: &[Text]| UiDrawing { target: targets.next(), ..UiDrawing::from_lines(lines) };
     let drawn = match page.shown() {
         PatternShown::KitGrid => page
             .pattern()
@@ -224,10 +221,11 @@ fn draw(
         return;
     }
     let steps = pattern.steps_sections(body.width, sounding);
-    described.grid = Some(grid_of(&steps.above));
-    let grids: Vec<UiDrawing> =
-        steps.sections.iter().map(|section| grid_of(&section.lines)).collect();
-    described.closing = Some(UiDrawing::from_lines(&steps.closing));
+    described.grid = Some(UiDrawing { target: targets.next(), drawing: steps.above });
+    let grids: Vec<UiDrawing> = (steps.sections.iter())
+        .map(|section| UiDrawing { target: targets.next(), drawing: section.drawing.clone() })
+        .collect();
+    described.closing = steps.closing.map(|drawing| UiDrawing { target: None, drawing });
     described.sections = steps
         .sections
         .into_iter()
@@ -237,7 +235,7 @@ fn draw(
             target,
             section: Some(section.section),
             title: section.section.shown_name().to_string(),
-            line: section.heading.text().trim_end().to_string(),
+            line: section.heading.text(),
             is_open: section.is_open,
             grid,
         })

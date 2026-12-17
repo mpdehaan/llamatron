@@ -14,14 +14,11 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_strings::marks;
 
-use crate::drawn::Drawing;
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text, voices_shown_text};
 use crate::pattern::PatternDrawing;
-use crate::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
+use crate::pattern_grid::{LabelKind, PatternGridWidths, RowLines, RuledLineKind, StepSpan};
 use crate::step_grid::{StepGrid, StepGridPart};
 use crate::text::{cell_width, Text};
 use crate::viewport::ScrollingList;
@@ -41,16 +38,6 @@ struct KitView<'a> {
     height: usize,
 }
 
-fn rule(kind: RuledLineKind, steps: StepSpan<'_>) -> StepGridPart {
-    StepGridPart::Rule(RuledLine {
-        kind,
-        first: steps.first,
-        last: steps.last,
-        beats: steps.beats.clone(),
-        joints: true,
-    })
-}
-
 /// A row with nothing selected in it, of a cell a step.
 fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) -> RowLines {
     RowLines {
@@ -60,7 +47,6 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         cells: cells.into_iter().map(|cell| vec![cell]).collect(),
         first: steps.first,
         last: steps.last,
-        beats: steps.beats.clone(),
         selected: None,
         blocked: Vec::new(),
         inherited: Vec::new(),
@@ -167,9 +153,9 @@ impl<'a> PatternDrawing<'a> {
         let voices = self.voices();
         let chosen = self.cursor.kit.voice();
         let mut parts = vec![
-            rule(RuledLineKind::Top, steps),
+            StepGridPart::Rule(RuledLineKind::Top),
             StepGridPart::StepNumbers,
-            rule(RuledLineKind::Heading, steps),
+            StepGridPart::Rule(RuledLineKind::Heading),
         ];
         for line in self.voices_window(voices.len(), height).visible_items() {
             let place = voice_line(line, voices.len());
@@ -181,26 +167,25 @@ impl<'a> PatternDrawing<'a> {
             };
             parts.push(StepGridPart::Row(drawn));
         }
-        parts.push(rule(RuledLineKind::Inner, steps));
+        parts.push(StepGridPart::Rule(RuledLineKind::Inner));
         let sound = voices[self.lanes_voice.min(voices.len() - 1)].sound;
         let hits: Vec<Option<KitHit>> =
             (0..pattern.step_count() as usize).map(|step| pattern.hits().at(sound, step)).collect();
         for lane in LANES {
             parts.push(StepGridPart::Row(self.lane_row(lane, &hits, steps)));
         }
-        parts.push(rule(RuledLineKind::Bottom, steps));
+        parts.push(StepGridPart::Rule(RuledLineKind::Bottom));
         parts
     }
 
     /// The kit's grid under the line of its steps and voices on screen in a body of a size, the step sounding where
     /// one is.
     pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {
-        let (mut lines, mut grid) = self.kit_drawn(pattern, size);
+        let (lines, mut grid) = self.kit_drawn(pattern, size);
         grid.sounding = sounding;
-        let above = lines.len();
         let mut map = Map::default();
-        lines.extend(grid.draw(&mut map));
-        PageImage { drawing: Drawing::from_lines(&lines), map: map.below(above) }
+        let drawing = grid.drawing(&lines, &mut map);
+        PageImage { drawing, map: map.below(lines.len()) }
     }
 
     /// The row of the kit's grid and the step of the cell a window draws at a line and a column of its drawing, in the
