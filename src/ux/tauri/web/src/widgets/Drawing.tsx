@@ -84,10 +84,11 @@ function Line({ text, runs, centered }: { text: string; runs: RoleRun[]; centere
 /** The style sheet's tokens of the dots a character cell holds across and down, written from the Rust. */
 const DOTS_ACROSS_TOKEN = '--dots-across';
 const DOTS_DOWN_TOKEN = '--dots-down';
-/** The class of the layer of shapes laid under a drawing's text, and the mark of its play head's line. */
+/** The class of the layer of shapes laid under a drawing's text, and of its play head's own layer; the style sheet's
+ * token of the dot across the play head's layer is slid to. */
 export const SHAPES_CLASS = 'drawing-shapes';
-const PLAY_HEAD_LAYER_CLASS = 'play-head-layer';
-export const PLAY_HEAD_ATTRIBUTE = 'data-play-head';
+export const PLAY_HEAD_LAYER_CLASS = 'play-head-layer';
+export const PLAY_HEAD_DOT_TOKEN = '--play-head-dot';
 
 /** A measure of the page's from its style sheet. */
 const tokenOf = (name: string) => Number(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -137,9 +138,19 @@ function Shape({ primitive }: { primitive: Primitive }) {
   }
 }
 
-/** A layer of shapes over the drawing's cells, in dots. */
-function Layer({ drawing, kind, children }: { drawing: DrawingShown; kind: string; children: ComponentChildren }) {
-  const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
+/** A layer of shapes over the drawing's cells, in dots, `columns` characters wide (a part of one where narrower) and as
+ * tall as the drawing's lines. */
+function Layer({
+  drawing,
+  columns,
+  kind,
+  children,
+}: {
+  drawing: DrawingShown;
+  columns: number;
+  kind: string;
+  children: ComponentChildren;
+}) {
   const lines = drawing.lines.length;
   return (
     <svg
@@ -155,28 +166,23 @@ function Layer({ drawing, kind, children }: { drawing: DrawingShown; kind: strin
 }
 
 /** The drawing's primitives laid under its text, cell for cell, in dots; and the line of the moment playing where the
- * drawing has one, placed each frame by the lights, in a layer of its own, as WebKit draws a filter such as the line's
- * glow on a layer and never on a shape inside one. */
+ * drawing has one, in a layer of its own one dot wide at the drawing's left edge, which the lights show and slide to
+ * the dot playing each frame: WebKit draws a filter such as the line's glow on a layer and never on a shape inside
+ * one, and a layer only slid is moved by the screen's compositor without being drawn and filtered again. */
 function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
   const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
+  const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const span = drawing.play_head;
   return (
     <>
-      <Layer drawing={drawing} kind={SHAPES_CLASS}>
+      <Layer drawing={drawing} columns={columns} kind={SHAPES_CLASS}>
         {shown.map((primitive) => (
           <Shape primitive={primitive} />
         ))}
       </Layer>
       {span && (
-        <Layer drawing={drawing} kind={`${SHAPES_CLASS} ${PLAY_HEAD_LAYER_CLASS}`}>
-          <line
-            class={roleClass(RoleValues.PlayHead)}
-            {...{ [PLAY_HEAD_ATTRIBUTE]: '' }}
-            x1={span.left}
-            x2={span.left}
-            y1={span.top}
-            y2={span.bottom}
-          />
+        <Layer drawing={drawing} columns={1 / cellDots().across} kind={`${SHAPES_CLASS} ${PLAY_HEAD_LAYER_CLASS}`}>
+          <line class={roleClass(RoleValues.PlayHead)} x1={0} x2={0} y1={span.top} y2={span.bottom} />
         </Layer>
       )}
     </>

@@ -8,7 +8,7 @@
 // that step's glow.
 import { lights, refresh } from './bridge';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
-import { PLAY_HEAD_ATTRIBUTE } from './widgets/Drawing';
+import { PLAY_HEAD_DOT_TOKEN, PLAY_HEAD_LAYER_CLASS } from './widgets/Drawing';
 
 /** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
 const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
@@ -33,16 +33,16 @@ function findLights(): void {
   lastClock = null;
 }
 
-/** Each drawing's line of the moment playing, at the dot across the report gives, shown only while it gives one. */
+/** Each drawing's layer of the line of the moment playing, slid to the dot across the report gives, shown only while
+ * it gives one. */
 function movePlayHeads(dot: number | null): void {
-  for (const line of document.querySelectorAll<SVGLineElement>(`[${PLAY_HEAD_ATTRIBUTE}]`)) {
+  for (const layer of document.querySelectorAll<SVGSVGElement>(`.${PLAY_HEAD_LAYER_CLASS}`)) {
     if (dot === null) {
-      delete line.dataset.shown;
+      delete layer.dataset.shown;
       continue;
     }
-    line.setAttribute('x1', String(dot));
-    line.setAttribute('x2', String(dot));
-    line.dataset.shown = '';
+    layer.style.setProperty(PLAY_HEAD_DOT_TOKEN, String(dot));
+    layer.dataset.shown = '';
   }
 }
 

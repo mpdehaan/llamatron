@@ -351,18 +351,22 @@
 /* A thin line of light sweeps across the drawing at the moment playing, a soft white glow around it, with no block lit
    behind the step playing (3273, 3276 A; the user, 2026-12-17), shown only while the lights place it. */
 .drawing-shapes .role-PlayHead {
-  visibility: hidden;
   stroke: var(--play-head);
   stroke-width: var(--heavy-line);
 }
 
-/* The glow stands on the play head's own layer: WebKit draws a filter on a layer, never on a shape inside one. */
+/* The glow stands on the play head's own layer, one dot wide at the drawing's left edge: WebKit draws a filter on a
+   layer, never on a shape inside one. The layer is slid to the dot playing, which the screen's compositor does without
+   drawing the layer and its glow again, and left out while nothing plays, so that no frame filters it. */
 .play-head-layer {
+  display: none;
   filter: var(--play-glow);
+  transform: translateX(calc(var(--play-head-dot) * 1ch / var(--dots-across)));
+  will-change: transform;
 }
 
-.drawing-shapes .role-PlayHead[data-shown] {
-  visibility: visible;
+.play-head-layer[data-shown] {
+  display: block;
 }
 
 /* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at
