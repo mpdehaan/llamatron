@@ -22,6 +22,7 @@ use llamatron_session::input::key::Key;
 
 use super::*;
 use crate::testing::click_sidebar_row;
+use crate::window::pattern_edits_tests::down_into_drawing;
 
 /// The keys these tests press, each by what it does here.
 const PUT_NOTE_KEY: Key = Key::Space;
@@ -144,10 +145,7 @@ impl UiPlayedPattern {
     fn is_put_note_heard(&mut self) -> bool {
         self.click_page();
         let window = &mut self.window;
-        let roll = tabs::ROLL;
-        window.session.navigation.trail_mut().top_mut().tab = Some(roll);
-        window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(roll));
-        window.perform(key(Key::Down));
+        down_into_drawing(window, tabs::ROLL);
         let shown = window.shown_pattern().expect("the pattern's page");
         if shown.page(&window.session.document).note_place().note_under_cursor.is_some() {
             window.perform(key(ERASE_KEY));
@@ -162,10 +160,7 @@ impl UiPlayedPattern {
     fn is_voice_heard(&mut self) -> bool {
         self.click_page();
         let window = &mut self.window;
-        let kit = tabs::KIT;
-        window.session.navigation.trail_mut().top_mut().tab = Some(kit);
-        window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(kit));
-        window.perform(key(Key::Down));
+        down_into_drawing(window, tabs::KIT);
         window.perform(key(HEAR_VOICE_KEY));
         let is_heard = window.is_playing();
         window.perform(choose(Command::Stop));
