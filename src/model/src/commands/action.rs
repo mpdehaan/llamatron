@@ -73,11 +73,13 @@ pub enum PlaybackRequest {
     Silence,
 }
 
-/// A dialog opened over the page: Help on a tab, or the picker of the set's songs.
+/// A dialog opened over the page: Help on a tab, the picker of the set's songs, or the Keyswitch Map of the
+/// instrument shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Modal {
     Help(TabName),
     Songs,
+    KeyswitchMap,
 }
 
 /// An edit of what the cursor is on whose operation depends on where it stands, until the cursor's place is the

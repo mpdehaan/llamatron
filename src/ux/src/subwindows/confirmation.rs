@@ -38,11 +38,16 @@ pub fn confirmation_subwindow(
         area: prompt.area(),
         longest: longest.and_then(|longest| u32::try_from(longest).ok()),
     });
-    let action = match prompt.button() {
+    let action = answer_command(prompt.button());
+    UiSubwindowDescription::dialog(title, lines_look(lines), buttons).asking(action, text_box)
+}
+
+/// The command of a dialog's answer button, which its cursor is on.
+pub fn answer_command(button: AnswerButton) -> Command {
+    match button {
         AnswerButton::Yes => Command::Yes,
         AnswerButton::No => Command::No,
-    };
-    UiSubwindowDescription::dialog(title, lines_look(lines), buttons).asking(action, text_box)
+    }
 }
 
 /// YES and NO, as a dialog's buttons.

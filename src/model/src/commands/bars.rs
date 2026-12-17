@@ -77,10 +77,11 @@ pub static SET_PAGE_BUTTONS: Bar =
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
 /// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
-/// instrument's: on a track's Instrument side first Preview pattern, as the text UI's instrument page had it; then
-/// Listen and Stop, the top bar's own, repeated on the glass so that a person finds them there (the user, 2026-12-13).
+/// instrument's: on a track's Instrument side first Preview pattern and Keyswitch map, as the text UI's instrument page
+/// had them; then Listen and Stop, the top bar's own, repeated on the glass so that a person finds them there (the
+/// user, 2026-12-13).
 pub static LISTEN_BUTTONS: Bar =
-    Bar::new(&[&[Command::PreviewPattern, Command::Listen, Command::Stop]]);
+    Bar::new(&[&[Command::PreviewPattern, Command::KeyswitchMap, Command::Listen, Command::Stop]]);
 
 /// The button under a page opened from the sidebar whose item its list copies: Copy, doing what the list's Copy does
 /// (3254, 3259).

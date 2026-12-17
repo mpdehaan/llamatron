@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, messages, named};
@@ -15,7 +16,7 @@ use crate::file::constants::file_format;
 use crate::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::listened_instrument::instrument_key;
-use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME};
+use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::KEYSWITCHES;
 use crate::objects::setlist::shown::shown_octave;
@@ -71,8 +72,39 @@ pub fn note_text(setlist: &Setlist, note: i64) -> String {
 
 /// A MIDI note's name with its octave, in the set's numbering of octaves, such as C#3.
 pub fn note_name(setlist: &Setlist, note: i64) -> String {
-    let octave = shown_octave(setlist, note.div_euclid(HALF_STEPS_PER_OCTAVE));
+    let octave = note_octave(setlist, note);
     format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
+}
+
+/// A MIDI note's octave, in the set's numbering of octaves.
+pub fn note_octave(setlist: &Setlist, note: i64) -> i64 {
+    shown_octave(setlist, note.div_euclid(HALF_STEPS_PER_OCTAVE))
+}
+
+/// A keyswitch's note moved by some semitones within its octave, as the Keyswitch Map's note picker moves it, stopping
+/// at the octave's ends and at the highest MIDI note.
+pub fn note_within_octave(note: i64, by: i64) -> i64 {
+    let within = note.rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let moved = (within + by).clamp(0, HALF_STEPS_PER_OCTAVE - 1);
+    (note - within + moved).min(MAX_MIDI_NUMBER)
+}
+
+/// A keyswitch's note moved by some octaves, as the Keyswitch Map's note picker moves it, staying where the move would
+/// leave the MIDI notes.
+pub fn note_by_octaves(note: i64, by: i64) -> i64 {
+    let moved = note + by * HALF_STEPS_PER_OCTAVE;
+    if (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&moved) {
+        moved
+    } else {
+        note
+    }
+}
+
+/// The note the Keyswitch Map's note picker opens on for a slot with none: the note above the map's highest, else the
+/// lowest MIDI note.
+pub fn next_keyswitch_note(keyswitches: &[NamedKeyswitch]) -> i64 {
+    let highest = keyswitches.iter().filter_map(|keyswitch| keyswitch.own(&NOTE)).max();
+    highest.map_or(MIN_MIDI_NUMBER, |highest| (highest + 1).min(MAX_MIDI_NUMBER))
 }
 
 /// Returns the instrument's key, if it is certain, and the text to show above the slots. It is

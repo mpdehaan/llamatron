@@ -19,6 +19,7 @@ use crate::subwindows::confirmation::{confirmation_subwindow, notice_subwindow};
 use crate::subwindows::dialog_tab_at;
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::keyswitch::keyswitch_subwindow;
+use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
 use crate::subwindows::step_dialog::step_dialog_spot;
 use crate::window::input::UiPointerPress;
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
@@ -35,7 +36,10 @@ impl UiWindow {
     /// question or box.
     pub(crate) fn has_answer(&self) -> bool {
         match self.session.dialog() {
-            Some(dialog) => matches!(dialog, OpenDialog::Chord(_) | OpenDialog::Keyswitch(_)),
+            Some(dialog) => matches!(
+                dialog,
+                OpenDialog::Chord(_) | OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_)
+            ),
             None => self.session.prompt().is_some() && self.session.picker().is_none(),
         }
     }
@@ -57,6 +61,9 @@ impl UiWindow {
                 Some(chord_subwindow(chord, &self.session.document))
             }
             (Some(OpenDialog::Keyswitch(picker)), _) => Some(keyswitch_subwindow(picker)),
+            (Some(OpenDialog::KeyswitchMap(map)), _) => {
+                Some(keyswitch_map_subwindow(map, &self.session.document))
+            }
             (None, Some(prompt)) => self.prompt_subwindow(prompt),
             (None, None) => None,
         };
@@ -105,7 +112,7 @@ impl UiWindow {
             return Some(DialogSpot::Tab(at));
         }
         match self.session.dialog() {
-            Some(dialog) => step_dialog_spot(dialog, press),
+            Some(dialog) => step_dialog_spot(dialog, &self.session.document, press),
             None => {
                 let (choices, _) = self.session.picker()?;
                 picker_row_at(press.target, choices.choices.len()).map(DialogSpot::Row)

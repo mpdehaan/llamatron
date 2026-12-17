@@ -20,20 +20,22 @@ use crate::chord_dialog::home::ChordHome;
 use crate::chord_dialog::open::ChordDialog;
 use crate::input::key::Key;
 use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
+use crate::keyswitch_map::{KeyswitchMap, MapColumn};
 use crate::prompts::Reply;
 use crate::set_session::SetSession;
 
 /// Help's tabs in their order.
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
-/// A dialog open of its own, over the prompt's: Help on a tab, a notice, or a pattern's step dialog, the Chord dialog or
-/// the Keyswitch dialog.
+/// A dialog open of its own, over the prompt's: Help on a tab, a notice, a pattern's step dialog, the Chord dialog or
+/// the Keyswitch dialog, or an instrument's Keyswitch Map.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
     Notice(Dialog),
     Chord(Box<ChordDialog>),
     Keyswitch(KeyswitchPicker),
+    KeyswitchMap(Box<KeyswitchMap>),
 }
 
 /// An answer button of a dialog: YES (or OK) and NO (or Cancel).
@@ -44,8 +46,8 @@ pub enum AnswerButton {
 }
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
-/// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, or elsewhere on a step dialog's
-/// drawing.
+/// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, a slot's cell of the Keyswitch
+/// Map, or elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -53,6 +55,7 @@ pub enum DialogSpot {
     ChordRow(ChordList, usize),
     FlyoutRow(usize),
     Slot(usize),
+    MapCell(usize, MapColumn),
     Drawing,
 }
 
@@ -103,11 +106,17 @@ impl SetSession {
         }
     }
 
-    /// ESC: close the topmost thing, one layer at a time: the Chord dialog's fly-out, a dialog, the prompt waiting,
-    /// refused (a sound's trial on its picker stopped), then the page on top, never Arrange.
+    /// ESC: close the topmost thing, one layer at a time: the Chord dialog's fly-out, the Keyswitch Map's note picker or
+    /// name's box, a dialog, the prompt waiting, refused (a sound's trial on its picker stopped), then the page on top,
+    /// never Arrange.
     pub fn go_back(&mut self) {
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
             return;
+        }
+        if let Some(OpenDialog::KeyswitchMap(map)) = self.dialog.as_mut() {
+            if map.close_layer() {
+                return;
+            }
         }
         if self.dialog.is_some() {
             self.close_dialog();
@@ -136,6 +145,7 @@ impl SetSession {
                 return None;
             }
             Some(OpenDialog::Keyswitch(picker)) => picker.press(key)?,
+            Some(OpenDialog::KeyswitchMap(map)) => map.press(key)?,
             Some(OpenDialog::Chord(_)) => {
                 self.with_chord(|chord, session| chord.press(session, key)).flatten()?
             }
@@ -206,6 +216,9 @@ impl SetSession {
             (Some(OpenDialog::Keyswitch(picker)), DialogSpot::Slot(slot)) => {
                 picker.toggle_slot(slot);
             }
+            (Some(OpenDialog::KeyswitchMap(map)), DialogSpot::MapCell(slot, column)) => {
+                map.click_cell(slot, column);
+            }
             (Some(OpenDialog::Chord(_)), DialogSpot::ChordRow(list, row)) => {
                 self.with_chord(|chord, session| chord.click_row(session, list, row));
             }
@@ -230,14 +243,19 @@ impl SetSession {
     }
 
     /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES
-    /// on the Keyswitch dialog writes its slots to its step; on the prompt's question or box YES is the reply and NO
-    /// refuses it; a picker takes no such answer.
+    /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument; on the
+    /// prompt's question or box YES is the reply and NO refuses it; a picker takes no such answer.
     fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
             Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
             Some(OpenDialog::Keyswitch(picker)) => {
                 if let Some(write) = picker.answer(button) {
                     self.run(&WRITE_STEP, Request::new(Target::Step(write)));
+                }
+            }
+            Some(OpenDialog::KeyswitchMap(map)) => {
+                if let Some((instrument, slots)) = map.answer(button) {
+                    self.write_keyswitch_map(&instrument, slots);
                 }
             }
             Some(other) => self.dialog = Some(other),
@@ -277,6 +295,15 @@ impl SetSession {
     pub fn pick_keyswitches(&mut self, pattern: &str, step: usize) {
         let picker = step_keyswitch_dialog(&self.document, pattern, None, step);
         self.open_dialog(OpenDialog::Keyswitch(picker));
+    }
+
+    /// A text typed or pasted into the box of the dialog shown: the Keyswitch Map's slot being renamed, else the prompt
+    /// waiting's (`type_in_box`).
+    pub fn type_in_dialog(&mut self, text: &str) {
+        match self.dialog.as_mut() {
+            Some(OpenDialog::KeyswitchMap(map)) => map.type_name(text),
+            _ => self.type_in_box(text),
+        }
     }
 
     /// The choices of the prompt waiting, where it asks by a picker, with the row its cursor is on.

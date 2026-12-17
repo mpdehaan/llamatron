@@ -5,6 +5,7 @@
 mod exporting;
 pub(super) mod fluidsynth_full;
 mod instrument_side;
+mod keyswitch_map;
 mod listening;
 mod page_walk;
 mod pages;

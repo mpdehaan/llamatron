@@ -84,6 +84,12 @@ pub const MSG_DESCRIBE_TIED:&str = "Step {step}: tie, holding the note before it
 pub const MSG_DESCRIBE_NOTE: &str = "Step {step}: {sound}, gate {gate}{chord}";
 pub const MSG_DESCRIBE_CHORD: &str = ", chord {chord}";
 pub const MSG_KEYSWITCH_DIALOG_TITLE: &str = "Keyswitches: step {step}";
+pub const MSG_KEYSWITCH_MAP_TITLE: &str = "Keyswitch Map: {instrument}";
+pub const MSG_KEYSWITCH_NAME_PROMPT: &str = "Name of slot {slot} (blank for none)";
+pub const MSG_KEYSWITCH_NOTE_TITLE: &str = "Note of slot {slot}";
+pub const MSG_KEYSWITCH_NOTE_NAMED_TITLE: &str = "Note of slot {slot}: {name}";
+pub const MSG_KEYSWITCH_PICKED_NOTE: &str = "Note    {note}";
+pub const MSG_KEYSWITCH_PICKED_OCTAVE: &str = "Octave  {octave}";
 pub const MSG_KEYSWITCH_LEAD_PROMPT: &str = "Keyswitch lead in milliseconds ({lowest} to {highest})";
 pub const MSG_LISTENING_TO_INSTRUMENT: &str = "listening to ({name}); L stops";
 /// The dialog that asks which MIDI CC a Mod Matrix slot reads.

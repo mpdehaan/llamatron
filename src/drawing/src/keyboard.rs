@@ -29,6 +29,8 @@ const KEY_GAP: usize = 1;
 const KEY_STRIDE: usize = KEY_WIDTH + KEY_GAP;
 const WHITE_ROW_INDENT: usize = 4;
 const BLACK_KEY_SHIFT: usize = 2;
+/// The pieces a key takes in a row of keys: the key and the gap after it.
+const PIECES_A_KEY: usize = 2;
 /// Signed, because the result may be negative when a name is wider than its key.
 const HALVES: i64 = units::HALVES as i64;
 
@@ -293,6 +295,31 @@ impl Keyboard {
         let both = Keyboard::both_octaves();
         vec![black, white, vec![(self.names_row(both, both), None)]]
     }
+}
+
+/// One octave of keys from C, as the Keyswitch Map's note picker draws it: only the key of a pitch class lit, and named
+/// under it.
+pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
+    let pitch_class = pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE);
+    let keyboard = Keyboard {
+        root: SHARP_NAMES[pitch_class as usize].to_string(),
+        half_steps: Vec::new(),
+        chord: vec![pitch_class],
+    };
+    // The rows from the last: the keys' names, the white keys, the black keys.
+    let mut rows = keyboard.rows();
+    let names = rows.pop().unwrap_or_default();
+    let white = rows.pop().unwrap_or_default();
+    let black = rows.pop().unwrap_or_default();
+    let pieces = 1 + WHITE_KEYS.len() * PIECES_A_KEY;
+    let width = WHITE_ROW_INDENT + WHITE_KEYS.len() * KEY_STRIDE;
+    let names: String = names.into_iter().map(|(text, _)| text).collect();
+    let names: String = names.chars().take(width).collect();
+    vec![
+        black.into_iter().take(pieces).collect(),
+        white.into_iter().take(pieces).collect(),
+        vec![(names.trim_end().to_string(), None)],
+    ]
 }
 
 pub struct KeyboardView {

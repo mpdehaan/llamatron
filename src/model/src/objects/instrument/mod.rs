@@ -33,7 +33,7 @@ use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 use crate::file::constants::file_format::InstrumentWords;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::ids::TrackId;
-use crate::objects::instrument::named_keyswitch::NOTE;
+use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NOTE};
 use crate::objects::instrument::previews::{starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument::settings::{
@@ -230,6 +230,17 @@ impl Instrument {
     pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
         let slots = self.get(&KEYSWITCHES);
         slots.iter().map(|slot| slot.as_ref().and_then(|keyswitch| keyswitch.own(&NOTE))).collect()
+    }
+
+    /// Its keyswitch map written whole from its slots, as the Keyswitch Map dialog answers it: an empty slot blank, and
+    /// no map where every slot is empty.
+    pub fn set_keyswitch_map(&mut self, slots: Vec<NamedKeyswitch>) -> Result<(), ValueError> {
+        let slots: Vec<Option<NamedKeyswitch>> = slots
+            .into_iter()
+            .map(|keyswitch| (!keyswitch.is_empty()).then_some(keyswitch))
+            .collect();
+        let map = slots.iter().any(Option::is_some).then_some(slots);
+        self.set(&KEYSWITCHES, map)
     }
 
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.

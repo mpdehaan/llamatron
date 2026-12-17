@@ -17,7 +17,7 @@ use crate::commands::action::CommandAction::{
     Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback,
 };
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
-use crate::commands::action::Modal::{Help, Songs};
+use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
     Back, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage, Tab,
     ToArrange,
@@ -490,7 +490,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 91] = [
             ActionTitle::KEYSWITCH_MAP,
             Some(Icon::Key),
             InstrumentSide,
-            &NotBuilt,
+            &OpenModal(Modal::KeyswitchMap),
         ),
     ),
     (

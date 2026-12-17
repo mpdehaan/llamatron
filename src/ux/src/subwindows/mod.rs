@@ -8,6 +8,7 @@ pub mod confirmation;
 pub mod help;
 pub mod keys_list;
 pub mod keyswitch;
+pub mod keyswitch_map;
 pub mod step_dialog;
 
 use crate::description::details::UiTabLabel;

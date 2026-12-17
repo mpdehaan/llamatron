@@ -123,6 +123,7 @@ pub const MSG_UNNAMED_CHORD_SUFFIX: &str = "?";
 pub const MSG_KEYSWITCH_NOTE: &str = "{name} ({number})";
 pub const MSG_KEYSWITCH_SLOT_NAMED: &str = "slot {slot}";
 pub const MSG_KEYSWITCH_SLOT_ROW: &str = "{slot:>2}   {toggle}   ";
+pub const MSG_KEYSWITCH_MAP_ROW: &str = " {slot:>2}  ";
 pub const MSG_SEMITONES_SHOWN: &str = "{number:+d} st";
 pub const MSG_SIGNED_NUMBER_SHOWN: &str = "{number:+d}";
 pub const MSG_PACE_SHOWN: &str = "every {number}";

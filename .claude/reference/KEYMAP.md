@@ -110,7 +110,12 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
 - A track's Instrument side: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · `P` Preview pattern (the pattern editor on the instrument's own preview
   pattern, made the first time; `ESC` back) · on the GM sound's picker, `L` tries the sound under the cursor once (C
-  major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · not built: Keyswitch map
+  major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · `K`
+  Keyswitch map (also its button): Up and Down move over the ten slots and down to OK and Cancel, Left and Right
+  between a slot's name and note or between the buttons · `N` types the slot's name in a box (`ENTER` takes it, `ESC`
+  drops it) · `ENTER` opens the note picker on the slot (Left and Right a semitone, Up and Down an octave, `ENTER`
+  takes, `ESC` closes) · `Bksp` empties the slot · OK writes the map, Cancel or `ESC` leaves it; a click puts the
+  cursor on a slot's name or note
 - A scale's page: `L` Listen (the scale once, upward)
 
 ## Pattern Page

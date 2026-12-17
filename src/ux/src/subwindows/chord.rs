@@ -6,12 +6,9 @@
 //! keyboard, with OK and Cancel at its foot (1551 A); and the row a click on its drawing lands on (1552 A).
 
 use llamatron_document::Document;
-use llamatron_drawing::boxes::Weight;
 use llamatron_drawing::chord_dialog::{ChordDialogDrawing, VISIBLE_ROWS};
-use llamatron_drawing::frame::{Frame, FrameEdge};
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
-use llamatron_drawing::{Styles, SPACE};
 use llamatron_model::objects::pattern::notes::{scale_half_steps, scale_root, scales_of_pattern};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -21,17 +18,12 @@ use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
 use llamatron_session::open_dialog::DialogSpot;
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
+use crate::subwindows::step_dialog::{
+    drawing_dialog, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, BOX_TOP, FLYOUT_SHIFT,
+};
 use crate::window::input::UiGridCell;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// How far the fly-out stands right of the lists, as the text UI places it.
-const FLYOUT_SHIFT: usize = 2;
-/// The fly-out's box sides, and the cells inside its box before its text.
-const BOX_SIDES: usize = 2;
-const BOX_INDENT: usize = 2;
-/// The fly-out box's top edge, above its first line.
-const BOX_TOP: usize = 1;
 /// The lines the fly-out's box covers at least: the lists' heading, their rows and the blank line under them.
 const FLYOUT_LINES: usize = 1 + VISIBLE_ROWS + 1;
 
@@ -91,10 +83,10 @@ pub fn chord_subwindow(dialog: &ChordDialog, document: &Document) -> UiSubwindow
     let mut lines = choice_lines(dialog, document);
     let drawing = drawing(dialog.picker());
     if let Some(flyout) = drawing.flyout_lines() {
-        lay_flyout_over(&mut lines, &flyout, drawing.width());
+        lay_flyout_over(&mut lines, &flyout, drawing.width(), FLYOUT_LINES);
     }
     let target = UiTargetId(UiTargetRange::ChordDrawing.first());
-    drawing_dialog(dialog.picker().title(), &lines, target, &drawn_cursor(&drawing))
+    drawing_dialog(dialog.picker().title(), &lines, target, Some(&drawn_cursor(&drawing)))
 }
 
 /// Where the cursor is drawn: on the fly-out's row where it is open, else on its list's.
@@ -123,34 +115,4 @@ pub fn chord_spot(dialog: &ChordDialog, cell: UiGridCell) -> Option<DialogSpot> 
     }
     let (list, row) = drawing.row_at(line, column)?;
     Some(DialogSpot::ChordRow(list, row))
-}
-
-/// The fly-out's lines in a box laid over the dialog's lines, from their top, shifted right as the text UI shifts it.
-fn lay_flyout_over(lines: &mut Vec<Text>, flyout: &[Text], width: usize) {
-    let frame = Frame::new(Weight::Heavy);
-    let box_width = width - FLYOUT_SHIFT;
-    let inner = box_width - BOX_SIDES - BOX_INDENT;
-    let mut content: Vec<Text> = flyout.to_vec();
-    let shown =
-        content.iter().rposition(|line| !line.text().trim().is_empty()).map_or(0, |last| last + 1);
-    content.truncate(shown.max(FLYOUT_LINES - BOX_SIDES));
-    content.resize(content.len().max(FLYOUT_LINES - BOX_SIDES), Text::default());
-    let mut boxed = vec![Text::plain(&frame.edge(FrameEdge::Top, box_width - BOX_SIDES))];
-    for line in content {
-        let mut framed = Text::plain(&format!("{}{SPACE}", frame.bar()));
-        framed.append_text(&line.slice_cells(inner));
-        framed.append(&SPACE.repeat(inner.saturating_sub(line.cell_len())), Styles::PLAIN);
-        framed.append(&format!("{SPACE}{}", frame.bar()), Styles::PLAIN);
-        boxed.push(framed);
-    }
-    boxed.push(Text::plain(&frame.edge(FrameEdge::Bottom, box_width - BOX_SIDES)));
-    if lines.len() < boxed.len() {
-        lines.resize(boxed.len(), Text::default());
-    }
-    for (line, framed) in lines.iter_mut().zip(boxed) {
-        let mut laid = line.slice(0, FLYOUT_SHIFT);
-        laid.append(&SPACE.repeat(FLYOUT_SHIFT.saturating_sub(laid.cell_len())), Styles::PLAIN);
-        laid.append_text(&framed);
-        *line = laid;
-    }
 }

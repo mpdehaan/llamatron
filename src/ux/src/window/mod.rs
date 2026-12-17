@@ -778,7 +778,7 @@ impl UiWindow {
         if entry.target == self.sidebar().filter {
             self.session.navigation.sidebar_mut().filter = entry.text;
         } else if entry.target == UiTargetId(UiTargetRange::TextBox.first()) {
-            self.session.type_in_box(&entry.text);
+            self.session.type_in_dialog(&entry.text);
         }
     }
 
