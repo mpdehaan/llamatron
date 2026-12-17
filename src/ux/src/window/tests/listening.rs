@@ -289,6 +289,44 @@ fn i_on_a_kit_pattern_opened_from_a_tracks_clip_opens_that_tracks_instrument() {
     assert_eq!(played.kit_instrument_opened(), Some(played.track), "the first that plays it");
 }
 
+/// I on a kit pattern's Kit opens its track's Instrument side on the Oscillators tab, the voice under the kit's cursor
+/// chosen there, as the text UI opened it (G-110e).
+#[test]
+fn i_on_a_kit_pattern_opens_the_oscillators_tab_on_the_voice_under_the_cursor() {
+    let mut played = played_by_one_track(TrackType::Kit);
+    played.open_from_sidebar();
+    played.click_page();
+    let window = &mut played.window;
+    down_into_drawing(window, tabs::KIT);
+    window.perform(key(Key::Up));
+    let shown = window.shown_pattern().expect("the pattern's page");
+    let voice = shown.page(&window.session.document).kit_voice_number();
+    window.perform(key(OPEN_INSTRUMENT_KEY));
+    assert_eq!(*window.page_address(), PageAddress::Track { track: played.track }, "its track");
+    let visit = window.session.navigation.trail().top();
+    assert_eq!(visit.tab, Some(part_tabs::OSCILLATORS), "the Oscillators tab");
+    assert_eq!(visit.kit_voice, voice, "the voice under the cursor is chosen");
+}
+
+/// I on the Kit of a kit instrument's preview pattern, which its Instrument side's Preview pattern opened, opens
+/// nothing, as the text UI refused it (G-110d).
+#[test]
+fn i_on_a_kit_instruments_preview_pattern_opens_nothing() {
+    let mut played = played_by_one_track(TrackType::Kit);
+    let window = &mut played.window;
+    assert!(window.open(PageAddress::Track { track: played.track }), "the track opens");
+    window.session.navigation.trail_mut().top_mut().tab = Some(INSTRUMENT_SIDE);
+    window.perform(choose(Command::PreviewPattern));
+    let preview = window.page_address().clone();
+    let is_pattern = matches!(preview, PageAddress::Item { mode: SidebarMode::Patterns, .. });
+    assert!(is_pattern, "the preview pattern opens");
+    played.click_page();
+    let window = &mut played.window;
+    down_into_drawing(window, tabs::KIT);
+    window.perform(key(OPEN_INSTRUMENT_KEY));
+    assert_eq!(*window.page_address(), preview, "the preview pattern's page stays");
+}
+
 /// K on a note of a pattern opened from a track's clip offers the keyswitch slots of that track's instrument, though
 /// another track plays it too, as the text UI's did (G-107a); from the sidebar, no one instrument is known.
 #[test]

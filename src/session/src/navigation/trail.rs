@@ -15,8 +15,8 @@ use crate::navigation::gesture::{DragStart, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternView;
 
-/// The kit's voice a page shows the settings of as it opens.
-const FIRST_VOICE: usize = 1;
+/// The kit's voice a page shows the settings of as it opens, the first, as voices are numbered from 1.
+pub const FIRST_VOICE: usize = 1;
 
 /// Arrange, and the pages open over it, each with where its cursor is, and the tab a pattern's page last showed, which
 /// the next pattern's page opens on, so that patterns compare tab by tab. `ESC` closes the topmost, never Arrange.

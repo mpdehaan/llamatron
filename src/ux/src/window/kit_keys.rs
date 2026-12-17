@@ -10,9 +10,11 @@
 
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
+use llamatron_model::constants::tabs;
+use llamatron_model::objects::instrument::previews::is_preview;
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_model::objects::pattern::kit_hits::HitVelocity;
+use llamatron_model::pages::sound_tabs::part_tabs::OSCILLATORS;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
@@ -66,23 +68,26 @@ impl UiWindow {
         self.session.say_started(Some(heard));
     }
 
-    /// Whether a kit's grid is shown whose instrument a track plays it through, which I opens.
+    /// Whether a kit's grid is shown whose instrument a track plays it through, which I opens; never on an instrument's
+    /// preview pattern, which its instrument's page opened, as the text UI had it.
     pub(crate) fn has_kit_instrument(&self) -> bool {
         let shown = self.shown_pattern();
         shown.is_some_and(|shown| {
-            shown.tab == tabs::KIT && shown.page(&self.session.document).kit_track().is_some()
+            let page = shown.page(&self.session.document);
+            shown.tab == tabs::KIT && !is_preview(page.name) && page.kit_track().is_some()
         })
     }
 
-    /// I: the track whose instrument plays the pattern opened on its Instrument side.
+    /// I: the track whose instrument plays the pattern opened on its Instrument side's Oscillators tab, the voice under
+    /// the cursor chosen, as the text UI opened it.
     pub(crate) fn open_kit_instrument(&mut self) {
-        let shown = self.shown_pattern();
-        let Some(track) = shown.and_then(|shown| shown.page(&self.session.document).kit_track())
-        else {
-            return;
-        };
+        let Some(shown) = self.shown_pattern() else { return };
+        let page = shown.page(&self.session.document);
+        let (Some(track), voice) = (page.kit_track(), page.kit_voice_number()) else { return };
         if self.open(PageAddress::Track { track }) {
-            self.session.navigation.trail_mut().top_mut().tab = Some(INSTRUMENT_SIDE);
+            let visit = self.session.navigation.trail_mut().top_mut();
+            visit.tab = Some(OSCILLATORS);
+            visit.kit_voice = voice;
         }
     }
 }

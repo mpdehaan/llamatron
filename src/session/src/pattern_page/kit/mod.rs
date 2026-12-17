@@ -8,6 +8,7 @@ pub mod edits;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
 
+use crate::navigation::trail::FIRST_VOICE;
 use crate::pattern_page::PatternPage;
 
 impl PatternPage<'_> {
@@ -22,8 +23,18 @@ impl PatternPage<'_> {
     /// The voice under the cursor.
     pub fn kit_row(&self) -> KitRow {
         let mut rows = self.kit_rows();
-        let place = self.view.kit().voice().min(rows.len() - 1);
+        let place = self.voice_place(rows.len());
         rows.swap_remove(place)
+    }
+
+    /// The voice under the cursor by its number, as a kit's Instrument side numbers its voices.
+    pub fn kit_voice_number(&self) -> usize {
+        self.voice_place(self.voice_count()) + FIRST_VOICE
+    }
+
+    /// The voice under the cursor by its place from 0 among a count of voices, the last where the cursor is past it.
+    fn voice_place(&self, count: usize) -> usize {
+        self.view.kit().voice().min(count.saturating_sub(1))
     }
 
     /// The hit of the voice and the step under the cursor.
