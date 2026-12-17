@@ -183,8 +183,7 @@ impl StepGrid {
         };
         let bottom = if is_rule(last + 1) { line_middle(last + 1) } else { (last + 1) * DOTS_DOWN };
         let columns = self.columns();
-        let lines =
-            (self.first..self.last).filter_map(|step| columns.step_line(step, (top, bottom)));
+        let lines = columns.line_steps().filter_map(|step| columns.step_line(step, (top, bottom)));
         drawing.primitives.extend(lines);
     }
 
@@ -283,6 +282,10 @@ mod tests {
     use super::*;
     use crate::drawn::Role;
 
+    /// The roles of the lines a grid of steps draws down between its steps, from the lightest to the heaviest.
+    const STEP_LINE_ROLES: [Role; 4] =
+        [Role::StepLine, Role::BeatLine, Role::GroupLine, Role::BarLine];
+
     fn grid_with_cursor() -> StepGrid {
         let (first, last, steps) = (0, 4, 4);
         let cursor_step = CURSOR_STEP;
@@ -328,8 +331,7 @@ mod tests {
 
     /// The spans down of the lines at the left of the steps, whatever their role.
     fn step_line_spans(drawing: &Drawing) -> Vec<(u32, u32)> {
-        let roles = [Role::StepLine, Role::BeatLine, Role::BarLine];
-        let lines = roles.iter().flat_map(|role| drawing.lines_of(*role));
+        let lines = STEP_LINE_ROLES.iter().flat_map(|role| drawing.lines_of(*role));
         lines.map(|(from, to)| (from.y, to.y)).collect()
     }
 
@@ -351,10 +353,10 @@ mod tests {
             vec![(top, foot); SIDES],
             "the sides go on below the grid's last row"
         );
-        let steps = grid.last - grid.first;
+        let lines = grid.columns().line_steps().count();
         assert_eq!(
             step_line_spans(&drawing),
-            vec![(top, foot); steps],
+            vec![(top, foot); lines],
             "from the top rule down the rows"
         );
     }
@@ -393,7 +395,7 @@ mod tests {
         let drawing = rows.drawing(&[], &mut Map::default());
         let foot = line_middle(1);
         assert_eq!(side_spans(&drawing), vec![(0, foot); SIDES]);
-        assert_eq!(step_line_spans(&drawing), vec![(0, foot); grid.last - grid.first]);
+        assert_eq!(step_line_spans(&drawing), vec![(0, foot); grid.columns().line_steps().count()]);
         let closing = grid.with_parts(vec![StepGridPart::Rule(RuledLineKind::Bottom)]);
         let drawing = closing.drawing(&[], &mut Map::default());
         assert_eq!(side_spans(&drawing), vec![(0, line_middle(0)); SIDES]);

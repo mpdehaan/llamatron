@@ -7,19 +7,23 @@
 use std::collections::HashMap;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures;
+use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
 use llamatron_drawing::SPACE;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::pattern;
+use llamatron_model::objects::pattern::{self, Pattern};
+use llamatron_model::objects::song::Song;
+use llamatron_model::values::grouping::Grouping;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_NAME_LABEL, MSG_STEP_HEADING,
-    MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL,
+    MSG_NAME_LABEL, MSG_STEP_HEADING, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::text::window::{
     MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
@@ -29,7 +33,7 @@ use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::UiDescriptionReader;
-use crate::window::input::UiClickCount;
+use crate::window::input::{UiClickCount, UiGlassRoom, UiUserInput};
 use crate::window::UiWindow;
 
 fn wizard_song() -> Document {
@@ -256,19 +260,39 @@ fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
     assert!(blocked > 0, "no pattern's Grid has a blocked cell");
 }
 
-/// The wizard's song with every pattern in a time signature at a step size, the window on its Patterns mode, and the
-/// patterns' names.
-fn on_patterns_in(signature: &str, step_size: &str) -> (UiDescriptionReader, Vec<String>) {
-    let mut setlist = wizard_song().setlist().clone();
+/// A song's or a pattern's own time signature, and its own grouping where it chooses one.
+fn set_meter<O: HasSettings>(object: &mut O, signature: &str, grouping: Option<&str>) {
     let signature = TimeSignature::from_text(signature).expect("a time signature");
+    object.set(&pattern::TIME_SIGNATURE, Some(signature)).expect("a time signature it takes");
+    let grouping = grouping.map(|grouping| Grouping::from_text(grouping).expect("a grouping"));
+    object.set(&pattern::GROUPING, grouping).expect("a grouping it takes");
+}
+
+/// The wizard's song, current, changed by an edit, with every pattern changed by an edit and at a step size, the window
+/// on its Patterns mode, and the patterns' names.
+fn on_patterns_edited(
+    edit_song: impl Fn(&mut Song),
+    edit_pattern: impl Fn(&mut Pattern),
+    step_size: &str,
+) -> (UiDescriptionReader, Vec<String>) {
+    let mut setlist = wizard_song().setlist().clone();
+    edit_song(setlist.song_mut(MADE_BY_THE_WIZARD).expect("the wizard's song"));
     let step_size = pattern::STEP_SIZE.taken(&Data::text(step_size)).expect("a step size");
     let names = setlist.names_of(SetSectionWords::PATTERNS);
     for name in &names {
         let pattern = setlist.pattern_mut(name).expect("the set's pattern");
-        pattern.set(&pattern::TIME_SIGNATURE, Some(signature)).expect("a time signature it takes");
+        edit_pattern(pattern);
         pattern.set(&pattern::STEP_SIZE, Some(step_size)).expect("a step size it takes");
     }
-    (on_patterns(Document::new(setlist, None)), names)
+    let mut document = Document::new(setlist, None);
+    document.select_song(MADE_BY_THE_WIZARD);
+    (on_patterns(document), names)
+}
+
+/// The wizard's song with every pattern in a time signature at a step size, the window on its Patterns mode, and the
+/// patterns' names.
+fn on_patterns_in(signature: &str, step_size: &str) -> (UiDescriptionReader, Vec<String>) {
+    on_patterns_edited(|_| {}, |pattern| set_meter(pattern, signature, None), step_size)
 }
 
 /// Whether a line of a drawing is its line of step numbers: the heading after the frame's first column.
@@ -276,26 +300,26 @@ fn is_step_numbers_line(line: &&String) -> bool {
     line.chars().skip(1).collect::<String>().starts_with(MSG_STEP_HEADING)
 }
 
-/// The columns of a drawing where its frame's sides or a line between steps is drawn as a shape, each with whether it
-/// is a bar line.
-fn step_line_columns(drawing: &Drawing) -> HashMap<usize, bool> {
-    let roles = [Role::StepLine, Role::BeatLine, Role::BarLine];
+/// The roles of the lines a drawing draws down between its steps, from the lightest to the heaviest.
+const STEP_LINE_ROLES: [Role; 4] = [Role::StepLine, Role::BeatLine, Role::GroupLine, Role::BarLine];
+
+/// The columns of a drawing where its frame's sides or a line between steps is drawn as a shape, each with its role: a
+/// line between steps where one stands over the frame's side.
+fn step_line_columns(drawing: &Drawing) -> HashMap<usize, Role> {
     let column = |x: u32| (x / DOTS_ACROSS) as usize;
-    let lines = drawing.primitives.iter().flat_map(|primitive| match primitive {
-        Primitive::Line { from, role, .. } if roles.contains(role) => {
-            vec![(column(from.x), *role == Role::BarLine)]
-        }
-        Primitive::Line { from, to, role: Role::GridFrame } if from.x == to.x => {
-            vec![(column(from.x), false)]
-        }
-        _ => Vec::new(),
-    });
-    lines.collect()
+    let down = |primitive: &Primitive| match primitive {
+        Primitive::Line { from, to, role } if from.x == to.x => Some((column(from.x), *role)),
+        _ => None,
+    };
+    let lines: Vec<(usize, Role)> = drawing.primitives.iter().filter_map(down).collect();
+    let sides = lines.iter().filter(|(_, role)| *role == Role::GridFrame);
+    let steps = lines.iter().filter(|(_, role)| STEP_LINE_ROLES.contains(role));
+    sides.chain(steps).copied().collect()
 }
 
-/// The step numbers a tab of the open pattern shows, each with whether the line at its left, drawn as a shape, is a
-/// bar line.
-fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)> {
+/// The lines a tab of the open pattern draws down from its step numbers' line, left to right after its label's, each
+/// with the number of the step at its right, none at the grid's right edge, and its role.
+fn step_lines(reader: &UiDescriptionReader) -> Vec<(Option<usize>, Role)> {
     let page = reader.details().cloned().expect("the pattern's page");
     let drawing = page
         .grid
@@ -309,15 +333,23 @@ fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)
     let mut texts = Vec::new();
     let mut text = String::new();
     for (column, character) in line.chars().map(String::from).enumerate() {
-        if let Some(is_bar) = shapes.get(&column).copied() {
-            edges.push(is_bar);
+        if let Some(role) = shapes.get(&column).copied() {
+            edges.push(role);
             texts.push(std::mem::take(&mut text));
         } else {
             text.push_str(&character);
         }
     }
-    let numbered = edges.iter().zip(texts.iter().skip(1)).skip(1);
-    numbered.filter_map(|(is_bar, text)| Some((text.trim().parse().ok()?, *is_bar))).collect()
+    texts.push(text);
+    let numbered = edges.into_iter().zip(texts.into_iter().skip(1)).skip(1);
+    numbered.map(|(role, text)| (text.trim().parse().ok(), role)).collect()
+}
+
+/// The step numbers a tab of the open pattern shows, each with whether the line at its left, drawn as a shape, is a
+/// bar line.
+fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)> {
+    let is_bar = |(number, role): (Option<usize>, Role)| Some((number?, role == Role::BarLine));
+    step_lines(reader).into_iter().filter_map(is_bar).collect()
 }
 
 /// A time signature, a step size, and how many steps a bar of the one lasts at the other.
@@ -342,6 +374,172 @@ fn later_bar_lines(reader: &mut UiDescriptionReader, name: &str, steps_a_bar: us
     }
     later
 }
+
+/// A time signature, the grouping a pattern chooses in it, and the steps whose lines at their left start the bar, a
+/// group and a beat in one bar of it at 1/16 steps, as UX-77's examples give them; every other line is a step's.
+struct UiMeterCase {
+    signature: &'static str,
+    grouping: Option<&'static str>,
+    bar_steps: usize,
+    groups: &'static [usize],
+    beats: &'static [usize],
+}
+
+/// The step size the meters' lines are held at.
+const SIXTEENTHS: &str = "1/16";
+
+const METER_CASES: [UiMeterCase; 5] = [
+    UiMeterCase {
+        signature: "4/4",
+        grouping: None,
+        bar_steps: 16,
+        groups: &[5, 9, 13],
+        beats: &[],
+    },
+    UiMeterCase { signature: "3/4", grouping: None, bar_steps: 12, groups: &[5, 9], beats: &[] },
+    UiMeterCase {
+        signature: "6/8",
+        grouping: None,
+        bar_steps: 12,
+        groups: &[7],
+        beats: &[3, 5, 9, 11],
+    },
+    UiMeterCase {
+        signature: "7/8",
+        grouping: None,
+        bar_steps: 14,
+        groups: &[5, 9],
+        beats: &[3, 7, 11, 13],
+    },
+    UiMeterCase {
+        signature: "11/8",
+        grouping: Some("3+3+3+2"),
+        bar_steps: 22,
+        groups: &[7, 13, 19],
+        beats: &[3, 5, 9, 11, 15, 17, 21],
+    },
+];
+
+impl UiMeterCase {
+    /// The role of the line at the left of a step of the bar, from 1, the line at the right of its last step a bar's.
+    fn role(&self, step: usize) -> Role {
+        match step {
+            _ if (step - 1).is_multiple_of(self.bar_steps) => Role::BarLine,
+            _ if self.groups.contains(&step) => Role::GroupLine,
+            _ if self.beats.contains(&step) => Role::BeatLine,
+            _ => Role::StepLine,
+        }
+    }
+}
+
+/// The views of the open one-bar pattern that show it, each held to show the whole bar and draw its lines as a case
+/// gives them, the line at the right of its last step a bar's; how many views were held.
+fn views_held_to(reader: &mut UiDescriptionReader, case: &UiMeterCase) -> usize {
+    let mut held = 0;
+    for tab in [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB] {
+        if !reader.click(tab, UiClickCount::Single) {
+            continue;
+        }
+        let lines = step_lines(reader);
+        let numbers: Vec<Option<usize>> = (1..=case.bar_steps).map(Some).chain([None]).collect();
+        let shown: Vec<Option<usize>> = lines.iter().map(|(number, _)| *number).collect();
+        assert_eq!(shown, numbers, "{} {tab} shows the whole bar", case.signature);
+        let end = case.bar_steps + 1;
+        let wrong = lines.iter().find(|(number, role)| *role != case.role(number.unwrap_or(end)));
+        assert_eq!(wrong, None, "{} {tab}: a line not as its meter says", case.signature);
+        held += 1;
+    }
+    held
+}
+
+/// A glass wide enough for every view of a bar of 11/8 at 1/16 steps.
+const WIDE: UiGlassRoom = UiGlassRoom { lines: 40, columns: 200 };
+
+/// The window on the wizard's song with every pattern one bar long at 1/16 steps, changed by an edit of the song and of
+/// each pattern, the first pattern open on a glass wide enough for every view of the bar.
+fn on_one_bar_patterns(
+    edit_song: impl Fn(&mut Song),
+    edit_pattern: impl Fn(&mut Pattern),
+    bar_steps: usize,
+) -> UiDescriptionReader {
+    let one_bar = |pattern: &mut Pattern| {
+        edit_pattern(pattern);
+        pattern.set_steps(bar_steps as i128).expect("a bar's steps");
+    };
+    let (mut reader, names) = on_patterns_edited(edit_song, one_bar, SIXTEENTHS);
+    reader.send(UiUserInput::Room(WIDE));
+    open_pattern(&mut reader, &names[0]);
+    reader
+}
+
+/// The Roll, the Grid and the Kit draw four weights of line from a pattern's time signature and grouping: a bar's line
+/// at its start and its end, a group's at each group of beats, a beat's at each beat and a step's between: 3/4 a bar at
+/// steps 1 and 13 and groups at 5 and 9; 6/8 a group at 7 and beats at 3, 5, 9 and 11; 7/8, counted 2+2+3, a bar at 1
+/// and 15, groups at 5 and 9; 11/8 counted 3+3+3+2.
+#[test]
+fn every_view_of_a_pattern_draws_its_bars_groups_beats_and_steps_by_four_weights_of_line() {
+    for case in &METER_CASES {
+        let in_meter = |pattern: &mut Pattern| set_meter(pattern, case.signature, case.grouping);
+        let mut reader = on_one_bar_patterns(|_| {}, in_meter, case.bar_steps);
+        assert!(views_held_to(&mut reader, case) > 0, "{} shows no view of steps", case.signature);
+    }
+}
+
+/// The song in 7/8 counted 3+2+2 and its patterns at 1/16 steps.
+const SONG_METER: (&str, &str) = ("7/8", "3+2+2");
+const SONG_GROUPING_CASE: UiMeterCase = UiMeterCase {
+    signature: "7/8",
+    grouping: None,
+    bar_steps: 14,
+    groups: &[7, 11],
+    beats: &[3, 5, 9, 13],
+};
+
+/// A pattern that leaves its time signature and grouping out takes the song's grouping: its Details show the song's
+/// 3+2+2 from the song, and its views draw its groups at steps 7 and 11.
+#[test]
+fn a_pattern_in_the_songs_time_signature_takes_the_songs_grouping() {
+    let (signature, grouping) = SONG_METER;
+    let in_song_meter = |song: &mut Song| set_meter(song, signature, Some(grouping));
+    let mut reader = on_one_bar_patterns(in_song_meter, |_| {}, SONG_GROUPING_CASE.bar_steps);
+    let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
+    let source = Some(InheritedFrom::Song.source_text());
+    assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, source));
+    assert!(views_held_to(&mut reader, &SONG_GROUPING_CASE) > 0);
+}
+
+/// A pattern in a time signature of its own other than the song's leaves the song's grouping: at 5/8 its Details show
+/// 5/8's usual 3+2, from nowhere above, and its views a group at step 7; Grouping's `]` chooses 2+3, a group at step 5.
+#[test]
+fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usual_one() {
+    let (signature, grouping) = SONG_METER;
+    let in_song_meter = |song: &mut Song| set_meter(song, signature, Some(grouping));
+    let in_five = |pattern: &mut Pattern| set_meter(pattern, FIVE_EIGHT.signature, None);
+    let usual = FIVE_EIGHT;
+    let mut reader = on_one_bar_patterns(in_song_meter, in_five, usual.bar_steps);
+    let shown = |reader: &UiDescriptionReader| {
+        let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
+        (field.value_text.clone(), field.source_text.clone())
+    };
+    assert_eq!(shown(&reader), ("3+2".to_string(), None));
+    assert!(views_held_to(&mut reader, &usual) > 0);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    assert!(reader.move_to(MSG_GROUPING_LABEL));
+    reader.press(Key::Character(']'));
+    assert_eq!(shown(&reader), ("2+3".to_string(), None));
+    assert!(views_held_to(&mut reader, &FIVE_EIGHT_TWO_THREE) > 0);
+}
+
+/// 5/8 at 1/16 steps in its usual 3+2, and counted 2+3.
+const FIVE_EIGHT: UiMeterCase = UiMeterCase {
+    signature: "5/8",
+    grouping: None,
+    bar_steps: 10,
+    groups: &[7],
+    beats: &[3, 5, 9],
+};
+const FIVE_EIGHT_TWO_THREE: UiMeterCase =
+    UiMeterCase { groups: &[5], beats: &[3, 7, 9], ..FIVE_EIGHT };
 
 /// The Roll, the Grid and the Kit draw a bar line at the left of each step that starts a bar of the pattern's time
 /// signature at its step size, and at no other step: every 8 steps at 4/4 in eighths, every 12 at 3/4 in sixteenths,

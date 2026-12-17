@@ -50,6 +50,7 @@ pub const MSG_TEXT_LABEL: &str = "Text";
 pub const MSG_SCALE_LABEL: &str = "Scale";
 pub const MSG_TEMPO_LABEL: &str = "Tempo";
 pub const MSG_TIME_SIGNATURE_LABEL: &str = "Time signature";
+pub const MSG_GROUPING_LABEL: &str = "Grouping";
 pub const MSG_ENTRY_SIZE_LABEL: &str = "Entry size";
 pub const MSG_VELOCITY_PERCENT_LABEL: &str = "Velocity";
 /// Each part of a scene's tempo ramps and of a clip's or scene's velocity ramps.

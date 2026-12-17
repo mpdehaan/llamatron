@@ -463,6 +463,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
         &mut tour,
     );
+    main_paths::a_patterns_roll_and_grid_are_pictured_in_each_meter(&mut tour);
     tour.finish();
 }
 

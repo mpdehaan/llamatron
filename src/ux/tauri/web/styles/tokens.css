@@ -51,7 +51,7 @@
   --key-sunk: inset -1px 1px 3px rgb(0 0 0 / 55%);
   --key-on-outline: 0 0 0 2px #ffffff;
   --hairline: 1px;
-  /* A drawing's heavy line, such as a beat line or an octave's boundary, and its heaviest, a bar line. */
+  /* A drawing's heavy line, such as a group's line or an octave's boundary, and its heaviest, a bar line. */
   --heavy-line: 2px;
   --heaviest-line: 3px;
   /* A drawing's cursor outline; the play head's light and the soft glow around it, near and wide (the user,

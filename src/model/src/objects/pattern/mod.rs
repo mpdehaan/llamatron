@@ -60,8 +60,8 @@ use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name};
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
-    entry_size_above, PatternContext, DIRECTION, ENTRY_SIZE, GROUP, MAX_STEP_SIZE, STEP_SIZE,
-    TIME_SIGNATURE,
+    entry_size_above, grouping_played, time_signature_played, PatternContext, DIRECTION,
+    ENTRY_SIZE, GROUP, GROUPING, MAX_STEP_SIZE, STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{

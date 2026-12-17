@@ -8,6 +8,7 @@ pub struct SongWords;
 impl SongWords {
     pub const TEMPO: &'static str = "tempo";
     pub const TIME_SIGNATURE: &'static str = "time_signature";
+    pub const GROUPING: &'static str = "grouping";
     pub const ENTRY_SIZE: &'static str = "entry_size";
     pub const SCALE: &'static str = "scale";
     pub const GROOVE: &'static str = "groove";

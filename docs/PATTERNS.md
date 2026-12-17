@@ -48,6 +48,7 @@ pattern's settings. The next tabs show its steps, by the pattern's
 | Size | The number of steps, from 1 to 4096 |
 | Step size | How long a step is. By default it is the set's, on the [Set tab](MODEL.md#set-tab), shown with `(from set)`. |
 | Time signature | The pattern's own time signature. By default it is the song's, shown with `(from song)`. |
+| Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. While the pattern plays in the song's time signature, it is by default the song's, shown with `(from song)`. In a time signature of its own, it is by default the meter's usual grouping. |
 | Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
 | Step direction | The order the steps play in. See [Play Directions](#play-directions). |
 
@@ -62,11 +63,27 @@ The line under the fields shows which steps are in view when they do not
 fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
 the cursor.
 
-The Roll, the Grid and the Kit draw bar lines from the pattern's time
-signature at its step size. A double line starts a bar, a bright line starts
-a beat, and a dim line stands between any other two steps. In 3/4 with
-sixteenth-note steps, a bar starts every 12 steps. In 4/4 with eighth-note
-steps, a bar starts every 8.
+The Roll, the Grid and the Kit draw the lines between steps in four weights,
+from the pattern's time signature and grouping at its step size. The
+thickest line stands at the start and the end of a bar. A heavy line starts
+each group of beats. A thin bright line starts each beat, and a dim line
+stands between any other two steps. The beat is the time signature's note
+value, such as a quarter in 3/4 or an eighth in 6/8 and 7/8. The table
+gives the lines with sixteenth-note steps.
+
+| Time signature | Bar lines | Group lines | Beat lines |
+| --- | --- | --- | --- |
+| 4/4 | steps 1 and 17 | 5, 9, 13 | none |
+| 3/4 | 1 and 13 | 5, 9 | none |
+| 6/8 | 1 and 13 | 7 | 3, 5, 9, 11 |
+| 7/8, counted 2+2+3 | 1 and 15 | 5, 9 | 3, 7, 11, 13 |
+
+Where no grouping is chosen, each meter plays its usual one. In 2/4, 3/4
+and 4/4 each beat is its own group. The beats of 6/8, 9/8 and 12/8 go in
+threes. 5/8 is counted 3+2, and 7/8 is counted 2+2+3. Other meters of
+eighths go in twos, with the last group three where the beats are odd. A
+grouping that does not fill the bar plays as the usual one, such as 2+2+3
+left on a pattern moved to 3/4.
 
 The legend at the foot of the Roll, Grid and Kit tabs lists the keys that act
 there. Click an entry to give its command.

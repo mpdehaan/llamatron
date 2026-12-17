@@ -55,7 +55,9 @@ pub enum Role {
     StepLine,
     /// The line at the left of a step that starts a beat.
     BeatLine,
-    /// The line at the left of a step that starts a bar.
+    /// The line at the left of a step that starts a group of beats.
+    GroupLine,
+    /// The line at the left of a step that starts a bar, and at the right of a bar's last step.
     BarLine,
     /// The line under the lowest pitch of an octave.
     OctaveBoundary,

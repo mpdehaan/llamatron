@@ -1,46 +1,52 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The steps of a pattern that start a bar or a beat, in its time signature at its step size, which every view of the
-//! pattern draws its lines at.
+//! What each step of a pattern starts in its time signature and grouping at its step size (a bar, a group of beats, a
+//! beat, or only itself), which every view of the pattern draws its lines by.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 
 use crate::addresses::scope::ReadScope;
-use crate::objects::pattern::{Pattern, TIME_SIGNATURE};
+use crate::objects::pattern::{grouping_played, time_signature_played, Pattern};
 
-/// The steps that start a bar, and the steps that start a beat, a bar's first step among them.
+/// The largest of the meter's parts a step starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeterPlace {
+    Bar,
+    Group,
+    Beat,
+    Step,
+}
+
+/// What each step starts, and the end of the last step, which starts a bar where the pattern fills its bars.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BeatSteps {
-    bars: Vec<usize>,
-    beats: Vec<usize>,
+    places: Vec<MeterPlace>,
 }
 
 impl BeatSteps {
-    /// A pattern's, in its own time signature, else the song's of a scope, at its step size.
+    /// A pattern's, in the time signature and grouping it plays in the song of a scope, at its step size.
     pub fn of(pattern: &Pattern, scope: ReadScope<'_>) -> BeatSteps {
-        let signature =
-            pattern.own(&TIME_SIGNATURE).unwrap_or_else(|| scope.song().get(&TIME_SIGNATURE));
+        let signature = time_signature_played(pattern, scope.song());
+        let group_starts = grouping_played(pattern, scope.song()).starts();
         let step_size = scope.setlist().pattern_step_size(pattern);
-        let mut steps = BeatSteps::default();
-        for step in 0..pattern.step_count().max(0) as usize {
-            let time = step_size * Rational::whole(step as i128);
-            if signature.starts_a_bar(time) {
-                steps.bars.push(step);
+        let beat_length = Rational::new(1, signature.unit() as i128);
+        let place = |step: usize| {
+            let beats = step_size * Rational::whole(step as i128) / beat_length;
+            if !beats.is_whole() {
+                return MeterPlace::Step;
             }
-            if signature.starts_a_beat(time) {
-                steps.beats.push(step);
+            match (beats.numerator() % i128::from(signature.beats())) as i64 {
+                0 => MeterPlace::Bar,
+                beat if group_starts.contains(&beat) => MeterPlace::Group,
+                _ => MeterPlace::Beat,
             }
-        }
-        steps
+        };
+        BeatSteps { places: (0..=pattern.step_count().max(0) as usize).map(place).collect() }
     }
 
-    pub fn is_bar(&self, step: usize) -> bool {
-        self.bars.contains(&step)
-    }
-
-    pub fn is_beat(&self, step: usize) -> bool {
-        self.beats.contains(&step)
+    /// What a step starts, the step after the last among them; a step past those only itself.
+    pub fn place(&self, step: usize) -> MeterPlace {
+        self.places.get(step).copied().unwrap_or(MeterPlace::Step)
     }
 }

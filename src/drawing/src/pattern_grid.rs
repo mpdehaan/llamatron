@@ -5,7 +5,7 @@
 //! the frame's sides, the lines between steps, the cursor's outline and where the line of the moment playing can
 //! stand.
 
-use llamatron_model::objects::pattern::beat_steps::BeatSteps;
+use llamatron_model::objects::pattern::beat_steps::{BeatSteps, MeterPlace};
 use llamatron_strings::{labels, marks};
 
 use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
@@ -100,15 +100,14 @@ impl LabelKind {
     }
 }
 
-/// What the line at the left of a step is: a bar line where the step starts a bar, a beat line where it starts a beat,
-/// and a step line between any other two steps.
+/// What the line at the left of a step is, by the largest part of the meter the step starts: a bar line, a group's, a
+/// beat's, or a step line between any other two steps.
 pub fn step_line_role(beats: &BeatSteps, step: usize) -> Role {
-    if beats.is_bar(step) {
-        Role::BarLine
-    } else if beats.is_beat(step) {
-        Role::BeatLine
-    } else {
-        Role::StepLine
+    match beats.place(step) {
+        MeterPlace::Bar => Role::BarLine,
+        MeterPlace::Group => Role::GroupLine,
+        MeterPlace::Beat => Role::BeatLine,
+        MeterPlace::Step => Role::StepLine,
     }
 }
 
@@ -273,9 +272,18 @@ impl StepColumns<'_> {
         Some(outline((left, left + self.cell_dots()), line))
     }
 
-    /// The dot across of the line at the left of a step; none for a step off screen.
+    /// The dot across of the line at the left of a step, the step after the last on screen's at the grid's right edge;
+    /// none for a step off screen.
     pub fn line_dot(&self, step: usize) -> Option<u32> {
-        Some(column_middle(self.cell_column(step)? - EDGE_WIDTH))
+        if !(self.span.first..=self.span.last).contains(&step) {
+            return None;
+        }
+        Some(column_middle(self.widths.cell_column(self.span.first, step)? - EDGE_WIDTH))
+    }
+
+    /// The steps whose lines at their left a grid draws: each on screen, and the one after the last, at its right edge.
+    pub fn line_steps(&self) -> std::ops::RangeInclusive<usize> {
+        self.span.first..=self.span.last
     }
 
     /// The dots across a step, from the line at its left to the line at its right.
@@ -304,7 +312,11 @@ pub fn step_numbers_line(span: StepSpan<'_>, widths: PatternGridWidths) -> Text 
     line.append(&fit(labels::MSG_STEP_HEADING, widths.label), Styles::BOLD);
     for step in first..last {
         line.append(SPACE, Styles::PLAIN);
-        let style = if beats.is_beat(step) { Styles::BOLD } else { Styles::PLAIN };
+        let style = if matches!(beats.place(step), MeterPlace::Bar | MeterPlace::Group) {
+            Styles::BOLD
+        } else {
+            Styles::PLAIN
+        };
         line.append_cell(&(step + 1).to_string(), widths.cell, style);
     }
     line.append(SPACE, Styles::PLAIN);

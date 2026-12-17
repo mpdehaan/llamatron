@@ -88,16 +88,6 @@ impl TimeSignature {
     pub fn bar_length(&self) -> Rational {
         Rational::new(self.beats as i128, self.unit as i128)
     }
-
-    /// Whether a time from a bar's start falls exactly on a beat.
-    pub fn starts_a_beat(&self, time: Rational) -> bool {
-        (time / self.beat_length()).is_whole()
-    }
-
-    /// Whether a time from a bar's start falls exactly on the start of a bar.
-    pub fn starts_a_bar(&self, time: Rational) -> bool {
-        (time / self.bar_length()).is_whole()
-    }
 }
 
 /// What plays where nothing names a time signature: common time.

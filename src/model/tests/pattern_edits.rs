@@ -16,7 +16,7 @@ use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::file::constants::file_format::{PatternRowWords, PatternWords};
 use llamatron_model::objects::pattern::hit_edits::{
     KitPlace, FLIP_ACCENT, LOWER_HIT, PUT_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
@@ -29,7 +29,9 @@ use llamatron_model::objects::pattern::note_edits::{
 use llamatron_model::objects::pattern::notes::{has_sound, StepNote};
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::objects::pattern::{INSERT_STEP, MIN_STEPS, REMOVE_STEP, TIME_SIGNATURE};
+use llamatron_model::objects::pattern::{
+    GROUPING, INSERT_STEP, MIN_STEPS, REMOVE_STEP, TIME_SIGNATURE,
+};
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
@@ -248,5 +250,39 @@ fn a_time_signature_typed_that_is_none_is_refused_with_the_text_in_parentheses()
     let lines = refused.expect_err(REFUSED).lines.concat();
     assert!(lines.contains(&format!("({not_one})")), "{lines}");
     let own = set.pattern(PATTERN).and_then(|pattern| pattern.own(&TIME_SIGNATURE));
+    assert_eq!(own, None);
+}
+
+/// A pattern in 7/8 chooses its Grouping among 7/8's splits, and the set saves it and reads it back; Bksp gives it
+/// back to the song, and the pattern's data then writes no grouping.
+#[test]
+fn a_patterns_grouping_is_saved_and_read_back_and_none_is_not_written() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    let (signature, grouping) = ("7/8", "2+3+2");
+    let rows = PatternRef { name: PATTERN.to_string() };
+    let mut scope = EditScope { setlist: &mut set, song: SONG.to_string() };
+    rows.edit(&mut scope, TIME_SIGNATURE.id(), FieldEdit::Choose(Some(signature))).expect(PUT);
+    rows.edit(&mut scope, GROUPING.id(), FieldEdit::Choose(Some(grouping))).expect(PUT);
+    let again = Setlist::from_data(&set.to_data()).expect("the saved set opens");
+    let own = again.pattern(PATTERN).and_then(|pattern| pattern.own(&GROUPING));
+    assert_eq!(own.map(|own| own.to_text()), Some(grouping.to_string()));
+    let mut scope = EditScope { setlist: &mut set, song: SONG.to_string() };
+    rows.edit(&mut scope, GROUPING.id(), FieldEdit::Clear).expect(PUT);
+    let data = set.pattern(PATTERN).map(|pattern| pattern.to_data());
+    assert_eq!(data.as_ref().and_then(|data| data.get(PatternWords::GROUPING)), None);
+}
+
+/// A grouping typed that is not groups of two and three beats joined by plus signs is refused in the setting's own
+/// words with the text in parentheses, and the pattern keeps none.
+#[test]
+fn a_grouping_typed_that_is_not_twos_and_threes_is_refused_with_the_text_in_parentheses() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    let not_one = "4+3";
+    let rows = PatternRef { name: PATTERN.to_string() };
+    let mut scope = EditScope { setlist: &mut set, song: SONG.to_string() };
+    let refused = rows.edit(&mut scope, GROUPING.id(), FieldEdit::Type(not_one));
+    let lines = refused.expect_err(REFUSED).lines.concat();
+    assert!(lines.contains(&format!("({not_one})")), "{lines}");
+    let own = set.pattern(PATTERN).and_then(|pattern| pattern.own(&GROUPING));
     assert_eq!(own, None);
 }

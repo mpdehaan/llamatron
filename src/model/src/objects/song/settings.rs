@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's settings, each declared once, and where they stand: in the file's order, and on the song page's Song
-//! tab, with the choices its set and its own tracks offer. Its time signature and entry size are a pattern's settings,
+//! tab, with the choices its set and its own tracks offer. Its time signature, grouping and entry size are a pattern's settings,
 //! written under the same words; its wizard's choices and its mixers are kept as their data.
 
 use std::ops::RangeInclusive;
@@ -31,13 +31,15 @@ use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWord
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
 use crate::objects::ids::TrackId;
-pub use crate::objects::pattern::settings::{ENTRY_SIZE, TIME_SIGNATURE};
+use crate::objects::pattern::settings::grouping_choices;
+pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, in_name_order, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
     as_value_of, check_number, check_track_id, refused_unless, Blank, KnownNames, Lookup,
 };
+use crate::values::grouping::Grouping;
 
 /// The slowest a song plays, in beats a minute.
 pub const MIN_TEMPO: i64 = 20;
@@ -129,6 +131,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         let musical = vec![
             TEMPO.id(),
             TIME_SIGNATURE.id(),
+            GROUPING.id(),
             ENTRY_SIZE.id(),
             SCALE.id(),
             GROOVE.id(),
@@ -139,6 +142,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ObjectLayout::filed(vec![
             ObjectSetting::of(&TEMPO).ranged(tempos),
             ObjectSetting::of(&TIME_SIGNATURE).defaulting_by(time_signature_played),
+            ObjectSetting::of(&GROUPING).offering(groupings).defaulting_by(usual_grouping),
             ObjectSetting::of(&ENTRY_SIZE).none_labeled(marks::MSG_ONE_STEP_SHOWN),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
@@ -185,6 +189,16 @@ fn tempos(_song: &Song, _around: &SongContext<'_>) -> RangeInclusive<i64> {
 /// The time signature a song plays where it leaves its own out.
 fn time_signature_played(song: &Song, _around: &SongContext<'_>) -> PlainValue {
     song.get(&TIME_SIGNATURE).to_plain()
+}
+
+/// Every grouping of the song's time signature.
+fn groupings(song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
+    grouping_choices(song.get(&TIME_SIGNATURE))
+}
+
+/// The grouping a song plays where it leaves its own out: its time signature's usual one.
+fn usual_grouping(song: &Song, _around: &SongContext<'_>) -> PlainValue {
+    Grouping::usual(song.get(&TIME_SIGNATURE)).to_plain()
 }
 
 /// The set's scales, in name order.

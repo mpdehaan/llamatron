@@ -303,6 +303,11 @@
 
 .drawing-shapes .role-BeatLine {
   stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .role-GroupLine {
+  stroke: var(--glass-ink);
   stroke-width: var(--heavy-line);
 }
 

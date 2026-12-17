@@ -363,7 +363,7 @@ async function dragDrawing(from: [number, number], to: [number, number]): Promis
 }
 
 /** The roles of the lines a drawing draws down at the left of its steps. */
-const STEP_LINE_ROLES: Role[] = [RoleValues.StepLine, RoleValues.BeatLine, RoleValues.BarLine];
+const STEP_LINE_ROLES: Role[] = [RoleValues.StepLine, RoleValues.BeatLine, RoleValues.GroupLine, RoleValues.BarLine];
 
 /** The lines a drawing draws at the left of its steps, each by the column it runs through and the lines of text it
  * runs down from and to. */

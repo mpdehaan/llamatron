@@ -234,7 +234,7 @@ impl RollGrid {
         rows: &[(u32, &RollRow)],
     ) {
         let columns = self.columns();
-        for step in self.first..self.last {
+        for step in columns.line_steps() {
             let is_covered = |row: &RollRow| row.edge_at(step) == Some(CellEdge::Covered);
             let covered: Vec<u32> =
                 rows.iter().filter(|(_, row)| is_covered(row)).map(|(line, _)| *line).collect();
@@ -334,6 +334,10 @@ mod tests {
 
     use super::*;
     use crate::drawn::Dot;
+
+    /// The roles of the lines the roll draws down between its steps, from the lightest to the heaviest.
+    const STEP_LINE_ROLES: [Role; 4] =
+        [Role::StepLine, Role::BeatLine, Role::GroupLine, Role::BarLine];
     use crate::pattern_grid::{line_middle, CellEdge, LabelKind, RollCell, RuledLineKind};
 
     const FIRST: usize = 0;
@@ -396,8 +400,7 @@ mod tests {
     /// The lines at the left of a step, whatever their role.
     fn step_lines_at(grid: &RollGrid, drawing: &Drawing, step: usize) -> Vec<(Dot, Dot)> {
         let x = line_of(grid, step);
-        let roles = [Role::StepLine, Role::BeatLine, Role::BarLine];
-        let all = roles.iter().flat_map(|role| drawing.lines_of(*role));
+        let all = STEP_LINE_ROLES.iter().flat_map(|role| drawing.lines_of(*role));
         all.filter(|(from, to)| from.x == x && to.x == x).collect()
     }
 

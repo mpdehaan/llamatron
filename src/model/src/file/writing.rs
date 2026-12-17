@@ -51,6 +51,7 @@ const BEFORE_NOTES: &[&str] =
 const SONG_SETTINGS: &[&str] = &[
     SongWords::TEMPO,
     SongWords::TIME_SIGNATURE,
+    SongWords::GROUPING,
     SongWords::ENTRY_SIZE,
     SongWords::SCALE,
     SongWords::GROOVE,
@@ -68,6 +69,7 @@ const PATTERN_SETTINGS: &[&str] = &[
     PatternWords::GROUP,
     PatternWords::STEP_SIZE,
     PatternWords::TIME_SIGNATURE,
+    PatternWords::GROUPING,
     PatternWords::ENTRY_SIZE,
     PatternWords::DIRECTION,
 ];

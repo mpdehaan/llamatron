@@ -171,6 +171,7 @@ pub const ERR_RENDERER_EVERY_CLIP_LOOPS: &str = "{scene}: every clip loops, so t
 pub const ERR_CIRCULAR_FOLLOW: &str = "{scene}: the tracks follow each other's chords in a circle ({loop}), so take FollowChords off one of these clips";
 pub const ERR_CIRCULAR_GRAB: &str = "{scene}: the grabs go round in a circle ({loop}), so remove the grab track from one of these clips";
 pub const ERR_BAD_TIME_SIGNATURE: &str = "time signature must be beats over a note value such as 6/8, with {lowest} to {highest} beats over one of: {units}, got ({value})";
+pub const ERR_BAD_GROUPING: &str = "grouping must be groups of 2 and 3 beats joined by +, such as 2+2+3, got ({value})";
 pub const ERR_LAST_SCENE_SHOWN: &str = "A song needs at least one scene, so the last one cannot be deleted.";
 pub const ERR_SCENE_PLAYING_SHOWN: &str = "A scene with clips cannot be deleted while the song plays. Stop it first, with Space on the corner or Ctrl+T.";
 pub const ERR_TRACK_PLAYING_SHOWN: &str = "A track with clips cannot be deleted while the song plays. Stop it first, with Space on the corner or Ctrl+T.";
