@@ -178,20 +178,19 @@ fn what_the_file_holds_is_drawn_dim_and_what_the_choices_make_is_not() {
     assert!(!dim.iter().any(|line| line.starts_with(makes)), "{dim:?}");
 }
 
-/// `[` on Longest pattern steps it to a shorter one, and the line of what the choices make follows it.
+/// `[` on Longest pattern steps it to a shorter one, the line of what the choices make following it, and `]` steps it
+/// back.
 #[test]
 fn stepping_the_longest_pattern_changes_what_the_import_makes() {
     let test = "longest";
     let mut reader = import_dialog(test);
     move_to_field(&mut reader, MSG_IMPORT_LONGEST);
     let (value, makes) = (reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), remarks(&reader));
-    for _ in 0..MOST_PRESSES {
-        reader.press(STEP_DOWN);
-    }
+    reader.press(STEP_DOWN);
     assert_ne!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "the choice steps");
     assert_ne!(remarks(&reader), makes, "what the import makes follows it");
     reader.press(STEP_UP);
-    assert_ne!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "] steps it back up");
+    assert_eq!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "] steps it back up");
 }
 
 /// Space on Chords brings chords in as extra tracks, which the line of what the choices make counts.
