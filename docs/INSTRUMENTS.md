@@ -15,6 +15,7 @@ instrument's settings.
 | Key | What it does |
 | --- | --- |
 | `L` | Listens to the preview pattern, over and over, until `L` is pressed again |
+| `P` | Opens the [preview pattern](#preview-pattern) in the pattern editor |
 | `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
 
 ## Engine
@@ -94,9 +95,12 @@ for one more. There is no limit on drum tracks.
 sound before there is any music. By default it is a run up and down C major
 from middle C. For a synth made for chords it is the chords C, F, G and C. For
 a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
-heard while Listen plays. Listen is refused when the Engine is Off. Writing
-the preview pattern: (not available in the application yet, porting in
-progress)
+heard while Listen plays. Listen is refused when the Engine is Off.
+
+`P` on the Instrument side, or the Preview pattern button under it or in the
+top bar, opens the preview pattern in the pattern editor, to write it as any
+pattern is written. There `L` plays it through the instrument, and `ESC` goes
+back to the Instrument side.
 
 ## Keyswitches
 

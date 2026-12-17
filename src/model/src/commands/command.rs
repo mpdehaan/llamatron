@@ -25,7 +25,7 @@ use crate::commands::action::Move::{
 use crate::commands::action::PlaybackRequest::{Listen, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedTrack, Exports, ListRow, NewScene, NewTrack, PartUnderCursor,
-    SetFile, ShownGroup, Song,
+    SetFile, ShownGroup, ShownInstrument, Song,
 };
 use crate::commands::action::{CommandAction, EditRequest};
 use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
@@ -42,6 +42,7 @@ use crate::constants::tabs::{ABOUT, HELP_KEYS};
 use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITRACK, STEMS, WAV};
 use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
+use crate::objects::instrument::previews::OPEN_PREVIEW;
 use crate::objects::scene::new_scene::INSERT_SCENE;
 use crate::objects::setlist::pattern_groups::{COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
@@ -321,8 +322,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 90] = [
     ),
     (
         Command::PreviewPattern,
-        everywhere(ActionTitle::PREVIEW_PATTERN, Some(Icon::PlayCircle), &NotBuilt)
-            .when(ShownWhen(Fact::OnInstrumentSide)),
+        everywhere(
+            ActionTitle::PREVIEW_PATTERN,
+            Some(Icon::PlayCircle),
+            &Operation(&OPEN_PREVIEW, ShownInstrument),
+        )
+        .when(ShownWhen(Fact::OnInstrumentSide)),
     ),
     // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
     (

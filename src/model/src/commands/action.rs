@@ -27,7 +27,7 @@ pub enum CommandAction {
 /// What an operation a command runs acts on: the set's file; the current song; every kind of export offered; what
 /// Arrange's cursor is on; the track of the column it is in; the place of a new scene or a new track by where it is;
 /// the track or scene whose header it is on; the item under a list's cursor; the group of patterns the sidebar shows;
-/// or the part of a sound under the cursor.
+/// the part of a sound under the cursor; or the instrument the Instrument side shown plays through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TargetKind {
     SetFile,
@@ -41,6 +41,7 @@ pub enum TargetKind {
     ListRow,
     ShownGroup,
     PartUnderCursor,
+    ShownInstrument,
 }
 
 /// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the

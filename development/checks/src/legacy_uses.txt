@@ -13,9 +13,7 @@ src/model/src/objects/generators/musician.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/phrasing.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/shapes.rs MSG_CAPTION_WORD
 src/model/src/objects/generators/timing.rs MSG_CAPTION_WORD
-src/model/src/objects/instrument/mod.rs make_preview
 src/model/src/objects/instrument/mod.rs through_port
-src/model/src/objects/instrument/previews.rs preview_key
 src/model/src/objects/setlist/generator_order.rs listed_names
 src/model/src/objects/song/mod.rs melodic_count
 src/model/src/fundamentals/chord_text.rs of_degree

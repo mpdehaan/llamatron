@@ -94,13 +94,24 @@ impl SetSession {
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
                 Some(self.playback.listen_to_scale(document, &name))
             }
-            PageAddress::Track { track } if self.is_on_instrument_side() => {
-                let song = document.current_song_name();
-                let instrument = instrument_key(document.setlist(), song, track)?;
-                Some(self.playback.listen_to_instrument(document, &instrument))
+            PageAddress::Track { .. } => {
+                let instrument = self.sounding_instrument()?;
+                Some(self.playback.listen_to_instrument(&self.document, &instrument))
             }
             _ => None,
         }
+    }
+
+    /// The key of the instrument the Instrument side shown plays through, its own or the one of the track it plays
+    /// through; none on any other page.
+    pub fn sounding_instrument(&self) -> Option<String> {
+        let PageAddress::Track { track } = self.navigation.trail().top().address else {
+            return None;
+        };
+        let song = self.document.current_song_name();
+        self.is_on_instrument_side()
+            .then(|| instrument_key(self.document.setlist(), song, track))
+            .flatten()
     }
 
     /// The song from a scene of the current song, by its id; nothing where it has no such scene.

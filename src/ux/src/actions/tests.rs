@@ -78,8 +78,8 @@ fn listed() -> Vec<Command> {
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
-/// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269); the Listen and Stop under a
-/// page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13), as the Save under the set's
+/// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269); the Preview pattern, Listen
+/// and Stop under a page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13), as the Save under the set's
 /// page's Set tab does (the user, 2026-12-14).
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {

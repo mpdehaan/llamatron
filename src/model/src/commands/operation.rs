@@ -32,7 +32,7 @@ use crate::pages::own_editors::EditedSetting;
 /// came there; an item a list shows, with whether the song is playing; a scene or a track dragged onto another of its
 /// kind; a row of the list a target shows, counted from 0; the place of a new track, after a track or last, with
 /// whether it goes among the drums; the place of a new scene, after a scene or last; a part of a sound to put back; a
-/// kit's voice of a sound, counted from 1; the set's file as the program holds it; a set file to open over it, by its
+/// kit's voice of a sound, counted from 1; an instrument, by its key; the set's file as the program holds it; a set file to open over it, by its
 /// path; a group of patterns by its name, none standing for the patterns in no group; the kinds of export the program
 /// offers; the track, scene or clip whose generators a page lists; the note the piano roll's cursor is on; a note
 /// dragged on the piano roll; the hit a kit's grid's cursor is on; a step of a pattern with what is written to its
@@ -54,6 +54,7 @@ pub enum Target {
     NewTrack { after: Option<TrackId>, is_drums: bool },
     NewScene { after: Option<SceneId> },
     Voice { owner: SoundOwner, number: usize },
+    Instrument(String),
     Reset(SoundReset),
     File(SetFile),
     Opening { file: SetFile, path: String },

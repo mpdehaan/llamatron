@@ -14,15 +14,24 @@
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refused::Refused;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
+use crate::addresses::scope::EditScope;
+use crate::commands::operation::{Change, Operation, Request, Target};
+use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::{
     ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
 };
+use crate::objects::instrument::sound::Sound;
 use crate::objects::scale::NamedScale;
+use crate::objects::setlist::Setlist;
+use crate::objects::track_type::TrackType;
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
 /// is ever taken for a preview.
@@ -106,6 +115,40 @@ pub enum PreviewKind {
     Melody,
     Bass,
     Chords,
+}
+
+/// What an instrument's starting preview is for, by the instrument's key: a kit's beat on a kit track, a drum's on a
+/// drum track, else what its sound plays; none where the set holds no such instrument.
+pub fn preview_kind(setlist: &Setlist, key: &str) -> Option<PreviewKind> {
+    let instrument = setlist.instrument(key)?;
+    let context = setlist.instrument_context(key)?;
+    Some(match context.song.track_type(context.track) {
+        TrackType::Kit => PreviewKind::Kit,
+        TrackType::Drum => PreviewKind::Drum,
+        TrackType::Normal => Sound::of(instrument).preview_kind(instrument),
+    })
+}
+
+/// The Instrument side's Preview pattern: the instrument's preview pattern opened in the pattern editor, given its
+/// starting one first where it has none, which is one undo step.
+pub static OPEN_PREVIEW: Operation =
+    Operation::immediate(ActionTitle::PREVIEW_PATTERN, Change::Edit(open_preview));
+
+/// The preview pattern of the instrument a request names, made where it has none, its page opened; nothing where the
+/// set holds no such instrument.
+fn open_preview(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::Instrument(key) = &request.target else { return Ok(Outcome::default()) };
+    let Some(kind) = preview_kind(scope.setlist, key) else { return Ok(Outcome::default()) };
+    let made = scope.setlist.change_instrument(key, |instrument| {
+        instrument.make_preview(kind);
+        Ok(())
+    });
+    made.map_err(Refused::said)?;
+    Ok(Outcome::at(FocusAfter::Pattern(preview_key(key))))
 }
 
 /// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, a beat of a kit's kick,

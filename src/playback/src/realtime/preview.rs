@@ -28,10 +28,9 @@ use llamatron_model::objects::instrument::listened_instrument::{
 };
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::{
-    preview_scale, starting_preview, PreviewKind,
+    preview_kind, preview_scale, starting_preview,
 };
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
-use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
@@ -429,24 +428,15 @@ fn pattern_copy(
     Ok(OneClip { copy, track: track_id, scale })
 }
 
-/// What an instrument's starting preview is for: a kit on a kit track, or else what its sound plays.
-fn preview_kind(document: &Document, held: &Instrument, key: &str) -> PreviewKind {
-    let on = InstrumentOwner::of_key(key);
-    let song = on.as_ref().and_then(|on| document.setlist().song(on.song));
-    let track_type = song.zip(on).map(|(song, on)| song.track_type(on.track));
-    if track_type == Some(TrackType::Kit) {
-        return PreviewKind::Kit;
-    }
-    Sound::of(held).preview_kind(held)
-}
-
 /// A copy of the set that plays an instrument's preview pattern, or the one it would start with, on a track of its own
 /// through the instrument: a drum pattern under no scale, any other under the preview's scale.
 fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
     let held = instrument(document, name).ok_or_else(|| name.to_string())?;
     let pattern = match held.preview() {
         Some(preview) => preview.to_data(),
-        None => starting_preview(preview_kind(document, held, name)),
+        None => starting_preview(
+            preview_kind(document.setlist(), name).ok_or_else(|| name.to_string())?,
+        ),
     };
     let setting = instrument_setting(&ListenInstrument::Held(name.to_string()));
     let chromatic = TrialPattern::chromatic(&pattern, Some(&setting));
@@ -718,7 +708,7 @@ mod tests {
     use llamatron_document::testing::test_names::LEAD;
     use llamatron_model::file::constants::file_format::ChordQualityWords;
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
-    use llamatron_model::objects::instrument::previews::preview_key;
+    use llamatron_model::objects::instrument::previews::{preview_key, PreviewKind};
     use llamatron_model::objects::pattern::load_pattern_over;
     use llamatron_model::objects::setlist::Item;
     use llamatron_model::objects::{song, track};

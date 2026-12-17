@@ -23,12 +23,17 @@ use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::generators::registry::{
     kinds_by_label, listed_generator, GENERATOR_REGISTRY,
 };
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::previews::{preview_key, OPEN_PREVIEW};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{ASK_ENTRY_SIZE, ENTRY_SIZE};
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{ADD_PATTERN, PUT_IN_GROUP, RENAME_GROUP};
 use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_strings::text::labels::{MSG_NEW_GROUP_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON};
+
+use crate::list_operations::add_track;
 
 pub(crate) const SONG: &str = "a song";
 const SECOND_SONG: &str = "a second song";
@@ -343,6 +348,25 @@ fn entry_size_is_asked_as_its_field_and_stores_the_choice_or_gives_it_back_to_th
     let song_s = vec![Answer::Choice(None)];
     apply(&mut set, &ASK_ENTRY_SIZE, target, song_s).expect("the song's taken");
     assert_eq!(own(&set), None);
+}
+
+/// Preview pattern on each kind of track: the instrument given a starting preview pattern of its track's kind, a drum's
+/// on a drum track and a kit's on a kit track, its page opened; opened again, the preview stays as it is.
+#[test]
+fn preview_pattern_makes_a_preview_of_the_tracks_kind_once_and_opens_it() {
+    let mut set = one_song_set().expect("a set of one song");
+    for kind in [TrackType::Normal, TrackType::Drum, TrackType::Kit] {
+        let track = add_track(&mut set, kind).expect("a track added");
+        let key = InstrumentOwner { song: SONG, track }.key();
+        let target = || Target::Instrument(key.clone());
+        let outcome = apply(&mut set, &OPEN_PREVIEW, target(), Vec::new()).expect("not refused");
+        let preview = preview_key(&key);
+        assert_eq!(outcome.focus_after, Some(FocusAfter::Pattern(preview.clone())), "{kind:?}");
+        let made = set.pattern(&preview).cloned().expect("a preview pattern made");
+        assert_eq!(made.get(&TRACK_TYPE), kind, "of the track's kind");
+        apply(&mut set, &OPEN_PREVIEW, target(), Vec::new()).expect("opened again");
+        assert_eq!(set.pattern(&preview), Some(&made), "{kind:?}: opened again, it stays");
+    }
 }
 
 #[test]

@@ -51,6 +51,9 @@ impl CommandHost for UiWindow {
             TargetKind::ListRow => Some(self.listed_target(self.listed_item()?)),
             TargetKind::ShownGroup => Some(Target::Group(Some(self.shown_named_group()?))),
             TargetKind::PartUnderCursor => self.reset_under_cursor().map(Target::Reset),
+            TargetKind::ShownInstrument => {
+                self.session.sounding_instrument().map(Target::Instrument)
+            }
         }
     }
 

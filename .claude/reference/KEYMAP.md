@@ -106,7 +106,8 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
   scale)
 - More Generators tabs: `ENTER` opens the generator · `A` adds one of the set's · `Bksp` takes it out
 - A track's Instrument side: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
-  `L` Listen through the preview pattern · not built: Preview pattern, Keyswitch map
+  `L` Listen through the preview pattern · `P` Preview pattern (the pattern editor on the instrument's own preview
+  pattern, made the first time; `ESC` back) · not built: Keyswitch map
 - A scale's page: `L` Listen (the scale once, upward)
 
 ## Pattern Page

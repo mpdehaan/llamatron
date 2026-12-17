@@ -3,13 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's Instrument side: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
-//! Modulators slots in boxes; and Reset part
-//! putting back the part under the cursor after asking.
+//! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; and Preview pattern
+//! opening the instrument's own preview pattern.
 
 use llamatron_drawing::PICKED_MARK;
+use llamatron_model::commands::command::Command;
+use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
@@ -28,11 +31,15 @@ use crate::testing::constants::{
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
+use crate::window::tests::choose;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
 const RESET_PART_KEY: Key = Key::Character('r');
+/// The keys of Preview pattern and of Listen.
+const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
+const LISTEN_KEY: Key = Key::Character('l');
 
 /// A voice's name as the page shows it, and its mark.
 struct UiShownVoice {
@@ -299,6 +306,45 @@ fn each_effect_block_and_modulators_slot_stands_in_a_box_of_its_own() {
     assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
     let filter: Vec<UiColumnFrame> = frames(&reader).concat();
     assert!(filter.iter().all(|frame| *frame == UiColumnFrame::Unboxed), "{filter:?}");
+}
+
+/// The key of the preview pattern of the instrument a track's Instrument side shown plays through.
+fn shown_preview(reader: &UiDescriptionReader) -> String {
+    let instrument = reader.window().session.sounding_instrument();
+    preview_key(&instrument.expect("an Instrument side is shown"))
+}
+
+/// Whether the set holds a preview pattern by its key.
+fn has_preview(reader: &UiDescriptionReader, key: &str) -> bool {
+    reader.window().session.document.setlist().pattern(key).is_some()
+}
+
+/// Preview pattern, its button under a track's Instrument side, opens the pattern editor on the instrument's own preview
+/// pattern, given its starting one first, which is one undo step; there Listen plays it; ESC comes back to the
+/// Instrument side; P opens it again, changing nothing.
+#[test]
+fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
+    let mut reader = open_instrument_tab(TEST_TRACK, MSG_INSTRUMENT_SETTINGS_TAB);
+    let side = reader.window().page_address().clone();
+    let preview = shown_preview(&reader);
+    assert!(!has_preview(&reader, &preview), "the instrument starts with no preview pattern");
+
+    let buttons = reader.details().map(|page| page.buttons.clone()).unwrap_or_default();
+    let first = buttons.first().map(|button| button.action);
+    assert_eq!(first, Some(Command::PreviewPattern), "Preview pattern stands first under the page");
+    reader.send(choose(Command::PreviewPattern));
+    assert_eq!(*reader.window().page_address(), PageAddress::pattern(&preview), "its page opens");
+    assert!(has_preview(&reader, &preview), "the starting preview pattern is made");
+    reader.press(LISTEN_KEY);
+    assert!(reader.window().is_playing(), "Listen plays the preview pattern");
+    reader.press(Key::Escape);
+    assert_eq!(*reader.window().page_address(), side, "ESC comes back to the Instrument side");
+
+    reader.press(PREVIEW_PATTERN_KEY);
+    assert_eq!(*reader.window().page_address(), PageAddress::pattern(&preview), "P opens it");
+    reader.press(Key::Escape);
+    reader.press(UNDO_KEY);
+    assert!(!has_preview(&reader, &preview), "one undo takes away the preview pattern made");
 }
 
 /// FluidSynth chosen in a track's Engine picker while FluidSynth plays as many melodic tracks as it has channels opens
