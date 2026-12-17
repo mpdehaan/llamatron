@@ -22,7 +22,7 @@ use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{LabelKind, PatternGridWidths, RowLines, RuledLineKind, StepSpan};
 use crate::step_grid::{StepGrid, StepGridPart};
 use crate::text::{cell_width, Text};
-use crate::vertical_gauge::VerticalGauge;
+use crate::vertical_gauge::{GaugeFill, VerticalGauge};
 use crate::LABEL_GAP;
 
 /// The characters a cell's text takes, inside its borders.
@@ -105,13 +105,20 @@ impl StepsGrid<'_> {
         blocks
     }
 
+    /// How much of each line of the Degree gauge, from the top, a step's bar fills; none on any other row, or on a
+    /// pattern with no gauge.
+    fn gauge_fills(&self, row: &RowName, step: usize) -> Option<Vec<GaugeFill>> {
+        let is_gauge = *row == RowName::Row(PatternRowWords::DEGREE) && self.rows.has_gauge();
+        let degree = self.rows.shown_degree(step).unwrap_or(0);
+        is_gauge.then(|| VerticalGauge::from_rows(degree, self.rows.gauge_rows()).fills())
+    }
+
     fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
         let RowName::Row(name) = row else {
             return vec![String::new()];
         };
         if *name == PatternRowWords::DEGREE && self.rows.has_gauge() {
-            let degree = self.rows.shown_degree(step).unwrap_or(0);
-            let mut lines = VerticalGauge::from_rows(degree, self.rows.gauge_rows()).cells();
+            let mut lines = vec![String::new(); self.rows.gauge_rows()];
             lines.push(self.cell_text(name, step));
             return lines;
         }
@@ -166,6 +173,7 @@ impl StepsGrid<'_> {
             selected: None,
             blocked: Vec::new(),
             inherited: Vec::new(),
+            gauge: Vec::new(),
         };
         if !is_heading(row) {
             lines.heading = false;
@@ -175,6 +183,7 @@ impl StepsGrid<'_> {
                 self.steps_where(row, (first, last), |rows, name, step| rows.blocked(name, step));
             lines.inherited = self
                 .steps_where(row, (first, last), |rows, name, step| rows.is_inherited(name, step));
+            lines.gauge = (first..last).filter_map(|each| self.gauge_fills(row, each)).collect();
         }
         StepGridPart::Row(lines)
     }

@@ -4,7 +4,7 @@
 //! A row of steps a setting is edited as on a page of its own, as every front end draws it at a width: the remarks
 //! saying what a step does, wrapped to the width, why the row cannot be changed where it is locked, and the line saying
 //! what the cursor's step plays with which steps show where not all fit; then the steps' numbers over the row, as many
-//! as fit, those around the cursor's step, the cursor's step drawn reversed; a row of switches as a line of them, a row
+//! as fit, those around the cursor's step, the cursor's step outlined; a row of switches as a line of them, a row
 //! of numbers as a vertical gauge rising or falling from its zero line over the line of the numbers, numbers never
 //! blank as a line of them, a guitar's bar as its strokes' marks over their accents, a progression as a gauge of its
 //! degrees over a line for each part of its chords, the cursor's part's line drawn with the cursor.
@@ -22,12 +22,11 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named};
 
-use crate::frame::FrameEdge;
-use crate::map::Map;
-use crate::pattern_grid::CELL_WIDTH;
+use crate::drawn::Drawing;
+use crate::pattern_grid::{RuledLineKind, CELL_WIDTH};
 use crate::row_grid::{HeadingStyle, RowGrid, RowGridLine, VisibleRowSteps};
 use crate::text::{cell_width, Text};
-use crate::vertical_gauge::{gauge_cell, Resolution};
+use crate::vertical_gauge::{gauge_fill, GaugeFill, Resolution};
 use crate::wrapped;
 
 /// How many lines below the remarks the steps' numbers stand: under the line about the cursor's step and the top rule.
@@ -55,9 +54,9 @@ pub struct StepRowDrawing<'a> {
 }
 
 impl StepRowDrawing<'_> {
-    /// The drawing's lines.
-    pub fn lines(&self) -> Vec<Text> {
-        self.grid().draw(self.width, &mut Map::default())
+    /// The row drawn at its width.
+    pub fn drawing(&self) -> Drawing {
+        self.grid().drawing(self.width)
     }
 
     /// The place whose cell is drawn at a character of the drawing, by its line and column from 0, on any line from the
@@ -164,13 +163,13 @@ impl StepRowDrawing<'_> {
                 style: HeadingStyle::Plain,
                 steps_text: self.steps_shown(),
             },
-            RowGridLine::Rule { edge: FrameEdge::Top, count },
+            RowGridLine::Rule(RuledLineKind::Top),
             self.row(StepLine::Numbers, |step| (step + 1).to_string()),
-            RowGridLine::Rule { edge: FrameEdge::Between, count },
+            RowGridLine::Rule(RuledLineKind::Inner),
         ]);
         lines.extend(self.own_lines());
-        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
-        RowGrid { lines, cell_width: self.cell_width() }
+        lines.push(RowGridLine::Rule(RuledLineKind::Bottom));
+        RowGrid { lines, cell_width: self.cell_width(), count }
     }
 
     /// The row's own lines: a line of switches; a gauge; a line of numbers; a bar's strokes over their accents; or a
@@ -198,12 +197,11 @@ impl StepRowDrawing<'_> {
     /// A progression's lines: a gauge of its chords' degrees, the line of their numerals and of their names, and a
     /// line for each other part, each under its label.
     fn progression(&self, held: &HeldProgression) -> Vec<RowGridLine> {
-        let count = self.window().count();
         let chords = &held.chords;
         let line = |drawn: DrawnLine| match drawn {
-            DrawnLine::Level(level) => self.row(StepLine::Level, |step| {
-                gauge_cell(chords[step].degree, level, Resolution::Halves).to_string()
-            }),
+            DrawnLine::Level(level) => {
+                self.gauge_line(|step| gauge_fill(chords[step].degree, level, Resolution::Halves))
+            }
             DrawnLine::Part(ChordPart::Degree) => {
                 self.row(StepLine::Part(ChordPart::Degree), |step| held.numeral(step))
             }
@@ -211,7 +209,7 @@ impl StepRowDrawing<'_> {
                 self.row(StepLine::Part(part), |step| part_text(&chords[step], part))
             }
             DrawnLine::Name => self.row(StepLine::Name, |step| held.name(step)),
-            DrawnLine::Rule => RowGridLine::Rule { edge: FrameEdge::Between, count },
+            DrawnLine::Rule => RowGridLine::Rule(RuledLineKind::Inner),
         };
         progression_lines().into_iter().map(line).collect()
     }
@@ -220,21 +218,26 @@ impl StepRowDrawing<'_> {
     /// row's label beside them.
     fn gauge(&self, numbers: &[Option<i64>]) -> Vec<RowGridLine> {
         let level_line = |level: i64| {
-            let cell = |step: usize| {
-                numbers[step].map_or("", |number| gauge_cell(number, level, Resolution::Whole))
-            };
-            self.row(StepLine::Level, |step| cell(step).to_string())
+            self.gauge_line(|step| {
+                numbers[step]
+                    .map_or(GaugeFill::Empty, |number| gauge_fill(number, level, Resolution::Whole))
+            })
         };
-        let count = self.window().count();
         let mut lines: Vec<RowGridLine> = (1..=GAUGE_LEVELS).rev().map(level_line).collect();
-        lines.push(RowGridLine::Rule { edge: FrameEdge::Between, count });
+        lines.push(RowGridLine::Rule(RuledLineKind::Inner));
         lines.extend((1..=GAUGE_LEVELS).map(|level| level_line(-level)));
         lines.push(self.row(StepLine::Own, |step| number_text(numbers[step])));
         lines
     }
 
-    /// A line of the steps shown, each cell's text by its step: the steps' numbers, bold under their label; a level of
-    /// a gauge, unlabeled; or the row's own line under its label, the cursor's step reversed.
+    /// A line of a gauge across the steps shown, how much of it each step's bar fills.
+    fn gauge_line(&self, fill: impl Fn(usize) -> GaugeFill) -> RowGridLine {
+        let VisibleRowSteps { first, last } = self.window();
+        RowGridLine::Gauge((first..last).map(fill).collect())
+    }
+
+    /// A line of the steps shown, each cell's text by its step: the steps' numbers, bold under their label; or the
+    /// row's own line under its label, the cursor on the cursor's step.
     fn row(&self, line: StepLine, text: impl Fn(usize) -> String) -> RowGridLine {
         let on_cursor = |part: ChordPart| {
             let is_cursors = ChordPart::on_line(self.place.line) == Some(part);
@@ -242,7 +245,6 @@ impl StepRowDrawing<'_> {
         };
         let (label, selected) = match line {
             StepLine::Numbers => (self.editor.numbers_label, None),
-            StepLine::Level => ("", None),
             StepLine::Own => (self.editor.label, Some(self.place.step)),
             StepLine::Accent => (accompaniment::MSG_ACCENT_ROW_LABEL, None),
             StepLine::Part(part) => (part.label(), on_cursor(part)),
@@ -258,12 +260,11 @@ impl StepRowDrawing<'_> {
     }
 }
 
-/// A line of a row's steps: the steps' numbers, a level of a gauge, the row's own line, a bar's accents under its
-/// strokes, a part of a progression's chords, or their names.
+/// A line of a row's steps: the steps' numbers, the row's own line, a bar's accents under its strokes, a part of a
+/// progression's chords, or their names.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StepLine {
     Numbers,
-    Level,
     Own,
     Accent,
     Part(ChordPart),
@@ -351,6 +352,7 @@ mod tests {
     use llamatron_model::pages::own_editors::HeldAmounts;
 
     use super::*;
+    use crate::drawn::{Role, DOTS_DOWN};
 
     /// A width every step of these rows fits in.
     const WIDE: usize = 200;
@@ -372,10 +374,10 @@ mod tests {
     fn a_click_on_a_switch_finds_its_step_and_nothing_off_the_row() {
         let held = HeldSteps::Switches(vec![false, true, false]);
         let drawing = drawing(editor(RUSH_STEPS.id()), &held, 0, WIDE);
-        let lines = drawing.lines();
+        let lines = drawing.drawing().lines;
         let first_step_line = drawing.numbers_line() + STEPS_FROM_NUMBERS;
-        let on = lines[first_step_line].text().find(marks::MSG_TOGGLE_ON).expect("a switch on");
-        let column = lines[first_step_line].text()[..on].chars().count();
+        let on = lines[first_step_line].find(marks::MSG_TOGGLE_ON).expect("a switch on");
+        let column = lines[first_step_line][..on].chars().count();
         assert_eq!(drawing.place_on_cell(first_step_line, column), Some(StepPlace::from_step(1)));
         assert_eq!(drawing.place_on_cell(first_step_line, 0), None, "the label");
         assert_eq!(drawing.level_on_line(first_step_line), None, "switches have no levels");
@@ -386,11 +388,13 @@ mod tests {
         let number = 2;
         let held = HeldSteps::Numbers(vec![Some(number), None]);
         let drawing = drawing(editor(OFFSETS.id()), &held, 0, WIDE);
-        let lines = drawing.lines();
+        let drawn = drawing.drawing();
+        let lines = &drawn.lines;
         let zero_line = drawing.zero_line();
         let top_lit = zero_line - number as usize;
-        assert!(lines[top_lit].text().contains(marks::MSG_GAUGE_BAR), "lit up to its number");
-        assert!(!lines[top_lit - 1].text().contains(marks::MSG_GAUGE_BAR), "dark above it");
+        let lit: Vec<usize> =
+            drawn.boxes_of(Role::Gauge).iter().map(|bar| (bar.top / DOTS_DOWN) as usize).collect();
+        assert_eq!(lit, (top_lit..zero_line).collect::<Vec<_>>(), "lit up to its number");
         assert_eq!(drawing.level_on_line(top_lit), Some(number));
         assert_eq!(drawing.level_on_line(zero_line), Some(0));
         let numbers_line = drawing.numbers_line();
@@ -401,7 +405,7 @@ mod tests {
             "above holds at the top"
         );
         assert_eq!(drawing.level_toward(lines.len()), Some(-GAUGE_LEVELS), "below at the bottom");
-        let numbers = lines[numbers_line].text();
+        let numbers = &lines[numbers_line];
         let second = numbers.find(" 2 ").expect("the second step's number");
         let column = numbers[..=second].chars().count();
         assert_eq!(drawing.place_on_cell(top_lit, column), Some(StepPlace::from_step(1)));
@@ -414,14 +418,14 @@ mod tests {
         let narrow = 60;
         let last = count - 1;
         let drawing = drawing(editor(CELLS.id()), &held, last, narrow);
-        let lines = drawing.lines();
+        let lines = drawing.drawing().lines;
         let window = drawing.window();
         assert!(window.count() < count && window.last == count, "{window:?}");
-        let numbers = lines[drawing.numbers_line()].text();
+        let numbers = &lines[drawing.numbers_line()];
         assert!(numbers.contains(&count.to_string()), "the cursor's cell shows: {numbers}");
         assert!(!numbers.contains(" 1 "), "the first cell does not: {numbers}");
-        assert!(lines.iter().all(|line| line.text().chars().count() <= narrow), "{lines:?}");
-        let shown = lines.iter().any(|line| line.text().contains(marks::MSG_MORE_BEFORE.trim()));
+        assert!(lines.iter().all(|line| line.chars().count() <= narrow), "{lines:?}");
+        let shown = lines.iter().any(|line| line.contains(marks::MSG_MORE_BEFORE.trim()));
         assert!(shown, "the cells before are said to be there");
     }
 }

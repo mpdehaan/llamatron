@@ -14,6 +14,7 @@ use crate::pattern_grid::{
     RuledLineKind, StepColumns, StepSpan,
 };
 use crate::text::Text;
+use crate::vertical_gauge::bar_box;
 use crate::SPACE;
 
 pub enum StepGridPart {
@@ -124,11 +125,24 @@ impl StepGrid {
         self.add_step_lines(drawing, &placed, &rules);
         for (line, part) in &placed {
             let StepGridPart::Row(row) = part else { continue };
+            self.add_gauge(drawing, row, *line);
             let outline =
                 row.selected.and_then(|(step, at)| columns.cell_outline(step, line + at as u32));
             drawing.primitives.extend(outline);
         }
         drawing.widen_to_shapes();
+    }
+
+    /// The bars of a row's gauge, a box on each line a step's bar fills, the row's first line on a line of the drawing.
+    fn add_gauge(&self, drawing: &mut Drawing, row: &RowLines, top: u32) {
+        let columns = self.columns();
+        for (step, fills) in (row.first..).zip(&row.gauge) {
+            let Some(column) = columns.cell_column(step) else { continue };
+            let bars = (top..)
+                .zip(fills)
+                .filter_map(|(line, fill)| bar_box(*fill, line, (column, self.widths.cell)));
+            drawing.primitives.extend(bars);
+        }
     }
 
     /// The line at the left of each step, down the grid's lines of cells from the first to the last, each end reaching
@@ -271,6 +285,7 @@ mod tests {
             selected: Some((cursor_step, 0)),
             blocked: Vec::new(),
             inherited: Vec::new(),
+            gauge: Vec::new(),
         };
         let label_width = 10;
         StepGrid {
@@ -400,6 +415,7 @@ mod tests {
             selected: None,
             blocked: Vec::new(),
             inherited: Vec::new(),
+            gauge: Vec::new(),
         };
         let label_width = 16;
         let grid = StepGrid {

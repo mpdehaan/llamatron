@@ -35,8 +35,8 @@ pub fn describe_own_editor(
     let scope = document.scope();
     let stripe = UiPageStripe::of(object, side_showing(&edited.rows.address()), scope)?;
     let page = EditorPage { document, edited, place: shown.visit.editor_place };
-    let lines = with_drawing(&page, shown.room, |drawing| drawing.lines())?;
-    let grid = UiDrawing { target: Some(DRAWING), ..UiDrawing::from_lines(&lines) };
+    let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
+    let grid = UiDrawing { target: Some(DRAWING), drawing };
     let mut described = drawn_page(stripe, grid);
     described.cursor = Some(DRAWING);
     Some(described)

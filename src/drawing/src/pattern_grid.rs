@@ -11,6 +11,7 @@ use llamatron_strings::{labels, marks};
 use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use crate::text::Text;
 use crate::theme::style_of;
+use crate::vertical_gauge::GaugeFill;
 use crate::{fit, fit_aligned, Align, Styles, SPACE};
 
 pub const CELL_WIDTH: usize = 5;
@@ -53,7 +54,7 @@ pub enum RuledLineKind {
 
 impl RuledLineKind {
     /// The role of the rule's line: the frame's for the frame and the rule under the step numbers, else a grid line.
-    fn role(self) -> Role {
+    pub(crate) fn role(self) -> Role {
         match self {
             RuledLineKind::Top | RuledLineKind::Bottom | RuledLineKind::Heading => Role::GridFrame,
             RuledLineKind::Inner => Role::GridLine,
@@ -125,6 +126,18 @@ pub fn line_middle(line: u32) -> u32 {
 /// The dot down through the middle of the line of a grid's rule of a kind, among its rules on their lines.
 pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Option<u32> {
     rules.iter().find(|(_, kind)| *kind == wanted).map(|(line, _)| line_middle(*line))
+}
+
+/// The cursor's outline on a line of a grid, around the dots across from a left to a right and into the lines between
+/// cells beside them.
+pub fn outline((left, right): (u32, u32), line: u32) -> Primitive {
+    let area = DotArea {
+        left: left - HALF_EDGE_DOTS,
+        top: line * DOTS_DOWN,
+        width: right - left + 2 * HALF_EDGE_DOTS,
+        height: DOTS_DOWN,
+    };
+    Primitive::Box { area, role: Role::Cursor }
 }
 
 #[derive(Clone, Copy)]
@@ -203,21 +216,10 @@ impl StepColumns<'_> {
         Some(Primitive::Line { from, to, role: step_line_role(self.span.beats, step) })
     }
 
-    /// The cursor's outline on a line, around the dots across from a left to a right and into the lines beside them.
-    pub fn outline(&self, (left, right): (u32, u32), line: u32) -> Primitive {
-        let area = DotArea {
-            left: left - HALF_EDGE_DOTS,
-            top: line * DOTS_DOWN,
-            width: right - left + 2 * HALF_EDGE_DOTS,
-            height: DOTS_DOWN,
-        };
-        Primitive::Box { area, role: Role::Cursor }
-    }
-
     /// The cursor's outline around a step's cell on a line.
     pub fn cell_outline(&self, step: usize, line: u32) -> Option<Primitive> {
         let left = self.cell_dot(step)?;
-        Some(self.outline((left, left + self.cell_dots()), line))
+        Some(outline((left, left + self.cell_dots()), line))
     }
 
     /// The glow under the step sounding and where the line of the moment playing can stand, down the rows from a line
@@ -284,6 +286,8 @@ pub struct RowLines {
     pub blocked: Vec<usize>,
     /// The steps whose cells show the value their track or song gives, having none of their own.
     pub inherited: Vec<usize>,
+    /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge.
+    pub gauge: Vec<Vec<GaugeFill>>,
 }
 
 /// A row's lines of labels and cells, the lines at its ends and between its steps left blank for their shapes; a

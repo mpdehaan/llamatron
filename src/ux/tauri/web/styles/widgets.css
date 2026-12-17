@@ -244,7 +244,9 @@
 
 /* A note of the piano roll solid in the ink; one of a chord's other notes outlined with the ink's light tint inside;
    a note whose chord's root is moved or left out outlined alone (3275 A); text on a note in the glass's own color. */
-.drawing-shapes .role-Note {
+/* A gauge's bar is solid in the ink as a note is, a line or half a line at a time. */
+.drawing-shapes .role-Note,
+.drawing-shapes .role-Gauge {
   fill: var(--glass-ink);
 }
 

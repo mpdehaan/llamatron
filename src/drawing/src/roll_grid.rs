@@ -10,9 +10,9 @@ use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
-    roll_row_line, rule_middle, step_numbers_line, with_keyswitch_lights, CellEdge, CellKind,
-    PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS, CELL_WIDTH,
-    EDGE_WIDTH, MARK_COLUMN,
+    outline, roll_row_line, rule_middle, step_numbers_line, with_keyswitch_lights, CellEdge,
+    CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS,
+    CELL_WIDTH, EDGE_WIDTH, MARK_COLUMN,
 };
 use crate::text::{cell_width, Text};
 use crate::SPACE;
@@ -182,7 +182,7 @@ impl RollGrid {
         let Some(left) = self.cell_dot(*step) else { return };
         let (left, right) =
             note.as_ref().map_or((left, left + CELL_DOTS), |note| (note.left, note.right));
-        drawing.primitives.push(self.columns().outline((left, right), line));
+        drawing.primitives.push(outline((left, right), line));
         if note.is_some() {
             let area = DotArea {
                 left: right,

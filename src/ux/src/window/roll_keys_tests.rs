@@ -38,8 +38,6 @@ const RIGHT_KEY: Key = Key::Right;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
 const SPLIT_KEY: Key = Key::Character('x');
-/// The characters that draw the roll's boxes, which part its labels from its cells.
-const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257f}';
 /// The step of the new set's second note, a beat on from its first.
 const STEPS_A_BEAT: usize = 4;
 
@@ -198,9 +196,8 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
         panic!("the roll's page changes as its cursor moves");
     };
     let grid = page.grid.expect("the Roll draws the piano roll");
-    let is_box = |letter: char| BOX_DRAWING.contains(&letter);
     let label = |line: &String| {
-        let words = line.split(is_box).find(|part| !part.trim().is_empty()).unwrap_or_default();
+        let words = line.as_str();
         let mut parts = words.split_whitespace();
         let is_note = parts
             .next()

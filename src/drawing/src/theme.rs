@@ -11,7 +11,7 @@ pub fn style_of(role: Role) -> &'static str {
         // A note, the cursor's grip and the play head are drawn as primitives, their text plain.
         Role::Plain | Role::Label | Role::Value | Role::Edge => Styles::PLAIN,
         Role::Note | Role::ChordNote | Role::HollowNote | Role::OnNote => Styles::PLAIN,
-        Role::CursorGrip | Role::PlayHead => Styles::PLAIN,
+        Role::CursorGrip | Role::PlayHead | Role::Gauge => Styles::PLAIN,
         Role::StepLine | Role::BeatLine | Role::BarLine | Role::OctaveBoundary => Styles::PLAIN,
         Role::Chosen | Role::Heading => Styles::BOLD,
         Role::Remark | Role::DimEdge | Role::OutsideKey | Role::Blocked => Styles::DIM,

@@ -50,6 +50,7 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         selected: None,
         blocked: Vec::new(),
         inherited: Vec::new(),
+        gauge: Vec::new(),
     }
 }
 

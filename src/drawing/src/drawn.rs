@@ -63,6 +63,8 @@ pub enum Role {
     BarLine,
     /// The line under the lowest pitch of an octave.
     OctaveBoundary,
+    /// A gauge's bar, rising from its zero line or falling below it.
+    Gauge,
 }
 
 /// The dots a character cell holds across and down, the grid primitives are placed on.

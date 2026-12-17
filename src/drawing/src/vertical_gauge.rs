@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a value as a vertical bar that goes up from zero, or down if it is negative.
+//! Draws a value as a vertical bar that goes up from zero, or down if it is negative, a box on each line it fills.
 
-use llamatron_strings::marks;
+use crate::drawn::{DotArea, Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Resolution {
@@ -11,9 +11,20 @@ pub enum Resolution {
     Halves,
 }
 
-const LEVELS_PER_LINE: i64 = 2;
+/// How much of a line of a gauge its bar fills: none, the lower half, or all of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GaugeFill {
+    Empty,
+    Half,
+    Full,
+}
 
-pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
+const LEVELS_PER_LINE: i64 = 2;
+/// The columns a bar is across, in the middle of its cell.
+const BAR_COLUMNS: usize = 3;
+
+/// How much of the line standing for a level a value's bar fills.
+pub fn gauge_fill(value: i64, line: i64, resolution: Resolution) -> GaugeFill {
     let (upper, lower) = match resolution {
         Resolution::Whole => (line, line),
         Resolution::Halves => {
@@ -22,12 +33,25 @@ pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str
     };
     let reaches = |level: i64| (level > 0 && value >= level) || (level < 0 && value <= level);
     if reaches(upper) {
-        marks::MSG_GAUGE_BAR
+        GaugeFill::Full
     } else if reaches(lower) {
-        marks::MSG_GAUGE_HALF_BAR
+        GaugeFill::Half
     } else {
-        ""
+        GaugeFill::Empty
     }
+}
+
+/// The box a bar fills on a line of a drawing, across the middle of a cell from a column for a width; none where it
+/// fills nothing.
+pub fn bar_box(fill: GaugeFill, line: u32, (column, width): (usize, usize)) -> Option<Primitive> {
+    let left = (column + width.saturating_sub(BAR_COLUMNS) / 2) as u32 * DOTS_ACROSS;
+    let (top, height) = match fill {
+        GaugeFill::Empty => return None,
+        GaugeFill::Half => (line * DOTS_DOWN + DOTS_DOWN / 2, DOTS_DOWN / 2),
+        GaugeFill::Full => (line * DOTS_DOWN, DOTS_DOWN),
+    };
+    let width = BAR_COLUMNS.min(width) as u32 * DOTS_ACROSS;
+    Some(Primitive::Box { area: DotArea { left, top, width, height }, role: Role::Gauge })
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,11 +70,9 @@ impl VerticalGauge {
         }
     }
 
-    pub fn cells(&self) -> Vec<String> {
-        self.lines
-            .iter()
-            .map(|line| gauge_cell(self.value, *line, self.resolution).to_string())
-            .collect()
+    /// How much of each of its lines the bar fills, from the top.
+    pub fn fills(&self) -> Vec<GaugeFill> {
+        self.lines.iter().map(|line| gauge_fill(self.value, *line, self.resolution)).collect()
     }
 }
 
@@ -62,10 +84,10 @@ mod tests {
     fn a_rising_gauge_fills_from_the_bottom_up_to_its_value() {
         let rows = 7;
         let degree = 3;
-        let cells = VerticalGauge::from_rows(degree, rows).cells();
-        let full: Vec<bool> = cells.iter().map(|cell| cell == marks::MSG_GAUGE_BAR).collect();
+        let fills = VerticalGauge::from_rows(degree, rows).fills();
+        let full: Vec<bool> = fills.iter().map(|fill| *fill == GaugeFill::Full).collect();
         let empty_above = rows - degree as usize;
-        assert_eq!(cells.len(), rows);
+        assert_eq!(fills.len(), rows);
         assert!(full[..empty_above].iter().all(|on| !on));
         assert!(full[empty_above..].iter().all(|on| *on));
     }
@@ -76,9 +98,9 @@ mod tests {
         let reached = -2;
         let beyond = -3;
         let above = 1;
-        assert_eq!(gauge_cell(value, reached, Resolution::Whole), marks::MSG_GAUGE_BAR);
-        assert_eq!(gauge_cell(value, beyond, Resolution::Whole), "");
-        assert_eq!(gauge_cell(value, above, Resolution::Whole), "");
+        assert_eq!(gauge_fill(value, reached, Resolution::Whole), GaugeFill::Full);
+        assert_eq!(gauge_fill(value, beyond, Resolution::Whole), GaugeFill::Empty);
+        assert_eq!(gauge_fill(value, above, Resolution::Whole), GaugeFill::Empty);
     }
 
     #[test]
@@ -86,8 +108,24 @@ mod tests {
         let line = 1;
         let lower = 3;
         let upper = 4;
-        assert_eq!(gauge_cell(lower, line, Resolution::Halves), marks::MSG_GAUGE_HALF_BAR);
-        assert_eq!(gauge_cell(upper, line, Resolution::Halves), marks::MSG_GAUGE_BAR);
-        assert_eq!(gauge_cell(lower - 1, line, Resolution::Halves), "");
+        assert_eq!(gauge_fill(lower, line, Resolution::Halves), GaugeFill::Half);
+        assert_eq!(gauge_fill(upper, line, Resolution::Halves), GaugeFill::Full);
+        assert_eq!(gauge_fill(lower - 1, line, Resolution::Halves), GaugeFill::Empty);
+    }
+
+    #[test]
+    fn a_bar_stands_in_the_middle_of_its_cell_and_a_half_fills_the_lines_lower_half() {
+        let (line, column, cell) = (2, 10, 5);
+        let middle = (column + 1) as u32 * DOTS_ACROSS;
+        let bar = |fill| match bar_box(fill, line, (column, cell)) {
+            Some(Primitive::Box { area, role: Role::Gauge }) => Some(area),
+            _ => None,
+        };
+        let full = bar(GaugeFill::Full).expect("a full line's box");
+        assert_eq!((full.left, full.top, full.height), (middle, line * DOTS_DOWN, DOTS_DOWN));
+        assert_eq!(full.width, BAR_COLUMNS as u32 * DOTS_ACROSS);
+        let half = bar(GaugeFill::Half).expect("a half line's box");
+        assert_eq!((half.top, half.height), (line * DOTS_DOWN + DOTS_DOWN / 2, DOTS_DOWN / 2));
+        assert_eq!(bar(GaugeFill::Empty), None);
     }
 }
