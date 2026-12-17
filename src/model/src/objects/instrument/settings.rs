@@ -265,6 +265,7 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         name: tabs::INSTRUMENT_SETTINGS,
         top: vec![SOUND_ENGINE.id()],
         columns: vec![(None, engines)],
+        remarks: &[],
     })
     .tab(tabs::VOICE, vec![(None, voice)])
 }

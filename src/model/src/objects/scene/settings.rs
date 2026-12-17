@@ -11,18 +11,16 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
-use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
+use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::{PERCENT, UNCHANGED_PERCENT};
@@ -34,12 +32,15 @@ use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 use super::Scene;
 use crate::constants::{problem_keys, tabs};
 use crate::file::constants::file_format::{
-    SceneWords, SetSectionWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES,
+    FadeWords, SceneWords, SetSectionWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES,
     PLACED_SHAPES,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
-use crate::objects::choices::ramp::RampSettings;
+use crate::objects::choices::ramp::{
+    bars, fades_tab, loudness, ramps_tab, RampSettings, LOUDNESS_PERCENT, PERCENT_SHOWN,
+    RAMPS_IN_A_TAB, RAMP_HEADINGS,
+};
 use crate::objects::choices::scene_section::SceneSection;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::generators::registry::listed_generators;
@@ -53,7 +54,6 @@ use crate::objects::song::{self, Song};
 use crate::schema::validation::{
     check_generator_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };
-use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
 /// How many times a scene plays where it names no repeat.
 pub const DEFAULT_REPEAT: i64 = 1;
@@ -61,10 +61,6 @@ pub const DEFAULT_REPEAT: i64 = 1;
 const MIN_SCENE_REPEAT: i64 = 1;
 /// The most times a scene plays in a row.
 const MAX_SCENE_REPEAT: i64 = 999;
-/// The fewest bars a ramp takes.
-const MIN_RAMP_BARS: i64 = 1;
-/// The most bars a ramp takes.
-const MAX_RAMP_BARS: i64 = 9999;
 /// The least a scene scales the song's tempo to, as a percent.
 pub const MIN_TEMPO_PERCENT: i64 = 10;
 /// The most a scene scales the song's tempo to, as a percent.
@@ -81,16 +77,8 @@ pub struct SceneContext<'a> {
 }
 
 const TEMPO_PERCENT: ExactKind = ExactKind::between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT);
-const RAMP_BARS: WholeKind = WholeKind::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
-const VELOCITY_PERCENT: WholeKind = WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
-const PERCENT_SHOWN: Format = Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT);
 const TEMPO_SHOWN: Format = Format::filled(marks::MSG_TEMPO_PERCENT_SHOWN, fill::PERCENT)
     .measured(fill::TEMPO, ReadoutKind::Exact);
-/// A ramp of one bar is said in the singular.
-static BARS_ZONES: [Zone; 2] = [
-    Zone::from(MIN_RAMP_BARS, marks::MSG_RAMP_ONE_BAR_SHOWN),
-    Zone::from(MIN_RAMP_BARS + 1, marks::MSG_RAMP_BARS_SHOWN),
-];
 
 pub static NAME: Setting<TypedTextKind> =
     Setting::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
@@ -175,22 +163,38 @@ pub static GENERATORS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
 )
 .drawn(ControlKind::OwnEditor);
 pub static VELOCITY: Setting<WholeKind> =
-    Setting::optional(TrackWords::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, VELOCITY_PERCENT)
+    Setting::optional(TrackWords::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, LOUDNESS_PERCENT)
         .with_unset_value(UNCHANGED_PERCENT)
         .formatted_as(PERCENT_SHOWN);
 pub static VELOCITY_IN: RampSettings<WholeKind> = RampSettings {
-    start: velocity(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
+    start: loudness(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
-    end: velocity(VelocityWords::IN_END, labels::MSG_VELOCITY_IN_END_LABEL)
+    end: loudness(VelocityWords::IN_END, labels::MSG_VELOCITY_IN_END_LABEL)
         .short(labels::MSG_END_RAMP_PART),
     over: bars(VelocityWords::IN_OVER, labels::MSG_VELOCITY_IN_OVER_LABEL),
 };
 pub static VELOCITY_OUT: RampSettings<WholeKind> = RampSettings {
-    start: velocity(VelocityWords::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL)
+    start: loudness(VelocityWords::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
-    end: velocity(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL)
+    end: loudness(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL)
         .short(labels::MSG_END_RAMP_PART),
     over: bars(VelocityWords::OUT_OVER, labels::MSG_VELOCITY_OUT_OVER_LABEL),
+};
+/// The scene's fade in, over the start of its play.
+pub static FADE_IN: RampSettings<WholeKind> = RampSettings {
+    start: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)
+        .short(labels::MSG_START_RAMP_PART),
+    end: loudness(FadeWords::IN_END, labels::MSG_FADE_IN_END_LABEL)
+        .short(labels::MSG_END_RAMP_PART),
+    over: bars(FadeWords::IN_OVER, labels::MSG_FADE_IN_OVER_LABEL),
+};
+/// The scene's fade out, over the end of its play.
+pub static FADE_OUT: RampSettings<WholeKind> = RampSettings {
+    start: loudness(FadeWords::OUT_START, labels::MSG_FADE_OUT_START_LABEL)
+        .short(labels::MSG_START_RAMP_PART),
+    end: loudness(FadeWords::OUT_END, labels::MSG_FADE_OUT_END_LABEL)
+        .short(labels::MSG_END_RAMP_PART),
+    over: bars(FadeWords::OUT_OVER, labels::MSG_FADE_OUT_OVER_LABEL),
 };
 pub static DENSITY: ShapeSettings = ShapeSettings::of(
     [
@@ -220,24 +224,10 @@ const fn tempo(name: &'static str, label: &'static str) -> Setting<ExactKind> {
         .formatted_as(TEMPO_SHOWN)
 }
 
-/// The bars a ramp takes.
-const fn bars(name: &'static str, label: &'static str) -> Setting<WholeKind> {
-    Setting::optional(name, label, RAMP_BARS)
-        .error_text(errors::ERR_BAD_RAMP_BARS)
-        .short(labels::MSG_OVER_RAMP_PART)
-        .formatted_as(Format::zoned(&BARS_ZONES, fill::BARS))
-}
-
-/// A part of a velocity ramp, as a percentage of the scene's loudness, unchanged while it is left out.
-const fn velocity(name: &'static str, label: &'static str) -> Setting<WholeKind> {
-    Setting::optional(name, label, VELOCITY_PERCENT)
-        .with_unset_value(UNCHANGED_PERCENT)
-        .formatted_as(PERCENT_SHOWN)
-}
-
 /// The loudness tab a scene and a clip share: the loudness above the ramps in and out.
 pub fn velocity_tab() -> SettingsTab {
-    ramps_tab(tabs::VELOCITY, vec![VELOCITY.id()], [&VELOCITY_IN, &VELOCITY_OUT])
+    let ramps = [VELOCITY_IN.ids(), VELOCITY_OUT.ids()];
+    ramps_tab(tabs::VELOCITY, vec![VELOCITY.id()], RAMP_HEADINGS, ramps)
 }
 
 /// The tab of the draws a scene and a clip start again.
@@ -246,6 +236,7 @@ pub fn reset_draws_tab() -> SettingsTab {
         name: tabs::RESET_DRAWS,
         top: Vec::new(),
         columns: vec![(None, vec![RESET_DRAWS.id()])],
+        remarks: &[],
     }
 }
 
@@ -283,27 +274,10 @@ pub fn shapes_tab() -> SettingsTab {
         name: tabs::SHAPES,
         top: Vec::new(),
         columns: PLACED_SHAPES.iter().filter_map(column).collect(),
+        remarks: &[],
     }
 }
 
-/// A tab of a ramp in and a ramp out, each a column under its heading, below the keys above them.
-fn ramps_tab<K: ValueKind>(
-    name: TabName,
-    top: Vec<SettingId>,
-    [ramp_in, ramp_out]: [&RampSettings<K>; RAMPS_IN_A_TAB],
-) -> SettingsTab {
-    SettingsTab {
-        name,
-        top,
-        columns: vec![
-            (Some(labels::MSG_RAMP_IN_HEADING), ramp_in.ids()),
-            (Some(labels::MSG_RAMP_OUT_HEADING), ramp_out.ids()),
-        ],
-    }
-}
-
-/// A tab's ramps: the ramp in and the ramp out.
-const RAMPS_IN_A_TAB: usize = 2;
 /// The tempo ramps in and out, by their place.
 const TEMPO_RAMPS: [&RampSettings<ExactKind>; RAMPS_IN_A_TAB] = [&TEMPO_IN, &TEMPO_OUT];
 const RAMP_IN: usize = 0;
@@ -392,6 +366,8 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_IN.entries());
         entries.extend(VELOCITY_OUT.entries());
+        entries.extend(FADE_IN.entries());
+        entries.extend(FADE_OUT.entries());
         entries.extend(shape_entries::<_, _, { Shape::Density as usize }>());
         entries.extend(shape_entries::<_, _, { Shape::Articulate as usize }>());
         let playing =
@@ -399,7 +375,13 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         ObjectLayout::filed(entries)
             .tab(tabs::SETTINGS, vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())])
             .with_tab(velocity_tab())
-            .with_tab(ramps_tab(tabs::TEMPO_RAMPS, Vec::new(), TEMPO_RAMPS))
+            .with_tab(fades_tab([FADE_IN.ids(), FADE_OUT.ids()]))
+            .with_tab(ramps_tab(
+                tabs::TEMPO_RAMPS,
+                Vec::new(),
+                RAMP_HEADINGS,
+                TEMPO_RAMPS.map(RampSettings::ids),
+            ))
             .with_tab(shapes_tab())
             .with_tab(reset_draws_tab())
     }

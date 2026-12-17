@@ -44,7 +44,7 @@ pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
     CC_ROWS, CHORD_ROWS, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
-pub use scene::{SceneWords, SectionKindWords, VelocityWords};
+pub use scene::{FadeWords, SceneWords, SectionKindWords, VelocityWords};
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
     OPEN_GENERATOR_TYPES, SET_EXTENSIONS,

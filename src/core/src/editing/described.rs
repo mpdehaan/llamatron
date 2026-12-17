@@ -534,12 +534,13 @@ fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Opt
 }
 
 /// A page's tab as its settings are placed: its name, the settings it shows above its columns, and its columns, each
-/// headed or not, of the settings it shows.
+/// headed or not, of the settings it shows, and its remarks, the lines under them.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
     pub top: Vec<SettingId>,
     pub columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
+    pub remarks: &'static [&'static str],
 }
 
 /// An object's entries in its file's order, and the tabs its page places them on.
@@ -576,7 +577,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         name: TabName,
         columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
-        self.with_tab(SettingsTab { name, top: Vec::new(), columns })
+        self.with_tab(SettingsTab { name, top: Vec::new(), columns, remarks: &[] })
     }
 
     /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip

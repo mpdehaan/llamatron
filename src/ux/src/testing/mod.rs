@@ -398,6 +398,12 @@ impl UiDescriptionReader {
         self.field(label).map(|field| field.value_text.as_str())
     }
 
+    /// The titles of the tabs of the page shown, in order.
+    pub fn tab_titles(&self) -> Vec<String> {
+        let labels = self.details().into_iter().flat_map(|page| &page.tabs.labels);
+        labels.map(|tab| tab.title.clone()).collect()
+    }
+
     /// The tab shown.
     pub fn chosen_tab(&self) -> Option<&str> {
         self.details()?.chosen_tab().map(|tab| tab.title.as_str())

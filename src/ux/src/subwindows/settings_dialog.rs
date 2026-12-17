@@ -7,48 +7,23 @@
 //! lands on.
 
 use llamatron_document::Document;
-use llamatron_drawing::drawn::Role;
-use llamatron_drawing::text::Text;
-use llamatron_drawing::theme::style_of;
-use llamatron_drawing::{wrapped, Styles};
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::settings_dialog::{Remark, RemarkWeight};
 use llamatron_model::pages::page::PageGroup;
 use llamatron_session::open_dialog::DialogSpot;
 use llamatron_session::settings_dialog::{DialogPlace, SettingsDialog};
 
 use crate::description::details::{UiColumnGroupDescription, UiDetailsDescription, UiPageStripe};
-use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
 use crate::looks::details::{column_of, field_of};
+use crate::looks::remarks::remarks_grid;
 use crate::subwindows::confirmation::{answer_command, titled_answer_buttons};
 use crate::window::input::{UiClickCount, UiPointerPress};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The cells a remark's lines are broken at.
-const REMARK_WIDTH: usize = 64;
-
 /// The target of a field at a place among the dialog's fields.
 fn field_target(at: usize) -> UiTargetId {
     UiTargetId(UiTargetRange::DialogFields.first() + u32::try_from(at).unwrap_or_default())
-}
-
-/// Some remarks drawn, each broken into lines at the remarks' width, a detail dim.
-fn remarks_grid(remarks: &[Remark]) -> UiDrawing {
-    let lines: Vec<Text> = remarks
-        .iter()
-        .flat_map(|remark| {
-            let style = match remark.weight {
-                RemarkWeight::Main => Styles::PLAIN,
-                RemarkWeight::Detail => style_of(Role::Remark),
-            };
-            wrapped(&remark.text, REMARK_WIDTH)
-                .into_iter()
-                .map(move |line| Text::styled(&line.text(), style))
-        })
-        .collect();
-    UiDrawing::from_lines(&lines)
 }
 
 /// The dialog's look: its remarks above, its fields in one column, the cursor on the field it stands on while no box is

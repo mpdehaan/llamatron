@@ -40,6 +40,7 @@ the page plays the song from this scene.
 | Tab | What it is for |
 | --- | --- |
 | Velocity | How loud the scene is, and fading in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
+| Fades | Turning the scene's sound up and down. See [Fades](#fades). |
 | Tempo Ramps | Speeding up and slowing down. See [Tempo Ramps](#tempo-ramps). |
 | Shapes | Density and Articulate over the scene. See [Section Shapes](#section-shapes). |
 | Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
@@ -106,6 +107,26 @@ this way.
 ![A scene's Velocity tab](screenshots/scene_velocity.png)
 
 Some synth presets ignore velocity.
+
+## Fades
+
+A fade turns the sound itself up or down, as a mixer's fader does, where a
+velocity ramp changes how hard each note plays. Fade In turns the scene up from
+its first bar. Fade Out turns it down up to its last bar.
+
+| Setting | What it does |
+| --- | --- |
+| Start | The level the fade starts at, from 0% to 200%. The default is 100%. |
+| End | The level the fade reaches. The default is 100%. |
+| Over | How many bars the fade takes, from 1 to 9999. There is no fade until this is set. |
+
+A fade runs once across all of a scene's repeats. The level moves evenly in
+decibels, as a mixing engineer's fade does, and 0% ends in silence. A scene's
+fade and a pattern's multiply: 50% and 50% play at 25%. See
+[Fades](PATTERNS.md#fades) on a pattern.
+
+Fades are heard in live playback, Listen and the WAV export. They do not apply
+to external MIDI instruments, nor to MIDI and Ableton Live set exports.
 
 ## Section Shapes
 
