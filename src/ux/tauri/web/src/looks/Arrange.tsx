@@ -145,7 +145,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
   const { cursor } = arrange;
   return (
     <>
-      {arrange.scenes.map(({ header, cells }) => (
+      {arrange.scenes.map(({ header, cells, add_tracks }) => (
         <>
           <div class={marked('scene-header playable', header.target, cursor)} data-target={header.target}>
             <PlayButton target={header.play} light={header.light} hint={arrange.play_hint} />
@@ -165,7 +165,10 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
                   hint={arrange.play_hint}
                 />
               ))}
-              <div class={addColumn('clip-cell', arrange.track_groups[group])} />
+              <div
+                class={marked(addColumn('clip-cell', arrange.track_groups[group]), add_tracks[group], cursor)}
+                data-target={add_tracks[group]}
+              />
             </>
           ))}
         </>

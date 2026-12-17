@@ -11,6 +11,7 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_session::navigation::focus::Focus;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use serde::Deserialize;
@@ -405,12 +406,18 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
     let mut is_first_clip = true;
-    for scene in &arrange.scenes {
-        for (column, track) in arrange.tracks().enumerate() {
+    let grid = arrange.grid();
+    for (row, scene) in arrange.scenes.iter().enumerate() {
+        for track in arrange.tracks() {
             if arrange.clip_at(track.id, scene.header.id).is_none() {
                 continue;
             }
-            tour.press(&vec!["ArrowRight"; column + 1]);
+            // How many places of the scene's row, its "+" columns among them, the clip stands after its header.
+            let place = Focus::Clip { track: track.id, scene: scene.header.id };
+            let mut places = grid.get(row + 1).into_iter().flatten();
+            let column = places.position(|cell| cell.as_ref().is_some_and(|(_, at)| *at == place));
+            let column = column.unwrap_or_default();
+            tour.press(&vec!["ArrowRight"; column]);
             tour.press(&["Enter"]);
             let opened =
                 tour.walk_page(&format!("clip {} {}", scene.header.name, track.name)).covering;
@@ -426,7 +433,7 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
                 a_clips_pattern_opens_over_it(tour);
                 is_first_clip = false;
             }
-            tour.press(&vec!["ArrowLeft"; column + 1]);
+            tour.press(&vec!["ArrowLeft"; column]);
         }
         tour.press(&["ArrowDown"]);
     }

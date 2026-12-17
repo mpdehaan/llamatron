@@ -43,9 +43,14 @@ use crate::window::UiWindow;
 const MOST_ROWS: usize = 200;
 
 /// The window as it starts on the tests' set, on Arrange.
-#[expect(clippy::expect_used, reason = "the tests' set is part of the repository")]
 pub fn test_window() -> UiWindow {
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    window_of(Path::new(TEST_SET))
+}
+
+/// The window as it starts on a set file of the repository, on Arrange.
+#[expect(clippy::panic, reason = "the tests open only the repository's sets")]
+pub fn window_of(set: &Path) -> UiWindow {
+    let document = Document::open(set).unwrap_or_else(|error| panic!("{}: {error}", set.display()));
     UiWindow::new(SetSession::new(document))
 }
 

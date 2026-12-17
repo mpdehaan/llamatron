@@ -36,6 +36,11 @@ pub(crate) const LIT: &str = "lit";
 pub(crate) const UNDO: &str = "Control+z";
 /// ENTER, by the web engine's name, which answers a dialog with the answer the cursor is on.
 pub(crate) const ENTER: &str = "Enter";
+/// The arrows that move the cursor, by the web engine's names.
+pub(crate) const UP: &str = "ArrowUp";
+pub(crate) const DOWN: &str = "ArrowDown";
+pub(crate) const LEFT: &str = "ArrowLeft";
+pub(crate) const RIGHT: &str = "ArrowRight";
 /// The clipboard events the web engine raises for the system's Copy, Cut and Paste, in the order that leaves a clip
 /// where it was.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];

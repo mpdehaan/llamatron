@@ -22,10 +22,9 @@ use llamatron_ux::description::details::{
 use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, KIND_FIELD, TEST_TRACK};
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
-use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{ENTER, UNDO};
+use crate::constants::{ENTER, RIGHT, UNDO};
 use crate::tour::UiTour;
 use crate::window::UiShown;
 use crate::UiDoorStep;
@@ -33,7 +32,6 @@ use crate::UiDoorStep;
 /// The keys that open Help on its keys list, close what is open and move right, by the web engine's names.
 const HELP_KEY: &str = "F1";
 const ESCAPE: &str = "Escape";
-const RIGHT: &str = "ArrowRight";
 /// More presses of Right than Arrange has places along its tracks' names.
 const PAST_THE_LAST: usize = 40;
 /// The pictures' names of the songs dropped down, Help's keys list and the Export dialog, and the stop's name of
@@ -68,12 +66,6 @@ struct UiPartPicker {
     label: String,
     choices: Vec<String>,
     current: usize,
-}
-
-/// What Arrange's cursor is on, by its words.
-#[derive(Deserialize, PartialEq)]
-struct UiArrangeCursor {
-    text: Option<String>,
 }
 
 /// The tab's choice fields, the first of each label, as a door's click finds it, but the Engine, which the tour of the
@@ -240,14 +232,7 @@ fn parts_not_offered(stops: &[UiPartStop]) -> Vec<&'static str> {
 /// On the headless page, from the tests' track's name, Right pressed until the cursor stops: on the drums' `+`.
 fn reach_the_drums_plus_on_the_page(tour: &mut UiTour) {
     tour.click(TEST_TRACK);
-    for _ in 0..PAST_THE_LAST {
-        let before: UiArrangeCursor = tour.ask(&UiDoorStep::Cursor);
-        tour.press(&[RIGHT]);
-        let after: UiArrangeCursor = tour.ask(&UiDoorStep::Cursor);
-        if after == before {
-            return;
-        }
-    }
+    crate::arrange::press_until_the_cursor_stops(tour, RIGHT);
 }
 
 /// A track's page opened on its Instrument side, from Arrange, the track added first where the drums' `+` adds it.

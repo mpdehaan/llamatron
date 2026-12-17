@@ -55,10 +55,11 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
         track_groups.iter().flat_map(|group| &group.tracks).map(|track| track.id).collect();
     let lengths = Lengths::estimate(document.setlist(), song);
     let length_text = clock(lengths.song_seconds());
-    let arranged = UiArrangedSong { song, lengths, tracks };
+    let arranged = UiArrangedSong { song, lengths, tracks, groups: track_groups.len() };
     let scenes: Vec<UiSceneRow> =
         (0..song.scenes().len()).map(|index| arranged.scene_row(index, &mut numbers)).collect();
-    let cursor = scenes.first().map(|row| row.header.target);
+    // On the first scene, else on the corner, as the text UI's cursor started.
+    let cursor = Some(scenes.first().map_or(corner.target, |row| row.header.target));
     let arrange = UiArrangeDescription {
         title: None,
         play_hint: None,
@@ -94,15 +95,18 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
         .collect()
 }
 
-/// The song as Arrange lays it out: its scenes' lengths and its tracks in Arrange's order.
+/// The song as Arrange lays it out: its scenes' lengths, its tracks in Arrange's order and how many groups they stand
+/// in.
 struct UiArrangedSong<'a> {
     song: &'a Song,
     lengths: Lengths,
     tracks: Vec<TrackId>,
+    groups: usize,
 }
 
 impl UiArrangedSong<'_> {
-    /// A scene's row: its header, then a cell for each track in Arrange's order.
+    /// A scene's row: its header, then a cell for each track in Arrange's order, and its cell of each group's `+`
+    /// column.
     fn scene_row(&self, index: usize, numbers: &mut UiArrangeNumbers) -> UiSceneRow {
         let scene = &self.song.scenes()[index];
         let header = UiSceneHeader {
@@ -128,7 +132,8 @@ impl UiArrangedSong<'_> {
                 UiArrangeCell { target, clip }
             })
             .collect();
-        UiSceneRow { header, cells }
+        let add_tracks = (0..self.groups).map(|_| numbers.target()).collect();
+        UiSceneRow { header, cells, add_tracks }
     }
 }
 

@@ -391,7 +391,9 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     );
     arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
     menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
-    arrange::on_every_set_each_kind_of_track_has_its_plus_in_view_and_its_cells_middle(&mut tour);
+    arrange::on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
+        &mut tour,
+    );
     tour.finish();
 }
 

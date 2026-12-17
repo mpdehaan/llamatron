@@ -262,14 +262,14 @@ fn enter_on_a_plus_adds_a_track_the_drums_plus_asking_drum_or_kit_and_i_inserts_
     let mut window = wizard_window();
     let before = set(&window);
     let count = song(&window).tracks().len();
-    put(&mut window, Focus::AddTrack { is_drums: false });
+    put(&mut window, Focus::AddTrack { is_drums: false, scene: None });
     press_keys(&mut window, &[Key::Enter]);
     let Some(Focus::TrackHeader(added)) = window.arrange_place() else {
         panic!("the cursor goes to the new track's header");
     };
     assert_eq!(song(&window).track_type(added), TrackType::Normal);
     undo_to(&mut window, &before);
-    put(&mut window, Focus::AddTrack { is_drums: true });
+    put(&mut window, Focus::AddTrack { is_drums: true, scene: None });
     press_keys(&mut window, &[Key::Enter]);
     let kinds: Vec<String> =
         TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();

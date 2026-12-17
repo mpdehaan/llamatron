@@ -34,9 +34,9 @@ export function keepInView(area: HTMLElement, element: HTMLElement): void {
     area.scrollTop += Math.ceil(place.bottom - bottom);
   }
   if (place.left < left) {
-    area.scrollLeft -= left - place.left;
+    area.scrollLeft -= Math.ceil(left - place.left);
   } else if (place.right > box.right) {
-    area.scrollLeft += place.right - box.right;
+    area.scrollLeft += Math.ceil(place.right - box.right);
   }
 }
 

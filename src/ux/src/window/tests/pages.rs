@@ -4,6 +4,8 @@
 //! How a person moves over and opens the pages of the tests' set: Arrange's cursor and what it opens, each page's
 //! tabs, columns and pickers, the sidebar's cursor and groups, and the stress table.
 
+use std::path::Path;
+
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
@@ -29,7 +31,7 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{every_page_window, every_tab};
-use crate::testing::{press_on, test_window, UiDescriptionReader};
+use crate::testing::{press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -61,38 +63,102 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let first_header = reader.track_header(first_track);
     assert_eq!(press_to_edge(&mut reader, Key::Up), first_header);
     assert_eq!(press_to_edge(&mut reader, Key::Left), Some(Focus::Corner));
-    let drums_plus = Some(Focus::AddTrack { is_drums: true });
+    let drums_plus = Some(Focus::AddTrack { is_drums: true, scene: None });
     assert_eq!(press_to_edge(&mut reader, Key::Right), drums_plus);
-    assert_eq!(press_to_edge(&mut reader, Key::Down), drums_plus);
-    let last_track = "drums";
+    let (last_track, last_scene) = ("drums", "ending");
+    let ending = match reader.scene_header(last_scene) {
+        Some(Focus::SceneHeader(scene)) => Some(scene),
+        _ => None,
+    };
+    let lowest_plus = Some(Focus::AddTrack { is_drums: true, scene: ending });
+    assert_eq!(press_to_edge(&mut reader, Key::Down), lowest_plus, "the + column runs down");
     reader.press(Key::Left);
-    assert_eq!(reader.cursor(), reader.track_header(last_track));
-    let last_scene = "ending";
-    let corner_cell = reader.cell(last_track, last_scene);
-    assert_eq!(press_to_edge(&mut reader, Key::Down), corner_cell);
+    assert_eq!(reader.cursor(), reader.cell(last_track, last_scene));
     press_to_edge(&mut reader, Key::Left);
     assert_eq!(press_to_edge(&mut reader, Key::Down), Some(Focus::AddScene));
     assert_eq!(press_to_edge(&mut reader, Key::Right), Some(Focus::AddScene));
 }
 
+/// Right pressed until the cursor stops: each place it stood on after the one it started on.
+fn walk_right(reader: &mut UiDescriptionReader) -> Vec<Focus> {
+    let mut reached = Vec::new();
+    loop {
+        let before = reader.cursor();
+        reader.step(Key::Right);
+        match reader.cursor() {
+            Some(place) if reader.cursor() != before => reached.push(place),
+            _ => return reached,
+        }
+    }
+}
+
+/// The places of a row of Arrange's grid after its first, as the window describes them, the headers' row being the
+/// first.
+fn row_after_its_first(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
+    let grid = match reader.page() {
+        Some(UiPageDescription::Arrange(arrange)) => arrange.grid(),
+        _ => Vec::new(),
+    };
+    let places = grid.into_iter().nth(row).into_iter().flatten().flatten();
+    places.map(|(_, place)| place).skip(1).collect()
+}
+
+/// On a set whose file lists its drum tracks first, Right from the first scene's header stands on each track's cell
+/// of the scene, the melodic tracks' "+" column, each drum track's cell and the drums' "+" column, as the text UI's
+/// cursor did on every row; from the corner it stands on each track's header and both "+" (3262).
+#[test]
+fn right_reaches_each_drum_track_and_both_plus_columns_on_a_scene_and_the_headers_where_the_drums_come_first(
+) {
+    let set = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/by_genre/video_game/incoming_message.yml"
+    );
+    let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
+    let (headers, first_scene) = (0, 1);
+    let scene = match reader.cursor() {
+        Some(Focus::SceneHeader(scene)) => Some(scene),
+        _ => None,
+    };
+    let reached = walk_right(&mut reader);
+    let pluses = [false, true].map(|is_drums| Focus::AddTrack { is_drums, scene });
+    assert!(pluses.iter().all(|plus| reached.contains(plus)), "{reached:?}");
+    assert_eq!(reached, row_after_its_first(&reader, first_scene));
+    press_to_edge(&mut reader, Key::Up);
+    press_to_edge(&mut reader, Key::Left);
+    assert_eq!(reader.cursor(), Some(Focus::Corner));
+    assert_eq!(walk_right(&mut reader), row_after_its_first(&reader, headers));
+}
+
+/// On a song with no scenes the cursor starts on the corner, as the text UI's did, so that the arrows reach the "+"
+/// columns and the "+" that adds a scene.
+#[test]
+fn on_a_song_of_no_scenes_the_cursor_starts_on_the_corner_and_reaches_every_plus() {
+    let set = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/data/opening/kit_voices_short.yml");
+    let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
+    assert_eq!(reader.cursor(), Some(Focus::Corner));
+    let headers = 0;
+    let reached = walk_right(&mut reader);
+    let pluses = [false, true].map(|is_drums| Focus::AddTrack { is_drums, scene: None });
+    assert!(pluses.iter().all(|plus| reached.contains(plus)), "{reached:?}");
+    assert_eq!(reached, row_after_its_first(&reader, headers));
+    press_to_edge(&mut reader, Key::Left);
+    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(Focus::AddScene));
+}
+
 #[test]
 fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_a_scene() {
     let mut reader = UiDescriptionReader::new();
-    press_to_edge(&mut reader, Key::Left);
-    reader.press(Key::Right);
-    press_to_edge(&mut reader, Key::Up);
-    let mut pluses = Vec::new();
-    loop {
-        let before = reader.cursor();
-        reader.press(Key::Right);
-        if reader.cursor() == before {
-            break;
-        }
-        pluses.extend(reader.cursor().filter(|place| matches!(place, Focus::AddTrack { .. })));
-    }
-    let both_kinds = [Focus::AddTrack { is_drums: false }, Focus::AddTrack { is_drums: true }];
-    assert_eq!(pluses, both_kinds);
-    assert_eq!(reader.cursor(), Some(Focus::AddTrack { is_drums: true }), "the last place");
+    let scene = match press_to_edge(&mut reader, Key::Left) {
+        Some(Focus::SceneHeader(scene)) => Some(scene),
+        _ => None,
+    };
+    let pluses: Vec<Focus> = walk_right(&mut reader)
+        .into_iter()
+        .filter(|place| matches!(place, Focus::AddTrack { .. }))
+        .collect();
+    let both_kinds = [false, true].map(|is_drums| Focus::AddTrack { is_drums, scene });
+    assert_eq!(pluses, both_kinds, "a scene's row has both + columns");
+    assert_eq!(reader.cursor(), Some(both_kinds[1].clone()), "the last place");
     reader.press(Key::Enter);
     let kinds: Vec<String> =
         TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();
@@ -118,7 +184,7 @@ fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
         _ => 0,
     };
     let before = tracks(&reader);
-    let plus = Focus::AddTrack { is_drums: false };
+    let plus = Focus::AddTrack { is_drums: false, scene: None };
     let places = reader.page().map(UiPageDescription::places).unwrap_or_default();
     let target = UiTargetTable::of(places).target(&plus).expect("the + of the tracks");
     let double =

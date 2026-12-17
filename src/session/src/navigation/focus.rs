@@ -11,7 +11,8 @@ use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::pages::row_sections::RowSection;
 
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
-/// track and scene), the `+` that adds a track (of the drum tracks' kind or the others') or the `+` that adds a scene;
+/// track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the others'), on the
+/// headers' row or a scene's, as the text UI's cursor stood on it on every row, or the `+` that adds a scene;
 /// a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; a cell of a
 /// pattern's grid, which grid the tab shown says and which cell the page's own cursor (2442).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,7 +21,7 @@ pub enum Focus {
     TrackHeader(TrackId),
     SceneHeader(SceneId),
     Clip { track: TrackId, scene: SceneId },
-    AddTrack { is_drums: bool },
+    AddTrack { is_drums: bool, scene: Option<SceneId> },
     AddScene,
     Tab(TabName),
     Section(RowSection),

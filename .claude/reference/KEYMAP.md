@@ -44,7 +44,7 @@ is fixed.
 - **corner** (the gear and `SONG`): `ENTER` song settings · `Space` play from the first scene · `F` Fracture
 - **track's name**: `ENTER` the track's page · `I` Insert track · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
   `V`, `Bksp` · `Space` play from the first scene
-- **`+` after a group of tracks**: `ENTER` Add track (a drum group's asks Drum voice or Drum kit)
+- **`+` column after a group of tracks, on any row**: `ENTER` Add track (a drum group's asks Drum voice or Drum kit)
 - **scene's name**: `ENTER` the scene's page · `Space` play from this scene · `I` Insert scene · `N` Rename scene ·
   `C`, `X`, `V`, `Bksp`
 - **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `J` · `M` Mute · `S` Solo · `I` Insert

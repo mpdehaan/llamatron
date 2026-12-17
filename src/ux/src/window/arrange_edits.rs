@@ -58,7 +58,9 @@ impl UiWindow {
     /// last.
     pub(crate) fn scene_under_cursor(&self) -> Option<SceneId> {
         match self.arrange_place()? {
-            Focus::SceneHeader(scene) | Focus::Clip { scene, .. } => Some(scene),
+            Focus::SceneHeader(scene)
+            | Focus::Clip { scene, .. }
+            | Focus::AddTrack { scene: Some(scene), .. } => Some(scene),
             _ => None,
         }
     }
@@ -67,7 +69,7 @@ impl UiWindow {
     /// the drum tracks or not as that track or group is; none anywhere else.
     pub(crate) fn new_track_place(&self) -> Option<Target> {
         match self.arrange_place()? {
-            Focus::AddTrack { is_drums } => Some(Target::NewTrack { after: None, is_drums }),
+            Focus::AddTrack { is_drums, .. } => Some(Target::NewTrack { after: None, is_drums }),
             Focus::TrackHeader(track) => {
                 let is_drums = self.session.document.song().track_type(track).is_drum();
                 Some(Target::NewTrack { after: Some(track), is_drums })

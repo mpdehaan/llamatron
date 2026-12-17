@@ -39,14 +39,15 @@ impl UiArrangeDescription {
     }
 
     /// The grid of places the cursor moves over, in the grid's columns: the gear over the Scenes column, the tracks'
-    /// headers and each group's `+` that adds a track; then each scene's header and cells, nothing under the `+`
-    /// columns; then the `+` that adds a scene.
+    /// headers and each group's `+` that adds a track; then each scene's header, its cells and its cell of each `+`
+    /// column; then the `+` that adds a scene.
     pub fn grid(&self) -> Vec<Vec<Option<(UiTargetId, Focus)>>> {
         let corner = Some((self.corner.target, Focus::Corner));
         let headers = self.track_groups.iter().flat_map(|group| {
             let tracks =
                 group.tracks.iter().map(|track| Some((track.target, Focus::TrackHeader(track.id))));
-            tracks.chain([Some((group.add_track, Focus::AddTrack { is_drums: group.is_drums }))])
+            let plus = Focus::AddTrack { is_drums: group.is_drums, scene: None };
+            tracks.chain([Some((group.add_track, plus))])
         });
         let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
         for scene in &self.scenes {
@@ -55,10 +56,16 @@ impl UiArrangeDescription {
                 let place = Focus::Clip { track: track.id, scene: id };
                 Some((cell.target, place))
             });
-            let groups = self.track_groups.iter().flat_map(|group| {
-                let row: Vec<_> = cells.by_ref().take(group.tracks.len()).chain([None]).collect();
-                row
-            });
+            let groups =
+                self.track_groups.iter().zip(&scene.add_tracks).flat_map(|(group, plus)| {
+                    let place = Focus::AddTrack { is_drums: group.is_drums, scene: Some(id) };
+                    let row: Vec<_> = cells
+                        .by_ref()
+                        .take(group.tracks.len())
+                        .chain([Some((*plus, place))])
+                        .collect();
+                    row
+                });
             let header = Some((scene.header.target, Focus::SceneHeader(id)));
             grid.push(std::iter::once(header).chain(groups).collect());
         }
@@ -107,12 +114,14 @@ pub struct UiTrackHeader {
     pub id: TrackId,
 }
 
-/// A scene's header and its cells, a cell a track.
+/// A scene's header, its cells, a cell a track, and its cell of each group's `+` column, which adds a track there as
+/// the `+` over it does.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSceneRow {
     pub header: UiSceneHeader,
     pub cells: Vec<UiArrangeCell>,
+    pub add_tracks: Vec<UiTargetId>,
 }
 
 /// A scene's number, name and length, the button that plays it, and its light, which that button shows: stopped a

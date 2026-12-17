@@ -372,8 +372,18 @@ function cursor(): object {
   const area = row?.closest(`.${SCROLL_AREA}`);
   const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
   const mode = document.querySelector<HTMLElement>('.modes .cursor')?.title ?? null;
+  const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
+  const cell = grid?.querySelector<HTMLElement>('.cursor');
   return {
     text: words(shownGlass()?.querySelector('.cursor')),
+    arrange_cell:
+      grid && cell
+        ? {
+            target: cell.dataset.target ?? '',
+            text: cell.textContent,
+            is_seen: isInside(cell.getBoundingClientRect(), grid.getBoundingClientRect()),
+          }
+        : null,
     sidebar: words(row),
     is_sidebar_in_view: isInView,
     mode,
@@ -762,29 +772,21 @@ function names(): object[] {
   }));
 }
 
-/** Each of Arrange's cells that add a track or a scene: how far its "+" stands from its cell's middle, across and
- * down, in pixels, and whether scrolling the grid brings it whole into view; the grid scrolled back after. */
+/** Each of Arrange's cells that show a "+", which add a track or a scene: how far its "+" stands from its cell's
+ * middle, across and down, in pixels. */
 function pluses(): object[] {
   const cells = [...(shownGlass()?.querySelectorAll<HTMLElement>('.add[data-target]') ?? [])];
-  const shown = cells.map((cell) => {
-    const grid = cell.closest<HTMLElement>(`.${SCROLL_AREA}`);
-    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const text = document.createRange();
-    text.selectNodeContents(cell);
-    const plus = text.getBoundingClientRect();
-    const box = cell.getBoundingClientRect();
-    const [[plusX, plusY], [boxX, boxY]] = [middleOf(plus), middleOf(box)];
-    return {
-      cell: cell.className,
-      across: plusX - boxX,
-      down: plusY - boxY,
-      is_seen: !!grid && isInside(box, grid.getBoundingClientRect()),
-    };
-  });
-  for (const cell of cells) {
-    cell.closest(`.${SCROLL_AREA}`)?.scrollTo(0, 0);
-  }
-  return shown;
+  return cells
+    .filter((cell) => cell.textContent !== '')
+    .map((cell) => {
+      const text = document.createRange();
+      text.selectNodeContents(cell);
+      const [[plusX, plusY], [boxX, boxY]] = [
+        middleOf(text.getBoundingClientRect()),
+        middleOf(cell.getBoundingClientRect()),
+      ];
+      return { cell: cell.className, across: plusX - boxX, down: plusY - boxY };
+    });
 }
 
 /** A set file dropped on the window, sent as the window sends a person's drop, once its answer is applied. */
