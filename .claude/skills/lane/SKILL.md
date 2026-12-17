@@ -39,7 +39,10 @@ unclear, ask the coordinator with a message. {Anything
 the user said about this work, in the user's words.}
 
 Number your decisions starting at {first number}. Work to about 300,000 tokens of context (3355 A); near it, start no
-new long job (a record, a check, a landing), commit what passed, write what is left for the next run, and hand back.
+new long job (a record, a check, a landing), commit what passed, leave unfinished work in the worktree as it is (never
+reverted or cleaned), write in your lane's left file exactly what is done, what is written but unchecked, which records
+still apply (paths and the commit they were taken at) and the next command to run, and hand back. If that file says a
+step is part done, continue from there; redo nothing.
 ```
 
 ## When a run hands back

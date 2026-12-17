@@ -936,7 +936,13 @@ Credits (the user, 2026-12-17): once the open non-LCD lanes finish fully (Fades 
 lane), only LCD work runs; Arrange starts now on its own lane, done when Arrange is done. Grouping's counting (not LCD)
 and the rest of the speed list wait. Arrange's "glowing" playing scene and clips (the user): the background of the playing scene's
 header and its playing clips lit, a steady light, never pulsing, blinking or animated; the play and stop lights (▶ and ■
-beside each clip and in the corner) and the sweeping lines stay as they work today. The mockup is scratch/lcd_mockups/project/Arrange.dc.html.
+beside each clip and in the corner) and the sweeping lines stay as they work today. Arrange lands in steps, each whole
+and proven (the user's permission). Order: headers, outlines, empty cells and the drum line; the lit background; the
+drag look (3356 A: where it came from dashed and dim, a label with icon and name on the pointer, a heavy bar or outline
+where it lands, nothing where it cannot, ESC puts it back; one look for every drag, Arrange's and the sidebar's; 3357 A: a pattern dropped on a clip's Patterns list is inserted
+where it is dropped, a heavy bar between rows showing where, on "+ Add" at the end; a row of that list dragged to
+another place in it reorders it (the user)); the
+"+" columns and row; the repeat counts. The mockup is scratch/lcd_mockups/project/Arrange.dc.html.
 Order of what is left (the user, 2026-12-17: "arrange and the sidebar sooner than dialogs and the keyboards. arrange
 before the sidebar also"): the time signature's lines and Grouping (building); the Roll's taller rows (3316 A); step 6,
 Arrange; step 8, the sidebar; then step 5's batch 3 (the keyboards) and batch 4 (dialogs, pickers, tables); the
