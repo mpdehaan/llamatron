@@ -435,10 +435,7 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
             continue;
         };
         walk.click(target, UiClickCount::Single);
-        let is_unavailable = key.as_ref().is_some_and(|key| {
-            row.unavailable.iter().any(|value| value.choice_key().as_ref() == Some(key))
-        });
-        let expected = match (key, is_unavailable) {
+        let expected = match (key, is_unavailable(row, key)) {
             (_, true) => UiExpected::Refused,
             (Some(key), false) => UiExpected::StoredOrRefused(PlainValue::Text(key.clone())),
             (None, false) => UiExpected::Anything,
@@ -449,19 +446,28 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
 }
 
 /// `[` and `]` each pressed once from where the value stands, each changing what the field shows, or refused with its
-/// reason; a choice at the end a step goes toward, where its picker stops, may stay as it is.
+/// reason; a choice goes round past either end, so only one with no other choice it can take may stay as it is.
 fn step_once(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
-    for (key, by) in [(Key::Character('['), -1), (Key::Character(']'), 1)] {
+    for key in [Key::Character('['), Key::Character(']')] {
         let Some(row) = walk.row(field) else { return };
         let picker = FieldPicker::of(&row);
-        let is_at_end = row.choices.is_some()
-            && picker.stepped_key(&row, by).as_ref() == picker.keys.get(picker.current);
+        let mut others = picker.keys.iter().enumerate().filter(|(at, _)| *at != picker.current);
+        let has_no_other =
+            row.choices.is_some() && others.all(|(_, other)| is_unavailable(&row, other));
         let change = walk.begin(format!("{key:?} once"));
         walk.put_cursor(&field.name);
         walk.press(key);
-        let expected = if is_at_end { UiExpected::Anything } else { UiExpected::Changed };
+        let expected = if has_no_other { UiExpected::Anything } else { UiExpected::Changed };
         check_change(walk, field, change, expected);
     }
+}
+
+/// Whether a picker's choice, by its key, is one the row offers but cannot take where the object stands; the choice
+/// that leaves the setting out always can be.
+fn is_unavailable(row: &ResolvedRow, key: &Option<String>) -> bool {
+    key.as_ref().is_some_and(|key| {
+        row.unavailable.iter().any(|value| value.choice_key().as_ref() == Some(key))
+    })
 }
 
 /// A switch flipped every way a person flips it, each as one undo step changing what it shows, which undo takes back;

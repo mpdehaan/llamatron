@@ -327,6 +327,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     the_top_bar_shows_every_button_whole_at_the_least_size(&mut walk);
+    the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
@@ -702,6 +703,35 @@ fn the_top_bar_shows_every_button_whole_at_the_least_size(walk: &mut UiMainPaths
         tour.expect(broken.is_empty(), format!("the top bar at {width} wide: {broken:?}"));
         tour.picture_named(&format!("Top bar {width} wide"));
     });
+    walk.leave();
+}
+
+/// The layout rule that holds an area's text arrows to what it holds past its room.
+const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "26:";
+
+/// On a track's Instrument side, each of its tabs at the window's least size and at the pictures' size: the tab box
+/// shows its text arrows only where a row it holds stands past its room, never for the blank lines that give it its
+/// tallest tab's height.
+fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
+    walk: &mut UiMainPaths<'_>,
+) {
+    walk.tour.press(&[ARRANGE_KEY]);
+    let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
+    walk.tour.click(INSTRUMENT_SIDE);
+    let tabs = crate::first_track_instrument_tabs();
+    let hold_every_tab = |tour: &mut UiTour, size: &str| {
+        for tab in &tabs {
+            tour.click(tab);
+            let broken = problems_of_rule(tour, ARROWS_FOR_WHAT_IS_HELD_RULE);
+            tour.expect(
+                broken.is_empty(),
+                format!("the Instrument side's {tab}, {size}: {broken:?}"),
+            );
+            tour.picture_named(&format!("Instrument side {tab} {size}"));
+        }
+    };
+    walk.tour.at_least_size(|tour| hold_every_tab(tour, "least size"));
+    hold_every_tab(walk.tour, "pictures' size");
     walk.leave();
 }
 

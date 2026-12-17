@@ -169,6 +169,19 @@
   min-height: 0;
 }
 
+/* A tab box that holds a tab's body alone takes the lines of the page's tallest tab where the glass has the room, and
+   where it has less, gives up the blank lines first, down to the tab's own: so that its text arrows show only for a
+   row past its room, never for blank lines alone. */
+.tab-box.scroll-area:has(> .tab-body:only-child) {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-box > .tab-body:only-child {
+  flex: 0 1 calc(var(--tab-rows) * var(--glass-line));
+  min-height: auto;
+}
+
 .tab-box > .tab-body:has(> .column-row.header) + .character-grid {
   margin-top: 0;
 }

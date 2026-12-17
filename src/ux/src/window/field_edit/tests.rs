@@ -11,6 +11,7 @@ use llamatron_document::testing::fixtures::{self, FIXTURES};
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
+use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::EVERY;
@@ -243,8 +244,8 @@ const PERCENT_STEPS: i64 = 20;
 const STEP_DOWN: Key = Key::Character('[');
 
 /// A generator's Every and every shape's Over, on every page drawn from a set with a generator of every kind, a
-/// scene's among them, are stepped by `]` through each bar length they offer, in order, and by `[` back through each
-/// (N.1).
+/// scene's among them, are stepped by `]` through each bar length they offer, in order, and by `[` back through each,
+/// each going round past either end (N.1, 4011).
 #[test]
 fn every_and_over_step_through_the_bar_lengths_they_offer() {
     let lengths = [EVERY.id(), DENSITY.over.id(), SWELL.over.id(), ARTICULATE.over.id()];
@@ -277,44 +278,39 @@ impl UiFieldEditWalk {
         met.into_iter().map(|field| field.setting).collect()
     }
 
-    /// The values a field's setting holds before and as a key is pressed on it a count and one more times, each value
-    /// where it changed.
-    fn values_stepped(
-        &mut self,
-        field: &UiWalkedField,
-        step: &Key,
-        count: usize,
-    ) -> Vec<PlainValue> {
-        let mut values: Vec<PlainValue> = self.row(field).map(|row| row.own).into_iter().collect();
-        for _ in 0..=count {
+    /// The place in its picker a field's value stands at after each of a count of presses of a key on it.
+    fn places_stepped(&mut self, field: &UiWalkedField, step: &Key, count: usize) -> Vec<usize> {
+        let mut places = Vec::new();
+        for _ in 0..count {
             self.put_cursor(field);
             press_keys(&mut self.window, std::slice::from_ref(step));
-            let Some(value) = self.row(field).map(|row| row.own) else { continue };
-            if values.last() != Some(&value) {
-                values.push(value);
-            }
+            places.extend(self.row(field).map(|row| FieldPicker::of(&row).current));
         }
-        values
+        places
     }
 
-    /// `[` pressed on a field until it reaches its first choice, then `]` steps through each choice in order to its
-    /// last, and `[` from there back through each to its first.
+    /// `]` pressed on a field once for each choice of its picker steps through each in order, going round from its
+    /// last to its first, back to where it stood; `[` as often steps back through each, going round from its first
+    /// to its last.
     fn step_through_choices(&mut self, field: &UiWalkedField, page: &str) {
         let at = format!("{page}: {}", field.label);
         let steps = self.steps();
-        let choices = self.row(field).and_then(|row| row.choices).unwrap_or_default();
-        let values: Vec<PlainValue> = choices.into_iter().map(|choice| choice.value).collect();
-        assert!(values.len() > 1, "{at} offers bar lengths");
-        let count = values.len();
-        self.values_stepped(field, &STEP_DOWN, count);
-        let up = self.values_stepped(field, &STEP_UP, count);
-        let from_first: Vec<PlainValue> =
-            up.into_iter().skip_while(|value| Some(value) != values.first()).take(count).collect();
-        assert_eq!(from_first, values, "{at}: `]` steps through each length in order");
-        let down: Vec<PlainValue> =
-            self.values_stepped(field, &STEP_DOWN, count).into_iter().take(count).collect();
-        let backward: Vec<PlainValue> = values.iter().rev().cloned().collect();
-        assert_eq!(down, backward, "{at}: `[` steps back through each length");
+        let picker = self.row(field).map(|row| FieldPicker::of(&row)).expect("the field's row");
+        let count = picker.keys.len();
+        assert!(count > 1, "{at} offers bar lengths");
+        let from = picker.current;
+        let up: Vec<usize> = (1..=count).map(|by| (from + by) % count).collect();
+        assert_eq!(
+            self.places_stepped(field, &STEP_UP, count),
+            up,
+            "{at}: `]` steps through each length in order, round from the last to the first"
+        );
+        let down: Vec<usize> = (1..=count).map(|by| (count + from - by) % count).collect();
+        assert_eq!(
+            self.places_stepped(field, &STEP_DOWN, count),
+            down,
+            "{at}: `[` steps back through each length, round from the first to the last"
+        );
         self.undo_since(steps);
     }
 }

@@ -202,7 +202,7 @@ export function scrollByChevron(element: Element): boolean {
 /** The class of what holds an area that scrolls and the text arrows beside it, and its mark where the area holds more
  * than it shows, which shows the arrows. */
 export const SCROLLED_BY_ARROWS = 'scrolled-by-arrows';
-const OVERFLOWS = 'data-overflows';
+export const OVERFLOWS = 'data-overflows';
 /** The class of what holds a details page's tab box and its arrows. */
 export const TAB_FRAME = 'tab-frame';
 

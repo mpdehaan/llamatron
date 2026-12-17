@@ -91,13 +91,7 @@ fn choice_text(row: &ResolvedRow) -> ShownValue {
 /// plays left out.
 fn switch_text(row: &ResolvedRow) -> ShownValue {
     let above = from_above(row);
-    let is_on = |value: &PlainValue| *value == PlainValue::Flag(true);
-    let on = match (&row.own, above) {
-        (PlainValue::Nothing, Some((_, value))) => is_on(value),
-        (PlainValue::Nothing, None) => row.default.as_ref().is_some_and(is_on),
-        (own, _) => is_on(own),
-    };
-    let text = row.format.flag_word(on).unwrap_or_default().to_string();
+    let text = row.format.flag_word(row.is_on()).unwrap_or_default().to_string();
     ShownValue { text, source: above.map(|(source, _)| *source) }
 }
 

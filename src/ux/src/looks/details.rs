@@ -455,9 +455,7 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         return UiFieldControl::Fixed;
     }
     match row.control {
-        ControlKind::Toggle => {
-            UiFieldControl::Toggle { is_on: row.effective == PlainValue::Flag(true) }
-        }
+        ControlKind::Toggle => UiFieldControl::Toggle { is_on: row.is_on() },
         ControlKind::Prompted => UiFieldControl::Prompted,
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,

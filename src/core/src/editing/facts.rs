@@ -133,6 +133,21 @@ impl ResolvedRow {
         })
     }
 
+    /// The value that plays where the object stands: its own, else the level above's, else what it plays with the
+    /// setting left out.
+    fn played(&self) -> &PlainValue {
+        match (&self.own, &self.inherited) {
+            (PlainValue::Nothing, Some((_, above))) => above,
+            (PlainValue::Nothing, None) => &self.effective,
+            (own, _) => own,
+        }
+    }
+
+    /// Whether a switch is on where the object stands, as it plays.
+    pub fn is_on(&self) -> bool {
+        *self.played() == PlainValue::Flag(true)
+    }
+
     /// The name a value shows by among the choices; None where no choice has the value.
     pub fn value_label(&self, value: &str) -> Option<String> {
         Some(self.choice(value)?.label.clone())

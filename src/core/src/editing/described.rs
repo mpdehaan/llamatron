@@ -16,9 +16,7 @@ use crate::editing::format::Format;
 use crate::editing::inherited::{InheritedFrom, InheritedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
-use crate::editing::picker::{
-    EmptyPicker, EndBehavior, PickerOrder, PickerPage, PickerText, ResetChoice,
-};
+use crate::editing::picker::{EmptyPicker, PickerOrder, PickerPage, PickerText, ResetChoice};
 use crate::editing::plain::PlainValue;
 use crate::editing::refused::Refused;
 use crate::editing::row::{CellLine, Readout};
@@ -341,11 +339,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, its picker saying what is wrong where there is nothing to pick.
     pub fn when_empty(self, empty: EmptyPicker) -> ObjectSetting<O, C> {
         ObjectSetting { picker: PickerText { empty: Some(empty), ..self.picker }, ..self }
-    }
-
-    /// The entry, stepping past either end of its values coming round to the other.
-    pub fn wrapping(self) -> ObjectSetting<O, C> {
-        ObjectSetting { picker: PickerText { ends: EndBehavior::Wrap, ..self.picker }, ..self }
     }
 
     /// The entry, its picker listing its choices in the order offered rather than by name.

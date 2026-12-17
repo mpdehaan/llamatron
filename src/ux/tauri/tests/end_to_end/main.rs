@@ -133,15 +133,35 @@ pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
     (track, tabs)
 }
 
+/// A reader on the first track's Instrument side.
+#[cfg(test)]
+fn on_first_track_instrument() -> UiDescriptionReader {
+    let track = test_arrange().tracks().next().map(|track| track.name.clone());
+    let track = track.expect("the tests' set has a track");
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(&track, UiClickCount::Double), "the track's name opens its page");
+    assert!(reader.click(INSTRUMENT_SIDE, UiClickCount::Single), "the page has its instrument");
+    reader
+}
+
+/// The titles of the tabs a reader's page shows.
+#[cfg(test)]
+fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
+    let titles = reader.details().into_iter().flat_map(|page| &page.tabs.labels);
+    titles.map(|tab| tab.title.clone()).collect()
+}
+
+/// The tabs the first track's Instrument side shows, on the engine it plays on.
+#[cfg(test)]
+pub fn first_track_instrument_tabs() -> Vec<String> {
+    tab_titles(&on_first_track_instrument())
+}
+
 /// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument side then shows.
 #[cfg(test)]
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
-    let track = test_arrange().tracks().next().map(|track| track.name.clone());
-    let track = track.expect("the tests' set has a track");
     let opened = || {
-        let mut reader = UiDescriptionReader::new();
-        assert!(reader.click(&track, UiClickCount::Double), "the track's name opens its page");
-        assert!(reader.click(INSTRUMENT_SIDE, UiClickCount::Single), "the page has its instrument");
+        let mut reader = on_first_track_instrument();
         assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
         reader
     };
@@ -152,9 +172,7 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
     let tabs = |engine: String| {
         let mut reader = opened();
         assert!(reader.click_subwindow_row(&engine), "{engine} is offered");
-        let titles = reader.details().into_iter().flat_map(|page| &page.tabs.labels);
-        let titles = titles.map(|tab| tab.title.clone()).collect();
-        (engine, titles)
+        (engine, tab_titles(&reader))
     };
     others.map(tabs).collect()
 }

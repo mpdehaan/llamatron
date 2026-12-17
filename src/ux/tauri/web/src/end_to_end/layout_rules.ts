@@ -6,7 +6,7 @@
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
 import { characters } from '../widgets/characters';
-import { COLUMN_ROW, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
+import { COLUMN_ROW, OVERFLOWS, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
@@ -677,6 +677,31 @@ function tablePartsRowsLevel(): string[] {
   });
 }
 
+/** What an area that scrolls by text arrows holds that a person reads or clicks, as against its blank room. */
+const HELD_THINGS = '[data-target], .table-row, .field, .character-grid';
+
+/** Rule 28: every area's text arrows, the tab box's, a boxed list's and the sidebar list's, show only where something
+ * it holds stands past its room, never for blank lines alone. */
+function arrowsShowOnlyForWhatIsHeld(): string[] {
+  const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLLED_BY_ARROWS}[${OVERFLOWS}]`)].filter(
+    (frame) => frame.getClientRects().length > 0 && !frame.closest('.leaving'),
+  );
+  return frames.flatMap((frame) => {
+    const area = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+    if (!area) {
+      return [];
+    }
+    const room = area.getBoundingClientRect();
+    const isPast = (thing: HTMLElement) => {
+      const box = thing.getBoundingClientRect();
+      return box.height > 0 && (box.bottom > room.bottom + SAME_EDGE || box.top < room.top - SAME_EDGE);
+    };
+    return all(area, HELD_THINGS).some(isPast)
+      ? []
+      : [`28: ${area.className} shows its text arrows with only blank lines past its room`];
+  });
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -794,6 +819,7 @@ export function brokenRules(): string[] {
     ...columnChevronsClearOfText(),
     ...columnChevronsLevelWithColumns(),
     ...tablePartsRowsLevel(),
+    ...arrowsShowOnlyForWhatIsHeld(),
     ...scrollBoxesEndOnWholeLines(glass),
   ];
 }

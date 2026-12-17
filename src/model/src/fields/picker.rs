@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::picker::{EndBehavior, PickerOrder};
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -93,7 +93,7 @@ impl FieldPicker {
     }
 
     /// The key of the choice a step moves to from the one the picker opens on, in its order, past the choices that
-    /// cannot be taken, stopping at either end, or going round where the row's picker does.
+    /// cannot be taken, going round from either end to the other, as every row of choices does.
     pub fn stepped_key(&self, row: &ResolvedRow, by: i64) -> Option<Option<String>> {
         let is_taken = |key: &Option<String>| {
             let mut unavailable = row.unavailable.iter().filter_map(PlainValue::choice_key);
@@ -104,10 +104,7 @@ impl FieldPicker {
             .collect();
         let at = places.iter().position(|place| *place == self.current)? as i64;
         let count = places.len() as i64;
-        let moved = match row.picker.ends {
-            EndBehavior::Stop => (at + by).clamp(0, count - 1),
-            EndBehavior::Wrap => (at + by).rem_euclid(count),
-        };
+        let moved = (at + by).rem_euclid(count);
         self.keys.get(*places.get(usize::try_from(moved).ok()?)?).cloned()
     }
 }

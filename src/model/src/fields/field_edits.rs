@@ -64,7 +64,7 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
         FieldEdit::Step(offset) => stepped(row, offset, setlist),
         FieldEdit::Choose(key) => chosen(row, key),
         FieldEdit::Flip if row.control == ControlKind::Toggle => {
-            Edited::Stores(unless_left_out(row, Data::Bool(!is_on(row))))
+            Edited::Stores(unless_left_out(row, Data::Bool(!row.is_on())))
         }
         FieldEdit::Switch(name) if row.control == ControlKind::MultiPicker => switched(row, name),
         FieldEdit::Type(text) => typed(row, text, setlist),
@@ -143,14 +143,6 @@ fn in_effect(row: &ResolvedRow) -> Option<i64> {
     let held = [Some(&row.own), above, row.default.as_ref(), row.unset_value.as_ref()];
     let found = held.into_iter().flatten().find_map(whole_part);
     found.or_else(|| whole_part(&row.effective))
-}
-
-/// Whether a switch is on: as the object holds it, else as the value from above, else as it plays left out.
-fn is_on(row: &ResolvedRow) -> bool {
-    let above = row.inherited.as_ref().map(|(_, value)| value);
-    let held = [Some(&row.own), above, row.default.as_ref()];
-    let found = held.into_iter().flatten().find(|value| **value != PlainValue::Nothing);
-    found == Some(&PlainValue::Flag(true))
 }
 
 /// A row of names with one name's switch flipped: the names then on, in the order offered; none where none is.

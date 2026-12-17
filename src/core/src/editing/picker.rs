@@ -28,14 +28,6 @@ pub struct EmptyPicker {
     pub line: &'static str,
 }
 
-/// Whether stepping a value past either end stops there or comes round to the other end.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum EndBehavior {
-    #[default]
-    Stop,
-    Wrap,
-}
-
 /// The order a picker lists its choices in: by name, as every picker of names does, or in the order offered, where the
 /// things have an order of their own, as a song's tracks in Arrange's columns.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -69,7 +61,6 @@ pub struct PickerText {
     /// The word a choice of no value shows by, such as a shape's whole span.
     pub none_label: Option<&'static str>,
     pub empty: Option<EmptyPicker>,
-    pub ends: EndBehavior,
     pub order: PickerOrder,
     /// The pages its choices are laid out on in groups; None for a plain list.
     pub pages: Option<fn() -> Vec<PickerPage>>,
