@@ -32,6 +32,9 @@ pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
 /// not all fit (nothing may be cut however small the window: 2932 A).
 pub(crate) const LEAST_WINDOW: (u32, u32) = (1280, 800);
 pub(crate) const NARROW_WIDTH: u32 = 800;
+/// The clicks in a row of a click and of a double click.
+pub(crate) const SINGLE_CLICK: u32 = 1;
+pub(crate) const DOUBLE_CLICK: u32 = 2;
 /// The set's file name, after the program's name, which is cut at its right where the bar is crowded.
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).

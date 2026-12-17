@@ -31,6 +31,7 @@ const STEP = {
   Keys: 'Keys',
   Click: 'Click',
   ClickRow: 'ClickRow',
+  ClickPlace: 'ClickPlace',
   Drag: 'Drag',
   DragOnto: 'DragOnto',
   DragDrawing: 'DragDrawing',
@@ -78,6 +79,7 @@ type DoorStep =
   | { step: typeof STEP.Keys; keys: string[] }
   | { step: typeof STEP.Click; text: string }
   | { step: typeof STEP.ClickRow; text: string }
+  | { step: typeof STEP.ClickPlace; target: number; count: number }
   | { step: typeof STEP.Drag; label: string; to: number; moves: number }
   | { step: typeof STEP.DragOnto; from: string; onto: string }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
@@ -223,6 +225,28 @@ function pointer(type: string, element: EventTarget, clientX: number, clientY: n
   element.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
 }
 
+/** Clicks in a row on an element's middle, through the page's one pointer listener, each counting the clicks so far
+ * (two a double click). */
+function clickTimes(element: HTMLElement, count: number): void {
+  const [x, y] = middle(element);
+  for (let detail = 1; detail <= count; detail += 1) {
+    pointer('pointerdown', element, x, y, detail);
+    pointer('pointerup', element, x, y, detail);
+  }
+}
+
+/** Clicks in a row on the place a target names, answered and painted. */
+async function clickPlace(target: number, count: number): Promise<object> {
+  const element = document.querySelector<HTMLElement>(`[data-target="${target}"]`);
+  if (!element) {
+    return { error: `no place is the target ${target}` };
+  }
+  clickTimes(element, count);
+  await lastAnswer;
+  await painted();
+  return {};
+}
+
 /** A double click on the named thing, through the page's one pointer listener: whether a dialog's box then has the
  * caret. */
 async function doubleClick(text: string): Promise<object> {
@@ -230,11 +254,7 @@ async function doubleClick(text: string): Promise<object> {
   if (!element) {
     return { error: `nothing on the glass is named ${text}` };
   }
-  const [x, y] = middle(element);
-  for (let detail = 1; detail <= DOUBLE_CLICK; detail += 1) {
-    pointer('pointerdown', element, x, y, detail);
-    pointer('pointerup', element, x, y, detail);
-  }
+  clickTimes(element, DOUBLE_CLICK);
   await lastAnswer;
   await painted();
   return { is_box_focused: document.activeElement?.classList.contains('dialog-box') ?? false };
@@ -1345,6 +1365,8 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return click(step.text);
     case STEP.ClickRow:
       return click(step.text, 'sidebar');
+    case STEP.ClickPlace:
+      return clickPlace(step.target, step.count);
     case STEP.PressInSidebar:
       return pressInSidebar(step.text);
     case STEP.Drag:

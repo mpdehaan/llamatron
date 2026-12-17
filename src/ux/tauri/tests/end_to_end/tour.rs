@@ -16,6 +16,7 @@ use std::{env, fs};
 
 use llamatron_model::commands::command::Command;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
+use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -152,6 +153,11 @@ impl UiTour {
     /// The sidebar's row with these words clicked; a problem where none is.
     pub(crate) fn click_row(&mut self, text: &str) {
         self.click_by(&UiDoorStep::ClickRow { text: text.to_string() });
+    }
+
+    /// The place a target names clicked a number of times in a row (two a double click); a problem where none is.
+    pub(crate) fn click_place(&mut self, target: UiTargetId, count: u32) {
+        self.click_by(&UiDoorStep::ClickPlace { target, count });
     }
 
     /// A row of the sidebar or a mode icon pressed as a person's mouse presses it, held while the page answers.

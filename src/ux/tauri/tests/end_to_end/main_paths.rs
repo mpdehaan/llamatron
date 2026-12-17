@@ -33,12 +33,14 @@ use llamatron_ux::description::details::{
 };
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOWN, INSERT, JUMP, LEAST_WINDOW, LEFT, NARROW_WIDTH, PASTE, RENAME, RIGHT, UNDO, UP,
+    COPY, DOUBLE_CLICK, DOWN, INSERT, JUMP, LEAST_WINDOW, LEFT, NARROW_WIDTH, PASTE, RENAME, RIGHT,
+    SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
@@ -131,7 +133,12 @@ impl UiMainPaths<'_> {
     fn open(&mut self, name: &str, way: UiWayIn, from: UiPlace) {
         let applies = match way {
             UiWayIn::DoubleClick => {
-                let _: Value = self.tour.ask(&UiDoorStep::Open { text: name.to_string() });
+                match from {
+                    UiPlace::Glass(target) => self.tour.click_place(target, DOUBLE_CLICK),
+                    UiPlace::Sidebar => {
+                        let _: Value = self.tour.ask(&UiDoorStep::Open { text: name.to_string() });
+                    }
+                }
                 true
             }
             UiWayIn::Enter => {
@@ -156,12 +163,11 @@ impl UiMainPaths<'_> {
         }
     }
 
-    /// A click on the thing named so, on the glass or on a sidebar's row.
+    /// A click on the thing, at its place on the glass or on the sidebar's row named so.
     fn click(&mut self, name: &str, from: UiPlace) {
-        if from == UiPlace::Sidebar {
-            self.tour.click_row(name);
-        } else {
-            self.tour.click(name);
+        match from {
+            UiPlace::Glass(target) => self.tour.click_place(target, SINGLE_CLICK),
+            UiPlace::Sidebar => self.tour.click_row(name),
         }
     }
 
@@ -195,10 +201,11 @@ impl UiMainPaths<'_> {
     }
 }
 
-/// Where the thing opened is clicked: on the glass, or a sidebar's row.
+/// Where the thing opened is clicked: at its place on the glass, by the target the page marks it with, or a sidebar's
+/// row.
 #[derive(Clone, Copy, PartialEq)]
 enum UiPlace {
-    Glass,
+    Glass(UiTargetId),
     Sidebar,
 }
 /// The end of a caption's kind, before the name of what the page edits.
@@ -209,20 +216,51 @@ fn kind_of(caption: &str) -> String {
 }
 
 fn first_track() -> String {
-    let arrange = crate::test_arrange();
-    let first = arrange.tracks().next().map(|track| track.name.clone());
-    first.unwrap_or_default()
+    UiArrangeFirsts::from_tests_set().map(|firsts| firsts.track.name).unwrap_or_default()
 }
 
-/// Arrange's first track, first scene and first clip of the first scene, by their names.
-fn arrange_things() -> Vec<String> {
-    let arrange = crate::test_arrange();
-    let track = first_track();
-    let scene = arrange.scenes.first().map(|scene| scene.header.name.clone()).unwrap_or_default();
-    let clip =
-        arrange.scenes.first().and_then(|row| row.cells.iter().find_map(|cell| cell.clip.as_ref()));
-    let clip = clip.map(|clip| clip.name.clone()).unwrap_or_default();
-    vec![track, scene, clip]
+/// A thing of Arrange: its name, for what the walk says, and the target of its place, where the walk clicks it.
+struct UiArrangeThing {
+    name: String,
+    target: UiTargetId,
+}
+
+/// Arrange's first track, first scene and first clip of the first scene, each at its place.
+struct UiArrangeFirsts {
+    track: UiArrangeThing,
+    scene: UiArrangeThing,
+    clip: UiArrangeThing,
+}
+
+/// What the walk says where the tests' set lacks a first track, scene or clip.
+const NO_FIRSTS: &str = "the tests' set has no track, scene or clip of its first scene on Arrange";
+
+impl UiArrangeFirsts {
+    /// The tests' set's firsts, none where it lacks one.
+    fn from_tests_set() -> Option<Self> {
+        let arrange = crate::test_arrange();
+        let thing = |name: &str, target| UiArrangeThing { name: name.to_string(), target };
+        let row = arrange.scenes.first()?;
+        let track = arrange.tracks().next().map(|track| thing(&track.name, track.target))?;
+        let clip = row
+            .cells
+            .iter()
+            .find_map(|cell| Some(thing(&cell.clip.as_ref()?.name, cell.target)))?;
+        let scene = thing(&row.header.name, row.header.target);
+        Some(UiArrangeFirsts { track, scene, clip })
+    }
+
+    /// The tests' set's firsts, which the walk needs: a fault where it lacks one.
+    fn needed(walk: &mut UiMainPaths<'_>) -> Option<Self> {
+        let firsts = Self::from_tests_set();
+        walk.tour.expect(firsts.is_some(), NO_FIRSTS);
+        firsts
+    }
+
+    /// The first track, scene and clip, in that order.
+    fn every(self) -> Vec<UiArrangeThing> {
+        vec![self.track, self.scene, self.clip]
+    }
 }
 
 /// Each sidebar mode's hint under the pointer, and its first row, where it has one.
@@ -252,9 +290,10 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_window_opens_on_no_dialog(&mut walk);
     a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(&mut walk);
     a_number_field_is_stepped_cleared_typed_and_refused(&mut walk);
-    for name in arrange_things() {
+    let firsts = UiArrangeFirsts::needed(&mut walk);
+    for thing in firsts.into_iter().flat_map(UiArrangeFirsts::every) {
         for way in WAYS_IN {
-            walk.open(&name, way, UiPlace::Glass);
+            walk.open(&thing.name, way, UiPlace::Glass(thing.target));
         }
     }
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
@@ -322,7 +361,10 @@ fn a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(walk: &mu
     let (second, third) = (1, 2);
     let second_heading = mode_heading(walk, second);
     let third_heading = mode_heading(walk, third);
-    walk.tour.click(&arrange_things().pop().unwrap_or_default());
+    let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
+        return;
+    };
+    walk.tour.click_place(clip.target, SINGLE_CLICK);
     walk.tour.press(&[SECOND_MODE]);
     let heading = sidebar_heading(walk);
     walk.tour.expect(heading == second_heading, format!("Ctrl+L on a clip shows {heading:?}"));
@@ -395,8 +437,10 @@ fn a_number_field_is_stepped_cleared_typed_and_refused(walk: &mut UiMainPaths<'_
 
 /// A clip's page opened by ENTER, then J there opens a pattern over it, which ESC leaves for the clip.
 fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
-    let clip = arrange_things().pop().unwrap_or_default();
-    walk.tour.click(&clip);
+    let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
+        return;
+    };
+    walk.tour.click_place(clip.target, SINGLE_CLICK);
     walk.tour.press(&[ENTER]);
     let on_clip = walk.caption();
     walk.tour.press(&[JUMP]);
@@ -415,8 +459,10 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
 /// A clip's pattern's steps edited on its Grid tab: the tab chosen puts the cursor on the steps' first row, where ]
 /// steps the cursor's step's note, and undo puts it back; the tab's picture saved, and F1's keys list's over it.
 fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
-    let clip = arrange_things().pop().unwrap_or_default();
-    walk.tour.click(&clip);
+    let Some(UiArrangeFirsts { clip, .. }) = UiArrangeFirsts::needed(walk) else {
+        return;
+    };
+    walk.tour.click_place(clip.target, SINGLE_CLICK);
     walk.tour.press(&[ENTER, JUMP]);
     walk.tour.click(STEPS_TAB);
     let shown = |walk: &mut UiMainPaths<'_>| walk.tour.stop().shown.text;
@@ -676,8 +722,10 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
 fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(
     walk: &mut UiMainPaths<'_>,
 ) {
-    let scene = arrange_things().get(1).cloned().unwrap_or_default();
-    walk.tour.click(&scene);
+    let Some(UiArrangeFirsts { scene, .. }) = UiArrangeFirsts::needed(walk) else {
+        return;
+    };
+    walk.tour.click_place(scene.target, SINGLE_CLICK);
     walk.tour.press(&[LEFT]);
     walk.caption();
     walk.tour.press(&[RIGHT]);
@@ -759,14 +807,14 @@ fn clip_and_empty_cell() -> Option<(usize, usize, usize)> {
 
 /// Arrange's cursor put on a cell by the keys: on the first scene's header by a click, down its rows, then right along
 /// its row to the cell's place, the "+" columns counted among the places.
-fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: &str, (row, column): (usize, usize)) {
+fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: UiTargetId, (row, column): (usize, usize)) {
     let arrange = crate::test_arrange();
     let place = crate::arrange::clip_place(&arrange, row, column);
     let Some(rights) = place.and_then(|place| crate::arrange::rights_to(&arrange, row, &place))
     else {
         return walk.tour.fault(format!("Arrange has no cell at row {row}, column {column}"));
     };
-    walk.tour.click(scene);
+    walk.tour.click_place(scene, SINGLE_CLICK);
     walk.tour.press(&vec![DOWN; row]);
     walk.tour.press(&vec![RIGHT; rights]);
 }
@@ -775,9 +823,14 @@ fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: &str, (row, column): (usize, us
 /// clip copies it, and V on an empty cell of its column pastes it, one more of its name, which Bksp and ENTER delete
 /// again: Arrange then shows the names it showed before, and undoing the four edits leaves the set as it was.
 fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut UiMainPaths<'_>) {
-    let scene = arrange_things().into_iter().nth(1).unwrap_or_default();
+    let Some(UiArrangeFirsts {
+        scene: UiArrangeThing { name: scene, target: scene_place }, ..
+    }) = UiArrangeFirsts::needed(walk)
+    else {
+        return;
+    };
     let before = arrange_names(walk);
-    walk.tour.click(&scene);
+    walk.tour.click_place(scene_place, SINGLE_CLICK);
     walk.tour.press(&[INSERT]);
     let added = arrange_names(walk).len();
     walk.tour.expect(added == before.len() + 1, format!("I on {scene} adds no scene"));
@@ -793,9 +846,9 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
         .map(|clip| clip.name.clone())
         .unwrap_or_default();
     let count = |names: &[String]| names.iter().filter(|name| **name == clip).count();
-    go_to_cell(walk, &scene, (held, column));
+    go_to_cell(walk, scene_place, (held, column));
     walk.tour.press(&[COPY]);
-    go_to_cell(walk, &scene, (empty, column));
+    go_to_cell(walk, scene_place, (empty, column));
     walk.tour.press(&[PASTE]);
     let pasted = arrange_names(walk);
     walk.tour.expect(count(&pasted) == count(&before) + 1, format!("V pastes no {clip}"));

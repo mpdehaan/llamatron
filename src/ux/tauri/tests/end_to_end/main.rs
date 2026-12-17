@@ -55,6 +55,7 @@ use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
+use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::DeserializeOwned;
@@ -202,7 +203,8 @@ pub fn from_crate(path: &str) -> PathBuf {
 
 /// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
 /// stop of the tour checks (`tour::UiStopReport`); press keys in turn, each press timed to the frame that shows its
-/// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; drag a field's gauge to a share of its width; report the tab
+/// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; click the place a
+/// target names a number of times in a row; drag a field's gauge to a share of its width; report the tab
 /// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
 /// under the pointer; press a row of the sidebar or a mode icon and hold it while the page answers, then let go;
@@ -247,6 +249,7 @@ pub enum UiDoorStep {
     Keys { keys: Vec<String> },
     Click { text: String },
     ClickRow { text: String },
+    ClickPlace { target: UiTargetId, count: u32 },
     Drag { label: String, to: f64, moves: u32 },
     DragOnto { from: String, onto: String },
     DragDrawing { from: (u32, u32), to: (u32, u32) },
