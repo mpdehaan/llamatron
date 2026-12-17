@@ -4,7 +4,8 @@
 //! Which track's instrument a pattern is heard through, as a person hears it: by Listen, by a note put on its roll and
 //! by H on a kit's voice; a pattern only one track plays, opened from the sidebar, through that track's, and a pattern
 //! opened through a track's clip through that track's, though other tracks play it too (the user: "you should always
-//! use the track instrument if a pattern is only in one track or is opened through that track").
+//! use the track instrument if a pattern is only in one track or is opened through that track"); and, through the same
+//! track, which instrument's Instrument side I opens from a kit's grid and whose keyswitch slots K offers on a note.
 //!
 //! Each scenario leaves one track that can sound, a built-in synth's, and makes every other track's instrument an
 //! external MIDI device's that this computer does not list, which refuses to play: what is heard was heard through the
@@ -13,12 +14,14 @@
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::testing::test_names::{NOWHERE, OTHER};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
+use llamatron_session::open_dialog::OpenDialog;
+use llamatron_strings::messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS;
 
 use super::*;
 use crate::testing::click_sidebar_row;
@@ -29,6 +32,8 @@ const PUT_NOTE_KEY: Key = Key::Space;
 const ERASE_KEY: Key = Key::Backspace;
 const HEAR_VOICE_KEY: Key = Key::Character('h');
 const JUMP_KEY: Key = Key::Character('j');
+const OPEN_INSTRUMENT_KEY: Key = Key::Character('i');
+const KEYSWITCH_KEY: Key = Key::Character('k');
 
 /// A pattern of a kind that only one track of the tests' set plays, that track, and a scene where it plays it.
 struct UiPlayedPattern {
@@ -156,6 +161,41 @@ impl UiPlayedPattern {
         is_heard
     }
 
+    /// The track whose Instrument side I on the Kit opens; none where nothing opens.
+    fn kit_instrument_opened(&mut self) -> Option<TrackId> {
+        self.click_page();
+        let window = &mut self.window;
+        down_into_drawing(window, tabs::KIT);
+        window.perform(key(OPEN_INSTRUMENT_KEY));
+        match window.page_address() {
+            PageAddress::Track { track } => Some(*track),
+            _ => None,
+        }
+    }
+
+    /// The line naming the instrument whose slots K's Keyswitch dialog offers on a note of the Roll.
+    fn keyswitch_instrument_line(&mut self) -> Option<String> {
+        self.click_page();
+        let window = &mut self.window;
+        down_into_drawing(window, tabs::ROLL);
+        let shown = window.shown_pattern()?;
+        if shown.page(&window.session.document).note_place().note_under_cursor.is_none() {
+            window.perform(key(PUT_NOTE_KEY));
+        }
+        window.perform(key(KEYSWITCH_KEY));
+        match window.session.dialog()? {
+            OpenDialog::Keyswitch(picker) => Some(picker.instrument_text().to_string()),
+            _ => None,
+        }
+    }
+
+    /// The label of a track's instrument, as the Keyswitch dialog names it.
+    fn instrument_label_of(&self, track: TrackId) -> String {
+        let document = &self.window.session.document;
+        let key = InstrumentOwner { song: document.current_song_name(), track }.key();
+        instrument_label(document.setlist(), &key)
+    }
+
     /// Whether H on the kit's voice under the cursor is heard.
     fn is_voice_heard(&mut self) -> bool {
         self.click_page();
@@ -235,4 +275,32 @@ fn h_on_a_voice_of_a_kit_pattern_opened_from_a_tracks_clip_is_heard_through_that
     played.sound_only_through(copy);
     played.open_from_clip(copy);
     assert!(played.is_voice_heard(), "the voice is heard through the clip's track");
+}
+
+/// I on a kit pattern's Kit opens the Instrument side of the track whose clip opened its page, though another track
+/// plays it too, as the text UI's did (G-107b); from the sidebar, the first track that plays it.
+#[test]
+fn i_on_a_kit_pattern_opened_from_a_tracks_clip_opens_that_tracks_instrument() {
+    let mut played = played_by_one_track(TrackType::Kit);
+    let copy = played.copy_track();
+    played.open_from_clip(copy);
+    assert_eq!(played.kit_instrument_opened(), Some(copy), "the clip's track");
+    played.open_from_sidebar();
+    assert_eq!(played.kit_instrument_opened(), Some(played.track), "the first that plays it");
+}
+
+/// K on a note of a pattern opened from a track's clip offers the keyswitch slots of that track's instrument, though
+/// another track plays it too, as the text UI's did (G-107a); from the sidebar, no one instrument is known.
+#[test]
+fn k_on_a_pattern_opened_from_a_tracks_clip_offers_that_tracks_keyswitches() {
+    let mut played = played_by_one_track(TrackType::Normal);
+    let copy = played.copy_track();
+    played.open_from_clip(copy);
+    let line = played.keyswitch_instrument_line();
+    assert_eq!(line, Some(played.instrument_label_of(copy)), "the clip's track's instrument");
+    played.window.perform(key(Key::Escape));
+    played.open_from_sidebar();
+    let line = played.keyswitch_instrument_line();
+    let several = MSG_KEYSWITCH_SEVERAL_INSTRUMENTS.to_string();
+    assert_eq!(line, Some(several), "from the sidebar, two tracks play it");
 }

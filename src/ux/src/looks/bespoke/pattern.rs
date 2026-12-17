@@ -12,6 +12,7 @@ use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_drawing::text::Text;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::constants::tabs;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
@@ -75,17 +76,20 @@ fn tabs_of(document: &Document, visit: &PageVisit) -> Option<(Vec<TabName>, usiz
     Some((names, chosen))
 }
 
-/// A pattern's page as a visit shows it: the pattern's name, the tab shown, and the view of the pattern that tab draws.
+/// A pattern's page as a visit shows it: the pattern's name, the tab shown, the view of the pattern that tab draws, and
+/// the track whose clip opened the page, where one did.
 pub(crate) struct UiShownPattern {
     pub(crate) name: String,
     pub(crate) tab: TabName,
     pub(crate) view: PatternView,
+    pub(crate) opened_track: Option<TrackId>,
 }
 
 impl UiShownPattern {
     /// The pattern's page shown, read from the set.
     pub(crate) fn page<'a>(&'a self, document: &'a Document) -> PatternPage<'a> {
-        PatternPage { document, name: &self.name, view: &self.view }
+        let (name, view, opened_track) = (&self.name, &self.view, self.opened_track);
+        PatternPage { document, name, view, opened_track }
     }
 
     /// The pattern's drawing as the tab shown draws it, scrolled as given.
@@ -129,7 +133,8 @@ pub(crate) fn lay_out_roll(
 pub(crate) fn shown_pattern(document: &Document, visit: &PageVisit) -> Option<UiShownPattern> {
     let name = pattern_name(document, visit)?.to_string();
     let tab = shown_tab(document, visit)?;
-    Some(UiShownPattern { name, tab, view: view_on(tab, visit) })
+    let opened_track = visit.opened_track;
+    Some(UiShownPattern { name, tab, view: view_on(tab, visit), opened_track })
 }
 
 /// The tab of a pattern's page a visit shows; none for another page.
@@ -151,7 +156,7 @@ fn describe(document: &Document, name: &str, shown: &UiShownVisit) -> Option<UiD
     let visit = &shown.visit;
     let tab = shown_tab(document, visit)?;
     let view = view_on(tab, visit);
-    let page = PatternPage { document, name, view: &view };
+    let page = PatternPage { document, name, view: &view, opened_track: visit.opened_track };
     let layout =
         object_page(&PageObject::Pattern(PatternRef { name: name.to_string() }), document)?;
     let mut described = describe_sourced_page(layout, Some(tab), document)?;

@@ -291,9 +291,11 @@ impl SetSession {
         }
     }
 
-    /// Open the Keyswitch dialog on a step of a pattern.
+    /// Open the Keyswitch dialog on a step of a pattern, its slots those of the instrument of the track whose clip opened
+    /// the pattern's page, where one did, as the text UI found them.
     pub fn pick_keyswitches(&mut self, pattern: &str, step: usize) {
-        let picker = step_keyswitch_dialog(&self.document, pattern, None, step);
+        let opened = self.navigation.trail().top().opened_track;
+        let picker = step_keyswitch_dialog(&self.document, pattern, opened, step);
         self.open_dialog(OpenDialog::Keyswitch(picker));
     }
 

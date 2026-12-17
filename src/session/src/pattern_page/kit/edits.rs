@@ -26,10 +26,11 @@ impl PatternPage<'_> {
         }
     }
 
-    /// The track whose instrument plays the pattern, where the current song has one.
+    /// The track whose instrument plays the pattern, where the current song has one: the track whose clip opened its
+    /// page, where one did, as the text UI found it.
     pub fn kit_track(&self) -> Option<TrackId> {
         let ListenInstrument::Held(key) =
-            listened_instrument(self.document.scope(), self.name, None)
+            listened_instrument(self.document.scope(), self.name, self.opened_track)
         else {
             return None;
         };

@@ -19,7 +19,7 @@ use crate::pattern_page::{PatternPage, PatternView};
 
 /// A set's tune, as its page reads it.
 fn tune_page<'a>(document: &'a Document, view: &'a PatternView) -> PatternPage<'a> {
-    PatternPage { document, name: test_names::TUNE, view }
+    PatternPage { document, name: test_names::TUNE, view, opened_track: None }
 }
 
 #[test]

@@ -15,6 +15,7 @@ use std::collections::BTreeSet;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
@@ -168,12 +169,13 @@ impl PatternView {
     }
 }
 
-/// A pattern's page read from the set: the pattern by name, and its view.
+/// A pattern's page read from the set: the pattern by name, its view, and the track whose clip opened it, where one did.
 #[derive(Clone, Copy)]
 pub struct PatternPage<'a> {
     pub document: &'a Document,
     pub name: &'a str,
     pub view: &'a PatternView,
+    pub opened_track: Option<TrackId>,
 }
 
 impl<'a> PatternPage<'a> {
