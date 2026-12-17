@@ -1337,5 +1337,7 @@ When a question waits on the user, do synth work that needs no mockup.
   in scratch/reviews/musician_review.md; 3310 A (a Musician follows Chords from whatever its Instrument, except on a
   drum track); 3311 A (Some and Often about 6 dB and 12 dB softer, Often also drops the notes between the beats, Plays
   in the gaps silent under a tune that never rests); tests that check what is heard.
+- UX-78, a file dialog on the glass in place of the system's chooser (the user: "add to bottom of queue"; its ideas
+  file entry holds what was asked).
 - N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
   queue"): last of everything.
