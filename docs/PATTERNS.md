@@ -142,8 +142,10 @@ to the new note.
 
 | Mark | Meaning |
 | --- | --- |
-| Thin lines | The other notes of a chord |
+| An outlined bar, lightly tinted | The other notes of a chord |
 | A hollow bar | The written note of a chord that has an inversion. Its root plays an octave higher. |
+| Lines down | The start of each step: heavy where a bar starts, thin where a beat starts, faint between |
+| A heavy line across | The boundary between two octaves, under each octave's lowest note |
 | A row such as `D#3` | A note outside the scale. The row shows only while a note uses it. |
 | A bar marked `G` | A note that grabs its pitch |
 | `◆` at the top | A step with keyswitches |

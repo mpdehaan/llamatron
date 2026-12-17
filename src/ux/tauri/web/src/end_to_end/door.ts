@@ -6,6 +6,7 @@
 // rules.
 import { WINDOW_ID } from '../apply';
 import { onDoorStep } from '../bridge';
+import type { Role } from '../generated/descriptions';
 import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { lastAnswer, send } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
@@ -358,7 +359,23 @@ async function dragDrawing(from: [number, number], to: [number, number]): Promis
   pointer('pointerup', drawing, ...character(to));
   await lastAnswer;
   await painted();
-  return { lines: drawing.textContent.split('\n'), notes: drawnNotes(drawing) };
+  return { lines: drawing.textContent.split('\n'), notes: drawnNotes(drawing), edges: drawnStepLines(drawing) };
+}
+
+/** The roles of the lines a drawing draws down at the left of its steps. */
+const STEP_LINE_ROLES: Role[] = [RoleValues.StepLine, RoleValues.BeatLine, RoleValues.BarLine];
+
+/** The lines a drawing draws at the left of its steps, each by the column it runs through and the lines of text it
+ * runs down from and to. */
+function drawnStepLines(drawing: HTMLElement): { column: number; top: number; bottom: number }[] {
+  const dots = cellDots();
+  const selector = STEP_LINE_ROLES.map((role) => `.${roleClass(role)}`).join(', ');
+  const lines = drawing.querySelectorAll<SVGLineElement>(selector);
+  return [...lines].map((line) => {
+    const [x, from, to] = ['x1', 'y1', 'y2'].map((name) => Number(line.getAttribute(name)));
+    const lineAt = (y: number) => Math.floor(y / dots.down);
+    return { column: Math.floor(x / dots.across), top: lineAt(from), bottom: lineAt(to) };
+  });
 }
 
 /** The notes a drawing draws as boxes, each by its line and the columns it reaches from and to. */

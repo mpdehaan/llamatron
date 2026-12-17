@@ -12,11 +12,12 @@ use crate::drawn::{
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
-    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, CellKind,
-    PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_DOTS, CELL_WIDTH, EDGE_WIDTH,
-    MARK_COLUMN,
+    roll_row_line, step_line_role, step_numbers_line, with_keyswitch_lights, CellEdge, CellKind,
+    EdgeDrawing, PatternGridWidths, RollRow, RuledLineKind, StepSpan, CELL_DOTS, CELL_WIDTH,
+    EDGE_WIDTH, MARK_COLUMN,
 };
 use crate::text::{cell_width, Text};
+use crate::SPACE;
 
 /// The dots a note's box leaves blank above and below it in its row, so that the notes of two rows stand apart.
 const NOTE_INSET_DOTS: u32 = 1;
@@ -34,8 +35,57 @@ struct RollNoteBox {
     role: Role,
 }
 
+/// Where the grid's rules stand, in dots: the middles of its first and last columns, across, and of the lines of its
+/// top rule, the rule under its step numbers and its bottom rule, down.
+struct RuleDots {
+    left: u32,
+    right: u32,
+    top: u32,
+    heading: u32,
+    bottom: u32,
+}
+
+impl RuleDots {
+    fn frame(&self) -> Primitive {
+        let (left, top) = (self.left, self.top);
+        let area = DotArea { left, top, width: self.right - left, height: self.bottom - top };
+        Primitive::Box { area, role: Role::GridFrame }
+    }
+
+    /// A line across the grid at a dot down.
+    fn across(&self, y: u32, role: Role) -> Primitive {
+        Primitive::Line { from: Dot { x: self.left, y }, to: Dot { x: self.right, y }, role }
+    }
+}
+
+/// The dot across through the middle of a column.
+fn column_middle(column: usize) -> u32 {
+    column as u32 * DOTS_ACROSS + DOTS_ACROSS / 2
+}
+
+/// The dot down through the middle of a line.
+fn line_middle(line: u32) -> u32 {
+    line * DOTS_DOWN + DOTS_DOWN / 2
+}
+
+/// The spans down from a dot to a dot that leave out each of some lines, given in order from the top.
+fn spans_around(from: u32, to: u32, lines: &[u32]) -> Vec<(u32, u32)> {
+    let mut spans = Vec::new();
+    let mut start = from;
+    for line in lines {
+        let gap = line * DOTS_DOWN;
+        if gap > start {
+            spans.push((start, gap));
+        }
+        start = gap + DOTS_DOWN;
+    }
+    spans.push((start, to));
+    spans
+}
+
+/// A line of the piano roll: a rule, drawn as a shape over a blank line; the step numbers; or a pitch's row.
 pub enum RollPart {
-    Rule(RuledLine),
+    Rule(RuledLineKind),
     StepNumbers,
     Pitch(RollRow),
 }
@@ -97,18 +147,18 @@ impl RollGrid {
         Some(self.cell_column(step)? as u32 * DOTS_ACROSS)
     }
 
+    /// The column of the grid's right edge, the frame's last column.
+    fn right_column(&self) -> usize {
+        self.cell_column(self.last - 1).map_or(0, |left| left + CELL_WIDTH)
+    }
+
     fn part_line(&self, part: &RollPart) -> Text {
         match part {
-            RollPart::Rule(rule) => {
-                rule_line(rule, PatternGridWidths::with_label(self.label_width))
-            }
+            RollPart::Rule(_) => Text::plain(&SPACE.repeat(self.right_column() + 1)),
             RollPart::StepNumbers => {
                 let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
-                step_numbers_line(
-                    span,
-                    self.sounding,
-                    PatternGridWidths::with_label(self.label_width),
-                )
+                let widths = PatternGridWidths::with_label(self.label_width);
+                step_numbers_line(span, self.sounding, widths, EdgeDrawing::Shapes)
             }
             RollPart::Pitch(row) => roll_row_line(row, self.label_width),
         }
@@ -207,8 +257,55 @@ impl RollGrid {
         drawing.primitives.push(Primitive::Box { area, role: Role::Playing });
     }
 
-    /// The grid's shapes over its text, which a drawing holds from a line: the glow under the step sounding, the notes
-    /// as boxes, the cursor's outline, and where the line of the moment playing can stand.
+    /// Where the rules stand from a line of a drawing; none in a grid without its rules.
+    fn rule_dots(&self, top: u32) -> Option<RuleDots> {
+        let rule_middle = |wanted: RuledLineKind| {
+            (top..).zip(&self.parts).find_map(|(line, part)| match part {
+                RollPart::Rule(kind) if *kind == wanted => Some(line_middle(line)),
+                _ => None,
+            })
+        };
+        Some(RuleDots {
+            left: column_middle(0),
+            right: column_middle(self.right_column()),
+            top: rule_middle(RuledLineKind::Top)?,
+            heading: rule_middle(RuledLineKind::Heading)?,
+            bottom: rule_middle(RuledLineKind::Bottom)?,
+        })
+    }
+
+    /// The line at the left of each step, from the top rule to the bottom one, broken across each row on which a note
+    /// covers it.
+    fn add_step_lines(&self, drawing: &mut Drawing, dots: &RuleDots, rows: &[(u32, &RollRow)]) {
+        for step in self.first..self.last {
+            let Some(column) = self.cell_column(step) else { continue };
+            let x = column_middle(column - EDGE_WIDTH);
+            let role = step_line_role(&self.beats, step);
+            let is_covered = |row: &RollRow| row.edge_at(step) == Some(CellEdge::Covered);
+            let covered: Vec<u32> =
+                rows.iter().filter(|(_, row)| is_covered(row)).map(|(line, _)| *line).collect();
+            for (from, to) in spans_around(dots.top, dots.bottom, &covered) {
+                let (from, to) = (Dot { x, y: from }, Dot { x, y: to });
+                drawing.primitives.push(Primitive::Line { from, to, role });
+            }
+        }
+    }
+
+    /// The grid's rules from a line, its pitch rows on their lines: the frame, the line under the step numbers, the
+    /// step lines, and the boundary under each row that starts an octave but the last.
+    fn add_rules(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
+        let Some(dots) = self.rule_dots(top) else { return };
+        drawing.primitives.push(dots.frame());
+        drawing.primitives.push(dots.across(dots.heading, Role::GridFrame));
+        self.add_step_lines(drawing, &dots, rows);
+        let above_last = &rows[..rows.len().saturating_sub(1)];
+        for (line, _) in above_last.iter().filter(|(_, row)| row.starts_an_octave) {
+            drawing.primitives.push(dots.across((line + 1) * DOTS_DOWN, Role::OctaveBoundary));
+        }
+    }
+
+    /// The grid's shapes over its text, which a drawing holds from a line: the glow under the step sounding, the
+    /// rules, the notes as boxes, the cursor's outline, and where the line of the moment playing can stand.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
@@ -220,6 +317,7 @@ impl RollGrid {
         let (Some((first, _)), Some((last, _))) = (rows.first(), rows.last()) else { return };
         let lines = (*first, *last);
         self.add_glow(drawing, lines);
+        self.add_rules(drawing, top as u32, &rows);
         for (line, row) in &rows {
             self.add_notes(drawing, *line, row);
         }
@@ -227,6 +325,7 @@ impl RollGrid {
             self.add_cursor(drawing, *line, row);
         }
         drawing.play_head = self.play_head_span(lines);
+        drawing.widen_to_shapes();
     }
 
     fn cursor_cell(&self, row: &RollRow, top: usize) -> Option<WidgetArea> {
@@ -283,34 +382,39 @@ mod tests {
     /// The line of the drawing the grid's one pitch row stands on: under the top rule, the step numbers and the
     /// heading.
     const PITCH_LINE: usize = 3;
+    /// The degrees of an octave of the tests' rows, the lowest of each a multiple of it.
+    const PER_OCTAVE: i64 = 7;
+    /// Unicode's block of box drawing characters.
+    const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257F}';
 
-    /// A grid of four steps and one pitch row, its cells as given, the cursor's step on the row.
-    fn roll_of(cells: Vec<RollCell>) -> RollGrid {
-        let rule = |kind: RuledLineKind| {
-            RollPart::Rule(RuledLine {
-                kind,
-                first: FIRST,
-                last: LAST,
-                beats: BeatSteps::default(),
-                joints: true,
-            })
+    /// A pitch row of the grid's four steps, its cells as given, the line before each cell inside a note covered.
+    fn row_of(pitch: i64, cells: Vec<RollCell>) -> RollRow {
+        let edge = |cell: &RollCell, step: usize| match cell.start {
+            Some(start) if start < step => CellEdge::Covered,
+            _ => CellEdge::Divider,
         };
-        let steps = (FIRST..LAST).zip(cells).map(|(step, cell)| (step, CellEdge::Divider, cell));
-        let pitch = RollRow {
-            pitch: 0,
+        let steps = (FIRST..LAST).zip(cells).map(|(step, cell)| (step, edge(&cell, step), cell));
+        RollRow {
+            pitch,
             label: "C4".to_string(),
             label_kind: LabelKind::Plain,
             steps: steps.collect(),
             beats: BeatSteps::default(),
-        };
+            starts_an_octave: pitch.rem_euclid(PER_OCTAVE) == 0,
+        }
+    }
+
+    /// A grid of four steps and pitch rows, the cursor's step on the row that has it.
+    fn roll_of_rows(rows: Vec<RollRow>) -> RollGrid {
+        let mut parts = vec![
+            RollPart::Rule(RuledLineKind::Top),
+            RollPart::StepNumbers,
+            RollPart::Rule(RuledLineKind::Heading),
+        ];
+        parts.extend(rows.into_iter().map(RollPart::Pitch));
+        parts.push(RollPart::Rule(RuledLineKind::Bottom));
         RollGrid {
-            parts: vec![
-                rule(RuledLineKind::Top),
-                RollPart::StepNumbers,
-                rule(RuledLineKind::Heading),
-                RollPart::Pitch(pitch),
-                rule(RuledLineKind::Bottom),
-            ],
+            parts,
             first: FIRST,
             last: LAST,
             beats: BeatSteps::default(),
@@ -318,6 +422,79 @@ mod tests {
             keyswitched: vec![FIRST],
             label_width: LABEL_WIDTH,
         }
+    }
+
+    /// A grid of four steps and one pitch row, its cells as given, the cursor's step on the row.
+    fn roll_of(cells: Vec<RollCell>) -> RollGrid {
+        roll_of_rows(vec![row_of(0, cells)])
+    }
+
+    /// The lines of a role, each from its first dot to its last.
+    fn lines_of(drawing: &Drawing, wanted: Role) -> Vec<(Dot, Dot)> {
+        let lines = drawing.primitives.iter().filter_map(|primitive| match primitive {
+            Primitive::Line { from, to, role } if *role == wanted => Some((*from, *to)),
+            _ => None,
+        });
+        lines.collect()
+    }
+
+    /// The lines at the left of a step, whatever their role.
+    fn step_lines_at(grid: &RollGrid, drawing: &Drawing, step: usize) -> Vec<(Dot, Dot)> {
+        let x = column_middle(grid.cell_column(step).expect("the step on screen") - EDGE_WIDTH);
+        let roles = [Role::StepLine, Role::BeatLine, Role::BarLine];
+        let all = roles.iter().flat_map(|role| lines_of(drawing, *role));
+        all.filter(|(from, to)| from.x == x && to.x == x).collect()
+    }
+
+    #[test]
+    fn the_rolls_text_draws_no_box_character_its_rules_being_lines() {
+        let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
+        let drawing = shapes_of(&grid);
+        let is_box = |character: char| BOX_DRAWING.contains(&character);
+        let boxed: Vec<&String> =
+            drawing.lines.iter().filter(|line| line.chars().any(is_box)).collect();
+        assert_eq!(boxed, Vec::<&String>::new(), "no line of text draws a rule");
+        let frame = boxes_of(&drawing, Role::GridFrame);
+        let (top, bottom) = (line_middle(0), line_middle(grid.parts.len() as u32 - 1));
+        assert_eq!(frame.len(), 1, "one frame round the grid");
+        assert_eq!((frame[0].top, frame[0].top + frame[0].height), (top, bottom));
+        let heading = lines_of(&drawing, Role::GridFrame);
+        assert_eq!(heading.len(), 1, "one line under the step numbers");
+    }
+
+    #[test]
+    fn a_note_breaks_the_step_line_it_covers_and_leaves_the_others_whole() {
+        let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
+        let drawing = shapes_of(&grid);
+        let (top, bottom) = (line_middle(0), line_middle(grid.parts.len() as u32 - 1));
+        let whole = vec![(top, bottom)];
+        let spans = |step: usize| -> Vec<(u32, u32)> {
+            step_lines_at(&grid, &drawing, step).iter().map(|(from, to)| (from.y, to.y)).collect()
+        };
+        assert_eq!(spans(CURSOR_STEP), whole, "the line before the note runs whole");
+        let row_top = PITCH_LINE as u32 * DOTS_DOWN;
+        let broken = vec![(top, row_top), (row_top + DOTS_DOWN, bottom)];
+        assert_eq!(spans(CURSOR_STEP + 1), broken, "the line inside the note stops at its row");
+    }
+
+    #[test]
+    fn an_octaves_boundary_stands_under_its_lowest_row_and_never_under_the_last_row() {
+        let rows =
+            |pitches: &[i64]| pitches.iter().map(|pitch| row_of(*pitch, empty_cells())).collect();
+        let octave_start = 0;
+        let drawing =
+            shapes_of(&roll_of_rows(rows(&[octave_start + 1, octave_start, octave_start - 1])));
+        let start_row = 1;
+        let under_start = (PITCH_LINE + start_row + 1) as u32 * DOTS_DOWN;
+        let boundaries = lines_of(&drawing, Role::OctaveBoundary);
+        let heights: Vec<(u32, u32)> = boundaries.iter().map(|(from, to)| (from.y, to.y)).collect();
+        assert_eq!(
+            heights,
+            vec![(under_start, under_start)],
+            "one boundary, under the octave's start"
+        );
+        let drawing = shapes_of(&roll_of_rows(rows(&[octave_start + 1, octave_start])));
+        assert_eq!(lines_of(&drawing, Role::OctaveBoundary), Vec::new(), "none under the last row");
     }
 
     /// Empty cells, the cursor on its step.

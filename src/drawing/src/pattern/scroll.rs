@@ -5,10 +5,8 @@
 
 use std::ops::Range;
 
-use llamatron_model::objects::pattern::roll::Roll;
-
 use crate::pattern_grid::CELL_WIDTH;
-use crate::viewport::{ScrollingList, VariableSizeList};
+use crate::viewport::ScrollingList;
 use crate::LABEL_GAP;
 
 /// The piano roll's pitch rows, the one with the cursor, and the lines there are for them.
@@ -35,40 +33,23 @@ pub fn steps_window(
         .visible_items()
 }
 
-/// The lines a run of the roll's pitch rows takes: a line each, and a rule under each that starts an octave but the
-/// last.
-fn lines_for(roll: &Roll<'_>, pitches: &[i64]) -> usize {
-    let ruled = pitches[..pitches.len().saturating_sub(1)]
-        .iter()
-        .filter(|each| roll.starts_an_octave(**each))
-        .count();
-    pitches.len() + ruled
-}
-
 /// The highest pitch on screen once the roll scrolls to keep its cursor's row in sight, from the highest shown before
-/// (none centers the cursor's row).
-pub fn scroll_top_pitch(top_pitch: Option<i64>, roll: &Roll<'_>, span: &PitchSpan<'_>) -> i64 {
+/// (none centers the cursor's row), a line a row.
+pub fn scroll_top_pitch(top_pitch: Option<i64>, span: &PitchSpan<'_>) -> i64 {
     let PitchSpan { rows, pitch, room } = *span;
     let cursor = rows.iter().position(|row| *row == pitch).unwrap_or(0);
     let top_pitch = top_pitch.unwrap_or_else(|| rows[cursor.saturating_sub(room / 2)]);
-    let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(cursor);
-    let window = VariableSizeList {
-        item_count: rows.len(),
-        visible_size: room,
-        size_of: &|places| lines_for(roll, &rows[places]),
-    };
-    rows[window.scroll_to_cursor(top, Some(cursor))]
+    let previous_first = rows.iter().position(|row| *row <= top_pitch).unwrap_or(cursor);
+    let list =
+        ScrollingList { item_count: rows.len(), visible_count: room, previous_first, cursor };
+    rows[list.visible_items().start]
 }
 
-/// The pitch rows on screen from the highest shown (none from the highest row), as many as fit the room.
-pub fn visible_pitches(top_pitch: Option<i64>, roll: &Roll<'_>, span: &PitchSpan<'_>) -> Vec<i64> {
+/// The pitch rows on screen from the highest shown (none from the highest row), as many as fit the room, a line a
+/// row.
+pub fn visible_pitches(top_pitch: Option<i64>, span: &PitchSpan<'_>) -> Vec<i64> {
     let PitchSpan { rows, room, .. } = *span;
     let top_pitch = top_pitch.unwrap_or(rows[0]);
     let top = rows.iter().position(|row| *row <= top_pitch).unwrap_or(0);
-    let window = VariableSizeList {
-        item_count: rows.len(),
-        visible_size: room,
-        size_of: &|places| lines_for(roll, &rows[places]),
-    };
-    rows[window.visible_items(top)].to_vec()
+    rows[top..(top + room).min(rows.len())].to_vec()
 }

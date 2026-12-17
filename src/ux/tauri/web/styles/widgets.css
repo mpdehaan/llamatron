@@ -259,6 +259,25 @@
   stroke-width: var(--hairline);
 }
 
+/* A grid's frame and the lines between its steps: a step line thin in the ink's light tint, a beat line thin in the
+   ink, a bar line heavy in the ink, and the boundary under an octave's lowest row heavy (LCD.13). */
+.drawing-shapes .role-GridFrame,
+.drawing-shapes .role-BeatLine {
+  stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .role-StepLine {
+  stroke: var(--glass-unlit);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .role-BarLine,
+.drawing-shapes .role-OctaveBoundary {
+  stroke: var(--glass-ink);
+  stroke-width: var(--heavy-line);
+}
+
 .character-grid .role-OnNote {
   color: var(--glass-backlight);
 }

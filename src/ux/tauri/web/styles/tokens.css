@@ -51,6 +51,8 @@
   --key-sunk: inset -1px 1px 3px rgb(0 0 0 / 55%);
   --key-on-outline: 0 0 0 2px #ffffff;
   --hairline: 1px;
+  /* A drawing's heavy line, such as a bar line. */
+  --heavy-line: 2px;
   /* A drawing's cursor outline and its grip on a note's edge; the play head's light and the blur of its glow. */
   --cursor-outline: 2px;
   --cursor-grip: 4px;

@@ -55,6 +55,14 @@ pub enum Role {
     CursorGrip,
     /// The line across a drawing at the moment playing.
     PlayHead,
+    /// The line between two steps where neither a beat nor a bar starts.
+    StepLine,
+    /// The line at the left of a step that starts a beat.
+    BeatLine,
+    /// The line at the left of a step that starts a bar.
+    BarLine,
+    /// The line under the lowest pitch of an octave.
+    OctaveBoundary,
 }
 
 /// The dots a character cell holds across and down, the grid primitives are placed on.
@@ -122,6 +130,28 @@ impl Primitive {
             Primitive::Line { role, .. }
             | Primitive::Box { role, .. }
             | Primitive::Path { role, .. } => *role,
+        }
+    }
+
+    /// The rightmost dot across the primitive reaches.
+    fn right_dot(&self) -> u32 {
+        match self {
+            Primitive::Line { from, to, .. } => from.x.max(to.x),
+            Primitive::Box { area, .. } => area.left + area.width,
+            Primitive::Path { points, .. } => points.iter().map(|dot| dot.x).max().unwrap_or(0),
+        }
+    }
+}
+
+impl Drawing {
+    /// Each line widened with blanks to the last column a primitive reaches, so that the text, which leaves blanks
+    /// off its lines' ends, spans every shape and every cell under one.
+    pub fn widen_to_shapes(&mut self) {
+        let Some(right) = self.primitives.iter().map(Primitive::right_dot).max() else { return };
+        let columns = (right / DOTS_ACROSS + 1) as usize;
+        for line in &mut self.lines {
+            let short = columns.saturating_sub(line.chars().count());
+            line.push_str(&SPACE.repeat(short));
         }
     }
 }

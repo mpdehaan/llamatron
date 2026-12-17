@@ -19,7 +19,7 @@ use crate::pattern::header::{places_line, steps_shown_text};
 use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, visible_step_count, PitchSpan};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
-    CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind, CELL_DOTS,
+    CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLineKind, CELL_DOTS,
 };
 use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
@@ -73,16 +73,6 @@ fn pitch_room(height: usize) -> usize {
     height.saturating_sub(LINES_AROUND_ROWS).max(1)
 }
 
-fn rule(kind: RuledLineKind, window: &VisibleSteps) -> RollPart {
-    RollPart::Rule(RuledLine {
-        kind,
-        first: window.first,
-        last: window.last,
-        beats: window.beats.clone(),
-        joints: true,
-    })
-}
-
 impl<'a> PatternDrawing<'a> {
     /// The drawing with its cursor's step held to the pattern, its pitch placed, and scrolled to show both in a body of
     /// a size.
@@ -97,7 +87,7 @@ impl<'a> PatternDrawing<'a> {
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
         laid.cursor.pitch = Some(pitch);
         let span = PitchSpan { rows: &rows, pitch, room: pitch_room(body.height) };
-        laid.scroll.top_pitch = Some(scroll_top_pitch(laid.scroll.top_pitch, &roll, &span));
+        laid.scroll.top_pitch = Some(scroll_top_pitch(laid.scroll.top_pitch, &span));
         laid
     }
 
@@ -148,6 +138,7 @@ impl<'a> PatternDrawing<'a> {
             label_kind,
             steps,
             beats: beats.clone(),
+            starts_an_octave: roll.starts_an_octave(pitch),
         })
     }
 
@@ -161,22 +152,17 @@ impl<'a> PatternDrawing<'a> {
         let count = roll.pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
         let span = PitchSpan { rows: &rows, pitch, room: pitch_room(height) };
-        let pitches = visible_pitches(self.scroll.top_pitch, &roll, &span);
+        let pitches = visible_pitches(self.scroll.top_pitch, &span);
         let beats = BeatSteps::of(roll.pattern, self.scope);
         let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
-            rule(RuledLineKind::Top, &window),
+            RollPart::Rule(RuledLineKind::Top),
             RollPart::StepNumbers,
-            rule(RuledLineKind::Heading, &window),
+            RollPart::Rule(RuledLineKind::Heading),
         ];
-        for (place, each) in pitches.iter().enumerate() {
-            parts.push(self.pitch_row(&roll, *each, &window));
-            if roll.starts_an_octave(*each) && place + 1 < pitches.len() {
-                parts.push(rule(RuledLineKind::Inner, &window));
-            }
-        }
-        parts.push(rule(RuledLineKind::Bottom, &window));
+        parts.extend(pitches.iter().map(|each| self.pitch_row(&roll, *each, &window)));
+        parts.push(RollPart::Rule(RuledLineKind::Bottom));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
         let sounding = None;
         (lines, RollGrid { parts, first, last, beats, sounding, keyswitched, label_width })

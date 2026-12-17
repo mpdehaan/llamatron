@@ -101,12 +101,22 @@ pub struct RuledLine {
 /// The line drawn at the left of a step: double where it starts a bar, light where it starts a beat, and light and dim
 /// between any other two steps, with its style.
 fn step_edge(beats: &BeatSteps, step: usize) -> (Weight, &'static str) {
+    match step_line_role(beats, step) {
+        Role::BarLine => (Weight::Double, Styles::PLAIN),
+        Role::BeatLine => (Weight::Light, Styles::PLAIN),
+        _ => (Weight::Light, Styles::DIM),
+    }
+}
+
+/// What the line at the left of a step is: a bar line where the step starts a bar, a beat line where it starts a beat,
+/// and a step line between any other two steps.
+pub fn step_line_role(beats: &BeatSteps, step: usize) -> Role {
     if beats.is_bar(step) {
-        (Weight::Double, Styles::PLAIN)
+        Role::BarLine
     } else if beats.is_beat(step) {
-        (Weight::Light, Styles::PLAIN)
+        Role::BeatLine
     } else {
-        (Weight::Light, Styles::DIM)
+        Role::StepLine
     }
 }
 
@@ -177,9 +187,22 @@ pub fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
     line
 }
 
-fn append_edge(line: &mut Text, step: usize, beats: &BeatSteps) {
-    let (edge, style) = step_edge(beats, step);
-    line.append(Frame::new(edge).bar(), style);
+/// How a grid's frame and the lines between its steps are drawn: as box characters in its text, or as shapes over it,
+/// the text leaving their columns blank.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EdgeDrawing {
+    Characters,
+    Shapes,
+}
+
+impl EdgeDrawing {
+    /// The character of a line of a weight in a style, or a blank where the line is a shape.
+    fn append(self, line: &mut Text, weight: Weight, style: &str) {
+        match self {
+            EdgeDrawing::Characters => line.append(Frame::new(weight).bar(), style),
+            EdgeDrawing::Shapes => line.append(SPACE, Styles::PLAIN),
+        };
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -193,13 +216,15 @@ pub fn step_numbers_line(
     span: StepSpan<'_>,
     sounding: Option<usize>,
     widths: PatternGridWidths,
+    edges: EdgeDrawing,
 ) -> Text {
     let StepSpan { first, last, beats } = span;
     let mut line = Text::default();
-    line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+    edges.append(&mut line, Weight::Light, Styles::DIM);
     line.append(&fit(labels::MSG_STEP_HEADING, widths.label), Styles::BOLD);
     for step in first..last {
-        append_edge(&mut line, step, beats);
+        let (weight, style) = step_edge(beats, step);
+        edges.append(&mut line, weight, style);
         let style = if Some(step) == sounding {
             Styles::READ_HEAD
         } else if beats.is_beat(step) {
@@ -209,7 +234,7 @@ pub fn step_numbers_line(
         };
         line.append(&fit_aligned(&(step + 1).to_string(), widths.cell, Align::Center), style);
     }
-    line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+    edges.append(&mut line, Weight::Light, Styles::DIM);
     line
 }
 
@@ -240,7 +265,8 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
             continue;
         }
         for step in row.first..row.last {
-            append_edge(&mut line, step, &row.beats);
+            let (weight, style) = step_edge(&row.beats, step);
+            EdgeDrawing::Characters.append(&mut line, weight, style);
             let text =
                 fit_aligned(&row.cells[step - row.first][line_index], widths.cell, Align::Center);
             let style = if row.selected == Some((step, line_index)) {
@@ -323,21 +349,24 @@ pub struct RollRow {
     pub label_kind: LabelKind,
     pub steps: Vec<(usize, CellEdge, RollCell)>,
     pub beats: BeatSteps,
+    /// Whether the row's pitch is the lowest of its octave, the octave's boundary drawn under it.
+    pub starts_an_octave: bool,
 }
 
-/// A pitch's row of the piano roll as text: its label, each step's line at its left (none inside a note), and the
-/// marks on notes; the notes themselves are drawn as boxes over it.
+impl RollRow {
+    /// What stands before the row's cell on a step; none for a step off screen.
+    pub fn edge_at(&self, step: usize) -> Option<CellEdge> {
+        self.steps.iter().find(|(each, _, _)| *each == step).map(|(_, edge, _)| *edge)
+    }
+}
+
+/// A pitch's row of the piano roll as text: its label and the marks on notes, the lines between its steps and the
+/// notes themselves drawn as shapes over it.
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
-    let mut line = Text::default();
-    line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+    let mut line = Text::plain(SPACE);
     row.label_kind.append_label(&mut line, &row.label, label_width);
-    for (step, edge, cell) in &row.steps {
-        match edge {
-            CellEdge::Divider => append_edge(&mut line, *step, &row.beats),
-            CellEdge::Covered => {
-                line.append(SPACE, Styles::PLAIN);
-            }
-        }
+    for (_, _, cell) in &row.steps {
+        line.append(SPACE, Styles::PLAIN);
         if cell.kind == CellKind::OutOfRange {
             line.append(marks::MSG_OUT_OF_RANGE_CELL, Styles::DIM);
         } else {
@@ -348,7 +377,7 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
             line.append(&fit(&characters.concat(), CELL_WIDTH), Styles::PLAIN);
         }
     }
-    line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
+    line.append(SPACE, Styles::PLAIN);
     line
 }
 

@@ -41,79 +41,11 @@ impl ScrollingList {
     }
 }
 
-/// A scrolling list whose items have different sizes.
-pub struct VariableSizeList<'a> {
-    pub item_count: usize,
-    pub visible_size: usize,
-    /// Measures a range, not one item, because a list can draw lines between its items.
-    pub size_of: &'a dyn Fn(Range<usize>) -> usize,
-}
-
-impl VariableSizeList<'_> {
-    /// Returns the first visible item.
-    pub fn scroll_to_cursor(&self, previous_first: usize, cursor: Option<usize>) -> usize {
-        let last = self.item_count.saturating_sub(1);
-        let Some(cursor) = cursor.map(|cursor| cursor.min(last)) else {
-            return previous_first.min(last);
-        };
-        let mut first = previous_first.min(cursor);
-        while first < cursor && !self.fits(first..cursor + 1) {
-            first += 1;
-        }
-        first
-    }
-
-    /// Includes the item at `first` even if it doesn't fit.
-    pub fn visible_items(&self, first: usize) -> Range<usize> {
-        let mut end = first + 1;
-        while end < self.item_count && self.fits(first..end + 1) {
-            end += 1;
-        }
-        first..end.min(self.item_count)
-    }
-
-    fn fits(&self, items: Range<usize>) -> bool {
-        (self.size_of)(items) <= self.visible_size
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const SIZES: [usize; 5] = [1, 2, 4, 1, 1];
     const TEST_LIMIT: usize = 9;
-
-    fn total_size(items: Range<usize>) -> usize {
-        SIZES[items].iter().sum()
-    }
-
-    fn variable_size_list(visible_size: usize) -> VariableSizeList<'static> {
-        VariableSizeList { item_count: SIZES.len(), visible_size, size_of: &total_size }
-    }
-
-    #[test]
-    fn a_variable_size_list_shows_the_cursor_at_any_size() {
-        for visible_size in 0..TEST_LIMIT {
-            let list = variable_size_list(visible_size);
-            for previous_first in 0..TEST_LIMIT {
-                for cursor in 0..SIZES.len() {
-                    let first = list.scroll_to_cursor(previous_first, Some(cursor));
-                    let visible = list.visible_items(first);
-                    assert!(visible.contains(&cursor), "{visible_size} {previous_first} {cursor}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn a_variable_size_list_does_not_scroll_while_the_cursor_is_visible() {
-        let list = variable_size_list(total_size(0..SIZES.len()));
-        for first in 0..SIZES.len() {
-            assert_eq!(list.scroll_to_cursor(first, None), first);
-            assert_eq!(list.scroll_to_cursor(first, Some(SIZES.len() - 1)), first);
-        }
-    }
 
     fn lists_of_size(item_count: usize, visible_count: usize) -> Vec<ScrollingList> {
         let mut lists = Vec::new();

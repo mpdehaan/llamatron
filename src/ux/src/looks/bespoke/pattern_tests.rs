@@ -4,12 +4,14 @@
 //! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, Tab going round the tabs, and the
 //! steps' sections opened and closed, each heading standing in the box.
 
+use std::collections::HashMap;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
-use llamatron_drawing::drawn::Role;
+use llamatron_drawing::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
 use llamatron_drawing::frame::Frame;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern;
@@ -202,24 +204,53 @@ fn on_patterns_in(signature: &str, step_size: &str) -> (UiDescriptionReader, Vec
     (on_patterns(Document::new(setlist, None)), names)
 }
 
-/// The step numbers a tab of the open pattern shows, each with whether the line at its left is a bar line.
+/// Whether a line of a drawing is its line of step numbers: the heading after the frame's first column.
+fn is_step_numbers_line(line: &&String) -> bool {
+    line.chars().skip(1).collect::<String>().starts_with(MSG_STEP_HEADING)
+}
+
+/// The columns of a drawing where its frame's sides or a line between steps is drawn as a shape, each with whether it
+/// is a bar line.
+fn step_line_columns(drawing: &Drawing) -> HashMap<usize, bool> {
+    let roles = [Role::StepLine, Role::BeatLine, Role::BarLine];
+    let column = |x: u32| (x / DOTS_ACROSS) as usize;
+    let lines = drawing.primitives.iter().flat_map(|primitive| match primitive {
+        Primitive::Line { from, role, .. } if roles.contains(role) => {
+            vec![(column(from.x), *role == Role::BarLine)]
+        }
+        Primitive::Box { area, role: Role::GridFrame } => {
+            vec![(column(area.left), false), (column(area.left + area.width), false)]
+        }
+        _ => Vec::new(),
+    });
+    lines.collect()
+}
+
+/// The step numbers a tab of the open pattern shows, each with whether the line at its left is a bar line, drawn as a
+/// box character or as a shape.
 fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)> {
     let light = Frame::new(Weight::Light).bar();
     let double = Frame::new(Weight::Double).bar();
     let page = reader.details().cloned().expect("the pattern's page");
-    let heading = format!("{light}{MSG_STEP_HEADING}");
-    let line = page
+    let drawing = page
         .grid
         .iter()
-        .flat_map(|grid| grid.drawing.lines.iter())
-        .find(|line| line.starts_with(&heading));
-    let line = line.expect("the line of step numbers");
+        .map(|grid| &grid.drawing)
+        .find(|drawing| drawing.lines.iter().any(|line| is_step_numbers_line(&line)));
+    let drawing = drawing.expect("a drawing of steps");
+    let line = drawing.lines.iter().find(is_step_numbers_line).expect("the line of step numbers");
+    let shapes = step_line_columns(drawing);
     let mut edges = Vec::new();
     let mut texts = Vec::new();
     let mut text = String::new();
-    for character in line.chars().map(String::from) {
-        if character == light || character == double {
-            edges.push(character == double);
+    for (column, character) in line.chars().map(String::from).enumerate() {
+        let is_bar = if character == light || character == double {
+            Some(character == double)
+        } else {
+            shapes.get(&column).copied()
+        };
+        if let Some(is_bar) = is_bar {
+            edges.push(is_bar);
             texts.push(std::mem::take(&mut text));
         } else {
             text.push_str(&character);

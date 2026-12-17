@@ -8,8 +8,8 @@ use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
-    row_lines, rule_line, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLine,
-    StepSpan,
+    row_lines, rule_line, step_numbers_line, EdgeDrawing, LabelKind, PatternGridWidths, RowLines,
+    RuledLine, StepSpan,
 };
 use crate::text::Text;
 
@@ -105,7 +105,8 @@ impl StepGrid {
             StepGridPart::Rule(rule) => vec![rule_line(rule, self.widths)],
             StepGridPart::StepNumbers => {
                 let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
-                vec![step_numbers_line(span, self.sounding, self.widths)]
+                let edges = EdgeDrawing::Characters;
+                vec![step_numbers_line(span, self.sounding, self.widths, edges)]
             }
             StepGridPart::Row(row) => row_lines(row, self.widths),
         }

@@ -6,6 +6,7 @@
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
 import { characters } from '../widgets/characters';
+import { SHAPES_CLASS } from '../widgets/Drawing';
 import { COLUMN_ROW, OVERFLOWS, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
@@ -702,6 +703,17 @@ function arrowsShowOnlyForWhatIsHeld(): string[] {
   });
 }
 
+/** Rule 29: every shape of a drawing, a line, a box or a path, stands inside the drawing's layer of shapes, so that
+ * none is drawn over what stands around the drawing. */
+function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
+  return [...glass.querySelectorAll<SVGSVGElement>(`.${SHAPES_CLASS}`)].flatMap((layer) => {
+    const box = layer.getBoundingClientRect();
+    return [...layer.children]
+      .filter((shape) => !isInside(shape.getBoundingClientRect(), box))
+      .map((shape) => `29: a drawing's ${shape.getAttribute('class') ?? shape.tagName} stands outside its drawing`);
+  });
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -821,6 +833,7 @@ export function brokenRules(): string[] {
     ...tablePartsRowsLevel(),
     ...arrowsShowOnlyForWhatIsHeld(),
     ...scrollBoxesEndOnWholeLines(glass),
+    ...shapesInsideTheirDrawing(glass),
   ];
 }
 

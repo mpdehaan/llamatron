@@ -50,7 +50,7 @@ function Line({ text, runs }: { text: string; runs: RoleRun[] }) {
 const DOTS_ACROSS_TOKEN = '--dots-across';
 const DOTS_DOWN_TOKEN = '--dots-down';
 /** The class of the layer of shapes laid under a drawing's text, and the mark of its play head's line. */
-const SHAPES_CLASS = 'drawing-shapes';
+export const SHAPES_CLASS = 'drawing-shapes';
 export const PLAY_HEAD_ATTRIBUTE = 'data-play-head';
 
 /** A measure of the page's from its style sheet. */
