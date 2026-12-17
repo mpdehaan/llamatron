@@ -10,7 +10,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 
 use crate::constants::{
-    CHORD_KEY, CHORD_PICTURE, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_MAP_PICTURE,
+    CHORD_KEY, CHORD_PICTURE, DOWN, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_MAP_PICTURE,
     KEYSWITCH_PICTURE, NOTE_PICKER_PICTURE, UNDO,
 };
 use crate::roll::drag;
@@ -21,7 +21,6 @@ use crate::{UiDoorStep, UiSubwindowShown};
 const ENTER_KEY: &str = "Enter";
 const ESCAPE_KEY: &str = "Escape";
 const TAB_KEY: &str = "Tab";
-const DOWN_KEY: &str = "ArrowDown";
 /// The rows walked down each of the Chord dialog's lists, past the ten a list shows at once.
 const ROWS_WALKED: usize = 14;
 /// The keys that make the glass's type a size larger and smaller, by the web engine's names; the keys pressed before
@@ -159,7 +158,7 @@ fn walk_down_every_chord_list(tour: &mut UiTour, sized_by: &[&str]) {
     };
     for list in ChordList::ALL {
         for row in 0..ROWS_WALKED {
-            tour.press(&[DOWN_KEY]);
+            tour.press(&[DOWN]);
             let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
             let height = shown.map(|shown| shown.height);
             tour.expect(

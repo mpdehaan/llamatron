@@ -8,7 +8,7 @@
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
-use crate::constants::JUMP;
+use crate::constants::{DOWN, JUMP, LEFT, RIGHT, UP};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
@@ -200,40 +200,40 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
         clicked.mode.is_some(),
         "a click on a mode's icon leaves the icons without the keys",
     );
-    let on_icons = cursor_after(tour, &["ArrowRight"]);
+    let on_icons = cursor_after(tour, &[RIGHT]);
     let is_moved = on_icons.mode.is_some() && on_icons.mode != clicked.mode;
     tour.expect(is_moved, format!("Right on the mode icons moves to {:?}", on_icons.mode));
-    let mut on_glass = cursor_after(tour, &["ArrowRight"]);
+    let mut on_glass = cursor_after(tour, &[RIGHT]);
     for _ in 0..MODES_A_ROW.unsigned_abs() {
         if on_glass.mode.is_none() {
             break;
         }
-        on_glass = cursor_after(tour, &["ArrowRight"]);
+        on_glass = cursor_after(tour, &[RIGHT]);
     }
     tour.expect(on_glass.top_bar.is_some(), "Right past the icons' row reaches the top bar");
-    let on_glass = cursor_after(tour, &["ArrowDown"]);
-    let back = cursor_after(tour, &["ArrowLeft"]);
+    let on_glass = cursor_after(tour, &[DOWN]);
+    let back = cursor_after(tour, &[LEFT]);
     tour.expect(
         back.mode.is_none() && back.sidebar.is_some(),
         format!("Left past the glass goes to the sidebar's list, not the mode keys: {back:?}"),
     );
-    let glass_again = cursor_after(tour, &["ArrowRight"]);
+    let glass_again = cursor_after(tour, &[RIGHT]);
     tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");
-    tour.press(&["ArrowLeft"]);
+    tour.press(&[LEFT]);
     choose_mode(tour, PATTERNS);
-    let in_list = cursor_after(tour, &["ArrowDown"]);
+    let in_list = cursor_after(tour, &[DOWN]);
     tour.expect(
         in_list.mode.is_none() && in_list.sidebar.is_some(),
         format!("Down from the icons: {in_list:?}"),
     );
-    let in_box = cursor_after(tour, &["ArrowUp"]);
+    let in_box = cursor_after(tour, &[UP]);
     tour.expect(in_box.is_in_box, format!("Up from the list's top: {in_box:?}"));
-    let on_group = cursor_after(tour, &["ArrowUp"]);
+    let on_group = cursor_after(tour, &[UP]);
     tour.expect(on_group.is_on_group, format!("Up from the filter box: {on_group:?}"));
     tour.press(&["Enter"]);
     let picker: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(picker.is_some(), "ENTER on the group's name opens no picker");
-    let up = cursor_after(tour, &["Escape", "ArrowUp"]);
+    let up = cursor_after(tour, &["Escape", UP]);
     tour.expect(up.mode.is_some(), format!("Up from the group's name to the icons: {up:?}"));
     tour.stop();
 }
@@ -297,7 +297,7 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
     let rows = choose_mode(tour, PATTERNS);
     if let [first, second, ..] = rows.as_slice() {
         tour.click_row(first);
-        let moved = cursor_after(tour, &["ArrowDown"]);
+        let moved = cursor_after(tour, &[DOWN]);
         tour.expect(
             moved.sidebar.as_ref() == Some(second),
             format!("Down after a click on {first} is on {:?}", moved.sidebar),
@@ -310,7 +310,7 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
     let clicked = crate::test_arrange().tracks().next().map(|track| track.name.clone());
     let clicked = clicked.unwrap_or_default();
     tour.click(&clicked);
-    let moved = cursor_after(tour, &["ArrowRight"]);
+    let moved = cursor_after(tour, &[RIGHT]);
     tour.expect(
         moved.text.is_some() && moved.text.as_ref() != Some(&clicked),
         format!("Right after a click on {clicked} is on {:?}", moved.text),
@@ -321,7 +321,7 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
 pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: &mut UiTour) {
     let rows = choose_mode(tour, "Grooves");
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    tour.press(&vec!["ArrowDown"; rows.len()]);
+    tour.press(&vec![DOWN; rows.len()]);
     let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(
         cursor.sidebar.as_ref() == rows.last(),

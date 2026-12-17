@@ -14,7 +14,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::{Bar, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
 use serde::Deserialize;
 
-use crate::constants::{CLOCK, NAMES};
+use crate::constants::{CLOCK, DOWN, NAMES, RIGHT};
 use crate::{UiDoorStep, UiPageBox, UiPageDoor, UiPressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
@@ -266,7 +266,7 @@ fn assert_inside_the_budget(timed: &UiPressTimes) {
 #[ignore = "opens the real window: a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget() {
     let mut door = UiPageDoor::in_window();
-    door.press(&["ArrowRight"]);
+    door.press(&[RIGHT]);
     let keys = vec!["Enter".into(), "Escape".into()];
     assert_inside_the_budget(&door.ask(&UiDoorStep::Press { keys, count: PRESSES }));
 }
@@ -275,6 +275,6 @@ fn a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget() {
 #[ignore = "opens the real window: a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn one_key_on_the_stress_table_repaints_every_cell_inside_the_budget() {
     let mut door = UiPageDoor::in_window_on_stress_table();
-    let keys = vec!["ArrowDown".into()];
+    let keys = vec![DOWN.into()];
     assert_inside_the_budget(&door.ask(&UiDoorStep::Press { keys, count: PRESSES }));
 }

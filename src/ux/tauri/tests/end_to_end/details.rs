@@ -16,7 +16,7 @@ use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use serde::Deserialize;
 
-use crate::constants::{DROPDOWN_PICTURE, JUMP, UNDO};
+use crate::constants::{DOWN, DROPDOWN_PICTURE, JUMP, LEFT, RIGHT, UNDO, UP};
 use crate::lists::{choose_mode, DRAWS};
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
@@ -311,7 +311,7 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
     tour.click("Restart");
     let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(DROPDOWN_PICTURE) });
     tour.press(&["Escape"]);
-    tour.press(&["ArrowRight"; COLUMNS_BEFORE_THE_LAST]);
+    tour.press(&[RIGHT; COLUMNS_BEFORE_THE_LAST]);
     let cursor: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(
         cursor.text.as_deref() == Some(PAST_THE_EDGE),
@@ -330,15 +330,15 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
 ) {
     let opened: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    tour.press(&["ArrowDown"]);
+    tour.press(&[DOWN]);
     let in_sidebar: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(in_sidebar.sidebar.is_some(), "the keys went to the page, not the sidebar clicked");
     // The page's cursor shows again once Right gives the page back the keys.
-    tour.press(&["Escape", "ArrowRight"]);
+    tour.press(&["Escape", RIGHT]);
     let back: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(back.text == opened.text, "ESC from the row's page leaves the page under it moved");
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: false });
-    tour.press(&["ArrowDown"]);
+    tour.press(&[DOWN]);
     let on_page: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
@@ -406,18 +406,14 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
     let mut is_first_clip = true;
-    let grid = arrange.grid();
     for (row, scene) in arrange.scenes.iter().enumerate() {
         for track in arrange.tracks() {
             if arrange.clip_at(track.id, scene.header.id).is_none() {
                 continue;
             }
-            // How many places of the scene's row, its "+" columns among them, the clip stands after its header.
             let place = Focus::Clip { track: track.id, scene: scene.header.id };
-            let mut places = grid.get(row + 1).into_iter().flatten();
-            let column = places.position(|cell| cell.as_ref().is_some_and(|(_, at)| *at == place));
-            let column = column.unwrap_or_default();
-            tour.press(&vec!["ArrowRight"; column]);
+            let column = crate::arrange::rights_to(&arrange, row, &place).unwrap_or_default();
+            tour.press(&vec![RIGHT; column]);
             tour.press(&["Enter"]);
             let opened =
                 tour.walk_page(&format!("clip {} {}", scene.header.name, track.name)).covering;
@@ -433,9 +429,9 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
                 a_clips_pattern_opens_over_it(tour);
                 is_first_clip = false;
             }
-            tour.press(&vec!["ArrowLeft"; column]);
+            tour.press(&vec![LEFT; column]);
         }
-        tour.press(&["ArrowDown"]);
+        tour.press(&[DOWN]);
     }
 }
 
@@ -460,7 +456,7 @@ fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut UiTour, track: &str, 
 /// its cursor on the pattern's row, where J opens the pattern again, walked and closed by Back to Arrange, which goes
 /// straight to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
-    tour.press(&["Enter", "ArrowDown"]);
+    tour.press(&["Enter", DOWN]);
     let on_row: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.press(&["Enter", "Escape"]);
     let back: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
@@ -503,8 +499,8 @@ pub(crate) fn every_draw_opens_its_own_page_of_its_settings_then_its_slots(tour:
 #[ignore = "opens the real window, whose frames it times: run by make -f Makefile.dev test-window"]
 fn a_key_pressed_while_the_page_slides_in_acts_at_once() {
     let mut door = UiPageDoor::in_window();
-    door.press(&["ArrowUp", "ArrowRight"]);
-    let keys = ["Enter", "ArrowDown", "ArrowDown"];
+    door.press(&[UP, RIGHT]);
+    let keys = ["Enter", DOWN, DOWN];
     let timed = door.press(&keys);
     assert_eq!(timed.unchanged, 0, "{timed}");
     assert_eq!(usize::try_from(timed.painted_first).ok(), Some(keys.len()), "{timed}");

@@ -20,7 +20,9 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{ENTER, KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO};
+use crate::constants::{
+    DOWN, ENTER, KEYS_LIST_PICTURE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO, UP,
+};
 use crate::tour::{picture_path, UiTour};
 use crate::{UiDoorStep, UiPageDoor, UiSubwindowShown};
 
@@ -60,16 +62,18 @@ pub(crate) fn the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamat
     tour: &mut UiTour,
 ) {
     let before = tour.door_window(arrange_clips);
-    let first_clip = crate::test_arrange().scenes.iter().find_map(|row| {
+    let arrange = crate::test_arrange();
+    let first_clip = arrange.scenes.iter().enumerate().find_map(|(at, row)| {
         let column = row.cells.iter().position(|cell| cell.clip.is_some())?;
-        Some((row.header.name.clone(), column))
+        let place = crate::arrange::clip_place(&arrange, at, column)?;
+        Some((row.header.name.clone(), crate::arrange::rights_to(&arrange, at, &place)?))
     });
-    let Some((scene, column)) = first_clip else {
+    let Some((scene, rights)) = first_clip else {
         return tour.fault("the tests' set has no clip");
     };
     for event in SYSTEM_ITEM_EVENTS {
         tour.click(&scene);
-        tour.press(&vec!["ArrowRight"; column + 1]);
+        tour.press(&vec![RIGHT; rights]);
         let in_box = UiDoorStep::SystemItem { event: event.to_string(), in_box: true };
         let raised: UiSystemItemRaised = tour.ask(&in_box);
         tour.expect(raised == LEFT_TO_THE_BOX, format!("{event} in the box: {raised:?}"));
@@ -214,13 +218,13 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         .into_iter()
         .map(|button| format!("{:?}", button.action))
         .collect();
-    tour.press(&["ArrowUp"; PAST_THE_TOP]);
+    tour.press(&[UP; PAST_THE_TOP]);
     let first = on_top_bar(tour);
     tour.expect(first.as_ref() == buttons.first(), format!("Up past the top reaches {first:?}"));
-    tour.press(&["ArrowRight", "ArrowDown"]);
+    tour.press(&[RIGHT, DOWN]);
     let below = on_top_bar(tour);
     tour.expect(below.is_none(), format!("Down from the top bar stays on {below:?}"));
-    tour.press(&["ArrowUp"; PAST_THE_TOP]);
+    tour.press(&[UP; PAST_THE_TOP]);
     let again = on_top_bar(tour);
     tour.expect(
         again.as_ref() == buttons.get(1),
@@ -228,7 +232,7 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
     );
     let gear = format!("{:?}", Command::SetSettings);
     let to_gear = buttons.iter().position(|button| *button == gear).unwrap_or_default();
-    tour.press(&vec!["ArrowRight"; to_gear.saturating_sub(1)]);
+    tour.press(&vec![RIGHT; to_gear.saturating_sub(1)]);
     tour.press(&["Enter"]);
     let by_keys = tour.stop();
     tour.expect(by_keys.names(SET_PAGE), format!("ENTER on the gear opens {:?}", by_keys.covering));

@@ -37,7 +37,7 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{COPY, INSERT, JUMP, PASTE, RENAME, UNDO};
+use crate::constants::{COPY, DOWN, INSERT, JUMP, LEFT, PASTE, RENAME, RIGHT, UNDO, UP};
 use crate::details::{UiFieldBoxes, UiPixelPosition};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
@@ -50,13 +50,9 @@ const SPACE: &str = " ";
 /// A key that does nothing, pressed so that the page shows what an input from outside it changed.
 const NOTHING: &str = "Shift";
 const KEYS_LIST: &str = "F1";
-const DOWN: &str = "ArrowDown";
 const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";
-const RIGHT: &str = "ArrowRight";
-const LEFT: &str = "ArrowLeft";
-const UP: &str = "ArrowUp";
 /// The keys that step a value up and clear it, and digits that type a number past any number field's end.
 const STEP_UP: &str = "]";
 const CLEAR: &str = "Backspace";
@@ -693,12 +689,18 @@ fn clip_and_empty_cell() -> Option<(usize, usize, usize)> {
     })
 }
 
-/// Arrange's cursor put on a cell by the keys: on the first scene's header by a click, down its rows, then right
-/// along them.
+/// Arrange's cursor put on a cell by the keys: on the first scene's header by a click, down its rows, then right along
+/// its row to the cell's place, the "+" columns counted among the places.
 fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: &str, (row, column): (usize, usize)) {
+    let arrange = crate::test_arrange();
+    let place = crate::arrange::clip_place(&arrange, row, column);
+    let Some(rights) = place.and_then(|place| crate::arrange::rights_to(&arrange, row, &place))
+    else {
+        return walk.tour.fault(format!("Arrange has no cell at row {row}, column {column}"));
+    };
     walk.tour.click(scene);
     walk.tour.press(&vec![DOWN; row]);
-    walk.tour.press(&vec![RIGHT; column + 1]);
+    walk.tour.press(&vec![RIGHT; rights]);
 }
 
 /// I on the first scene's header inserts a scene, one more name on Arrange, which Bksp and ENTER delete again; C on a

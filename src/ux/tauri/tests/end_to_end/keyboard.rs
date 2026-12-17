@@ -15,14 +15,11 @@ use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;
 
+use crate::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::lists::{cursor_after, modes, UiCursorWords, UiSidebarShown};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
-const UP: &str = "ArrowUp";
-const DOWN: &str = "ArrowDown";
-const LEFT: &str = "ArrowLeft";
-const RIGHT: &str = "ArrowRight";
 const ESC: &str = "Escape";
 /// Where along a gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.3;

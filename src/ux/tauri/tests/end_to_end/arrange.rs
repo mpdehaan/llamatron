@@ -9,7 +9,9 @@
 
 use std::path::Path;
 
+use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
+use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::testing::constants::TEST_SET;
 use llamatron_ux::testing::{window_of, UiDescriptionReader};
@@ -20,6 +22,29 @@ use serde_json::Value;
 use crate::constants::{DOWN, ENTER, LEFT, RIGHT, UNDO, UP};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox};
+
+/// How many presses of Right take Arrange's cursor from a scene's header to a place in its row, the "+" columns among
+/// the places counted: the scene by its row from the top; none where its row holds no such place.
+pub(crate) fn rights_to(
+    arrange: &UiArrangeDescription,
+    scene: usize,
+    place: &Focus,
+) -> Option<usize> {
+    // The grid's first line is the tracks' headers, each scene's row after it.
+    let row = arrange.grid().into_iter().nth(scene + 1)?;
+    row.iter().position(|cell| cell.as_ref().is_some_and(|(_, at)| at == place))
+}
+
+/// The place of the clip at a scene's row, by its row from the top, and a track, by its column among the tracks;
+/// none where Arrange has no such scene or track.
+pub(crate) fn clip_place(
+    arrange: &UiArrangeDescription,
+    scene: usize,
+    column: usize,
+) -> Option<Focus> {
+    let track = arrange.tracks().nth(column)?.id;
+    Some(Focus::Clip { track, scene: arrange.scenes.get(scene)?.header.id })
+}
 
 /// A button pressed by what it says under the pointer: what went wrong where no button says it.
 #[derive(Deserialize)]
@@ -260,7 +285,7 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
     let arrange = crate::test_arrange();
     let first_track = arrange.tracks().next().expect("the tests' set holds a track");
     tour.click(&first_track.name);
-    tour.press(&["ArrowLeft", "Enter"]);
+    tour.press(&[LEFT, "Enter"]);
     let by_keys = tour.stop().shown.text;
     tour.expect(
         by_keys.contains(&song),

@@ -8,13 +8,11 @@
 
 use llamatron_model::objects::pattern::munge_table::MungeTab;
 
-use crate::constants::MUNGE_KEY;
+use crate::constants::{LEFT, MUNGE_KEY, RIGHT};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
-/// The keys that show the tab after and before, and ESC, by the web engine's names.
-const RIGHT_KEY: &str = "ArrowRight";
-const LEFT_KEY: &str = "ArrowLeft";
+/// ESC, by the web engine's name.
 const ESCAPE_KEY: &str = "Escape";
 /// The window's least size (answer 979), and the widths walked: the least, and a narrow window's, where Munge's tabs do
 /// not all fit (nothing may be cut however small the window: 2932 A).
@@ -55,11 +53,11 @@ pub(crate) fn a_patterns_page_and_munges_tabs_show_whole_in_a_narrow_window(tour
         let last = MungeTab::ALL.len() - 1;
         hold_the_ends(tour, width, 0);
         for at in 1..=last {
-            tour.press(&[RIGHT_KEY]);
+            tour.press(&[RIGHT]);
             hold_the_ends(tour, width, at);
         }
         for at in (0..last).rev() {
-            tour.press(&[LEFT_KEY]);
+            tour.press(&[LEFT]);
             hold_the_ends(tour, width, at);
         }
         tour.press(&[ESCAPE_KEY]);

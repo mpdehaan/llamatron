@@ -12,11 +12,12 @@ use llamatron_ux::description::boot::{BOOT_TIMES, SHUTDOWN_TIMES};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{BOOTING, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
+use crate::constants::{BOOTING, DOWN, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOWN};
 use crate::tour::{picture_path, UiTour};
 use crate::{UiDoorStep, UiPageDoor};
 
-const A_KEY: &str = "ArrowDown";
+/// A key pressed to wake the box: any key does.
+const A_KEY: &str = DOWN;
 /// The longest a frame of the boot may wait for the next, in ms: past its longest measured, about 80, with room for
 /// a busy computer, and far under the seconds a board costly to draw stalls the boot on its first frame.
 const FRAME_BUDGET: f64 = 250.0;
