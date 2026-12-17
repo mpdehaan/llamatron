@@ -765,14 +765,16 @@ mod tests {
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::{preview_key, PreviewKind};
     use llamatron_model::objects::instrument::{DEVICE, SOUND_ENGINE};
-    use llamatron_model::objects::pattern::load_pattern_over;
+    use llamatron_model::objects::pattern::{load_pattern_over, FADE_IN};
     use llamatron_model::objects::setlist::Item;
     use llamatron_model::objects::{song, track};
 
     use super::*;
     use crate::launches::Playback;
     use crate::realtime::score::PlayableSong;
-    use crate::realtime::timeline::{TimelineEvent, NOTE_ON};
+    use crate::realtime::timeline::{
+        fade_parts, TimelineEvent, CONTROL_CHANGE, FADE_COARSE, FADE_FINE, NOTE_ON,
+    };
 
     /// G, and G major's notes on the way up from the G above middle C, as MIDI numbers.
     const G: &str = "G";
@@ -989,6 +991,49 @@ mod tests {
         let gaps: Vec<Rational> =
             notes.iter().zip(after).map(|(note, next)| next.whole - note.whole).collect();
         assert!(gaps.iter().all(|gap| *gap == eighth), "an eighth note each: {gaps:?}");
+    }
+
+    /// Listen on a pattern with a fade plays the fade: a fade in from silence to full gain over the first half of the
+    /// pattern's quarter bar sends Listen's built-in route a gain that starts silent and ends full, and the same pattern
+    /// with no fade sends full gain alone.
+    #[test]
+    fn listen_on_a_pattern_with_a_fade_plays_the_fade() {
+        let (pattern, silent, full, over) = ("shared tune", 0, 100, "1/8");
+        let gains_heard = |fade_over: Option<&str>| {
+            let mut document = Document::new(read_set("pages/listening.yml"), None);
+            if let Some(over) = fade_over {
+                document.change_set(|setlist| {
+                    let held = setlist.pattern_mut(pattern).expect("the pattern");
+                    held.set(&FADE_IN.start, Some(silent)).expect("a start");
+                    held.set(&FADE_IN.end, Some(full)).expect("an end");
+                    let over = Rational::parse(over).expect("an eighth of a bar");
+                    held.set(&FADE_IN.over, Some(over)).expect("an over");
+                });
+            }
+            let instrument = listened(pattern).instrument(&document);
+            let OneClip { copy, track, .. } =
+                pattern_copy(&document, &listened(pattern), &instrument)
+                    .expect("the pattern is in the set");
+            let route = pattern_route(&copy, &instrument, track);
+            let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
+                .expect("the copy renders");
+            let is_fade = |event: &&TimelineEvent| [FADE_COARSE, FADE_FINE].contains(&event.number);
+            let events = score.clip_events(PREVIEW_SCENE, track);
+            let parts: Vec<i64> = events
+                .iter()
+                .filter(|event| event.kind == CONTROL_CHANGE)
+                .filter(is_fade)
+                .map(|event| event.value)
+                .collect();
+            let coarse_and_fine = 2;
+            parts.chunks(coarse_and_fine).map(|pair| (pair[0], pair[1])).collect::<Vec<_>>()
+        };
+        let faded = gains_heard(Some(over));
+        let silence = fade_parts(0.0);
+        let full_gain = fade_parts(1.0);
+        assert_eq!(faded.first(), Some(&silence), "the fade starts silent: {faded:?}");
+        assert_eq!(faded.last(), Some(&full_gain), "the fade ends full: {faded:?}");
+        assert_eq!(gains_heard(None), [full_gain], "no fade: full gain from the start");
     }
 
     #[test]
