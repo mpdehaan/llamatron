@@ -31,7 +31,7 @@ is fixed.
 ## Regions
 
 - The page: Left from its left edge goes to the sidebar; Up from its top to the top bar's buttons; Down from its
-  bottom to the page's own buttons (Listen and Stop, the Set tab's New, Open…, Save, Save As).
+  bottom to the page's own buttons (the Set tab's New, Open…, Save, Save As, Copy, Listen and Stop).
 - The sidebar, from the top: its mode icons (reached by Up), the pattern group's name (Patterns mode), the search box,
   the list, the foot's buttons. Up and Down step between them; Right from the list, and Right on the group's name,
   go to the page.
@@ -70,6 +70,8 @@ is fixed.
   its picker (`(all)`, `(ungrouped)`, each group), `N` Rename group, `C` Copy group
 - Mixers and Draws: no Add, Rename, Copy or Delete
 - The foot's buttons: Add, Group (Patterns), Delete
+- A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
+  the list's `C` does, the page staying and the list's cursor going to the copy
 
 ## Settings Pages
 

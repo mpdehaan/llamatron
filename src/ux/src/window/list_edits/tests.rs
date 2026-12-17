@@ -31,8 +31,9 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET, WIZARD_SEED};
 use crate::testing::live_pages::with_every_generator;
-use crate::testing::{box_input, click_sidebar_row, press_keys, UiDescriptionReader};
+use crate::testing::{box_input, click_sidebar_row, key_stroke, press_keys, UiDescriptionReader};
 use crate::window::input::UiChosenAction;
+use crate::window::tests::{choose, page_buttons};
 use crate::window::*;
 
 /// The keys this file presses, each by what it does here.
@@ -453,7 +454,7 @@ fn foot_deletes(window: &mut UiWindow) -> bool {
 }
 
 /// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
-/// item; on a scale's page the keys go to the page, Copy is greyed, and the foot's Delete, asking first, deletes
+/// item; on a scale's page the keys go to the page, and the foot's Delete, asking first, deletes
 /// the scale the page stands for and closes its page, one step of the history; a pattern something uses is refused
 /// with its uses listed, from the button as from the key.
 #[test]
@@ -474,7 +475,6 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
     assert_ne!(keyed(&window, Key::Backspace), Some(Command::Delete), "Backspace is the page's");
-    assert_eq!(window.availability(Command::Copy), Availability::Disabled);
     assert!(foot_deletes(&mut window), "the page's scale can be deleted");
     let before = setlist(&window);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
@@ -519,4 +519,71 @@ fn a_generators_name_field_renames_it() {
     reader.press(Key::Enter);
     let names = reader.window().session.document.setlist().names_of(section);
     assert!(names.iter().any(|each| each == RENAMED), "the generator is renamed: {names:?}");
+}
+
+/// Every page opened from a sidebar mode, one of each kind of item, stands a Copy button under it exactly where the
+/// list copies its item, a mixer's never; the button and C on the page each copy the item as the list's Copy does,
+/// one undo step, the page staying and the sidebar's cursor going to the copy (3254, 3259).
+#[test]
+fn a_page_whose_list_copies_its_item_has_a_copy_button_copying_it_as_the_list_does() {
+    let document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
+    let (mut copied, mut walked) = (Vec::new(), Vec::new());
+    for mode in window.modes() {
+        show_mode(&mut window, mode);
+        let mut kinds = Vec::new();
+        for name in shown_names(&window) {
+            let section = section_of(&window, &name);
+            if kinds.contains(&section) {
+                continue;
+            }
+            kinds.push(section);
+            click_sidebar_row(&mut window, &name);
+            press_keys(&mut window, &[Key::Enter]);
+            let address = window.page_address().clone();
+            assert_ne!(address, PageAddress::Arrange, "ENTER on {name} opens its page");
+            walked.push(mode);
+            let has_button = page_buttons(&mut window).contains(&Command::Copy);
+            let scope = window.session.document.scope();
+            let copies = section.is_some_and(|section| {
+                let item = ListedItem::Named { section, name: name.clone() };
+                item.actions(scope).contains(&ListActionKind::Copy)
+            });
+            assert_eq!(has_button, copies, "{address:?}");
+            if copies {
+                copy_from_the_page(&mut window, &address);
+                copied.push(mode);
+            }
+            window.show_arrange();
+            show_mode(&mut window, mode);
+        }
+    }
+    let is_mixer_walked = walked.contains(&SidebarMode::Mixers);
+    assert!(is_mixer_walked, "the walk opens a mixer's page");
+    assert!(!copied.contains(&SidebarMode::Mixers), "a mixer's page has no Copy button");
+    let copying =
+        [SidebarMode::Patterns, SidebarMode::Scales, SidebarMode::Generators, SidebarMode::Grooves];
+    for mode in copying {
+        assert!(copied.contains(&mode), "{mode:?}'s pages copy");
+    }
+}
+
+/// Copy made on a page by its button and by C: each time the copy in the list, the sidebar's cursor on it, the page
+/// still shown, one undo step, then undone.
+fn copy_from_the_page(window: &mut UiWindow, address: &PageAddress) {
+    for input in [choose(Command::Copy), UiUserInput::Key(key_stroke(COPY_KEY))] {
+        copy_once_from_the_page(window, address, input);
+    }
+}
+
+/// One Copy made on a page by a button or a key, as the test above says.
+fn copy_once_from_the_page(window: &mut UiWindow, address: &PageAddress, input: UiUserInput) {
+    let (before, shown_before) = (setlist(window), shown_names(window));
+    window.perform(input);
+    let copy = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
+    let copy = copy.unwrap_or_else(|| panic!("Copy on {address:?} copies"));
+    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(copy)), "{address:?}");
+    assert_eq!(window.page_address(), address, "the page stays");
+    assert_one_step(window, &before, &format!("copying {address:?}"));
+    window.session.document.undo();
 }

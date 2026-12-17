@@ -75,8 +75,8 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::bars::{
-    Bar, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER,
-    TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    Bar, COPY_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
+    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
@@ -393,12 +393,14 @@ impl UiWindow {
         self.bar_action(KeyRegion::TopBar)
     }
 
-    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, then Listen
-    /// and Stop where the page has something of its own to listen to.
+    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, Copy where
+    /// the page stands for an item its list copies, then Listen and Stop where the page has something of its own to
+    /// listen to.
     fn page_bars(&self) -> Vec<Bar> {
         let listens = self.session.is_listened_to().then_some(LISTEN_BUTTONS);
         let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
-        saves.into_iter().chain(listens).collect()
+        let copies = self.is_page_copied().then_some(COPY_BUTTONS);
+        saves.into_iter().chain(copies).chain(listens).collect()
     }
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the

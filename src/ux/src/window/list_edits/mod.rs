@@ -84,9 +84,29 @@ impl UiWindow {
         }
     }
 
-    /// Whether Copy copies here: the item the keys are on in a list, where the set's list copies it.
+    /// The item Copy acts on: on the glass or its buttons, the one the page a sidebar mode's row opened stands for,
+    /// which its Copy button copies; else the one the keys are on in a list.
+    fn copied_item(&self) -> Option<ListedItem> {
+        match (self.key_scope(), self.session.navigation.region()) {
+            (KeyScope::Page, _) | (_, KeyRegion::PageButtons) => self.listed_page_item(),
+            _ => self.item_in_list(),
+        }
+    }
+
+    /// The item the page shown stands for, where a row of a sidebar mode's list opened it.
+    fn listed_page_item(&self) -> Option<ListedItem> {
+        let is_listed = matches!(self.page_address(), PageAddress::Item { .. });
+        self.page_item().filter(|_| is_listed)
+    }
+
+    /// Whether Copy copies here: the item it acts on, where the set's list copies it.
     pub(crate) fn can_copy(&self) -> bool {
-        self.offers_on(self.item_in_list(), ListActionKind::Copy)
+        self.offers_on(self.copied_item(), ListActionKind::Copy)
+    }
+
+    /// Whether the page shown stands for an item a sidebar mode's list copies, so that its Copy button shows.
+    pub(in crate::window) fn is_page_copied(&self) -> bool {
+        self.offers_on(self.listed_page_item(), ListActionKind::Copy)
     }
 
     /// Whether Delete deletes here: the item it acts on, where the set's list deletes it.
@@ -164,9 +184,9 @@ impl UiWindow {
         Target::Listed { item, is_playing }
     }
 
-    /// Copy the item the keys are on in a list under a name made from its own, the cursor going to the copy.
+    /// Copy the item Copy acts on under a name made from its own, the list's cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
-        let Some(item @ ListedItem::Named { .. }) = self.item_in_list() else {
+        let Some(item @ ListedItem::Named { .. }) = self.copied_item() else {
             return;
         };
         self.go_back_from_subwindow();

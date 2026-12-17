@@ -1060,7 +1060,7 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
 }
 
 /// The page buttons a window describes now, by their actions.
-fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
+pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
     window.described.page = None;
     match window.description().page {
         Some(UiPageDescription::Details(details)) => {
@@ -1290,6 +1290,19 @@ fn button_cursor(window: &mut UiWindow) -> Option<Command> {
     shown_details(window).and_then(|page| page.button_cursor)
 }
 
+/// The page's buttons' cursor on the first, where Left stops it, then Right pressed once for each button before Listen,
+/// landing on Listen.
+fn move_from_the_first_button_to_listen(window: &mut UiWindow, address: &PageAddress) {
+    let buttons = window.bar_actions(KeyRegion::PageButtons);
+    assert_eq!(button_cursor(window), buttons.first().copied(), "{address:?}: the first");
+    window.perform(key(Key::Left));
+    assert_eq!(button_cursor(window), buttons.first().copied(), "{address:?}: Left stops");
+    for _ in buttons.iter().take_while(|each| **each != Command::Listen) {
+        window.perform(key(Key::Right));
+    }
+    assert_eq!(button_cursor(window), Some(Command::Listen), "{address:?}: Right moves");
+}
+
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
 /// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. A scale's
 /// page and a track's Instrument side, on the tests' set.
@@ -1308,10 +1321,8 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
         }
         window.session.navigation.give_keys(KeyRegion::Page);
         assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons), "{address:?}");
-        assert_eq!(button_cursor(&mut window), Some(Command::Listen), "{address:?}: the first");
         assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
-        window.perform(key(Key::Left));
-        assert_eq!(button_cursor(&mut window), Some(Command::Listen), "{address:?}: Left stops");
+        move_from_the_first_button_to_listen(&mut window, &address);
         window.perform(key(Key::Enter));
         assert!(window.is_playing(), "{address:?}: ENTER on Listen listens");
         window.perform(key(Key::Right));

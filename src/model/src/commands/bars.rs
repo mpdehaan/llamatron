@@ -80,3 +80,7 @@ pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 /// instrument's: Listen and Stop, the top bar's own, repeated on the glass so that a person finds them there (the
 /// user, 2026-12-13).
 pub static LISTEN_BUTTONS: Bar = Bar::new(&[&[Command::Listen, Command::Stop]]);
+
+/// The button under a page opened from the sidebar whose item its list copies: Copy, doing what the list's Copy does
+/// (3254, 3259).
+pub static COPY_BUTTONS: Bar = Bar::new(&[&[Command::Copy]]);

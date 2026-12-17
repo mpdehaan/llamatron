@@ -23,8 +23,8 @@ straight in a swung scene.
 | `8th swing 58`, `8th swing 66` | Swings eighths |
 | `push` | Plays the off-beat sixteenths early |
 
-Factory grooves cannot be changed. Copy one with `C` to make a version that
-can.
+Factory grooves cannot be changed. Copy one with `C` or the Copy button under
+its page to make a version that can.
 
 ## Grooves List
 
@@ -59,8 +59,9 @@ is, and shows the cells' numbers over their amounts.
 | `S` | Cell length: makes the cells the next length of 1/32, 1/16, 1/8 and 1/4, after the last the first |
 | `Bksp` | Puts the cells back to a sixteenth note long |
 
-Each edit is one undo step. A factory groove's page says that it cannot be
-changed, and takes no edit.
+Each edit is one undo step. A factory groove's page says that factory grooves
+are immutable and copies can be edited, and takes no edit. The Copy button
+under a groove's page, or `C` there, copies the groove.
 
 The row repeats from the start of each scene. A pattern's step size and
 direction do not change it. A note keeps its length when it moves, and its CC

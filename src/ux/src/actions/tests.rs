@@ -8,8 +8,8 @@ use std::collections::HashSet;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::{Availability, CommandScope};
 use llamatron_model::commands::bars::{
-    Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, LISTEN_BUTTONS, NOTICE_BUTTONS, SET_PAGE_BUTTONS,
-    SIDEBAR_FOOT, TOP_BAR_ORDER, TOP_BAR_WIZARD,
+    Bar, CONFIRM_BUTTONS, COPY_BUTTONS, DIALOG_BUTTONS, LISTEN_BUTTONS, NOTICE_BUTTONS,
+    SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR_ORDER, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
@@ -65,6 +65,7 @@ fn all_bars() -> impl Iterator<Item = Bar> {
         CONFIRM_BUTTONS,
         LISTEN_BUTTONS,
         NOTICE_BUTTONS,
+        COPY_BUTTONS,
     ];
     TOP_BAR_ORDER.into_iter().chain(others)
 }
