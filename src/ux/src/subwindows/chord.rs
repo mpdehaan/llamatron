@@ -7,6 +7,7 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::chord_dialog::{ChordDialogDrawing, VISIBLE_ROWS};
+use llamatron_drawing::drawn::Drawing;
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
 use llamatron_model::objects::pattern::notes::{scale_half_steps, scale_root, scales_of_pattern};
@@ -80,13 +81,14 @@ fn keyboard(home: &ChordHome, document: &Document, choice: &ChordChoice) -> Opti
 /// The Chord dialog: its title over its drawing, with the fly-out drawn over the lists where it is open, the cursor
 /// marked on its row, and OK and Cancel.
 pub fn chord_subwindow(dialog: &ChordDialog, document: &Document) -> UiSubwindowDescription {
-    let mut lines = choice_lines(dialog, document);
+    let lines = choice_lines(dialog, document);
     let drawing = drawing(dialog.picker());
-    if let Some(flyout) = drawing.flyout_lines() {
-        lay_flyout_over(&mut lines, &flyout, drawing.width(), FLYOUT_LINES);
-    }
+    let drawn = match drawing.flyout_lines() {
+        Some(flyout) => lay_flyout_over(lines, &flyout, drawing.width(), FLYOUT_LINES),
+        None => Drawing::from_lines(&lines),
+    };
     let target = UiTargetId(UiTargetRange::ChordDrawing.first());
-    drawing_dialog(dialog.picker().title(), &lines, target, Some(&drawn_cursor(&drawing)))
+    drawing_dialog(dialog.picker().title(), drawn, target, Some(&drawn_cursor(&drawing)))
 }
 
 /// Where the cursor is drawn: on the fly-out's row where it is open, else on its list's.

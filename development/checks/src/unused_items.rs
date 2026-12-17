@@ -153,7 +153,7 @@ fn is_module_file(path: &str, module: &str) -> bool {
         || path.ends_with(&[separator, module, separator, rust_names::MOD_FILE].concat())
 }
 
-/// Each type a file imports under another name, as `use crate::BoxCharacters as Box;`, by that name: wherever the
+/// Each type a file imports under another name, as `use crate::drawn::Drawing as Picture;`, by that name: wherever the
 /// `use` stands, in a function's body too. A cast, `as usize`, names no type of the program's and is passed over.
 fn aliases_in(tokens: TokenStream, aliases: &mut BTreeMap<String, String>) {
     let tokens: Vec<TokenTree> = tokens.into_iter().collect();

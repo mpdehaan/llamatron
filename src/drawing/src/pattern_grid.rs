@@ -129,15 +129,29 @@ pub fn rule_middle(rules: &[(u32, RuledLineKind)], wanted: RuledLineKind) -> Opt
 }
 
 /// The cursor's outline on a line of a grid, around the dots across from a left to a right and into the lines between
-/// cells beside them.
+/// cells beside them, as far as the drawing's left edge.
 pub fn outline((left, right): (u32, u32), line: u32) -> Primitive {
+    let outer_left = left.saturating_sub(HALF_EDGE_DOTS);
     let area = DotArea {
-        left: left - HALF_EDGE_DOTS,
+        left: outer_left,
         top: line * DOTS_DOWN,
-        width: right - left + 2 * HALF_EDGE_DOTS,
+        width: right + HALF_EDGE_DOTS - outer_left,
         height: DOTS_DOWN,
     };
     Primitive::Box { area, role: Role::Cursor }
+}
+
+/// A frame through the middles of the cells at its corners, from a left column to a right one and a top line to a
+/// bottom one.
+pub fn frame((left, right): (usize, usize), (top, bottom): (u32, u32)) -> Primitive {
+    let (left, top) = (column_middle(left), line_middle(top));
+    let area = DotArea {
+        left,
+        top,
+        width: column_middle(right) - left,
+        height: line_middle(bottom) - top,
+    };
+    Primitive::Box { area, role: Role::GridFrame }
 }
 
 #[derive(Clone, Copy)]

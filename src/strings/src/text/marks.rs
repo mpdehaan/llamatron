@@ -40,7 +40,6 @@ pub const MSG_DRUM_TRACK_SHOWN: &str = "(drum track)";
 pub const MSG_SITS_OUT_SHOWN: &str = "·";
 pub const MSG_PATTERN_STEP_SHOWN: &str = "(from pattern)";
 pub const MSG_ONE_BAR_SHOWN: &str = "1 bar";
-pub const MSG_DRAW_STRIP_CELL: &str = "{value:>4} ";
 pub const MSG_SONG_SCALE_MARK: &str = " (song)";
 pub const MSG_KEY_IN_SCALE: &str = "███";
 pub const MSG_KEY_OUT_OF_SCALE: &str = "░░░";

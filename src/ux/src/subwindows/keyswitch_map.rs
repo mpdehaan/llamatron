@@ -8,6 +8,7 @@
 //! cell or the picker's key a click lands on.
 
 use llamatron_document::Document;
+use llamatron_drawing::drawn::Drawing;
 use llamatron_drawing::keyboard::{one_octave_key_at, one_octave_rows, KeyboardView};
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, Styles, SPACE};
@@ -183,11 +184,12 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSub
         lines[prompt_line] = prompt;
     }
     let cursor = drawn_cursor(map, &table, width);
-    if map.picked_note().is_some() {
-        lay_flyout_over(&mut lines, &picker, width, picker_box);
-    }
+    let drawing = match map.picked_note() {
+        Some(_) => lay_flyout_over(lines, &picker, width, picker_box),
+        None => Drawing::from_lines(&lines),
+    };
     let target = UiTargetId(UiTargetRange::KeyswitchDrawing.first());
-    let subwindow = drawing_dialog(map.title(), &lines, target, cursor.as_ref());
+    let subwindow = drawing_dialog(map.title(), drawing, target, cursor.as_ref());
     match (map.typed_name(), map.place()) {
         (Some(text), _) => {
             let text_box = UiTextBox {

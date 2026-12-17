@@ -2,14 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's
-//! cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with, and
-//! the one description of a drawing every front end shows.
+//! cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one
+//! description of a drawing every front end shows.
 
-pub mod boxes;
 pub mod chord_dialog;
 pub mod constants;
 pub mod drawn;
-pub mod frame;
 pub mod geometry;
 pub mod keyboard;
 pub mod map;
@@ -87,8 +85,6 @@ impl Styles {
     pub const SCALE_KEY: &'static str = "color(6)";
     pub const READ_HEAD: &'static str = styles::KHAKI1;
     pub const KEYSWITCH_LIGHT: &'static str = "bold magenta";
-    pub const DRAW_LIGHT: &'static str = "bold #be5aff";
-    pub const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
     pub const DETAILS_DIVIDER: &'static str = styles::BLUE;
     /// The Arrange grid's frame, between its cells and the scenes' and tracks' names, in the same dark blue as the
@@ -97,53 +93,6 @@ impl Styles {
     pub const DETAILS_STOCK: &'static str = styles::RED;
     /// Dim as a remark, and set apart from it, so that the window finds a value given from elsewhere by its style.
     pub const INHERITED: &'static str = "dim italic";
-}
-
-pub struct BoxCharacters;
-
-impl BoxCharacters {
-    pub const HEAVY_RULE: &'static str = "━";
-    pub const RULE: &'static str = "─";
-    pub const BAR: &'static str = "│";
-    /// The ends of a bar that meets nothing, as a rule under an open tab does.
-    pub const BAR_TOP_END: &'static str = "╷";
-    pub const BAR_BOTTOM_END: &'static str = "╵";
-    pub const DOUBLE_BAR: &'static str = "║";
-    pub const DOUBLE_TOP_TEE: &'static str = "╥";
-    pub const DOUBLE_BOTTOM_TEE: &'static str = "╨";
-    pub const CROSS: &'static str = "┼";
-    pub const LEFT_TEE: &'static str = "├";
-    pub const RIGHT_TEE: &'static str = "┤";
-    pub const DOUBLE_CROSS: &'static str = "╫";
-    pub const DOUBLE_TOP_RIGHT_TEE: &'static str = "╖";
-    pub const DOUBLE_RIGHT_TEE: &'static str = "╢";
-    pub const DOUBLE_BOTTOM_RIGHT_TEE: &'static str = "╜";
-    pub const DOUBLE_RULE_DOUBLE_RIGHT_TEE: &'static str = "╣";
-    pub const TOP_LEFT: &'static str = "┌";
-    pub const TOP_TEE: &'static str = "┬";
-    pub const TOP_RIGHT: &'static str = "┐";
-    pub const BOTTOM_LEFT: &'static str = "└";
-    pub const BOTTOM_TEE: &'static str = "┴";
-    pub const BOTTOM_RIGHT: &'static str = "┘";
-    pub const HEAVY_TOP_LEFT: &'static str = "┏";
-    pub const HEAVY_TOP_RIGHT: &'static str = "┓";
-    pub const HEAVY_BOTTOM_LEFT: &'static str = "┗";
-    pub const HEAVY_BOTTOM_RIGHT: &'static str = "┛";
-    pub const HEAVY_BAR: &'static str = "┃";
-    pub const DOUBLE_RULE: &'static str = "═";
-    pub const DOUBLE_RULE_LEFT_TEE: &'static str = "╞";
-    pub const DOUBLE_RULE_RIGHT_TEE: &'static str = "╡";
-    pub const DOUBLE_RULE_CROSS: &'static str = "╪";
-    pub const DOUBLE_RULE_DOUBLE_CROSS: &'static str = "╬";
-    pub const DOUBLE_RULE_DOUBLE_BOTTOM_TEE: &'static str = "╩";
-    pub const DOUBLE_TOP_LEFT: &'static str = "╔";
-    pub const DOUBLE_TOP_RIGHT: &'static str = "╗";
-    pub const DOUBLE_BOTTOM_LEFT: &'static str = "╚";
-    pub const DOUBLE_BOTTOM_RIGHT: &'static str = "╝";
-}
-
-pub fn padded(text: &str) -> String {
-    format!(" {text} ")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

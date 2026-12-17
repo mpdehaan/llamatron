@@ -5,7 +5,7 @@
 //! slots.
 
 use llamatron_document::Document;
-use llamatron_drawing::slot_strip::SlotStrip;
+use llamatron_drawing::slot_strip::slot_strip;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
@@ -29,15 +29,7 @@ fn describe(
         .into_iter()
         .map(|value| value.map(|number| number.to_string()).unwrap_or_default())
         .collect();
-    let strip = SlotStrip {
-        values: &values,
-        first: 0,
-        count: values.len().max(1),
-        cursor: None,
-        lit: None,
-        has_cursor: false,
-    };
     let mut described = describe_sourced_page(page, None, document)?;
-    described.grid = Some(UiDrawing::from_lines(&strip.lines()));
+    described.grid = Some(UiDrawing { target: None, drawing: slot_strip(&values) });
     Some(described)
 }

@@ -6,6 +6,7 @@
 //! (`KeyswitchPicker`), drawn on the glass with it under the line naming the instrument, each slot's lead saying whether
 //! the step presses it, with OK and Cancel at its foot; and the slot a click on its drawing lands on.
 
+use llamatron_drawing::drawn::Drawing;
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, toggle_mark, Styles};
 use llamatron_session::keyswitch_dialog::KeyswitchPicker;
@@ -96,7 +97,7 @@ pub fn keyswitch_subwindow(picker: &KeyswitchPicker) -> UiSubwindowDescription {
     let cursor = UiDrawnCursor { line, column: 0, width };
     drawing_dialog(
         picker.title(),
-        &lines,
+        Drawing::from_lines(&lines),
         UiTargetId(UiTargetRange::KeyswitchDrawing.first()),
         Some(&cursor),
     )
