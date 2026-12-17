@@ -476,3 +476,41 @@ fn enter_on_the_chord_row_opens_the_chord_dialog() {
         "ENTER on the Chord row opens the Chord dialog"
     );
 }
+
+/// On a chord's step, a digit typed on the Inversion row chooses that inversion and 0 none, each one undo step; a
+/// digit past the last inversion writes nothing (3221 A).
+#[test]
+fn a_digit_typed_on_the_inversion_row_chooses_that_inversion_and_0_none() {
+    const FIRST_DEGREE: Key = Key::Character('1');
+    const SECOND: Key = Key::Character('2');
+    const NONE: Key = Key::Character('0');
+    const PAST_LAST: char = '9';
+    let second_inversion = 2;
+    let (mut window, name) = on_grid();
+    open_every_section(&mut window);
+    let walk_to = |window: &mut UiWindow, row: &'static str| {
+        for _ in 0..MOST_ROWS {
+            if cursor_row(window).0 == RowName::Row(row) {
+                return;
+            }
+            press(window, &[DOWN_KEY]);
+        }
+        panic!("the walk reaches no {row}");
+    };
+    assert_eq!(cursor_row(&window).0, RowName::Row(PatternRowWords::DEGREE), "Degree is first");
+    press(&mut window, &[FIRST_DEGREE]);
+    walk_to(&mut window, PatternRowWords::CHORD);
+    press(&mut window, &[MORE_KEY]);
+    walk_to(&mut window, PatternRowWords::INVERSION);
+    let step = cursor_row(&window).1;
+    let inversion = |window: &UiWindow| whole_at(window, &name, PatternRowWords::INVERSION, step);
+    press(&mut window, &[SECOND]);
+    assert_eq!(inversion(&window), Some(second_inversion));
+    let before = set(&window);
+    press(&mut window, &[Key::Character(PAST_LAST)]);
+    assert_eq!(set(&window), before, "{PAST_LAST} is past the last inversion");
+    press(&mut window, &[NONE]);
+    assert_eq!(inversion(&window), None, "0 is no inversion");
+    window.step_history(UiHistoryDirection::Undo);
+    assert_eq!(inversion(&window), Some(second_inversion), "the digit is one undo step");
+}

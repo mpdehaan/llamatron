@@ -71,13 +71,17 @@ pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> 
         (_, Key::Character('[')) => RowAct::Less,
         (_, Key::Character(']')) => RowAct::More,
         (_, Key::Backspace) => RowAct::Clear,
-        (RowKind::Degree | RowKind::Octave | RowKind::Number, _) if is_digit => RowAct::Digit,
+        (RowKind::Degree | RowKind::Octave | RowKind::Number | RowKind::NumberedCycle, _)
+            if is_digit =>
+        {
+            RowAct::Digit
+        }
         (RowKind::Degree, _) if is_letter => RowAct::Note,
         (RowKind::Degree, Key::Space | Key::Enter) if is_drum => RowAct::PlaceNote,
         (RowKind::Degree | RowKind::Octave, Key::Enter) => RowAct::Ask,
         (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
         (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
-        (RowKind::Cycle, Key::Space | Key::Enter)
+        (RowKind::Cycle | RowKind::NumberedCycle, Key::Space | Key::Enter)
         | (RowKind::Chord | RowKind::Statement, Key::Space) => RowAct::More,
         (RowKind::Chord | RowKind::Statement, Key::Enter) => RowAct::Choose,
         (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
@@ -90,11 +94,12 @@ pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> 
 /// moves the cursor. Two clicks do what ENTER does (2480, 2553), a row of choices opening its picker, and nothing more
 /// where ENTER does what the first click did.
 pub(crate) fn row_click_act(kind: RowKind, is_drum: bool, click: CellClick) -> Option<RowAct> {
-    let flips = matches!(kind, RowKind::Toggle | RowKind::KeyswitchSlot | RowKind::Cycle);
+    let cycles = matches!(kind, RowKind::Cycle | RowKind::NumberedCycle);
+    let flips = cycles || matches!(kind, RowKind::Toggle | RowKind::KeyswitchSlot);
     let first = flips.then(|| row_act(kind, is_drum, Key::Space)).flatten();
     match (click.is_double, kind) {
         (false, _) => first.filter(|_| click.is_on_cursor),
-        (true, RowKind::Cycle) => Some(RowAct::Choose),
+        (true, _) if cycles => Some(RowAct::Choose),
         (true, _) => row_act(kind, is_drum, Key::Enter).filter(|act| Some(*act) != first),
     }
 }

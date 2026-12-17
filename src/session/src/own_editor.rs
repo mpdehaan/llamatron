@@ -112,8 +112,8 @@ impl EditorCells<'_> {
 }
 
 /// The kind of a pattern's row holding the same part of a chord, whose keys a progression's line of the part takes:
-/// the degree types its digit, the accidental and the inversion step round, and the quality, the tensions and the scale
-/// open the Chord dialog.
+/// the degree types its digit, the accidental and the inversion step round, the inversion typing its digit too, and the
+/// quality, the tensions and the scale open the Chord dialog.
 fn part_kind(part: ChordPart) -> RowKind {
     let row = match part {
         ChordPart::Degree => return RowKind::Number,

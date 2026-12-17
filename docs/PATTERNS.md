@@ -171,7 +171,7 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 | --- | --- |
 | Number | Digits, `[`, `]`, `ENTER` to type, `Bksp` for the default |
 | On or off | `Space` or `ENTER`, `Bksp` for off |
-| Choice | `Space` or `ENTER` for the next, `[`, `]`, `Bksp` for none |
+| Choice | `Space` or `ENTER` for the next, `[`, `]`, `Bksp` for none; on Inversion a digit, `0` for none |
 
 A click moves the cursor. A second click on the cell the cursor is on turns a
 row that is on or off, or steps a choice on, as `Space` does. A double click

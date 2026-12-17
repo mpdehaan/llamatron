@@ -16,7 +16,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
 use llamatron_model::objects::pattern::keyswitches::slot_of_row;
 use llamatron_model::objects::pattern::notes::value;
-use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
+use llamatron_model::objects::pattern::rows::{plain_data, row_label, Plain, MAX_GATE, MIN_DEGREE};
 use llamatron_model::objects::pattern::step_rows::StepRows;
 use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -29,12 +29,14 @@ use super::statements::StatementQuestion;
 /// The note a grab puts on a drum's step that has none.
 const DRUM_GRAB_NOTE: &str = "C";
 
-/// The kinds of row of a pattern's steps, each with the acts its keys make.
+/// The kinds of row of a pattern's steps, each with the acts its keys make; a numbered cycle is a row of choices that
+/// are numbers, such as Inversion's, whose digit typed chooses one (3221 A).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RowKind {
     Degree,
     Octave,
     Cycle,
+    NumberedCycle,
     Toggle,
     KeyswitchSlot,
     Chord,
@@ -196,7 +198,7 @@ impl RowKind {
         match name {
             _ if name == PatternRowWords::DEGREE => RowKind::Degree,
             _ if name == PatternRowWords::OCTAVE => RowKind::Octave,
-            _ if cycled.contains(&name) || draw_register => RowKind::Cycle,
+            _ if cycled.contains(&name) || draw_register => RowKind::cycle_of(name),
             _ if slot_of_row(name).is_some() => RowKind::KeyswitchSlot,
             _ if toggled.contains(&name) => RowKind::Toggle,
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
@@ -247,7 +249,11 @@ impl RowKeys<'_> {
                 RowKind::Octave,
                 RowAct::Digit | RowAct::Less | RowAct::More | RowAct::Ask | RowAct::Clear,
             )
-            | (RowKind::Cycle, RowAct::Less | RowAct::More | RowAct::Choose | RowAct::Clear)
+            | (
+                RowKind::Cycle | RowKind::NumberedCycle,
+                RowAct::Less | RowAct::More | RowAct::Choose | RowAct::Clear,
+            )
+            | (RowKind::NumberedCycle, RowAct::Digit)
             | (RowKind::Toggle | RowKind::KeyswitchSlot, RowAct::Toggle | RowAct::Clear)
             | (
                 RowKind::Chord | RowKind::Statement,
@@ -279,7 +285,8 @@ impl RowKeys<'_> {
             (RowKind::Degree, RowAct::Clear) => RowEdit::clear_step_sound(),
             (RowKind::Octave, RowAct::Digit) => self.type_octave(press),
             (RowKind::Octave, RowAct::Ask) => self.octave_prompt(step),
-            (RowKind::Cycle, RowAct::Choose) => self.choice_prompt(place),
+            (RowKind::Cycle | RowKind::NumberedCycle, RowAct::Choose) => self.choice_prompt(place),
+            (RowKind::NumberedCycle, RowAct::Digit) => type_choice(row, press),
             (RowKind::Number, RowAct::Digit) => type_number(row, press),
             (RowKind::Toggle, RowAct::Toggle) => self.toggle(row, step),
             (RowKind::Toggle, RowAct::Clear) => RowEdit::write(row, Some(Data::Bool(false))),
@@ -597,6 +604,33 @@ fn type_number(row: &str, press: &RowInput<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
     let digits = typed_number(press.typed, &press.typed_character(), lowest, highest);
     write_typed(digits, |number| RowEdit::write(row, Some(Data::whole(number))))
+}
+
+impl RowKind {
+    /// The kind of a row of choices: a numbered cycle where every choice is a number, so that a digit typed chooses
+    /// one; else a cycle.
+    fn cycle_of(row: &str) -> RowKind {
+        let choices = described(row).choices;
+        let is_numbered =
+            !choices.is_empty() && choices.iter().all(|choice| matches!(choice, Plain::Whole(_)));
+        if is_numbered {
+            RowKind::NumberedCycle
+        } else {
+            RowKind::Cycle
+        }
+    }
+}
+
+/// A row of numbered choices given the choice its digits type, from 0, which chooses the blank as an inversion of 0
+/// is none, to its highest choice.
+fn type_choice(row: &str, press: &RowInput<'_>) -> RowEdit {
+    let choices = described(row).choices;
+    let highest = choices.iter().filter_map(|choice| plain_data(choice).as_i64()).max();
+    let digits = typed_number(press.typed, &press.typed_character(), 0, highest.unwrap_or(0));
+    write_typed(digits, |number| {
+        let chosen = choices.contains(&Plain::Whole(number)).then(|| Data::whole(number));
+        RowEdit::write(row, chosen)
+    })
 }
 
 /// A number a row asks in a box titled with its label and bounds, stored as typed, nothing written beside it.

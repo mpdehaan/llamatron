@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A Chords generator's progression editor as a person uses it: ENTER on Chords opens it on the first degree, a line
-//! for each part of the chords; `[` and `]` step the cursor's part and digits type a degree, each one undo step; Down
+//! for each part of the chords; `[` and `]` step the cursor's part and digits type a degree or an inversion, each one
+//! undo step; Down
 //! moves to the next part; `Bksp` clears a part; Insert step puts in a chord; ENTER on a quality opens the Chord dialog
 //! on the chord, which the chord follows and ESC puts back; Pick progression offers the named progressions in a tab for
 //! each group and writes the one chosen.
@@ -46,6 +47,10 @@ const FOURTH: i64 = 4;
 const FIFTH: i64 = 5;
 const FIFTH_KEY: Key = Key::Character('5');
 const FIRST_NUMERAL: &str = " I ";
+/// An inversion the tests type, with its digit, and the digit that types none.
+const SECOND_INVERSION: i64 = 2;
+const SECOND_INVERSION_KEY: Key = Key::Character('2');
+const NO_INVERSION_KEY: Key = Key::Character('0');
 
 /// The name of the Chords the tests edit.
 fn chords_name() -> String {
@@ -129,6 +134,30 @@ fn down_moves_to_the_accidental_whose_brackets_step_it_round_and_bksp_clears_it(
     assert_eq!(progression(&reader), vec![flat], "round from none to the last");
     reader.press(Key::Backspace);
     assert_eq!(progression(&reader), vec![first_on(1)]);
+}
+
+/// The part of the chords the editor's cursor stands on.
+fn cursor_part(reader: &UiDescriptionReader) -> Option<ChordPart> {
+    ChordPart::on_line(reader.window().session.navigation.trail().top().editor_place.line)
+}
+
+#[test]
+fn a_digit_typed_on_the_inversion_chooses_it_and_0_chooses_none_each_one_undo_step() {
+    let mut reader = on_progression();
+    for _ in ChordPart::ALL {
+        if cursor_part(&reader) == Some(ChordPart::Inversion) {
+            break;
+        }
+        reader.press(Key::Down);
+    }
+    assert_eq!(cursor_part(&reader), Some(ChordPart::Inversion), "Down reaches the inversion");
+    reader.press(SECOND_INVERSION_KEY);
+    let inverted = ProgressionChord { inversion: Some(SECOND_INVERSION), ..first_on(1) };
+    assert_eq!(progression(&reader), vec![inverted.clone()]);
+    reader.press(NO_INVERSION_KEY);
+    assert_eq!(progression(&reader), vec![first_on(1)], "0 is no inversion");
+    reader.press(UNDO_KEY);
+    assert_eq!(progression(&reader), vec![inverted], "the digit is one undo step");
 }
 
 #[test]

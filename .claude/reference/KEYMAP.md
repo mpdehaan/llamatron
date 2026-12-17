@@ -98,7 +98,7 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
   `Bksp` puts the cell length back · a factory groove takes no edit
 - A Chords generator's progression (`ENTER` on Chords): Up and Down move between its lines (Degree, `#/b`, Quality,
   Tens., Scale, Inv.) · `[` and `]` step the part (the accidental and the inversion round, the rest stopping) ·
-  digits type a degree · `Space` steps the accidental, inversion, quality, tensions or scale on · `ENTER` on Quality,
+  digits type a degree or an inversion (`0` none) · `Space` steps the accidental, inversion, quality, tensions or scale on · `ENTER` on Quality,
   Tens. or Scale opens the Chord dialog on the chord · `Bksp` clears a part · `H` Pick progression (a picker of the
   named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
   scale)
@@ -122,7 +122,7 @@ and last step; `PgUp`, `PgDn` the section before and after.
 - **Grid**: `I` Insert step · `D` Remove step (never the last step, nor on a drum's Note row, where D is a letter) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
   `Space` puts or takes a note, `ENTER` asks the number, a letter types a note; Octave: `ENTER` asks; a toggle or a
-  keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on; Chord and a condition:
+  keyswitch slot: `Space` or `ENTER` flips; a row of choices: `Space` or `ENTER` steps on, and on Inversion a digit chooses (`0` none); Chord and a condition:
   `Space` steps on, `ENTER` chooses (the Chord dialog); Gate and a number: `ENTER` asks. Mouse: a click moves the
   cursor, and on the cell the cursor is on flips a toggle or steps a row of choices; a double click does what `ENTER`
   does, a row of choices opening a picker; a right click does what `Bksp` does; a click at a height of the Degree
