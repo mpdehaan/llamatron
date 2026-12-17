@@ -9,13 +9,13 @@ use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
 use llamatron_model::pages::own_editors::{EditedSetting, StepPlace};
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::side_showing;
 use llamatron_session::own_editor::EditorPage;
 
-use crate::description::details::UiDetailsDescription;
+use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::grid::UiCharacterGrid;
 use crate::looks::bespoke::pattern::drawing_room;
 use crate::looks::bespoke::{character_grid, drawn_page};
-use crate::looks::pages::object_page;
 use crate::window::input::{UiGlassRoom, UiGridCell};
 use crate::window::targets::UiTargetId;
 
@@ -31,8 +31,9 @@ pub fn describe_own_editor(
     place: StepPlace,
     room: Option<UiGlassRoom>,
 ) -> Option<UiDetailsDescription> {
-    let object = PageObject::showing(document.scope(), &edited.rows.address())?;
-    let stripe = object_page(&object, document)?.stripe;
+    let (scope, address) = (document.scope(), edited.rows.address());
+    let object = PageObject::showing(scope, &address)?;
+    let stripe = UiPageStripe::of(&object, side_showing(&address), scope)?;
     let page = EditorPage { document, edited, place };
     let lines = with_drawing(&page, room, |drawing| drawing.lines())?;
     let grid = UiCharacterGrid { target: Some(DRAWING), ..character_grid(&lines) };

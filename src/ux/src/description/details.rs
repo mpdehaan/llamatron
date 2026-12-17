@@ -11,7 +11,7 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::pages::page::{PageGroup, PageStripe};
+use llamatron_model::pages::page::{Page, PageGroup};
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -163,13 +163,14 @@ pub struct UiPageStripe {
 }
 
 impl UiPageStripe {
-    /// The stripe over an object's page as the model declares it: its group and its caption; none for an object of
-    /// another page.
+    /// The stripe over an object's page on its side of a name, else over the page, as the model declares it: its group
+    /// and its caption; none where the caption names what the set does not hold.
     pub fn of(
-        stripe: &PageStripe,
         object: &PageObject,
+        side: Option<TabName>,
         scope: ReadScope<'_>,
     ) -> Option<UiPageStripe> {
+        let stripe = Page::of(object).stripe(side);
         Some(UiPageStripe { color: stripe.group, caption: stripe.caption(object, scope)? })
     }
 }

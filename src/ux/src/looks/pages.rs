@@ -77,7 +77,7 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
     let page = Page::of(object);
     let first = page.sides().first().map(|side| side.name);
     let sides = first.map(|chosen| UiSides { sides: page.sides(), chosen });
-    let stripe = UiPageStripe::of(page.stripe(first), object, scope)?;
+    let stripe = UiPageStripe::of(object, first, scope)?;
     Some(UiSourcedPage { stripe, sides, tabs: page.tabs(object, scope) })
 }
 

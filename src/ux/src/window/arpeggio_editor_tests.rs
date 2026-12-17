@@ -131,6 +131,18 @@ fn a_double_click_on_arpeggio_opens_its_editor() {
 }
 
 #[test]
+fn the_editor_stands_under_the_caption_of_the_instrument_side_its_field_stands_on() {
+    let mut reader = on_arpeggio_field();
+    let caption =
+        |reader: &UiDescriptionReader| reader.details().map(|page| page.stripe.caption.clone());
+    let on_field = caption(&reader);
+    assert!(reader.move_to(MSG_ARPEGGIO_LABEL), "the cursor reaches Arpeggio");
+    reader.press(Key::Enter);
+    assert!(is_on_editor(&reader), "ENTER opens the editor");
+    assert_eq!(caption(&reader), on_field, "the editor's caption is the Instrument side's");
+}
+
+#[test]
 fn a_click_at_a_height_sets_the_step_there_a_right_click_blanks_it_and_space_gives_it_back() {
     let mut reader = on_arpeggio();
     let level = 3;

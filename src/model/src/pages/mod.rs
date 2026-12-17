@@ -33,7 +33,9 @@ use llamatron_strings::text::window::{
 use llamatron_strings::{fill, labels, named};
 
 use crate::addresses::addressed::SettingRows as _;
+use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::ReadScope;
+use crate::addresses::sound_addresses::SoundOwner;
 use crate::addresses::{GeneratorOwner, TrackRef};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
@@ -91,6 +93,13 @@ pub fn shows_instrument_side(track: TrackId, tab: Option<TabName>, scope: ReadSc
     let object = PageObject::Holder(GeneratorOwner::Track(TrackRef { id: track }));
     let Some(name) = tab.filter(|name| *name != tabs::TRACK_SIDE) else { return false };
     object.exists(scope) && !TRACK_PAGE.tabs(&object, scope).iter().any(|tab| tab.name == name)
+}
+
+/// The side of its page a setting's field stands on: a track's Instrument side for a part of an instrument's voice;
+/// none for another setting, whose page shows it on its first side.
+pub fn side_showing(rows: &RowsAddress) -> Option<TabName> {
+    let RowsAddress::VoicePart(part) = rows else { return None };
+    matches!(part.owner, SoundOwner::Instrument(_)).then_some(tabs::INSTRUMENT_SIDE)
 }
 
 /// A scene's: its name above its own tabs, then the generators it lists.
