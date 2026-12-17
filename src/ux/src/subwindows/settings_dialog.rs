@@ -92,6 +92,7 @@ pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSub
                 text: text.to_string(),
                 area: None,
                 longest: dialog.row().and_then(|row| u32::try_from(row.longest?).ok()),
+                is_on_last_line: false,
             };
             subwindow.asking(Command::Yes, Some(text_box))
         }
