@@ -8,7 +8,7 @@ import { WINDOW_ID } from '../apply';
 import { onDoorStep } from '../bridge';
 import type { Role } from '../generated/descriptions';
 import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
-import { lastAnswer, send } from '../input';
+import { lastAnswer, send, targetElement } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
@@ -44,6 +44,7 @@ const STEP = {
   ScrollArrow: 'ScrollArrow',
   Names: 'Names',
   Pluses: 'Pluses',
+  Gaps: 'Gaps',
   Sections: 'Sections',
   Button: 'Button',
   PressInSidebar: 'PressInSidebar',
@@ -91,6 +92,7 @@ type DoorStep =
   | { step: typeof STEP.ScrollArrow; down: boolean; count: number }
   | { step: typeof STEP.Names }
   | { step: typeof STEP.Pluses }
+  | { step: typeof STEP.Gaps }
   | { step: typeof STEP.Sections }
   | { step: typeof STEP.Button; hint: string }
   | { step: typeof STEP.PressInSidebar; text: string }
@@ -851,6 +853,53 @@ function pluses(): object[] {
     });
 }
 
+/** The places of Arrange's grid a drop can land on. */
+const ARRANGE_PLACES = '.arrange-grid > [data-target]';
+
+/** How far either side of the middle between two places, in pixels, a point is as near the one as the other: the width
+ * of the line that parts the drum tracks from the others, which stands there. */
+const EVEN_ROOM = 2;
+
+/** Where a place's box, inside the room its border gives it, starts and ends across, to the part of a pixel. */
+function acrossInsideBorder(element: HTMLElement): [number, number] {
+  const [box, style] = [element.getBoundingClientRect(), getComputedStyle(element)];
+  return [box.left + Number.parseFloat(style.borderLeftWidth), box.right - Number.parseFloat(style.borderRightWidth)];
+}
+
+/** Whether a place stands uncovered on the glass: its middle shows the place itself, not a place over it. */
+function isUncovered(place: HTMLElement): boolean {
+  return targetElement(document.elementFromPoint(...middle(place))) === place;
+}
+
+/** Each pair of places of Arrange's grid side by side in one row, both uncovered, in order across. */
+function neighbours(): [HTMLElement, HTMLElement][] {
+  const places = [...(shownGlass()?.querySelectorAll<HTMLElement>(ARRANGE_PLACES) ?? [])].filter(isUncovered);
+  const pairs = places.slice(1).map((right, at): [HTMLElement, HTMLElement] => [places[at], right]);
+  return pairs.filter(([left, right]) => {
+    const [one, other] = [left.getBoundingClientRect(), right.getBoundingClientRect()];
+    return one.top === other.top && one.right <= other.left;
+  });
+}
+
+/** Each point across the room between two places side by side on Arrange's grid where a drop would land on other than
+ * the nearer of the two, measured along the row's middle: the two places' targets and the point's distance from the
+ * first's box. */
+function gaps(): object[] {
+  return neighbours().flatMap(([left, right]) => {
+    const [[, from], [to]] = [acrossInsideBorder(left), acrossInsideBorder(right)];
+    const [, down] = middle(left);
+    const misses = [];
+    for (let across = Math.ceil(from); across < to; across += 1) {
+      const nearer = across - from < to - across ? left : right;
+      const isEven = Math.abs(across - (from + to) * HALF) <= EVEN_ROOM;
+      if (!isEven && targetElement(document.elementFromPoint(across, down)) !== nearer) {
+        misses.push({ from: left.dataset.target, to: right.dataset.target, at: across - from });
+      }
+    }
+    return misses;
+  });
+}
+
 /** A set file dropped on the window, sent as the window sends a person's drop, once its answer is applied. */
 async function dropFile(path: string): Promise<null> {
   send({ kind: UiUserInputKinds.Dropped, path });
@@ -1394,6 +1443,8 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return names();
     case STEP.Pluses:
       return pluses();
+    case STEP.Gaps:
+      return gaps();
     case STEP.DropFile:
       return dropFile(step.path);
     case STEP.Sections:

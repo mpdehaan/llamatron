@@ -291,6 +291,7 @@ pub enum UiDoorStep {
     ScrollArrow { down: bool, count: u32 },
     Names,
     Pluses,
+    Gaps,
     Sections,
     ClickBlank { in_sidebar: bool },
     Reach,

@@ -85,10 +85,19 @@ function byGroupOf<Cell>(arrange: UiArrangeDescription, cells: Cell[]): Cell[][]
   return groups.map((group, at) => cells.slice(first(at), first(at) + group.tracks.length));
 }
 
+/** Whether a column, by its place in its group, the add column last, is the last before the drums: the others' add
+ * column. */
+function isBeforeDrums(group: UiTrackGroup, at: number): boolean {
+  return !group.is_drums && at === group.tracks.length;
+}
+
 /** The class of a column's header or cell by its place in its group, the add column last: the drums' first column
- * has the line that parts them from the others. */
+ * has the line that parts them from the others, and it and the column before it each take half the room between. */
 function trackColumn(base: string, group: UiTrackGroup, at: number): string {
-  return isDrumsStart(group, at) ? `${base} drums-start` : base;
+  if (isDrumsStart(group, at)) {
+    return `${base} drums-start`;
+  }
+  return isBeforeDrums(group, at) ? `${base} before-drums` : base;
 }
 
 /** The target of a cell only a drag lands on, there to land on only while a drag carries something. */

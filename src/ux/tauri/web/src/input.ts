@@ -126,7 +126,8 @@ function onKey(event: KeyboardEvent): void {
   send({ kind: 'Key', key: event.key, modifiers: modifiers(event), is_held: event.repeat });
 }
 
-function targetElement(element: Element | null): HTMLElement | null {
+/** The place an element belongs to: itself or the nearest around it that carries a target. */
+export function targetElement(element: Element | null): HTMLElement | null {
   return element?.closest<HTMLElement>('[data-target]') ?? null;
 }
 

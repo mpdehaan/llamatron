@@ -204,7 +204,8 @@ fn targets_of(stops: &[Option<UiGridCursor>]) -> Vec<String> {
 /// a person walks it (3262): Right from where the cursor starts (the first scene's header, else the corner) through
 /// every cell of its row and each kind's `+` column; Up the drums' `+` column to the headers; Left along them through
 /// every track and the others' `+` to the corner; Down the Scenes column to the `+` that adds a scene; every cell the
-/// cursor stands on scrolled whole into view; each "+" in its cell's middle; the tests' set dropped again after.
+/// cursor stands on scrolled whole into view; each "+" in its cell's middle; a drop between two places landing on the
+/// nearer; the tests' set dropped again after.
 pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_in_its_cells_middle(
     tour: &mut UiTour,
 ) {
@@ -249,8 +250,20 @@ pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_i
             off.is_empty(),
             format!("{shown}: a \"+\" stands off its cell's middle: {off:?}"),
         );
+        a_drop_between_two_places_lands_on_the_nearer(tour, &shown);
     }
     open_dropped(tour, Path::new(TEST_SET));
+}
+
+/// Every point of the room between two places side by side on Arrange's grid, as a drop there finds it, belongs to the
+/// nearer of the two, so that a drag let go between boxes lands on the nearest. Each point that does not is shown with
+/// the two places' targets and how far it stands from the first's box, in pixels.
+fn a_drop_between_two_places_lands_on_the_nearer(tour: &mut UiTour, shown: &str) {
+    let gaps: Vec<Value> = tour.ask(&UiDoorStep::Gaps);
+    tour.expect(
+        gaps.is_empty(),
+        format!("{shown}: a drop between two places lands elsewhere: {gaps:?}"),
+    );
 }
 
 /// A set file dropped on the window and opened, the question whether to go on without saving the set open answered

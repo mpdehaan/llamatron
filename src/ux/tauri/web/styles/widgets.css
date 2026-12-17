@@ -1071,8 +1071,28 @@
   margin-left: var(--arrange-drums-extra);
 }
 
-.clip-cell.drums-start {
+.clip-cell.drums-start,
+.clip-cell.before-drums {
   position: relative;
+}
+
+/* The room before the drum tracks belongs half to the place before it and half to the drums' first, so that a drop
+   in it lands on the nearer box, as a drop in any box's own room does: each half an unseen part of its place. */
+.drums-start::after,
+.before-drums::after {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--arrange-margin));
+  bottom: calc(-1 * var(--arrange-margin));
+  width: calc(var(--arrange-drums-extra) / 2);
+}
+
+.drums-start::after {
+  left: calc(-1 * var(--arrange-margin) - var(--arrange-drums-extra) / 2);
+}
+
+.before-drums::after {
+  left: calc(100% + var(--arrange-margin));
 }
 
 .drums-start:not(.add-row)::before {
