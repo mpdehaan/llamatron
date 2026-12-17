@@ -241,7 +241,8 @@ impl SenderLoop {
         }
     }
 
-    /// Forget everything, silence every sounding note, and send all notes off and all sound off on every channel used.
+    /// Forget everything, silence every sounding note, send all notes off and all sound off on every channel used, and
+    /// return every fade's gain to full.
     pub(crate) fn stop_all(&mut self) {
         if self.scheduled {
             let now = self.elapsed();
@@ -265,6 +266,14 @@ impl SenderLoop {
             for number in SILENCING_CONTROLS {
                 self.outputs[port].send(&[CONTROL_CHANGE | channel, number, 0]);
             }
+        }
+        self.return_gains_to_full();
+    }
+
+    /// Return every fade's gain to full on every port that has them.
+    fn return_gains_to_full(&mut self) {
+        for output in &mut self.outputs {
+            output.return_gains_to_full();
         }
     }
 

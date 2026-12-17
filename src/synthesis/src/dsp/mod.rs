@@ -57,7 +57,7 @@ pub const DECIBELS_A_DECADE: f64 = 20.0;
 pub(crate) const DECIBELS_A_POWER_DECADE: f64 = 10.0;
 
 /// Decibels as an amplitude's gain.
-pub(crate) fn decibel_gain(decibels: f64) -> f64 {
+pub fn decibel_gain(decibels: f64) -> f64 {
     DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE)
 }
 /// A nanosecond's share of a second, and a millisecond's, and a millisecond's nanoseconds.

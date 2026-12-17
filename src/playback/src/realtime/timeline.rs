@@ -7,9 +7,10 @@
 //! came from, the seconds it plays at, its track's port and channel, and a tag naming its scene and track, so that one
 //! clip's events can be dropped or stopped.
 
-use llamatron_backend::constants::wire::{self, TEMPO_PART};
+use llamatron_backend::constants::wire::{self, VALUE_PART};
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
+use llamatron_engine::fades::gain_changes;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::row_clock::RowClock;
 use llamatron_engine::song_events::{control_events, row_starts};
@@ -17,6 +18,9 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
+use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
+
+use crate::realtime::transport::fluidsynth_port;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.
@@ -25,19 +29,42 @@ pub(crate) const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
 pub const CONTROL_CHANGE: i64 = llamatron_midi::CONTROL_CHANGE as i64;
 pub(crate) const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
 /// The controllers no MIDI device is sent, by which a built-in instrument is told its clip starting, the song's tempo
-/// in two parts, and playback starting from silence and stopping, in the numbers the timeline reckons in.
+/// in two parts, and playback starting from silence and stopping, and a built-in instrument or a FluidSynth channel a
+/// fade's gain in two parts, in the numbers the timeline reckons in.
 pub(crate) const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
 pub const TEMPO_COARSE: i64 = control::TEMPO_COARSE as i64;
 pub const TEMPO_FINE: i64 = control::TEMPO_FINE as i64;
 pub const PLAY_STARTED: i64 = control::PLAY_STARTED as i64;
 pub const PLAY_STOPPED: i64 = control::PLAY_STOPPED as i64;
+pub const FADE_COARSE: i64 = control::FADE_COARSE as i64;
+pub const FADE_FINE: i64 = control::FADE_FINE as i64;
 const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
-const MOST_TEMPO_TENTHS: i64 = TEMPO_PART * TEMPO_PART - 1;
+/// The largest value two parts carry.
+const MOST_VALUE: i64 = VALUE_PART * VALUE_PART - 1;
+const FADE_HUNDREDTHS: f64 = wire::FADE_HUNDREDTHS as f64;
+const QUIETEST_FADE_DECIBELS: f64 = wire::QUIETEST_FADE_DECIBELS as f64;
+/// The least value a gain that is not silence is sent as, 0 meaning silence.
+const LEAST_HEARD_VALUE: i64 = 1;
+
+/// A value as its two parts, coarse and fine, each a MIDI value, held to what two parts carry.
+fn value_parts(value: i64) -> (i64, i64) {
+    let value = value.clamp(0, MOST_VALUE);
+    (value / VALUE_PART, value % VALUE_PART)
+}
 
 /// A tempo in quarter notes a minute as its two parts, coarse and fine, each a MIDI value.
 pub(crate) fn tempo_parts(tempo: f64) -> (i64, i64) {
-    let tenths = ((tempo * TEMPO_TENTHS).round() as i64).clamp(0, MOST_TEMPO_TENTHS);
-    (tenths / TEMPO_PART, tenths % TEMPO_PART)
+    value_parts((tempo * TEMPO_TENTHS).round() as i64)
+}
+
+/// A fade's gain as its two parts, coarse and fine, each a MIDI value: its hundredths of a decibel above the quietest
+/// gain carried, or 0 for silence.
+pub(crate) fn fade_parts(gain: f64) -> (i64, i64) {
+    if gain <= 0.0 {
+        return value_parts(0);
+    }
+    let above_quietest = DECIBELS_A_DECADE * gain.log10() - QUIETEST_FADE_DECIBELS;
+    value_parts(((above_quietest * FADE_HUNDREDTHS).round() as i64).max(LEAST_HEARD_VALUE))
 }
 /// The velocity a note's end is sent with.
 const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
@@ -54,6 +81,13 @@ pub struct TrackOutput {
     pub keyswitches: bool,
     pub sound: Option<String>,
     pub early: f64,
+}
+
+impl TrackOutput {
+    /// Whether the route plays inside llamatron, on a built-in instrument or FluidSynth, never a MIDI device.
+    pub(crate) fn is_internal(&self) -> bool {
+        self.sound.is_some() || self.port == fluidsynth_port()
+    }
 }
 
 /// Which clip an event belongs to: the scene's place in the song from 0, the track's name, and which play of the clip.
@@ -131,7 +165,8 @@ pub(crate) struct ScenePlace<'a> {
 }
 
 /// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
-/// openings: the program change and a built-in instrument's SCENE_STARTED.
+/// openings: the program change and a built-in instrument's SCENE_STARTED; and, on a built-in instrument or FluidSynth,
+/// the gain its fades set.
 pub(crate) fn clip_timeline(
     clip: &FinishedClip,
     route: &TrackOutput,
@@ -192,8 +227,28 @@ pub(crate) fn clip_timeline(
             events.push(at(note.end, NOTE_OFF, note.midi_number, NO_VELOCITY));
         }
     }
-    for (time, number, value) in control_events(clip, clip_length) {
+    let fades = fade_controls(clip, route, clip_length);
+    for (time, number, value) in control_events(clip, clip_length).into_iter().chain(fades) {
         events.push(at(time, CONTROL_CHANGE, number, value));
     }
     Ok(events)
+}
+
+/// The gain a clip's fades set, from its start, as the two controllers of each change: time, number and value; none for
+/// a route to a MIDI device, which is never sent a fade.
+fn fade_controls(
+    clip: &FinishedClip,
+    route: &TrackOutput,
+    clip_length: Rational,
+) -> Vec<(Rational, i64, i64)> {
+    if !route.is_internal() {
+        return Vec::new();
+    }
+    let mut controls = Vec::new();
+    for (time, gain) in gain_changes(&clip.fades, clip_length) {
+        let (coarse, fine) = fade_parts(gain);
+        controls.push((time, FADE_COARSE, coarse));
+        controls.push((time, FADE_FINE, fine));
+    }
+    controls
 }

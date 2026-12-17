@@ -14,6 +14,7 @@ mod default_velocity;
 mod empty_scene;
 mod every_set;
 mod every_setting;
+mod fades;
 mod fluidsynth_tracks;
 pub(crate) mod fluidsynth_wav;
 mod glides;

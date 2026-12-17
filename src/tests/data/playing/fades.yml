@@ -1,0 +1,25 @@
+# llamatron: a set for the tests of how fades sound. A built-in synth holds one note through the first scene, four bars
+# of 4/4 at 120 quarter notes a minute, two seconds a bar; in the second scene it holds the swell, two bars long, twice.
+# The tests write each scene's and each pattern's fades into the scene and pattern lines.
+scales:
+  - { name: c_major, root: C, type: major }
+
+patterns:
+  - { name: drone, steps: 16, step_size: 1/4, degree: [1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~], gate: [16, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] }
+  - { name: swell, steps: 8, step_size: 1/4, degree: [1, ~, ~, ~, ~, ~, ~, ~], gate: [8, ~, ~, ~, ~, ~, ~, ~] }
+
+songs:
+  - name: song
+    tempo: 120
+    scale: c_major
+
+    tracks:
+      - { id: 1, name: lead, instrument: { sound_engine: built_in, sound: { oscillators: { type: basic } } } }
+
+    scenes:
+      - { name: held, id: 1 }
+      - { id: 2, name: swells }
+
+    clips:
+      - [1, 1, { patterns: [drone] }]
+      - [2, 1, { patterns: [swell, swell] }]

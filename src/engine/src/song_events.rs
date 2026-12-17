@@ -12,6 +12,7 @@ use llamatron_model::values::time_signature::TimeSignature;
 
 use crate::clip::FinishedClip;
 use crate::error::Rendered;
+use crate::fades::gain_changes;
 use crate::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
 use crate::timing::{keyswitch_events, microseconds_a_quarter, timed_events};
 
@@ -271,14 +272,16 @@ pub struct TimedTrack {
     pub controls: Vec<(f64, i64, i64)>,
     /// The song's tempo from its start and at each change: seconds, and quarter notes a minute.
     pub tempos: Vec<(f64, f64)>,
+    /// The gain its clips' fades set, at each clip's start and each change: seconds, and the gain.
+    pub gains: Vec<(f64, f64)>,
 }
 
 /// The controls that end every note, and the one the real-time player marks a clip's start with.
 const ENDING_CONTROLS: [i64; 2] = [ALL_SOUND_OFF as i64, ALL_NOTES_OFF as i64];
 const CLIP_START_CONTROL: i64 = control::SCENE_STARTED as i64;
 
-/// A track's notes, clip starts and endings in seconds as an export lays the song out, or None where the song has no
-/// track of the name.
+/// A track's notes, clip starts, endings and fades' gains in seconds as an export lays the song out, or None where the
+/// song has no track of the name.
 pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<TimedTrack>> {
     let Some(column) = grid.columns.iter().find(|column| column.id == track) else {
         return Ok(None);
@@ -294,10 +297,14 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
         endings: Vec::new(),
         controls: Vec::new(),
         tempos: tempo_map.tempos(),
+        gains: Vec::new(),
     };
     for (row, start) in grid.rows.iter().zip(&starts) {
-        if row.clip_of(column.id).is_some() {
+        if let Some(clip) = row.clip_of(column.id) {
             timed.scene_starts.push(tempo_map.seconds(ticks(*start)));
+            for (time, gain) in gain_changes(&clip.fades, clip.total_length()?) {
+                timed.gains.push((tempo_map.seconds(ticks(*start + time)), gain));
+            }
         }
     }
     for event in &events {

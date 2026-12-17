@@ -9,11 +9,11 @@ use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 
 use super::{
-    AudioEngine, EngineEvent, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,
+    AudioEngine, EngineEvent, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_TENTHS, VALUE_PART,
 };
 use crate::constants::wire::event::{
-    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
-    TEMPO_FINE,
+    ALL_OFF, CONTROL, FADE_COARSE, FADE_FINE, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED,
+    SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
 use crate::instrument::patch::voice::{NoteStart, Voice};
 use crate::instrument::patch::voice_list::VoiceList;
@@ -30,6 +30,8 @@ impl AudioEngine {
             NOTE_ON => self.note_on(event),
             NOTE_OFF => self.release_pitch(instrument, event.pitch, event.sample),
             ALL_OFF => self.end_every_note(instrument, event.sample),
+            FADE_COARSE => self.instrument_gains[instrument].set_coarse(event.velocity),
+            FADE_FINE => self.instrument_gains[instrument].set_fine(event.velocity),
             _ => self.tell_instrument(&event),
         }
     }
@@ -69,7 +71,7 @@ impl AudioEngine {
             PLAY_STOPPED => patch.lfos.play_stopped(),
             TEMPO_COARSE => patch.tempo_coarse = event.velocity,
             TEMPO_FINE => {
-                let tenths = patch.tempo_coarse * TEMPO_PART + event.velocity;
+                let tenths = patch.tempo_coarse * VALUE_PART + event.velocity;
                 let tempo = tenths / TEMPO_TENTHS;
                 patch.set_tempo(tempo);
                 self.mixers.set_tempo(tempo);

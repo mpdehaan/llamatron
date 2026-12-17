@@ -10,6 +10,7 @@
 //! go of is handed to the housekeeper to free, never freed in the callback.
 
 mod events;
+mod fading;
 mod mixing;
 pub(crate) mod safety;
 mod schedule;
@@ -20,19 +21,20 @@ pub(crate) mod workers;
 
 use std::collections::BinaryHeap;
 
+use fading::FadeGain;
 use llamatron_synthesis::drums::HitSamples;
 use safety::OutputGuard;
 
 pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
 use crate::constants::wire;
-use crate::fluid::{Fluid, FluidBlock};
+use crate::fluid::{Fluid, FluidBlock, FLUID_CHANNELS};
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
 /// How far after a note's start its last note's end may fall and still count as ending first, not overlapping.
 const OVERLAP_TOLERANCE_SECONDS: f64 = 0.003;
-/// What a tempo's two parts are counted in, as the engine reckons them.
-const TEMPO_PART: f64 = wire::TEMPO_PART as f64;
+/// What a value's two parts and a tempo are counted in, as the engine reckons them.
+const VALUE_PART: f64 = wire::VALUE_PART as f64;
 const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
 pub(crate) const MOST_INSTRUMENTS: usize = 1024;
 pub(crate) const MOST_VOICES: usize = 512;
@@ -57,6 +59,9 @@ pub struct AudioEngine {
     midi: BinaryHeap<FluidMidiEvent>,
     /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer, and its own effects'.
     fluid_block: FluidBlock,
+    /// The gain fades set on each built-in instrument, by its number, and on each FluidSynth channel.
+    instrument_gains: Vec<FadeGain>,
+    fluid_gains: Vec<FadeGain>,
     pub(crate) right_guard: OutputGuard,
     order: u64,
     next_voice: u64,
@@ -101,6 +106,8 @@ impl AudioEngine {
             fluid: None,
             midi: BinaryHeap::with_capacity(MOST_EVENTS),
             fluid_block: FluidBlock::new(llamatron_synthesis::dsp::MOST_FRAMES),
+            instrument_gains: (0..MOST_INSTRUMENTS).map(|_| FadeGain::new(rate)).collect(),
+            fluid_gains: (0..FLUID_CHANNELS).map(|_| FadeGain::new(rate)).collect(),
             right_guard: OutputGuard::new(rate),
             order: 0,
             next_voice: 0,

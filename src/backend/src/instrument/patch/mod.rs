@@ -764,6 +764,12 @@ impl Patch {
         }
     }
 
+    /// A block's sides to change in place: the left, and the right where the instrument has one of its own.
+    pub(crate) fn sides_mut(&mut self, frames: usize) -> (&mut [f32], Option<&mut [f32]>) {
+        let right = self.right.as_mut().map(|channel| &mut channel.buffer[..frames]);
+        (&mut self.buffer[..frames], right)
+    }
+
     /// Play each voice through the block a span at a time, in the order they began, taking out each that ended.
     fn play_voices(&mut self, start: i64, frames: usize) {
         let mut playing = std::mem::take(&mut self.playing);

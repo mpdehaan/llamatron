@@ -95,8 +95,9 @@ impl AudioEngine {
         self.events = BinaryHeap::from(kept);
     }
 
-    /// Forget every event, stop every voice at once, and clear the output's latch.
+    /// Forget every event, stop every voice at once, return every fade's gain to full, and clear the output's latch.
     pub(crate) fn silence(&mut self) {
+        self.return_gains_to_full();
         let mut events = std::mem::take(&mut self.events).into_vec();
         for event in events.drain(..) {
             self.throw_away_hit(event.hit);

@@ -133,6 +133,14 @@ impl PortOutput {
         }
     }
 
+    /// Return every fade's gain the daemon's own engine plays to full, as stopping everything does; a port to a device
+    /// has none.
+    pub fn return_gains_to_full(&mut self) {
+        if let PortOutput::BuiltIn { shared, .. } | PortOutput::Fluid { shared } = self {
+            shared.send(AudioCommand::FullGain);
+        }
+    }
+
     /// Close the port; a recording keeps only what was delivered, in the order of its moments.
     pub fn close(&mut self) {
         if let PortOutput::Recording { sent, scheduled: true } = self {
@@ -152,7 +160,8 @@ impl PortOutput {
 }
 
 /// A MIDI message as the built-in instruments take a note: a start, an end, every note of the instrument ending, its
-/// clip starting, or a CC's value; any other message, such as a program change, they do not play.
+/// clip starting, a part of the tempo or of a fade's gain, or a CC's value; any other message, such as a program
+/// change, they do not play.
 fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
     let [status, number, value] = padded(data);
     let kind = status & KIND_MASK;
@@ -164,21 +173,29 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
         CONTROL_CHANGE if number == ALL_NOTES_OFF || number == ALL_SOUND_OFF => {
             (event::ALL_OFF, 0.0, 0.0)
         }
-        CONTROL_CHANGE if number == control::SCENE_STARTED => (event::SCENE_STARTED, 0.0, 0.0),
-        CONTROL_CHANGE if number == control::TEMPO_COARSE => {
-            (event::TEMPO_COARSE, 0.0, value as f64)
-        }
-        CONTROL_CHANGE if number == control::TEMPO_FINE => (event::TEMPO_FINE, 0.0, value as f64),
-        CONTROL_CHANGE if number == control::PLAY_STARTED => (event::PLAY_STARTED, 0.0, 0.0),
-        CONTROL_CHANGE if number == control::PLAY_STOPPED => (event::PLAY_STOPPED, 0.0, 0.0),
-        // Any other CC is a value the Mod Matrix's CC sources may read.
-        CONTROL_CHANGE => (event::CONTROL, number as f64, value as f64),
+        CONTROL_CHANGE => controller_event(number, value),
         _ => return,
     };
     let hit = (engine_kind == event::NOTE_ON)
         .then(|| shared.drum_hit(&DrumHitRequest { instrument, pitch, velocity }))
         .flatten();
     shared.send(AudioCommand::Note { when, kind: engine_kind, instrument, pitch, velocity, hit });
+}
+
+/// A CC as the built-in instruments take it: one of llamatron's own controllers as its event, carrying its value
+/// where it has one; any other CC a value the Mod Matrix's CC sources may read. Each as its kind, pitch and velocity.
+fn controller_event(number: u8, value: u8) -> (i64, f64, f64) {
+    let value = f64::from(value);
+    match number {
+        control::SCENE_STARTED => (event::SCENE_STARTED, 0.0, 0.0),
+        control::TEMPO_COARSE => (event::TEMPO_COARSE, 0.0, value),
+        control::TEMPO_FINE => (event::TEMPO_FINE, 0.0, value),
+        control::FADE_COARSE => (event::FADE_COARSE, 0.0, value),
+        control::FADE_FINE => (event::FADE_FINE, 0.0, value),
+        control::PLAY_STARTED => (event::PLAY_STARTED, 0.0, 0.0),
+        control::PLAY_STOPPED => (event::PLAY_STOPPED, 0.0, 0.0),
+        _ => (event::CONTROL, f64::from(number), value),
+    }
 }
 
 /// A message's three bytes, a two-byte one, such as a program change, given a zero third.

@@ -84,6 +84,8 @@ pub enum AudioCommand {
     ForgetMidi {
         when: f64,
     },
+    /// Every fade's gain heading back to full, as stopping everything does.
+    FullGain,
     Silence,
 }
 
@@ -584,6 +586,7 @@ impl Callback {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.forget_midi(sample);
             }
+            AudioCommand::FullGain => self.engine.return_gains_to_full(),
             AudioCommand::Silence => self.engine.silence(),
         }
     }

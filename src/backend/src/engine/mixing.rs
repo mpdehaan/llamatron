@@ -1,12 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then mixed in their order.
+//! How the engine renders a block: the sampler's part and the built-in instruments, worked out on one thread or shared among the helpers, then each turned by its fade's gain and mixed in their order.
 
+use llamatron_midi::{control, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK};
 use llamatron_synthesis::dsp::MOST_FRAMES;
 
+use super::fading::FadeGain;
 use super::voices::is_busy;
-use super::{AudioEngine, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
+use super::{
+    AudioEngine, FluidMidiEvent, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS,
+    SHARED_FROM_SHARE,
+};
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
 use crate::instrument::patch::BlockOutcome;
@@ -30,7 +35,8 @@ impl AudioEngine {
     }
 
     /// FluidSynth's part of the chunk, into its block: rendered up to each MIDI message's sample, the message played
-    /// there, then on to the next, so that each lands on its sample to FluidSynth's own block of 64.
+    /// there, then on to the next, so that each lands on its sample to FluidSynth's own block of 64. A fade's gain is
+    /// taken by its channel's gain and never reaches FluidSynth.
     pub(super) fn render_fluid(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
         self.fluid_block.clear(frames);
@@ -41,6 +47,9 @@ impl AudioEngine {
         let mut done = 0;
         while self.midi.peek().is_some_and(|event| event.sample < end) {
             let Some(event) = self.midi.pop() else { break };
+            if take_fade(&mut self.fluid_gains, &event) {
+                continue;
+            }
             let place = ((event.sample - start).max(0) as usize).min(frames);
             fluid.render(&mut self.fluid_block, done, place);
             done = done.max(place);
@@ -49,13 +58,14 @@ impl AudioEngine {
         fluid.render(&mut self.fluid_block, done, frames);
     }
 
-    /// Each FluidSynth channel's two sides, into the submixer its instrument chose.
+    /// Each FluidSynth channel's two sides, turned by its fade's gain, into the submixer its instrument chose.
     fn mix_fluid(&mut self) {
         if self.fluid.is_none() {
             return;
         }
         for channel in 0..FLUID_CHANNELS {
             let (left, right) = self.fluid_block.channel_mut(channel);
+            self.fluid_gains[channel].apply(left, Some(&mut *right));
             self.mixers.shape_fluid(channel, left, right);
             let placing = self.mixers.fluid_placing(channel);
             self.mixers.add(self.fluid_block.channel(channel), placing);
@@ -127,22 +137,32 @@ impl AudioEngine {
         self.handed = handed;
     }
 
-    /// Mix the instruments' worked-out blocks into their submixers in their order, so that the mix is the same however
-    /// they were worked out: a runaway recovered, a silent one passed over, and every spent hit thrown away.
+    /// Mix the instruments' worked-out blocks, each turned by its fade's gain, into their submixers in their order, so
+    /// that the mix is the same however they were worked out: a runaway recovered, a silent one passed over, its gain
+    /// standing at its level, and every spent hit thrown away.
     pub(super) fn mix_instruments(&mut self, frames: usize) {
         for number in 0..self.instruments.len() {
             self.throw_away_spent(number);
-            let Some(patch) = self.instruments[number].as_ref() else {
+            let Some(patch) = self.instruments[number].as_mut() else {
                 continue;
             };
             match patch.worked {
-                BlockOutcome::Silent => {}
+                BlockOutcome::Silent => self.instrument_gains[number].settle(),
                 BlockOutcome::RanAway => self.recover(number),
                 BlockOutcome::Sounded => {
+                    let (left, right) = patch.sides_mut(frames);
+                    self.instrument_gains[number].apply(left, right);
                     let sides = (&patch.buffer[..frames], &patch.right_buffer()[..frames]);
                     self.mixers.add(sides, patch.placing);
                 }
             }
+        }
+    }
+
+    /// Every fade's gain heading back to full, as stopping everything and silence do.
+    pub(crate) fn return_gains_to_full(&mut self) {
+        for gain in self.instrument_gains.iter_mut().chain(self.fluid_gains.iter_mut()) {
+            gain.return_to_full();
         }
     }
 
@@ -166,4 +186,20 @@ impl AudioEngine {
             patch.reset();
         }
     }
+}
+
+/// Whether a MIDI message for FluidSynth is a part of a fade's gain, which its channel's gain then takes.
+fn take_fade(gains: &mut [FadeGain], event: &FluidMidiEvent) -> bool {
+    if event.status & KIND_MASK != CONTROL_CHANGE {
+        return false;
+    }
+    let Some(gain) = gains.get_mut(usize::from(event.status & CHANNEL_MASK)) else {
+        return false;
+    };
+    match event.first {
+        control::FADE_COARSE => gain.set_coarse(f64::from(event.second)),
+        control::FADE_FINE => gain.set_fine(f64::from(event.second)),
+        _ => return false,
+    }
+    true
 }

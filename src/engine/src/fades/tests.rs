@@ -6,7 +6,10 @@
 use llamatron_math::Rational;
 use llamatron_model::objects::choices::fade_apply::FadeApply;
 
-use super::{pattern_fades, ClipFade, ClipSpan, FadePair, FadeParts, PatternFades, PatternPlay};
+use super::{
+    gain_at, gain_changes, pattern_fades, ClipFade, ClipSpan, FadePair, FadeParts, PatternFades,
+    PatternPlay,
+};
 
 mod test_names {
     pub(super) const PATTERN_A: &str = "a";
@@ -108,6 +111,78 @@ fn a_patterns_each_time_fades_play_every_time_it_plays() {
             (whole(second_start), whole(second_start) + half()),
             (whole(last_end) - half(), whole(last_end)),
         ]
+    );
+}
+
+/// How long the tests' fades take and until when a fade out's end level lasts, in whole notes, and how long their clip
+/// is.
+const FADE_SPAN: i128 = 4;
+const FADE_LASTS: i128 = 6;
+const CLIP_LENGTH: i128 = 8;
+const NEAREST_GAIN: f64 = 1.0e-9;
+const FULL_GAIN: f64 = 1.0;
+const NO_GAIN: f64 = 0.0;
+
+/// A fade held at a level: its start and end percents alike, from the clip's start over four whole notes.
+fn held_at(percent: i128) -> ClipFade {
+    ClipFade {
+        begins: Rational::ZERO,
+        span: whole(FADE_SPAN),
+        start: whole(percent),
+        end: whole(percent),
+        lasts_until: whole(FADE_SPAN),
+    }
+}
+
+/// A fade out from full to silence over four whole notes, its end level lasting two more.
+fn fade_out_to_silence() -> ClipFade {
+    ClipFade {
+        begins: Rational::ZERO,
+        span: whole(FADE_SPAN),
+        start: whole(FULL),
+        end: whole(SILENT),
+        lasts_until: whole(FADE_LASTS),
+    }
+}
+
+/// A scene's fade at 50% and a pattern's at 50% multiply, giving 25% of full gain, about 12 dB down.
+#[test]
+fn two_fades_at_half_multiply_to_a_quarter() {
+    let half_way = 50;
+    let fades = [held_at(half_way), held_at(half_way)];
+    let quarter = 0.25;
+    let at = whole(1);
+    assert!((gain_at(&fades, at) - quarter).abs() < NEAREST_GAIN, "{}", gain_at(&fades, at));
+}
+
+/// A fade from full to silence is even in decibels down to -60 dB: half way it stands at -30 dB, and at its end it is
+/// silent, staying so while its end level lasts; after that the clip plays at full gain again.
+#[test]
+fn a_fade_out_is_even_in_decibels_and_silent_at_its_end() {
+    let fades = [fade_out_to_silence()];
+    let thirty_down = 0.031_622_776_601_683_79;
+    let (half_way, lasting) = (2, 5);
+    assert!((gain_at(&fades, whole(half_way)) - thirty_down).abs() < NEAREST_GAIN);
+    assert_eq!(gain_at(&fades, whole(FADE_SPAN)), NO_GAIN);
+    assert_eq!(gain_at(&fades, whole(lasting)), NO_GAIN);
+    assert_eq!(gain_at(&fades, whole(FADE_LASTS)), FULL_GAIN);
+}
+
+/// A clip's gain changes start at its start, step along each fade a 128th note apart, and leave out a gain equal to
+/// the one before: a fade over four whole notes takes 512 steps, then silence, then full gain where its end level
+/// stops lasting.
+#[test]
+fn a_clips_gain_changes_step_along_its_fades_and_leave_out_repeats() {
+    let clip_length = whole(CLIP_LENGTH);
+    let changes = gain_changes(&[fade_out_to_silence()], clip_length);
+    let (steps, silence, return_to_full) = (512, 1, 1);
+    assert_eq!(changes.len(), steps + silence + return_to_full);
+    assert_eq!(changes[0], (Rational::ZERO, FULL_GAIN));
+    assert_eq!(changes[steps], (whole(FADE_SPAN), NO_GAIN));
+    assert_eq!(changes[steps + silence], (whole(FADE_LASTS), FULL_GAIN));
+    assert!(
+        gain_changes(&[], clip_length) == [(Rational::ZERO, FULL_GAIN)],
+        "a clip with no fades plays at full gain"
     );
 }
 

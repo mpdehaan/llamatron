@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 
 use llamatron_backend::constants::audio::STEREO;
 use llamatron_backend::constants::wire::event::{
-    ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
+    ALL_OFF, CONTROL, FADE_COARSE, FADE_FINE, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED,
+    TEMPO_COARSE, TEMPO_FINE,
 };
 use llamatron_backend::daemon::{render, OnBackendAnswer};
 use llamatron_backend::protocol::answers::{BackendAnswer, BackendError};
@@ -25,7 +26,7 @@ use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
-    ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
+    control, ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
 use llamatron_model::objects::ids::TrackId;
@@ -35,7 +36,7 @@ use llamatron_strings::{errors, fill, named};
 
 use crate::constants::environment;
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
-use crate::realtime::timeline::{tempo_parts, TrackOutput};
+use crate::realtime::timeline::{fade_parts, tempo_parts, TrackOutput};
 use crate::realtime::transport::{fluid_channels, fluidsynth_port, routes};
 use crate::sound_spec::{mixers_spec, synth_spec};
 
@@ -354,7 +355,7 @@ fn fluid_midi(
 }
 
 /// One FluidSynth track's MIDI, as playing the song sends it: its program and pan at each clip's start, its notes and
-/// CCs, and every note ended where a clip ends.
+/// CCs, every note ended where a clip ends, and the gain its clips' fades set, which the renderer keeps from FluidSynth.
 fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
     let channel = u8::try_from(route.channel).unwrap_or(0) & CHANNEL_MASK;
     // Each data byte is held to a byte's range, as the renderer takes it.
@@ -385,10 +386,16 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
     for seconds in &timed.endings {
         midi.push(at(*seconds, CONTROL_CHANGE, all_notes_off, 0));
     }
+    for (seconds, gain) in &timed.gains {
+        let (coarse, fine) = fade_parts(*gain);
+        midi.push(at(*seconds, CONTROL_CHANGE, i64::from(control::FADE_COARSE), coarse));
+        midi.push(at(*seconds, CONTROL_CHANGE, i64::from(control::FADE_FINE), fine));
+    }
     midi
 }
 
-/// A track's clip starts, notes and endings as the backend takes notes: seconds, kind, instrument, pitch and velocity.
+/// A track's clip starts, notes, endings, tempos and fades' gains as the backend takes notes: seconds, kind,
+/// instrument, pitch and velocity.
 fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
     let note = |seconds: f64, kind: i64, pitch: i64, velocity: i64| ScheduledNote {
         seconds,
@@ -412,6 +419,11 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
         let (coarse, fine) = tempo_parts(*tempo);
         notes.push(note(*when, TEMPO_COARSE, 0, coarse));
         notes.push(note(*when, TEMPO_FINE, 0, fine));
+    }
+    for (when, gain) in &timed.gains {
+        let (coarse, fine) = fade_parts(*gain);
+        notes.push(note(*when, FADE_COARSE, 0, coarse));
+        notes.push(note(*when, FADE_FINE, 0, fine));
     }
     notes
 }
