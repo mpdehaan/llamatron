@@ -48,7 +48,9 @@ use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::output_port_names;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::timeline::TrackOutput;
-use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
+use crate::realtime::transport::{
+    device_of, fluidsynth_port, instrument, routes, PlayingPlace, Transport,
+};
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
@@ -385,13 +387,13 @@ impl PatternPreview {
         None
     }
 
-    /// The step of a pattern that sounds in the pattern's Listen, for the pattern editor's read head, or None.
-    pub fn playing_step(&self, pattern: &str) -> Option<usize> {
+    /// Where a pattern plays in the pattern's Listen, for the pattern editor's play head, or None.
+    pub fn playing_place(&self, pattern: &str) -> Option<PlayingPlace> {
         match self.playing()? {
             PreviewSource::Pattern(listened) if listened.pattern == pattern => self
                 .pattern_set
                 .as_ref()
-                .and_then(|copy| self.transport.playing_step(copy, pattern)),
+                .and_then(|copy| self.transport.playing_place(copy, pattern)),
             _ => None,
         }
     }

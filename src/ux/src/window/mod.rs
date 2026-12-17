@@ -110,7 +110,7 @@ use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
 use crate::keys::key_names::{chord_keys, key_of};
-use crate::lights::UiLightReport;
+use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern;
 use crate::looks::lists::{
@@ -274,8 +274,9 @@ impl UiWindow {
         self.revision += 1;
         let pattern = self.page_address().pattern_name();
         let session = &self.session;
-        self.sounding =
-            pattern.and_then(|pattern| session.playback.playing_step(&session.document, pattern));
+        let place =
+            pattern.and_then(|pattern| session.playback.playing_place(&session.document, pattern));
+        self.sounding = place.map(|place| place.step);
         self.lay_out_roll();
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
@@ -452,9 +453,17 @@ impl UiWindow {
 
     /// What moves at the screen's rate: each light of Arrange as the session plays, the clock, and the playing step of
     /// the pattern shown.
+    /// The lights, and where the play head stands across the page's drawing as last described.
     pub fn lights(&self) -> UiLightReport {
         let pattern = self.page_address().pattern_name();
-        UiLightReport::of(&self.session, &self.arrangement(), pattern)
+        let page = self.describe_page();
+        let span = match page.as_ref() {
+            UiPageDescription::Details(details) => {
+                details.grid.as_ref().and_then(|grid| grid.drawing.play_head)
+            }
+            UiPageDescription::Arrange(_) | UiPageDescription::List(_) => None,
+        };
+        UiLightReport::of(&self.session, &self.arrangement(), UiPatternPlayHead { pattern, span })
     }
 
     /// The page shown, as its look describes it: the one place a page's description comes from, built again only once

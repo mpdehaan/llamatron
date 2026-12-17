@@ -182,7 +182,6 @@ mod tests {
             first,
             last,
             beats: BeatSteps::default(),
-            boxed: None,
             joints: true,
         };
         let label_width = 10;

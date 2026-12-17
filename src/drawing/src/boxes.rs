@@ -122,10 +122,6 @@ const JUNCTIONS: &[(Arms, &str)] = &[
     (arms(L, L, D, D), Box::DOUBLE_RULE_CROSS),
 ];
 
-pub fn arms_of(character: &str) -> Option<Arms> {
-    JUNCTIONS.iter().find(|(_, drawn)| *drawn == character).map(|(arms, _)| *arms)
-}
-
 pub fn junction(cell: Arms) -> &'static str {
     let lighter = cell.replace_weight(Weight::Heavy, Weight::Light);
     let lightest = lighter.replace_weight(Weight::Double, Weight::Light);

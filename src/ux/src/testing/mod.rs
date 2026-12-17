@@ -17,7 +17,7 @@ use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::Role;
+use llamatron_drawing::drawn::{Primitive, Role};
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -361,6 +361,19 @@ impl UiDescriptionReader {
             }
         }
         lines.join("\n")
+    }
+
+    /// The shapes the details page's drawing draws in a role, such as the piano roll's notes or its cursor's outline.
+    pub fn drawn_shapes(&self, role: Role) -> Vec<&Primitive> {
+        let grid = self.details().and_then(|details| details.grid.as_ref());
+        let primitives = grid.into_iter().flat_map(|grid| &grid.drawing.primitives);
+        primitives.filter(|primitive| primitive.role() == role).collect()
+    }
+
+    /// The runs of the details page's drawing's text playing a role.
+    pub fn drawn_runs(&self, role: Role) -> usize {
+        let grid = self.details().and_then(|details| details.grid.as_ref());
+        grid.map_or(0, |grid| grid.drawing.runs_of(role).count())
     }
 
     /// The field with a label on the details page shown.

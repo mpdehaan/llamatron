@@ -43,16 +43,58 @@ pub enum Role {
     Inherited,
     /// A cell that can hold no value there.
     Blocked,
+    /// A note of the piano roll, as long as it sounds.
+    Note,
+    /// One of a chord's other notes.
+    ChordNote,
+    /// A note whose chord's root is moved or left out.
+    HollowNote,
+    /// Text standing on a note, such as its accidental.
+    OnNote,
+    /// The right edge of the note under the cursor, which a drag changes its length by.
+    CursorGrip,
+    /// The line across a drawing at the moment playing.
+    PlayHead,
 }
 
-/// A drawing: its lines, each character one cell; the role each run of text plays; and the primitives drawn over the
-/// text.
+/// The dots a character cell holds across and down, the grid primitives are placed on.
+pub const DOTS_ACROSS: u32 = 4;
+pub const DOTS_DOWN: u32 = 8;
+
+/// A drawing: its lines, each character one cell; the role each run of text plays; the primitives drawn with the
+/// text; and where the line of the moment playing can stand, in a drawing of steps that shows one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
     pub lines: Vec<String>,
     pub runs: Vec<RoleRun>,
     pub primitives: Vec<Primitive>,
+    pub play_head: Option<PlayHeadSpan>,
+}
+
+/// Where the line of the moment playing can stand, in dots: the steps on screen, from the first to before the last;
+/// the dot where the first step's time starts and a step's width; and the dots the line runs down between.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PlayHeadSpan {
+    pub first_step: u32,
+    pub last_step: u32,
+    pub left: u32,
+    pub step_width: u32,
+    pub top: u32,
+    pub bottom: u32,
+}
+
+impl PlayHeadSpan {
+    /// The dot across where the line stands a fraction of the way across a step, from its left; none for a step off
+    /// screen.
+    pub fn dot(&self, step: u32, fraction: f64) -> Option<u32> {
+        if !(self.first_step..self.last_step).contains(&step) {
+            return None;
+        }
+        let within = (fraction.clamp(0.0, 1.0) * f64::from(self.step_width)).round() as u32;
+        Some(self.left + (step - self.first_step) * self.step_width + within)
+    }
 }
 
 /// Cells of one line of a drawing, from a column, counted from 0, for a width, and the role they play.
@@ -67,10 +109,21 @@ pub struct RoleRun {
 
 /// A line, a box or a path drawn over a drawing's text, in dots, with the role it plays.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "kind")]
 pub enum Primitive {
     Line { from: Dot, to: Dot, role: Role },
     Box { area: DotArea, role: Role },
     Path { points: Vec<Dot>, role: Role },
+}
+
+impl Primitive {
+    pub fn role(&self) -> Role {
+        match self {
+            Primitive::Line { role, .. }
+            | Primitive::Box { role, .. }
+            | Primitive::Path { role, .. } => *role,
+        }
+    }
 }
 
 /// A dot, counted across and down from the drawing's top left.
@@ -97,7 +150,12 @@ impl Drawing {
     /// playing; a cell the drawing marks blocked, its mark left out, blocked; one drawn in the inherited style,
     /// inherited; and text drawn dim, a remark.
     pub fn from_lines(lines: &[Text]) -> Drawing {
-        let mut drawing = Drawing { lines: Vec::new(), runs: Vec::new(), primitives: Vec::new() };
+        let mut drawing = Drawing {
+            lines: Vec::new(),
+            runs: Vec::new(),
+            primitives: Vec::new(),
+            play_head: None,
+        };
         for (line, text) in (0..).zip(lines) {
             drawing.push_line(line, text);
         }

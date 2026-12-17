@@ -4,7 +4,7 @@
 //! Draws a pattern's piano roll: the line of its steps on screen, a row a pitch with a cell a step, the rules between
 //! octaves, and the line describing the cursor's step under it; lays it out to keep the cursor in sight, and finds the cell under a character.
 
-use llamatron_math::constants::units::{HALVES, PAIR};
+use llamatron_math::constants::units::HALVES;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
@@ -12,13 +12,14 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_strings::marks;
 
+use crate::drawn::Drawing;
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text};
 use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, visible_step_count, PitchSpan};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
-    CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind, CELL_WIDTH,
+    CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind, CELL_DOTS,
 };
 use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
@@ -48,12 +49,12 @@ struct VisibleSteps {
     cursor_pitch: i64,
 }
 
-/// Rounds to the nearest column, but never to none or to the whole cell.
-fn filled_columns(part: Rational) -> usize {
+/// The dots across a part of a step fills, rounded to the nearest dot, but never to none or to the whole cell.
+fn filled_dots(part: Rational) -> u32 {
     let twice = HALVES as i128;
-    let columns = (part.numerator() * CELL_WIDTH as i128 * twice + part.denominator())
+    let dots = (part.numerator() * i128::from(CELL_DOTS) * twice + part.denominator())
         .div_euclid(part.denominator() * twice);
-    (columns as usize).clamp(1, CELL_WIDTH - 1)
+    (dots as u32).clamp(1, CELL_DOTS - 1)
 }
 
 /// Lines with the line that describes the cursor's step under them, a blank line between where there is room.
@@ -72,13 +73,12 @@ fn pitch_room(height: usize) -> usize {
     height.saturating_sub(LINES_AROUND_ROWS).max(1)
 }
 
-fn rule(kind: RuledLineKind, window: &VisibleSteps, boxed: Option<usize>) -> RollPart {
+fn rule(kind: RuledLineKind, window: &VisibleSteps) -> RollPart {
     RollPart::Rule(RuledLine {
         kind,
         first: window.first,
         last: window.last,
         beats: window.beats.clone(),
-        boxed,
         joints: true,
     })
 }
@@ -110,7 +110,9 @@ impl<'a> PatternDrawing<'a> {
         let mut map = Map::default();
         lines.extend(grid.draw(&mut map));
         let said = step_description(&self.roll(), self.scope.song(), self.cursor.step);
-        PageImage { lines: append_description(lines, &said, body), map: map.below(above) }
+        let mut drawing = Drawing::from_lines(&append_description(lines, &said, body));
+        grid.add_shapes(&mut drawing, above);
+        PageImage { drawing, map: map.below(above) }
     }
 
     /// The cell of the piano roll a window draws at a line and a column of its drawing, in the room it has; none where
@@ -135,23 +137,17 @@ impl<'a> PatternDrawing<'a> {
         let cursor_step = on_row.then_some(step);
         let steps = (first..last)
             .map(|each| {
-                let (edge, cell) =
-                    step_cell(roll, &RollStep { pitch, step: each, cursor_step, in_range });
+                let at = RollStep { pitch, step: each, cursor_step, in_range };
+                let (edge, cell) = step_cell(roll, &at, first);
                 (each, edge, cell)
             })
             .collect();
-        let last_edge = if on_row && (last == step || last == step + 1) {
-            CellEdge::Cursor
-        } else {
-            CellEdge::Divider
-        };
         RollPart::Pitch(RollRow {
             pitch,
             label: roll.row_label(pitch),
             label_kind,
             steps,
             beats: beats.clone(),
-            last_edge,
         })
     }
 
@@ -167,36 +163,32 @@ impl<'a> PatternDrawing<'a> {
         let span = PitchSpan { rows: &rows, pitch, room: pitch_room(height) };
         let pitches = visible_pitches(self.scroll.top_pitch, &roll, &span);
         let beats = BeatSteps::of(roll.pattern, self.scope);
-        let step = self.cursor.step;
-        let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(step);
         let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
-            rule(RuledLineKind::Top, &window, None),
+            rule(RuledLineKind::Top, &window),
             RollPart::StepNumbers,
-            rule(RuledLineKind::Heading, &window, boxed_beside(&pitches[..1])),
+            rule(RuledLineKind::Heading, &window),
         ];
         for (place, each) in pitches.iter().enumerate() {
             parts.push(self.pitch_row(&roll, *each, &window));
             if roll.starts_an_octave(*each) && place + 1 < pitches.len() {
-                let beside = boxed_beside(&pitches[place..place + PAIR]);
-                parts.push(rule(RuledLineKind::Inner, &window, beside));
+                parts.push(rule(RuledLineKind::Inner, &window));
             }
         }
-        let beside_last = boxed_beside(&pitches[pitches.len() - 1..]);
-        parts.push(rule(RuledLineKind::Bottom, &window, beside_last));
+        parts.push(rule(RuledLineKind::Bottom, &window));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
         let sounding = None;
         (lines, RollGrid { parts, first, last, beats, sounding, keyswitched, label_width })
     }
 }
 
-/// How many columns a note's cell on a step fills: its last cell only as much of a step as the note lasts there.
-fn note_columns(roll: &Roll<'_>, start: usize, step: usize) -> usize {
+/// How many dots across a note's cell on a step fills: its last cell only as much of a step as the note lasts there.
+fn note_dots(roll: &Roll<'_>, start: usize, step: usize) -> u32 {
     if step == start + note_span(roll.pattern, start, roll.step_size) - 1 {
-        partial_cell(roll.pattern, start, roll.step_size).map_or(CELL_WIDTH, filled_columns)
+        partial_cell(roll.pattern, start, roll.step_size).map_or(CELL_DOTS, filled_dots)
     } else {
-        CELL_WIDTH
+        CELL_DOTS
     }
 }
 
@@ -211,43 +203,38 @@ fn note_mark(roll: &Roll<'_>, start: usize) -> Option<String> {
     }
 }
 
-fn step_cell(roll: &Roll<'_>, at: &RollStep) -> (CellEdge, RollCell) {
+/// A cell of the roll on a step and the edge before it, the first step on screen being `first`.
+fn step_cell(roll: &Roll<'_>, at: &RollStep, first: usize) -> (CellEdge, RollCell) {
     let RollStep { step, cursor_step, in_range, .. } = *at;
-    let start = roll.covering.get(&step).copied();
-    let plain_edge = if cursor_step.is_some_and(|cursor| step == cursor || step == cursor + 1) {
-        CellEdge::Cursor
-    } else {
-        CellEdge::Divider
-    };
     let selected = cursor_step == Some(step);
-    let covered = start.and_then(|start| covered_cell(roll, at, (start, plain_edge)));
-    covered.unwrap_or_else(|| {
+    let start = roll.covering.get(&step).copied();
+    let covered = start.and_then(|start| covered_cell(roll, at, start));
+    let Some(cell) = covered else {
         let kind = if selected || in_range { CellKind::Empty } else { CellKind::OutOfRange };
-        (plain_edge, RollCell::of(kind, selected))
-    })
+        return (CellEdge::Divider, RollCell::of(kind, selected));
+    };
+    let is_inside = start.is_some_and(|start| start < step) && step > first;
+    (if is_inside { CellEdge::Covered } else { CellEdge::Divider }, cell)
 }
 
-/// A cell a note starting on a step covers, with the edge before it, where its pitch is the note's or one of its
-/// chord's ghosts; none on any other pitch.
-fn covered_cell(
-    roll: &Roll<'_>,
-    at: &RollStep,
-    (start, plain_edge): (usize, CellEdge),
-) -> Option<(CellEdge, RollCell)> {
+/// A cell a note starting on a step covers, where its pitch is the note's or one of its chord's other notes; none on
+/// any other pitch.
+fn covered_cell(roll: &Roll<'_>, at: &RollStep, start: usize) -> Option<RollCell> {
     let RollStep { pitch, step, cursor_step, .. } = *at;
     let selected = cursor_step == Some(step);
-    let columns = note_columns(roll, start, step);
-    if roll.pitch_of(start) == Some(pitch) {
-        let hollow = roll.is_root_moved_or_omitted(start);
-        let (edge, mark) = match (start == step, hollow) {
-            (true, _) => (plain_edge, note_mark(roll, start)),
-            (false, true) => (CellEdge::Hollow, None),
-            (false, false) => (CellEdge::Note, None),
-        };
-        return Some((edge, RollCell { kind: CellKind::Note, mark, hollow, columns, selected }));
-    }
-    roll.ghost_pitches(start).contains(&pitch).then(|| {
-        let edge = if start == step { plain_edge } else { CellEdge::Ghost };
-        (edge, RollCell { kind: CellKind::Ghost, mark: None, hollow: false, columns, selected })
-    })
+    let dots = note_dots(roll, start, step);
+    let kind = if roll.pitch_of(start) == Some(pitch) {
+        if roll.is_root_moved_or_omitted(start) {
+            CellKind::Hollow
+        } else {
+            CellKind::Note
+        }
+    } else if roll.ghost_pitches(start).contains(&pitch) {
+        CellKind::Ghost
+    } else {
+        return None;
+    };
+    let is_marked = start == step && kind != CellKind::Ghost;
+    let mark = if is_marked { note_mark(roll, start) } else { None };
+    Some(RollCell { kind, mark, start: Some(start), dots, selected })
 }

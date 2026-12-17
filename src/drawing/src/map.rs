@@ -3,17 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Records where things were drawn on the screen.
 
+use crate::drawn::Drawing;
 use crate::geometry::WidgetArea;
-use crate::text::Text;
 
-/// What a page draws: its lines, and where things are on them.
-#[derive(Default)]
+/// What a page draws: its drawing, and where things are on its lines.
 pub struct PageImage {
-    pub lines: Vec<Text>,
+    pub drawing: Drawing,
     pub map: Map,
 }
-
-impl PageImage {}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot {
@@ -71,7 +68,7 @@ impl Map {
 
     /// The text drawn in the cell the cursor is reported on, among the lines drawn.
     #[cfg(test)]
-    pub(crate) fn cursor_text(&self, lines: &[Text]) -> String {
+    pub(crate) fn cursor_text(&self, lines: &[crate::text::Text]) -> String {
         let cell = self.cursor.expect("the cursor's cell is reported");
         let line = lines[cell.top].text();
         line.chars().skip(cell.left).take(cell.size.width).collect()

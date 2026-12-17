@@ -10,7 +10,7 @@ import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { lastAnswer, send } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
-import { roleClass } from '../widgets/Drawing';
+import { cellDots, roleClass } from '../widgets/Drawing';
 import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import {
@@ -358,7 +358,17 @@ async function dragDrawing(from: [number, number], to: [number, number]): Promis
   pointer('pointerup', drawing, ...character(to));
   await lastAnswer;
   await painted();
-  return { lines: drawing.textContent.split('\n') };
+  return { lines: drawing.textContent.split('\n'), notes: drawnNotes(drawing) };
+}
+
+/** The notes a drawing draws as boxes, each by its line and the columns it reaches from and to. */
+function drawnNotes(drawing: HTMLElement): { line: number; left: number; right: number }[] {
+  const dots = cellDots();
+  const boxes = drawing.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.Note)}`);
+  return [...boxes].map((box) => {
+    const [x, y, width] = ['x', 'y', 'width'].map((name) => Number(box.getAttribute(name)));
+    return { line: Math.floor(y / dots.down), left: x / dots.across, right: (x + width) / dots.across };
+  });
 }
 
 /** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
@@ -643,13 +653,16 @@ function cursorAt(): string {
   );
 }
 
-/** Where a drawing's own cursor stands, by the text before it and the text the drawing shows, which changes as it
- * scrolls; none where the cursor is in no drawing. */
+/** Where a drawing's own cursor stands, by the text before it, or by the dots of its outline where it is drawn as one,
+ * and the text the drawing shows, which changes as it scrolls; none where the cursor is in no drawing. */
 function drawingCursor(): string {
   const drawing = shownGlass()?.querySelector('.character-grid.cursor');
   const cell = drawing?.querySelector(`.${roleClass(RoleValues.Cursor)}`);
   if (!drawing || !cell) {
     return '';
+  }
+  if (cell instanceof SVGRectElement) {
+    return `@${cell.getAttribute('x')},${cell.getAttribute('y')}:${drawing.textContent}`;
   }
   const before = document.createRange();
   before.setStart(drawing, 0);

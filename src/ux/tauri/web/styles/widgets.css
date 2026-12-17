@@ -217,6 +217,82 @@
   color: color-mix(in srgb, var(--glass-ink) 50%, transparent);
 }
 
+/* A drawing's layer of shapes, laid under its text cell for cell: as wide as its longest line and as tall as its lines,
+   in front of the glass and behind the text, every edge hard. */
+.character-grid:has(> .drawing-shapes) {
+  position: relative;
+  z-index: 0;
+}
+
+.drawing-shapes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: calc(var(--columns) * 1ch);
+  height: calc(var(--lines) * var(--grid-line));
+  overflow: visible;
+  pointer-events: none;
+  shape-rendering: crispEdges;
+}
+
+.drawing-shapes * {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: none;
+}
+
+/* A note of the piano roll solid in the ink; one of a chord's other notes outlined with the ink's light tint inside;
+   a note whose chord's root is moved or left out outlined alone (3275 A); text on a note in the glass's own color. */
+.drawing-shapes .role-Note {
+  fill: var(--glass-ink);
+}
+
+.drawing-shapes .role-ChordNote {
+  fill: var(--glass-unlit);
+  stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .role-HollowNote {
+  stroke: var(--glass-ink);
+  stroke-width: var(--hairline);
+}
+
+.character-grid .role-OnNote {
+  color: var(--glass-backlight);
+}
+
+/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A), and on a note a bar on its right
+   edge, where a drag changes its length. */
+.drawing-shapes .role-Cursor {
+  stroke: var(--glass-ink);
+  stroke-width: var(--cursor-outline);
+}
+
+.drawing-shapes .role-CursorGrip {
+  stroke: var(--glass-ink);
+  stroke-width: var(--cursor-grip);
+}
+
+/* The step playing glows softly from beneath the glass, and a thin line of light sweeps across it at the moment
+   playing (3273, 3276 A), shown only while the lights place it. */
+.drawing-shapes .role-Playing {
+  fill: var(--glass-unlit);
+  filter: blur(var(--play-glow));
+}
+
+.drawing-shapes .role-PlayHead {
+  visibility: hidden;
+  stroke: var(--play-head);
+  stroke-width: var(--hairline);
+  filter: drop-shadow(0 0 var(--play-glow) var(--play-head));
+}
+
+.drawing-shapes .role-PlayHead[data-shown] {
+  visibility: visible;
+}
+
 /* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at
    each end that has more. */
 .column-row {

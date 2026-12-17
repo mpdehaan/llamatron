@@ -14,6 +14,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_strings::marks;
 
+use crate::drawn::Drawing;
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text, voices_shown_text};
@@ -46,7 +47,6 @@ fn rule(kind: RuledLineKind, steps: StepSpan<'_>) -> StepGridPart {
         first: steps.first,
         last: steps.last,
         beats: steps.beats.clone(),
-        boxed: None,
         joints: true,
     })
 }
@@ -200,7 +200,7 @@ impl<'a> PatternDrawing<'a> {
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(&mut map));
-        PageImage { lines, map: map.below(above) }
+        PageImage { drawing: Drawing::from_lines(&lines), map: map.below(above) }
     }
 
     /// The row of the kit's grid and the step of the cell a window draws at a line and a column of its drawing, in the

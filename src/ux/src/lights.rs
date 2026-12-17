@@ -5,6 +5,7 @@
 //! blinks, read from what the session plays.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_drawing::drawn::PlayHeadSpan;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
 use llamatron_playback::realtime::player::PlayPlace;
@@ -31,13 +32,22 @@ pub enum UiLightState {
     Soloed,
 }
 
-/// The clock's text and every light's state.
+/// The clock's text, every light's state, the step of the pattern shown that plays, and the dot across the page's
+/// drawing where its play head stands.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
     pub clock_text: String,
     pub lights: Vec<UiLightReading>,
     pub playing_step: Option<u32>,
+    pub play_head: Option<u32>,
+}
+
+/// The pattern a page shows, where it shows one, and where its drawing's play head can stand, where it has one.
+#[derive(Clone, Copy)]
+pub struct UiPatternPlayHead<'a> {
+    pub pattern: Option<&'a str>,
+    pub span: Option<PlayHeadSpan>,
 }
 
 /// One light's state.
@@ -51,11 +61,11 @@ pub struct UiLightReading {
 impl UiLightReport {
     /// Every light of Arrange as the session plays; the clock: where the song is and how long it lasts while it plays,
     /// else the song's length; and the step of the pattern shown, where one is, that plays now, in its Listen or in a
-    /// playing clip.
+    /// playing clip, with where the play head stands across its drawing.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
-        pattern: Option<&str>,
+        played: UiPatternPlayHead<'_>,
     ) -> UiLightReport {
         let arrange = &arrangement.arrange;
         let playing = UiPlayingNow::of(session);
@@ -75,11 +85,17 @@ impl UiLightReport {
             lights.extend(clips);
         }
         let clock_text = session.playback.transport().playing_clock();
-        let playing_step = pattern
-            .and_then(|pattern| session.playback.playing_step(&session.document, pattern))
-            .and_then(|step| u32::try_from(step).ok());
+        let place = played
+            .pattern
+            .and_then(|pattern| session.playback.playing_place(&session.document, pattern));
+        let playing_step = place.and_then(|place| u32::try_from(place.step).ok());
+        let play_head = played
+            .span
+            .zip(place)
+            .zip(playing_step)
+            .and_then(|((span, place), step)| span.dot(step, place.across()));
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
-        UiLightReport { clock_text, lights, playing_step }
+        UiLightReport { clock_text, lights, playing_step, play_head }
     }
 }
 

@@ -40,6 +40,9 @@ pub(crate) const NAMES: &str = "set-name";
 pub(crate) const LIT: &str = "lit";
 /// Undo's key, by the web engine's name, which puts the set back as a test found it.
 pub(crate) const UNDO: &str = "Control+z";
+/// The keys that show the next glass color and listen to the pattern shown.
+pub(crate) const NEXT_GLASS: &str = "Control+k";
+pub(crate) const LISTEN: &str = "l";
 /// ENTER, by the web engine's name, which answers a dialog with the answer the cursor is on.
 pub(crate) const ENTER: &str = "Enter";
 /// The arrows that move the cursor, by the web engine's names.

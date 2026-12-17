@@ -106,27 +106,6 @@ impl Text {
         self.spans.retain(|(start, finish, _)| start < finish);
     }
 
-    pub fn stylize(&mut self, style: &str, start: usize, end: usize) {
-        let end = end.min(self.characters.len());
-        if start < end {
-            self.spans.push((start, end, Style::parse(style)));
-        }
-    }
-
-    pub fn translated(&self, map: &[(char, char)]) -> Text {
-        let mut result = self.clone();
-        for character in &mut result.characters {
-            if let Some((_, to)) = map.iter().find(|(from, _)| from == character) {
-                *character = *to;
-            }
-        }
-        result
-    }
-
-    pub fn char_at(&self, place: usize) -> Option<char> {
-        self.characters.get(place).copied()
-    }
-
     pub fn slice_cells(&self, width: usize) -> Text {
         self.slice(0, width)
     }

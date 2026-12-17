@@ -4,19 +4,14 @@
 //! Draws the lines, step numbers and cells that the pattern editor's grids are made of.
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_strings::text::fill;
-use llamatron_strings::{labels, marks, named};
+use llamatron_strings::{labels, marks};
 
-use crate::boxes::{arms_of, junction, Arms, Weight};
-use crate::drawn::Role;
+use crate::boxes::{junction, Arms, Weight};
+use crate::drawn::{Role, DOTS_ACROSS};
 use crate::frame::Frame;
-use crate::text::{cell_width, Text};
+use crate::text::Text;
 use crate::theme::style_of;
-use crate::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
-
-const LIGHT_SHADE: char = '░';
-const DARK_SHADE: char = '▓';
-const MEDIUM_SHADE: char = '▒';
+use crate::{fit, fit_aligned, Align, Styles, SPACE};
 
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
@@ -94,14 +89,12 @@ impl LabelKind {
     }
 }
 
-/// `boxed` is the step with the cursor, whose box this line closes. Without `joints`, the line is
-/// unbroken.
+/// Without `joints`, the line is unbroken.
 pub struct RuledLine {
     pub kind: RuledLineKind,
     pub first: usize,
     pub last: usize,
     pub beats: BeatSteps,
-    pub boxed: Option<usize>,
     pub joints: bool,
 }
 
@@ -138,21 +131,21 @@ struct RuleShape {
     weight: Weight,
     ends: LineExtent,
     joints: LineExtent,
-    boxes: bool,
 }
 
 impl RuledLineKind {
     fn shape(self) -> RuleShape {
-        let (weight, ends, joints, boxes) = match self {
-            RuledLineKind::Top => (Weight::Light, LineExtent::DOWN, LineExtent::DOWN, false),
-            RuledLineKind::Inner => (Weight::Light, LineExtent::BOTH, LineExtent::BOTH, true),
-            RuledLineKind::Bottom => (Weight::Light, LineExtent::UP, LineExtent::UP, true),
-            RuledLineKind::Closing => (Weight::Light, LineExtent::BOTH, LineExtent::UP, false),
-            RuledLineKind::Opening => (Weight::Light, LineExtent::BOTH, LineExtent::DOWN, false),
-            RuledLineKind::Plain => (Weight::Light, LineExtent::BOTH, LineExtent::BOTH, false),
-            RuledLineKind::Heading => (Weight::Double, LineExtent::BOTH, LineExtent::BOTH, true),
+        let (weight, ends, joints) = match self {
+            RuledLineKind::Top => (Weight::Light, LineExtent::DOWN, LineExtent::DOWN),
+            RuledLineKind::Inner | RuledLineKind::Plain => {
+                (Weight::Light, LineExtent::BOTH, LineExtent::BOTH)
+            }
+            RuledLineKind::Bottom => (Weight::Light, LineExtent::UP, LineExtent::UP),
+            RuledLineKind::Closing => (Weight::Light, LineExtent::BOTH, LineExtent::UP),
+            RuledLineKind::Opening => (Weight::Light, LineExtent::BOTH, LineExtent::DOWN),
+            RuledLineKind::Heading => (Weight::Double, LineExtent::BOTH, LineExtent::BOTH),
         };
-        RuleShape { weight, ends, joints, boxes }
+        RuleShape { weight, ends, joints }
     }
 }
 
@@ -167,37 +160,20 @@ pub fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
     let joint = |up_down: Weight, across: Weight| {
         junction(shape.joints.arms(up_down).with(Arms::horizontal(across)))
     };
-    let boxed_joint = if shape.boxes { joint(Weight::Double, Weight::Double) } else { "" };
     let mut line = Text::default();
     let left = junction(shape.ends.arms(Weight::Light).with(horizontal_arms(Weight::None, weight)));
     line.append(&format!("{left}{}", run.repeat(widths.label)), Styles::DIM);
     for step in rule.first..rule.last {
-        if rule.boxed.is_some_and(|boxed| step == boxed || step == boxed + 1) {
-            line.append(boxed_joint, Styles::PLAIN);
-        } else if !rule.joints {
-            line.append(run, Styles::DIM);
-        } else {
+        if rule.joints {
             let (edge, style) = step_edge(&rule.beats, step);
             line.append(joint(edge, weight), style);
-        }
-        if rule.boxed == Some(step) {
-            let double_run = Frame::new(Weight::Double).run(widths.cell);
-            line.append(&double_run, Styles::SELECTED_EDGE);
         } else {
-            line.append(&run.repeat(widths.cell), Styles::DIM);
+            line.append(run, Styles::DIM);
         }
+        line.append(&run.repeat(widths.cell), Styles::DIM);
     }
-    let ends_boxed = rule.boxed.is_some_and(|boxed| boxed + 1 == rule.last);
-    if ends_boxed && shape.boxes {
-        let right =
-            shape.ends.arms(Weight::Double).with(horizontal_arms(Weight::Double, Weight::None));
-        line.append(junction(right), Styles::PLAIN);
-    } else if ends_boxed {
-        line.append("", Styles::PLAIN);
-    } else {
-        let right = shape.ends.arms(Weight::Light).with(horizontal_arms(weight, Weight::None));
-        line.append(junction(right), Styles::DIM);
-    }
+    let right = shape.ends.arms(Weight::Light).with(horizontal_arms(weight, Weight::None));
+    line.append(junction(right), Styles::DIM);
     line
 }
 
@@ -284,35 +260,60 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
     lines
 }
 
+/// What stands before a cell of the piano roll: the line at the left of its step, or a note that covers it, drawn as
+/// the note's box.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CellEdge {
     Divider,
-    Note,
-    Hollow,
-    Ghost,
-    Cursor,
+    Covered,
 }
 
+/// What a cell of the piano roll holds: a note of the pitch, a note whose chord's root is moved or left out, one of a
+/// chord's other notes, nothing, or nothing where the pitch is outside the pattern's range.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CellKind {
     Note,
+    Hollow,
     Ghost,
     Empty,
     OutOfRange,
 }
 
+impl CellKind {
+    /// The role of the box a note of this kind is drawn as; none for a cell without a note.
+    pub fn note_role(self) -> Option<Role> {
+        match self {
+            CellKind::Note => Some(Role::Note),
+            CellKind::Hollow => Some(Role::HollowNote),
+            CellKind::Ghost => Some(Role::ChordNote),
+            CellKind::Empty | CellKind::OutOfRange => None,
+        }
+    }
+}
+
+/// A cell of the piano roll: what it holds, the mark on a note's first cell, the step the note on it starts on, how
+/// many dots across of the cell the note fills, and whether the cursor is on it.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RollCell {
     pub kind: CellKind,
     pub mark: Option<String>,
-    pub hollow: bool,
-    pub columns: usize,
+    pub start: Option<usize>,
+    pub dots: u32,
     pub selected: bool,
 }
 
+/// The dots across a whole cell of the piano roll.
+pub const CELL_DOTS: u32 = CELL_WIDTH as u32 * DOTS_ACROSS;
+
 impl RollCell {
     pub fn of(kind: CellKind, selected: bool) -> RollCell {
-        RollCell { kind, mark: None, hollow: false, columns: CELL_WIDTH, selected }
+        RollCell { kind, mark: None, start: None, dots: CELL_DOTS, selected }
+    }
+
+    /// The column in the cell its mark stands at: the middle, or the last column the note fills where it ends sooner.
+    pub fn mark_column(&self) -> usize {
+        let filled = (self.dots / DOTS_ACROSS) as usize;
+        MARK_COLUMN.min(filled.saturating_sub(1))
     }
 }
 
@@ -322,9 +323,10 @@ pub struct RollRow {
     pub label_kind: LabelKind,
     pub steps: Vec<(usize, CellEdge, RollCell)>,
     pub beats: BeatSteps,
-    pub last_edge: CellEdge,
 }
 
+/// A pitch's row of the piano roll as text: its label, each step's line at its left (none inside a note), and the
+/// marks on notes; the notes themselves are drawn as boxes over it.
 pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
@@ -332,86 +334,22 @@ pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     for (step, edge, cell) in &row.steps {
         match edge {
             CellEdge::Divider => append_edge(&mut line, *step, &row.beats),
-            CellEdge::Note => {
-                line.append(marks::MSG_NOTE_EDGE, Styles::PLAIN);
-            }
-            CellEdge::Hollow => {
-                line.append(marks::MSG_NOTE_HOLLOW, Styles::PLAIN);
-            }
-            CellEdge::Ghost => {
-                line.append(marks::MSG_GHOST_LINE, Styles::CHORD_NOTE);
-            }
-            CellEdge::Cursor => {
-                line.append(Frame::new(Weight::Double).bar(), Styles::SELECTED_EDGE);
+            CellEdge::Covered => {
+                line.append(SPACE, Styles::PLAIN);
             }
         }
         if cell.kind == CellKind::OutOfRange {
             line.append(marks::MSG_OUT_OF_RANGE_CELL, Styles::DIM);
         } else {
-            line.append_text(&roll_cell(cell));
+            let mut characters = vec![SPACE.to_string(); CELL_WIDTH];
+            if let Some(mark) = &cell.mark {
+                characters[cell.mark_column()] = mark.clone();
+            }
+            line.append(&fit(&characters.concat(), CELL_WIDTH), Styles::PLAIN);
         }
     }
-    if row.last_edge == CellEdge::Cursor {
-        line.append(Frame::new(Weight::Double).bar(), Styles::SELECTED_EDGE);
-    } else {
-        line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
-    }
+    line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
     line
-}
-
-pub fn roll_cell(cell: &RollCell) -> Text {
-    match cell.kind {
-        CellKind::Note => {
-            let bar = solid_note_cell(cell);
-            if cell.hollow {
-                bar.translated(&[(FULL_BLOCK, LIGHT_SHADE), (DARK_SHADE, MEDIUM_SHADE)])
-            } else {
-                bar
-            }
-        }
-        CellKind::Ghost => Text::styled(
-            &fit(&marks::MSG_GHOST_LINE.repeat(cell.columns), CELL_WIDTH),
-            if cell.selected { Styles::REVERSE } else { Styles::CHORD_NOTE },
-        ),
-        CellKind::OutOfRange => Text::styled(marks::MSG_OUT_OF_RANGE_CELL, Styles::DIM),
-        CellKind::Empty if cell.selected => {
-            Text::styled(&SPACE.repeat(CELL_WIDTH), Styles::REVERSE)
-        }
-        CellKind::Empty => Text::plain(&SPACE.repeat(CELL_WIDTH)),
-    }
-}
-
-fn solid_note_cell(cell: &RollCell) -> Text {
-    match (&cell.mark, cell.columns == CELL_WIDTH) {
-        (None, true) => Text::plain(if cell.selected {
-            marks::MSG_NOTE_UNDER_CURSOR
-        } else {
-            marks::MSG_NOTE_CELL
-        }),
-        (Some(mark), true) => {
-            let template = if cell.selected {
-                marks::MSG_NOTE_UNDER_CURSOR_WITH_MARK
-            } else {
-                marks::MSG_NOTE_CELL_WITH_MARK
-            };
-            let mut bar = Text::plain(&named(template, &[(fill::MARK, mark.as_str().into())]));
-            bar.stylize(Styles::REVERSE, MARK_COLUMN, MARK_COLUMN + cell_width(mark));
-            bar
-        }
-        (mark, false) => {
-            let block = if cell.selected { marks::MSG_CURSOR_BLOCK } else { marks::MSG_NOTE_EDGE };
-            let mut characters: Vec<String> = vec![block.to_string(); cell.columns];
-            let column = MARK_COLUMN.min(cell.columns.saturating_sub(1));
-            if let Some(mark) = mark {
-                characters[column] = mark.clone();
-            }
-            let mut bar = Text::plain(&fit(&characters.concat(), CELL_WIDTH));
-            if let Some(mark) = mark {
-                bar.stylize(Styles::REVERSE, column, column + cell_width(mark));
-            }
-            bar
-        }
-    }
 }
 
 /// A line with one cell's character drawn as a mark in a style.
@@ -427,24 +365,4 @@ pub fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
         marked_at(&line, *column, marks::MSG_KEYSWITCH_LIGHT, Styles::KEYSWITCH_LIGHT)
     };
     columns.iter().fold(line.clone(), mark)
-}
-
-/// A row with the read head's bar at a column, but over a note's cell.
-pub fn with_read_head(line: Text, column: usize) -> Text {
-    match line.char_at(column) {
-        Some(character) if !"█▓░▒".contains(character) => {
-            marked_at(&line, column, marks::MSG_READ_HEAD, Styles::READ_HEAD)
-        }
-        _ => line,
-    }
-}
-
-/// A rule the read head's bar crosses at a column, its box character joined to the bar's arms, up to the row above or
-/// down to the row below.
-pub fn with_read_head_across(line: Text, column: usize, bar: Arms) -> Text {
-    let arms = line.char_at(column).and_then(|character| arms_of(&character.to_string()));
-    match arms {
-        Some(arms) => marked_at(&line, column, junction(arms.with(bar)), Styles::READ_HEAD),
-        None => line,
-    }
 }

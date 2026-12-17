@@ -11,7 +11,6 @@ pub const CONCEAL: &str = "conceal";
 pub const DIM: &str = "dim";
 pub const ENCIRCLE: &str = "encircle";
 pub const FRAME: &str = "frame";
-pub const GREEN: &str = "green";
 pub const ITALIC: &str = "italic";
 pub const KHAKI1: &str = "khaki1";
 pub const NOT: &str = "not";

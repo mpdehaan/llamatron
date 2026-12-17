@@ -54,7 +54,7 @@ const CORNER: (u32, u32) = (0, 0);
 
 /// A click on a character of the dialog's drawing; the drawing's lines after.
 fn click(tour: &mut UiTour, at: (u32, u32)) -> Vec<String> {
-    drag(tour, at, at)
+    drag(tour, at, at).lines
 }
 
 /// The line and column of the first character of a text in some lines.

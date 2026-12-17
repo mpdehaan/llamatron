@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The screen-rate loop, outside the toolkit for speed: while anything plays or blinks, it asks Rust for the lights once
 // a frame and moves the clock and each light's element directly, from a table of each light's elements made once for
-// each description applied, writing only what changed since the last frame; where the step playing of the pattern
-// shown moves, it asks for the page again, which draws that step as the tracker does.
+// each description applied, writing only what changed since the last frame; it moves each drawing's play head to the
+// dot the report gives; where the step playing of the pattern shown moves, it asks for the page again, which draws
+// that step's glow.
 import { lights, refresh } from './bridge';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
+import { PLAY_HEAD_ATTRIBUTE } from './widgets/Drawing';
 
 /** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
 const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
@@ -31,7 +33,21 @@ function findLights(): void {
   lastClock = null;
 }
 
+/** Each drawing's line of the moment playing, at the dot across the report gives, shown only while it gives one. */
+function movePlayHeads(dot: number | null): void {
+  for (const line of document.querySelectorAll<SVGLineElement>(`[${PLAY_HEAD_ATTRIBUTE}]`)) {
+    if (dot === null) {
+      delete line.dataset.shown;
+      continue;
+    }
+    line.setAttribute('x1', String(dot));
+    line.setAttribute('x2', String(dot));
+    line.dataset.shown = '';
+  }
+}
+
 function show(report: UiLightReport): void {
+  movePlayHeads(report.play_head);
   const clock = document.querySelector('.clock');
   if (clock && report.clock_text !== lastClock) {
     clock.textContent = report.clock_text;

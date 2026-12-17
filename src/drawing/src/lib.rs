@@ -34,7 +34,6 @@ use crate::text::{cell_width, Text};
 pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
-pub const FULL_BLOCK: char = '█';
 pub const SELECTED_MARK: &str = "❯ ";
 pub const PICKED_MARK: &str = "• ";
 /// The blank cells between a label and what it labels.
@@ -84,7 +83,6 @@ impl Styles {
     pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
     pub const PLAYING: &'static str = "bold red";
     pub const SOUNDING: &'static str = "bold green";
-    pub const CHORD_NOTE: &'static str = styles::GREEN;
     pub const CHORD_KEY: &'static str = "bold color(2)";
     pub const SCALE_KEY: &'static str = "color(6)";
     pub const READ_HEAD: &'static str = styles::KHAKI1;

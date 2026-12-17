@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
+use llamatron_drawing::drawn::{DotArea, Primitive, Role};
 use llamatron_model::commands::dialog::DialogInput;
 use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords};
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
@@ -27,6 +28,7 @@ use llamatron_session::prompts::Reply;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
@@ -266,6 +268,78 @@ fn a_note_dragged_by_its_right_edge_ends_on_the_step_let_go() {
     let shorter = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::RightEdge);
     drag(&mut window, longer, &[shorter]);
     assert_eq!(span(&window), 1, "shortened to its own step");
+}
+
+/// The area of the one box the page's drawing draws in a role.
+fn one_box(reader: &UiDescriptionReader, role: Role) -> DotArea {
+    let shapes = reader.drawn_shapes(role);
+    let areas: Vec<DotArea> = shapes
+        .iter()
+        .filter_map(|shape| match shape {
+            Primitive::Box { area, .. } => Some(*area),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(areas.len(), 1, "one box of {role:?}: {areas:?}");
+    areas[0]
+}
+
+/// The roll's cursor is an outline wherever it stands (3280 A): around the whole note a click put, with the grip on
+/// the note's right edge, and, the note taken away by Bksp, around the empty cell with no grip; no cell of the roll is
+/// drawn inverted.
+#[test]
+fn the_rolls_cursor_is_an_outline_around_a_note_and_around_an_empty_cell() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    let target = drawing(&mut window);
+    let mut reader = UiDescriptionReader::of(window);
+    let is_grip = |reader: &UiDescriptionReader| !reader.drawn_shapes(Role::CursorGrip).is_empty();
+    reader.send(pressed(target, cell, UiClickCount::Single));
+    reader.send(dragged(target, UiDragPhase::End, cell));
+    let note = one_box(&reader, Role::Note);
+    let cursor = one_box(&reader, Role::Cursor);
+    assert!(cursor.left < note.left && cursor.left + cursor.width > note.left + note.width);
+    assert!(cursor.top < note.top && cursor.top + cursor.height > note.top + note.height);
+    assert!(is_grip(&reader), "the grip on the note's right edge");
+    assert_eq!(reader.drawn_runs(Role::Cursor), 0, "nothing inverted");
+    reader.press(Key::Backspace);
+    assert!(reader.drawn_shapes(Role::Note).is_empty(), "Bksp takes the note away");
+    let empty = one_box(&reader, Role::Cursor);
+    assert_eq!((empty.left, empty.top), (cursor.left, cursor.top), "around the same cell");
+    assert!(!is_grip(&reader), "no grip on an empty cell");
+    assert_eq!(reader.drawn_runs(Role::Cursor), 0, "nothing inverted");
+}
+
+/// A note's right edge dragged over the next note stops on the step before it, as `]` does, the whole drag one undo
+/// step; dragged back before the note's own start, it holds the note at one step.
+#[test]
+fn a_note_dragged_by_its_right_edge_is_held_to_its_limits_as_one_undo_step() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let next_step = spot.step + 2 * STEPS_DRAGGED;
+    let next = spot_cell(&mut window, spot.pitch, next_step, RollGrip::Body);
+    click(&mut window, next);
+    let start = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, start);
+    let span = |window: &UiWindow| span_at(window, spot.step);
+    let before = set(&window);
+    let steps = window.session.document.undo_step_count();
+    let last = spot.step + span(&window) - 1;
+    let edge = spot_cell(&mut window, spot.pitch, last, RollGrip::RightEdge);
+    let past = spot_cell(&mut window, spot.pitch, next_step + 1, RollGrip::RightEdge);
+    drag(&mut window, edge, &[past]);
+    assert_eq!(span(&window), next_step - spot.step, "held on the step before the next note");
+    assert_eq!(pitch_at(&window, next_step), Some(spot.pitch), "the next note left as it was");
+    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+    let edge = spot_cell(&mut window, spot.pitch, next_step - 1, RollGrip::RightEdge);
+    let before_start = spot.step.saturating_sub(1);
+    let back = spot_cell(&mut window, spot.pitch, before_start, RollGrip::RightEdge);
+    drag(&mut window, edge, &[back]);
+    assert_eq!(span(&window), 1, "held at one step");
+    window.session.step_history(HistoryDirection::Undo);
+    window.session.step_history(HistoryDirection::Undo);
+    assert_eq!(set(&window), before, "each drag is one undo step");
 }
 
 #[test]

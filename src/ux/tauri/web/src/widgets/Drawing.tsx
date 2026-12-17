@@ -5,9 +5,17 @@
 // than the room it has. Each run of its text takes the class of the role it plays, which the style sheet gives its look:
 // the step playing lit, a cell that can hold no value filled, a value given from elsewhere in the unlit ink, dim text in
 // the ink at half strength; and while the page's cursor is in it, the drawing is the cursor's one place and the cells
-// its own cursor covers are inverted, as the tracker draws them.
-import type { Role, RoleRun, UiDrawing, UiTargetId } from '../generated/descriptions';
-import { RoleValues } from '../generated/descriptions';
+// its own cursor covers are inverted, as the tracker draws them. Its lines, boxes and paths, such as the piano roll's
+// notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.
+import type {
+  Drawing as DrawingShown,
+  Primitive,
+  Role,
+  RoleRun,
+  UiDrawing,
+  UiTargetId,
+} from '../generated/descriptions';
+import { PrimitiveKinds, RoleValues } from '../generated/descriptions';
 import { SCROLL_AREA } from './scrolling';
 
 /** A role's class, made from its name, so that a new role needs only its look in the style sheet. */
@@ -38,8 +46,71 @@ function Line({ text, runs }: { text: string; runs: RoleRun[] }) {
   return <>{parts}</>;
 }
 
+/** The style sheet's tokens of the dots a character cell holds across and down, written from the Rust. */
+const DOTS_ACROSS_TOKEN = '--dots-across';
+const DOTS_DOWN_TOKEN = '--dots-down';
+/** The class of the layer of shapes laid under a drawing's text, and the mark of its play head's line. */
+const SHAPES_CLASS = 'drawing-shapes';
+export const PLAY_HEAD_ATTRIBUTE = 'data-play-head';
+
+/** A measure of the page's from its style sheet. */
+const tokenOf = (name: string) => Number(getComputedStyle(document.documentElement).getPropertyValue(name));
+
+/** The dots a character cell holds across and down. */
+export const cellDots = () => ({ across: tokenOf(DOTS_ACROSS_TOKEN), down: tokenOf(DOTS_DOWN_TOKEN) });
+
+/** The roles drawn only while the page's cursor is in the drawing. */
+const CURSOR_ROLES: Role[] = [RoleValues.Cursor, RoleValues.CursorGrip];
+
+/** A primitive as its shape, in dots, with its role's class. */
+function Shape({ primitive }: { primitive: Primitive }) {
+  const kind = roleClass(primitive.role);
+  switch (primitive.kind) {
+    case PrimitiveKinds.Box: {
+      const { left, top, width, height } = primitive.area;
+      return <rect class={kind} x={left} y={top} width={width} height={height} />;
+    }
+    case PrimitiveKinds.Line:
+      return <line class={kind} x1={primitive.from.x} y1={primitive.from.y} x2={primitive.to.x} y2={primitive.to.y} />;
+    case PrimitiveKinds.Path:
+      return <polyline class={kind} points={primitive.points.map((dot) => `${dot.x},${dot.y}`).join(' ')} />;
+  }
+}
+
+/** The drawing's primitives laid under its text, cell for cell, in dots; and the line of the moment playing where the
+ * drawing has one, placed each frame by the lights. */
+function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
+  const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
+  const lines = drawing.lines.length;
+  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(primitive.role));
+  const span = drawing.play_head;
+  return (
+    <svg
+      class={SHAPES_CLASS}
+      style={{ '--columns': columns, '--lines': lines }}
+      viewBox={`0 0 ${columns * cellDots().across} ${lines * cellDots().down}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {shown.map((primitive) => (
+        <Shape primitive={primitive} />
+      ))}
+      {span && (
+        <line
+          class={roleClass(RoleValues.PlayHead)}
+          {...{ [PLAY_HEAD_ATTRIBUTE]: '' }}
+          x1={span.left}
+          x2={span.left}
+          y1={span.top}
+          y2={span.bottom}
+        />
+      )}
+    </svg>
+  );
+}
+
 export function Drawing({ shown, cursor }: { shown: UiDrawing; cursor: UiTargetId | null }) {
-  const { lines, runs } = shown.drawing;
+  const { lines, runs, primitives, play_head } = shown.drawing;
   const isCursorIn = shown.target !== null && shown.target === cursor;
   const runsOn = (line: number) =>
     runs.filter((run) => run.line === line && (run.role !== RoleValues.Cursor || isCursorIn));
@@ -53,6 +124,7 @@ export function Drawing({ shown, cursor }: { shown: UiDrawing; cursor: UiTargetI
       ))}
       {/* A last line left blank still takes its line, which a box of preformatted text would drop. */}
       {lines.length > 1 && lines[lines.length - 1] === '' && '\n'}
+      {(primitives.length > 0 || play_head !== null) && <Shapes drawing={shown.drawing} isCursorIn={isCursorIn} />}
     </pre>
   );
 }

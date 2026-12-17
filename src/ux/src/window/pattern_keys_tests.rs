@@ -489,8 +489,8 @@ fn l_starts_and_stops_listening_and_space_puts_a_note_meanwhile() {
     assert!(!window.is_playing(), "L stops it");
 }
 
-/// While the pattern's Listen plays it, the Grid lights the number of the step playing, and the Roll draws its read
-/// head down the pitch rows.
+/// While the pattern's Listen plays it, the Grid lights the number of the step playing, and the Roll draws the glow
+/// under the step playing, its play head standing inside that step down the pitch rows.
 #[test]
 fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let (mut window, _) = on_grid();
@@ -514,8 +514,22 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     window.session.navigation.trail_mut().top_mut().tab = Some(tabs::ROLL);
     let _ = window.description();
     let roll = window.live_page().and_then(|page| page.grid);
-    assert_ne!(roll, silent_roll, "the read head is drawn");
+    assert_ne!(roll, silent_roll, "the step playing is drawn");
+    let roll = roll.expect("the roll");
+    let is_glowing = roll.drawing.primitives.iter().any(|shape| shape.role() == Role::Playing);
+    assert!(is_glowing, "the step playing glows");
+    let span = roll.drawing.play_head.expect("where the play head can stand");
+    let lights = window.lights();
+    let step_left = lights.playing_step.and_then(|step| span.dot(step, 0.0));
+    if let Some(step_left) = step_left {
+        let dot = lights.play_head.expect("a step playing on screen has its play head");
+        assert!(
+            (step_left..=step_left + span.step_width).contains(&dot),
+            "inside the step playing"
+        );
+    }
     window.perform(choose(Command::Stop));
+    assert_eq!(window.lights().play_head, None, "Stop takes the play head away");
 }
 
 /// A click on a cell of an open section of the steps, on every row of every section, puts the steps' cursor on that

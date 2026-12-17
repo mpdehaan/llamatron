@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::Role;
+use llamatron_drawing::drawn::{Primitive, Role, DOTS_DOWN};
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::note_edits::{
@@ -209,7 +209,11 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
         let is_pitch = is_note && parts.next().is_some_and(|degree| degree.parse::<u8>().is_ok());
         is_pitch.then(|| words.trim().to_string())
     };
-    let cursor = grid.drawing.runs_of(Role::Cursor).next().map_or(0, |span| span.line as usize);
+    let cursor = grid.drawing.primitives.iter().find_map(|primitive| match primitive {
+        Primitive::Box { area, role: Role::Cursor } => Some((area.top / DOTS_DOWN) as usize),
+        _ => None,
+    });
+    let cursor = cursor.unwrap_or_default();
     let on_cursor = grid.drawing.lines.get(cursor).and_then(label).unwrap_or_default();
     (grid.drawing.lines.iter().filter_map(label).collect(), on_cursor)
 }

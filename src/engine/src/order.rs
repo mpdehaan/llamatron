@@ -126,6 +126,18 @@ pub fn walk_order(count: usize, direction: StepDirection) -> Option<Vec<usize>> 
     })
 }
 
+/// Whether a walk's order plays the step at a place backward: arrived at from a higher step, or, where it is first or
+/// repeats the step before it, left for a lower one.
+pub fn is_walked_backward(order: &[usize], place: usize) -> bool {
+    let step = order[place];
+    let before =
+        place.checked_sub(1).map(|earlier| order[earlier]).filter(|earlier| *earlier != step);
+    match before {
+        Some(earlier) => earlier > step,
+        None => order.get(place + 1).is_some_and(|next| *next < step),
+    }
+}
+
 /// A clip's patterns in the order one pass plays them: place is the pass, counted from 0.
 pub(crate) fn ordered_patterns(
     names: &[String],

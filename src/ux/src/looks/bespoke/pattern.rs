@@ -220,7 +220,7 @@ fn draw(
         PatternShown::Steps => None,
     };
     if let Some(drawn) = drawn {
-        described.grid = Some(grid_of(&drawn.lines));
+        described.grid = Some(UiDrawing { target: targets.next(), drawing: drawn.drawing });
         return;
     }
     let steps = pattern.steps_sections(body.width, sounding);

@@ -19,7 +19,7 @@ use llamatron_strings::{fill, messages, named, shown};
 
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::preview::{PatternPreview, PatternToHear};
-use crate::realtime::transport::{cannot_play, Transport};
+use crate::realtime::transport::{cannot_play, PlayingPlace, Transport};
 
 /// The open set's playback: the song's transport and the pattern preview, which plays beside it.
 #[derive(Default)]
@@ -44,10 +44,10 @@ impl Playback {
         self.transport.is_playing() || self.preview.is_playing()
     }
 
-    /// The step of a pattern that plays now: in the pattern's Listen, else in a playing clip that plays it.
-    pub fn playing_step(&self, document: &Document, pattern: &str) -> Option<usize> {
-        let step = self.preview.playing_step(pattern);
-        step.or_else(|| self.transport.playing_step(document, pattern))
+    /// Where a pattern plays now: in the pattern's Listen, else in a playing clip that plays it.
+    pub fn playing_place(&self, document: &Document, pattern: &str) -> Option<PlayingPlace> {
+        let place = self.preview.playing_place(pattern);
+        place.or_else(|| self.transport.playing_place(document, pattern))
     }
 
     /// Start something playing: refused where nothing can play or it does not start; else every preview stopped and

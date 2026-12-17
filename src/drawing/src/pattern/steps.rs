@@ -69,7 +69,6 @@ fn rule(kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGri
         first,
         last,
         beats: beats.clone(),
-        boxed: None,
         joints: joints == Joints::Drawn,
     })
 }
