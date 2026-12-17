@@ -14,7 +14,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
-use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE};
+use llamatron_strings::labels::{
+    MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
+};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_FX_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
@@ -40,6 +42,7 @@ const RESET_PART_KEY: Key = Key::Character('r');
 /// The keys of Preview pattern and of Listen.
 const PREVIEW_PATTERN_KEY: Key = Key::Character('p');
 const LISTEN_KEY: Key = Key::Character('l');
+const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
 
 /// A voice's name as the page shows it, and its mark.
 struct UiShownVoice {
@@ -360,4 +363,26 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is offered");
     assert_eq!(dialog_title(&reader).as_deref(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
     assert_eq!(reader.value(ENGINE_FIELD), Some(MSG_OFF_ENGINE), "the Engine stays as it was");
+}
+
+/// The buttons under the Instrument side, by their actions.
+fn buttons(reader: &UiDescriptionReader) -> Vec<Command> {
+    let page = reader.details();
+    page.map(|page| page.buttons.iter().map(|button| button.action).collect()).unwrap_or_default()
+}
+
+/// A track whose Engine plays another track's instrument has no sound of its own: its Instrument side offers no
+/// Preview pattern, Keyswitch map or Listen, and K opens no Keyswitch Map, as the text UI had it (G-105a).
+#[test]
+fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_listen() {
+    let own_sound = [Command::PreviewPattern, Command::KeyswitchMap, Command::Listen];
+    let mut reader = open_instrument_tab(TEST_TRACK, MSG_INSTRUMENT_SETTINGS_TAB);
+    let offered = buttons(&reader);
+    assert!(own_sound.iter().all(|action| offered.contains(action)), "{offered:?}");
+    assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+    assert!(reader.click_subwindow_row(MSG_OTHER_TRACK_ENGINE), "another track's is offered");
+    let offered = buttons(&reader);
+    assert!(own_sound.iter().all(|action| !offered.contains(action)), "{offered:?}");
+    reader.press(KEYSWITCH_MAP_KEY);
+    assert_eq!(dialog_title(&reader), None, "K opens no Keyswitch Map");
 }

@@ -88,6 +88,7 @@ impl UiWindow {
                 (Fact::OnAddScene, place == Some(Focus::AddScene)),
                 (Fact::OnTrack, self.cursor_track().is_some()),
                 (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
+                (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),

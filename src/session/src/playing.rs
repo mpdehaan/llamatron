@@ -63,10 +63,21 @@ impl SetSession {
         }
     }
 
+    /// Whether the page shown is a track's Instrument side whose track plays an instrument of its own, not another
+    /// track's, so that it has a sound of its own to preview, map and listen to, as the text UI had it.
+    pub fn has_own_sound(&self) -> bool {
+        let PageAddress::Track { track } = self.navigation.trail().top().address else {
+            return false;
+        };
+        let track = self.document.song().track(track);
+        self.is_on_instrument_side()
+            && track.is_some_and(|track| track.own_instrument().other_track().is_none())
+    }
+
     /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
-    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's on its Instrument side.
+    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's Instrument side with a sound of its own.
     pub fn is_listened_to(&self) -> bool {
-        self.navigation.trail().top().address.is_listened_to() || self.is_on_instrument_side()
+        self.navigation.trail().top().address.is_listened_to() || self.has_own_sound()
     }
 
     /// Play the song by where the person is, as Space does, never listening: on Arrange, from the scene the cursor is

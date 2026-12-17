@@ -329,7 +329,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 91] = [
             Some(Icon::PlayCircle),
             &Operation(&OPEN_PREVIEW, ShownInstrument),
         )
-        .when(ShownWhen(Fact::OnInstrumentSide)),
+        .when(ShownWhen(Fact::HasOwnSound)),
     ),
     // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
     (
@@ -491,7 +491,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 91] = [
             Some(Icon::Key),
             InstrumentSide,
             &OpenModal(Modal::KeyswitchMap),
-        ),
+        )
+        .when(ShownWhen(Fact::HasOwnSound)),
     ),
     (
         Command::ResetPart,

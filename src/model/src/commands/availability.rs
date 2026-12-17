@@ -52,6 +52,7 @@ pub enum Fact {
     OnAddScene,
     OnTrack,
     OnInstrumentSide,
+    HasOwnSound,
     OnReset,
     OnPattern,
     OnGrid,
