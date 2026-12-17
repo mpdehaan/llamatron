@@ -902,12 +902,16 @@ mod tests {
         let depth = ObjectSetting::<LevelAndDepthPanel>::of(&DEPTH)
             .defaulting_by(|panel, _| PlainValue::Whole(panel.get(&LEVEL)));
         let mut panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
-        let default =
-            |panel: &LevelAndDepthPanel| ResolvedRow::of(&depth, panel, &(), panel).default;
-        assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
+        let resolved = |panel: &LevelAndDepthPanel| ResolvedRow::of(&depth, panel, &(), panel);
+        assert_eq!(resolved(&panel).default, Some(PlainValue::Whole(LEVEL_HIGHEST)));
+        assert_eq!(
+            resolved(&panel).effective,
+            PlainValue::Whole(LEVEL_HIGHEST),
+            "it shows what it plays"
+        );
         assert!(depth.value().store(&mut panel, &PlainValue::Whole(1)).is_ok());
-        assert_eq!(depth.value().effective(&panel), PlainValue::Whole(1));
-        assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
+        assert_eq!(resolved(&panel).effective, PlainValue::Whole(1));
+        assert_eq!(resolved(&panel).default, Some(PlainValue::Whole(LEVEL_HIGHEST)));
     }
 
     #[test]

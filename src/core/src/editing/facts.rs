@@ -81,6 +81,10 @@ impl ResolvedRow {
             let key = |choice: &LabeledChoice| choice.value.choice_key().unwrap_or_default();
             choices.iter().map(|choice| details(object, context, &key(choice))).collect()
         });
+        let default = row.default_by.map_or_else(
+            || effective_when_unset(&value, settings_only),
+            |default| Some(default(settings_only, context)),
+        );
         ResolvedRow {
             label: row.label,
             short_label: row.short_label,
@@ -89,12 +93,9 @@ impl ResolvedRow {
             number: row.number,
             own: value.own(object),
             choices,
-            default: row.default_by.map_or_else(
-                || effective_when_unset(&value, settings_only),
-                |default| Some(default(settings_only, context)),
-            ),
+            effective: effective_or_default(value.effective(object), default.as_ref()),
+            default,
             unset_value: row.unset_value.clone(),
-            effective: value.effective(object),
             range: allowed.range(object, context).map(|range| (*range.start(), *range.end())),
             // A source that gives nothing where the object stands, such as a player's type that sets none of a
             // Musician's touch, is no source there.
@@ -181,6 +182,15 @@ impl ResolvedRow {
 
 /// The steps of `[` and `]` across a percentage's range, where its setting declares no gauge of its own.
 const PERCENT_GAUGE_STEPS: i64 = 20;
+
+/// The value in effect: the object's own, else the default a row works out from its object where the setting stores
+/// none of its own, so that a field shows what plays.
+fn effective_or_default(effective: PlainValue, default: Option<&PlainValue>) -> PlainValue {
+    match (effective, default) {
+        (PlainValue::Nothing, Some(default)) => default.clone(),
+        (effective, _) => effective,
+    }
+}
 
 /// The value an object plays with a setting left out; None where it then plays nothing of its own.
 fn effective_when_unset<O: Clone + 'static>(

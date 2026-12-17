@@ -4,10 +4,13 @@
 //! Every setting a tab places, entered as a person enters it, with samples its declaration gives: a number's lowest and
 //! highest typed in its box (or stepped to, where it is only stepped), a step past either refused with its reason, a
 //! word typed in a number's box refused, and a number past its limits typed taking the nearest; each of a choice's
-//! values picked in its picker, one that cannot be taken where the object stands refused; a switch flipped by ENTER and
-//! by Space; a text typed, at its longest and past it, and a name already taken refused. Each value is stored and
-//! shown, each field is drawn as its setting's kind is (a kind that lists its values a picker of exactly those), and
-//! undo gives the set back after each change. A setting the walk cannot enter fails, named by its object and key.
+//! values picked in its picker, one that cannot be taken where the object stands refused; `[` and `]` once from where
+//! a number or a choice stands; a switch flipped by ENTER, by Space, by a click on its square and by a double click; a
+//! text typed, at its longest and past it, and a name already taken refused. Each value is stored and shown, each field
+//! is drawn as its setting's kind is (a kind that lists its values a picker of exactly those), every change of the set
+//! changes what the field shows, as every flip and step does unless refused with its reason, and undo gives the set
+//! back after each change. A setting the walk cannot enter, or that keeps its value silently, fails, named by its
+//! object and key.
 
 use std::collections::BTreeSet;
 
@@ -16,6 +19,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
@@ -122,7 +126,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
                 walk_setting(walk, &walked, &field.control);
                 entered.insert(format!("{} {}", walk.at, walked.at()));
             }
-            (FieldId::Switch { .. }, _) => flip(walk, (&name, &field.label), Key::Enter),
+            (FieldId::Switch { .. }, _) => flip_every_way(walk, (&name, &field.label)),
             (FieldId::Name | FieldId::CurrentSong | FieldId::Size | FieldId::KitVoice(_), _) => {}
             _ if field.control == UiFieldControl::OwnEditor => {
                 open_editor(walk, (&name, &field.label));
@@ -190,10 +194,7 @@ fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFiel
     match takes {
         UiTakes::Number { lowest, highest } => enter_numbers(walk, field, &row, (lowest, highest)),
         UiTakes::Choice => pick_every_choice(walk, field, &row),
-        UiTakes::Flag => {
-            flip(walk, (&field.name, &field.label), Key::Enter);
-            flip(walk, (&field.name, &field.label), Key::Space);
-        }
+        UiTakes::Flag => flip_every_way(walk, (&field.name, &field.label)),
         UiTakes::Text => enter_texts(walk, field, &row),
         UiTakes::Prompted => enter_prompted(walk, field),
         UiTakes::Editor => open_editor(walk, (&field.name, &field.label)),
@@ -201,13 +202,40 @@ fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFiel
 }
 
 /// What a change must do: store a value, or be refused with its reason where the object takes it, as a choice the
-/// object cannot take where it stands is; be refused; or anything.
+/// object cannot take where it stands is; be refused; change what the field shows, or be refused with its reason; or
+/// anything.
 enum UiExpected {
     Stored(PlainValue),
     StoredOrRefused(PlainValue),
     Refused,
+    Changed,
     Anything,
 }
+
+/// What a field shows: its value's text, its control, and where its value comes from.
+#[derive(Debug, PartialEq)]
+struct UiShownField {
+    value: String,
+    control: UiFieldControl,
+    source: Option<String>,
+}
+
+/// The ways a person flips a switch: a key with the cursor on it, a click on its square, which puts the cursor there
+/// and sends the square's Toggle, and a double click on its field, which does what ENTER does.
+#[derive(Clone, Copy, Debug)]
+enum UiFlip {
+    Press(Key),
+    SquareClicked,
+    DoubleClicked,
+}
+
+/// Every way a person flips a switch.
+const FLIPS: [UiFlip; 4] = [
+    UiFlip::Press(Key::Enter),
+    UiFlip::Press(Key::Space),
+    UiFlip::SquareClicked,
+    UiFlip::DoubleClicked,
+];
 
 /// Check one change: refused with its reason where it must be, else the value stored as expected (where one is), shown
 /// on the page, and one undo step at most, which undo takes back.
@@ -219,6 +247,7 @@ fn check_change(
 ) {
     let at = format!("{}: {}", field.at(), change.what);
     let is_refused = walk.is_refused_with_reason();
+    let must_change = matches!(expected, UiExpected::Changed) && !is_refused;
     walk.close_subwindow();
     let row = walk.row(field);
     match expected {
@@ -233,7 +262,7 @@ fn check_change(
                 walk.problem(&format!("{at} stores {stored:?}, not {value:?}: {said}"));
             }
         }
-        UiExpected::Refused | UiExpected::Anything => {}
+        UiExpected::Refused | UiExpected::Changed | UiExpected::Anything => {}
     }
     if let Some(row) = &row {
         let shown = shown_row(row, walk.window.session.document.setlist()).text;
@@ -242,10 +271,25 @@ fn check_change(
             walk.problem(&format!("{at} shows {on_page:?}, not {shown:?}"));
         }
     }
+    take_back_shown(walk, (&field.name, &at), change, must_change);
+}
+
+/// Take a change back: it makes one undo step at most, and changes what the field shows where it must; undo gives the
+/// set back.
+fn take_back_shown(
+    walk: &mut UiPageWalk,
+    (name, at): (&FieldId, &str),
+    change: UiChange,
+    must_change: bool,
+) {
     if walk.made(&change) > 1 {
         walk.problem(&format!("{at} makes {} undo steps", walk.made(&change)));
     }
+    let shown = walk.shown(name);
     walk.take_back(change);
+    if must_change && walk.shown(name) == shown {
+        walk.problem(&format!("{at} changes nothing the field shows: {shown:?}"));
+    }
 }
 
 /// The value a row plays, in the shape of a sample: a number's whole part (the one number of a list of them), a
@@ -304,10 +348,7 @@ fn enter_numbers(
     } else {
         walk.take_back(change);
     }
-    let change = walk.begin("] once".to_string());
-    walk.put_cursor(&field.name);
-    walk.press(Key::Character(']'));
-    check_change(walk, field, change, UiExpected::Anything);
+    step_once(walk, field);
     clear(walk, field);
     light_gauge(walk, field, row, (lowest, highest));
 }
@@ -404,21 +445,44 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
         };
         check_change(walk, field, change, expected);
     }
-    let change = walk.begin("] once".to_string());
-    walk.put_cursor(&field.name);
-    walk.press(Key::Character(']'));
-    check_change(walk, field, change, UiExpected::Anything);
+    step_once(walk, field);
 }
 
-/// A switch flipped by a key, as one undo step, which undo takes back.
-fn flip(walk: &mut UiPageWalk, (name, label): (&FieldId, &str), key: Key) {
-    let change = walk.begin(format!("{key:?} on {label}"));
-    walk.put_cursor(name);
-    walk.press(key);
-    if walk.made(&change) != 1 && !walk.is_refused_with_reason() {
-        walk.problem(&format!("{label}: {key:?} does not flip the switch"));
+/// `[` and `]` each pressed once from where the value stands, each changing what the field shows, or refused with its
+/// reason; a choice at the end a step goes toward, where its picker stops, may stay as it is.
+fn step_once(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
+    for (key, by) in [(Key::Character('['), -1), (Key::Character(']'), 1)] {
+        let Some(row) = walk.row(field) else { return };
+        let picker = FieldPicker::of(&row);
+        let is_at_end = row.choices.is_some()
+            && picker.stepped_key(&row, by).as_ref() == picker.keys.get(picker.current);
+        let change = walk.begin(format!("{key:?} once"));
+        walk.put_cursor(&field.name);
+        walk.press(key);
+        let expected = if is_at_end { UiExpected::Anything } else { UiExpected::Changed };
+        check_change(walk, field, change, expected);
     }
-    walk.take_back(change);
+}
+
+/// A switch flipped every way a person flips it, each as one undo step changing what it shows, which undo takes back;
+/// or refused with its reason.
+fn flip_every_way(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
+    for flip in FLIPS {
+        let change = walk.begin(format!("{flip:?} on {label}"));
+        walk.put_cursor(name);
+        match flip {
+            UiFlip::Press(key) => walk.press(key),
+            UiFlip::SquareClicked => walk.choose(Command::Toggle),
+            UiFlip::DoubleClicked => {
+                walk.click_place(&Focus::Field(name.clone()), UiClickCount::Double);
+            }
+        }
+        let is_refused = walk.is_refused_with_reason();
+        if walk.made(&change) != 1 && !is_refused {
+            walk.problem(&format!("{label}: {flip:?} does not flip the switch"));
+        }
+        take_back_shown(walk, (name, &format!("{label}: {flip:?}")), change, !is_refused);
+    }
 }
 
 /// A text typed, and at its longest where it has one, stored; past its longest, refused.
@@ -540,6 +604,16 @@ fn setting_fields(walk: &UiPageWalk) -> Vec<UiWalkedSetting> {
 }
 
 impl UiPageWalk {
+    /// What the page shown shows of a field; None where it shows no such field.
+    fn shown(&self, name: &FieldId) -> Option<UiShownField> {
+        let UiPageDescription::Details(page) = &*self.window.describe_page() else { return None };
+        page.field(name).map(|field| UiShownField {
+            value: field.value_text.clone(),
+            control: field.control.clone(),
+            source: field.source_text.clone(),
+        })
+    }
+
     /// How the page shown draws a field; fixed where it shows no such field.
     fn control(&self, name: &FieldId) -> UiFieldControl {
         let control = match &*self.window.describe_page() {
