@@ -213,7 +213,7 @@ fn slot_cell(reader: &UiDescriptionReader, slot: usize, column: MapColumn) -> Ui
         MapColumn::Note => line_end.saturating_sub(1),
     };
     let to_u32 = |number: usize| u32::try_from(number).unwrap_or_default();
-    UiGridCell { line: to_u32(slot + heading_lines), column: to_u32(column) }
+    UiGridCell::new(to_u32(slot + heading_lines), to_u32(column))
 }
 
 /// The open dialog's drawing's size: its lines, and the characters of its widest.
@@ -338,7 +338,7 @@ fn key_name_cell(reader: &UiDescriptionReader, pitch_class: usize) -> UiGridCell
     let found = lines.iter().enumerate().find_map(|(line, text)| {
         let at = text.find(&name)?;
         let column = text[..at].chars().count() + 1;
-        Some(UiGridCell { line: u32::try_from(line).ok()?, column: u32::try_from(column).ok()? })
+        Some(UiGridCell::new(u32::try_from(line).ok()?, u32::try_from(column).ok()?))
     });
     found.expect("the key's name under the picker's keys")
 }

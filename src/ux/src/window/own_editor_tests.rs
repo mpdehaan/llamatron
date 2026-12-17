@@ -91,7 +91,7 @@ fn switches_line(reader: &UiDescriptionReader) -> String {
 /// A press of the main button on a character of the line of switches, by its column.
 fn click_switch(reader: &mut UiDescriptionReader, column: u32, clicks: UiClickCount) {
     let target = reader.details().and_then(|page| page.grid.as_ref()?.target).expect("a target");
-    let cell = Some(UiGridCell { line: SWITCHES_LINE, column });
+    let cell = Some(UiGridCell::new(SWITCHES_LINE, column));
     let button = UiPointerButton::Main;
     reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
 }

@@ -25,7 +25,7 @@ import {
   UiUserInputKinds,
 } from './generated/descriptions';
 import { SHADE, anchorOf } from './shell/Subwindow';
-import { gridCell } from './widgets/room';
+import { gridCell, showHandleUnder } from './widgets/room';
 import { scrollByArrow, scrollByChevron } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
@@ -300,6 +300,7 @@ function closeLeftDropdown(event: PointerEvent): void {
 
 function onPointerMove(event: PointerEvent): void {
   closeLeftDropdown(event);
+  showHandleUnder(event);
   if (!drag) {
     return;
   }

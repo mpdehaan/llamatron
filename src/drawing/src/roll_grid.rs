@@ -1,32 +1,35 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws the pattern editor's piano roll: its rules, step numbers and rows as text, and its notes, cursor, the glow
-//! under the step sounding and where the play head can stand as shapes over the text.
+//! Draws the pattern editor's piano roll: its rules, step numbers and rows as text, and its lines, notes, drag handles,
+//! cursor and where the play head can stand as shapes over the text.
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 
-use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN};
+use crate::drawn::{DotArea, Drawing, Primitive, Role, RoleRun, DOTS_DOWN};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::pattern_grid::{
     outline, roll_row_line, rule_middle, step_numbers_line, with_keyswitch_lights, CellEdge,
     CellKind, PatternGridWidths, RollRow, RuledLineKind, StepColumns, StepSpan, CELL_DOTS,
-    CELL_WIDTH, EDGE_WIDTH, MARK_COLUMN,
+    CELL_WIDTH, HALF_EDGE_DOTS, MARK_COLUMN,
 };
 use crate::text::{cell_width, Text};
 use crate::SPACE;
 
-/// The dots a note's box leaves blank above and below it in its row, so that the notes of two rows stand apart.
+/// The dots a note's box leaves blank on each side inside the steps and the row it sounds on, so that two notes side
+/// by side or one above the other stand apart.
 const NOTE_INSET_DOTS: u32 = 1;
-/// The width of the cursor's grip, the line between two cells.
-const GRIP_WIDTH_DOTS: u32 = EDGE_WIDTH as u32 * DOTS_ACROSS;
-/// The height of the cursor's grip, a short bar across the outline's right edge from the note's end through the line
-/// after it, half a row high so that it stands out from the outline.
-const GRIP_HEIGHT_DOTS: u32 = DOTS_DOWN / 2;
+/// The parts of a step a drag area reaches either side of a note's right edge: a quarter step each way (3288).
+const QUARTERS_OF_A_STEP: u32 = 4;
+/// The width of a note's drag handle, the dots its right side stands inside the note's right edge, and how far it
+/// stands out above and below the row.
+const HANDLE_WIDTH_DOTS: u32 = 2;
+const HANDLE_INSET_DOTS: u32 = 1;
+const HANDLE_OVERHANG_DOTS: u32 = 2;
 
 /// A note as it stands on a row on screen: the step it starts on, its first and last steps on screen, the dots across
-/// from its left to its right, and the role of its box.
+/// from the line at its first step's left to as far as it sounds, and the role of its box.
 struct RollNoteBox {
     start: usize,
     first: usize,
@@ -34,6 +37,39 @@ struct RollNoteBox {
     left: u32,
     right: u32,
     role: Role,
+}
+
+impl RollNoteBox {
+    /// The note's box on a row drawn at a line, inset from its steps and its row.
+    fn area(&self, line: u32) -> DotArea {
+        DotArea {
+            left: self.left + NOTE_INSET_DOTS,
+            top: line * DOTS_DOWN + NOTE_INSET_DOTS,
+            width: (self.right - self.left).saturating_sub(2 * NOTE_INSET_DOTS),
+            height: DOTS_DOWN - 2 * NOTE_INSET_DOTS,
+        }
+    }
+
+    /// The dots across a drag of the note's length starts from: a reach either side of its right edge.
+    fn drag_span(&self, reach: u32) -> std::ops::Range<u32> {
+        self.right.saturating_sub(reach)..self.right + reach
+    }
+
+    /// The note's drag handle on a row drawn at a line: its drag area, the row's height, and its bar, inside the
+    /// note's right edge and standing out above and below the row.
+    fn handle(&self, line: u32, reach: u32) -> Primitive {
+        let span = self.drag_span(reach);
+        let top = line * DOTS_DOWN;
+        let area =
+            DotArea { left: span.start, top, width: span.end - span.start, height: DOTS_DOWN };
+        let bar = DotArea {
+            left: self.right.saturating_sub(HANDLE_INSET_DOTS + HANDLE_WIDTH_DOTS),
+            top: top.saturating_sub(HANDLE_OVERHANG_DOTS),
+            width: HANDLE_WIDTH_DOTS,
+            height: DOTS_DOWN + 2 * HANDLE_OVERHANG_DOTS,
+        };
+        Primitive::Handle { area, bar }
+    }
 }
 
 /// The spans down from a dot to a dot that leave out each of some lines, given in order from the top.
@@ -86,17 +122,27 @@ pub struct RollSpot {
 }
 
 impl RollGrid {
-    /// The cell drawn at a line of the grid, from its top, and a column, from its left; none on a rule, the step
-    /// numbers or a label. The divider after a cell counts as that cell's right edge.
-    pub fn cell_at(&self, line: usize, column: usize) -> Option<RollSpot> {
+    /// The cell drawn at a line of the grid, from its top, and a dot across, from its left; none on a rule, the step
+    /// numbers or a label. Inside a note's drag area it is the note's last cell, by its right edge (3288).
+    pub fn cell_at(&self, line: usize, x: u32) -> Option<RollSpot> {
         let RollPart::Pitch(row) = self.parts.get(line)? else { return None };
+        let reach = self.drag_reach();
+        let edge = self.notes_of(row).into_iter().find(|note| note.drag_span(reach).contains(&x));
+        if let Some(note) = edge {
+            return Some(RollSpot { pitch: row.pitch, step: note.last, grip: RollGrip::RightEdge });
+        }
+        let columns = self.columns();
         let spans = |step: &usize| {
-            self.cell_column(*step).is_some_and(|left| (left..=left + CELL_WIDTH).contains(&column))
+            let left = columns.line_dot(*step);
+            left.is_some_and(|left| (left..left + columns.step_dots()).contains(&x))
         };
         let step = (self.first..self.last).find(spans)?;
-        let last_column = self.cell_column(step)? + CELL_WIDTH - 1;
-        let grip = if column >= last_column { RollGrip::RightEdge } else { RollGrip::Body };
-        Some(RollSpot { pitch: row.pitch, step, grip })
+        Some(RollSpot { pitch: row.pitch, step, grip: RollGrip::Body })
+    }
+
+    /// The dots either side of a note's right edge a drag of its length starts from: a quarter step (3288).
+    fn drag_reach(&self) -> u32 {
+        self.columns().step_dots() / QUARTERS_OF_A_STEP
     }
 
     /// Where the grid's steps stand across.
@@ -104,7 +150,6 @@ impl RollGrid {
         StepColumns {
             span: StepSpan { first: self.first, last: self.last, beats: &self.beats },
             widths: PatternGridWidths::with_label(self.label_width),
-            sounding: self.sounding,
         }
     }
 
@@ -114,10 +159,6 @@ impl RollGrid {
 
     fn mark_column(&self, step: usize) -> Option<usize> {
         Some(self.cell_column(step)? + MARK_COLUMN)
-    }
-
-    fn cell_dot(&self, step: usize) -> Option<u32> {
-        self.columns().cell_dot(step)
     }
 
     fn part_line(&self, part: &RollPart) -> Text {
@@ -132,14 +173,10 @@ impl RollGrid {
     /// The notes of a row drawn at a line as boxes, each as long as it sounds on screen, and the role of each mark
     /// standing on a solid note.
     fn add_notes(&self, drawing: &mut Drawing, line: u32, row: &RollRow) {
+        let reach = self.drag_reach();
         for note in self.notes_of(row) {
-            let area = DotArea {
-                left: note.left,
-                top: line * DOTS_DOWN + NOTE_INSET_DOTS,
-                width: note.right - note.left,
-                height: DOTS_DOWN - 2 * NOTE_INSET_DOTS,
-            };
-            drawing.primitives.push(Primitive::Box { area, role: note.role });
+            drawing.primitives.push(Primitive::Box { area: note.area(line), role: note.role });
+            drawing.primitives.push(note.handle(line, reach));
         }
         for (step, _, cell) in &row.steps {
             let (Some(mark), CellKind::Note) = (&cell.mark, cell.kind) else { continue };
@@ -150,14 +187,15 @@ impl RollGrid {
         }
     }
 
-    /// The notes on a row as they stand on screen: each run of cells one note covers, from its first cell's left to
-    /// as far as it sounds in its last.
+    /// The notes on a row as they stand on screen: each run of cells one note covers, from the line at its first
+    /// step's left to as far as it sounds in its last step.
     fn notes_of(&self, row: &RollRow) -> Vec<RollNoteBox> {
+        let columns = self.columns();
         let mut notes: Vec<RollNoteBox> = Vec::new();
         for (step, _, cell) in &row.steps {
             let (Some(role), Some(start)) = (cell.kind.note_role(), cell.start) else { continue };
-            let Some(left) = self.cell_dot(*step) else { continue };
-            let right = left + cell.dots;
+            let Some(left) = columns.line_dot(*step) else { continue };
+            let right = left + cell.dots * columns.step_dots() / CELL_DOTS;
             match notes.last_mut() {
                 Some(note) if note.start == start && note.role == role => {
                     note.right = right;
@@ -171,27 +209,21 @@ impl RollGrid {
         notes
     }
 
-    /// The cursor's outline on its row drawn at a line: around the note it is on, with the grip on the note's right
-    /// edge, else around its cell.
+    /// The cursor's outline on its row drawn at a line: around the steps of the note it is on, else around its cell,
+    /// hugging the note's box a little outside it.
     fn add_cursor(&self, drawing: &mut Drawing, line: u32, row: &RollRow) {
         let Some((step, _, _)) = row.steps.iter().find(|(_, _, cell)| cell.selected) else {
             return;
         };
         let note =
             self.notes_of(row).into_iter().find(|note| (note.first..=note.last).contains(step));
-        let Some(left) = self.cell_dot(*step) else { return };
-        let (left, right) =
-            note.as_ref().map_or((left, left + CELL_DOTS), |note| (note.left, note.right));
-        drawing.primitives.push(outline((left, right), line));
-        if note.is_some() {
-            let area = DotArea {
-                left: right,
-                top: line * DOTS_DOWN + (DOTS_DOWN - GRIP_HEIGHT_DOTS) / 2,
-                width: GRIP_WIDTH_DOTS,
-                height: GRIP_HEIGHT_DOTS,
-            };
-            drawing.primitives.push(Primitive::Box { area, role: Role::CursorGrip });
-        }
+        let shape = match note {
+            Some(note) => {
+                Some(outline((note.left + HALF_EDGE_DOTS, note.right - HALF_EDGE_DOTS), line))
+            }
+            None => self.columns().cell_outline(*step, line),
+        };
+        drawing.primitives.extend(shape);
     }
 
     /// The line at the left of each step, from the top rule to the bottom one, broken across each row on which a note
@@ -215,7 +247,7 @@ impl RollGrid {
     }
 
     /// The grid's rules from a line, its pitch rows on their lines: the frame, the line under the step numbers, the
-    /// step lines, and the boundary under each row that starts an octave but the last.
+    /// step lines, and under each row but the last its line, or the octave's boundary under a row that starts one.
     fn add_rules(&self, drawing: &mut Drawing, top: u32, rows: &[(u32, &RollRow)]) {
         let rules: Vec<(u32, RuledLineKind)> = (top..)
             .zip(&self.parts)
@@ -231,14 +263,14 @@ impl RollGrid {
             self.add_step_lines(drawing, (from, to), rows);
         }
         let above_last = &rows[..rows.len().saturating_sub(1)];
-        for (line, _) in above_last.iter().filter(|(_, row)| row.starts_an_octave) {
-            let boundary = columns.across((line + 1) * DOTS_DOWN, Role::OctaveBoundary);
-            drawing.primitives.push(boundary);
+        for (line, row) in above_last {
+            let role = if row.starts_an_octave { Role::OctaveBoundary } else { Role::PitchLine };
+            drawing.primitives.push(columns.across((line + 1) * DOTS_DOWN, role));
         }
     }
 
-    /// The grid's shapes over its text, which a drawing holds from a line: the glow under the step sounding, the
-    /// rules, the notes as boxes, the cursor's outline, and where the line of the moment playing can stand.
+    /// The grid's shapes over its text, which a drawing holds from a line: the rules, the notes as boxes with their
+    /// drag handles, the cursor's outline, and where the line of the moment playing can stand.
     pub fn add_shapes(&self, drawing: &mut Drawing, top: usize) {
         let rows: Vec<(u32, &RollRow)> = (top as u32..)
             .zip(&self.parts)
@@ -248,7 +280,7 @@ impl RollGrid {
             })
             .collect();
         let (Some((first, _)), Some((last, _))) = (rows.first(), rows.last()) else { return };
-        self.columns().add_playing(drawing, (*first, *last));
+        drawing.play_head = self.columns().play_head_span((*first, *last));
         self.add_rules(drawing, top as u32, &rows);
         for (line, row) in &rows {
             self.add_notes(drawing, *line, row);
@@ -303,13 +335,13 @@ mod tests {
 
     use super::*;
     use crate::drawn::Dot;
-    use crate::pattern_grid::{
-        column_middle, line_middle, CellEdge, LabelKind, RollCell, RuledLineKind,
-    };
+    use crate::pattern_grid::{line_middle, CellEdge, LabelKind, RollCell, RuledLineKind};
 
     const FIRST: usize = 0;
     const LAST: usize = 4;
     const CURSOR_STEP: usize = 1;
+    /// The step after the tests' note of two steps from the cursor's, whose line is the note's right edge.
+    const AFTER_NOTE: usize = CURSOR_STEP + 2;
     const LABEL_WIDTH: usize = 8;
     /// A quarter of a cell's dots, by its count of quarters.
     const QUARTERS: u32 = 4;
@@ -365,7 +397,7 @@ mod tests {
 
     /// The lines at the left of a step, whatever their role.
     fn step_lines_at(grid: &RollGrid, drawing: &Drawing, step: usize) -> Vec<(Dot, Dot)> {
-        let x = column_middle(grid.cell_column(step).expect("the step on screen") - EDGE_WIDTH);
+        let x = line_of(grid, step);
         let roles = [Role::StepLine, Role::BeatLine, Role::BarLine];
         let all = roles.iter().flat_map(|role| drawing.lines_of(*role));
         all.filter(|(from, to)| from.x == x && to.x == x).collect()
@@ -429,6 +461,10 @@ mod tests {
             vec![(under_start, under_start)],
             "one boundary, under the octave's start"
         );
+        let under_first = (PITCH_LINE + 1) as u32 * DOTS_DOWN;
+        let pitch_lines: Vec<u32> =
+            drawing.lines_of(Role::PitchLine).iter().map(|(from, _)| from.y).collect();
+        assert_eq!(pitch_lines, vec![under_first], "a line under every other row but the last");
         let drawing = shapes_of(&roll_of_rows(rows(&[octave_start + 1, octave_start])));
         assert_eq!(drawing.lines_of(Role::OctaveBoundary), Vec::new(), "none under the last row");
     }
@@ -461,22 +497,69 @@ mod tests {
     }
 
     fn dot_of(grid: &RollGrid, step: usize) -> u32 {
-        grid.cell_dot(step).expect("the step on screen")
+        grid.columns().cell_dot(step).expect("the step on screen")
     }
 
-    /// A note lasting a step and a quarter is one box, from its first cell's left to a quarter of the way into its
-    /// second, across the line between them, standing in its row.
+    /// The dot across of the line at a step's left.
+    fn line_of(grid: &RollGrid, step: usize) -> u32 {
+        grid.columns().line_dot(step).expect("the step on screen")
+    }
+
+    /// A note lasting a step and a quarter is one box filling its steps, from just inside the line at its first
+    /// step's left to just inside a quarter of the way into its second, across the line between them, and its row's
+    /// height less a dot above and below.
     #[test]
-    fn a_note_is_one_box_as_long_as_it_sounds() {
+    fn a_note_is_one_box_filling_its_steps_as_long_as_it_sounds() {
         let quarter = CELL_DOTS / QUARTERS;
         let grid = roll_of(cells_with_note(CellKind::Note, quarter));
         let notes = shapes_of(&grid).boxes_of(Role::Note);
         assert_eq!(notes.len(), 1, "{notes:?}");
         let note = notes[0];
-        assert_eq!(note.left, dot_of(&grid, CURSOR_STEP));
-        assert_eq!(note.left + note.width, dot_of(&grid, CURSOR_STEP + 1) + quarter);
+        let step_dots = grid.columns().step_dots();
+        assert_eq!(note.left, line_of(&grid, CURSOR_STEP) + NOTE_INSET_DOTS);
+        let end = line_of(&grid, CURSOR_STEP + 1) + step_dots / QUARTERS;
+        assert_eq!(note.left + note.width, end - NOTE_INSET_DOTS);
         let row_top = PITCH_LINE as u32 * DOTS_DOWN;
-        assert!(note.top > row_top && note.top + note.height < row_top + DOTS_DOWN);
+        assert_eq!(
+            (note.top, note.height),
+            (row_top + NOTE_INSET_DOTS, DOTS_DOWN - 2 * NOTE_INSET_DOTS)
+        );
+    }
+
+    /// Every note has one drag handle: its area a quarter step either side of the note's right edge, down its row,
+    /// and its bar just inside the edge, standing out above and below the row.
+    #[test]
+    fn a_notes_drag_handle_reaches_a_quarter_step_either_side_of_its_right_edge() {
+        let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
+        let handles: Vec<(DotArea, DotArea)> = shapes_of(&grid)
+            .primitives
+            .into_iter()
+            .filter_map(|primitive| match primitive {
+                Primitive::Handle { area, bar } => Some((area, bar)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(handles.len(), 1);
+        let (area, bar) = handles[0];
+        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach());
+        assert_eq!(reach, grid.columns().step_dots() / QUARTERS);
+        assert_eq!((area.left, area.left + area.width), (edge - reach, edge + reach));
+        assert!(bar.left + bar.width < edge, "the bar inside the note's edge");
+        assert!(bar.height > DOTS_DOWN, "the bar taller than the row");
+    }
+
+    /// The pointer inside a note's drag area is on its last cell's right edge, either side of the edge; just outside
+    /// it, on the body of the cell there.
+    #[test]
+    fn a_point_inside_a_notes_drag_area_is_its_right_edge_and_outside_it_a_cells_body() {
+        let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
+        let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach());
+        let last = AFTER_NOTE - 1;
+        let spot = |x: u32| grid.cell_at(PITCH_LINE, x).map(|spot| (spot.step, spot.grip));
+        assert_eq!(spot(edge + reach - 1), Some((last, RollGrip::RightEdge)), "just past the edge");
+        assert_eq!(spot(edge - reach), Some((last, RollGrip::RightEdge)), "just before the edge");
+        assert_eq!(spot(edge + reach), Some((last + 1, RollGrip::Body)), "past the area");
+        assert_eq!(spot(edge - reach - 1), Some((last, RollGrip::Body)), "before the area");
     }
 
     #[test]
@@ -503,66 +586,53 @@ mod tests {
         assert_eq!((on_note[0].line, on_note[0].column), (PITCH_LINE as u32, column));
     }
 
-    /// The cursor's outline on a note stands around the whole note, as long as it sounds, the grip on the note's
-    /// right edge; and nothing of the cell is drawn inverted.
+    /// The cursor's outline on a note hugs the whole note, as long as it sounds, a little outside its box, from the
+    /// line at its first step's left; no grip is drawn with it, and nothing of the cell is drawn inverted.
     #[test]
-    fn the_cursor_outlines_the_note_it_is_on_with_its_grip_at_the_notes_end() {
+    fn the_cursor_hugs_the_note_it_is_on_a_little_outside_its_box() {
         let half = CELL_DOTS / 2;
         let grid = roll_of(cells_with_note(CellKind::Note, half));
         let drawing = shapes_of(&grid);
         let cursor = drawing.boxes_of(Role::Cursor);
-        assert_eq!(cursor.len(), 1);
-        let end = dot_of(&grid, CURSOR_STEP + 1) + half;
-        assert!(cursor[0].left < dot_of(&grid, CURSOR_STEP));
-        assert!(cursor[0].left + cursor[0].width > end);
-        let grip = drawing.boxes_of(Role::CursorGrip);
-        assert_eq!(grip.len(), 1);
-        let outline_right = cursor[0].left + cursor[0].width;
-        assert_eq!(grip[0].left, end);
-        assert!(
-            grip[0].left + grip[0].width > outline_right,
-            "the grip stands out past the outline"
-        );
-        assert!(grip[0].height < cursor[0].height, "the grip is shorter than the outline");
+        let note = drawing.boxes_of(Role::Note);
+        assert_eq!((cursor.len(), note.len()), (1, 1));
+        let (cursor, note) = (cursor[0], note[0]);
+        assert_eq!(cursor.left, line_of(&grid, CURSOR_STEP));
+        assert_eq!(cursor.left + NOTE_INSET_DOTS, note.left);
+        assert_eq!(cursor.left + cursor.width, note.left + note.width + NOTE_INSET_DOTS);
+        assert_eq!((cursor.top, cursor.height), (PITCH_LINE as u32 * DOTS_DOWN, DOTS_DOWN));
         assert_eq!(drawing.runs_of(Role::Cursor).count(), 0);
     }
 
     #[test]
-    fn the_cursor_outlines_an_empty_cell_without_a_grip() {
+    fn the_cursor_outlines_an_empty_cell_from_line_to_line() {
         let grid = roll_of(empty_cells());
         let drawing = shapes_of(&grid);
         let cursor = drawing.boxes_of(Role::Cursor);
         assert_eq!(cursor.len(), 1);
-        let left = dot_of(&grid, CURSOR_STEP);
-        assert!(cursor[0].left < left && cursor[0].left + cursor[0].width > left + CELL_DOTS);
+        let left = line_of(&grid, CURSOR_STEP);
+        assert_eq!((cursor[0].left, cursor[0].width), (left, grid.columns().step_dots()));
         assert_eq!(cursor[0].top, PITCH_LINE as u32 * DOTS_DOWN);
-        assert!(drawing.boxes_of(Role::CursorGrip).is_empty());
+        assert!(drawing.primitives.iter().all(|shape| shape.role() != Role::DragHandle));
     }
 
-    /// The step sounding glows under its cell down the pitch rows, and the play head can stand across every step on
-    /// screen, down the same rows.
+    /// The play head can stand across every step on screen, down the pitch rows, with no block glowing behind the
+    /// step sounding (the user, 2026-12-17).
     #[test]
-    fn the_step_sounding_glows_and_the_play_head_spans_the_pitch_rows() {
+    fn the_play_head_spans_the_pitch_rows_with_no_glow_behind_the_step_sounding() {
         let mut grid = roll_of(empty_cells());
         let sounding = 2;
         grid.sounding = Some(sounding);
         let drawing = shapes_of(&grid);
-        let glow = drawing.boxes_of(Role::Playing);
-        assert_eq!(glow.len(), 1);
-        let left = dot_of(&grid, sounding);
-        assert!(glow[0].left < left && glow[0].left + glow[0].width > left + CELL_DOTS);
+        assert!(drawing.boxes_of(Role::Playing).is_empty());
         let span = drawing.play_head.expect("where the play head can stand");
         assert_eq!((span.first_step, span.last_step), (FIRST as u32, LAST as u32));
-        assert_eq!((span.top, span.bottom), (glow[0].top, glow[0].top + glow[0].height));
+        let row_top = PITCH_LINE as u32 * DOTS_DOWN;
+        assert_eq!((span.top, span.bottom), (row_top, row_top + DOTS_DOWN));
+        let left = dot_of(&grid, sounding);
         let start = span.dot(sounding as u32, 0.0).expect("the step on screen");
         assert!(start < left && start + span.step_width == left + CELL_DOTS);
         assert_eq!(span.dot(LAST as u32, 0.0), None, "a step off screen");
-    }
-
-    #[test]
-    fn nothing_glows_while_nothing_sounds() {
-        let drawing = shapes_of(&roll_of(empty_cells()));
-        assert!(drawing.boxes_of(Role::Playing).is_empty());
     }
 
     #[test]

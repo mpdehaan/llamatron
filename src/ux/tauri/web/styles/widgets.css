@@ -261,28 +261,43 @@
   stroke-width: var(--hairline);
 }
 
-/* A grid's frame, the rules between its rows and the lines between its steps: a step line thin in the ink's light
-   tint, a rule and a beat line thin in the ink, a bar line heavy in the ink, and the boundary under an octave's lowest
-   row heavy (LCD.13). The frame's ends are squared, so that its sides and its rules meet at its corners. */
+/* A grid's frame, the rules between its rows and the lines between its steps, as the user's mockup draws them: a step
+   line thin in a light tint of the ink, a beat line twice as thick in the ink, a bar line three times as thick; a rule
+   thin in the ink; the line under a pitch's row thin in a lighter tint, and the boundary under an octave's lowest row
+   heavy in a dark tint (the user, 2026-12-17). The frame's ends are squared, so that its sides and its rules meet at
+   its corners. */
 .drawing-shapes .role-GridFrame {
   stroke-linecap: square;
 }
 
 .drawing-shapes .role-GridFrame,
-.drawing-shapes .role-GridLine,
-.drawing-shapes .role-BeatLine {
+.drawing-shapes .role-GridLine {
   stroke: var(--glass-ink);
   stroke-width: var(--hairline);
 }
 
 .drawing-shapes .role-StepLine {
-  stroke: var(--glass-unlit);
+  stroke: var(--step-line-ink);
   stroke-width: var(--hairline);
 }
 
-.drawing-shapes .role-BarLine,
-.drawing-shapes .role-OctaveBoundary {
+.drawing-shapes .role-BeatLine {
   stroke: var(--glass-ink);
+  stroke-width: var(--heavy-line);
+}
+
+.drawing-shapes .role-BarLine {
+  stroke: var(--glass-ink);
+  stroke-width: var(--heaviest-line);
+}
+
+.drawing-shapes .role-PitchLine {
+  stroke: var(--pitch-line-ink);
+  stroke-width: var(--hairline);
+}
+
+.drawing-shapes .role-OctaveBoundary {
+  stroke: var(--octave-line-ink);
   stroke-width: var(--heavy-line);
 }
 
@@ -290,29 +305,34 @@
   color: var(--glass-backlight);
 }
 
-/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A), and on a note a short solid bar
-   across its right edge, where a drag changes its length. */
+/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A). A note's drag handle: a narrow
+   solid bar inside its right edge, shown only while the pointer is over its drag area, where the pointer is the
+   left-and-right resize arrow (the user, 2026-12-17). */
 .drawing-shapes .role-Cursor {
   stroke: var(--glass-ink);
   stroke-width: var(--cursor-outline);
 }
 
-.drawing-shapes .role-CursorGrip {
+.drawing-shapes .role-DragHandle {
+  visibility: hidden;
   fill: var(--glass-ink);
 }
 
-/* The step playing glows softly from beneath the glass, and a thin line of light sweeps across it at the moment
-   playing (3273, 3276 A), shown only while the lights place it. */
-.drawing-shapes .role-Playing {
-  fill: var(--glass-unlit);
-  filter: blur(var(--play-glow));
+.drawing-shapes .role-DragHandle[data-handle-shown] {
+  visibility: visible;
 }
 
+.character-grid.over-handle {
+  cursor: ew-resize;
+}
+
+/* A thin line of light sweeps across the drawing at the moment playing, a soft white glow around it, with no block lit
+   behind the step playing (3273, 3276 A; the user, 2026-12-17), shown only while the lights place it. */
 .drawing-shapes .role-PlayHead {
   visibility: hidden;
   stroke: var(--play-head);
-  stroke-width: var(--hairline);
-  filter: drop-shadow(0 0 var(--play-glow) var(--play-head));
+  stroke-width: var(--heavy-line);
+  filter: var(--play-glow);
 }
 
 .drawing-shapes .role-PlayHead[data-shown] {

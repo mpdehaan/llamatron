@@ -7,7 +7,9 @@
 import { useLayoutEffect } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import type { UiGridCell } from '../generated/descriptions';
+import { RoleValues } from '../generated/descriptions';
 import { send } from '../input';
+import { cellDots, OVER_HANDLE_CLASS, roleClass } from './Drawing';
 
 /** The room last told, so that a size unchanged is told once. */
 let told = { lines: 0, columns: 0 };
@@ -27,7 +29,18 @@ export function characterSize(box: HTMLElement): DOMRect {
 /** The character of a drawing under the pointer, by its line and column from the drawing's top left; none off a
  * drawing, so that Rust puts the drawing's cursor on the cell clicked. */
 export function gridCell(element: Element, event: PointerEvent): UiGridCell | null {
-  if (!(element instanceof HTMLElement) || !element.classList.contains('character-grid')) {
+  const at = pointerDot(element, event);
+  if (!at) {
+    return null;
+  }
+  const dots = cellDots();
+  const column = Math.floor(at.x / dots.across);
+  return { line: Math.floor(at.y / dots.down), column, dot: Math.floor(at.x) - column * dots.across };
+}
+
+/** Where the pointer stands in a drawing, in dots across and down from its top left; none off a drawing. */
+function pointerDot(element: Element, event: PointerEvent): { x: number; y: number } | null {
+  if (!(element instanceof HTMLElement) || !element.classList.contains(CHARACTER_GRID)) {
     return null;
   }
   const cell = characterSize(element);
@@ -41,7 +54,40 @@ export function gridCell(element: Element, event: PointerEvent): UiGridCell | nu
   if (x < 0 || y < 0) {
     return null;
   }
-  return { line: Math.floor(y / cell.height), column: Math.floor(x / cell.width) };
+  const dots = cellDots();
+  return { x: (x / cell.width) * dots.across, y: (y / cell.height) * dots.down };
+}
+
+/** The class of a drawing, and the mark of a drag handle's bar shown while the pointer is over its area. */
+const CHARACTER_GRID = 'character-grid';
+const HANDLE_SHOWN_ATTRIBUTE = 'data-handle-shown';
+
+/** The drag handle of a drawing whose area holds a dot. */
+function handleAt(grid: HTMLElement, at: { x: number; y: number }): SVGRectElement | undefined {
+  const bars = grid.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.DragHandle)}`);
+  return Array.from(bars).find((bar) => {
+    const [left, top] = [Number(bar.dataset.areaLeft), Number(bar.dataset.areaTop)];
+    const [width, height] = [Number(bar.dataset.areaWidth), Number(bar.dataset.areaHeight)];
+    return at.x >= left && at.x < left + width && at.y >= top && at.y < top + height;
+  });
+}
+
+/** The pointer moved: the bar of the drag handle whose area it is over shown and the drawing's pointer the
+ * left-and-right resize arrow, every other bar hidden (the user, 2026-12-17). */
+export function showHandleUnder(event: PointerEvent): void {
+  for (const bar of document.querySelectorAll(`[${HANDLE_SHOWN_ATTRIBUTE}]`)) {
+    bar.removeAttribute(HANDLE_SHOWN_ATTRIBUTE);
+  }
+  for (const grid of document.querySelectorAll(`.${OVER_HANDLE_CLASS}`)) {
+    grid.classList.remove(OVER_HANDLE_CLASS);
+  }
+  const grid = event.target instanceof Element ? event.target.closest<HTMLElement>(`.${CHARACTER_GRID}`) : null;
+  const at = grid ? pointerDot(grid, event) : null;
+  const bar = grid && at ? handleAt(grid, at) : undefined;
+  if (grid && bar) {
+    bar.setAttribute(HANDLE_SHOWN_ATTRIBUTE, '');
+    grid.classList.add(OVER_HANDLE_CLASS);
+  }
 }
 
 /** The lines and characters of a line of a drawing that show inside a box's padding, under whatever stands above the

@@ -75,8 +75,8 @@ impl UiWindow {
 
     /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so
     /// that the keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto
-    /// its scale's root in the default octave on the first step; on the Grid and the Kit onto the first step. Nothing on
-    /// Details or another page.
+    /// its scale's root in the default octave on the first step, the roll scrolled to center that row; on the Grid and
+    /// the Kit onto the first step. Nothing on Details or another page.
     pub(crate) fn land_in_drawing(&mut self) {
         let document = &self.session.document;
         let shown = shown_pattern(document, self.session.navigation.trail().top());
@@ -89,6 +89,8 @@ impl UiWindow {
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
         visit.cursor = Some(place);
+        let scroll = PatternScroll { top_pitch: None, ..self.pattern_scroll() };
+        self.store_pattern_scroll(scroll);
     }
 
     /// What a key does on a pattern's drawing; false where the keys are not on one, or where the key does nothing there

@@ -41,7 +41,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the Degree gauge | the vertical Degree gauge in the rows view, a bar on each step rising to the step's degree | `DegreeRow` |
 | the offsets gauge | the vertical offsets gauge in the offsets editor, a bar on each step rising or falling from the zero line | `OffsetsEditor` |
 | the length bars | the horizontal length bars on Arrange, as long as a scene or a clip plays | `LengthBar` |
-| the box, the frame | the double-lined box around what Arrange's cursor is on | `BoxCharacters` |
+| the box, the frame | the double-lined box around what Arrange's cursor is on | the `cursor` class Arrange's `marked` gives (`src/ux/tauri/web/src/looks/Arrange.tsx`) |
 | the triangle, the mark | `▶` at the left of the selected row | `SELECTED_MARK`, `cursor_mark` |
 | the slash, a blocked cell | a dim `/` in a cell that can't take a value | `MSG_BLOCKED_CELL`, `PatternRow::blocked` |
 | a toggle, the dot | `▣` in a cell that's on, the cell left blank when off | `ToggleRow`, `MSG_TOGGLE_ON` |

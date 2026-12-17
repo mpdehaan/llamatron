@@ -110,7 +110,7 @@ fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
     (0..)
         .zip(&grid.drawing.lines)
         .flat_map(|(line, text)| {
-            (0..text.chars().count() as u32).map(move |column| UiGridCell { line, column })
+            (0..text.chars().count() as u32).map(move |column| UiGridCell::new(line, column))
         })
         .collect()
 }
@@ -262,11 +262,12 @@ fn a_note_dragged_by_its_right_edge_ends_on_the_step_let_go() {
     let span = |window: &UiWindow| span_at(window, spot.step);
     let last = spot.step + span(&window) - 1;
     let edge = spot_cell(&mut window, spot.pitch, last, RollGrip::RightEdge);
-    let longer = spot_cell(&mut window, spot.pitch, spot.step + STEPS_DRAGGED, RollGrip::RightEdge);
+    let longer = spot_cell(&mut window, spot.pitch, spot.step + STEPS_DRAGGED, RollGrip::Body);
     drag(&mut window, edge, &[longer]);
     assert_eq!(span(&window), STEPS_DRAGGED + 1, "stretched to the step let go on");
-    let shorter = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::RightEdge);
-    drag(&mut window, longer, &[shorter]);
+    let edge = spot_cell(&mut window, spot.pitch, spot.step + STEPS_DRAGGED, RollGrip::RightEdge);
+    let shorter = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    drag(&mut window, edge, &[shorter]);
     assert_eq!(span(&window), 1, "shortened to its own step");
 }
 
@@ -284,9 +285,9 @@ fn one_box(reader: &UiDescriptionReader, role: Role) -> DotArea {
     areas[0]
 }
 
-/// The roll's cursor is an outline wherever it stands (3280 A): around the whole note a click put, with the grip on
-/// the note's right edge, and, the note taken away by Bksp, around the empty cell with no grip; no cell of the roll is
-/// drawn inverted.
+/// The roll's cursor is an outline wherever it stands (3280 A): hugging the whole note a click put, a little outside
+/// it, and, the note taken away by Bksp, around the same empty cell; no cell of the roll is drawn inverted, and no
+/// grip is drawn with the cursor, only the note's drag handle, which the pointer shows (the user, 2026-12-17).
 #[test]
 fn the_rolls_cursor_is_an_outline_around_a_note_and_around_an_empty_cell() {
     let mut window = on_empty_roll();
@@ -294,21 +295,47 @@ fn the_rolls_cursor_is_an_outline_around_a_note_and_around_an_empty_cell() {
     let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
     let target = drawing(&mut window);
     let mut reader = UiDescriptionReader::of(window);
-    let is_grip = |reader: &UiDescriptionReader| !reader.drawn_shapes(Role::CursorGrip).is_empty();
+    let handles = |reader: &UiDescriptionReader| reader.drawn_shapes(Role::DragHandle).len();
     reader.send(pressed(target, cell, UiClickCount::Single));
     reader.send(dragged(target, UiDragPhase::End, cell));
     let note = one_box(&reader, Role::Note);
     let cursor = one_box(&reader, Role::Cursor);
     assert!(cursor.left < note.left && cursor.left + cursor.width > note.left + note.width);
     assert!(cursor.top < note.top && cursor.top + cursor.height > note.top + note.height);
-    assert!(is_grip(&reader), "the grip on the note's right edge");
+    assert_eq!(handles(&reader), 1, "the note's one drag handle");
     assert_eq!(reader.drawn_runs(Role::Cursor), 0, "nothing inverted");
     reader.press(Key::Backspace);
     assert!(reader.drawn_shapes(Role::Note).is_empty(), "Bksp takes the note away");
     let empty = one_box(&reader, Role::Cursor);
     assert_eq!((empty.left, empty.top), (cursor.left, cursor.top), "around the same cell");
-    assert!(!is_grip(&reader), "no grip on an empty cell");
+    assert_eq!(handles(&reader), 0, "no handle without a note");
     assert_eq!(reader.drawn_runs(Role::Cursor), 0, "nothing inverted");
+}
+
+/// A note's length is dragged from a little past its right edge, inside its drag area, a quarter step either side of
+/// the edge (3288): pressed on the empty cell just after the note, at the character beside the edge, the drag
+/// stretches the note rather than putting the cursor on the empty cell.
+#[test]
+fn a_note_dragged_from_just_past_its_right_edge_stretches_it() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let start = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, start);
+    assert_eq!(span_at(&window, spot.step), 1, "a note of one step");
+    let next = spot_cell(&mut window, spot.pitch, spot.step + 1, RollGrip::Body);
+    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern");
+    let is_edge = |spot_at: Option<RollSpot>| {
+        spot_at.is_some_and(|at| at.step == spot.step && at.grip == RollGrip::RightEdge)
+    };
+    let on_line = drawn_cells(&window).into_iter().filter(|cell| cell.line == start.line);
+    let edge_cells: Vec<UiGridCell> =
+        on_line.filter(|cell| is_edge(window.roll_spot(&shown, *cell))).collect();
+    let past = *edge_cells.last().expect("the note's drag area");
+    assert_eq!(past.column + 1, next.column, "the drag area reaches into the next step's cell");
+    let longer = spot_cell(&mut window, spot.pitch, spot.step + STEPS_DRAGGED, RollGrip::Body);
+    drag(&mut window, past, &[longer]);
+    assert_eq!(span_at(&window, spot.step), 1 + STEPS_DRAGGED, "stretched from past its edge");
 }
 
 /// A note's right edge dragged over the next note stops on the step before it, as `]` does, the whole drag one undo
@@ -327,14 +354,14 @@ fn a_note_dragged_by_its_right_edge_is_held_to_its_limits_as_one_undo_step() {
     let steps = window.session.document.undo_step_count();
     let last = spot.step + span(&window) - 1;
     let edge = spot_cell(&mut window, spot.pitch, last, RollGrip::RightEdge);
-    let past = spot_cell(&mut window, spot.pitch, next_step + 1, RollGrip::RightEdge);
+    let past = spot_cell(&mut window, spot.pitch, next_step + 1, RollGrip::Body);
     drag(&mut window, edge, &[past]);
     assert_eq!(span(&window), next_step - spot.step, "held on the step before the next note");
     assert_eq!(pitch_at(&window, next_step), Some(spot.pitch), "the next note left as it was");
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
     let edge = spot_cell(&mut window, spot.pitch, next_step - 1, RollGrip::RightEdge);
     let before_start = spot.step.saturating_sub(1);
-    let back = spot_cell(&mut window, spot.pitch, before_start, RollGrip::RightEdge);
+    let back = spot_cell(&mut window, spot.pitch, before_start, RollGrip::Body);
     drag(&mut window, edge, &[back]);
     assert_eq!(span(&window), 1, "held at one step");
     window.session.step_history(HistoryDirection::Undo);
@@ -413,7 +440,7 @@ fn cell_under(
         .flat_map(|(target, grid)| {
             (0..).zip(&grid.drawing.lines).flat_map(move |(line, text)| {
                 let columns = 0..text.chars().count() as u32;
-                columns.map(move |column| (target, UiGridCell { line, column }))
+                columns.map(move |column| (target, UiGridCell::new(line, column)))
             })
         })
         .collect();

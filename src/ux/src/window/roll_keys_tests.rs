@@ -215,6 +215,26 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
     (grid.drawing.lines.iter().filter_map(label).collect(), on_cursor)
 }
 
+/// The Roll opens with its cursor's row in the middle of the rows shown: on the pattern's first note, and again after
+/// the roll was scrolled away from it and the Roll chosen anew from the Grid (the user, 2026-12-17).
+#[test]
+fn the_roll_opens_centered_on_the_patterns_first_note_even_after_scrolling_away() {
+    let mut window = on_roll();
+    let centered = |window: &mut UiWindow| {
+        let (rows, on) = roll_view(window);
+        let at = rows.iter().position(|row| *row == on).expect("the cursor's row shown");
+        assert!(at.abs_diff(rows.len() / 2) <= 1, "row {at} of {} is the middle", rows.len());
+        (on, rows.len())
+    };
+    let (first, rows_shown) = centered(&mut window);
+    press(&mut window, &vec![DOWN_KEY; rows_shown]);
+    assert_ne!(roll_view(&mut window).1, first, "the cursor left the first note");
+    let roll = Focus::Tab(tabs::ROLL);
+    let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
+    click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
+    assert_eq!(centered(&mut window).0, first, "the Roll chosen again centers the first note");
+}
+
 /// The piano roll scrolls only to keep its cursor in sight, as the text UI's does: Down inside the view moves the
 /// cursor and leaves the roll where it was; Down from the view's last pitch moves the roll by just that one pitch.
 #[test]

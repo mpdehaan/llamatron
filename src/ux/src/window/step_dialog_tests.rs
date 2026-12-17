@@ -38,7 +38,7 @@ const LISTEN_KEY: Key = Key::Character('l');
 /// The key that opens the Keyswitch dialog.
 const KEYSWITCH_KEY: Key = Key::Character('k');
 /// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
-const SECOND_QUALITY: UiGridCell = UiGridCell { line: 2, column: 2 };
+const SECOND_QUALITY: UiGridCell = UiGridCell::new(2, 2);
 
 /// The keys this file presses, each by what it does here.
 const CHORD_KEY: Key = Key::Character('h');
@@ -62,7 +62,7 @@ fn found_in_dialog(window: &mut UiWindow, text: &str, from: usize) -> UiGridCell
     let found = (0..).zip(&lines).find_map(|(line, drawn)| {
         let tail: String = drawn.chars().skip(from).collect();
         let column = tail.find(text).map(|at| from + tail[..at].chars().count())?;
-        Some(UiGridCell { line, column: u32::try_from(column).ok()? })
+        Some(UiGridCell::new(line, u32::try_from(column).ok()?))
     });
     found.unwrap_or_else(|| panic!("the dialog draws {text:?}: {lines:#?}"))
 }

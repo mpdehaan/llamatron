@@ -200,7 +200,7 @@ impl UiWindow {
     fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
         let room = drawing_room(self.room);
         let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
-        drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.column as usize)
+        drawing.roll_laid_out(room).roll_spot(room, cell.line as usize, cell.x())
     }
 
     /// A press on the note under the roll's cursor begins, by where on its cell it was pressed; nothing where no note is

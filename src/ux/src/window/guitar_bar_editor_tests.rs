@@ -113,7 +113,7 @@ fn click_first_cell(reader: &mut UiDescriptionReader) {
     let column = u32::try_from(numbers[..=at].chars().count()).expect("a column");
     let target = reader.details().and_then(|page| page.grid.as_ref()?.target).expect("a target");
     let line = u32::try_from(STROKES_LINE).expect("a line");
-    let cell = Some(UiGridCell { line, column });
+    let cell = Some(UiGridCell::new(line, column));
     let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
     reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
 }

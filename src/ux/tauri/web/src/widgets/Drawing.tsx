@@ -60,12 +60,36 @@ const tokenOf = (name: string) => Number(getComputedStyle(document.documentEleme
 export const cellDots = () => ({ across: tokenOf(DOTS_ACROSS_TOKEN), down: tokenOf(DOTS_DOWN_TOKEN) });
 
 /** The roles drawn only while the page's cursor is in the drawing. */
-const CURSOR_ROLES: Role[] = [RoleValues.Cursor, RoleValues.CursorGrip];
+const CURSOR_ROLES: Role[] = [RoleValues.Cursor];
 
-/** A primitive as its shape, in dots, with its role's class. */
+/** The class of a drawing the pointer stands over a drag handle's area in, which the style sheet gives the
+ * left-and-right resize pointer. */
+export const OVER_HANDLE_CLASS = 'over-handle';
+
+/** The role of a primitive, a drag handle's being its own. */
+const roleOf = (primitive: Primitive): Role =>
+  primitive.kind === PrimitiveKinds.Handle ? RoleValues.DragHandle : primitive.role;
+
+/** A primitive as its shape, in dots, with its role's class; a drag handle as its bar, carrying its area. */
 function Shape({ primitive }: { primitive: Primitive }) {
-  const kind = roleClass(primitive.role);
+  const kind = roleClass(roleOf(primitive));
   switch (primitive.kind) {
+    case PrimitiveKinds.Handle: {
+      const { area, bar } = primitive;
+      return (
+        <rect
+          class={kind}
+          x={bar.left}
+          y={bar.top}
+          width={bar.width}
+          height={bar.height}
+          data-area-left={area.left}
+          data-area-top={area.top}
+          data-area-width={area.width}
+          data-area-height={area.height}
+        />
+      );
+    }
     case PrimitiveKinds.Box: {
       const { left, top, width, height } = primitive.area;
       return <rect class={kind} x={left} y={top} width={width} height={height} />;
@@ -82,7 +106,7 @@ function Shape({ primitive }: { primitive: Primitive }) {
 function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: boolean }) {
   const columns = Math.max(0, ...drawing.lines.map((text) => Array.from(text).length));
   const lines = drawing.lines.length;
-  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(primitive.role));
+  const shown = drawing.primitives.filter((primitive) => isCursorIn || !CURSOR_ROLES.includes(roleOf(primitive)));
   const span = drawing.play_head;
   return (
     <svg

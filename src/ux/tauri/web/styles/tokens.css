@@ -51,12 +51,20 @@
   --key-sunk: inset -1px 1px 3px rgb(0 0 0 / 55%);
   --key-on-outline: 0 0 0 2px #ffffff;
   --hairline: 1px;
-  /* A drawing's heavy line, such as a bar line. */
+  /* A drawing's heavy line, such as a beat line or an octave's boundary, and its heaviest, a bar line. */
   --heavy-line: 2px;
-  /* A drawing's cursor outline; the play head's light and the blur of its glow. */
+  --heaviest-line: 3px;
+  /* A drawing's cursor outline; the play head's light and the soft glow around it, near and wide (the user,
+     2026-12-17). */
   --cursor-outline: 2px;
-  --play-head: rgb(255 255 255 / 90%);
-  --play-glow: 2px;
+  --play-head: rgb(255 255 255 / 95%);
+  --play-glow: drop-shadow(0 0 2px rgb(255 255 255 / 90%)) drop-shadow(0 0 6px rgb(255 255 255 / 60%))
+    drop-shadow(0 0 14px rgb(255 255 255 / 35%));
+  /* The ink's tints a drawing's lines take: a step line, a pitch's row line and an octave's boundary (the user's
+     mockup). */
+  --step-line-ink: color-mix(in srgb, var(--glass-ink) 25%, transparent);
+  --pitch-line-ink: color-mix(in srgb, var(--glass-ink) 15%, transparent);
+  --octave-line-ink: color-mix(in srgb, var(--glass-ink) 70%, transparent);
 
   /* Type: labels and headings, numbers, and the glass's pixel type. */
   --font-labels: 'labels', sans-serif;

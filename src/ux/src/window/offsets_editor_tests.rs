@@ -71,7 +71,7 @@ fn offsets(reader: &UiDescriptionReader) -> Option<Vec<Option<i64>>> {
 /// The character of the gauge at a level, on the first step.
 fn at_level(level: i64) -> UiGridCell {
     let line = u32::try_from(ZERO_LINE - level).expect("a line of the drawing");
-    UiGridCell { line, column: FIRST_STEP_COLUMN }
+    UiGridCell::new(line, FIRST_STEP_COLUMN)
 }
 
 /// A press of a button on the gauge's first step at a level.

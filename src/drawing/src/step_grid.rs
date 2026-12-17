@@ -63,7 +63,6 @@ impl StepGrid {
         StepColumns {
             span: StepSpan { first: self.first, last: self.last, beats: &self.beats },
             widths: self.widths,
-            sounding: self.sounding,
         }
     }
 
@@ -111,7 +110,7 @@ impl StepGrid {
         let row_lines: Vec<u32> =
             rows.flat_map(|(line, part)| *line..line + part.height() as u32).collect();
         if let (Some(first), Some(last)) = (row_lines.first(), row_lines.last()) {
-            columns.add_playing(drawing, (*first, *last));
+            drawing.play_head = columns.play_head_span((*first, *last));
         }
         let rules: Vec<(u32, RuledLineKind)> = placed
             .iter()
@@ -357,21 +356,13 @@ mod tests {
     }
 
     #[test]
-    fn the_step_sounding_glows_down_the_rows_where_the_play_head_can_stand() {
+    fn the_play_head_runs_down_the_rows_alone_with_no_glow_under_the_step_sounding() {
         let mut grid = grid_with_cursor();
         grid.sounding = Some(CURSOR_STEP);
         let drawing = grid.drawing(&[], &mut Map::default());
-        let glow = drawing.boxes_of(Role::Playing);
-        assert_eq!(glow.len(), 1);
-        assert_eq!(
-            (glow[0].top, glow[0].height),
-            (ROW_LINE * DOTS_DOWN, DOTS_DOWN),
-            "the rows alone"
-        );
+        assert!(drawing.boxes_of(Role::Playing).is_empty());
         let span = drawing.play_head.expect("where the play head can stand");
-        assert_eq!((span.top, span.bottom), (glow[0].top, glow[0].top + glow[0].height));
-        grid.sounding = None;
-        assert!(grid.drawing(&[], &mut Map::default()).boxes_of(Role::Playing).is_empty());
+        assert_eq!((span.top, span.bottom), (ROW_LINE * DOTS_DOWN, (ROW_LINE + 1) * DOTS_DOWN));
     }
 
     /// The grid under a section's heading goes on from the heading above, so its sides and its step lines start at

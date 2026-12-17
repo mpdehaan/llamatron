@@ -51,8 +51,8 @@ pub enum Role {
     HollowNote,
     /// Text standing on a note, such as its accidental.
     OnNote,
-    /// The right edge of the note under the cursor, which a drag changes its length by.
-    CursorGrip,
+    /// The bar at a note's right edge, shown while the pointer is over the area a drag changes its length from.
+    DragHandle,
     /// The line across a drawing at the moment playing.
     PlayHead,
     /// The line between two steps where neither a beat nor a bar starts.
@@ -63,6 +63,8 @@ pub enum Role {
     BarLine,
     /// The line under the lowest pitch of an octave.
     OctaveBoundary,
+    /// The line under a pitch's row, where no octave's boundary stands.
+    PitchLine,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
 }
@@ -121,9 +123,24 @@ pub struct RoleRun {
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "kind")]
 pub enum Primitive {
-    Line { from: Dot, to: Dot, role: Role },
-    Box { area: DotArea, role: Role },
-    Path { points: Vec<Dot>, role: Role },
+    Line {
+        from: Dot,
+        to: Dot,
+        role: Role,
+    },
+    Box {
+        area: DotArea,
+        role: Role,
+    },
+    Path {
+        points: Vec<Dot>,
+        role: Role,
+    },
+    /// A drag handle: the area the pointer starts a drag from and the bar shown while the pointer is over it.
+    Handle {
+        area: DotArea,
+        bar: DotArea,
+    },
 }
 
 impl Primitive {
@@ -132,6 +149,7 @@ impl Primitive {
             Primitive::Line { role, .. }
             | Primitive::Box { role, .. }
             | Primitive::Path { role, .. } => *role,
+            Primitive::Handle { .. } => Role::DragHandle,
         }
     }
 
@@ -139,7 +157,7 @@ impl Primitive {
     fn right_dot(&self) -> u32 {
         match self {
             Primitive::Line { from, to, .. } => from.x.max(to.x),
-            Primitive::Box { area, .. } => area.left + area.width,
+            Primitive::Box { area, .. } | Primitive::Handle { area, .. } => area.left + area.width,
             Primitive::Path { points, .. } => points.iter().map(|dot| dot.x).max().unwrap_or(0),
         }
     }

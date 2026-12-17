@@ -516,8 +516,9 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let roll = window.live_page().and_then(|page| page.grid);
     assert_ne!(roll, silent_roll, "the step playing is drawn");
     let roll = roll.expect("the roll");
+    assert!(roll.drawing.runs_of(Role::Playing).next().is_some(), "the step playing is lit");
     let is_glowing = roll.drawing.primitives.iter().any(|shape| shape.role() == Role::Playing);
-    assert!(is_glowing, "the step playing glows");
+    assert!(!is_glowing, "no block glows behind the step playing (the user, 2026-12-17)");
     let span = roll.drawing.play_head.expect("where the play head can stand");
     let lights = window.lights();
     let step_left = lights.playing_step.and_then(|step| span.dot(step, 0.0));
@@ -563,7 +564,8 @@ fn click_and_edit(
     let target = section.grid.target?;
     let clicked = (0..).zip(text.chars()).find_map(|(column, _)| {
         let before = cursor_row(window);
-        let press = UiPointerPress { cell: Some(UiGridCell { line, column }), ..press_of(target) };
+        let press =
+            UiPointerPress { cell: Some(UiGridCell::new(line, column)), ..press_of(target) };
         window.perform(UiUserInput::Pointer(press));
         let is_moved =
             cursor_row(window) != before || is_cursor_at(window, &section.title, line, column);

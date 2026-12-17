@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the step numbers and cells that the pattern editor's grids are made of, and the shapes they share: the rules,
-//! the frame's sides, the lines between steps, the cursor's outline, the glow under the step sounding and where the
-//! line of the moment playing can stand.
+//! the frame's sides, the lines between steps, the cursor's outline and where the line of the moment playing can
+//! stand.
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_strings::{labels, marks};
@@ -110,8 +110,8 @@ pub fn step_line_role(beats: &BeatSteps, step: usize) -> Role {
     }
 }
 
-/// Half the line between two cells, in dots, which the cursor's outline and the glow reach into on each side.
-const HALF_EDGE_DOTS: u32 = EDGE_WIDTH as u32 * DOTS_ACROSS / 2;
+/// Half the line between two cells, in dots, which the cursor's outline reaches into on each side.
+pub const HALF_EDGE_DOTS: u32 = EDGE_WIDTH as u32 * DOTS_ACROSS / 2;
 
 /// The dot across through the middle of a column.
 pub fn column_middle(column: usize) -> u32 {
@@ -185,13 +185,12 @@ pub struct StepSpan<'a> {
     pub beats: &'a BeatSteps,
 }
 
-/// Where a grid's steps stand across: the steps on screen with their beats, the widths of its labels and cells, and
-/// the step sounding where one is; and the shapes every grid of steps draws from them, in dots.
+/// Where a grid's steps stand across: the steps on screen with their beats and the widths of its labels and cells; and
+/// the shapes every grid of steps draws from them, in dots.
 #[derive(Clone, Copy)]
 pub struct StepColumns<'a> {
     pub span: StepSpan<'a>,
     pub widths: PatternGridWidths,
-    pub sounding: Option<usize>,
 }
 
 impl StepColumns<'_> {
@@ -249,7 +248,7 @@ impl StepColumns<'_> {
 
     /// The line at the left of a step, down from a dot to a dot, in the role its beat gives it.
     pub fn step_line(&self, step: usize, (top, bottom): (u32, u32)) -> Option<Primitive> {
-        let x = column_middle(self.cell_column(step)? - EDGE_WIDTH);
+        let x = self.line_dot(step)?;
         let (from, to) = (Dot { x, y: top }, Dot { x, y: bottom });
         Some(Primitive::Line { from, to, role: step_line_role(self.span.beats, step) })
     }
@@ -260,29 +259,24 @@ impl StepColumns<'_> {
         Some(outline((left, left + self.cell_dots()), line))
     }
 
-    /// The glow under the step sounding and where the line of the moment playing can stand, down the rows from a line
-    /// to a line.
-    pub fn add_playing(&self, drawing: &mut Drawing, (top, bottom): (u32, u32)) {
-        if let Some(left) = self.sounding.and_then(|step| self.cell_dot(step)) {
-            let area = DotArea {
-                left: left - HALF_EDGE_DOTS,
-                top: top * DOTS_DOWN,
-                width: self.cell_dots() + 2 * HALF_EDGE_DOTS,
-                height: (bottom + 1 - top) * DOTS_DOWN,
-            };
-            drawing.primitives.push(Primitive::Box { area, role: Role::Playing });
-        }
-        drawing.play_head = self.play_head_span((top, bottom));
+    /// The dot across of the line at the left of a step; none for a step off screen.
+    pub fn line_dot(&self, step: usize) -> Option<u32> {
+        Some(column_middle(self.cell_column(step)? - EDGE_WIDTH))
+    }
+
+    /// The dots across a step, from the line at its left to the line at its right.
+    pub fn step_dots(&self) -> u32 {
+        (self.widths.cell + EDGE_WIDTH) as u32 * DOTS_ACROSS
     }
 
     /// Where the line of the moment playing can stand, down the rows from a line to a line.
-    fn play_head_span(&self, (top, bottom): (u32, u32)) -> Option<PlayHeadSpan> {
+    pub fn play_head_span(&self, (top, bottom): (u32, u32)) -> Option<PlayHeadSpan> {
         let left = (self.cell_column(self.span.first)? - EDGE_WIDTH) as u32 * DOTS_ACROSS;
         Some(PlayHeadSpan {
             first_step: self.span.first as u32,
             last_step: self.span.last as u32,
             left,
-            step_width: (self.widths.cell + EDGE_WIDTH) as u32 * DOTS_ACROSS,
+            step_width: self.step_dots(),
             top: top * DOTS_DOWN,
             bottom: (bottom + 1) * DOTS_DOWN,
         })

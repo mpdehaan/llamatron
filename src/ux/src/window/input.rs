@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the person did, as the page reports it; the page never decides what an input means.
 
+use llamatron_drawing::drawn::DOTS_ACROSS;
 use llamatron_model::commands::command::Command;
 use llamatron_session::navigation::KeyRegion;
 use serde::Deserialize;
@@ -91,12 +92,26 @@ pub struct UiPointerPress {
     pub cell: Option<UiGridCell>,
 }
 
-/// A character of a drawing, by its line from the drawing's top and its column from its left, both from 0.
+/// A character of a drawing, by its line from the drawing's top and its column from its left, both from 0, and the dot
+/// across inside the character, from its left.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct UiGridCell {
     pub line: u32,
     pub column: u32,
+    pub dot: u32,
+}
+
+impl UiGridCell {
+    /// The character at a line and a column, from its left dot.
+    pub const fn new(line: u32, column: u32) -> UiGridCell {
+        UiGridCell { line, column, dot: 0 }
+    }
+
+    /// The dot across from the drawing's left.
+    pub fn x(self) -> u32 {
+        self.column * DOTS_ACROSS + self.dot
+    }
 }
 
 /// A click on a region that takes the keys, where nothing is to be clicked, such as a pattern's drawing: the keys go
