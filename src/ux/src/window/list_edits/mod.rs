@@ -25,7 +25,7 @@ use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
-use llamatron_session::open_dialog::PickerSubject;
+use llamatron_session::prompts::{Dropdown, PromptState};
 
 use crate::looks::lists::{pattern_group_place, shown_mode, shown_named_group};
 use crate::window::UiWindow;
@@ -35,10 +35,9 @@ impl UiWindow {
     /// other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
     pub(in crate::window) fn listed_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
-        if let Some(picker) =
-            self.session.picker().filter(|picker| *picker.subject() == PickerSubject::Songs)
-        {
-            return Some(ListedItem::song(songs_by_name(document.setlist()).get(picker.cursor())?));
+        if self.session.prompt().and_then(PromptState::dropdown) == Some(&Dropdown::Songs) {
+            let (_, cursor) = self.session.picker()?;
+            return Some(ListedItem::song(songs_by_name(document.setlist()).get(cursor)?));
         }
         if self.has_subwindow() || self.key_scope() == KeyScope::AboveList {
             return None;
@@ -189,7 +188,7 @@ impl UiWindow {
         let Some(item @ ListedItem::Named { .. }) = self.copied_item() else {
             return;
         };
-        self.go_back_from_subwindow();
+        self.session.close_prompt();
         self.run_on_listed(&COPY, item);
     }
 

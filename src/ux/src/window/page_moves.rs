@@ -29,7 +29,7 @@ pub enum UiPageMove {
     /// Another tab is shown, the cursor where its description puts it.
     TabShown,
     /// The cursor goes to a choice field, whose picker opens on its choices.
-    Pick(FieldId),
+    Pick(FieldId, FieldPicker),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
     NotBuilt(Focus, String),
     /// The cursor goes to a field, which an input changes.
@@ -172,20 +172,10 @@ pub fn tab_shown(details: &UiDetailsDescription) -> UiPageMove {
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
 /// known.
 pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMove> {
-    field_choices(details, name)?;
-    Some(UiPageMove::Pick(name.clone()))
-}
-
-/// The choices of a named choice field, as its picker lists them; none for a field of another kind or whose choices
-/// are not known.
-pub fn field_choices<'a>(
-    details: &'a UiDetailsDescription,
-    name: &FieldId,
-) -> Option<&'a FieldPicker> {
-    match &details.field(name)?.control {
-        UiFieldControl::Choice { choices: Some(choices) } => Some(choices),
-        _ => None,
-    }
+    let UiFieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
+        return None;
+    };
+    Some(UiPageMove::Pick(name.clone(), choices.clone()))
 }
 
 /// What a row of a page's list does when pressed: the row that adds one adds there, a row of a clip's list of

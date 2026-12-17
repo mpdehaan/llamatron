@@ -1,67 +1,39 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The dialog open over the page, the only one: which dialog it is and where its cursor stands, the window drawing it;
-//! the keys and clicks a pattern's step dialog takes; ESC closes it one layer at a time, and the prompt waiting with it
-//! where it showed that prompt.
+//! The dialog shown over the page, the only one, and every input to it: a dialog of its own (Help on a tab, a notice, a
+//! pattern's step dialog) or else the prompt waiting; its keys, a click on the place of it the view found under the
+//! pointer, and its answers, ESC closing it one layer at a time; the reply to the prompt handed back to be answered.
 
-use llamatron_core::editing::control::TextArea;
+use std::ops::Range;
+
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_model::commands::dialog::Dialog;
-use llamatron_model::objects::pattern::step_rows::StepWrite;
+use llamatron_model::commands::action::DialogAnswer;
+use llamatron_model::commands::dialog::{ChoiceTab, Dialog};
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS};
+use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_model::pages::chord_lists::ChordList;
 
 use crate::chord_dialog::home::ChordHome;
 use crate::chord_dialog::open::ChordDialog;
 use crate::input::key::Key;
 use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
-use crate::navigation::focus::FieldId;
+use crate::prompts::Reply;
 use crate::set_session::SetSession;
 
-/// The dialog open: a picker, Help on a tab, the prompt waiting asked by a question or a box, a notice, or a pattern's
-/// step dialog, the Chord dialog or the Keyswitch dialog.
+/// Help's tabs in their order.
+pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
+
+/// A dialog open of its own, over the prompt's: Help on a tab, a notice, or a pattern's step dialog, the Chord dialog or
+/// the Keyswitch dialog.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
-    Picker(OpenPicker),
     Help(TabName),
-    Confirmation(Confirmation),
     Notice(Dialog),
     Chord(Box<ChordDialog>),
     Keyswitch(KeyswitchPicker),
-}
-
-/// What a picker chooses: the sidebar's group shown, a choice field's value, a song of the set, or the answer to the
-/// prompt waiting.
-#[derive(Clone, Debug, PartialEq)]
-pub enum PickerSubject {
-    SidebarGroup,
-    Field(FieldId),
-    Songs,
-    Prompt,
-}
-
-/// A picker open: what it chooses and the row its cursor is on.
-#[derive(Clone, Debug, PartialEq)]
-pub struct OpenPicker {
-    subject: PickerSubject,
-    cursor: usize,
-}
-
-impl OpenPicker {
-    /// A picker of a subject, its cursor on a row.
-    pub fn new(subject: PickerSubject, cursor: usize) -> OpenPicker {
-        OpenPicker { subject, cursor }
-    }
-
-    /// What the picker chooses.
-    pub fn subject(&self) -> &PickerSubject {
-        &self.subject
-    }
-
-    /// The row the cursor is on.
-    pub fn cursor(&self) -> usize {
-        self.cursor
-    }
 }
 
 /// An answer button of a dialog: YES (or OK) and NO (or Cancel).
@@ -71,129 +43,193 @@ pub enum AnswerButton {
     No,
 }
 
-/// The prompt waiting, asked in a dialog: the answer button its cursor is on, and the area its box takes where the
-/// box has several lines.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Confirmation {
-    cursor: AnswerButton,
-    area: Option<TextArea>,
+/// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
+/// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, or elsewhere on a step dialog's
+/// drawing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DialogSpot {
+    Tab(usize),
+    Row(usize),
+    ChordRow(ChordList, usize),
+    FlyoutRow(usize),
+    Slot(usize),
+    Drawing,
 }
 
-impl Confirmation {
-    /// A confirmation, its cursor on YES, its box in an area where it has one.
-    pub fn new(area: Option<TextArea>) -> Confirmation {
-        Confirmation { cursor: AnswerButton::Yes, area }
-    }
+/// The rows a picker of so many rows shows: those of the tab its cursor's row stands in, else every row.
+pub fn shown_rows(tabs: &[ChoiceTab], cursor: usize, count: usize) -> Range<usize> {
+    let tab = tabs.iter().find(|tab| tab.rows.contains(&cursor));
+    tab.map_or(0..count, |tab| tab.rows.clone())
+}
 
-    /// The answer button the cursor is on.
-    pub fn cursor(&self) -> AnswerButton {
-        self.cursor
-    }
-
-    /// The area the box takes, where it has several lines.
-    pub fn area(&self) -> Option<TextArea> {
-        self.area
-    }
+/// The tab a key shows in a dialog's row of tabs, from the tab at a place among so many: Left and PgUp the tab before,
+/// Right and PgDn the tab after, stopping at either end, and Tab the tab after, after the last the first, as on a
+/// pattern's page; none for any other key.
+fn stepped_tab(key: Key, at: usize, count: usize) -> Option<usize> {
+    let stepped = match key {
+        Key::Left | Key::PageUp => at.checked_sub(1),
+        Key::Right | Key::PageDown => Some(at + 1).filter(|after| *after < count),
+        Key::Tab => (at + 1).checked_rem(count),
+        _ => return None,
+    };
+    Some(stepped.unwrap_or(at))
 }
 
 impl SetSession {
-    /// The dialog open, where one is.
+    /// The dialog of its own open, where one is.
     pub fn dialog(&self) -> Option<&OpenDialog> {
         self.dialog.as_ref()
     }
 
-    /// Open a dialog over the page, in place of any open.
+    /// The notice open, where one is.
+    pub fn notice(&self) -> Option<&Dialog> {
+        match &self.dialog {
+            Some(OpenDialog::Notice(notice)) => Some(notice),
+            _ => None,
+        }
+    }
+
+    /// Open a dialog over the page, in place of any dialog open and of the prompt waiting, which is refused.
     pub fn open_dialog(&mut self, dialog: OpenDialog) {
+        self.close_dialog();
+        self.close_prompt();
         self.dialog = Some(dialog);
     }
 
-    /// Close the dialog open, what waits on it still waiting; the Chord dialog puts its chord back, as NO does.
+    /// Close the dialog of its own open; the Chord dialog puts its chord back, as NO does.
     pub fn close_dialog(&mut self) {
         if let Some(OpenDialog::Chord(chord)) = self.dialog.take() {
             chord.answer(self, AnswerButton::No);
         }
     }
 
-    /// Close the dialog open one layer: the Chord dialog's fly-out alone where it is open, else the dialog.
-    pub fn step_back_in_dialog(&mut self) {
-        let is_flyout_closed = self.with_chord(|chord, session| chord.close_flyout(session));
-        if is_flyout_closed != Some(true) {
+    /// ESC: close the topmost thing, one layer at a time: the Chord dialog's fly-out, a dialog, the prompt waiting,
+    /// refused, then the page on top, never Arrange.
+    pub fn go_back(&mut self) {
+        if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
+            return;
+        }
+        if self.dialog.is_some() {
             self.close_dialog();
-        }
-    }
-
-    /// ESC on the dialog open: it closes one layer, and where it showed the prompt waiting, the prompt is refused, so
-    /// that nothing waits on it.
-    pub fn refuse_dialog(&mut self) {
-        let is_prompt = match &self.dialog {
-            Some(OpenDialog::Picker(picker)) => picker.subject == PickerSubject::Prompt,
-            Some(OpenDialog::Confirmation(_)) => true,
-            _ => false,
-        };
-        if is_prompt {
+        } else if self.prompt.is_some() {
             self.close_prompt();
-        }
-        self.step_back_in_dialog();
-    }
-
-    /// Open the Chord dialog on a pattern's step or a progression's chord, its cursor on a list, where the set holds
-    /// that chord.
-    pub fn pick_chord(&mut self, home: ChordHome, opens_on: ChordList) {
-        if let Some(chord) = ChordDialog::of(&self.document, home, opens_on) {
-            self.open_dialog(OpenDialog::Chord(Box::new(chord)));
+        } else {
+            self.navigation.close_page();
         }
     }
 
-    /// Open the Keyswitch dialog on a step of a pattern.
-    pub fn pick_keyswitches(&mut self, pattern: &str, step: usize) {
-        let picker = step_keyswitch_dialog(&self.document, pattern, None, step);
-        self.open_dialog(OpenDialog::Keyswitch(picker));
+    /// A key on the dialog shown: on Help, the keys that show another tab; on a pattern's step dialog, its own, ENTER
+    /// answering YES; on the prompt's, its picker's or its answer buttons' (`press_on_prompt`); nothing on a notice.
+    pub fn press_in_dialog(&mut self, key: Key) -> Option<Reply> {
+        let answer = match self.dialog.as_mut() {
+            None => return self.press_on_prompt(key),
+            Some(OpenDialog::Help(shown)) => {
+                let at = HELP_TABS.iter().position(|tab| tab == shown).unwrap_or_default();
+                *shown = *HELP_TABS.get(stepped_tab(key, at, HELP_TABS.len())?)?;
+                return None;
+            }
+            Some(OpenDialog::Keyswitch(picker)) => picker.press(key)?,
+            Some(OpenDialog::Chord(_)) => {
+                self.with_chord(|chord, session| chord.press(session, key)).flatten()?
+            }
+            Some(OpenDialog::Notice(_)) => return None,
+        };
+        self.answer_with(answer)
     }
 
-    /// Whether a pattern's step dialog is open.
-    pub fn has_step_dialog(&self) -> bool {
-        matches!(self.dialog, Some(OpenDialog::Chord(_) | OpenDialog::Keyswitch(_)))
+    /// A key on the prompt's dialog: on its picker, Up and Down move the cursor within the rows shown, stopping at
+    /// either end, the tab keys show another tab, the cursor on its first row, and ENTER chooses the row under the
+    /// cursor; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it.
+    fn press_on_prompt(&mut self, key: Key) -> Option<Reply> {
+        let Some(choices) = self.prompt_choices() else {
+            let state = self.prompt.as_mut()?;
+            match key {
+                Key::Left => state.button = AnswerButton::Yes,
+                Key::Right => state.button = AnswerButton::No,
+                Key::Enter => {
+                    let button = state.button;
+                    return self.answer_with(button);
+                }
+                _ => {}
+            }
+            return None;
+        };
+        let state = self.prompt.as_mut()?;
+        let cursor = state.cursor(&choices);
+        if key == Key::Enter {
+            return Some(Reply::Choice(choices.keys.get(cursor)?.clone()));
+        }
+        let tabs = state.dialog().choice_tabs();
+        let shown = shown_rows(tabs, cursor, choices.choices.len());
+        let at = tabs.iter().position(|tab| tab.rows == shown).unwrap_or_default();
+        let moved = match key {
+            Key::Up if cursor > shown.start => cursor - 1,
+            Key::Down if cursor + 1 < shown.end => cursor + 1,
+            _ => tabs.get(stepped_tab(key, at, tabs.len())?)?.rows.start,
+        };
+        state.move_cursor(moved);
+        None
     }
 
-    /// A key on the pattern's step dialog open: what it does there; YES where it chooses.
-    pub fn press_in_step_dialog(&mut self, key: Key) -> Option<AnswerButton> {
-        match self.dialog.as_mut()? {
-            OpenDialog::Keyswitch(picker) => picker.press(key),
-            _ => self.with_chord(|chord, session| chord.press(session, key)).flatten(),
+    /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
+    /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it; a click elsewhere, none,
+    /// closes the dialog as ESC does, as a click on the glass round it does (2559).
+    pub fn click_in_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
+        let Some(spot) = spot else {
+            self.go_back();
+            return None;
+        };
+        match (self.dialog.as_mut(), spot) {
+            (None, DialogSpot::Tab(at)) => {
+                let state = self.prompt.as_mut()?;
+                let start = state.dialog().choice_tabs().get(at)?.rows.start;
+                state.move_cursor(start);
+            }
+            (None, DialogSpot::Row(row)) => {
+                return Some(Reply::Choice(self.prompt_choices()?.keys.get(row)?.clone()));
+            }
+            (Some(OpenDialog::Help(shown)), DialogSpot::Tab(at)) => *shown = *HELP_TABS.get(at)?,
+            (Some(OpenDialog::Keyswitch(picker)), DialogSpot::Slot(slot)) => {
+                picker.toggle_slot(slot);
+            }
+            (Some(OpenDialog::Chord(_)), DialogSpot::ChordRow(list, row)) => {
+                self.with_chord(|chord, session| chord.click_row(session, list, row));
+            }
+            (Some(OpenDialog::Chord(_)), DialogSpot::FlyoutRow(row)) => {
+                self.with_chord(|chord, session| chord.click_flyout_row(session, row));
+            }
+            _ => {}
+        }
+        None
+    }
+
+    /// An answer given the dialog shown by its button or its key: YES or NO, or a picker's row under its cursor chosen.
+    pub fn answer_dialog(&mut self, answer: DialogAnswer) -> Option<Reply> {
+        match answer {
+            DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
+            DialogAnswer::No => self.answer_with(AnswerButton::No),
+            DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
+            DialogAnswer::Choose => None,
         }
     }
 
-    /// A click on a row of a list of the Chord dialog open.
-    pub fn click_chord_row(&mut self, list: ChordList, row: usize) {
-        self.with_chord(|chord, session| chord.click_row(session, list, row));
-    }
-
-    /// A click on a row of the Chord dialog's fly-out.
-    pub fn click_chord_flyout_row(&mut self, row: usize) {
-        self.with_chord(|chord, session| chord.click_flyout_row(session, row));
-    }
-
-    /// A slot of the Keyswitch dialog open flipped, as a click on it flips it.
-    pub fn toggle_keyswitch_slot(&mut self, slot: usize) {
-        if let Some(OpenDialog::Keyswitch(picker)) = self.dialog.as_mut() {
-            picker.toggle_slot(slot);
-        }
-    }
-
-    /// Answer the pattern's step dialog open, which closes: the Chord dialog keeps its chord or puts it back; the
-    /// Keyswitch dialog gives back what YES writes to its step.
-    pub fn answer_step_dialog(&mut self, answer: AnswerButton) -> Option<StepWrite> {
+    /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES
+    /// on the Keyswitch dialog writes its slots to its step; on the prompt's question or box YES is the reply and NO
+    /// refuses it; a picker takes no such answer.
+    fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
-            Some(OpenDialog::Chord(chord)) => {
-                chord.answer(self, answer);
-                None
+            Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
+            Some(OpenDialog::Keyswitch(picker)) => {
+                if let Some(write) = picker.answer(button) {
+                    self.run(&WRITE_STEP, Request::new(Target::Step(write)));
+                }
             }
-            Some(OpenDialog::Keyswitch(picker)) => picker.answer(answer),
-            other => {
-                self.dialog = other;
-                None
-            }
+            Some(other) => self.dialog = Some(other),
+            None if self.prompt_choices().is_some() => {}
+            None if button == AnswerButton::Yes => return self.prompt.as_ref().map(|_| Reply::Yes),
+            None => self.close_prompt(),
         }
+        None
     }
 
     /// Something done to the Chord dialog open with the session it writes its chord to; none where it is not open.
@@ -213,84 +249,89 @@ impl SetSession {
         Some(done)
     }
 
-    /// The picker open, where one is.
-    pub fn picker(&self) -> Option<&OpenPicker> {
-        match &self.dialog {
-            Some(OpenDialog::Picker(picker)) => Some(picker),
-            _ => None,
+    /// Open the Chord dialog on a pattern's step or a progression's chord, its cursor on a list, where the set holds
+    /// that chord.
+    pub fn pick_chord(&mut self, home: ChordHome, opens_on: ChordList) {
+        if let Some(chord) = ChordDialog::of(&self.document, home, opens_on) {
+            self.open_dialog(OpenDialog::Chord(Box::new(chord)));
         }
     }
 
-    /// Put the open picker's cursor on a row.
-    pub fn move_picker_cursor(&mut self, row: usize) {
-        if let Some(OpenDialog::Picker(picker)) = self.dialog.as_mut() {
-            picker.cursor = row;
-        }
+    /// Open the Keyswitch dialog on a step of a pattern.
+    pub fn pick_keyswitches(&mut self, pattern: &str, step: usize) {
+        let picker = step_keyswitch_dialog(&self.document, pattern, None, step);
+        self.open_dialog(OpenDialog::Keyswitch(picker));
     }
 
-    /// Put the open confirmation's cursor on an answer button.
-    pub fn move_answer_cursor(&mut self, button: AnswerButton) {
-        if let Some(OpenDialog::Confirmation(confirmation)) = self.dialog.as_mut() {
-            confirmation.cursor = button;
-        }
-    }
-
-    /// Show a tab of Help, where it is open.
-    pub fn show_help_tab(&mut self, tab: TabName) {
-        if let Some(OpenDialog::Help(shown)) = self.dialog.as_mut() {
-            *shown = tab;
-        }
-    }
-
-    /// The notice open, where one is.
-    pub fn notice(&self) -> Option<&Dialog> {
-        match &self.dialog {
-            Some(OpenDialog::Notice(notice)) => Some(notice),
-            _ => None,
-        }
-    }
-
-    /// Tell a notice under its title, in place of any dialog open, open until it is closed.
-    pub fn show_notice(&mut self, notice: Dialog) {
-        self.open_dialog(OpenDialog::Notice(notice));
+    /// The choices of the prompt waiting, where it asks by a picker, with the row its cursor is on.
+    pub fn picker(&self) -> Option<(FieldPicker, usize)> {
+        let choices = self.prompt_choices().filter(|_| self.dialog.is_none())?;
+        let cursor = self.prompt.as_ref()?.cursor(&choices);
+        Some((choices, cursor))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use llamatron_document::testing::fixtures::empty_set;
-    use llamatron_model::commands::dialog::{Check, Dialog};
+    use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 
+    use crate::input::key::Key;
     use crate::navigation::focus::FieldId;
-    use crate::open_dialog::{Confirmation, OpenDialog, OpenPicker, PickerSubject};
+    use crate::open_dialog::OpenDialog;
+    use crate::prompts::{Answered, Reply};
     use crate::set_session::SetSession;
 
-    /// ESC on a dialog showing the prompt waiting refuses the prompt; on any other dialog it leaves the prompt waiting.
+    /// ESC on the prompt's dialog refuses the prompt; a dialog of its own opened refuses it too, and closes with ESC.
     #[test]
-    fn esc_refuses_the_prompt_only_where_the_dialog_showed_it() {
+    fn esc_closes_the_dialog_shown_one_layer_at_a_time() {
         let mut session = SetSession::new(empty_set());
         let name = "bass";
-        session
-            .ask_in_box(FieldId::Name, Dialog::text_input(String::new(), name.into(), Check::Name));
-        assert!(session.prompt().is_some(), "the Name field's box waits");
-        session.open_dialog(OpenDialog::Picker(OpenPicker::new(PickerSubject::Songs, 0)));
-        session.refuse_dialog();
-        assert!(session.dialog().is_none(), "ESC closes the picker");
-        assert!(session.prompt().is_some(), "the prompt still waits");
-        session.open_dialog(OpenDialog::Confirmation(Confirmation::new(None)));
-        session.refuse_dialog();
+        let dialog = Dialog::text_input(String::new(), name.into(), Check::Name);
+        session.ask_in_box(FieldId::Name, dialog.clone(), None);
+        session.go_back();
         assert!(session.prompt().is_none(), "ESC on the prompt's dialog refuses it");
+        session.ask_in_box(FieldId::Name, dialog, None);
+        session.open_dialog(OpenDialog::Notice(Dialog::notice("", Vec::new())));
+        assert!(session.prompt().is_none(), "the notice stands in place of the prompt");
+        assert!(session.notice().is_some(), "the notice is open");
+        session.go_back();
+        assert!(session.notice().is_none(), "ESC closes the notice");
     }
 
-    /// A notice shown opens as the dialog, in place of any open, and closes as every dialog does.
+    /// The songs' dropdown answers with the place of the song the cursor chose, as the Song field's picker does.
     #[test]
-    fn a_notice_is_the_dialog_open_until_closed() {
+    fn the_songs_dropdown_answers_with_the_place_of_the_song_chosen() {
         let mut session = SetSession::new(empty_set());
-        session.open_dialog(OpenDialog::Picker(OpenPicker::new(PickerSubject::Songs, 0)));
-        session.show_notice(Dialog::notice("", Vec::new()));
-        assert!(session.notice().is_some(), "the notice is open");
-        assert!(session.picker().is_none(), "in place of the picker");
-        session.close_dialog();
-        assert!(session.notice().is_none(), "closed");
+        session.ask_song();
+        let (_, opened_on) = session.picker().expect("the songs' dropdown is open");
+        session.press_in_dialog(Key::Down);
+        let reply = session.press_in_dialog(Key::Enter).expect("ENTER chooses the row");
+        let Some(Answered::Field(field, Answer::Number(row))) = session.answer(reply) else {
+            panic!("the choice is handed back as the Song field's");
+        };
+        assert_eq!(field, FieldId::CurrentSong);
+        assert_eq!(
+            usize::try_from(row).ok(),
+            Some(opened_on + 1),
+            "the row below the current song"
+        );
+    }
+
+    /// NO on a question refuses it; YES is the reply that answers it.
+    #[test]
+    fn a_question_is_answered_by_the_button_under_the_cursor() {
+        let mut session = SetSession::new(empty_set());
+        let question = Dialog::yes_no(String::new(), Vec::new());
+        session.ask_in_box(FieldId::Name, question.clone(), None);
+        session.press_in_dialog(Key::Right);
+        assert_eq!(session.press_in_dialog(Key::Enter), None, "NO answers nothing");
+        assert!(session.prompt().is_none(), "NO refuses the question");
+        session.ask_in_box(FieldId::Name, question, None);
+        assert_eq!(
+            session.press_in_dialog(Key::Enter),
+            Some(Reply::Yes),
+            "the cursor starts on YES"
+        );
     }
 }

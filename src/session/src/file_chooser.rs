@@ -84,7 +84,8 @@ impl SetSession {
     /// saving stopped short, with no dialog or chooser left open to answer.
     pub fn go_on_quitting(&mut self) -> bool {
         let is_saved = self.is_quitting && !self.document.is_dirty();
-        if is_saved || (self.dialog.is_none() && self.choosing.is_none()) {
+        let is_asking = self.dialog.is_some() || self.prompt.is_some() || self.choosing.is_some();
+        if is_saved || !is_asking {
             self.is_quitting = false;
         }
         is_saved

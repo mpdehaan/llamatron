@@ -3,64 +3,115 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The prompt state machine: an operation run on a target asks its prompts one at a time, each reply checked into an
 //! answer, and is applied once it asks nothing more, its change one undo step; a pattern page's question, and a page's
-//! field typed in its box, ask their one prompt the same way, the answer handed back for the page's edit.
+//! field typed in its box or chosen in its dropdown, the songs' dropdown and the sidebar's groups' ask their one prompt
+//! the same way, the answer handed back for the page's edit. The prompt waiting is the dialog shown, with its cursor.
 
+use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::SharedRows;
-use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
+use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::lists::songs_by_name;
+use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
+use crate::navigation::KeyRegion;
+use crate::open_dialog::AnswerButton;
 use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
 
-/// What waits on a dialog, the dialog shown, and its values.
+/// What waits on a dialog, the dialog shown, its values, the row of its choices its cursor is on (none until it
+/// moves, on the choice it opens on), the answer button its cursor is on, and the area its box takes where it has
+/// several lines.
 #[derive(Clone)]
 pub struct PromptState {
     asking: Asking,
     dialog: Dialog,
     values: DialogValues,
+    cursor: Option<usize>,
+    pub(crate) button: AnswerButton,
+    area: Option<TextArea>,
 }
 
-/// What waits on a prompt: an operation with its request so far, a pattern page's question, or a page's field typed in
-/// its box, whose edit the front end makes once answered.
+/// What waits on a prompt: an operation with its request so far, a pattern page's question, a page's field typed in
+/// its box, or a choice in a dropdown, whose edit the front end makes once answered.
 #[derive(Clone)]
 enum Asking {
     Operation { operation: &'static Operation, request: Request },
     Page(PageQuestion),
     Field(FieldId),
+    Dropdown(Dropdown),
+}
+
+/// What a dropdown opened from: a choice field of the page, the song's button, or the sidebar's group.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Dropdown {
+    Field(FieldId),
+    Songs,
+    Group,
 }
 
 /// What a reply to the prompt led to: the operation's result, a pattern page's question with its answer, or a page's
-/// field with the text typed in its box.
+/// field with the text typed in its box or the place of the choice chosen in its dropdown.
 pub enum Answered {
     Operation(Result<Outcome, Refused>),
     Page(PageQuestion, Answer),
-    Field(FieldId, String),
+    Field(FieldId, Answer),
 }
 
 /// A reply to the prompt shown: YES, with the text its box holds where it has one, or a choice of its picker by the
 /// key it stores, none for the choice that leaves a field's setting out.
-#[derive(Clone, Copy, Debug)]
-pub enum Reply<'a> {
+#[derive(Clone, Debug, PartialEq)]
+pub enum Reply {
     Yes,
-    Choice(Option<&'a str>),
+    Choice(Option<String>),
 }
 
 impl PromptState {
-    /// What waits on a dialog, the dialog's values as it starts.
-    fn new(asking: Asking, dialog: Dialog) -> PromptState {
-        PromptState { asking, values: DialogValues::of(&dialog), dialog }
+    /// What waits on a dialog, the dialog's values as it starts, its cursor on YES and on the choice it opens on.
+    fn new(asking: Asking, dialog: Dialog, area: Option<TextArea>) -> PromptState {
+        let values = DialogValues::of(&dialog);
+        let button = AnswerButton::Yes;
+        PromptState { asking, dialog, values, cursor: None, button, area }
     }
 
     /// The dialog shown.
     pub fn dialog(&self) -> &Dialog {
         &self.dialog
+    }
+
+    /// The dropdown the choice stands in, where it stands in one.
+    pub fn dropdown(&self) -> Option<&Dropdown> {
+        match &self.asking {
+            Asking::Dropdown(dropdown) => Some(dropdown),
+            _ => None,
+        }
+    }
+
+    /// The row of some choices the cursor is on.
+    pub fn cursor(&self, choices: &FieldPicker) -> usize {
+        self.cursor.unwrap_or(choices.current)
+    }
+
+    /// Put the cursor on a row of the choices.
+    pub(crate) fn move_cursor(&mut self, row: usize) {
+        self.cursor = Some(row);
+    }
+
+    /// The answer button the cursor is on.
+    pub fn button(&self) -> AnswerButton {
+        self.button
+    }
+
+    /// The area the box takes, where it has several lines.
+    pub fn area(&self) -> Option<TextArea> {
+        self.area
     }
 
     /// Whether the dialog's picker marks the choice it opens on: a field's marks its value, as on its page; the
@@ -77,7 +128,7 @@ impl PromptState {
     fn rows(&self) -> Option<SharedRows> {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
-            Asking::Page(_) | Asking::Field(_) => None,
+            Asking::Page(_) | Asking::Field(_) | Asking::Dropdown(_) => None,
         }
     }
 
@@ -88,23 +139,34 @@ impl PromptState {
 
     /// The answer a reply gives the dialog: YES, a field's choice or text, or the dialog's own choice or text stored in
     /// its values and read back; nothing where the reply does not answer this dialog.
-    fn answer(&mut self, reply: Reply<'_>, setlist: &Setlist) -> Option<Result<Answer, Refused>> {
+    fn answer(&mut self, reply: Reply, setlist: &Setlist) -> Option<Result<Answer, Refused>> {
         let text = self.values.text();
         match (self.dialog.input(), reply) {
             (Some(DialogInput::Choice(_)), Reply::Choice(key)) => {
-                self.values.answer(&self.dialog, FieldEdit::Choose(key), setlist)
+                self.values.answer(&self.dialog, FieldEdit::Choose(key.as_deref()), setlist)
             }
             (Some(DialogInput::TextInput(_)), Reply::Yes) => {
                 self.values.answer(&self.dialog, FieldEdit::Type(&text), setlist)
             }
             (None, Reply::Yes) => Some(Ok(Answer::Yes)),
             (Some(DialogInput::Field(_)), Reply::Yes) => Some(Ok(Answer::Text(text))),
-            (Some(DialogInput::Field(_)), Reply::Choice(key)) => {
-                Some(Ok(Answer::Choice(key.map(str::to_string))))
-            }
+            (Some(DialogInput::Field(_)), Reply::Choice(key)) => Some(Ok(Answer::Choice(key))),
             _ => None,
         }
     }
+}
+
+/// Some choices as a dialog's rows, each by its name with the text beside it where it has one, choosing it giving its
+/// place.
+fn choice_rows(choices: &FieldPicker) -> Vec<ChoiceRow> {
+    let row = |(at, choice): (usize, &PickerChoice)| ChoiceRow {
+        cells: [Some(choice.name.clone()), choice.description.clone()]
+            .into_iter()
+            .flatten()
+            .collect(),
+        answer: Answer::Number(i64::try_from(at).unwrap_or_default()),
+    };
+    choices.choices.iter().enumerate().map(row).collect()
 }
 
 impl SetSession {
@@ -118,8 +180,7 @@ impl SetSession {
         match operation.dialog(self.document.scope(), &request) {
             Err(refused) => Some(Err(refused)),
             Ok(Some(dialog)) => {
-                let asking = Asking::Operation { operation, request };
-                self.prompt = Some(PromptState::new(asking, dialog));
+                self.ask(Asking::Operation { operation, request }, dialog, None);
                 None
             }
             Ok(None) => Some(self.apply(operation, &request)),
@@ -146,26 +207,59 @@ impl SetSession {
         self.prompt = None;
     }
 
+    /// Ask a dialog, waiting on its answer, in place of any dialog open.
+    fn ask(&mut self, asking: Asking, dialog: Dialog, area: Option<TextArea>) {
+        self.close_dialog();
+        self.prompt = Some(PromptState::new(asking, dialog, area));
+    }
+
     /// Ask a pattern page's question by its dialog, waiting on the answer.
     pub fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
-        self.prompt = Some(PromptState::new(Asking::Page(question), dialog));
+        self.ask(Asking::Page(question), dialog, None);
     }
 
-    /// Ask a page's field by the box its value is typed in, waiting on the text typed.
-    pub fn ask_in_box(&mut self, field: FieldId, dialog: Dialog) {
-        self.prompt = Some(PromptState::new(Asking::Field(field), dialog));
+    /// Ask a page's field by the box its value is typed in, the box in an area where it has several lines, waiting on
+    /// the text typed.
+    pub fn ask_in_box(&mut self, field: FieldId, dialog: Dialog, area: Option<TextArea>) {
+        self.ask(Asking::Field(field), dialog, area);
     }
 
-    /// Put a text typed or pasted into the box of the prompt waiting in place of what it held; nothing where none waits.
-    pub fn type_in_box(&mut self, text: String) {
+    /// Ask a choice in a dropdown under what it opened from, the cursor on the current choice, marked.
+    pub fn ask_in_dropdown(&mut self, dropdown: Dropdown, choices: &FieldPicker) {
+        let dialog = Dialog::choice("", choice_rows(choices)).with_current(choices.current);
+        self.ask(Asking::Dropdown(dropdown), dialog, None);
+    }
+
+    /// Ask a song of the set in the dropdown under the song's button: the songs by name in the order of the alphabet
+    /// whatever their letters' case, the current one current, and last the row that adds a song.
+    pub fn ask_song(&mut self) {
+        let songs = songs_by_name(self.document.setlist());
+        let current = songs.iter().position(|name| name == self.document.current_song_name());
+        let names = songs.into_iter().chain([MSG_WINDOW_ADD_ROW.to_string()]);
+        let choices = names.map(|name| PickerChoice { name, description: None }).collect();
+        let current = current.unwrap_or_default();
+        self.ask_in_dropdown(Dropdown::Songs, &FieldPicker { choices, current, keys: Vec::new() });
+    }
+
+    /// The choices of the prompt waiting, where it asks by a picker: the field's or the dialog's own choices.
+    pub fn prompt_choices(&self) -> Option<FieldPicker> {
+        self.prompted_row().filter(|row| row.choices.is_some()).map(|row| FieldPicker::of(&row))
+    }
+
+    /// Put a text typed or pasted into the box of the prompt waiting in place of what it held, cut to as many
+    /// characters as the box takes; nothing where none waits.
+    pub fn type_in_box(&mut self, text: &str) {
+        let longest = self.prompted_row().and_then(|row| row.longest).unwrap_or(usize::MAX);
         if let Some(state) = self.prompt.as_mut() {
-            state.values.type_text(text);
+            state.values.type_text(text.chars().take(longest).collect());
         }
     }
 
     /// Answer the prompt waiting: an operation's next prompt shown, or its result once it asks nothing more; a page's
-    /// question given its answer; a text that is no answer refused. None while a prompt waits, or where none did.
-    pub fn answer(&mut self, reply: Reply<'_>) -> Option<Answered> {
+    /// question given its answer; a field's or the songs' dropdown's choice handed back; a group of the sidebar's list
+    /// shown, the keys going to the list; a text that is no answer refused. None while a prompt waits, or where none
+    /// did.
+    pub fn answer(&mut self, reply: Reply) -> Option<Answered> {
         let mut state = self.prompt.take()?;
         let answer = match state.answer(reply, self.document.setlist())? {
             Ok(answer) => answer,
@@ -177,7 +271,21 @@ impl SetSession {
                 self.run(operation, request).map(Answered::Operation)
             }
             Asking::Page(question) => Some(Answered::Page(question, answer)),
-            Asking::Field(field) => Some(Answered::Field(field, state.values.text())),
+            Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field)) => {
+                Some(Answered::Field(field, answer))
+            }
+            Asking::Dropdown(Dropdown::Songs) => {
+                Some(Answered::Field(FieldId::CurrentSong, answer))
+            }
+            Asking::Dropdown(Dropdown::Group) => {
+                if let Answer::Number(group) = answer {
+                    self.navigation.give_keys(KeyRegion::List);
+                    self.navigation
+                        .sidebar_mut()
+                        .show_group(usize::try_from(group).unwrap_or_default());
+                }
+                None
+            }
         }
     }
 
@@ -195,7 +303,7 @@ impl SetSession {
 mod tests {
     use llamatron_core::editing::refused::Refused;
     use llamatron_document::testing::fixtures::empty_set;
-    use llamatron_model::commands::dialog::{Check, Dialog};
+    use llamatron_model::commands::dialog::{Answer, Check, Dialog};
     use llamatron_model::commands::operation::{Change, Operation, Request, Target};
     use llamatron_model::commands::outcome::{Outcome, ProgramRequest};
     use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -213,11 +321,11 @@ mod tests {
         let mut session = SetSession::new(empty_set());
         let (first, typed) = ("bass", "lead");
         let dialog = Dialog::text_input(String::new(), first.to_string(), Check::Name);
-        session.ask_in_box(FieldId::Name, dialog);
+        session.ask_in_box(FieldId::Name, dialog, None);
         let held = session.prompt().and_then(PromptState::text);
         assert_eq!(held.as_deref(), Some(first), "the box starts with the field's value");
-        session.type_in_box(typed.to_string());
-        let Some(Answered::Field(field, text)) = session.answer(Reply::Yes) else {
+        session.type_in_box(typed);
+        let Some(Answered::Field(field, Answer::Text(text))) = session.answer(Reply::Yes) else {
             panic!("YES hands the field back");
         };
         assert_eq!((field, text.as_str()), (FieldId::Name, typed));

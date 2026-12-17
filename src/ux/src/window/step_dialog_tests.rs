@@ -9,12 +9,13 @@
 
 use llamatron_core::data::Data;
 use llamatron_drawing::chord_dialog::FLYOUT_TITLE_LINES;
+use llamatron_model::commands::action::DialogAnswer;
 use llamatron_model::commands::command::Command;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_playback::realtime::preview::PreviewSource;
+use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::input::key::Key;
-use llamatron_session::open_dialog::AnswerButton;
 use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
 use super::pattern_edits_tests::press;
@@ -136,7 +137,7 @@ fn ok_keeps_the_chord_chosen_as_one_undo_step() {
     let (name, step) = roll_note(&window);
     let before = window.session.document.setlist().clone();
     press(&mut window, &[DOWN_KEY, DOWN_KEY]);
-    window.answer(AnswerButton::Yes);
+    window.answer_dialog(DialogAnswer::Yes);
     assert!(dialog_drawing(&mut window).is_none(), "OK closes the dialog");
     assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[1])), "OK keeps it");
     window.step_history(UiHistoryDirection::Undo);
@@ -199,7 +200,7 @@ fn k_opens_the_keyswitch_dialog_a_click_flips_a_slot_and_ok_writes_it() {
     );
     press(&mut window, &[KEYSWITCH_KEY]);
     click_in_dialog(&mut window, slot);
-    window.answer(AnswerButton::Yes);
+    window.answer_dialog(DialogAnswer::Yes);
     let written = row_at(&window, &name, PatternRowWords::KEYSWITCH, step);
     assert_eq!(written, Some(Data::List(vec![Data::Whole(0)])), "OK writes the slot picked");
 }

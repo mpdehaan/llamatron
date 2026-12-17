@@ -1,16 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The session's confirmation described on the glass, asking the prompt the session waits on, a question answered YES
-//! or a text typed in its box, the session's prompt holding the text, the cursor on the session's answer button; and a
-//! dialog that only tells something.
+//! The prompt waiting described on the glass as a confirmation, a question answered YES or a text typed in its box,
+//! the prompt holding the text and the answer button its cursor is on; and a dialog that only tells something.
 
-use llamatron_core::editing::control::TextArea;
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
-use llamatron_session::input::key::Key;
 use llamatron_session::open_dialog::AnswerButton;
+use llamatron_session::prompts::PromptState;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::button_bar::{enabled_buttons, UiBarButton};
@@ -19,85 +17,32 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// A confirmation described, showing the prompt the session waits on: its title, its lines, the answer button the
-/// keys' cursor is on, the area its box takes where it has several lines, and the most characters its box takes where
-/// they are declared.
-#[derive(Clone, Debug, PartialEq)]
-pub struct UiConfirmation {
-    title: String,
-    lines: Vec<String>,
-    cursor: AnswerButton,
-    area: Option<TextArea>,
-    longest: Option<usize>,
-}
-
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
 /// in place of YES and NO (the user, 2026-12-13).
 const TYPING_ANSWERS: [&str; 2] = [ActionTitle::OK, ActionTitle::CANCEL];
 
-impl UiConfirmation {
-    /// The prompt the session waits on, under its title with its lines under it, the cursor on an answer button.
-    pub fn new(title: &str, lines: Vec<String>, cursor: AnswerButton) -> UiConfirmation {
-        let title = title.to_string();
-        UiConfirmation { title, lines, cursor, area: None, longest: None }
-    }
-
-    /// The confirmation, its box an area of several lines of a size, where it has one.
-    pub fn in_area(self, area: Option<TextArea>) -> UiConfirmation {
-        UiConfirmation { area, ..self }
-    }
-
-    /// The confirmation, its box taking at most a number of characters, where its value declares one.
-    pub fn taking_at_most(self, longest: Option<usize>) -> UiConfirmation {
-        UiConfirmation { longest, ..self }
-    }
-
-    /// The dialog: its title over its lines, the box holding the prompt's text where it has one, and YES and NO, the
-    /// cursor on one.
-    pub fn subwindow(&self, text: Option<String>) -> UiSubwindowDescription {
-        let look = lines_look(&self.lines);
-        let buttons = if text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
-        let text_box = text.map(|text| UiTextBox {
-            target: UiTargetId(UiTargetRange::TextBox.first()),
-            text,
-            area: self.area,
-            longest: self.longest.and_then(|longest| u32::try_from(longest).ok()),
-        });
-        UiSubwindowDescription::dialog(&self.title, look, buttons)
-            .asking(button_action(self.cursor), text_box)
-    }
-
-    /// A text typed or pasted into the box, where the target is the box's, cut to as many characters as the box takes;
-    /// none where it was not the box's.
-    pub fn typed(&self, target: UiTargetId, text: String) -> Option<String> {
-        let is_box = target == UiTargetId(UiTargetRange::TextBox.first());
-        is_box.then(|| at_most(text, self.longest))
-    }
-}
-
-/// The command of an answer button, which its button on the glass gives.
-fn button_action(button: AnswerButton) -> Command {
-    match button {
+/// The prompt waiting in a confirmation: its title over its lines, the box holding the prompt's text where it has one,
+/// in the prompt's area, taking at most so many characters where that is declared, and YES and NO, or OK and Cancel
+/// under a box, the cursor on the prompt's answer button.
+pub fn confirmation_subwindow(
+    title: &str,
+    lines: &[String],
+    prompt: &PromptState,
+    longest: Option<usize>,
+) -> UiSubwindowDescription {
+    let text = prompt.text();
+    let buttons = if text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
+    let text_box = text.map(|text| UiTextBox {
+        target: UiTargetId(UiTargetRange::TextBox.first()),
+        text,
+        area: prompt.area(),
+        longest: longest.and_then(|longest| u32::try_from(longest).ok()),
+    });
+    let action = match prompt.button() {
         AnswerButton::Yes => Command::Yes,
         AnswerButton::No => Command::No,
-    }
-}
-
-/// A key on a confirmation: the answer button Left or Right puts the cursor on; none for any other key.
-pub fn stepped_answer(key: Key) -> Option<AnswerButton> {
-    match key {
-        Key::Left => Some(AnswerButton::Yes),
-        Key::Right => Some(AnswerButton::No),
-        _ => None,
-    }
-}
-
-/// A text cut to at most a number of characters, where there is one.
-fn at_most(text: String, longest: Option<usize>) -> String {
-    match longest {
-        Some(longest) if text.chars().count() > longest => text.chars().take(longest).collect(),
-        _ => text,
-    }
+    };
+    UiSubwindowDescription::dialog(title, lines_look(lines), buttons).asking(action, text_box)
 }
 
 /// YES and NO, as a dialog's buttons.
@@ -129,14 +74,22 @@ fn lines_look(lines: &[String]) -> UiPageDescription {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_session::open_dialog::AnswerButton;
+    use llamatron_document::testing::fixtures::empty_set;
+    use llamatron_model::commands::dialog::{Check, Dialog};
+    use llamatron_session::navigation::focus::FieldId;
+    use llamatron_session::set_session::SetSession;
 
-    use super::{UiConfirmation, TYPING_ANSWERS};
+    use super::{confirmation_subwindow, TYPING_ANSWERS};
     use crate::description::subwindow::UiSubwindowDescription;
 
-    /// The titles of a confirmation's answers, as its dialog shows them.
-    fn answers(confirmation: &UiConfirmation, text: Option<String>) -> Vec<String> {
-        let UiSubwindowDescription::Open { buttons, .. } = confirmation.subwindow(text) else {
+    /// The titles of the answers of the confirmation asking a dialog, as its dialog shows them.
+    fn answers(dialog: Dialog) -> Vec<String> {
+        let mut session = SetSession::new(empty_set());
+        session.ask_in_box(FieldId::Name, dialog, None);
+        let prompt = session.prompt().expect("the dialog is asked");
+        let UiSubwindowDescription::Open { buttons, .. } =
+            confirmation_subwindow("", &[], prompt, None)
+        else {
             panic!("a confirmation opens a dialog");
         };
         buttons.into_iter().map(|button| button.title).collect()
@@ -145,9 +98,8 @@ mod tests {
     /// A dialog that asks for a value typed answers OK and Cancel; one that only asks answers YES and NO.
     #[test]
     fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
-        let typing = UiConfirmation::new("Tempo", Vec::new(), AnswerButton::Yes);
-        assert_eq!(answers(&typing, Some(String::from("120"))), TYPING_ANSWERS);
-        let asking = UiConfirmation::new("Delete?", Vec::new(), AnswerButton::Yes);
-        assert_ne!(answers(&asking, None), TYPING_ANSWERS);
+        let typing = Dialog::text_input(String::new(), String::new(), Check::Text);
+        assert_eq!(answers(typing), TYPING_ANSWERS);
+        assert_ne!(answers(Dialog::yes_no(String::new(), Vec::new())), TYPING_ANSWERS);
     }
 }

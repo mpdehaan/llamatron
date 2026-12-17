@@ -128,7 +128,7 @@ impl UiWindow {
     /// Close any subwindow, back to the page.
     fn go_back_to_page(&mut self) {
         if self.has_subwindow() {
-            self.go_back();
+            self.session.go_back();
         }
     }
 }

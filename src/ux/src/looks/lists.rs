@@ -7,11 +7,11 @@
 //! the set's songs, which the top bar's song button drops down.
 
 use llamatron_document::Document;
+use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::pages::lists::{ListGroupKind, ListedRow};
 use llamatron_model::pages::sidebar_modes::{group_at, ModeRows, SidebarMode};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::sidebar::SidebarState;
-use llamatron_session::open_dialog::PickerSubject;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP,
@@ -22,8 +22,6 @@ use llamatron_strings::{fill, named};
 use crate::actions::hint;
 use crate::description::list::UiListDescription;
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
-use crate::description::subwindow::UiDropdownAnchor;
-use crate::window::picker::{UiPicker, UiPickerFrame};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The mode shown before one is chosen.
@@ -158,18 +156,15 @@ pub fn mode_of(target: UiTargetId) -> Option<SidebarMode> {
     SidebarMode::ALL.get(usize::try_from(at).ok()?).copied()
 }
 
-/// The picker of the mode's groups, the group shown current.
-pub fn group_picker(document: &Document, state: &SidebarState) -> UiPicker {
+/// The choices of the mode's groups, by their titles, the group shown current.
+pub fn group_choices(document: &Document, state: &SidebarState) -> FieldPicker {
     let groups = shown_mode(state).groups(document.scope());
-    let names: Vec<String> = groups.into_iter().map(|group| group.title).collect();
-    let current = state.group % names.len().max(1);
-    let anchor = UiDropdownAnchor::Target(group_target());
-    UiPicker::of_names(
-        PickerSubject::SidebarGroup,
-        UiPickerFrame::Dropdown(anchor),
-        names,
-        Some(current),
-    )
+    let choices: Vec<PickerChoice> = groups
+        .into_iter()
+        .map(|group| PickerChoice { name: group.title, description: None })
+        .collect();
+    let current = state.group % choices.len().max(1);
+    FieldPicker { choices, current, keys: Vec::new() }
 }
 
 #[cfg(test)]

@@ -11,7 +11,6 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::host::CommandHost;
-use llamatron_session::open_dialog::AnswerButton;
 use llamatron_session::playing::Started;
 use llamatron_session::set_session::SetSession;
 
@@ -63,7 +62,7 @@ impl CommandHost for UiWindow {
 
     fn navigate(&mut self, to: Move) {
         match to {
-            Move::Back => self.escape(),
+            Move::Back => self.session.go_back(),
             Move::ToArrange => self.show_arrange(),
             Move::Jump => self.jump(),
             Move::SetPage => self.open_or_close_set_settings(),
@@ -122,7 +121,7 @@ impl CommandHost for UiWindow {
     fn open_modal(&mut self, modal: Modal) {
         match modal {
             Modal::Help(tab) => self.open_or_close_help(tab),
-            Modal::Songs => self.open_songs_picker(),
+            Modal::Songs => self.session.ask_song(),
         }
     }
 
@@ -152,10 +151,8 @@ impl CommandHost for UiWindow {
     }
 
     fn answer_dialog(&mut self, answer: DialogAnswer) {
-        match answer {
-            DialogAnswer::Yes => self.answer(AnswerButton::Yes),
-            DialogAnswer::No => self.answer(AnswerButton::No),
-            DialogAnswer::Choose => self.choose_under_picker_cursor(),
+        if let Some(reply) = self.session.answer_dialog(answer) {
+            self.answer_prompt(reply);
         }
     }
 }

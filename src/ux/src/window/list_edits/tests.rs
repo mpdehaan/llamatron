@@ -118,7 +118,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
             assert!(window.sidebar().list.rows.iter().all(|row| !row.is_new_item), "{mode:?}");
             for key in [ADD_KEY, RENAME_KEY, COPY_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
                 press_keys(&mut window, &[key]);
-                window.go_back();
+                window.session.go_back();
             }
             assert_eq!(setlist(&window), before, "no key of the lists changes the set in {mode:?}");
             continue;
@@ -325,7 +325,7 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     let UiPageDescription::List(list) = look.as_ref() else { panic!("a list of groups") };
     let first = list.rows.first().map(|row| row.name().to_string());
     assert_eq!(first.as_deref(), Some(MSG_WINDOW_NO_GROUP), "(no group) is first");
-    while window.session.picker().is_some_and(|picker| picker.cursor() > 0) {
+    while window.session.picker().is_some_and(|(_, cursor)| cursor > 0) {
         press_keys(&mut window, &[Key::Up]);
     }
     press_keys(&mut window, &[Key::Enter]);
@@ -338,6 +338,21 @@ fn pattern_group_place_of(window: &UiWindow, group: &str) -> usize {
     pattern_group_place(&window.session.document, &kind).expect("the group is the set's")
 }
 
+/// The songs' dropdown opened, its cursor moved by the arrows onto a song.
+fn open_songs_on(window: &mut UiWindow, name: &str) {
+    window.session.ask_song();
+    let songs = songs_by_name(window.session.document.setlist());
+    let place = songs.iter().position(|each| each == name).expect("the song is listed");
+    let step = |window: &UiWindow| match window.session.picker() {
+        Some((_, cursor)) if cursor < place => Some(Key::Down),
+        Some((_, cursor)) if cursor > place => Some(Key::Up),
+        _ => None,
+    };
+    while let Some(key) = step(window) {
+        press_keys(window, &[key]);
+    }
+}
+
 /// The songs' dropdown: its last row asks a new song's name, OK adding it and turning to it; on a song, C copies it, N renames it and Backspace
 /// deletes it once asked; each one step of the history.
 #[test]
@@ -345,7 +360,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     let mut window = wizard_window();
     let before = setlist(&window);
     let songs = before.song_names().len();
-    window.open_songs_picker();
+    window.session.ask_song();
     for _ in 0..=songs {
         press_keys(&mut window, &[Key::Down]);
     }
@@ -355,14 +370,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     let added = window.session.document.current_song_name().to_string();
     assert_one_step(&mut window, &before, "adding a song");
 
-    let at = |window: &UiWindow, name: &str| {
-        songs_by_name(window.session.document.setlist()).iter().position(|each| each == name)
-    };
-    let open_on = |window: &mut UiWindow, name: &str| {
-        window.open_songs_picker();
-        let place = at(window, name).expect("the song is listed");
-        window.session.move_picker_cursor(place);
-    };
+    let open_on = open_songs_on;
     let before = setlist(&window);
     open_on(&mut window, &added);
     press_keys(&mut window, &[COPY_KEY]);

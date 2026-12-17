@@ -92,6 +92,7 @@ use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::program_start::open_at_start;
+use llamatron_session::prompts::Dropdown;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
@@ -112,7 +113,7 @@ use crate::lights::UiLightReport;
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern;
 use crate::looks::lists::{
-    describe_sidebar, group_picker, group_target, mode_of, place_cursors, row_columns,
+    describe_sidebar, group_choices, group_target, mode_of, place_cursors, row_columns,
 };
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::stress_table::describe_stress_table;
@@ -127,7 +128,7 @@ use crate::window::input::{
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
-use crate::window::targets::{UiTargetId, UiTargetTable};
+use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// A step to the sidebar's region above, or below.
 const UPWARD: isize = -1;
@@ -246,7 +247,7 @@ impl UiWindow {
             }
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
-            UiUserInput::Region(_) if self.has_subwindow() => self.escape(),
+            UiUserInput::Region(_) if self.has_subwindow() => self.session.go_back(),
             UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
                 self.session.navigation.click_sidebar(region);
             }
@@ -619,7 +620,11 @@ impl UiWindow {
             return perform(self, command, Some(key));
         }
         match self.key_scope() {
-            KeyScope::Dialog => self.press_in_subwindow(key),
+            KeyScope::Dialog => {
+                if let Some(reply) = self.session.press_in_dialog(key) {
+                    self.answer_prompt(reply);
+                }
+            }
             KeyScope::Bar => self.press_on_bar(key),
             KeyScope::AboveList => self.press_above_list(key, crossing),
             KeyScope::SidebarList if key == Key::Enter => self.open_sidebar_row(),
@@ -692,9 +697,9 @@ impl UiWindow {
         }
     }
 
-    /// A click while a dialog is open goes to the dialog (`click_in_dialog`). A click with the main button: while a
-    /// picker is open, on one of its tabs it shows that tab, on one of its rows it chooses that row, anywhere else it
-    /// closes the picker and does nothing more; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
+    /// A click with the main button while a dialog is shown goes to the session's dialog at the place of it under the
+    /// pointer (`dialog_spot`), any reply it gives answering the prompt; with the secondary button it does nothing.
+    /// A click with the main button: on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked. On a cell of a pattern's
@@ -705,14 +710,14 @@ impl UiWindow {
             return;
         }
         let is_main = press.button == UiPointerButton::Main;
-        let picker = self.session.picker().cloned();
-        if picker.is_none() && self.has_subwindow() {
-            if is_main {
-                self.click_in_dialog(press);
+        if self.has_subwindow() {
+            let reply = is_main.then(|| self.session.click_in_dialog(self.dialog_spot(press)));
+            if let Some(reply) = reply.flatten() {
+                self.answer_prompt(reply);
             }
             return;
         }
-        if picker.is_none() && (self.click_on_pattern(press) || self.click_on_own_editor(press)) {
+        if self.click_on_pattern(press) || self.click_on_own_editor(press) {
             self.session.navigation.give_keys(KeyRegion::Page);
             return;
         }
@@ -720,9 +725,7 @@ impl UiWindow {
             self.press_page_with_secondary(press.target);
             return;
         }
-        if let Some(open) = picker {
-            self.click_in_picker(&open, press);
-        } else if let Some(mode) = mode_of(press.target) {
+        if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
         } else if press.target == group_target() {
@@ -745,9 +748,6 @@ impl UiWindow {
     /// A press of the secondary button on a target: on a place of the page, nothing open over it, the page does what
     /// it does with such a click, the keys going there where it did anything (2550 B: on a field, what Bksp does).
     fn press_page_with_secondary(&mut self, target: UiTargetId) {
-        if self.session.picker().is_some() {
-            return;
-        }
         let Some(place) = self.page_place(target) else {
             return;
         };
@@ -777,8 +777,8 @@ impl UiWindow {
     fn type_into(&mut self, entry: UiTextEntry) {
         if entry.target == self.sidebar().filter {
             self.session.navigation.sidebar_mut().filter = entry.text;
-        } else {
-            self.type_in_confirmation(entry);
+        } else if entry.target == UiTargetId(UiTargetRange::TextBox.first()) {
+            self.session.type_in_box(&entry.text);
         }
     }
 
@@ -955,7 +955,8 @@ impl UiWindow {
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
     fn open_group_picker(&mut self) {
-        self.open_picker(group_picker(&self.session.document, self.session.navigation.sidebar()));
+        let groups = group_choices(&self.session.document, self.session.navigation.sidebar());
+        self.session.ask_in_dropdown(Dropdown::Group, &groups);
     }
 
     /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on
@@ -995,11 +996,9 @@ impl UiWindow {
             UiPageMove::Open(address) => {
                 self.open(address);
             }
-            UiPageMove::Pick(name) => {
+            UiPageMove::Pick(name, choices) => {
                 visit.cursor = Some(Focus::Field(name.clone()));
-                if let Some(picker) = self.field_picker(&name) {
-                    self.open_picker(picker);
-                }
+                self.session.ask_in_dropdown(Dropdown::Field(name), &choices);
             }
             UiPageMove::Act(place, action) => {
                 visit.cursor = Some(place);

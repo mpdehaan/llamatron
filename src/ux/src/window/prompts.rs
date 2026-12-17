@@ -7,16 +7,15 @@
 //! edit made once answered; and the one way every refusal is shown, in a dialog under its title where it has one, else
 //! in the status.
 
-use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::history::Renames;
 use llamatron_model::commands::dialog::{Answer, Dialog};
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::fields::picker::FieldPicker;
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
@@ -40,12 +39,12 @@ impl UiWindow {
 
     /// Answer the prompt shown: an operation's next prompt shown, or its result applied; a pattern page's question's
     /// edit made.
-    pub(crate) fn answer_prompt(&mut self, reply: Reply<'_>) {
+    pub(crate) fn answer_prompt(&mut self, reply: Reply) {
         let was_live = self.live_pages();
         match self.session.answer(reply) {
             Some(Answered::Operation(result)) => self.apply_result(result, &was_live),
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
-            Some(Answered::Field(field, text)) => self.type_into_field(&field, &text),
+            Some(Answered::Field(field, answer)) => self.answer_field(&field, answer),
             None => self.show_prompt(),
         }
     }
@@ -59,40 +58,14 @@ impl UiWindow {
         }
     }
 
-    /// The prompt the session waits on, in place of any subwindow open: a question in a dialog answered YES or NO; else
-    /// the field it asks by, as a page's field is asked.
+    /// The prompt the session waits on, shown as the session shows it: a field asked by a box starts holding its value,
+    /// as the page shows it.
     fn show_prompt(&mut self) {
-        self.go_back_from_subwindow();
-        let Some(state) = self.session.prompt() else { return };
-        if state.dialog().input().is_none() {
-            return self.confirm(None);
-        }
-        if let Some(row) = self.session.prompted_row() {
-            self.show_field_prompt(&row);
-        }
-    }
-
-    /// A field asked as a page's field is: a field of choices by its picker, the cursor on the choice it opens on; any
-    /// other by a box holding its value.
-    fn show_field_prompt(&mut self, row: &ResolvedRow) {
-        if row.choices.is_none() {
-            let (_, text) = typed_prompt(row, self.session.document.setlist());
-            self.session.type_in_box(text);
-            self.confirm(None);
-        } else if let Some(picker) = self.prompt_picker() {
-            self.open_picker(picker);
-        }
-    }
-
-    /// A row of the prompt's picker chosen, by the key it stores.
-    pub(crate) fn choose_in_prompt(&mut self, row: usize) {
-        let key = self
-            .session
-            .prompted_row()
-            .and_then(|facts| FieldPicker::of(&facts).keys.get(row).cloned());
-        if let Some(key) = key {
-            self.answer_prompt(Reply::Choice(key.as_deref()));
-        }
+        let Some(row) = self.session.prompted_row().filter(|row| row.choices.is_none()) else {
+            return;
+        };
+        let (_, text) = typed_prompt(&row, self.session.document.setlist());
+        self.session.type_in_box(&text);
     }
 
     /// A pattern page's question answered: the row's edit made, or refused; the number typed into the kit's lane.
@@ -128,7 +101,7 @@ impl UiWindow {
             None => {}
         }
         if let Some(notice) = outcome.notice {
-            self.show_notice(notice);
+            self.session.open_dialog(OpenDialog::Notice(notice));
         }
         if let Some(request) = outcome.request {
             self.carry_out(request);
@@ -179,7 +152,9 @@ impl UiWindow {
     pub fn show_refusal(&mut self, refusal: Refused) {
         let Refused { title, lines } = refusal;
         match title {
-            Some(title) => self.show_notice(Dialog::notice(title, lines)),
+            Some(title) => {
+                self.session.open_dialog(OpenDialog::Notice(Dialog::notice(title, lines)));
+            }
             None => self.session.tell_refusal(lines.into_iter().collect()),
         }
     }
@@ -187,11 +162,5 @@ impl UiWindow {
     /// Show what went wrong where the window failed, as a refusal said in a line is shown.
     pub fn show_failure(&mut self, text: String) {
         self.show_refusal(Refused::said(text));
-    }
-
-    /// A notice under its title, in place of any subwindow open, which ESC closes.
-    fn show_notice(&mut self, notice: Dialog) {
-        self.go_back_from_subwindow();
-        self.session.show_notice(notice);
     }
 }

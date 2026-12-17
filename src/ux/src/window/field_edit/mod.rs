@@ -81,26 +81,25 @@ impl UiWindow {
         }
     }
 
-    /// Store the choice of a picker's row in the field it was opened from.
-    pub(crate) fn choose_for_field(&mut self, id: &FieldId, row: usize) {
+    /// Store a field's answer: the choice of the row chosen in its dropdown, a song made current or added on the Song
+    /// field's and the songs' dropdown; or a text typed in its box, a setting's value or the page's new name.
+    pub(crate) fn answer_field(&mut self, id: &FieldId, answer: Answer) {
+        let chosen = match &answer {
+            Answer::Number(row) => usize::try_from(*row).ok(),
+            _ => None,
+        };
+        if let (FieldId::CurrentSong, Some(row)) = (id, chosen) {
+            return self.choose_song(row);
+        }
         let Some(edit) = self.field_subject(id) else {
             return;
         };
-        if *id == FieldId::CurrentSong {
-            return self.choose_song(row);
-        }
-        let key = self
-            .field_row(&edit)
-            .and_then(|row_facts| FieldPicker::of(&row_facts).keys.get(row).cloned());
-        if let Some(key) = key {
-            self.change_field(&edit, FieldEdit::Choose(key.as_deref()));
-        }
-    }
-
-    /// Store a text typed in a field's box: a setting's value, or the page's new name.
-    pub(crate) fn type_into_field(&mut self, id: &FieldId, text: &str) {
-        if let Some(edit) = self.field_subject(id) {
-            self.change_field(&edit, FieldEdit::Type(text));
+        let key =
+            |row: usize| Some(FieldPicker::of(&self.field_row(&edit)?).keys.get(row)?.clone());
+        match (answer, chosen.and_then(key)) {
+            (_, Some(key)) => self.change_field(&edit, FieldEdit::Choose(key.as_deref())),
+            (Answer::Text(text), _) => self.change_field(&edit, FieldEdit::Type(&text)),
+            _ => {}
         }
     }
 
@@ -253,8 +252,7 @@ impl UiWindow {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        self.session.ask_in_box(id, Dialog::text_input(title, text, check));
-        self.confirm(area);
+        self.session.ask_in_box(id, Dialog::text_input(title, text, check), area);
     }
 
     /// Rename what the page shows by the name typed, as Rename does.

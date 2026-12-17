@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Keyswitch dialog of a pattern's step, the session's (`KeyswitchPicker`), drawn on the glass as the text UI draws
 //! it: the line naming the instrument, then each slot with whether the step presses it, its name and its note, with OK
-//! and Cancel at its foot; and the slot a click on its drawing flips.
+//! and Cancel at its foot; and the slot a click on its drawing lands on.
 
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, toggle_mark, Styles};
 use llamatron_session::keyswitch_dialog::KeyswitchPicker;
-use llamatron_session::set_session::SetSession;
+use llamatron_session::open_dialog::DialogSpot;
 use llamatron_strings::labels::ColumnHeadings;
 use llamatron_strings::{fill, marks, named};
 
@@ -66,9 +66,7 @@ pub fn keyswitch_subwindow(picker: &KeyswitchPicker) -> UiSubwindowDescription {
     )
 }
 
-/// A click on a character of the Keyswitch dialog's drawing flips the slot clicked.
-pub fn click_keyswitch(session: &mut SetSession, cell: UiGridCell) {
-    if let Some(slot) = (cell.line as usize).checked_sub(LINES_ABOVE_SLOTS) {
-        session.toggle_keyswitch_slot(slot);
-    }
+/// The slot on the line of a character of the Keyswitch dialog's drawing; none above the slots.
+pub fn keyswitch_spot(cell: UiGridCell) -> Option<DialogSpot> {
+    (cell.line as usize).checked_sub(LINES_ABOVE_SLOTS).map(DialogSpot::Slot)
 }

@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Chord dialog of a pattern's step or a progression's chord, the session's (`ChordDialog`), drawn on the glass as
 //! the text UI draws it: its five lists side by side, the Borrow scale fly-out over them, the sentence and the
-//! keyboard, with OK and Cancel at its foot (1551 A); and the row a click on its drawing lands on, which the session
-//! takes as the arrows reaching it would, on a tension flipping it and on a Borrow scale row opening it (1552 A).
+//! keyboard, with OK and Cancel at its foot (1551 A); and the row a click on its drawing lands on (1552 A).
 
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
@@ -19,8 +18,7 @@ use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::chord_dialog::open::ChordDialog;
 use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
-use llamatron_session::open_dialog::OpenDialog;
-use llamatron_session::set_session::SetSession;
+use llamatron_session::open_dialog::DialogSpot;
 
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
@@ -114,20 +112,17 @@ fn drawn_cursor(drawing: &ChordDialogDrawing<'_>) -> UiDrawnCursor {
     }
 }
 
-/// A click on a character of the Chord dialog's drawing: while its fly-out is open, on a row of the fly-out, which
-/// borrows that row's scale type; else on a list's row, the cursor going there.
-pub fn click_chord(session: &mut SetSession, cell: UiGridCell) {
-    let Some(OpenDialog::Chord(dialog)) = session.dialog() else { return };
+/// The row under a character of the Chord dialog's drawing: while its fly-out is open, a row of the fly-out; else a
+/// list's row; none elsewhere.
+pub fn chord_spot(dialog: &ChordDialog, cell: UiGridCell) -> Option<DialogSpot> {
     let (line, column) = (cell.line as usize, cell.column as usize);
     let drawing = drawing(dialog.picker());
     if dialog.picker().has_flyout() {
-        let flyout_row = line.checked_sub(BOX_TOP).and_then(|line| drawing.flyout_row_at(line));
-        if let Some(row) = flyout_row {
-            session.click_chord_flyout_row(row);
-        }
-    } else if let Some((list, row)) = drawing.row_at(line, column) {
-        session.click_chord_row(list, row);
+        let row = drawing.flyout_row_at(line.checked_sub(BOX_TOP)?)?;
+        return Some(DialogSpot::FlyoutRow(row));
     }
+    let (list, row) = drawing.row_at(line, column)?;
+    Some(DialogSpot::ChordRow(list, row))
 }
 
 /// The fly-out's lines in a box laid over the dialog's lines, from their top, shifted right as the text UI shifts it.

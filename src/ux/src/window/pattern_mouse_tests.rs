@@ -21,6 +21,7 @@ use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::open_dialog::OpenDialog;
+use llamatron_session::prompts::Reply;
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -470,7 +471,8 @@ fn a_double_click_on_a_row_of_choices_opens_its_picker() {
     assert_eq!(dialog.title, row_label(accidental), "the picker is titled as the row");
     let sharp = Accidental::SHARP;
     let place = choice.rows.iter().position(|row| row.cells == [sharp]).expect("sharp offered");
-    window.choose_in_prompt(place);
+    let (choices, _) = window.session.picker().expect("the picker is open");
+    window.answer_prompt(Reply::Choice(choices.keys[place].clone()));
     assert_eq!(held(&window, &name, accidental, step), Some(Data::text(sharp)));
 }
 
