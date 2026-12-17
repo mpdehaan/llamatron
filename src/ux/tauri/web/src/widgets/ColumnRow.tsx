@@ -8,7 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { type UiGroupStyle, UiGroupStyleValues } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
-import { COLUMN_ROW, useFittedRow } from './scrolling';
+import { COLUMN_ROW, itemWithCursor, useFittedRow } from './scrolling';
 
 /** The class each style of group adds to a row of columns. */
 const STYLE_CLASSES: Record<UiGroupStyle, string> = {
@@ -16,22 +16,17 @@ const STYLE_CLASSES: Record<UiGroupStyle, string> = {
   [UiGroupStyleValues.Header]: `${COLUMN_ROW} header`,
 };
 
-/** The column the cursor stands in, among a row's columns. */
-function cursorColumn(columns: Element[]): number {
-  return columns.findIndex((column) => column.querySelector('.cursor'));
-}
-
 export function ColumnRow({ children, style }: { children: ComponentChildren; style: UiGroupStyle }) {
-  const area = useFittedRow<HTMLDivElement>(cursorColumn);
+  const area = useFittedRow<HTMLDivElement>(itemWithCursor);
   return (
     <div class={STYLE_CLASSES[style]}>
-      <span class="chevron before" data-scroll-columns="-1">
+      <span class="chevron before" data-scroll-run="-1">
         <Icon icon={ICONS.before} />
       </span>
       <div class="columns" ref={area}>
         {children}
       </div>
-      <span class="chevron after" data-scroll-columns="1">
+      <span class="chevron after" data-scroll-run="1">
         <Icon icon={ICONS.after} />
       </span>
     </div>

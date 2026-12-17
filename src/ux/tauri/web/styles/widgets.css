@@ -71,10 +71,9 @@
   z-index: 1;
 }
 
-.tab-row[data-more-before] .chevron.before,
-.tab-row[data-more-after] .chevron.after,
-.column-row[data-more-before] > .chevron.before,
-.column-row[data-more-after] > .chevron.after {
+/* Every row of whole items shows its chevron at each end with items past it. */
+[data-more-before] > .chevron.before,
+[data-more-after] > .chevron.after {
   display: flex;
 }
 
@@ -286,9 +285,8 @@
   overflow: hidden;
 }
 
-.column[hidden],
-.column-box[hidden],
-.tab[hidden] {
+/* An item of a row of whole items, a tab, a column or a group of the top bar, hidden whole where it does not fit. */
+[data-first-shown] > [hidden] {
   display: none;
 }
 

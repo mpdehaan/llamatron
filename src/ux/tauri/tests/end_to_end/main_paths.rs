@@ -37,8 +37,11 @@ use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{COPY, DOWN, INSERT, JUMP, LEFT, PASTE, RENAME, RIGHT, UNDO, UP};
+use crate::constants::{
+    COPY, DOWN, INSERT, JUMP, LEAST_WINDOW, LEFT, NARROW_WIDTH, PASTE, RENAME, RIGHT, UNDO, UP,
+};
 use crate::details::{UiFieldBoxes, UiPixelPosition};
+use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
 use crate::UiDoorStep;
@@ -280,6 +283,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
     crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
     crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_in_a_narrow_window(walk.tour);
+    the_top_bar_is_reached_whole_in_a_narrow_window(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -532,17 +536,18 @@ impl UiMainPaths<'_> {
     }
 
     /// The buttons of a bar the keys' cursor stands on, from its first to its last by Right: the top bar's or a foot's.
-    fn walk_along(&mut self, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
+    /// The bar is read by a function of the walk at each step.
+    fn walk_along(&mut self, mut read: impl FnMut(&mut Self) -> Option<String>) -> Vec<String> {
         self.press_times(LEFT, PRESSES_TO_AN_EDGE);
         // Left from the top bar's first goes on to the sidebar's mode keys, from whose last Right comes back.
         for _ in 0..PRESSES_TO_AN_EDGE {
-            if read(&self.keys_cursor()).is_some() {
+            if read(self).is_some() {
                 break;
             }
             self.tour.press(&[RIGHT]);
         }
         let mut walked: Vec<String> = Vec::new();
-        while let Some(on) = read(&self.keys_cursor()) {
+        while let Some(on) = read(self) {
             if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
                 break;
             }
@@ -551,6 +556,69 @@ impl UiMainPaths<'_> {
         }
         walked
     }
+}
+
+/// The top bar after its chevrons are clicked: every thing's name, those shown whole inside the window, whether each
+/// end has things past it, and the button under the keys' cursor with whether it shows whole.
+#[derive(Deserialize, Debug)]
+struct UiTopBarRun {
+    names: Vec<String>,
+    whole: Vec<String>,
+    more_before: bool,
+    more_after: bool,
+    cursor: Option<String>,
+    is_cursor_whole: Option<bool>,
+}
+
+/// The most clicks of a chevron it takes to cross the top bar's groups from one end to the other.
+const CLICKS_TO_AN_END: i32 = 20;
+
+fn top_bar_run(walk: &mut UiMainPaths<'_>, chevrons: i32) -> UiTopBarRun {
+    walk.tour.ask(&UiDoorStep::TopBarRun { chevrons })
+}
+
+/// In a window too narrow for the whole top bar, from Arrange: nothing of the bar runs past the window (layout rule 3);
+/// its chevrons, clicked from its first end to its last, show every thing of it whole in turn, its last end then having
+/// nothing past it; and the arrows reach every button of it, each shown whole as the keys' cursor stands on it. Back at
+/// the least size, the whole bar shows again.
+fn the_top_bar_is_reached_whole_in_a_narrow_window(walk: &mut UiMainPaths<'_>) {
+    while walk.can_go_back() {
+        walk.tour.press(&[ESC]);
+    }
+    let (_, height) = LEAST_WINDOW;
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width: NARROW_WIDTH, height });
+    let running_past = problems_of_rule(walk.tour, NOTHING_RUNS_PAST_RULE);
+    walk.tour.expect(running_past.is_empty(), format!("the top bar, narrow: {running_past:?}"));
+    let first = top_bar_run(walk, -CLICKS_TO_AN_END);
+    walk.tour.picture_named(&format!("Top bar {NARROW_WIDTH} wide first"));
+    let mut seen: BTreeSet<String> = first.whole.iter().cloned().collect();
+    let mut run = first;
+    for _ in 0..CLICKS_TO_AN_END {
+        run = top_bar_run(walk, 1);
+        seen.extend(run.whole.iter().cloned());
+    }
+    walk.tour.picture_named(&format!("Top bar {NARROW_WIDTH} wide last"));
+    let all: BTreeSet<String> = run.names.iter().cloned().collect();
+    walk.tour.expect(seen == all, format!("the chevrons show {seen:?} of {all:?}"));
+    walk.tour.expect(!run.more_after && run.more_before, format!("the last end shows {run:?}"));
+    let buttons = top_bar_actions(walk);
+    let mut cut = Vec::new();
+    walk.press_times(UP, PRESSES_TO_AN_EDGE);
+    let walked = walk.walk_along(|walk| {
+        let run = top_bar_run(walk, 0);
+        if run.is_cursor_whole == Some(false) {
+            cut.extend(run.cursor.clone());
+        }
+        run.cursor
+    });
+    walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
+    walk.tour.expect(cut.is_empty(), format!("the keys' cursor stands on {cut:?} not shown whole"));
+    let (width, height) = LEAST_WINDOW;
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+    let full = top_bar_run(walk, 0);
+    walk.tour
+        .expect(full.whole == full.names, format!("the top bar at {width} wide shows {full:?}"));
+    walk.tour.press(&[DOWN]);
 }
 
 /// The top bar's buttons where the person is, by their actions' names, from its left.
@@ -567,7 +635,7 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let buttons = top_bar_actions(walk);
     let modes = crate::first_sidebar().modes.len();
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
-    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
+    let walked = walk.walk_along(|walk| walk.keys_cursor().top_bar);
     walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
     for (at, name) in buttons.iter().enumerate() {
         if NEVER_PRESSED.iter().any(|id| format!("{id:?}") == *name) {
@@ -643,7 +711,7 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
     let offered =
         walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &[SIDEBAR_FOOT]));
-    let foot = walk.walk_along(|cursor| cursor.foot.clone());
+    let foot = walk.walk_along(|walk| walk.keys_cursor().foot);
     let offered: Vec<String> =
         offered.iter().map(|button| format!("{:?}", button.action)).collect();
     walk.tour.expect(

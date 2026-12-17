@@ -177,9 +177,14 @@
   --top-bar-height: 52px;
   /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
      ink of a name whose set or song has changes not saved. */
-  --set-name-width: min(var(--set-name-most), calc(var(--set-name-least) + 100vw - var(--window-least-width)));
+  --set-name-width: clamp(
+    var(--set-name-least),
+    calc(var(--set-name-least) + 100vw - var(--window-least-width)),
+    var(--set-name-most)
+  );
   /* The set's file name's box takes the room the stripe gives up, up to its most, and at the window's least width
-     leaves the bar room for every button it may show, the clock ending where the glass does. */
+     leaves the bar room for every button it may show, the clock ending where the glass does; in a window narrower
+     still it stays at its least, and the bar's groups that do not fit are hidden whole. */
   --set-name-most: 25ch;
   --set-name-least: 11ch;
   --window-least-width: 1280px;

@@ -28,6 +28,7 @@ body {
 /* Every button off the glass, raised as a calculator's key, sunk while pressed; one on the glass is drawn as the
    glass draws a box, flat. */
 .bar-button:not(.glass-stack *),
+.top-bar > .chevron,
 .song-button,
 .mode,
 .group {
@@ -38,6 +39,7 @@ body {
 }
 
 .bar-button:active:not(.greyed, .glass-stack *),
+.top-bar > .chevron:active,
 .song-name:active,
 .song-list:active,
 .mode:active,
@@ -56,6 +58,29 @@ body {
   padding: 0 var(--gap) 0 calc(var(--sidebar-width) + var(--page-glass-near));
   box-sizing: border-box;
   flex-shrink: 0;
+}
+
+/* The bar's controls, a row of whole groups taking the bar's room, those that do not fit hidden whole. */
+.bar-controls {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(var(--gap) * 2);
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* A chevron at an end of the bar's controls with groups past it: a key off the glass, its icon alone, shown only then. */
+.top-bar > .chevron {
+  position: static;
+  display: none;
+  align-items: center;
+  flex-shrink: 0;
+  height: var(--bar-button-height);
+  padding: 0 calc(var(--gap) * 0.7);
+  border: var(--hairline) solid var(--button-outline);
+  color: var(--label-ink);
 }
 
 /* The sidebar's mode keys at the bar's left, directly above the sidebar and within its width, standing apart from

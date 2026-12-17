@@ -28,6 +28,10 @@ pub(crate) const SHUTTING_DOWN: &str = "shutdown";
 pub(crate) const OFF: &str = "off";
 /// The boot's pictures in each of its stages, at a third and two thirds of the way through.
 pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
+/// The window's least size (answer 979), and a narrow window's width, where the top bar's things and Munge's tabs do
+/// not all fit (nothing may be cut however small the window: 2932 A).
+pub(crate) const LEAST_WINDOW: (u32, u32) = (1280, 800);
+pub(crate) const NARROW_WIDTH: u32 = 800;
 /// The set's file name, after the program's name, which is cut at its right where the bar is crowded.
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).

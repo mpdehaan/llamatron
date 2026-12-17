@@ -59,6 +59,8 @@ export const COLUMN_ROW = 'column-row';
 const ROUNDING = 1;
 /** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
 const RUN_AREA = 'data-first-shown';
+/** The mark on a row's area of the room it had when last fitted, in pixels. */
+const FITTED_ROOM = 'data-fitted-room';
 
 /** An item's width in its row, with its margins, such as a tab's before its group and the border it shares with the
  * next. */
@@ -74,9 +76,10 @@ function reachInRow(item: HTMLElement): number {
   return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
 }
 
-/** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from a first item where one
- * is given; else from the first shown before, where the kept item (the cursor's, or the tab chosen) is in that run, or
- * else the run that reaches the kept item from as far left as fits, as the tracker's does. Every other item is hidden
+/** Show the run of whole items of a row, a row of tabs, of columns or of the top bar's groups, that fits its area: from
+ * a first item where one is given; else from the first shown before, where the kept item (the cursor's, or the tab
+ * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
+ * and, where the area has grown wider, from earlier where the items before it now fit too. Every other item is hidden
  * whole, never cut at the area's edge, and each end of the row with items past it is marked, which shows its mark. */
 export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
   const items = [...area.children] as HTMLElement[];
@@ -116,6 +119,12 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
     }
   }
   const end = lastFrom(start);
+  // Where the area has grown wider, the items before the run that now fit beside it show too.
+  const isWider = room > Number(area.getAttribute(FITTED_ROOM) ?? room);
+  while (isWider && start > 0 && fits(start - 1, end)) {
+    start -= 1;
+  }
+  area.setAttribute(FITTED_ROOM, String(room));
   items.forEach((item, at) => (item.hidden = at < start || at > end));
   area.setAttribute(RUN_AREA, String(start));
   area.parentElement?.toggleAttribute(MORE_BEFORE, start > 0);
@@ -145,14 +154,19 @@ export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) 
   return area;
 }
 
-/** Move a row of tabs or of columns by one item at its chevron's end; false where the element is no such chevron. */
+/** The item of a row that holds the keys' cursor, none where it holds none. */
+export function itemWithCursor(items: Element[]): number {
+  return items.findIndex((item) => item.querySelector('.cursor'));
+}
+
+/** Move a row of whole items by one item at its chevron's end; false where the element is no such chevron. */
 export function scrollRowByChevron(element: Element): boolean {
-  const chevron = element.closest<HTMLElement>('[data-scroll-tabs], [data-scroll-columns]');
+  const chevron = element.closest<HTMLElement>('[data-scroll-run]');
   const area = chevron?.parentElement?.querySelector<HTMLElement>(`:scope > [${RUN_AREA}]`);
   if (!chevron || !area) {
     return false;
   }
-  const step = Number(chevron.dataset.scrollTabs ?? chevron.dataset.scrollColumns);
+  const step = Number(chevron.dataset.scrollRun);
   fitRow(area, Number(area.getAttribute(RUN_AREA)) + step, -1);
   return true;
 }

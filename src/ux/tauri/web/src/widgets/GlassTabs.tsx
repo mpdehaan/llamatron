@@ -36,7 +36,7 @@ export function GlassTabs({
   const row = useFittedRow<HTMLElement>(() => shown);
   return (
     <div class={`${TAB_ROW} ${kind}-row`}>
-      <span class="chevron before" data-scroll-tabs="-1">
+      <span class="chevron before" data-scroll-run="-1">
         <Icon icon={ICONS.moreBefore} />
         {`${CELL_GAP}${tabs.more}`}
       </span>
@@ -51,7 +51,7 @@ export function GlassTabs({
           );
         })}
       </nav>
-      <span class="chevron after" data-scroll-tabs="1">
+      <span class="chevron after" data-scroll-run="1">
         {`${tabs.more}${CELL_GAP}`}
         <Icon icon={ICONS.moreAfter} />
       </span>

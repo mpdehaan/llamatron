@@ -8,25 +8,28 @@
 
 use llamatron_model::objects::pattern::munge_table::MungeTab;
 
-use crate::constants::{LEFT, MUNGE_KEY, RIGHT};
+use crate::constants::{LEAST_WINDOW, LEFT, MUNGE_KEY, NARROW_WIDTH, RIGHT};
 use crate::tour::UiTour;
 use crate::UiDoorStep;
 
 /// ESC, by the web engine's name.
 const ESCAPE_KEY: &str = "Escape";
-/// The window's least size (answer 979), and the widths walked: the least, and a narrow window's, where Munge's tabs do
-/// not all fit (nothing may be cut however small the window: 2932 A).
-const LEAST_WINDOW: (u32, u32) = (1280, 800);
-const NARROW_WIDTH: u32 = 800;
+/// The widths walked: the least, and a narrow window's, where Munge's tabs do not all fit.
 const WIDTHS: [u32; 2] = [LEAST_WINDOW.0, NARROW_WIDTH];
 /// The layout rule that holds a row of tabs' ends, and the one that holds that nothing runs past what holds it.
 const TAB_ROW_RULE: &str = "24:";
-const NOTHING_RUNS_PAST_RULE: &str = "3:";
+pub(crate) const NOTHING_RUNS_PAST_RULE: &str = "3:";
+/// The regions whose problems are told after their name, as "sidebar: 3: …".
+const NAMED_REGIONS: [&str; 2] = ["sidebar: ", "top bar: "];
 
-/// The problems a stop's layout rule of a number finds.
-fn problems_of_rule(tour: &mut UiTour, rule: &str) -> Vec<String> {
+/// The problems a stop's layout rule of a number finds, in every region.
+pub(crate) fn problems_of_rule(tour: &mut UiTour, rule: &str) -> Vec<String> {
     let report: crate::window::UiStopReport = tour.ask(&UiDoorStep::Stop);
-    report.layout_problems().iter().filter(|each| each.starts_with(rule)).cloned().collect()
+    let rule_of = |each: &str| -> bool {
+        let told = NAMED_REGIONS.iter().find_map(|region| each.strip_prefix(region));
+        told.unwrap_or(each).starts_with(rule)
+    };
+    report.layout_problems().iter().filter(|each| rule_of(each)).cloned().collect()
 }
 
 /// Munge's row of tabs at one tab, in a window of one width: rule 24's problems told, the picture recorded under the

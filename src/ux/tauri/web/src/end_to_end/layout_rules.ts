@@ -140,8 +140,19 @@ function runsPast(element: HTMLElement): boolean {
 
 /** Rule 3: nothing overlaps; nothing runs past the region; only an area that says it scrolls scrolls. */
 function nothingOverlapsOrRunsPast(region: HTMLElement): string[] {
+  const scrolling = [region, ...all(region, '*')]
+    .filter((element) => !element.classList.contains(SCROLL_AREA) && runsPast(element))
+    .map((element) => `3: ${element.className || element.tagName} holds more than it shows, though it does not scroll`);
+  return [...nothingPlacedOverlapsOrRunsPast(region), ...scrolling, ...drawingsFitAcross(region)];
+}
+
+/** Rule 3, for what a person points at: no target, button or area that scrolls overlaps another or runs past the
+ * region. */
+function nothingPlacedOverlapsOrRunsPast(region: HTMLElement): string[] {
   const box = region.getBoundingClientRect();
-  const placed = all(region, `[data-target], .${SCROLL_AREA}`).filter((element) => !isScrolledAway(element, region));
+  const placed = all(region, `[data-target], [data-action], .${SCROLL_AREA}`).filter(
+    (element) => !isScrolledAway(element, region),
+  );
   const outside = placed
     .filter((element) => !isInside(element.getBoundingClientRect(), box))
     .map((element) => `3: "${element.textContent}" runs past its region`);
@@ -152,10 +163,7 @@ function nothingOverlapsOrRunsPast(region: HTMLElement): string[] {
       .filter((other) => overlaps(element.getBoundingClientRect(), other.getBoundingClientRect()))
       .map((other) => `3: "${element.textContent}" overlaps "${other.textContent}"`),
   );
-  const scrolling = [region, ...all(region, '*')]
-    .filter((element) => !element.classList.contains(SCROLL_AREA) && runsPast(element))
-    .map((element) => `3: ${element.className || element.tagName} holds more than it shows, though it does not scroll`);
-  return [...outside, ...overlapping, ...scrolling, ...drawingsFitAcross(region)];
+  return [...outside, ...overlapping];
 }
 
 /** Rule 3, for a drawing: drawn for the room the glass gives it, its every line of text stands inside its box across,
@@ -295,10 +303,17 @@ function topsMeet(sidebar: HTMLElement): string[] {
     : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
 
+/** The box of the first element a selector names, where it is drawn: none where it is absent or hidden whole, as a
+ * group of the top bar that does not fit the window. */
+function drawnBox(selector: string): DOMRect | undefined {
+  const element = document.querySelector(selector);
+  return element && !element.closest('[hidden]') ? element.getBoundingClientRect() : undefined;
+}
+
 /** Rule 13: the top bar's first button, Back to Arrange, stands in line with the page's glass, its left edge the
- * glass's. */
+ * glass's, wherever it is shown. */
 function firstButtonOverGlass(): string[] {
-  const first = document.querySelector(".top-bar [data-action='BackToArrange']")?.getBoundingClientRect();
+  const first = drawnBox(".top-bar [data-action='BackToArrange']");
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
   if (!first || !stack || isOneEdge([first.left, stack.left])) {
     return [];
@@ -306,9 +321,9 @@ function firstButtonOverGlass(): string[] {
   return [`13: the top bar's first button starts at ${first.left}, the glass at ${stack.left}`];
 }
 
-/** Rule 14: the top bar's clock ends on the right where the page's glass does. */
+/** Rule 14: the top bar's clock ends on the right where the page's glass does, wherever it is shown. */
 function clockOverGlass(): string[] {
-  const clock = document.querySelector('.clock')?.getBoundingClientRect();
+  const clock = drawnBox('.clock');
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
   if (!clock || !stack || isOneEdge([clock.right, stack.right])) {
     return [];
@@ -339,7 +354,7 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
 }
 
 /** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 17) and on the sidebar
- * (3, 6, 7 and 8). */
+ * (3, 6, 7 and 8), and on the top bar (3). */
 /** A text's whole width in its own font, laid out on one line, whatever box holds it: a measure WebKit's scrollWidth
  * does not give of a text it cuts with an ellipsis. */
 function naturalWidth(element: HTMLElement): number {
@@ -518,8 +533,9 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
   return [...problems];
 }
 
-/** The marks a click scrolls by: a row of tabs' More marks, an area's text arrows and a column group's chevrons. */
-const SCROLL_MARKS = '[data-scroll-tabs], [data-scroll-rows], [data-scroll-columns]';
+/** The marks a click scrolls by: a row's chevrons (a row of tabs' More marks, a column group's) and an area's text
+ * arrows. */
+const SCROLL_MARKS = '[data-scroll-run], [data-scroll-rows]';
 
 /** Rule 23: every scroll mark shown on the glass, More, ▲ and ▼ and a column group's chevrons, overlaps no other shown
  * mark and no target shown, so that nothing a person clicks stands over another (3126). */
@@ -672,6 +688,8 @@ export function brokenRules(): string[] {
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
+  const topBar = document.querySelector<HTMLElement>('.top-bar');
+  const onTopBar = topBar ? nothingPlacedOverlapsOrRunsPast(topBar).map((problem) => `top bar: ${problem}`) : [];
   const drawn = [
     ...drawingsSitInOneGrid(glass),
     ...charactersFitOneCell(glass),
@@ -696,6 +714,7 @@ export function brokenRules(): string[] {
     ...onGlass,
     ...drawn,
     ...onSidebar,
+    ...onTopBar,
     ...across,
     ...dialogTabsWhole(),
     ...tabRowsShowTheirEnds(),
