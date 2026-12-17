@@ -179,20 +179,14 @@
   --case-margin: 25px;
   --page-glass-near: calc(var(--case-margin) - var(--gap));
   --top-bar-height: 52px;
-  /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
-     ink of a name whose set or song has changes not saved. */
-  --set-name-width: clamp(
-    var(--set-name-least),
-    calc(var(--set-name-least) + 100vw - var(--window-least-width)),
-    var(--set-name-most)
-  );
-  /* The set's file name's box takes the room the stripe gives up, up to its most, and at the window's least width
-     leaves the bar room for every button it may show, the clock ending where the glass does; in a window narrower
-     still it stays at its least, and the bar's groups that do not fit are hidden whole. */
-  --set-name-most: 25ch;
-  --set-name-least: 11ch;
-  --window-least-width: 1280px;
-  --song-button-width: 20ch;
+  /* The set's file name's box and the song's button, each one fixed width in every window, so that nothing after them
+     moves; and the ink of a name whose set or song has changes not saved. Together they leave the bar room for every
+     button it may show at the window's least width, the clock ending where the glass does, the stripe taking the room
+     of a wider window; the box holds a name such as "duck_blur.yml" whole, as the text UI showed the set's whole name,
+     and a song's name longer than its button is cut (3925 C). In a window narrower still, the bar's groups that do not
+     fit are hidden whole. */
+  --set-name-width: 16ch;
+  --song-button-width: 15ch;
   --top-bar-icon-size: 14px;
   --unsaved-ink: #ff3b3b;
   /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */

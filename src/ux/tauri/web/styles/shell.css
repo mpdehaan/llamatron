@@ -99,7 +99,7 @@ body {
 }
 
 /* The set's file name in a box of its own width, and the song's name in its button, each cut at its right, so that
-   nothing after them moves; the box gives way first where the bar is crowded. */
+   nothing after them moves. */
 .set-name,
 .song-button {
   font-size: var(--label-size);
@@ -139,10 +139,12 @@ body {
   color: var(--unsaved-ink);
 }
 
-/* The song's button: its name, then its ▾, the two parts of one button of its own width. */
+/* The song's button: its name, then its ▾, the two parts of one button of its own width, which a long name never
+   widens. */
 .song-button {
   display: flex;
   flex: 0 0 var(--song-button-width);
+  min-width: 0;
   height: var(--bar-button-height);
   box-sizing: border-box;
   border: var(--hairline) solid var(--button-outline);
