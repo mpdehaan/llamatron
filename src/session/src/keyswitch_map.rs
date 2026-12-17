@@ -232,7 +232,7 @@ impl SetSession {
             changed.map_err(Refused::said)
         });
         if let Err(refused) = written {
-            self.tell_refusal(refused.lines.concat());
+            self.show_refusal(refused);
         }
     }
 }
