@@ -919,6 +919,10 @@ LCD.
    examples still use "More Generators", and why.
 
 ### LCD. The graphic LCD glass (1542 A): part of the port, right before the song wizard
+Order of what is left (the user, 2026-12-17: "arrange and the sidebar sooner than dialogs and the keyboards. arrange
+before the sidebar also"): the time signature's lines and Grouping (building); the Roll's taller rows (3316 A); step 6,
+Arrange; step 8, the sidebar; then step 5's batch 3 (the keyboards) and batch 4 (dialogs, pickers, tables); the
+keyswitch lights and the step dialogs' tour pictures; step 7, the curves (its details to the user first).
 The code design the lane wrote (run 10) is agreed: 1564 A (build as designed, on the character lattice), 1565 A (all
 text drawings change together in one step), 1566 no velocity strip for now (accents are often used instead; velocity
 stays editable on the Grid), 1567 B (the Roll's octave boundary takes no line of its own: the rows close up and the
@@ -1001,7 +1005,12 @@ is going to expect them to feel basically the same, and has the same needs of pr
 and everything else"), as the text UI's sound picker listened only through FluidSynth.
 
 ### W. The song wizard (the wiring plan's step 27)
-After LCD. As scratch/UX_WIRING_PLAN.md step 27 says.
+After LCD. As scratch/UX_WIRING_PLAN.md step 27 says. When porting and completing it (the user, 2026-12-17), read and
+use the Musician's planned fixes (the queue's "Musician's fixes": 3296 to 3305 in scratch/reviews/musician_review.md,
+3310 A, 3311 A; among them, the wizard's drummer never gives way, 3299, and the wizard never fills a Musician's
+Sections table, 3300) and Phrasing from the meter (GEN-25), so the songs it writes use them. The work may have been in
+the middle of improving the choruses it writes (find where that stood in the wizard's ideas and designs); the user also
+wants improved verses.
 
 ### Z. The end of the port
 The wiring plan's steps 32 (the review of the whole window, brought to the user; nothing deleted before the user's
@@ -1331,14 +1340,34 @@ When a question waits on the user, do synth work that needs no mockup.
 - A tab's enabled toggle clicked on the tab itself (the user, 3271: "on various tabs there is a toggle icon showing
   whether it is enabled or not, this toggle is not something you can actually click on the tab. It would be nice to
   actually be able to click it there with the mouse on the tab as well").
+- UX-77's lines (3329 A, the user: "Make this happen soon"), next on lane2 once the alignment fix lands: first the bug
+  that a 3/4 pattern draws 4/4's lines; then four weights of line (bar, group, beat, step) from the time signature and
+  its grouping, the default groupings, and Grouping as a choice on the song and on a pattern's Details (the pattern's
+  taken from the song's while their time signatures match); its ideas file entry holds the
+  examples. A test pictures 4/4, 3/4, 6/8, 7/8 and 11/8.
+- GEN-25, Phrasing from the meter (agreed 3335 A; its ideas file entry holds the design), right after UX-77's lines
+  and grouping, which it needs; the three demos using Phrasing sound the same where possible, at least close.
 - A Back button in the top bar right after `←A` (the user, 2026-12-17): the arrow alone, its tooltip "Back (Esc)", doing
   exactly what ESC does, defined once with ESC's command; drawn dim and doing nothing where ESC does nothing (3314 A);
   the window's least width measured with it and any change brought to the user. Next on lane2 after its run 168.
 - The top bar's buttons all as tall as the sidebar mode buttons (the user, 2026-12-17: "They are currently slightly
   smaller and harder to read"), set once where the top bar's buttons are styled, their tops and bottoms on one line
   across the whole bar ("they should line up horizontally in a clean way"); with the Back button.
+- The chords editor's parts that are choices (Quality, Scale, Tensions) go round at their ends with `[` and `]`, as
+  every row of choices does (4011); the Degree stays held at its ends, being a number (4060); docs/generators/CHORDS.md's
+  key table changed with it. Left from lane3's run 150, which wrote it and set it aside unlanded.
 - OTH-118, Fades on the Scene and Pattern pages (the user: "feature idea to put at end of queue"; its ideas file entry
   holds the answers).
+- The set file format's cleanup (the user, 3337 A, 3343 A: after the LCD work and Fades, before Musician's fixes; one
+  feature on one lane, landing whole): the findings 1 to 15 of scratch/reviews/file_format_audit.md (every value plain
+  data of its kind; no unit words, packed values or several spellings), with 3340 A (a setting only on or off is `true`
+  or `false`; a choice whose word is "off" is written `none` in the file, still shown "Off"), 3341 A (no groove is
+  `false` on songs, tracks and scenes; `null` stays "unset, follow the level above"; a groove named "false" is written
+  quoted), and the same for every setting that takes a text such as a name and can also be turned off (the user):
+  `false` is off, unset is left out (or `null` in a list), a text is the value, one general mechanism for every such
+  setting; 3346 A: a track or scene can still turn the song's groove off, its picker showing the song's groove first,
+  marked as from above, and "no groove" as a choice), 3342 A (files saved after the switch read by YAML
+  1.2's rules; older files read as today). A migration for older files; every export unchanged byte for byte.
 - Musician's fixes (the user, 3306 A: "just fix it for now", without bringing the design): the findings 3296 to 3305
   in scratch/reviews/musician_review.md; 3310 A (a Musician follows Chords from whatever its Instrument, except on a
   drum track); 3311 A (Some and Often about 6 dB and 12 dB softer, Often also drops the notes between the beats, Plays
