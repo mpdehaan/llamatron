@@ -104,7 +104,7 @@ impl SetSession {
     }
 
     /// ESC: close the topmost thing, one layer at a time: the Chord dialog's fly-out, a dialog, the prompt waiting,
-    /// refused, then the page on top, never Arrange.
+    /// refused (a sound's trial on its picker stopped), then the page on top, never Arrange.
     pub fn go_back(&mut self) {
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
             return;
@@ -113,14 +113,21 @@ impl SetSession {
             self.close_dialog();
         } else if self.prompt.is_some() {
             self.close_prompt();
+            self.stop_sound_trial_left(None);
         } else {
             self.navigation.close_page();
         }
     }
 
+    /// A key on the dialog shown (`press_on_dialog`), a sound's trial stopped where the key leaves its sound.
+    pub fn press_in_dialog(&mut self, key: Key) -> Option<Reply> {
+        let reply = self.press_on_dialog(key);
+        self.stop_sound_trial_left(reply)
+    }
+
     /// A key on the dialog shown: on Help, the keys that show another tab; on a pattern's step dialog, its own, ENTER
     /// answering YES; on the prompt's, its picker's or its answer buttons' (`press_on_prompt`); nothing on a notice.
-    pub fn press_in_dialog(&mut self, key: Key) -> Option<Reply> {
+    fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
         let answer = match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
             Some(OpenDialog::Help(shown)) => {
@@ -171,10 +178,17 @@ impl SetSession {
         None
     }
 
+    /// A click on the place of the dialog shown the view found under the pointer (`click_on_dialog`), a sound's trial
+    /// stopped where the click leaves its sound.
+    pub fn click_in_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
+        let reply = self.click_on_dialog(spot);
+        self.stop_sound_trial_left(reply)
+    }
+
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
     /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it; a click elsewhere, none,
     /// closes the dialog as ESC does, as a click on the glass round it does (2559).
-    pub fn click_in_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
+    fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
             self.go_back();
             return None;
@@ -203,14 +217,16 @@ impl SetSession {
         None
     }
 
-    /// An answer given the dialog shown by its button or its key: YES or NO, or a picker's row under its cursor chosen.
+    /// An answer given the dialog shown by its button or its key: YES or NO, or a picker's row under its cursor chosen;
+    /// a sound's trial on the picker stopped.
     pub fn answer_dialog(&mut self, answer: DialogAnswer) -> Option<Reply> {
-        match answer {
+        let reply = match answer {
             DialogAnswer::Yes => self.answer_with(AnswerButton::Yes),
             DialogAnswer::No => self.answer_with(AnswerButton::No),
             DialogAnswer::Choose if self.dialog.is_none() => self.press_on_prompt(Key::Enter),
             DialogAnswer::Choose => None,
-        }
+        };
+        self.stop_sound_trial_left(reply)
     }
 
     /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES

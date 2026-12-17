@@ -10,6 +10,7 @@ mod page_walk;
 mod pages;
 mod placeholders;
 mod set_page;
+mod sound_picker;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;

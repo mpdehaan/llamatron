@@ -42,13 +42,14 @@ pub struct PromptState {
 }
 
 /// What waits on a prompt: an operation with its request so far, a pattern page's question, a page's field typed in
-/// its box, or a choice in a dropdown, whose edit the front end makes once answered.
+/// its box, or a choice in a dropdown, with the rows its field reads where it is a setting's, whose edit the front end
+/// makes once answered.
 #[derive(Clone)]
 enum Asking {
     Operation { operation: &'static Operation, request: Request },
     Page(PageQuestion),
     Field(FieldId),
-    Dropdown(Dropdown),
+    Dropdown(Dropdown, Option<SharedRows>),
 }
 
 /// What a dropdown opened from: a choice field of the page, the song's button, or the sidebar's group.
@@ -91,7 +92,7 @@ impl PromptState {
     /// The dropdown the choice stands in, where it stands in one.
     pub fn dropdown(&self) -> Option<&Dropdown> {
         match &self.asking {
-            Asking::Dropdown(dropdown) => Some(dropdown),
+            Asking::Dropdown(dropdown, _) => Some(dropdown),
             _ => None,
         }
     }
@@ -125,12 +126,13 @@ impl PromptState {
         }
     }
 
-    /// The rows of settings the operation's target's fields show, which a field's prompt asks of; none for a page's
-    /// question or a target with none.
-    fn rows(&self) -> Option<SharedRows> {
+    /// The rows of settings the operation's target's fields show, which a field's prompt asks of, or the rows a
+    /// dropdown's field reads; none for a page's question or a target with none.
+    pub(crate) fn rows(&self) -> Option<SharedRows> {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
-            Asking::Page(_) | Asking::Field(_) | Asking::Dropdown(_) => None,
+            Asking::Dropdown(_, rows) => rows.clone(),
+            Asking::Page(_) | Asking::Field(_) => None,
         }
     }
 
@@ -250,10 +252,16 @@ impl SetSession {
         self.ask(Asking::Field(field), dialog, area);
     }
 
-    /// Ask a choice in a dropdown under what it opened from, the cursor on the current choice, marked.
-    pub fn ask_in_dropdown(&mut self, dropdown: Dropdown, choices: &FieldPicker) {
+    /// Ask a choice in a dropdown under what it opened from, with the rows its field reads where it is a setting's, the
+    /// cursor on the current choice, marked.
+    pub fn ask_in_dropdown(
+        &mut self,
+        dropdown: Dropdown,
+        rows: Option<SharedRows>,
+        choices: &FieldPicker,
+    ) {
         let dialog = Dialog::choice("", choice_rows(choices)).with_current(choices.current);
-        self.ask(Asking::Dropdown(dropdown), dialog, None);
+        self.ask(Asking::Dropdown(dropdown, rows), dialog, None);
     }
 
     /// Ask a song of the set in the dropdown under the song's button: the songs by name in the order of the alphabet
@@ -264,7 +272,8 @@ impl SetSession {
         let names = songs.into_iter().chain([MSG_WINDOW_ADD_ROW.to_string()]);
         let choices = names.map(|name| PickerChoice { name, description: None }).collect();
         let current = current.unwrap_or_default();
-        self.ask_in_dropdown(Dropdown::Songs, &FieldPicker { choices, current, keys: Vec::new() });
+        let choices = FieldPicker { choices, current, keys: Vec::new() };
+        self.ask_in_dropdown(Dropdown::Songs, None, &choices);
     }
 
     /// The choices of the prompt waiting, where it asks by a picker: the field's or the dialog's own choices.
@@ -300,13 +309,13 @@ impl SetSession {
                 self.run(operation, request).map(Answered::Operation)
             }
             Asking::Page(question) => Some(Answered::Page(question, answer)),
-            Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field)) => {
+            Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field), _) => {
                 Some(Answered::Field(field, answer))
             }
-            Asking::Dropdown(Dropdown::Songs) => {
+            Asking::Dropdown(Dropdown::Songs, _) => {
                 Some(Answered::Field(FieldId::CurrentSong, answer))
             }
-            Asking::Dropdown(Dropdown::Group) => {
+            Asking::Dropdown(Dropdown::Group, _) => {
                 if let Answer::Number(group) = answer {
                     self.navigation.give_keys(KeyRegion::List);
                     self.navigation

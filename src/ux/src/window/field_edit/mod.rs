@@ -121,7 +121,7 @@ impl UiWindow {
     }
 
     /// What a field of the page shown is and changes.
-    fn field_subject(&self, id: &FieldId) -> Option<UiFieldSubject> {
+    pub(in crate::window) fn field_subject(&self, id: &FieldId) -> Option<UiFieldSubject> {
         self.live_page()?.field(id)?.subject.clone()
     }
 

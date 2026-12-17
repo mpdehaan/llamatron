@@ -227,6 +227,27 @@ impl Playback {
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
 
+    /// Try a General MIDI sound once, by its number, through an instrument's own route with its program set to the
+    /// sound; refused where the instrument cannot sound.
+    pub fn try_sound(
+        &mut self,
+        document: &Document,
+        instrument: &str,
+        sound: i64,
+    ) -> Result<(), Refused> {
+        if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
+            return Err(refusal);
+        }
+        self.preview.play_sound(document, instrument, sound).map_err(cannot_play)
+    }
+
+    /// Stop a sound's trial, where one plays, leaving anything else playing.
+    pub fn stop_sound_trial(&mut self) {
+        if self.preview.playing_sound().is_some() {
+            self.preview.stop();
+        }
+    }
+
     /// Stop every preview, leaving a song that plays from Arrange alone.
     pub fn stop_every_preview(&mut self) {
         if self.preview.playing().is_some() {

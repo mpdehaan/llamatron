@@ -956,7 +956,7 @@ impl UiWindow {
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
     fn open_group_picker(&mut self) {
         let groups = group_choices(&self.session.document, self.session.navigation.sidebar());
-        self.session.ask_in_dropdown(Dropdown::Group, &groups);
+        self.session.ask_in_dropdown(Dropdown::Group, None, &groups);
     }
 
     /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on
@@ -996,7 +996,8 @@ impl UiWindow {
             }
             UiPageMove::Pick(name, choices) => {
                 visit.cursor = Some(Focus::Field(name.clone()));
-                self.session.ask_in_dropdown(Dropdown::Field(name), &choices);
+                let rows = self.field_subject(&name).and_then(|subject| subject.rows);
+                self.session.ask_in_dropdown(Dropdown::Field(name), rows, &choices);
             }
             UiPageMove::Act(place, action) => {
                 visit.cursor = Some(place);

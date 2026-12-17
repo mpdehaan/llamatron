@@ -21,6 +21,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     FileLayout, LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
 };
+use llamatron_model::fundamentals::tables::scale_shapes::MAJOR;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::{
@@ -62,9 +63,13 @@ const ONE_PASS: i64 = 1;
 
 /// A sound is tried once through.
 const TRIAL_PASSES: i64 = 1;
+/// A sound is tried by a run up and down C major in eighth notes from the C an octave below middle C, as the text UI
+/// tried it.
+const TRIAL_STEP_SIZE: &str = "1/8";
+const TRIAL_LOWEST_NOTE: i64 = 48;
 
-/// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, or a sound being
-/// tried, by what its picker tells it by.
+/// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, a scale, a
+/// pattern's note, a General MIDI sound being tried, or a kit's voice hit, each by what tells it from another.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PreviewSource {
     Pattern(PatternToHear),
@@ -73,13 +78,17 @@ pub enum PreviewSource {
     Scale(String),
     /// One note of a pattern played once, as it was placed, by the pattern's name.
     Note(String),
-    Sound(usize),
+    /// A General MIDI sound tried once, by its number.
+    Sound(i64),
+    /// A kit's voice hit once, by its sound.
+    Voice(i64),
 }
 
 impl PreviewSource {
-    /// Whether it plays once, as it was asked for: a sound's trial, a scale or a note; else it plays again and again.
+    /// Whether it plays once, as it was asked for: a sound's trial, a scale, a note or a voice's hit; else it plays again
+    /// and again.
     pub fn is_heard_once(&self) -> bool {
-        matches!(self, PreviewSource::Sound(_) | PreviewSource::Scale(_) | PreviewSource::Note(_))
+        !matches!(self, PreviewSource::Pattern(_) | PreviewSource::Instrument(_))
     }
 }
 
@@ -163,12 +172,35 @@ impl PatternPreview {
         instrument: &ListenInstrument,
     ) -> Result<(), String> {
         self.stop();
-        let pattern = run_pattern(&scale_run(document.setlist(), scale));
+        let pattern = run_pattern(&scale_run(document.setlist(), scale), BEAT_STEP_SIZE);
         let setting = instrument_setting(instrument);
         let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
-        self.play_one_clip(document, &one, instrument)?;
+        self.play_one_clip(document, &one, pattern_route(&one.copy, instrument, one.track))?;
         self.now_playing(PreviewSource::Scale(scale.to_string()), Some(scale.to_string()));
         Ok(())
+    }
+
+    /// Try a General MIDI sound once, by its number: the run a sound is tried with (`sound_run`), through an
+    /// instrument's own route with its program set to the sound, in place of whatever the preview played.
+    pub fn play_sound(
+        &mut self,
+        document: &Document,
+        instrument: &str,
+        sound: i64,
+    ) -> Result<(), String> {
+        self.stop();
+        let (one, route) = sound_trial(document, instrument, sound)?;
+        self.play_one_clip(document, &one, route)?;
+        self.now_playing(PreviewSource::Sound(sound), None);
+        Ok(())
+    }
+
+    /// The General MIDI sound being tried, by its number; none where no sound's trial plays.
+    pub fn playing_sound(&self) -> Option<i64> {
+        match self.playing()? {
+            PreviewSource::Sound(sound) => Some(*sound),
+            _ => None,
+        }
     }
 
     /// Play one note of a pattern once, the steps it lasts taken alone, in its scale and through the instrument the
@@ -187,7 +219,7 @@ impl PatternPreview {
             .change_pattern(&listened.pattern, |pattern| Ok(pattern.take_steps(steps)?))
             .map_err(|refused| refused.lines.concat())?;
         let one = pattern_copy(&alone, listened, &instrument)?;
-        self.play_one_clip(document, &one, &instrument)?;
+        self.play_one_clip(document, &one, pattern_route(&one.copy, &instrument, one.track))?;
         self.now_playing(PreviewSource::Note(listened.pattern.clone()), None);
         Ok(())
     }
@@ -205,20 +237,18 @@ impl PatternPreview {
         let setting = instrument_setting(&instrument);
         let pattern = one_hit_pattern(sound, velocity);
         let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
-        self.play_one_clip(document, &one, &instrument)?;
-        self.now_playing(PreviewSource::Sound(sound as usize), None);
+        self.play_one_clip(document, &one, pattern_route(&one.copy, &instrument, one.track))?;
+        self.now_playing(PreviewSource::Voice(sound), None);
         Ok(())
     }
 
-    /// Hear a one-pattern copy of the set once through the preview's scene, on the instrument its pattern is listened
-    /// to on, following the set's edits.
+    /// Hear a one-pattern copy of the set once through the preview's scene, on a route, following the set's edits.
     fn play_one_clip(
         &mut self,
         document: &Document,
         one: &OneClip,
-        instrument: &ListenInstrument,
+        route: TrackOutput,
     ) -> Result<(), String> {
-        let route = pattern_route(&one.copy, instrument, one.track);
         self.transport.play_routed(
             &one.copy,
             ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![one.track], forever: false },
@@ -301,11 +331,8 @@ impl PatternPreview {
                         None
                     }
                 },
-                // A sound's trial, a scale and a note play once, as they were asked for.
-                Some(
-                    PreviewSource::Sound(_) | PreviewSource::Scale(_) | PreviewSource::Note(_),
-                ) => None,
-                None => None,
+                // What is heard once plays as it was asked for.
+                _ => None,
             };
         }
         self.transport.plan_ahead();
@@ -602,12 +629,36 @@ fn one_hit_pattern(sound: i64, velocity: i64) -> Data {
     ])
 }
 
-/// The data of a melodic pattern that plays some MIDI notes one after another, a beat each, as degrees of the hidden
-/// chromatic scale on C that a trial plays under, so that every note sounds at its own pitch.
-fn run_pattern(numbers: &[i64]) -> Data {
+/// A General MIDI sound's trial: a copy of the set playing the run a sound is tried with through an instrument, and
+/// the instrument's own route with its program set to the sound.
+fn sound_trial(
+    document: &Document,
+    instrument: &str,
+    sound: i64,
+) -> Result<(OneClip, TrackOutput), String> {
+    let pattern = run_pattern(&sound_run(), TRIAL_STEP_SIZE);
+    let setting = instrument_setting(&ListenInstrument::Held(instrument.to_string()));
+    let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
+    let route = instrument_route(&one.copy, instrument, one.track);
+    Ok((one, TrackOutput { program: Some(sound - MIN_GM_SOUND), ..route }))
+}
+
+/// The MIDI notes a General MIDI sound is tried with: C major from its lowest note up to the C above, then back down
+/// without playing that C twice.
+fn sound_run() -> Vec<i64> {
+    let mut run: Vec<i64> = MAJOR.iter().map(|step| TRIAL_LOWEST_NOTE + step).collect();
+    run.push(TRIAL_LOWEST_NOTE + HALF_STEPS_PER_OCTAVE);
+    let down: Vec<i64> = run.iter().rev().skip(1).copied().collect();
+    run.extend(down);
+    run
+}
+
+/// The data of a melodic pattern that plays some MIDI notes one after another, a step of a size each, as degrees of
+/// the hidden chromatic scale on C that a trial plays under, so that every note sounds at its own pitch.
+fn run_pattern(numbers: &[i64], step_size: &str) -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
-    data.set(file_format::SetlistWords::STEP_SIZE, Data::text(BEAT_STEP_SIZE));
+    data.set(file_format::SetlistWords::STEP_SIZE, Data::text(step_size));
     let degrees =
         numbers.iter().map(|number| Data::whole(number.rem_euclid(HALF_STEPS_PER_OCTAVE) + 1));
     data.set(file_format::PatternRowWords::DEGREE, Data::List(degrees.collect()));
@@ -706,6 +757,7 @@ mod tests {
     use llamatron_document::testing::found::track_named;
     use llamatron_document::testing::sets::read_set;
     use llamatron_document::testing::test_names::{LEAD, NOWHERE};
+    use llamatron_math::rational::Rational;
     use llamatron_model::file::constants::file_format::ChordQualityWords;
     use llamatron_model::objects::choices::sound_engine::SoundEngine;
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
@@ -718,7 +770,7 @@ mod tests {
     use super::*;
     use crate::launches::Playback;
     use crate::realtime::score::PlayableSong;
-    use crate::realtime::timeline::NOTE_ON;
+    use crate::realtime::timeline::{TimelineEvent, NOTE_ON};
 
     /// G, and G major's notes on the way up from the G above middle C, as MIDI numbers.
     const G: &str = "G";
@@ -839,7 +891,7 @@ mod tests {
             setlist.add_item(SetSectionWords::SCALES, scale, Item::Scale(held)).expect("a scale");
         });
         let instrument = scale_instrument(document.scope());
-        let pattern = run_pattern(&scale_run(document.setlist(), scale));
+        let pattern = run_pattern(&scale_run(document.setlist(), scale), BEAT_STEP_SIZE);
         let setting = instrument_setting(&instrument);
         let OneClip { copy, track, .. } =
             one_clip_copy(&document, &TrialPattern::chromatic(&pattern, Some(&setting)))
@@ -907,6 +959,34 @@ mod tests {
             walked.push(engine);
         }
         assert!(walked.len() > 1, "the walk heard the engines that sound: {walked:?}");
+    }
+
+    /// A General MIDI sound is tried as the text UI tried it: C major up from the C an octave below middle C to the C
+    /// above and back down, an eighth note each, through the instrument's own route with its program set to the sound.
+    #[test]
+    fn a_sound_is_tried_by_a_run_up_and_down_c_major_in_eighths_on_its_program() {
+        let sound = 25;
+        let run = [48, 50, 52, 53, 55, 57, 59, 60, 59, 57, 55, 53, 52, 50, 48];
+        let eighth = Rational::parse(TRIAL_STEP_SIZE).expect("an eighth note");
+        let document = Document::new(read_set("pages/listening.yml"), None);
+        let lead = track_named(document.song(), LEAD).expect("the lead");
+        let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
+        let (one, route) = sound_trial(&document, &key, sound).expect("the trial's copy");
+        assert_eq!(route.program, Some(sound - MIN_GM_SOUND), "the program is the sound's");
+        let own = instrument_route(&one.copy, &key, one.track);
+        assert_eq!((&route.port, route.channel), (&own.port, own.channel), "the instrument's own");
+        let score =
+            PlayableSong::new(one.copy.setlist(), one.copy.song(), &[(one.track, route)], None)
+                .expect("the copy renders");
+        let events = score.clip_events(PREVIEW_SCENE, one.track);
+        let notes: Vec<&TimelineEvent> =
+            events.iter().filter(|event| event.kind == NOTE_ON).collect();
+        let numbers: Vec<i64> = notes.iter().map(|event| event.number).collect();
+        assert_eq!(numbers, run, "C D E F G A B C B A G F E D C");
+        let after = notes.iter().skip(1);
+        let gaps: Vec<Rational> =
+            notes.iter().zip(after).map(|(note, next)| next.whole - note.whole).collect();
+        assert!(gaps.iter().all(|gap| *gap == eighth), "an eighth note each: {gaps:?}");
     }
 
     #[test]
