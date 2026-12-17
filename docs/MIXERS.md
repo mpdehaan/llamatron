@@ -23,5 +23,5 @@ four submixers feed the Master.
 | FX 1 to FX 4 | Four effect slots, as an instrument's FX tab has. See [Effects](synths/EFFECTS.md). |
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
-instruments play on their own devices and are not mixed. FluidSynth's own
-reverb and chorus join after the Master.
+instruments play on their own devices and are not mixed. FluidSynth plays dry,
+with no reverb or chorus of its own, into its mixer as a built-in synth does.

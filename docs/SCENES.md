@@ -40,6 +40,7 @@ the page plays the song from this scene.
 | Tab | What it is for |
 | --- | --- |
 | Velocity | How loud the scene is, and fading in and out. See [Velocity and Velocity Ramps](#velocity-and-velocity-ramps). |
+| Fades | Turning the scene's sound up and down. See [Fades](#fades). |
 | Tempo Ramps | Speeding up and slowing down. See [Tempo Ramps](#tempo-ramps). |
 | Shapes | Density and Articulate over the scene. See [Section Shapes](#section-shapes). |
 | Reset Draws | The draws to start again. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
@@ -54,7 +55,7 @@ to the scene's last bar.
 | --- | --- |
 | Start | The tempo the ramp starts at, from 10% to 400% of the scene's tempo. The default is 100%. |
 | End | The tempo the ramp reaches. The default is 100%. |
-| Over | How long the ramp takes, from 1/64 to 64 bars. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
+| Over | How long the ramp takes, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
 
 `Bksp` clears a setting. The tempo changes smoothly, at every step.
 
@@ -90,7 +91,7 @@ last bar.
 | --- | --- |
 | Start | The level the ramp starts at, from 0% to 200%. The default is 100%. |
 | End | The level the ramp reaches. The default is 100%. |
-| Over | How long the ramp takes, from 1/64 to 64 bars. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
+| Over | How long the ramp takes, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length. Another length can be typed as a number of bars, such as 3/8 (three eighths of a bar) or 100. There is no ramp until this is set. |
 
 In an example scenario, a scene of 8 bars has Velocity at 80%. Ramp In has
 Start at 0% and Over at 2 bars. Ramp Out has End at 50% and Over at 1 bar. The
@@ -106,6 +107,27 @@ this way.
 ![A scene's Velocity tab](screenshots/scene_velocity.png)
 
 Some synth presets ignore velocity.
+
+## Fades
+
+A fade turns the sound itself up or down, as a mixer's fader does, where a
+velocity ramp changes how hard each note plays. Fade In turns the scene up
+from its first bar. Fade Out turns it down up to its last bar.
+
+| Setting | What it does |
+| --- | --- |
+| Start | The level the fade starts at, from 0% to 200%. The default is 100%. |
+| End | The level the fade reaches. The default is 100%. |
+| Over | How long the fade takes, from 1/64 to 64 bars, set as a [tempo ramp's](#tempo-ramps) Over is. There is no fade until this is set. |
+
+A fade runs once across all of a scene's repeats. The level moves evenly in
+decibels, as a mixing engineer's fade does, and 0% ends in silence. A scene's
+fade and a pattern's multiply: 50% and 50% play at 25%. See
+[Fades](PATTERNS.md#fades) on a pattern.
+
+Fades are heard in live playback, Listen and the WAV export. They do not apply
+to external MIDI instruments, nor to MIDI and Ableton Live set exports, as the
+line under the tab's settings says.
 
 ## Section Shapes
 

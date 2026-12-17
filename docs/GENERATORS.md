@@ -104,7 +104,7 @@ the clip's, then the scene's.
 | Setting | What it does |
 | --- | --- |
 | Start, End | The percentages at the start and at the end. `(none)` is 100%, which changes nothing. `Bksp` clears one. |
-| Over | How long the change takes. By default it is "(whole)", which is the whole scene or clip. |
+| Over | How long the change takes, from 1/64 to 64 bars, shown as a gauge whose bar grows with the length. `[` and `]` step to the next shorter or longer length, and another length can be typed as a number of bars, such as 3/8. By default it is "(whole)", which is the whole scene or clip. |
 | Then | What happens after that. "hold" stays, "repeat" starts again and "bounce" goes back. |
 
 ## Chance

@@ -40,7 +40,8 @@ track. A drum pattern is made on Arrange, from a drum track's empty cell.
 The page's caption names the pattern, such as `EDITING PATTERN: bounce`, and
 a kit pattern's also counts its voices. The first tab, Details, holds the
 pattern's settings. The next tabs show its steps, by the pattern's
-[kind](#pattern-kinds). `Tab`, or a click on a tab, shows the next.
+[kind](#pattern-kinds), and the last holds its [Fades](#fades). `Tab`, or a
+click on a tab, shows the next.
 
 | Setting on Details | What it does |
 | --- | --- |
@@ -105,9 +106,9 @@ kind cannot be changed.
 
 | Kind | What it plays | Its tabs |
 | --- | --- | --- |
-| Melodic | Notes and chords of a scale | Details, [Roll](#piano-roll), [Grid](#grid) |
-| Drum voice | One drum, whose notes tune it | Details, [Grid](#grid) |
-| Drum kit | All the drums of a kit | Details, [Kit](#kit-grid) |
+| Melodic | Notes and chords of a scale | Details, [Roll](#piano-roll), [Grid](#grid), [Fades](#fades) |
+| Drum voice | One drum, whose notes tune it | Details, [Grid](#grid), [Fades](#fades) |
+| Drum kit | All the drums of a kit | Details, [Kit](#kit-grid), [Fades](#fades) |
 
 A pattern made from a clip is of its track's kind.
 
@@ -262,6 +263,28 @@ On a step with no hit, `Space` or a click on the Velocity or Chance lane adds
 a hit at the Default velocity, and a Velocity, an Accent or a Chance set there
 adds one with it. `H` plays a hit at the Default velocity at the track's
 Default velocity.
+
+## Fades
+
+The Fades tab, after the tabs that show the steps, turns the pattern's sound up
+or down as it plays, as a mixer's fader does. Fade In turns the pattern up from
+its start. Fade Out turns it down up to its end.
+
+| Setting | What it does |
+| --- | --- |
+| Start | The level the fade starts at, from 0% to 200%. The default is 100%. |
+| End | The level the fade reaches. The default is 100%. |
+| Over | How long the fade takes, from 1/64 to 64 bars, set as a [tempo ramp's](SCENES.md#tempo-ramps) Over is. There is no fade until this is set. |
+| Apply | `once` fades in over the first time the pattern plays in a clip, and fades out over the last. `each time` fades every time it plays. The default is `once`. |
+
+In an example scenario, a clip plays patterns A, B and A. Pattern A has Fade
+In set to `once`, so it fades in at the clip's start and not when it comes
+back.
+
+A pattern's fade multiplies with its scene's
+[Fades](SCENES.md#fades), which also say where fades are heard. The line
+under the tab's settings says that fades do not apply to external MIDI and MIDI
+exports.
 
 ## Listen
 
