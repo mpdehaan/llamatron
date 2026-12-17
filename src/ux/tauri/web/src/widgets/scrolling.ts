@@ -80,9 +80,11 @@ function reachInRow(item: HTMLElement): number {
 function holdTallestHeight(area: HTMLElement): void {
   area.style.minHeight = '';
   const style = getComputedStyle(area);
-  const pads = padding(style.paddingTop) + padding(style.paddingBottom);
+  const edges = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'] as const;
+  const around = edges.reduce((sum, edge) => sum + padding(style[edge]), 0);
   const isPaddingInside = style.boxSizing === 'border-box';
-  area.style.minHeight = `${area.clientHeight - (isPaddingInside ? 0 : pads)}px`;
+  // The height to the fraction of a pixel, as the area stands, so that holding it moves nothing.
+  area.style.minHeight = `${area.getBoundingClientRect().height - (isPaddingInside ? 0 : around)}px`;
 }
 
 /** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from
