@@ -75,6 +75,8 @@ pub static MSG_SCENES_COUNTED: &[&str] = &["{count} scene", "{count} scenes"];
 pub static MSG_CLIPS_COUNTED: &[&str] = &["{count} clip", "{count} clips"];
 pub const MSG_LIST_JOIN: &str = ", ";
 pub const MSG_LIST_LAST_JOIN: &str = " and ";
+/// Between the lines of a text printed on the terminal.
+pub const MSG_LINE_JOIN: &str = "\n";
 pub const MSG_SCALE_NOTES_DETAIL: &str = "{root} {kind}: {notes}";
 pub const MSG_GATE_PROMPT: &str = "Gate";
 pub const MSG_DESCRIBE_EMPTY: &str = "Step {step}: empty";

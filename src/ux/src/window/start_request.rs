@@ -2,36 +2,43 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the program's command line asks for: the set the window opens, a new set where it names none, its sound sent
-//! to the output `--sound-output` names; for the speed harness, the stress table over a new set; a listing of the
+//! to the output `--sound-output` names, and its launch as the text UI's launch options took it; for the speed harness, the stress table over a new set; a listing of the
 //! computer's sound outputs or MIDI output ports, printed without opening the window; or, with `--to`, the set exported
 //! without opening the window, as the text UI's command line took it: `--to KIND` (the first kind where none is named),
 //! `--out FOLDER` and `--replace`.
 
+use std::iter::Peekable;
 use std::path::PathBuf;
+use std::slice::Iter;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_exporters::set_export::SetExport;
 use llamatron_playback::realtime::backend::{
     choose_sound_output, output_port_names, sound_output_names,
 };
+use llamatron_session::launch::LaunchOptions;
 use llamatron_strings::messages::MSG_LIST_JOIN;
 use llamatron_strings::named;
 use llamatron_strings::text::cli::{
-    ERR_CLI_NEEDS_A_SET, ERR_CLI_NOT_WITH_TO, ERR_CLI_ONLY_WITH_TO, ERR_CLI_UNKNOWN_KIND,
-    ERR_CLI_UNKNOWN_OPTION,
+    ERR_CLI_LAUNCH_NEEDS_SET, ERR_CLI_NEEDS_A_SET, ERR_CLI_NEEDS_SECONDS, ERR_CLI_NOT_WITH_TO,
+    ERR_CLI_ONLY_WITH_TO, ERR_CLI_UNKNOWN_KIND, ERR_CLI_UNKNOWN_OPTION,
 };
 use llamatron_strings::text::fill;
 
 use crate::window::constants::{
-    LIST_AUDIO_OUTPUTS_OPTION, LIST_MIDI_PORTS_OPTION, OPTION_START, OUT_OPTION, REPLACE_OPTION,
-    SOUND_OUTPUT_OPTION, STRESS_TABLE_OPTION, TO_OPTION,
+    AUTOPLAY_OPTION, FOR_RECORDING_OPTION, INTERACTIVE_OPTION, LIST_AUDIO_OUTPUTS_OPTION,
+    LIST_MIDI_PORTS_OPTION, MAX_SECONDS_OPTION, OPTION_START, OUT_OPTION,
+    QUIT_WHEN_FINISHED_OPTION, REPLACE_OPTION, SOUND_OUTPUT_OPTION, STRESS_TABLE_OPTION, TO_OPTION,
 };
 
+/// The command line's words still to read.
+type UiWords<'a> = Peekable<Iter<'a, String>>;
+
 /// What the command line asks for: the window on the set named, else on a new set, its sound sent to the output named,
-/// else the default one; the stress table; a listing; or an export of the set.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// else the default one, with the launch asked for; the stress table; a listing; or an export of the set.
+#[derive(Clone, Debug, PartialEq)]
 pub enum UiStartRequest {
-    Set { set: Option<PathBuf>, sound_output: Option<String> },
+    Set { set: Option<PathBuf>, sound_output: Option<String>, launch: LaunchOptions },
     StressTable,
     Listing(UiListing),
     Export(SetExport),
@@ -44,14 +51,15 @@ pub enum UiListing {
     MidiPorts,
 }
 
-/// The command line's words as read: the set named, the stress table asked for, the sound output named, the listing
-/// asked for, the export's kind, folder and whether it writes over an earlier one, and the export's options and the
-/// options `--to` refuses, each as given, in their order.
+/// The command line's words as read: the set named, the stress table asked for, the sound output named, the launch
+/// asked for, the listing asked for, the export's kind, folder and whether it writes over an earlier one, and the
+/// export's options and the options `--to` refuses, each as given, in their order.
 #[derive(Default)]
 struct UiCommandLine {
     set: Option<PathBuf>,
     is_stress_table: bool,
     sound_output: Option<String>,
+    launch: LaunchOptions,
     listing: Option<UiListing>,
     kind: Option<ExportKind>,
     folder: Option<PathBuf>,
@@ -75,42 +83,79 @@ impl UiListing {
 impl UiStartRequest {
     /// What the command line's words, past the program's name, ask for: a word that is no option names the set;
     /// refused for an option the program does not know, a kind of export it does not know, an export's option without
-    /// `--to`, `--sound-output` with `--to`, and `--to` with no set.
+    /// `--to`, `--sound-output` or a launch option with `--to`, a launch option with no set, `--max-seconds` with no
+    /// number of seconds, and `--to` with no set.
     pub fn read(arguments: &[String]) -> Result<UiStartRequest, String> {
         let mut line = UiCommandLine::default();
         let mut words = arguments.iter().peekable();
         while let Some(word) = words.next() {
-            let mut value = || words.next_if(|next| !next.starts_with(OPTION_START));
-            match word.as_str() {
-                set if !set.starts_with(OPTION_START) => line.set = Some(set.into()),
-                STRESS_TABLE_OPTION => line.is_stress_table = true,
-                TO_OPTION => line.kind = Some(kind_named(value().map(String::as_str))?),
-                OUT_OPTION => {
-                    line.folder = value().map(PathBuf::from);
-                    line.export_options.push(OUT_OPTION);
-                }
-                REPLACE_OPTION => {
-                    line.replace = true;
-                    line.export_options.push(REPLACE_OPTION);
-                }
-                SOUND_OUTPUT_OPTION => {
-                    line.sound_output = value().cloned();
-                    line.launch_options.push(SOUND_OUTPUT_OPTION);
-                }
-                LIST_AUDIO_OUTPUTS_OPTION => line.listing = Some(UiListing::AudioOutputs),
-                LIST_MIDI_PORTS_OPTION => line.listing = Some(UiListing::MidiPorts),
-                option => {
-                    return Err(named(ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())]))
-                }
-            }
+            line.take_word(word, &mut words)?;
         }
         line.request()
     }
 }
 
 impl UiCommandLine {
-    /// What the words read ask for, a listing before an export and a set; refused where the options are mixed or `--to`
-    /// has no set.
+    /// Take one word of the command line: the set, or an option with its value from the words after it where it has
+    /// one; refused for an option the program does not know.
+    fn take_word(&mut self, word: &str, words: &mut UiWords<'_>) -> Result<(), String> {
+        match word {
+            set if !set.starts_with(OPTION_START) => self.set = Some(set.into()),
+            STRESS_TABLE_OPTION => self.is_stress_table = true,
+            TO_OPTION => self.kind = Some(kind_named(value_after(words).map(String::as_str))?),
+            OUT_OPTION => {
+                self.folder = value_after(words).map(PathBuf::from);
+                self.export_options.push(OUT_OPTION);
+            }
+            REPLACE_OPTION => {
+                self.replace = true;
+                self.export_options.push(REPLACE_OPTION);
+            }
+            LIST_AUDIO_OUTPUTS_OPTION => self.listing = Some(UiListing::AudioOutputs),
+            LIST_MIDI_PORTS_OPTION => self.listing = Some(UiListing::MidiPorts),
+            option => return self.take_launch_option(option, words),
+        }
+        Ok(())
+    }
+
+    /// Take an option of the window's launch, which `--to` refuses, with its value where it has one; refused for an
+    /// option the program does not know and for `--max-seconds` with no number of seconds.
+    fn take_launch_option(&mut self, option: &str, words: &mut UiWords<'_>) -> Result<(), String> {
+        let launch = &mut self.launch;
+        let option = match option {
+            SOUND_OUTPUT_OPTION => {
+                self.sound_output = value_after(words).cloned();
+                SOUND_OUTPUT_OPTION
+            }
+            AUTOPLAY_OPTION => {
+                launch.autoplay = true;
+                AUTOPLAY_OPTION
+            }
+            QUIT_WHEN_FINISHED_OPTION => {
+                launch.quit_when_finished = true;
+                QUIT_WHEN_FINISHED_OPTION
+            }
+            MAX_SECONDS_OPTION => {
+                launch.max_seconds = Some(seconds_in(value_after(words))?);
+                MAX_SECONDS_OPTION
+            }
+            FOR_RECORDING_OPTION => {
+                launch.for_recording = true;
+                FOR_RECORDING_OPTION
+            }
+            INTERACTIVE_OPTION => {
+                launch.for_recording = true;
+                launch.interactive = true;
+                INTERACTIVE_OPTION
+            }
+            option => return Err(named(ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())])),
+        };
+        self.launch_options.push(option);
+        Ok(())
+    }
+
+    /// What the words read ask for, a listing before an export and a set; refused where the options are mixed, or
+    /// `--to` or a launch has no set.
     fn request(self) -> Result<UiStartRequest, String> {
         self.refuse_mixed_options()?;
         if let Some(listing) = self.listing {
@@ -120,7 +165,11 @@ impl UiCommandLine {
             if self.is_stress_table {
                 return Ok(UiStartRequest::StressTable);
             }
-            return Ok(UiStartRequest::Set { set: self.set, sound_output: self.sound_output });
+            if self.launch.is_asked() && self.set.is_none() {
+                return Err(ERR_CLI_LAUNCH_NEEDS_SET.to_string());
+            }
+            let (set, sound_output, launch) = (self.set, self.sound_output, self.launch);
+            return Ok(UiStartRequest::Set { set, sound_output, launch });
         };
         let set = self.set.ok_or_else(|| ERR_CLI_NEEDS_A_SET.to_string())?;
         let export = SetExport { set, kind, folder: self.folder, replace: self.replace };
@@ -154,6 +203,19 @@ fn kind_named(word: Option<&str>) -> Result<ExportKind, String> {
     })
 }
 
+/// The value after an option, where the next word is one and not another option.
+fn value_after<'a>(words: &mut UiWords<'a>) -> Option<&'a String> {
+    words.next_if(|next| !next.starts_with(OPTION_START))
+}
+
+/// The seconds a value names, a number at or above zero; refused for anything else.
+fn seconds_in(value: Option<&String>) -> Result<f64, String> {
+    let value = value.map_or("", String::as_str);
+    let seconds =
+        value.parse::<f64>().ok().filter(|seconds| seconds.is_finite() && *seconds >= 0.0);
+    seconds.ok_or_else(|| named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,10 +232,12 @@ mod tests {
     /// refused by its name.
     #[test]
     fn the_command_line_opens_a_set_a_new_set_or_the_stress_table_and_refuses_any_other_option() {
-        let new = UiStartRequest::Set { set: None, sound_output: None };
+        let launch = LaunchOptions::default();
+        let new = UiStartRequest::Set { set: None, sound_output: None, launch: launch.clone() };
         assert_eq!(UiStartRequest::read(&[]), Ok(new));
         let set = UiStartRequest::read(&words(&[SET]));
-        assert_eq!(set, Ok(UiStartRequest::Set { set: Some(SET.into()), sound_output: None }));
+        let on_set = UiStartRequest::Set { set: Some(SET.into()), sound_output: None, launch };
+        assert_eq!(set, Ok(on_set));
         let stress = UiStartRequest::read(&words(&[STRESS_TABLE_OPTION]));
         assert_eq!(stress, Ok(UiStartRequest::StressTable));
         let refused = UiStartRequest::read(&words(&["--capture"])).unwrap_err();
@@ -244,8 +308,65 @@ mod tests {
     fn sound_output_names_where_the_windows_sound_goes() {
         let output = "Studio Speakers";
         let asked = UiStartRequest::read(&words(&[SET, SOUND_OUTPUT_OPTION, output]));
-        let set = UiStartRequest::Set { set: Some(SET.into()), sound_output: Some(output.into()) };
+        let set = UiStartRequest::Set {
+            set: Some(SET.into()),
+            sound_output: Some(output.into()),
+            launch: LaunchOptions::default(),
+        };
         assert_eq!(asked, Ok(set));
+    }
+
+    /// Each launch option asks for its launch of the set, a set named after an option that takes no value; `--interactive`
+    /// is a recording's take the person plays.
+    #[test]
+    fn the_launch_options_ask_for_the_launch_of_the_set() {
+        let seconds = 90.0;
+        let asked = UiStartRequest::read(&words(&[
+            AUTOPLAY_OPTION,
+            SET,
+            QUIT_WHEN_FINISHED_OPTION,
+            MAX_SECONDS_OPTION,
+            &seconds.to_string(),
+            INTERACTIVE_OPTION,
+        ]));
+        let launch = LaunchOptions {
+            autoplay: true,
+            quit_when_finished: true,
+            max_seconds: Some(seconds),
+            for_recording: true,
+            interactive: true,
+        };
+        let set = UiStartRequest::Set { set: Some(SET.into()), sound_output: None, launch };
+        assert_eq!(asked, Ok(set));
+        let recording = UiStartRequest::read(&words(&[SET, FOR_RECORDING_OPTION]));
+        let launch = LaunchOptions { for_recording: true, ..LaunchOptions::default() };
+        let set = UiStartRequest::Set { set: Some(SET.into()), sound_output: None, launch };
+        assert_eq!(recording, Ok(set));
+    }
+
+    /// A launch option needs a set to play, and is refused with `--to`, naming the option.
+    #[test]
+    fn a_launch_needs_a_set_and_is_refused_with_to() {
+        let refused = UiStartRequest::read(&words(&[AUTOPLAY_OPTION]));
+        assert_eq!(refused, Err(ERR_CLI_LAUNCH_NEEDS_SET.to_string()));
+        let refused = UiStartRequest::read(&words(&[SET, TO_OPTION, FOR_RECORDING_OPTION]));
+        let expected = named(ERR_CLI_NOT_WITH_TO, &[(fill::OPTIONS, FOR_RECORDING_OPTION.into())]);
+        assert_eq!(refused, Err(expected));
+    }
+
+    /// `--max-seconds` takes a number of seconds at or above zero; anything else, or nothing, is refused with what
+    /// was given.
+    #[test]
+    fn max_seconds_refuses_what_is_not_a_number_of_seconds() {
+        let below_zero = "-3";
+        let not_a_number = "soon";
+        for given in [&[below_zero][..], &[not_a_number], &[]] {
+            let mut line = vec![SET, MAX_SECONDS_OPTION];
+            line.extend(given);
+            let refused = UiStartRequest::read(&words(&line));
+            let value = given.first().copied().unwrap_or_default();
+            assert_eq!(refused, Err(named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())])));
+        }
     }
 
     /// `--sound-output` with `--to` is refused, naming the option, also where a listing is asked for.

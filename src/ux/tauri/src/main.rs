@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! llamatron's window: the page drawn by the system's web engine, every state held by the window's library. Its command
-//! line names the set it opens, a new set where it names none, and the sound output it plays to; for the speed harness,
+//! line names the set it opens, a new set where it names none, the sound output it plays to and its launch (the song
+//! played as it opens, quitting on its own); for the speed harness,
 //! opens the stress table; prints a listing of the computer's sound outputs or MIDI output ports; or, with `--to`,
 //! exports the set without opening the window, a line for each song saying where it went.
 
@@ -16,8 +17,8 @@ use llamatron_ux_tauri::{with_commands, with_window};
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let started = UiStartRequest::read(&arguments).and_then(|request| match request {
-        UiStartRequest::Set { set, sound_output } => {
-            UiWindow::at_start(set.as_deref(), sound_output).map(open)
+        UiStartRequest::Set { set, sound_output, launch } => {
+            UiWindow::at_start(set.as_deref(), sound_output, launch).map(open)
         }
         UiStartRequest::StressTable => UiWindow::on_stress_table().map(open),
         UiStartRequest::Listing(listing) => {

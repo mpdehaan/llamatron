@@ -24,6 +24,7 @@ use tauri::{
 
 use crate::commands::push;
 use crate::constants::{MAIN_WINDOW, SCREEN_SHARE};
+use crate::engine::carry_out;
 use crate::menu_bar::{choose_menu_item, install_menu_bar};
 use crate::session_thread::UiSessionThread;
 
@@ -39,7 +40,8 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) 
 }
 
 /// The window, shown once the program has started under the program's name, with the menu bar, the system's chooser and the files dropped on
-/// it, the first of which the window is told of, its close button asking the window first; in a build with the test door, off the visible screen with the door
+/// it, the first of which the window is told of, its close button asking the window first, and what the session
+/// thread's ticks ask of the engine carried out; in a build with the test door, off the visible screen with the door
 /// open.
 pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
@@ -61,6 +63,9 @@ pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         })
         .setup(|app| {
             install_menu_bar(app.handle())?;
+            let engine = app.handle().clone();
+            let session = app.state::<UiSessionThread>();
+            session.carry_out_ticks_with(move |requests| carry_out(&engine, requests));
             let window =
                 app.get_webview_window(MAIN_WINDOW).ok_or(tauri::Error::WebviewNotFound)?;
             // The window bears the program's name, the title of the bar's first menu, which the system makes the

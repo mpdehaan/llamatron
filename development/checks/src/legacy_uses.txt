@@ -33,7 +33,6 @@ src/song_writing/src/choices/own_form.rs form_refusal
 src/song_writing/src/choices/own_form.rs perform_on_form
 src/song_writing/src/lib.rs make_song
 src/song_writing/src/writing/tune.rs tune_of_pattern
-src/strings/src/text/cli.rs ERR_CLI_LAUNCH_NEEDS_SET
 src/strings/src/text/errors.rs ERR_CANT_EDIT_NOTES_TITLE
 src/strings/src/text/errors.rs ERR_NO_PORT_HOLDS
 src/strings/src/text/errors.rs ERR_ROUTES_NEED_PORT

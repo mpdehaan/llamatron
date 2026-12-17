@@ -9,9 +9,11 @@
 use std::any::Any;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use llamatron_ux::window::engine_request::UiEngineRequest;
 use llamatron_ux::window::UiWindow;
 
 /// How often the window's playing ticks.
@@ -20,17 +22,33 @@ const TICK: Duration = Duration::from_millis(30);
 /// Work for the window, run on the session thread.
 type UiJob = Box<dyn FnOnce(&mut UiWindow) + Send>;
 
-/// The way to the session thread.
+/// What carries out the engine's requests a tick makes, given once the engine runs.
+type UiCarrier = Box<dyn Fn(Vec<UiEngineRequest>) + Send + Sync>;
+
+/// The way to the session thread, and what carries out its ticks' requests.
 pub struct UiSessionThread {
     jobs: Sender<UiJob>,
+    carrier: Arc<OnceLock<UiCarrier>>,
 }
 
 impl UiSessionThread {
     /// The thread started, owning the window.
     pub fn start(window: UiWindow) -> UiSessionThread {
         let (jobs, arriving) = channel::<UiJob>();
-        thread::spawn(move || serve(window, &arriving));
-        UiSessionThread { jobs }
+        let carrier = Arc::new(OnceLock::new());
+        let ticks_carrier = Arc::clone(&carrier);
+        thread::spawn(move || serve(window, &arriving, &ticks_carrier));
+        UiSessionThread { jobs, carrier }
+    }
+
+    /// The engine's requests a tick makes, such as quitting once a launch has ended, carried out by `carrier` from now
+    /// on; until it is given, none is carried out.
+    pub fn carry_out_ticks_with(
+        &self,
+        carrier: impl Fn(Vec<UiEngineRequest>) + Send + Sync + 'static,
+    ) {
+        // Given once, as the engine starts; a second is not taken.
+        let _ = self.carrier.set(Box::new(carrier));
     }
 
     /// Runs `work` on the window and waits for its answer. A panic inside comes back as its message, which the window
@@ -54,20 +72,31 @@ impl UiSessionThread {
 }
 
 /// The thread's loop: each job as it arrives, and a tick between that keeps what plays ahead, until the program ends.
-/// A panic inside a tick is shown in the status, as one inside a job is.
-fn serve(mut window: UiWindow, arriving: &Receiver<UiJob>) {
+fn serve(mut window: UiWindow, arriving: &Receiver<UiJob>, carrier: &OnceLock<UiCarrier>) {
     let mut next_tick = Instant::now() + TICK;
     loop {
         match arriving.recv_timeout(next_tick.saturating_duration_since(Instant::now())) {
             Ok(job) => job(&mut window),
             Err(RecvTimeoutError::Timeout) => {
                 next_tick += TICK;
-                if let Err(panic) = catch_unwind(AssertUnwindSafe(|| window.tick())) {
-                    window.show_failure(panic_text(panic.as_ref()));
-                }
+                tick(&mut window, carrier);
             }
             Err(RecvTimeoutError::Disconnected) => return,
         }
+    }
+}
+
+/// One tick of the window's playing, its requests carried out by the carrier once given. A panic inside it is shown in
+/// the status, as one inside a job is.
+fn tick(window: &mut UiWindow, carrier: &OnceLock<UiCarrier>) {
+    match catch_unwind(AssertUnwindSafe(|| window.tick())) {
+        Ok(requests) if requests.is_empty() => {}
+        Ok(requests) => {
+            if let Some(carry_out) = carrier.get() {
+                carry_out(requests);
+            }
+        }
+        Err(panic) => window.show_failure(panic_text(panic.as_ref())),
     }
 }
 

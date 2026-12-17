@@ -314,6 +314,20 @@ fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
 }
 
+/// A launch that plays the song does so at the window's first tick, and one whose seconds are up asks the engine to
+/// quit.
+#[test]
+fn a_launch_plays_the_song_at_the_first_tick_and_quits_once_its_seconds_are_up() {
+    let mut window = test_window();
+    let playing = LaunchOptions { autoplay: true, ..LaunchOptions::default() };
+    window.session.begin_launch(playing, Instant::now()).expect("the test set's song ends");
+    assert_eq!(window.tick(), Vec::new(), "the launch goes on");
+    assert!(window.is_playing(), "the song plays");
+    let no_seconds = LaunchOptions { max_seconds: Some(0.0), ..LaunchOptions::default() };
+    window.session.begin_launch(no_seconds, Instant::now()).expect("the test set's song ends");
+    assert_eq!(window.tick(), vec![UiEngineRequest::Quit]);
+}
+
 #[test]
 fn space_plays_on_arrange_and_stops_while_something_plays() {
     let mut window = test_window();

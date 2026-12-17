@@ -11,5 +11,6 @@ pub const ERR_CLI_ONLY_WITH_TO: &str = "{options} only works with --to";
 pub const ERR_CLI_FILE_EXISTS: &str = "warning: stopping without writing anything, because {path} already exists";
 pub const ERR_CLI_UNKNOWN_OPTION: &str = "unknown option ({option})";
 pub const ERR_CLI_LAUNCH_NEEDS_SET: &str = "the launch options need a set file to play";
+pub const ERR_CLI_NEEDS_SECONDS: &str = "--max-seconds needs a number of seconds, got {value}";
 pub const ERR_CLI_NOT_WITH_TO: &str =
     "{options} does not work with --to, which exports instead of opening llamatron";

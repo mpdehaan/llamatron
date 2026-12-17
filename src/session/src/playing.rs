@@ -93,7 +93,7 @@ impl SetSession {
                 let index = self.document.song().clip_scene(scene, track)?;
                 Some(self.playback.play_clip(&self.document, index, track))
             }
-            (PageAddress::Arrange, _) => self.play_scene(FIRST_SCENE),
+            (PageAddress::Arrange, _) => self.play_from_first_scene(),
             (PageAddress::Scene { scene }, _) => self.play_from_scene_of(scene),
             _ => None,
         }
@@ -195,6 +195,11 @@ impl SetSession {
 
     /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
     /// bar's strip shows no "playing from" (the user, 2026-12-15); a scene waiting for the next bar says so.
+    /// Play the song from its first scene, as a launch and Play on Arrange's corner do.
+    pub(crate) fn play_from_first_scene(&mut self) -> Started {
+        self.play_scene(FIRST_SCENE)
+    }
+
     fn play_scene(&mut self, index: usize) -> Started {
         let started = self.playback.play_from_scene(&self.document, index);
         let at_once = Playback::playing_from(index);

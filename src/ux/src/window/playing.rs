@@ -2,15 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Playing from the window, through the session: Arrange's play buttons, and the ticks between inputs that keep what
-//! plays ahead.
+//! plays ahead and carry the launch on.
+
+use std::time::Instant;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::SceneId;
 use llamatron_playback::realtime::player::PlayPlace;
+use llamatron_session::launch::LaunchStep;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 
 use crate::description::page::UiPageDescription;
+use crate::window::engine_request::UiEngineRequest;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
@@ -20,14 +24,19 @@ impl UiWindow {
         self.session.playback.is_playing()
     }
 
-    /// Keep what plays ahead between inputs, hearing the edits made meanwhile; what the session says of them, and
-    /// playback that ended by itself, which only a bug does, go to the status.
-    pub fn tick(&mut self) {
+    /// Keep what plays ahead between inputs, hearing the edits made meanwhile, and carry the launch on; what the session
+    /// says of them, and playback that ended by itself, which only a bug does, go to the status. What the engine is
+    /// asked for: quitting, where the launch has ended.
+    pub fn tick(&mut self) -> Vec<UiEngineRequest> {
         if self.session.playback.take_ended() {
             self.session.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }
         if let Some(said) = self.session.playback.tick(&self.session.document) {
             self.session.tell(said);
+        }
+        match self.session.tick_launch(Instant::now()) {
+            LaunchStep::GoOn => Vec::new(),
+            LaunchStep::Quit => vec![UiEngineRequest::Quit],
         }
     }
 

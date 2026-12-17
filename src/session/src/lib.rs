@@ -15,6 +15,7 @@ pub mod history;
 pub mod input;
 pub mod keyswitch_dialog;
 pub mod keyswitch_map;
+pub mod launch;
 pub mod navigation;
 pub mod open_dialog;
 pub mod own_editor;

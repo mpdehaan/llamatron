@@ -47,9 +47,11 @@ make -f Makefile.dev test-window     # the tests that need the real window, each
 make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
 ```
 
-The text UI's command line (an export with `--to`, `--autoplay`, `--list-midi-ports` and the rest) moved with it to
-`legacy/tracker/` and is unavailable until the window's port rebuilds it (1676 A); the user scripts that export or
-record through it fail until then.
+The window's command line takes a set; an export with `--to KIND`, `--out FOLDER` and `--replace`; `--sound-output
+NAME`; the listings `--list-audio-outputs` and `--list-midi-ports`; and the launch options `--autoplay`,
+`--autoplay-quit-when-finished`, `--max-seconds N`, `--launch-for-recording` and `--interactive`, as the text UI took
+them. The take's routes (`--midi-port`, `--track-assign`, `--list-routes`) and `--details` are not back yet, so `make
+record` fails until the port rebuilds them.
 
 ## User Scripts
 

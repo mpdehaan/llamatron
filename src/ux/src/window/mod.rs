@@ -72,6 +72,7 @@ mod step_dialog_tests;
 mod tests;
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
@@ -87,6 +88,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
+use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
@@ -1032,14 +1034,16 @@ impl UiWindow {
 
 impl UiWindow {
     /// The window as the program starts it, on the set named, else a new set, the run's sound sent to the sound output
-    /// named, else the computer's default output, and Open's chooser starting in the folder the program was started in
-    /// from a terminal.
+    /// named, else the computer's default output, Open's chooser starting in the folder the program was started in
+    /// from a terminal, and the launch asked for begun; refused where the set does not open or the launch is refused.
     pub fn at_start(
         path: Option<&std::path::Path>,
         sound_output: Option<String>,
+        launch: LaunchOptions,
     ) -> Result<UiWindow, String> {
         let mut window = UiWindow::on_set(path)?;
         window.session.start_open_in_terminal_folder();
+        window.session.begin_launch(launch, Instant::now())?;
         choose_sound_output(sound_output);
         Ok(window)
     }

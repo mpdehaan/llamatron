@@ -18,6 +18,13 @@ pub(crate) const OUT_OPTION: &str = "--out";
 pub(crate) const REPLACE_OPTION: &str = "--replace";
 /// The option of the command line that sends the window's sound to the sound output it names, which `--to` refuses.
 pub(crate) const SOUND_OUTPUT_OPTION: &str = "--sound-output";
+/// The launch options of the command line, which `--to` refuses: playing the song as the window opens, quitting once it
+/// has played, quitting after so many seconds, a recording's take, and a take the person plays.
+pub(crate) const AUTOPLAY_OPTION: &str = "--autoplay";
+pub(crate) const QUIT_WHEN_FINISHED_OPTION: &str = "--autoplay-quit-when-finished";
+pub(crate) const MAX_SECONDS_OPTION: &str = "--max-seconds";
+pub(crate) const FOR_RECORDING_OPTION: &str = "--launch-for-recording";
+pub(crate) const INTERACTIVE_OPTION: &str = "--interactive";
 /// The options of the command line that print a listing and quit: the computer's sound outputs and its MIDI output
 /// ports.
 pub(crate) const LIST_AUDIO_OUTPUTS_OPTION: &str = "--list-audio-outputs";
