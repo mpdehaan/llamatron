@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, marks, named};
+use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::constants::problem_keys;
@@ -54,17 +54,25 @@ pub struct KitHit {
 /// A hit put where none was: at the Default velocity, unaccented, always playing.
 pub const NEW_HIT: KitHit = KitHit { velocity: HitVelocity::Default, accent: false, chance: None };
 
-/// The velocities are shown in thirds, each as a block of its own.
-const BLOCKS: i64 = 3;
+/// How hard a hit is, by the third of the velocities its own is in, softest first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HitStrength {
+    Soft,
+    Medium,
+    Hard,
+}
+
+/// Every strength, softest first, a third of the velocities each.
+const STRENGTHS: [HitStrength; 3] = [HitStrength::Soft, HitStrength::Medium, HitStrength::Hard];
 
 impl KitHit {
-    /// The block a hit shows on its voice's row: soft, medium or hard, by the third of the velocities its own is in;
-    /// hard for a hit at the Default velocity, whose lane's "?" tells it apart.
-    pub fn shown_block(self) -> &'static str {
-        let blocks = [marks::MSG_SOFT_HIT, marks::MSG_MEDIUM_HIT, marks::MSG_HARD_HIT];
-        let HitVelocity::Own(velocity) = self.velocity else { return marks::MSG_HARD_HIT };
-        let place = (velocity * BLOCKS / (MAX_VELOCITY + 1)).clamp(0, BLOCKS - 1);
-        blocks[place as usize]
+    /// How hard the hit is, by the third of the velocities its own is in; hard for a hit at the Default velocity,
+    /// whose lane's "?" tells it apart.
+    pub fn strength(self) -> HitStrength {
+        let HitVelocity::Own(velocity) = self.velocity else { return HitStrength::Hard };
+        let thirds = STRENGTHS.len() as i64;
+        let place = (velocity * thirds / (MAX_VELOCITY + 1)).clamp(0, thirds - 1);
+        STRENGTHS[place as usize]
     }
 }
 
@@ -261,4 +269,41 @@ pub(super) struct HitPlace {
     pub(super) sound: i64,
     pub(super) step: usize,
     pub(super) step_count: usize,
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
+
+    use super::*;
+
+    fn strength_at(velocity: i64) -> HitStrength {
+        KitHit { velocity: HitVelocity::Own(velocity), ..NEW_HIT }.strength()
+    }
+
+    #[test]
+    fn a_hit_in_the_lowest_third_of_the_velocities_is_soft() {
+        let top_of_soft = 42;
+        assert_eq!(strength_at(MIN_VELOCITY), HitStrength::Soft);
+        assert_eq!(strength_at(top_of_soft), HitStrength::Soft);
+    }
+
+    #[test]
+    fn a_hit_in_the_middle_third_of_the_velocities_is_medium() {
+        let (bottom_of_medium, top_of_medium) = (43, 85);
+        assert_eq!(strength_at(bottom_of_medium), HitStrength::Medium);
+        assert_eq!(strength_at(top_of_medium), HitStrength::Medium);
+    }
+
+    #[test]
+    fn a_hit_in_the_highest_third_of_the_velocities_is_hard() {
+        let bottom_of_hard = 86;
+        assert_eq!(strength_at(bottom_of_hard), HitStrength::Hard);
+        assert_eq!(strength_at(MAX_VELOCITY), HitStrength::Hard);
+    }
+
+    #[test]
+    fn a_hit_at_the_default_velocity_is_hard() {
+        assert_eq!(NEW_HIT.strength(), HitStrength::Hard);
+    }
 }

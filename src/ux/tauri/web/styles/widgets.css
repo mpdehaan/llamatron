@@ -250,6 +250,20 @@
   fill: var(--glass-ink);
 }
 
+/* A kit's hit fills its cell: solid in the ink for a hard hit, the ink at half strength for a medium one, and the ink's
+   light tint for a soft one (4304 A). */
+.drawing-shapes .role-HardHit {
+  fill: var(--glass-ink);
+}
+
+.drawing-shapes .role-MediumHit {
+  fill: color-mix(in srgb, var(--glass-ink) 50%, transparent);
+}
+
+.drawing-shapes .role-SoftHit {
+  fill: var(--glass-unlit);
+}
+
 .drawing-shapes .role-ChordNote {
   fill: var(--glass-unlit);
   stroke: var(--glass-ink);

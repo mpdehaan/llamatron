@@ -213,9 +213,10 @@ The rows are the voices of the track's
 at the top. When the track plays FluidSynth or a MIDI device, they are the
 drums of General MIDI, the lowest note at the bottom.
 
-A light, medium or full block is a soft, medium or hard hit. A hit added by
-`Space` plays at the track's Default velocity until its own velocity is set.
-Such a hit shows a full block, and its Velocity lane shows `?`.
+A hit fills its cell with a box. A light box is a soft hit, a half-dark box a
+medium hit, and a solid box a hard hit. A hit added by `Space` plays at the
+track's Default velocity until its own velocity is set. Such a hit shows a
+solid box, and its Velocity lane shows `?`.
 
 | Key | What it does |
 | --- | --- |

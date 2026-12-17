@@ -176,6 +176,7 @@ impl StepsGrid<'_> {
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
+            filled: Vec::new(),
         };
         if !is_heading(row) {
             lines.heading = false;
@@ -187,7 +188,7 @@ impl StepsGrid<'_> {
                 .steps_where(row, (first, last), |rows, name, step| rows.is_inherited(name, step));
             lines.gauge = (first..last).filter_map(|each| self.gauge_fills(row, each)).collect();
         }
-        StepGridPart::Row(lines)
+        StepGridPart::Row(Box::new(lines))
     }
 
     /// The steps on screen, from the first to before the last, where a row's cells are drawn as a test of a step says;

@@ -17,6 +17,8 @@ use crate::{fit, fit_aligned, Align, Styles, SPACE};
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
 pub const EDGE_WIDTH: usize = 1;
+/// The dots a box filling a cell stands short of its line's top and its foot.
+const BOX_MARGIN_DOTS: u32 = 1;
 
 /// How wide a grid draws its column of labels and each step's cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -253,6 +255,18 @@ impl StepColumns<'_> {
         Some(Primitive::Line { from, to, role: step_line_role(self.span.beats, step) })
     }
 
+    /// A box of a role filling a step's cell on a line, a dot short of the line's top and foot, so that boxes on lines
+    /// next to each other stand apart; none for a step off screen.
+    pub fn cell_box(&self, step: usize, line: u32, role: Role) -> Option<Primitive> {
+        let area = DotArea {
+            left: self.cell_dot(step)?,
+            top: line * DOTS_DOWN + BOX_MARGIN_DOTS,
+            width: self.cell_dots(),
+            height: DOTS_DOWN - 2 * BOX_MARGIN_DOTS,
+        };
+        Some(Primitive::Box { area, role })
+    }
+
     /// The cursor's outline around a step's cell on a line.
     pub fn cell_outline(&self, step: usize, line: u32) -> Option<Primitive> {
         let left = self.cell_dot(step)?;
@@ -321,6 +335,8 @@ pub struct RowLines {
     /// How much of each of the row's lines, from the top, each step's gauge bar fills; none on a row with no gauge. The
     /// line after the gauge's is the rule under it, left blank.
     pub gauge: Vec<Vec<GaugeFill>>,
+    /// The steps whose cells on the row's first line a box fills, each with the box's role, such as a kit's hits.
+    pub filled: Vec<(usize, Role)>,
 }
 
 /// A row's lines of labels and cells, the lines at its ends and between its steps left blank for their shapes; a

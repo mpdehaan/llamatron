@@ -5,6 +5,7 @@
 //! each as the model's own edit and one undo step; H plays the voice; I opens the instrument's page on its Oscillators tab.
 
 use llamatron_document::testing::fixtures;
+use llamatron_drawing::drawn::{Primitive, Role};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::objects::pattern::hit_edits::{ERASE_HIT, PUT_OR_TAKE_HIT, RAISE_HIT};
@@ -221,14 +222,16 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
 }
 
-/// A hit at the Default velocity shows "?" in the Velocity lane and the hard hit's block on its voice; Space on the
+/// A hit at the Default velocity shows "?" in the Velocity lane and the hard hit's box on its voice; Space on the
 /// Velocity lane and on the Chance lane of a step with no hit puts one there, as Space on Accent puts an accented one.
 #[test]
 fn a_hit_at_the_default_velocity_shows_a_question_mark_and_space_on_a_lane_puts_one() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY, Key::Right]);
-    let is_hard = |line: &String| line.contains(marks::MSG_HARD_HIT);
-    assert!(kit_lines(&window).iter().any(is_hard), "a full block off the cursor");
+    let page = window.live_page().expect("the pattern's page");
+    let mut roles =
+        page.grid.iter().flat_map(|grid| grid.drawing.primitives.iter().map(Primitive::role));
+    assert!(roles.any(|role| role == Role::HardHit), "a hard hit's box off the cursor");
     press(&mut window, &[Key::Left]);
     while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
         press(&mut window, &[DOWN_KEY]);

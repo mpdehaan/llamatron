@@ -7,13 +7,14 @@
 use std::ops::Range;
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::{HitStrength, KitHit};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_strings::marks;
 
+use crate::drawn::Role;
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text, voices_shown_text};
@@ -51,17 +52,27 @@ fn row(label: &str, kind: LabelKind, steps: StepSpan<'_>, cells: Vec<String>) ->
         blocked: Vec::new(),
         inherited: Vec::new(),
         gauge: Vec::new(),
+        filled: Vec::new(),
     }
 }
 
+/// The role of the box a hit fills its cell with, by how hard it is.
+fn hit_role(strength: HitStrength) -> Role {
+    match strength {
+        HitStrength::Soft => Role::SoftHit,
+        HitStrength::Medium => Role::MediumHit,
+        HitStrength::Hard => Role::HardHit,
+    }
+}
+
+/// A voice's row, its cells blank and each of its hits a box filling its cell.
 fn voice_row(voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
-    let cells = (steps.first..steps.last)
-        .map(|step| {
-            let hit = pattern.hits().at(voice.sound, step);
-            hit.map_or(String::new(), |hit| hit.shown_block().to_string())
-        })
+    let cells = vec![String::new(); steps.last - steps.first];
+    let mut drawn = row(&voice.name, LabelKind::Plain, steps, cells);
+    drawn.filled = (steps.first..steps.last)
+        .filter_map(|step| Some((step, hit_role(pattern.hits().at(voice.sound, step)?.strength()))))
         .collect();
-    row(&voice.name, LabelKind::Plain, steps, cells)
+    drawn
 }
 
 /// How many of a kit's voices fit in a height.
@@ -111,7 +122,7 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
-    /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a block.
+    /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a box.
     fn chosen_voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
         let mut drawn = voice_row(voice, pattern, steps);
         if let KitCursorRow::Lane { .. } = self.cursor.kit {
@@ -124,6 +135,7 @@ impl<'a> PatternDrawing<'a> {
         drawn.selected = Some((step, line));
         if let Some(hit) = pattern.hits().at(voice.sound, step) {
             drawn.cells[step - steps.first] = vec![KitLane::Velocity.cell(hit)];
+            drawn.filled.retain(|(filled, _)| *filled != step);
         }
         drawn
     }
@@ -162,14 +174,14 @@ impl<'a> PatternDrawing<'a> {
             } else {
                 voice_row(voice, pattern, steps)
             };
-            parts.push(StepGridPart::Row(drawn));
+            parts.push(StepGridPart::Row(Box::new(drawn)));
         }
         parts.push(StepGridPart::Rule(RuledLineKind::Inner));
         let sound = voices[self.lanes_voice.min(voices.len() - 1)].sound;
         let hits: Vec<Option<KitHit>> =
             (0..pattern.step_count() as usize).map(|step| pattern.hits().at(sound, step)).collect();
         for lane in LANES {
-            parts.push(StepGridPart::Row(self.lane_row(lane, &hits, steps)));
+            parts.push(StepGridPart::Row(Box::new(self.lane_row(lane, &hits, steps))));
         }
         parts.push(StepGridPart::Rule(RuledLineKind::Bottom));
         parts

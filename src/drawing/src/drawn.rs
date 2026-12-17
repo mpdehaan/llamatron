@@ -67,6 +67,10 @@ pub enum Role {
     PitchLine,
     /// A gauge's bar, rising from its zero line or falling below it.
     Gauge,
+    /// A kit's hit, a box filling its cell, by how hard it is.
+    SoftHit,
+    MediumHit,
+    HardHit,
 }
 
 /// The dots a character cell holds across and down, the grid primitives are placed on.

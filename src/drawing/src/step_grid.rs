@@ -23,7 +23,8 @@ pub const GAUGE_RULE_LINES: usize = 1;
 pub enum StepGridPart {
     Rule(RuledLineKind),
     StepNumbers,
-    Row(RowLines),
+    /// Boxed, as a row is many times the size of the other parts.
+    Row(Box<RowLines>),
 }
 
 impl StepGridPart {
@@ -137,6 +138,9 @@ impl StepGrid {
         for (line, part) in &placed {
             let StepGridPart::Row(row) = part else { continue };
             self.add_gauge(drawing, row, *line);
+            let filled =
+                row.filled.iter().filter_map(|(step, role)| columns.cell_box(*step, *line, *role));
+            drawing.primitives.extend(filled);
             let outline =
                 row.selected.and_then(|(step, at)| columns.cell_outline(step, line + at as u32));
             drawing.primitives.extend(outline);
@@ -215,7 +219,7 @@ impl StepGrid {
     /// The grid's rows from its first, each with the line its first line is drawn on.
     fn rows(&self) -> impl Iterator<Item = (usize, &RowLines)> {
         self.placed_parts(0).into_iter().filter_map(|(top, part)| match part {
-            StepGridPart::Row(row) => Some((top as usize, row)),
+            StepGridPart::Row(row) => Some((top as usize, &**row)),
             _ => None,
         })
     }
@@ -302,13 +306,14 @@ mod tests {
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
+            filled: Vec::new(),
         };
         let label_width = 10;
         StepGrid {
             parts: vec![
                 StepGridPart::Rule(RuledLineKind::Top),
                 StepGridPart::StepNumbers,
-                StepGridPart::Row(row),
+                StepGridPart::Row(Box::new(row)),
             ],
             first,
             last,
@@ -424,10 +429,11 @@ mod tests {
             blocked: Vec::new(),
             inherited: Vec::new(),
             gauge: Vec::new(),
+            filled: Vec::new(),
         };
         let label_width = 16;
         let grid = StepGrid {
-            parts: vec![StepGridPart::StepNumbers, StepGridPart::Row(row)],
+            parts: vec![StepGridPart::StepNumbers, StepGridPart::Row(Box::new(row))],
             first,
             last,
             beats: BeatSteps::default(),
