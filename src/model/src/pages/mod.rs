@@ -55,7 +55,8 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::page::{
-    Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabDrawings, TabList, TabSource,
+    OwnTab, Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabDrawings, TabList,
+    TabSource,
 };
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
@@ -146,13 +147,18 @@ pub static DRAW_PAGE: Page = Page::new(
     &[TabSource::Own(PageTab::all_placed::<Draw, ()>)],
 );
 
-/// A pattern's, which its row of the sidebar's Patterns opens: its name above its Details, then the tabs it is drawn on.
+/// A pattern's, which its row of the sidebar's Patterns opens: its name above its Details, then the tabs it is drawn on,
+/// then its Fades.
 pub static PATTERN_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
     PageHead::Name,
     &[
         TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
         TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
+        TabSource::OwnTab(OwnTab {
+            placed: PageTab::all_placed::<Pattern, PatternContext<'static>>,
+            name: tabs::FADES,
+        }),
     ],
 );
 
@@ -251,6 +257,11 @@ fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabN
         Some(TrackType::Drum) => &[tabs::GRID],
         None => &[],
     }
+}
+
+/// Whether a tab of a pattern's page is one the pattern is drawn on, rather than one of its settings.
+pub fn is_pattern_drawing(tab: TabName) -> bool {
+    [tabs::KIT, tabs::ROLL, tabs::GRID].contains(&tab)
 }
 
 /// The lines of fields over a pattern's drawing, in the order the text UI's header stood (3257, 3411): Step size, Kind

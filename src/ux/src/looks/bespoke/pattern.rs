@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading), each
-//! under the lines of the pattern's fields, its size first.
+//! under the lines of the pattern's fields, its size first; then Fades, its fades' settings as fields.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
@@ -11,6 +11,7 @@ use llamatron_drawing::geometry::Size;
 use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -165,8 +166,9 @@ fn describe(
     let size_target = UiTargetId(last + 1);
     let size = size_field(&page, tab, size_target);
     let first_group = described.groups.first_mut();
-    if tab == tabs::DETAILS {
-        if let Some(column) = first_group.and_then(|group| group.columns.first_mut()) {
+    if !is_pattern_drawing(tab) {
+        let column = first_group.and_then(|group| group.columns.first_mut());
+        if let (true, Some(column)) = (tab == tabs::DETAILS, column) {
             column.fields.push(size);
         }
         return Some(described);
