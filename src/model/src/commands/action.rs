@@ -11,7 +11,7 @@ use crate::commands::operation::Operation;
 use crate::commands::outcome::ProgramRequest;
 use crate::pages::sidebar_modes::SidebarMode;
 
-/// What a command does; nothing yet, for a command not built yet.
+/// What a command does, Undo and Redo stepping the set's history; nothing yet, for a command not built yet.
 #[derive(Clone)]
 pub enum CommandAction {
     NotBuilt,
@@ -20,6 +20,8 @@ pub enum CommandAction {
     Playback(PlaybackRequest),
     HostRequest(ProgramRequest),
     OpenModal(Modal),
+    Undo,
+    Redo,
     Edit(EditRequest),
     Answer(DialogAnswer),
 }
@@ -83,12 +85,10 @@ pub enum Modal {
 }
 
 /// An edit of what the cursor is on whose operation depends on where it stands, until the cursor's place is the
-/// session's (C4): a step of the set's history back or forward; Cut, Copy, Paste and Delete; a toggle flipped; the
-/// track's Mute flipped; an item added to the list shown.
+/// session's (C4): Cut, Copy, Paste and Delete; a toggle flipped; the track's Mute flipped; an item added to the list
+/// shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditRequest {
-    Undo,
-    Redo,
     Cut,
     Copy,
     Paste,

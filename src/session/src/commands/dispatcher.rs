@@ -5,9 +5,7 @@
 //! program's own, the command a key gives there, and performing a command's action.
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::commands::action::{
-    CommandAction, EditRequest, Move, PlaybackRequest, TargetKind,
-};
+use llamatron_model::commands::action::{CommandAction, Move, PlaybackRequest, TargetKind};
 use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
@@ -186,12 +184,8 @@ impl CommandDispatcher {
             }
             CommandAction::HostRequest(request) => host.carry_out(request),
             CommandAction::OpenModal(modal) => host.open_modal(modal),
-            CommandAction::Edit(EditRequest::Undo) => {
-                host.session().step_history(HistoryDirection::Undo);
-            }
-            CommandAction::Edit(EditRequest::Redo) => {
-                host.session().step_history(HistoryDirection::Redo);
-            }
+            CommandAction::Undo => host.session().step_history(HistoryDirection::Undo),
+            CommandAction::Redo => host.session().step_history(HistoryDirection::Redo),
             CommandAction::Edit(edit) => host.edit_under_cursor(edit),
             CommandAction::Answer(answer) => host.answer_dialog(answer),
         }

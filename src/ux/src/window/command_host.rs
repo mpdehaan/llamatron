@@ -133,7 +133,6 @@ impl CommandHost for UiWindow {
     /// the page stands for. Undo and Redo are the session's own, which never reach the window.
     fn edit_under_cursor(&mut self, edit: EditRequest) {
         match edit {
-            EditRequest::Undo | EditRequest::Redo => {}
             EditRequest::Cut => self.edit_on_page(UiEdit::Cut),
             EditRequest::Copy if self.can_copy() => self.copy_row(),
             EditRequest::Copy => self.edit_on_page(UiEdit::Copy),

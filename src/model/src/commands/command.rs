@@ -14,7 +14,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
 use crate::commands::action::CommandAction::{
-    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback,
+    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback, Redo, Undo,
 };
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
@@ -298,8 +298,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 91] = [
         Command::Jump,
         everywhere(ActionTitle::JUMP, None, &Navigate(Jump)).when(ShownWhen(Fact::HasJump)),
     ),
-    (Command::Undo, everywhere(ActionTitle::UNDO, None, &Edit(EditRequest::Undo))),
-    (Command::Redo, everywhere(ActionTitle::REDO, None, &Edit(EditRequest::Redo))),
+    (Command::Undo, everywhere(ActionTitle::UNDO, None, &Undo)),
+    (Command::Redo, everywhere(ActionTitle::REDO, None, &Redo)),
     (
         Command::Cut,
         everywhere(ActionTitle::CUT, None, &Edit(EditRequest::Cut)).when(EnabledWhen(Fact::CanCut)),

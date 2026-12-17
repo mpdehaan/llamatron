@@ -35,12 +35,6 @@ impl UiWindow {
         }
     }
 
-    /// The Chord dialog on a pattern's step or a progression's chord, its cursor on a list, for the pattern page's keys
-    /// until they reach the session's directly.
-    pub(crate) fn pick_chord(&mut self, home: ChordHome, opens_on: ChordList) {
-        self.session.pick_chord(home, opens_on);
-    }
-
     /// K on the Roll: the Keyswitch dialog on the note under the cursor; refused where there is none.
     pub(crate) fn pick_keyswitches_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };

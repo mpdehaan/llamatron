@@ -210,7 +210,7 @@ impl UiWindow {
     fn ask_on_row(&mut self, at: &StepRowPlace, question: RowQuestion) {
         if let RowQuestion::Chord { opens_on } = question {
             let home = ChordHome::Step { pattern: at.name.clone(), step: at.step };
-            return self.pick_chord(home, opens_on);
+            return self.session.pick_chord(home, opens_on);
         }
         if let Some(prompt) = question.prompt() {
             self.session.ask_on_page(PageQuestion::Row { at: at.clone(), question }, prompt);
