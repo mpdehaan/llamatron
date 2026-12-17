@@ -23,6 +23,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -421,8 +422,9 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &PageAddress) {
 }
 
 /// A pattern's page shows the tabs of its kind, opens on one of them (the tab a pattern's page last showed, where its
-/// kind has it, else Details), and Tab shows each in turn, round to that one again, each but Details drawing the
-/// pattern with the cursor in the drawing, never on the tab's word, as a click on the tab puts it too.
+/// kind has it, else Details), and Tab shows each in turn, round to that one again: each tab the pattern is drawn on
+/// drawing it with the cursor in the drawing, never on the tab's word, as a click on the tab puts it too, and each tab
+/// of its settings (Details, Fades) showing its fields.
 fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
     let PageAddress::Item { mode: SidebarMode::Patterns, name } = address else { return };
     let object = PageObject::Pattern(PatternRef { name: name.clone() });
@@ -437,23 +439,24 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
             let names = page.tabs.labels.iter().filter_map(|tab| tab.name).collect::<Vec<_>>();
             let chosen = page.chosen_tab().and_then(|tab| tab.name);
             let is_drawn = page.grid.is_some() || !page.sections.is_empty();
-            (names, chosen, is_drawn)
+            (names, chosen, is_drawn, !page.groups.is_empty())
         }
-        _ => (Vec::new(), None, false),
+        _ => (Vec::new(), None, false, false),
     };
-    let (names, chosen, _) = shown(walk);
+    let (names, chosen, _, _) = shown(walk);
     let start = expected.iter().position(|name| Some(*name) == chosen);
     let Some(start) = start.filter(|_| names == expected) else {
         return walk.problem(&format!("its tabs are {names:?} on {chosen:?}, not {expected:?}"));
     };
     for name in expected.iter().cycle().skip(start + 1).take(expected.len()) {
         walk.press(Key::Tab);
-        let (_, chosen, is_drawn) = shown(walk);
-        let is_details = Some(name) == expected.first();
-        if chosen != Some(*name) || is_drawn == is_details {
+        let (_, chosen, is_drawn, has_fields) = shown(walk);
+        let is_drawing = is_pattern_drawing(*name);
+        let is_shown_as_its_kind = if is_drawing { is_drawn } else { has_fields };
+        if chosen != Some(*name) || !is_shown_as_its_kind {
             walk.problem(&format!("Tab shows {chosen:?}, drawn {is_drawn}, not {name:?}"));
         }
-        if is_drawn {
+        if is_drawing {
             landing_problems(walk, *name);
         }
     }
