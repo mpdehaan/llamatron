@@ -13,9 +13,9 @@ use llamatron_model::pages::side_showing;
 use llamatron_session::own_editor::EditorPage;
 
 use crate::description::details::{UiDetailsDescription, UiPageStripe};
-use crate::description::grid::UiCharacterGrid;
+use crate::description::drawing::UiDrawing;
+use crate::looks::bespoke::drawn_page;
 use crate::looks::bespoke::pattern::drawing_room;
-use crate::looks::bespoke::{character_grid, drawn_page};
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::{UiGlassRoom, UiGridCell};
 use crate::window::targets::UiTargetId;
@@ -36,7 +36,7 @@ pub fn describe_own_editor(
     let stripe = UiPageStripe::of(object, side_showing(&edited.rows.address()), scope)?;
     let page = EditorPage { document, edited, place: shown.visit.editor_place };
     let lines = with_drawing(&page, shown.room, |drawing| drawing.lines())?;
-    let grid = UiCharacterGrid { target: Some(DRAWING), ..character_grid(&lines) };
+    let grid = UiDrawing { target: Some(DRAWING), ..UiDrawing::from_lines(&lines) };
     let mut described = drawn_page(stripe, grid);
     described.cursor = Some(DRAWING);
     Some(described)

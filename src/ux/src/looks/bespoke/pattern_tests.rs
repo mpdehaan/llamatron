@@ -9,6 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
+use llamatron_drawing::drawn::Role;
 use llamatron_drawing::frame::Frame;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern;
@@ -24,7 +25,6 @@ use llamatron_strings::text::window::{
 };
 
 use super::*;
-use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::UiDescriptionReader;
@@ -170,14 +170,18 @@ fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
         let page = reader.details().cloned().expect("the pattern's page");
         let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
         for grid in grids {
-            for span in grid.marked(UiGridMark::Blocked) {
-                let line =
-                    grid.lines.get(span.line as usize).map(String::as_str).unwrap_or_default();
+            for span in grid.drawing.runs_of(Role::Blocked) {
+                let line = grid
+                    .drawing
+                    .lines
+                    .get(span.line as usize)
+                    .map(String::as_str)
+                    .unwrap_or_default();
                 let cell: String =
                     line.chars().skip(span.column as usize).take(span.width as usize).collect();
                 assert!(cell.trim().is_empty(), "{name} draws {cell:?} in a blocked cell");
             }
-            blocked += grid.marked(UiGridMark::Blocked).count();
+            blocked += grid.drawing.runs_of(Role::Blocked).count();
         }
     }
     assert!(blocked > 0, "no pattern's Grid has a blocked cell");
@@ -204,8 +208,11 @@ fn step_numbers_and_bar_lines(reader: &UiDescriptionReader) -> Vec<(usize, bool)
     let double = Frame::new(Weight::Double).bar();
     let page = reader.details().cloned().expect("the pattern's page");
     let heading = format!("{light}{MSG_STEP_HEADING}");
-    let line =
-        page.grid.iter().flat_map(|grid| grid.lines.iter()).find(|line| line.starts_with(&heading));
+    let line = page
+        .grid
+        .iter()
+        .flat_map(|grid| grid.drawing.lines.iter())
+        .find(|line| line.starts_with(&heading));
     let line = line.expect("the line of step numbers");
     let mut edges = Vec::new();
     let mut texts = Vec::new();

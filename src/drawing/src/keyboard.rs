@@ -14,8 +14,9 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{marks, named};
 
+use crate::drawn::Role;
 use crate::text::{cell_width, Text};
-use crate::theme::{style_of, TextRole};
+use crate::theme::style_of;
 use crate::{fit_aligned, Align};
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
@@ -361,12 +362,12 @@ impl KeyboardView {
     }
 }
 
-fn key_role(kind: Option<KeyKind>) -> TextRole {
+fn key_role(kind: Option<KeyKind>) -> Role {
     match kind {
-        Some(KeyKind::Chord) => TextRole::ChordKey,
-        Some(KeyKind::Scale) => TextRole::ScaleKey,
-        Some(KeyKind::Outside) => TextRole::OutsideKey,
-        None => TextRole::Plain,
+        Some(KeyKind::Chord) => Role::ChordKey,
+        Some(KeyKind::Scale) => Role::ScaleKey,
+        Some(KeyKind::Outside) => Role::OutsideKey,
+        None => Role::Plain,
     }
 }
 
@@ -404,12 +405,12 @@ mod tests {
             let lines = view.lines();
             lines.iter().flat_map(Text::segments).map(|segment| segment.style).collect()
         };
-        let role = |role: TextRole| Style::parse(style_of(role));
+        let role = |role: Role| Style::parse(style_of(role));
         let by_kind = styles(keyboard.rows());
-        assert!(by_kind.contains(&role(TextRole::ChordKey)));
-        assert!(by_kind.contains(&role(TextRole::ScaleKey)));
+        assert!(by_kind.contains(&role(Role::ChordKey)));
+        assert!(by_kind.contains(&role(Role::ScaleKey)));
         let plain = styles(keyboard.plain_rows());
-        assert!(plain.iter().all(|style| *style == role(TextRole::Plain)));
+        assert!(plain.iter().all(|style| *style == role(Role::Plain)));
     }
 
     /// The drawn line of a row of plain keys.

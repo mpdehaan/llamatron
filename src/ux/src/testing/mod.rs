@@ -17,6 +17,7 @@ use std::path::Path;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
+use llamatron_drawing::drawn::Role;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -25,7 +26,6 @@ use llamatron_session::status::StatusMessage;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
-use crate::description::grid::UiGridMark;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
@@ -353,11 +353,11 @@ impl UiDescriptionReader {
         let rows = details.list.iter().flat_map(|list| &list.rows);
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
-        lines.extend(details.grid.iter().flat_map(|grid| grid.lines.iter().cloned()));
+        lines.extend(details.grid.iter().flat_map(|grid| grid.drawing.lines.iter().cloned()));
         for section in &details.sections {
             lines.push(section.title.clone());
             if section.is_open {
-                lines.extend(section.grid.lines.iter().cloned());
+                lines.extend(section.grid.drawing.lines.iter().cloned());
             }
         }
         lines.join("\n")
@@ -457,7 +457,7 @@ impl UiDescriptionReader {
     pub fn dialog_lines(&self) -> Vec<String> {
         let Some(details) = self.subwindow_details() else { return Vec::new() };
         let grids = details.opening.iter().chain(&details.grid);
-        grids.flat_map(|grid| grid.lines.iter().cloned()).collect()
+        grids.flat_map(|grid| grid.drawing.lines.iter().cloned()).collect()
     }
 
     /// The lines the dialog open draws dim round its fields, each whole.
@@ -465,8 +465,8 @@ impl UiDescriptionReader {
         let Some(details) = self.subwindow_details() else { return Vec::new() };
         let grids = details.opening.iter().chain(&details.grid);
         let dim = grids.flat_map(|grid| {
-            let lines = grid.marked(UiGridMark::Dim).map(|span| span.line as usize);
-            lines.filter_map(|line| grid.lines.get(line).cloned()).collect::<Vec<_>>()
+            let lines = grid.drawing.runs_of(Role::Remark).map(|span| span.line as usize);
+            lines.filter_map(|line| grid.drawing.lines.get(line).cloned()).collect::<Vec<_>>()
         });
         dim.collect()
     }

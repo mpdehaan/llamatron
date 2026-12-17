@@ -3,50 +3,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides the style for each kind of thing that widgets draw.
 
+use crate::drawn::Role;
 use crate::Styles;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextRole {
-    Plain,
-    Label,
-    Chosen,
-    Value,
-    Heading,
-    Remark,
-    Key,
-    Edge,
-    DimEdge,
-    ChosenEdge,
-    ValueError,
-    Cursor,
-    ChordKey,
-    ScaleKey,
-    OutsideKey,
-    Playing,
-    Sounding,
-    Stock,
-    GridFrame,
-    GridLine,
-    /// A value shown where it comes from elsewhere, such as a step's velocity its track gives.
-    Inherited,
-}
-
-pub fn style_of(role: TextRole) -> &'static str {
+pub fn style_of(role: Role) -> &'static str {
     match role {
-        TextRole::Plain | TextRole::Label | TextRole::Value | TextRole::Edge => Styles::PLAIN,
-        TextRole::Chosen | TextRole::Heading => Styles::BOLD,
-        TextRole::Remark | TextRole::DimEdge | TextRole::OutsideKey => Styles::DIM,
-        TextRole::ChordKey => Styles::CHORD_KEY,
-        TextRole::Playing => Styles::PLAYING,
-        TextRole::Sounding => Styles::SOUNDING,
-        TextRole::Stock => Styles::DETAILS_STOCK,
-        TextRole::GridFrame => Styles::GRID_FRAME,
-        TextRole::GridLine => Styles::DETAILS_DIVIDER,
-        TextRole::ScaleKey => Styles::SCALE_KEY,
-        TextRole::Key => Styles::REVERSE,
-        TextRole::ChosenEdge => Styles::SELECTED_EDGE,
-        TextRole::ValueError => Styles::REFUSAL,
-        TextRole::Cursor => Styles::CURSOR,
-        TextRole::Inherited => Styles::INHERITED,
+        Role::Plain | Role::Label | Role::Value | Role::Edge => Styles::PLAIN,
+        Role::Chosen | Role::Heading => Styles::BOLD,
+        Role::Remark | Role::DimEdge | Role::OutsideKey | Role::Blocked => Styles::DIM,
+        Role::ChordKey => Styles::CHORD_KEY,
+        Role::Playing => Styles::PLAYING,
+        Role::Sounding => Styles::SOUNDING,
+        Role::Stock => Styles::DETAILS_STOCK,
+        Role::GridFrame => Styles::GRID_FRAME,
+        Role::GridLine => Styles::DETAILS_DIVIDER,
+        Role::ScaleKey => Styles::SCALE_KEY,
+        Role::Key => Styles::REVERSE,
+        Role::ChosenEdge => Styles::SELECTED_EDGE,
+        Role::ValueError => Styles::REFUSAL,
+        Role::Cursor => Styles::CURSOR,
+        Role::Inherited => Styles::INHERITED,
     }
 }

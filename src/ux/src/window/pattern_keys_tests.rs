@@ -7,6 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
+use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -34,7 +35,6 @@ use super::pattern_edits_tests::{
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
 use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSection};
-use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::looks::details::cells;
@@ -131,7 +131,7 @@ fn down_from_the_grid_tab_reaches_the_fields_then_the_steps_and_up_from_their_to
     assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.live_page().expect("the pattern's page");
     let drawn = page.grid.as_ref().expect("the steps' drawing");
-    assert!(drawn.marked(UiGridMark::Cursor).next().is_some(), "the drawing's cursor is drawn");
+    assert!(drawn.drawing.runs_of(Role::Cursor).next().is_some(), "the drawing's cursor is drawn");
     assert_eq!(page.cursor, drawn.target, "the page's cursor is in the drawing");
     let (_, step) = cursor_row(&window);
     press(&mut window, &[RIGHT_KEY]);
@@ -388,8 +388,8 @@ fn inherited_cells(window: &UiWindow) -> Vec<String> {
     let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
     grids
         .flat_map(|grid| {
-            grid.marked(UiGridMark::Inherited).map(|span| {
-                let line: Vec<char> = grid.lines[span.line as usize].chars().collect();
+            grid.drawing.runs_of(Role::Inherited).map(|span| {
+                let line: Vec<char> = grid.drawing.lines[span.line as usize].chars().collect();
                 let (from, to) = (span.column as usize, (span.column + span.width) as usize);
                 line[from..to].iter().collect::<String>().trim().to_string()
             })
@@ -510,7 +510,7 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     }
     let _ = window.description();
     let grid = window.live_page().and_then(|page| page.grid).expect("the steps");
-    assert!(grid.marked(UiGridMark::Lit).next().is_some(), "the step playing is lit");
+    assert!(grid.drawing.runs_of(Role::Playing).next().is_some(), "the step playing is lit");
     window.session.navigation.trail_mut().top_mut().tab = Some(tabs::ROLL);
     let _ = window.description();
     let roll = window.live_page().and_then(|page| page.grid);
@@ -528,7 +528,7 @@ fn a_click_on_a_cell_of_every_row_puts_the_cursor_there_to_edit() {
     let sections = window.live_page().expect("the pattern's page").sections;
     let mut kinds = Vec::new();
     for section in sections.iter().filter(|section| section.is_open) {
-        for (line, text) in (0..).zip(&section.grid.lines) {
+        for (line, text) in (0..).zip(&section.grid.drawing.lines) {
             kinds.extend(click_and_edit(&mut window, section, line, text));
         }
     }
@@ -585,7 +585,7 @@ fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool 
     let page = window.live_page().expect("the pattern's page");
     let section = page.sections.iter().find(|section| section.title == title);
     section.is_some_and(|section| {
-        section.grid.marked(UiGridMark::Cursor).any(|span| {
+        section.grid.drawing.runs_of(Role::Cursor).any(|span| {
             span.line == line && (span.column..span.column + span.width).contains(&column)
         })
     })

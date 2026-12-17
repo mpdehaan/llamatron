@@ -183,7 +183,7 @@ fn kit_bottom_voice() -> usize {
 /// The lines of the kit's grid as its page draws them.
 fn kit_lines(window: &UiWindow) -> Vec<String> {
     let page = window.live_page().expect("the pattern's page");
-    page.grid.iter().flat_map(|grid| grid.lines.clone()).collect()
+    page.grid.iter().flat_map(|grid| grid.drawing.lines.clone()).collect()
 }
 
 /// The hit under the kit's cursor.

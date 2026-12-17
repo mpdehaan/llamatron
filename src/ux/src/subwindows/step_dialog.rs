@@ -7,6 +7,7 @@
 
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
+use llamatron_drawing::drawn::{Role, RoleRun};
 use llamatron_drawing::frame::{Frame, FrameEdge};
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
@@ -14,10 +15,10 @@ use llamatron_model::pages::PATTERN_PAGE;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 
 use crate::description::details::UiPageStripe;
-use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
+use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
-use crate::looks::bespoke::{character_grid, drawn_page};
+use crate::looks::bespoke::drawn_page;
 use crate::subwindows::chord::chord_spot;
 use crate::subwindows::confirmation::ok_cancel_buttons;
 use crate::subwindows::keyswitch::keyswitch_spot;
@@ -82,12 +83,12 @@ pub fn drawing_dialog(
     cursor: Option<&UiDrawnCursor>,
 ) -> UiSubwindowDescription {
     let to_u32 = |number: usize| u32::try_from(number).unwrap_or(u32::MAX);
-    let mut grid = UiCharacterGrid { target: Some(target), ..character_grid(lines) };
-    grid.marks.extend(cursor.map(|cursor| UiGridSpan {
+    let mut grid = UiDrawing { target: Some(target), ..UiDrawing::from_lines(lines) };
+    grid.drawing.runs.extend(cursor.map(|cursor| RoleRun {
         line: to_u32(cursor.line),
         column: to_u32(cursor.column),
         width: to_u32(cursor.width),
-        mark: UiGridMark::Cursor,
+        role: Role::Cursor,
     }));
     let color = PATTERN_PAGE.stripe(None).group;
     let stripe = UiPageStripe { color, caption: String::new() };

@@ -2,11 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's
-//! cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with.
+//! cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with, and
+//! the one description of a drawing every front end shows.
 
 pub mod boxes;
 pub mod chord_dialog;
 pub mod constants;
+pub mod drawn;
 pub mod frame;
 pub mod geometry;
 pub mod keyboard;

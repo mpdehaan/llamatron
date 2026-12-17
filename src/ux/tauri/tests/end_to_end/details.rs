@@ -410,7 +410,7 @@ fn first_words(page: &UiDetailsDescription) -> Option<String> {
     let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
     let first_listed = page.list.iter().flat_map(|list| &list.rows).next();
     let first_line =
-        page.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
+        page.grid.iter().flat_map(|grid| &grid.drawing.lines).find(|line| !line.trim().is_empty());
     first_row
         .cloned()
         .or_else(|| first_heading.map(|heading| heading.title.clone()))

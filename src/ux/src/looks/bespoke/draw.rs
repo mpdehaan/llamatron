@@ -9,7 +9,8 @@ use llamatron_drawing::slot_strip::SlotStrip;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
-use crate::looks::bespoke::{character_grid, UiBespokePage};
+use crate::description::drawing::UiDrawing;
+use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
 
@@ -37,6 +38,6 @@ fn describe(
         has_cursor: false,
     };
     let mut described = describe_sourced_page(page, None, document)?;
-    described.grid = Some(character_grid(&strip.lines()));
+    described.grid = Some(UiDrawing::from_lines(&strip.lines()));
     Some(described)
 }

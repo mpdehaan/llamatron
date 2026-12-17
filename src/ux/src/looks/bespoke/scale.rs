@@ -8,7 +8,8 @@ use llamatron_drawing::scale_keyboard::scale_remarks;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
-use crate::looks::bespoke::{character_grid, UiBespokePage};
+use crate::description::drawing::UiDrawing;
+use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
 
@@ -21,6 +22,6 @@ fn describe(
     _: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let mut described = describe_sourced_page(page, None, document)?;
-    described.grid = Some(character_grid(&scale_remarks(document.setlist(), name)));
+    described.grid = Some(UiDrawing::from_lines(&scale_remarks(document.setlist(), name)));
     Some(described)
 }

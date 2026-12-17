@@ -9,6 +9,7 @@
 //! an empty slot shows none for its name and note, and the picker its keys' legend.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::instrument::KEYSWITCHES;
@@ -23,7 +24,7 @@ use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 use llamatron_strings::text::legends::{MSG_LEGEND_LABEL, MSG_LEGEND_WHAT};
 use llamatron_strings::{fill, named};
 
-use crate::description::grid::{UiCharacterGrid, UiGridMark};
+use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::testing::constants::TEST_TRACK;
@@ -177,7 +178,7 @@ fn cancel_and_esc_leave_the_instrument_as_it_was() {
 }
 
 /// The open dialog's drawing.
-fn drawing(reader: &UiDescriptionReader) -> Option<&UiCharacterGrid> {
+fn drawing(reader: &UiDescriptionReader) -> Option<&UiDrawing> {
     match reader.subwindow()? {
         UiSubwindowDescription::Open { look, .. } => match look.as_ref() {
             UiPageDescription::Details(details) => details.grid.as_ref(),
@@ -205,7 +206,7 @@ fn click_in_drawing(reader: &mut UiDescriptionReader, cell: UiGridCell, clicks: 
 /// line's end.
 fn slot_cell(reader: &UiDescriptionReader, slot: usize, column: MapColumn) -> UiGridCell {
     let (heading_lines, name_column) = (1, 6);
-    let line = drawing(reader).and_then(|grid| grid.lines.get(slot + heading_lines));
+    let line = drawing(reader).and_then(|grid| grid.drawing.lines.get(slot + heading_lines));
     let line_end = line.map(|line| line.trim_end().chars().count()).unwrap_or_default();
     let column = match column {
         MapColumn::Name => name_column,
@@ -217,7 +218,7 @@ fn slot_cell(reader: &UiDescriptionReader, slot: usize, column: MapColumn) -> Ui
 
 /// The open dialog's drawing's size: its lines, and the characters of its widest.
 fn drawing_size(reader: &UiDescriptionReader) -> (usize, usize) {
-    let lines = drawing(reader).map(|grid| grid.lines.clone()).unwrap_or_default();
+    let lines = drawing(reader).map(|grid| grid.drawing.lines.clone()).unwrap_or_default();
     (lines.len(), lines.iter().map(|line| line.chars().count()).max().unwrap_or_default())
 }
 
@@ -249,7 +250,7 @@ fn a_slots_name_box_stands_on_the_maps_blank_last_line_so_the_map_keeps_its_size
     let is_on_last_line = text_box(&reader).map(|text_box| text_box.is_on_last_line);
     assert_eq!(is_on_last_line, Some(true), "the box stands on the map's last line");
     let last_line =
-        drawing(&reader).and_then(|grid| grid.lines.last()).cloned().unwrap_or_default();
+        drawing(&reader).and_then(|grid| grid.drawing.lines.last()).cloned().unwrap_or_default();
     assert_eq!(last_line.trim(), "", "the map leaves its last line blank for the box");
 }
 
@@ -285,7 +286,7 @@ fn a_slot_with_no_name_or_note_shows_none_for_each_and_its_note_the_mark_of_its_
     let reader = open_map();
     let heading_lines = 1;
     let name_and_note = 2;
-    let line = drawing(&reader).and_then(|grid| grid.lines.get(heading_lines)).cloned();
+    let line = drawing(&reader).and_then(|grid| grid.drawing.lines.get(heading_lines)).cloned();
     let line = line.expect("the first slot's line");
     assert_eq!(line.matches(MSG_NONE_SHOWN).count(), name_and_note, "{line}");
     assert!(line.trim_end().ends_with(MSG_PICKER_MARK), "{line}");
@@ -296,9 +297,10 @@ fn an_empty_slots_none_is_drawn_dim_as_the_text_ui_drew_it() {
     let reader = open_map();
     let grid = drawing(&reader).expect("the map's drawing");
     let first_slot = slot_cell(&reader, 0, MapColumn::Name).line;
-    let line = grid.lines.get(first_slot as usize).cloned().unwrap_or_default();
+    let line = grid.drawing.lines.get(first_slot as usize).cloned().unwrap_or_default();
     let dim_texts: Vec<String> = grid
-        .marked(UiGridMark::Dim)
+        .drawing
+        .runs_of(Role::Remark)
         .filter(|span| span.line == first_slot)
         .map(|span| line.chars().skip(span.column as usize).take(span.width as usize).collect())
         .collect();
@@ -332,7 +334,7 @@ fn a_double_click_on_a_slots_name_opens_its_box() {
 /// The character of a white key's name under the note picker's keys, by its pitch class.
 fn key_name_cell(reader: &UiDescriptionReader, pitch_class: usize) -> UiGridCell {
     let name = format!(" {} ", SHARP_NAMES[pitch_class]);
-    let lines = drawing(reader).map(|grid| grid.lines.clone()).unwrap_or_default();
+    let lines = drawing(reader).map(|grid| grid.drawing.lines.clone()).unwrap_or_default();
     let found = lines.iter().enumerate().find_map(|(line, text)| {
         let at = text.find(&name)?;
         let column = text[..at].chars().count() + 1;
@@ -367,7 +369,7 @@ fn a_click_on_a_key_of_the_note_picker_takes_its_note() {
 fn the_note_picker_shows_its_keys_legend() {
     let mut reader = open_map();
     reader.press(Key::Enter);
-    let text = drawing(&reader).map(|grid| grid.lines.join("\n")).unwrap_or_default();
+    let text = drawing(&reader).map(|grid| grid.drawing.lines.join("\n")).unwrap_or_default();
     for (name, what) in NOTE_PICKER_LEGEND {
         let entry = format!(
             "{}{}",

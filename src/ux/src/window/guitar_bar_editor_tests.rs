@@ -103,7 +103,7 @@ fn folk_strum() -> Vec<(GuitarStroke, bool)> {
 /// A line of the editor's drawing.
 fn line(reader: &UiDescriptionReader, line: usize) -> String {
     let grid = reader.details().and_then(|page| page.grid.clone()).expect("the editor's drawing");
-    grid.lines[line].clone()
+    grid.drawing.lines[line].clone()
 }
 
 /// A click of the main button on the first cell's stroke.

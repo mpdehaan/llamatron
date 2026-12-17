@@ -8,9 +8,10 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks, named};
 
 use crate::boxes::{arms_of, junction, Arms, Weight};
+use crate::drawn::Role;
 use crate::frame::Frame;
 use crate::text::{cell_width, Text};
-use crate::theme::{style_of, TextRole};
+use crate::theme::style_of;
 use crate::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
 
 const LIGHT_SHADE: char = '░';
@@ -73,7 +74,7 @@ impl LabelKind {
     fn style(self) -> &'static str {
         match self {
             LabelKind::Plain => Styles::PLAIN,
-            LabelKind::Cursor | LabelKind::Chosen => style_of(TextRole::Cursor),
+            LabelKind::Cursor | LabelKind::Chosen => style_of(Role::Cursor),
             LabelKind::Bold => Styles::BOLD,
             LabelKind::Reversed => Styles::REVERSE,
             LabelKind::Dim => Styles::DIM,
@@ -271,7 +272,7 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
             } else if row.blocked.contains(&step) {
                 Styles::DIM
             } else if row.inherited.contains(&step) {
-                style_of(TextRole::Inherited)
+                style_of(Role::Inherited)
             } else {
                 Styles::PLAIN
             };

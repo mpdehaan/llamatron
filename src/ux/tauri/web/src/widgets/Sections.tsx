@@ -5,7 +5,7 @@
 // box's sides at either end and its title marked open or closed as the tracker marks it, the cursor's title inverted;
 // and under an open one its lines as the terminal draws them.
 import type { UiPageSection, UiTargetId } from '../generated/descriptions';
-import { CharacterGrid } from './CharacterGrid';
+import { Drawing } from './Drawing';
 
 /** The tracker's marks of an open and a closed section. */
 const OPEN_MARK = '-';
@@ -38,7 +38,7 @@ export function Sections({ sections, cursor }: { sections: UiPageSection[]; curs
           >
             <Heading section={section} />
           </div>
-          {section.is_open && <CharacterGrid grid={section.grid} cursor={cursor} />}
+          {section.is_open && <Drawing shown={section.grid} cursor={cursor} />}
         </>
       ))}
     </div>

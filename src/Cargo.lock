@@ -2092,6 +2092,8 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-strings",
+ "serde",
+ "ts-rs",
  "unicode-width",
 ]
 

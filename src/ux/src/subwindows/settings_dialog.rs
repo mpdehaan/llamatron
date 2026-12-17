@@ -7,8 +7,9 @@
 //! lands on.
 
 use llamatron_document::Document;
+use llamatron_drawing::drawn::Role;
 use llamatron_drawing::text::Text;
-use llamatron_drawing::theme::{style_of, TextRole};
+use llamatron_drawing::theme::style_of;
 use llamatron_drawing::{wrapped, Styles};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::settings_dialog::{Remark, RemarkWeight};
@@ -17,10 +18,9 @@ use llamatron_session::open_dialog::DialogSpot;
 use llamatron_session::settings_dialog::{DialogPlace, SettingsDialog};
 
 use crate::description::details::{UiColumnGroupDescription, UiDetailsDescription, UiPageStripe};
-use crate::description::grid::UiCharacterGrid;
+use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
-use crate::looks::bespoke::character_grid;
 use crate::looks::details::{column_of, field_of};
 use crate::subwindows::confirmation::{answer_command, titled_answer_buttons};
 use crate::window::input::{UiClickCount, UiPointerPress};
@@ -35,20 +35,20 @@ fn field_target(at: usize) -> UiTargetId {
 }
 
 /// Some remarks drawn, each broken into lines at the remarks' width, a detail dim.
-fn remarks_grid(remarks: &[Remark]) -> UiCharacterGrid {
+fn remarks_grid(remarks: &[Remark]) -> UiDrawing {
     let lines: Vec<Text> = remarks
         .iter()
         .flat_map(|remark| {
             let style = match remark.weight {
                 RemarkWeight::Main => Styles::PLAIN,
-                RemarkWeight::Detail => style_of(TextRole::Remark),
+                RemarkWeight::Detail => style_of(Role::Remark),
             };
             wrapped(&remark.text, REMARK_WIDTH)
                 .into_iter()
                 .map(move |line| Text::styled(&line.text(), style))
         })
         .collect();
-    character_grid(&lines)
+    UiDrawing::from_lines(&lines)
 }
 
 /// The dialog's look: its remarks above, its fields in one column, the cursor on the field it stands on while no box is

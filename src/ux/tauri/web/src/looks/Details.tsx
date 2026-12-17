@@ -13,7 +13,7 @@
 // tracks are its measures in character cells; the page measures nothing.
 import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
-import { CharacterGrid } from '../widgets/CharacterGrid';
+import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
 import { FieldRow } from '../widgets/FieldRow';
 import { FieldTable } from '../widgets/FieldTable';
@@ -70,7 +70,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       {details.tabs.labels.length > 0 && <GlassTabs tabs={details.tabs} kind="tabs" cursor={details.cursor} />}
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
-          {details.opening && <CharacterGrid grid={details.opening} cursor={details.cursor} />}
+          {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
           {(details.list || details.groups.length > 0 || details.table) && (
             <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
               {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
@@ -92,9 +92,9 @@ export function Details({ details }: { details: UiDetailsDescription }) {
               {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
             </div>
           )}
-          {details.grid && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
+          {details.grid && <Drawing shown={details.grid} cursor={details.cursor} />}
           {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
-          {hasSections && details.closing && <CharacterGrid grid={details.closing} cursor={details.cursor} />}
+          {hasSections && details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
         </div>
         <ScrollArrows />
       </div>

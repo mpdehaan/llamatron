@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
+use llamatron_drawing::drawn::Role;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::note_edits::{
@@ -23,7 +24,6 @@ use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, pick, press, set, wizard_song,
 };
 use super::*;
-use crate::description::grid::UiGridMark;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
 use crate::window::input::UiGlassRoom;
@@ -141,7 +141,9 @@ fn the_roll_fills_the_lines_the_glass_has() {
     let drawn_lines = |window: &mut UiWindow, lines: u16| {
         window.perform(UiUserInput::Room(UiGlassRoom { lines, columns: ROOM_COLUMNS }));
         match window.description().page {
-            Some(UiPageDescription::Details(page)) => page.grid.map_or(0, |grid| grid.lines.len()),
+            Some(UiPageDescription::Details(page)) => {
+                page.grid.map_or(0, |grid| grid.drawing.lines.len())
+            }
             _ => 0,
         }
     };
@@ -207,9 +209,9 @@ fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
         let is_pitch = is_note && parts.next().is_some_and(|degree| degree.parse::<u8>().is_ok());
         is_pitch.then(|| words.trim().to_string())
     };
-    let cursor = grid.marked(UiGridMark::Cursor).next().map_or(0, |span| span.line as usize);
-    let on_cursor = grid.lines.get(cursor).and_then(label).unwrap_or_default();
-    (grid.lines.iter().filter_map(label).collect(), on_cursor)
+    let cursor = grid.drawing.runs_of(Role::Cursor).next().map_or(0, |span| span.line as usize);
+    let on_cursor = grid.drawing.lines.get(cursor).and_then(label).unwrap_or_default();
+    (grid.drawing.lines.iter().filter_map(label).collect(), on_cursor)
 }
 
 /// The piano roll scrolls only to keep its cursor in sight, as the text UI's does: Down inside the view moves the

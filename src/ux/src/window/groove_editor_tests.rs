@@ -87,7 +87,7 @@ fn held(reader: &UiDescriptionReader) -> (Vec<i64>, String) {
 
 /// The editor's drawing, a line each.
 fn drawing(reader: &UiDescriptionReader) -> Vec<String> {
-    reader.details().and_then(|page| page.grid.clone()).expect("the groove's drawing").lines
+    reader.details().and_then(|page| page.grid.clone()).expect("the groove's drawing").drawing.lines
 }
 
 #[test]

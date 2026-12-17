@@ -7,6 +7,7 @@ use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_drawing::drawn::Role;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::command::Command;
@@ -20,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
-use crate::description::grid::{UiCharacterGrid, UiGridMark};
+use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
@@ -32,11 +33,11 @@ use crate::window::targets::UiTargetId;
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
     pub stripe: UiPageStripe,
-    pub opening: Option<UiCharacterGrid>,
+    pub opening: Option<UiDrawing>,
     pub list: Option<UiListDescription>,
-    pub grid: Option<UiCharacterGrid>,
+    pub grid: Option<UiDrawing>,
     pub sections: Vec<UiPageSection>,
-    pub closing: Option<UiCharacterGrid>,
+    pub closing: Option<UiDrawing>,
     pub sides: UiTabRow,
     pub tabs: UiTabRow,
     pub tab_box: UiTabBoxMeasure,
@@ -70,7 +71,7 @@ pub struct UiPageSection {
     pub title: String,
     pub line: String,
     pub is_open: bool,
-    pub grid: UiCharacterGrid,
+    pub grid: UiDrawing,
 }
 
 impl UiDetailsDescription {
@@ -116,7 +117,7 @@ impl UiDetailsDescription {
         let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
         let is_only = self.sections.is_empty();
         let drawn =
-            grids.filter(|grid| is_only || grid.marked(UiGridMark::Cursor).next().is_some());
+            grids.filter(|grid| is_only || grid.drawing.runs_of(Role::Cursor).next().is_some());
         places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::GridCell))));
         places
     }

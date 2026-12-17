@@ -215,7 +215,7 @@ pub fn draw_lines(draws: &str, name: &str) -> Vec<String> {
     reader.click_mode(draws);
     reader.click(name, UiClickCount::Double);
     let grid = reader.details().and_then(|page| page.grid.clone());
-    grid.map(|grid| grid.lines).unwrap_or_default()
+    grid.map(|grid| grid.drawing.lines).unwrap_or_default()
 }
 
 /// A path from this crate's folder.

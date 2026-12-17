@@ -4,6 +4,7 @@
 
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
+use llamatron_drawing::drawn::{Dot, DotArea, Drawing, Primitive, Role, RoleRun};
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
@@ -24,7 +25,7 @@ use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
     UiGroupStyle, UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
-use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
+use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
@@ -55,7 +56,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 77] = [
+const DECLARATIONS: [fn(&Config) -> String; 81] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -79,9 +80,13 @@ const DECLARATIONS: [fn(&Config) -> String; 77] = [
     UiTextBox::decl,
     UiDetailsDescription::decl,
     UiPageStripe::decl,
-    UiCharacterGrid::decl,
-    UiGridSpan::decl,
-    UiGridMark::decl,
+    UiDrawing::decl,
+    Drawing::decl,
+    RoleRun::decl,
+    Role::decl,
+    Primitive::decl,
+    Dot::decl,
+    DotArea::decl,
     UiLegendKey::decl,
     UiPageSection::decl,
     PageGroup::decl,

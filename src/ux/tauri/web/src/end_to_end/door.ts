@@ -6,10 +6,11 @@
 // rules.
 import { WINDOW_ID } from '../apply';
 import { onDoorStep } from '../bridge';
-import { UiUserInputKinds } from '../generated/descriptions';
+import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { lastAnswer, send } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
+import { roleClass } from '../widgets/Drawing';
 import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import {
@@ -646,7 +647,7 @@ function cursorAt(): string {
  * scrolls; none where the cursor is in no drawing. */
 function drawingCursor(): string {
   const drawing = shownGlass()?.querySelector('.character-grid.cursor');
-  const cell = drawing?.querySelector('.cursor-cell');
+  const cell = drawing?.querySelector(`.${roleClass(RoleValues.Cursor)}`);
   if (!drawing || !cell) {
     return '';
   }

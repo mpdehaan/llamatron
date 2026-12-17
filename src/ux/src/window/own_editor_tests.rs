@@ -85,7 +85,7 @@ fn cursor_step(reader: &UiDescriptionReader) -> usize {
 /// The editor's drawing's line of switches.
 fn switches_line(reader: &UiDescriptionReader) -> String {
     let grid = reader.details().and_then(|page| page.grid.clone()).expect("the editor's drawing");
-    grid.lines[SWITCHES_LINE as usize].clone()
+    grid.drawing.lines[SWITCHES_LINE as usize].clone()
 }
 
 /// A press of the main button on a character of the line of switches, by its column.
@@ -99,7 +99,7 @@ fn click_switch(reader: &mut UiDescriptionReader, column: u32, clicks: UiClickCo
 /// The column of the switches' line the cell of a step starts at, the steps' numbers' line read for it.
 fn column_of(reader: &UiDescriptionReader, step: usize) -> u32 {
     let grid = reader.details().and_then(|page| page.grid.clone()).expect("the editor's drawing");
-    let numbers = &grid.lines[NUMBERS_LINE];
+    let numbers = &grid.drawing.lines[NUMBERS_LINE];
     let shown = (step + 1).to_string();
     let at = numbers.find(&format!(" {shown} ")).expect("the step's number");
     numbers[..=at].chars().count() as u32

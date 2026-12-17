@@ -53,7 +53,7 @@ fn dialog_drawing(window: &mut UiWindow) -> Option<(UiTargetId, Vec<String>)> {
     let UiSubwindowDescription::Open { look, .. } = &window.subwindow() else { return None };
     let UiPageDescription::Details(details) = look.as_ref() else { return None };
     let grid = details.grid.as_ref()?;
-    Some((grid.target?, grid.lines.clone()))
+    Some((grid.target?, grid.drawing.lines.clone()))
 }
 
 /// The line and column of the first character of a text in the open dialog's drawing, from a column on.

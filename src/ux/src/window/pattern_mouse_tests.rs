@@ -106,7 +106,7 @@ fn cell_where(window: &mut UiWindow, wanted: impl Fn(RollSpot) -> bool) -> UiGri
 fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
     let grid = window.live_page().and_then(|page| page.grid).expect("the page's drawing");
     (0..)
-        .zip(&grid.lines)
+        .zip(&grid.drawing.lines)
         .flat_map(|(line, text)| {
             (0..text.chars().count() as u32).map(move |column| UiGridCell { line, column })
         })
@@ -337,7 +337,7 @@ fn cell_under(
     let cells: Vec<(UiTargetId, UiGridCell)> = grids
         .filter_map(|grid| Some((grid.target?, grid)))
         .flat_map(|(target, grid)| {
-            (0..).zip(&grid.lines).flat_map(move |(line, text)| {
+            (0..).zip(&grid.drawing.lines).flat_map(move |(line, text)| {
                 let columns = 0..text.chars().count() as u32;
                 columns.map(move |column| (target, UiGridCell { line, column }))
             })

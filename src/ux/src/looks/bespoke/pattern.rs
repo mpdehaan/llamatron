@@ -25,8 +25,8 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiPageSection,
 };
-use crate::description::grid::UiCharacterGrid;
-use crate::looks::bespoke::{character_grid, UiBespokePage};
+use crate::description::drawing::UiDrawing;
+use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_sourced_page, header_group, UiSourcedPage};
 use crate::looks::pages::UiShownVisit;
 use crate::window::input::UiGlassRoom;
@@ -211,7 +211,7 @@ fn draw(
 ) {
     let mut targets = (last.0 + 1..).map(UiTargetId);
     let mut grid_of =
-        |lines: &[Text]| UiCharacterGrid { target: targets.next(), ..character_grid(lines) };
+        |lines: &[Text]| UiDrawing { target: targets.next(), ..UiDrawing::from_lines(lines) };
     let drawn = match page.shown() {
         PatternShown::KitGrid => page
             .pattern()
@@ -225,9 +225,9 @@ fn draw(
     }
     let steps = pattern.steps_sections(body.width, sounding);
     described.grid = Some(grid_of(&steps.above));
-    let grids: Vec<UiCharacterGrid> =
+    let grids: Vec<UiDrawing> =
         steps.sections.iter().map(|section| grid_of(&section.lines)).collect();
-    described.closing = Some(character_grid(&steps.closing));
+    described.closing = Some(UiDrawing::from_lines(&steps.closing));
     described.sections = steps
         .sections
         .into_iter()

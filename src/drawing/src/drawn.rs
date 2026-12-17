@@ -1,0 +1,215 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a drawing is made of, for every front end: its text a character a cell, the role each run of text plays, and
+//! the lines, boxes and paths drawn over it, placed in dots.
+
+use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::style::Style;
+use crate::text::Text;
+use crate::{Styles, SPACE};
+
+/// What a thing a drawing shows is, for text and primitives alike, never how it looks: each front end gives each role
+/// its look in one place.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    Plain,
+    Label,
+    Chosen,
+    Value,
+    Heading,
+    /// Text drawn dim, such as a slot's "(none)" or a grid's rules.
+    Remark,
+    Key,
+    Edge,
+    DimEdge,
+    ChosenEdge,
+    ValueError,
+    /// The drawing's own cursor, shown while the page's cursor is in the drawing.
+    Cursor,
+    ChordKey,
+    ScaleKey,
+    OutsideKey,
+    /// What is playing, such as the number of the step playing.
+    Playing,
+    Sounding,
+    Stock,
+    GridFrame,
+    GridLine,
+    /// A value shown where it comes from elsewhere, such as a step's velocity its track gives.
+    Inherited,
+    /// A cell that can hold no value there.
+    Blocked,
+}
+
+/// A drawing: its lines, each character one cell; the role each run of text plays; and the primitives drawn over the
+/// text.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Drawing {
+    pub lines: Vec<String>,
+    pub runs: Vec<RoleRun>,
+    pub primitives: Vec<Primitive>,
+}
+
+/// Cells of one line of a drawing, from a column, counted from 0, for a width, and the role they play.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RoleRun {
+    pub line: u32,
+    pub column: u32,
+    pub width: u32,
+    pub role: Role,
+}
+
+/// A line, a box or a path drawn over a drawing's text, in dots, with the role it plays.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+pub enum Primitive {
+    Line { from: Dot, to: Dot, role: Role },
+    Box { area: DotArea, role: Role },
+    Path { points: Vec<Dot>, role: Role },
+}
+
+/// A dot, counted across and down from the drawing's top left.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Dot {
+    pub x: u32,
+    pub y: u32,
+}
+
+/// An area of dots: its left and top dots, its width and height.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct DotArea {
+    pub left: u32,
+    pub top: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Drawing {
+    /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its
+    /// cursor covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color,
+    /// playing; a cell the drawing marks blocked, its mark left out, blocked; one drawn in the inherited style,
+    /// inherited; and text drawn dim, a remark.
+    pub fn from_lines(lines: &[Text]) -> Drawing {
+        let mut drawing = Drawing { lines: Vec::new(), runs: Vec::new(), primitives: Vec::new() };
+        for (line, text) in (0..).zip(lines) {
+            drawing.push_line(line, text);
+        }
+        drawing
+    }
+
+    /// The runs of text playing a role.
+    pub fn runs_of(&self, role: Role) -> impl Iterator<Item = &RoleRun> {
+        self.runs.iter().filter(move |run| run.role == role)
+    }
+
+    /// A line added at the foot, with the roles of its runs.
+    fn push_line(&mut self, line: u32, text: &Text) {
+        let mut column = 0;
+        let mut shown = String::new();
+        for segment in text.segments() {
+            let width = segment.text.chars().count() as u32;
+            let is_blocked = is_blocked_mark(&segment.style, &segment.text);
+            let role = role_of(&segment.style, &segment.text, is_blocked);
+            self.runs.extend(role.map(|role| RoleRun { line, column, width, role }));
+            let drawn = if is_blocked { SPACE.repeat(width as usize) } else { segment.text };
+            shown.push_str(&drawn);
+            column += width;
+        }
+        let filled = self.runs_of(Role::Cursor).chain(self.runs_of(Role::Blocked));
+        let filled_end = filled
+            .filter(|run| run.line == line)
+            .map(|run| (run.column + run.width) as usize)
+            .max()
+            .unwrap_or(0);
+        let kept = shown.trim_end().chars().count().max(filled_end);
+        self.lines.push(shown.chars().take(kept).collect());
+    }
+}
+
+/// Whether a run of text is a blocked cell's mark, drawn reversed under the cursor or dim, which the glass shows as the
+/// cell filled rather than as the mark.
+fn is_blocked_mark(style: &Style, text: &str) -> bool {
+    (style.is_on(Styles::REVERSE) || *style == Style::parse(Styles::DIM))
+        && text.trim() == MSG_BLOCKED_CELL
+}
+
+/// The role a run of text drawn in a style plays: reversed, the cursor; a blocked cell's mark, blocked; drawn in the
+/// read head's color, playing; in the inherited style, inherited; dim and not blank, a remark; else none.
+fn role_of(style: &Style, text: &str, is_blocked: bool) -> Option<Role> {
+    let dim = Style::parse(Styles::DIM);
+    if style.is_on(Styles::REVERSE) {
+        Some(Role::Cursor)
+    } else if is_blocked {
+        Some(Role::Blocked)
+    } else if *style == Style::parse(Styles::INHERITED) {
+        Some(Role::Inherited)
+    } else if *style == dim && !text.trim().is_empty() {
+        Some(Role::Remark)
+    } else {
+        (*style == Style::parse(Styles::READ_HEAD)).then_some(Role::Playing)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LABEL: &str = "vel ";
+
+    /// A line of a label followed by a run of text in a style.
+    fn drawn_line(text: &str, style: &str) -> Drawing {
+        let mut line = Text::plain(LABEL);
+        line.append(text, style);
+        Drawing::from_lines(&[line])
+    }
+
+    fn roles(drawing: &Drawing) -> Vec<Role> {
+        drawing.runs.iter().map(|run| run.role).collect()
+    }
+
+    #[test]
+    fn a_dim_blocked_mark_is_a_blocked_cell_drawn_blank() {
+        let drawing = drawn_line(MSG_BLOCKED_CELL, Styles::DIM);
+        assert_eq!(roles(&drawing), [Role::Blocked]);
+        assert_eq!(drawing.lines, [format!("{LABEL}{}", SPACE.repeat(MSG_BLOCKED_CELL.len()))]);
+    }
+
+    #[test]
+    fn a_blocked_mark_under_the_cursor_is_the_cursor_drawn_blank() {
+        let drawing = drawn_line(MSG_BLOCKED_CELL, Styles::REVERSE);
+        assert_eq!(roles(&drawing), [Role::Cursor]);
+        let run = drawing.runs[0];
+        assert_eq!((run.column, run.width), (LABEL.len() as u32, MSG_BLOCKED_CELL.len() as u32));
+        assert_eq!(drawing.lines, [format!("{LABEL}{}", SPACE.repeat(MSG_BLOCKED_CELL.len()))]);
+    }
+
+    #[test]
+    fn each_style_plays_its_role() {
+        let text = "64";
+        let cases = [
+            (Styles::REVERSE, Role::Cursor),
+            (Styles::READ_HEAD, Role::Playing),
+            (Styles::INHERITED, Role::Inherited),
+            (Styles::DIM, Role::Remark),
+        ];
+        for (style, role) in cases {
+            assert_eq!(roles(&drawn_line(text, style)), [role], "{style}");
+        }
+        assert!(drawn_line(text, Styles::PLAIN).runs.is_empty());
+    }
+
+    #[test]
+    fn dim_blanks_play_no_role_and_trailing_blanks_are_left_out() {
+        let blanks = "   ";
+        let drawing = drawn_line(blanks, Styles::DIM);
+        assert!(drawing.runs.is_empty());
+        assert_eq!(drawing.lines, [LABEL.trim_end()]);
+    }
+}

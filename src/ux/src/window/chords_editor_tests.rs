@@ -92,8 +92,8 @@ fn line(reader: &UiDescriptionReader, label: &str) -> String {
             line.chars().skip_while(|character| !is_label(character)).collect();
         from_label.starts_with(label)
     };
-    let found = grid.lines.iter().find(labeled);
-    found.cloned().unwrap_or_else(|| panic!("no line labeled {label}: {:?}", grid.lines))
+    let found = grid.drawing.lines.iter().find(labeled);
+    found.cloned().unwrap_or_else(|| panic!("no line labeled {label}: {:?}", grid.drawing.lines))
 }
 
 /// The progression's first chord on a degree, naming nothing else.

@@ -200,20 +200,20 @@
 
 /* A drawing's lit cells, such as the number of the step playing: half lit behind its ink; and a cell that can hold no
    value there, filled in the same unlit ink (the user, 2026-12-14). */
-.character-grid .lit,
-.character-grid .blocked {
+.character-grid .role-Playing,
+.character-grid .role-Blocked {
   background: var(--glass-unlit);
 }
 
 /* A drawing's cell showing that its step plays the value its track or song gives, such as a velocity left blank: its
    mark in the unlit ink, light against the glass (1530 A). */
-.character-grid .inherited {
+.character-grid .role-Inherited {
   color: var(--glass-unlit);
 }
 
 /* A drawing's dim text, such as a slot's "(none)" or a grid's rules, as the text UI drew it dim: the glass's ink at
    half strength, on every glass color (3750 A). */
-.character-grid .dim {
+.character-grid .role-Remark {
   color: color-mix(in srgb, var(--glass-ink) 50%, transparent);
 }
 
@@ -355,7 +355,7 @@
 .table-row.cursor,
 .field-cell.cursor,
 .arrange-grid .cursor,
-.character-grid .cursor-cell {
+.character-grid .role-Cursor {
   background: var(--glass-ink);
   color: var(--amber-light);
 }
@@ -865,7 +865,7 @@
 .field.cursor,
 .table-row.cursor,
 .arrange-grid .cursor,
-.character-grid .cursor-cell,
+.character-grid .role-Cursor,
 .subwindow .bar-button.cursor,
 .status.refusal,
 .toggle.on,

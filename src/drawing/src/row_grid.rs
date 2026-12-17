@@ -4,11 +4,12 @@
 //! Draws the grid of a one-row editor, such as a groove's cells or an arpeggiator's offsets.
 
 use crate::boxes::Weight;
+use crate::drawn::Role;
 use crate::frame::{Frame, FrameEdge};
 use crate::geometry::{Size, WidgetArea};
 use crate::map::Map;
 use crate::text::{cell_width, Text};
-use crate::theme::{style_of, TextRole};
+use crate::theme::style_of;
 use crate::{fit, fit_aligned, Align};
 
 pub const LABEL_WIDTH: usize = 8;
@@ -25,11 +26,11 @@ pub enum HeadingStyle {
 }
 
 impl HeadingStyle {
-    fn role(self) -> TextRole {
+    fn role(self) -> Role {
         match self {
-            HeadingStyle::Dim => TextRole::Remark,
-            HeadingStyle::Bold => TextRole::Heading,
-            HeadingStyle::Plain => TextRole::Plain,
+            HeadingStyle::Dim => Role::Remark,
+            HeadingStyle::Bold => Role::Heading,
+            HeadingStyle::Plain => Role::Plain,
         }
     }
 }
@@ -76,7 +77,7 @@ impl RowGrid {
                 let mut cells = vec![LABEL_WIDTH];
                 cells.extend(vec![self.cell_width; *count]);
                 let rule = Frame::new(Weight::Light).rule(*edge, &cells);
-                Text::styled(&rule, style_of(TextRole::Remark))
+                Text::styled(&rule, style_of(Role::Remark))
             }
             RowGridLine::Row { .. } => self.row_line(line),
             RowGridLine::Heading { text, style, steps_text } => {
@@ -91,14 +92,14 @@ impl RowGrid {
         };
         let bar = Frame::new(Weight::Light).bar();
         let mut line = Text::plain(bar);
-        line.append(&fit(label, LABEL_WIDTH), style_of(TextRole::Plain));
-        line.append(bar, style_of(TextRole::Plain));
-        let other_role = if *bold { TextRole::Heading } else { TextRole::Plain };
+        line.append(&fit(label, LABEL_WIDTH), style_of(Role::Plain));
+        line.append(bar, style_of(Role::Plain));
+        let other_role = if *bold { Role::Heading } else { Role::Plain };
         for (place, text) in cells {
-            let role = if Some(*place) == *selected { TextRole::Key } else { other_role };
+            let role = if Some(*place) == *selected { Role::Key } else { other_role };
             let cell = fit_aligned(text, self.cell_width, Align::Center);
             line.append(&cell, style_of(role));
-            line.append(bar, style_of(TextRole::Plain));
+            line.append(bar, style_of(Role::Plain));
         }
         line
     }
@@ -141,7 +142,7 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
     let text_width = width.saturating_sub(cell_width(steps_text) + HEADING_GAP.len());
     let mut line = Text::styled(&fit(text, text_width), style);
     line.append(HEADING_GAP, style);
-    line.append(steps_text, style_of(TextRole::Remark));
+    line.append(steps_text, style_of(Role::Remark));
     line
 }
 
