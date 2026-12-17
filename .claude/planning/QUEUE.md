@@ -902,9 +902,12 @@ LCD.
    between a sound tab's rows; a Preview pattern button left of Listen, with its feature.
 5. Step 12's gaps: the window title "llamatron" from a named constant (1501 C); remembered folders.
 6. Step 7's gaps: export from the command line, the listings, choosing the sound output.
-7. The wiring plan's steps 21, 22, 23, 25, 26, 28, 29, 30 and 31 from scratch/UX_WIRING_PLAN.md, in that order (24 was
-   cancelled; 27, the song wizard, comes after LCD; 32 to 34 at the end). Each step's design is brought to the
-   coordinator before it is built.
+7. The wiring plan's steps 21, 22, 23, 25, 26, 29, 30 and 31 from scratch/UX_WIRING_PLAN.md, in that order (24 was
+   cancelled; 27, the song wizard, comes after LCD; 28 moved after LCD; 32 to 34 at the end). Each step's design is
+   brought to the coordinator before it is built. The user (3260): "Import MIDI should be whatever the previous version
+   did, nothing extra, if anything is extra, move that after the LCD glass project. Export can be synchronous like it
+   did before, and progress bar and where files went and other upgrades can come after the LCD glass project." So 25
+   is the export as the text UI did it, synchronous; 26 is the import as the text UI did it, nothing more.
 8. The Offsets editor (1517 A) and the SID's Arpeggio: a strip of slots like the draws page. Send Q-c (a page or a
    dialog), Q-d (one strip for Offsets and the draw page) and Q-e (keys to add and remove a step; the text UI uses I
    and D) when you get here. Leave the PowerCart's and Pocket's arps alone (SYN-175).
@@ -958,12 +961,27 @@ later item is built on it. The agreed design is "The graphic LCD glass" (LCD.1â€
 - Folded into it: F (the play head is LCD.2's beam) and K (the glow), both drawn the new way.
 
 
+### SV. Right after LCD (the user, 3260, 3261)
+- The scene view (the wiring plan's step 28).
+- G, the flash (the user: "the flash can be done after the LCD glass project as well").
+- What the wiring plan's steps 25 and 26 add beyond the text UI: the export's progress bar, where the files went,
+  Show in Finder, Cancel and its other upgrades; anything of Load MIDI the text UI did not do.
+
 ### W. The song wizard (the wiring plan's step 27)
 After LCD. As scratch/UX_WIRING_PLAN.md step 27 says.
 
 ### Z. The end of the port
 The wiring plan's steps 32 (the review of the whole window, brought to the user; nothing deleted before the user's
 yes), 33 (the text UI deleted) and 34 (documents and rules).
+
+### End of the port's list (the user moved these here)
+- The Help dialog wider and its keys sorted by description (3098, 3099), and the Munge dialog in tabs (3100 A, being
+  landed anyway, being built already), as their items above say. With them (the user, 3105): "previously we broke up
+  the key help into extra columns for this page. We now need to have an extra column as well for global keys. Please
+  draw the line at the left of each column like we do in some of the config panels": the keys list's global keys in
+  two columns as this page's are (four columns in all), each column with the vertical line at its left that a
+  settings page's column group has.
+- N.9, the demos reworked per EX33 (the user moved it here), as its item above says.
 
 ### P2. Errors prevented instead of refused (1834: after all the window's port work completes)
 Run 30's list, each changed so the error cannot happen (a choice greyed or left out, a value held to its range, a key
@@ -983,9 +1001,10 @@ out of range held to the range, as Size's [ and ] are.
   design is deleted. The session audit (scratch/reviews/session_audit.md) and the user's 2936 A: lane, after its
   queued requests, makes moves 1 (one undo-step function), 2 (open dialogs wholly the session's), 3 (a command's result
   and Undo in the session), 5 (one page-address-to-item function, the clip check on Song), 6 (the file chooser a
-  prompt); lane2 keeps move 4 (the rows edits into the model) as item F.
-  The refactoring's rest (2313, 2318, 2319,
-  N10, N12, the complexity limit's rest, the end of the queue) after the port.
+  prompt); lane2 keeps move 4 (the rows edits into the model) as item F. 3250 A (the user): move 5's one resolver,
+  PageAddress::item, serves Delete and Rename on every page standing for a named thing (a generator's Name renames it;
+  Bksp on a track's or scene's page deletes it as on Arrange).
+  The refactoring's rest (2313, 2318, 2319, N10, N12, the end of the queue) after the port.
 
 ### Waiting on the user
 - Nothing.
@@ -1273,3 +1292,7 @@ When a question waits on the user, do synth work that needs no mockup.
   every loose file of objects/ (fluidsynth_tracks.rs, track_type.rs, fracturing.rs, row_choices.rs, rename.rs,
   naming.rs, ids.rs, built_ins.rs) placed with its owner; pattern/rows.rs's Plain checked against the core's Data and
   made one where it can be. The coordinator writes its design and brings it to the user before anything moves.
+- The complexity limit's rest (1703 A; the user: "move complexity limit work to end of queue"): the worst functions in
+  the files other lanes held (ux window/mod.rs, session pattern_page/rows/edits.rs, model pattern_rows/shown.rs, the
+  drawing crate, engine and playback, synthesis's asheville sample with its time measured), each crate's limit
+  lowered as they are split (scratch/reviews/lane3_left.md lists them).
