@@ -637,6 +637,46 @@ export function textsUnderChevrons(row: HTMLElement): string[] {
   return texts.filter(isUnder).map((text) => text.textContent);
 }
 
+/** Rule 26: every chevron shown at an end of a row of columns stands level with the columns shown: from their top to
+ * the bottom of the tallest. */
+function columnChevronsLevelWithColumns(): string[] {
+  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter((row) => !row.closest('.leaving'));
+  return rows.flatMap((row) => {
+    const shown = [...row.querySelectorAll<HTMLElement>(':scope > .columns > :not([hidden])')];
+    const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')].filter(
+      (chevron) => chevron.getClientRects().length > 0,
+    );
+    if (shown.length === 0) {
+      return [];
+    }
+    const top = Math.min(...shown.map((column) => column.getBoundingClientRect().top));
+    const bottom = Math.max(...shown.map((column) => column.getBoundingClientRect().bottom));
+    return chevrons
+      .map((chevron) => chevron.getBoundingClientRect())
+      .filter((chevron) => !isOneEdge([chevron.top, top]) || !isOneEdge([chevron.bottom, bottom]))
+      .map(
+        (chevron) =>
+          `26: a chevron of a row of columns spans ${chevron.top} to ${chevron.bottom}, its columns ${top} to ${bottom}`,
+      );
+  });
+}
+
+/** Rule 27: a table drawn in parts, as Help's keys list, stands each shown part's rows on the same lines as the first
+ * shown part's, its heading row included. */
+function tablePartsRowsLevel(): string[] {
+  const tables = all(document.body, '.table.in-parts').filter((table) => !table.closest('.leaving'));
+  return tables.flatMap((table) => {
+    const tops = (part: HTMLElement) => all(part, '.table-row').map((row) => row.getBoundingClientRect().top);
+    const [first = [], ...later] = all(table, '.table-part').map(tops);
+    return later.flatMap((rows) =>
+      rows
+        .filter((top, line) => !isOneEdge([top, first[line] ?? top]))
+        .slice(0, 1)
+        .map((top) => `27: a table's later part shown has a row at ${top}, off the first part's lines`),
+    );
+  });
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -752,6 +792,8 @@ export function brokenRules(): string[] {
     ...dialogTabsWhole(),
     ...tabRowsShowTheirEnds(),
     ...columnChevronsClearOfText(),
+    ...columnChevronsLevelWithColumns(),
+    ...tablePartsRowsLevel(),
     ...scrollBoxesEndOnWholeLines(glass),
   ];
 }

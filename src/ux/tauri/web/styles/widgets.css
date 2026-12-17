@@ -264,8 +264,11 @@
   display: none;
 }
 
-/* A column group's chevrons stand in the margin beside it, clear of its text. */
+/* A column group's chevrons stand in the margin beside it, clear of its text, level with the columns shown rather than
+   with the row's height, which a taller hidden column holds. */
 .column-row > .chevron {
+  bottom: auto;
+  height: var(--shown-height, 100%);
   justify-content: center;
   width: var(--column-chevron-width);
   padding: 0;
@@ -489,8 +492,11 @@
   background-attachment: fixed;
 }
 
+/* A table's row is a line of its text tall even where its cells are blank, as a later part's heading row over no
+   titles, so that every part's rows stand on the same lines. */
 .table-row {
   display: grid;
+  min-height: 1lh;
   grid-template-columns: var(--table-columns);
   column-gap: var(--table-gap);
   align-items: center;

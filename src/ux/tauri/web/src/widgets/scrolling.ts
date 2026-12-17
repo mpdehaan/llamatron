@@ -87,6 +87,20 @@ function holdTallestHeight(area: HTMLElement): void {
   area.style.minHeight = `${area.getBoundingClientRect().height - (isPaddingInside ? 0 : around)}px`;
 }
 
+/** The property on a row's holder of how far down from its top the row's shown items reach. */
+const SHOWN_HEIGHT = '--shown-height';
+
+/** Mark on a row's holder how far down from its top its shown items reach, in pixels, so that its chevrons stand level
+ * with them rather than with the row's height, which a taller hidden item holds. */
+function markShownHeight(area: HTMLElement, shown: HTMLElement[]): void {
+  const holder = area.parentElement;
+  if (!holder) {
+    return;
+  }
+  const bottom = Math.max(...shown.map((item) => item.getBoundingClientRect().bottom));
+  holder.style.setProperty(SHOWN_HEIGHT, `${bottom - holder.getBoundingClientRect().top}px`);
+}
+
 /** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from
  * a first item where one is given; else from the first shown before, where the kept item (the cursor's, or the tab
  * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
@@ -140,6 +154,7 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   }
   area.setAttribute(FITTED_ROOM, String(room));
   items.forEach((item, at) => (item.hidden = at < start || at > end));
+  markShownHeight(area, items.slice(start, end + 1));
   area.setAttribute(RUN_AREA, String(start));
   area.parentElement?.toggleAttribute(MORE_BEFORE, start > 0);
   area.parentElement?.toggleAttribute(MORE_AFTER, end < items.length - 1);
