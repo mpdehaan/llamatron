@@ -282,16 +282,15 @@
   color: var(--glass-backlight);
 }
 
-/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A), and on a note a bar on its right
-   edge, where a drag changes its length. */
+/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A), and on a note a short solid bar
+   across its right edge, where a drag changes its length. */
 .drawing-shapes .role-Cursor {
   stroke: var(--glass-ink);
   stroke-width: var(--cursor-outline);
 }
 
 .drawing-shapes .role-CursorGrip {
-  stroke: var(--glass-ink);
-  stroke-width: var(--cursor-grip);
+  fill: var(--glass-ink);
 }
 
 /* The step playing glows softly from beneath the glass, and a thin line of light sweeps across it at the moment

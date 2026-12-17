@@ -53,9 +53,8 @@
   --hairline: 1px;
   /* A drawing's heavy line, such as a bar line. */
   --heavy-line: 2px;
-  /* A drawing's cursor outline and its grip on a note's edge; the play head's light and the blur of its glow. */
+  /* A drawing's cursor outline; the play head's light and the blur of its glow. */
   --cursor-outline: 2px;
-  --cursor-grip: 4px;
   --play-head: rgb(255 255 255 / 90%);
   --play-glow: 2px;
 

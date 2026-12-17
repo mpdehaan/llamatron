@@ -23,6 +23,9 @@ use crate::SPACE;
 const NOTE_INSET_DOTS: u32 = 1;
 /// Half the line between two cells, in dots, which the cursor's outline and the glow reach into on each side.
 const HALF_EDGE_DOTS: u32 = EDGE_WIDTH as u32 * DOTS_ACROSS / 2;
+/// The height of the cursor's grip, a short bar across the outline's right edge from the note's end through the line
+/// after it, half a row high so that it stands out from the outline.
+const GRIP_HEIGHT_DOTS: u32 = DOTS_DOWN / 2;
 
 /// A note as it stands on a row on screen: the step it starts on, its first and last steps on screen, the dots across
 /// from its left to its right, and the role of its box.
@@ -226,9 +229,13 @@ impl RollGrid {
         };
         drawing.primitives.push(Primitive::Box { area, role: Role::Cursor });
         if note.is_some() {
-            let from = Dot { x: right, y: top + NOTE_INSET_DOTS };
-            let to = Dot { x: right, y: top + DOTS_DOWN - NOTE_INSET_DOTS };
-            drawing.primitives.push(Primitive::Line { from, to, role: Role::CursorGrip });
+            let area = DotArea {
+                left: right,
+                top: top + (DOTS_DOWN - GRIP_HEIGHT_DOTS) / 2,
+                width: 2 * HALF_EDGE_DOTS,
+                height: GRIP_HEIGHT_DOTS,
+            };
+            drawing.primitives.push(Primitive::Box { area, role: Role::CursorGrip });
         }
     }
 
@@ -588,11 +595,15 @@ mod tests {
         let end = dot_of(&grid, CURSOR_STEP + 1) + half;
         assert!(cursor[0].left < dot_of(&grid, CURSOR_STEP));
         assert!(cursor[0].left + cursor[0].width > end);
-        let grip = drawing.primitives.iter().find_map(|primitive| match primitive {
-            Primitive::Line { from, role: Role::CursorGrip, .. } => Some(from.x),
-            _ => None,
-        });
-        assert_eq!(grip, Some(end));
+        let grip = boxes_of(&drawing, Role::CursorGrip);
+        assert_eq!(grip.len(), 1);
+        let outline_right = cursor[0].left + cursor[0].width;
+        assert_eq!(grip[0].left, end);
+        assert!(
+            grip[0].left + grip[0].width > outline_right,
+            "the grip stands out past the outline"
+        );
+        assert!(grip[0].height < cursor[0].height, "the grip is shorter than the outline");
         assert_eq!(drawing.runs_of(Role::Cursor).count(), 0);
     }
 
@@ -605,11 +616,7 @@ mod tests {
         let left = dot_of(&grid, CURSOR_STEP);
         assert!(cursor[0].left < left && cursor[0].left + cursor[0].width > left + CELL_DOTS);
         assert_eq!(cursor[0].top, PITCH_LINE as u32 * DOTS_DOWN);
-        let has_grip = drawing
-            .primitives
-            .iter()
-            .any(|primitive| matches!(primitive, Primitive::Line { role: Role::CursorGrip, .. }));
-        assert!(!has_grip);
+        assert!(boxes_of(&drawing, Role::CursorGrip).is_empty());
     }
 
     /// The step sounding glows under its cell down the pitch rows, and the play head can stand across every step on
