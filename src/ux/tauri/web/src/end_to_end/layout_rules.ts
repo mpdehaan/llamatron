@@ -797,13 +797,18 @@ function cursorOutlineProblems(layer: SVGSVGElement, placed: PlacedText[], { box
   });
 }
 
-/** The problems of a drawing's line height: a text line not a whole number of pixels tall, which an engine may round
- * so that its lines drift from the shapes', or one the layer of shapes does not share. */
+/** The problems of the glass's line heights: each line height its elements take (a tab's, a drawing's, a list's) that
+ * is not a whole number of pixels, which an engine may round so that its text drifts from what is measured from it. */
+function fractionalLineProblems(glass: HTMLElement): string[] {
+  const heights = new Set(all(glass, '*').map((element) => parseFloat(getComputedStyle(element).lineHeight)));
+  return [...heights]
+    .filter((height) => !Number.isNaN(height) && !Number.isInteger(height))
+    .map((height) => `30: lines on the glass are ${height}px tall, not a whole number of pixels`);
+}
+
+/** The problems of a drawing's line height: one the layer of shapes does not share. */
 function lineHeightProblems(drawing: HTMLElement, { down }: LayerCells): string[] {
   const height = parseFloat(getComputedStyle(drawing).lineHeight);
-  if (!Number.isInteger(height)) {
-    return [`30: a drawing's lines are ${height}px tall, not a whole number of pixels`];
-  }
   return Math.abs(height - down) > SAME_EDGE
     ? [`30: a drawing's lines are ${height}px tall, its shapes' ${down}px`]
     : [];
@@ -811,29 +816,32 @@ function lineHeightProblems(drawing: HTMLElement, { down }: LayerCells): string[
 
 /** Rule 30: every run of a drawing's text stands on its own line and column of the drawing's layer of shapes, its
  * middle on its line's middle, so that each row's label and each cell's value sit between the lines drawn around them
- * from the top of the drawing to its foot; a value centered across its cell stands on the cell's middle (4324 A); the
- * drawing's lines are a whole number of pixels tall, as tall as the shapes' lines, so that no web engine's rounding
- * moves its text off its shapes; and the cursor's outline encloses the text of its cell. */
+ * from the top of the drawing to its foot; a value centered across its cell stands on the cell's middle (4324 A); every
+ * line on the glass is a whole number of pixels tall and a drawing's as tall as its shapes' lines, so that no web
+ * engine's rounding moves its text off its shapes; and the cursor's outline encloses the text of its cell. */
 function textOnItsShapes(glass: HTMLElement): string[] {
-  return all(glass, '.character-grid').flatMap((drawing) => {
-    const layer = drawing.querySelector<SVGSVGElement>(`:scope > .${SHAPES_CLASS}`);
-    if (!layer) {
-      return [];
-    }
-    const box = layer.getBoundingClientRect();
-    const lines = Number(layer.style.getPropertyValue('--lines'));
-    const columns = Number(layer.style.getPropertyValue('--columns'));
-    if (!lines || !columns) {
-      return [];
-    }
-    const cells: LayerCells = { box, across: box.width / columns, down: box.height / lines };
-    const placed = placedTexts(drawing);
-    const off = placed.find((text) => isOffItsPlace(text, cells));
-    const offProblem = off
-      ? [`30: "${off.text}" on a drawing's line ${off.line + 1} stands off its place among the lines`]
-      : [];
-    return [...lineHeightProblems(drawing, cells), ...offProblem, ...cursorOutlineProblems(layer, placed, cells)];
-  });
+  return [...fractionalLineProblems(glass), ...all(glass, '.character-grid').flatMap(textOnDrawingsShapes)];
+}
+
+/** Rule 30 on one drawing. */
+function textOnDrawingsShapes(drawing: HTMLElement): string[] {
+  const layer = drawing.querySelector<SVGSVGElement>(`:scope > .${SHAPES_CLASS}`);
+  if (!layer) {
+    return [];
+  }
+  const box = layer.getBoundingClientRect();
+  const lines = Number(layer.style.getPropertyValue('--lines'));
+  const columns = Number(layer.style.getPropertyValue('--columns'));
+  if (!lines || !columns) {
+    return [];
+  }
+  const cells: LayerCells = { box, across: box.width / columns, down: box.height / lines };
+  const placed = placedTexts(drawing);
+  const off = placed.find((text) => isOffItsPlace(text, cells));
+  const offProblem = off
+    ? [`30: "${off.text}" on a drawing's line ${off.line + 1} stands off its place among the lines`]
+    : [];
+  return [...lineHeightProblems(drawing, cells), ...offProblem, ...cursorOutlineProblems(layer, placed, cells)];
 }
 
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of

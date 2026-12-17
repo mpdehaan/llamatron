@@ -87,14 +87,15 @@
   --number-weight: 700;
   --number-ink: #e3e7ec;
   --glass-size: calc(20px * var(--glass-scale));
+  /* Every line on the glass (a tab's, a drawing's, the glass's own) is rounded to a whole number of pixels at every
+     type size: a web engine that rounds a line's height to whole pixels would otherwise stack text lines shorter or
+     taller than the lines measured from them, the text drifting from its shapes and boxes down a page. */
   /* Tabs on the glass, a little larger than its text and taller than its lines. */
   --tab-size: calc(23px * var(--glass-scale));
-  --tab-line: calc(32px * var(--glass-scale));
+  --tab-line: round(calc(32px * var(--glass-scale)), 1px);
   /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
      cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
-     the blocks meet with no gap, a whole pixel each. Its line is a whole number of pixels at every type size: a web
-     engine that rounds a line's height to whole pixels would otherwise stack its text lines shorter or taller than the
-     lines its shapes are placed on, the text drifting from the shapes down the drawing. */
+     the blocks meet with no gap, a whole pixel each. */
   --font-grid: var(--font-numbers);
   --grid-size: calc(14px * var(--glass-scale));
   --grid-line: round(calc(18px * var(--glass-scale)), 1px);
@@ -136,7 +137,7 @@
   );
   --glass-corner: 6px;
   --glass-padding: 24px;
-  --glass-line: calc(24px * var(--glass-scale));
+  --glass-line: round(calc(24px * var(--glass-scale)), 1px);
   /* The short legend at the foot of a pattern's drawing: its lines, and the least width of a key's cell, so that its
      cells line up in columns across its lines. */
   --page-legend-lines: 3;
