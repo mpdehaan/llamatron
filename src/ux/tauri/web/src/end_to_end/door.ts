@@ -11,7 +11,7 @@ import { lastAnswer, send } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { characterSize } from '../widgets/room';
-import { COLUMN_ROW, SCROLLED_ACROSS, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
+import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import {
   CUT,
   HALF,
@@ -21,6 +21,7 @@ import {
   fieldBoxes,
   isInside,
   shownGlass,
+  textsUnderChevrons,
 } from './layout_rules';
 
 /** Every step's name, as the test sends it. */
@@ -55,7 +56,6 @@ const STEP = {
   SystemItem: 'SystemItem',
   Back: 'Back',
   Columns: 'Columns',
-  ScrolledAcross: 'ScrolledAcross',
   Open: 'Open',
   Sidebar: 'Sidebar',
   ClickBlank: 'ClickBlank',
@@ -103,7 +103,6 @@ type DoorStep =
   | { step: typeof STEP.SystemItem; event: string; in_box: boolean }
   | { step: typeof STEP.Back }
   | { step: typeof STEP.Columns; chevrons: number }
-  | { step: typeof STEP.ScrolledAcross; chevrons: number }
   | { step: typeof STEP.Open; text: string }
   | { step: typeof STEP.Sidebar }
   | { step: typeof STEP.ClickBlank; in_sidebar: boolean }
@@ -511,15 +510,18 @@ async function back(): Promise<object> {
   return covering();
 }
 
-/** The glass's rows of columns, after a chevron at one end of each that has one is clicked a number of times (after,
- * or before where the number is less than nothing): each column's heading or first label, whether it is shown and
- * whether it lies whole inside the glass, and whether each end has columns past it. */
+/** The glass's rows of columns, a dialog's where one is open, after a chevron at one end of each that has one is
+ * clicked a number of times (after, or before where the number is less than nothing): each column's name, whether it is
+ * shown and whether it lies whole inside the glass and its row, whether each end has columns past it, and the texts a
+ * chevron stands over. */
 async function columns(chevrons: number): Promise<object> {
   const glass = shownGlass();
   if (!glass) {
     return { error: 'the glass is not shown' };
   }
-  const rows = [...glass.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)];
+  const rows = [...glass.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter(
+    (row) => !row.closest(`.${UNSEEN_TAB}`),
+  );
   const end = chevrons < 0 ? 'before' : 'after';
   for (let click = 0; click < Math.abs(chevrons); click += 1) {
     for (const row of rows) {
@@ -531,16 +533,23 @@ async function columns(chevrons: number): Promise<object> {
     await painted();
   }
   const box = glass.getBoundingClientRect();
-  return rows.map((row) => ({
-    more_before: row.hasAttribute('data-more-before'),
-    more_after: row.hasAttribute('data-more-after'),
-    columns: [...row.querySelectorAll<HTMLElement>('.column')].map((column) => ({
-      name: column.querySelector('.column-heading, .label')?.textContent ?? '',
-      is_shown: !column.hidden && column.getBoundingClientRect().width > 0,
-      is_whole: isInside(column.getBoundingClientRect(), box),
-    })),
-  }));
+  return rows.map((row) => {
+    const area = row.querySelector<HTMLElement>(':scope > .columns')?.getBoundingClientRect() ?? box;
+    return {
+      more_before: row.hasAttribute('data-more-before'),
+      more_after: row.hasAttribute('data-more-after'),
+      columns: [...row.querySelectorAll<HTMLElement>('.column, .table-part')].map((column) => ({
+        name: column.querySelector(COLUMN_NAME)?.textContent ?? '',
+        is_shown: !column.hidden && column.getBoundingClientRect().width > 0,
+        is_whole: isInside(column.getBoundingClientRect(), box) && isInside(column.getBoundingClientRect(), area),
+      })),
+      under_chevrons: textsUnderChevrons(row),
+    };
+  });
 }
+
+/** What names a column: its heading or first label, or a table's part's first row's first cell. */
+const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .cell';
 
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
@@ -773,38 +782,6 @@ function topBar(): object {
   // A thing without an action by its own class alone, not a mark such as unsaved that it carries for a while.
   const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
   return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
-}
-
-/** Every area that scrolls across, as a dialog's text, after the chevron at one end of each that shows it is clicked a
- * number of times (after, or before where the number is less than nothing): every text it shows a person, those drawn
- * whole inside what the area shows, and whether each end has more past it. */
-async function scrolledAcross(chevrons: number): Promise<object> {
-  const holders = [...document.querySelectorAll<HTMLElement>(`.${SCROLLED_ACROSS}`)];
-  const end = chevrons < 0 ? 'before' : 'after';
-  for (let click = 0; click < Math.abs(chevrons); click += 1) {
-    for (const holder of holders) {
-      const chevron = holder.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
-      if (chevron && getComputedStyle(chevron).display !== 'none') {
-        clickOn(chevron);
-      }
-    }
-    await painted();
-  }
-  return holders.map((holder) => {
-    const area = holder.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-    const texts = [...(area?.querySelectorAll<HTMLElement>('*') ?? [])].filter(
-      (element) =>
-        element.childElementCount === 0 && element.textContent.trim() !== '' && !element.closest(`.${UNSEEN_TAB}`),
-    );
-    const shown = area?.getBoundingClientRect();
-    const isWhole = (text: HTMLElement) => !!shown && isInside(text.getBoundingClientRect(), shown);
-    return {
-      texts: texts.map((text) => text.textContent),
-      whole: texts.filter(isWhole).map((text) => text.textContent),
-      more_before: holder.hasAttribute('data-more-before'),
-      more_after: holder.hasAttribute('data-more-after'),
-    };
-  });
 }
 
 /** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
@@ -1416,8 +1393,6 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return back();
     case STEP.Columns:
       return columns(step.chevrons);
-    case STEP.ScrolledAcross:
-      return scrolledAcross(step.chevrons);
     case STEP.Open:
       return open(step.text);
     case STEP.Sidebar:

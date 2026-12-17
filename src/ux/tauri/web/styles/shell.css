@@ -491,12 +491,16 @@ body {
 
 /* Every dialog is drawn on the glass itself, centered on it, part of one text screen: the glass's own backlight and
    scanlines, no shadow, only a thin line round it in the glass's own ink, as the tracker draws its boxes, its title,
-   tabs, list and buttons in the glass's type. */
+   tabs, list and buttons in the glass's type. It is centered across by its margins rather than moved by half its
+   width, so that it may take the glass's whole room: a box placed from the glass's middle would have only half. */
 .subwindow {
   position: absolute;
   top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
+  transform: translateY(-50%);
   max-width: calc(100% - 2 * var(--subwindow-inset));
   max-height: calc(100% - 2 * var(--subwindow-inset));
   display: flex;
@@ -611,29 +615,25 @@ body {
 
 /* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's
    size, as wide as its widest text, and keeps it whichever tab is shown. */
-/* A dialog's text starts at its tabs' left edge, as one column; on a window too small for it, it scrolls, never cut,
-   a chevron in the dialog's margin at each end past which it holds more. */
-.subwindow .looks-frame {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
+/* A dialog's text starts at its tabs' left edge, as one column, no wider than the dialog's room: a table in parts, as
+   Help's keys list, shows there the parts that fit whole, its chevrons in the dialog's margin, clear of its text and
+   inside the room the text scrolls in where it is taller than the window. */
 .subwindow .tab-looks {
   display: grid;
-  grid-template: minmax(0, 1fr) / max-content;
-  padding-inline: 0;
+  grid-template: minmax(0, 1fr) / minmax(0, max-content);
+  padding-inline: var(--column-chevron-width);
+  margin-inline: calc(var(--column-chevron-width) * -1);
+  overflow: auto;
 }
 
 /* Under a dialog's tabs, as Help's, its text starts in the column of its first tab's label: the list's cursor mark and
    the gap after it stand left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
    edge (2478 B). Its first line, under the tabs, is left to the tabs' More marks, as a page's tab box's is (3303 A). */
-.subwindow .tabs-row + .looks-frame {
+.subwindow .tabs-row + .tab-looks {
   margin-top: calc(var(--glass-line) - var(--gap));
   margin-left: calc(
-    var(--hairline) + var(--tab-size) * var(--glass-advance) - var(--cursor-mark-width) - var(--table-gap)
+    var(--hairline) + var(--tab-size) * var(--glass-advance) - var(--cursor-mark-width) - var(--table-gap) -
+      var(--column-chevron-width)
   );
 }
 

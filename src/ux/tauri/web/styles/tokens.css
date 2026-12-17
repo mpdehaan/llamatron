@@ -142,11 +142,11 @@
   /* How long a page's glass takes to slide in or away: under a fifth of a second. */
   --slide-time: 150ms;
   /* A table: the one gap between its columns; the room a column with a line at its left takes for the line and the
-     gap after it, as a settings page's column has; and the five cells more before the line of each such column after
-     the first, as Help's keys list's (3098, 3105). */
+     gap after it, as a settings page's column has; and the gap between a table's parts, each starting at such a
+     column, five cells more than the table's gap, as Help's keys list's (3098, 3105). */
   --table-gap: 2ch;
   --ruled-column-room: calc(var(--hairline) + var(--glass-cell-gap));
-  --ruled-column-space: calc(5 * var(--glass-cell));
+  --table-part-gap: calc(var(--table-gap) + 5 * var(--glass-cell));
   /* A status light, its glow, and the calm rate a queued light blinks at; blue only for soloed, and for a name not
      saved. */
   --light-size: 1ch;

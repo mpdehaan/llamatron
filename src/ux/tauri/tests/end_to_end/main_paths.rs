@@ -44,7 +44,7 @@ use crate::constants::{
     COPY, DOUBLE_CLICK, DOWN, INSERT, JUMP, LEFT, PASTE, PICTURES_WINDOW, RENAME, RIGHT,
     SINGLE_CLICK, UNDO, UP,
 };
-use crate::details::{UiFieldBoxes, UiPixelPosition};
+use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
@@ -562,18 +562,10 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
     walk.tour.press(&[ESC]);
 }
 
-/// An area that scrolls across after its chevrons are clicked: every text it shows a person, those shown whole, and
-/// whether each end has more past it.
-#[derive(Deserialize, Debug)]
-struct UiScrolledAcross {
-    texts: Vec<String>,
-    whole: Vec<String>,
-    more_after: bool,
-}
-
-/// Help's keys list at the window's least size, opened by F1: its chevrons, clicked from its first end to its last,
-/// show every text of its four columns of keys whole in turn, its last end then having nothing past it; the picture of
-/// each end saved for a person to look at; ESC closes it.
+/// Help's keys list at the window's least size, opened by F1, behaves as a column group's row of columns: from its
+/// first end, each click on its after-chevron moves it by one whole column until its last end, every column reached
+/// whole on the way, none ever cut at either end, and no chevron ever standing over its text; the picture of each end
+/// saved for a person to look at; ESC closes it.
 fn helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(walk: &mut UiMainPaths<'_>) {
     walk.tour.at_least_size(helps_keys_list_is_reached_whole_by_its_chevrons);
 }
@@ -586,24 +578,55 @@ fn helps_keys_list_is_reached_whole_by_its_chevrons(tour: &mut UiTour) {
     let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
     let (width, _) = least_window();
     tour.press(&[KEYS_LIST]);
-    let mut run: Vec<UiScrolledAcross> =
-        tour.ask(&UiDoorStep::ScrolledAcross { chevrons: -CLICKS_TO_AN_END });
-    tour.expect(run.len() == 1, format!("Help shows {} areas that scroll across", run.len()));
+    let mut rows: Vec<UiColumnRow> = tour.ask(&UiDoorStep::Columns { chevrons: -CLICKS_TO_AN_END });
+    tour.expect(rows.len() == 1, format!("Help shows {} rows of columns", rows.len()));
     let first = format!("help_keys_first_end_{width}.png");
     let _: String = tour.ask(&UiDoorStep::Picture { path: pictures.join(first) });
+    tour.expect(
+        rows.iter().all(|row| !row.more_before && row.more_after),
+        format!("Help's keys list at its first end: {rows:?}"),
+    );
     let mut seen = BTreeSet::new();
+    let mut starts = Vec::new();
     for _ in 0..CLICKS_TO_AN_END {
-        seen.extend(run.iter().flat_map(|area| area.whole.iter().cloned()));
-        run = tour.ask(&UiDoorStep::ScrolledAcross { chevrons: 1 });
+        expect_whole_columns_clear_of_chevrons(tour, &rows);
+        seen.extend(rows.iter().flat_map(shown_columns));
+        starts.extend(rows.iter().filter_map(first_shown));
+        if rows.iter().all(|row| !row.more_after) {
+            break;
+        }
+        rows = tour.ask(&UiDoorStep::Columns { chevrons: 1 });
     }
-    seen.extend(run.iter().flat_map(|area| area.whole.iter().cloned()));
     let last = format!("help_keys_last_end_{width}.png");
     let _: String = tour.ask(&UiDoorStep::Picture { path: pictures.join(last) });
-    let all: BTreeSet<String> = run.iter().flat_map(|area| area.texts.iter().cloned()).collect();
+    let all: BTreeSet<String> =
+        rows.iter().flat_map(|row| row.columns.iter().map(|column| column.name.clone())).collect();
     let unseen: Vec<&String> = all.difference(&seen).collect();
     tour.expect(unseen.is_empty(), format!("Help's chevrons never show whole {unseen:?}"));
-    tour.expect(run.iter().all(|area| !area.more_after), format!("Help's last end: {run:?}"));
+    tour.expect(rows.iter().all(|row| !row.more_after), format!("Help's last end: {rows:?}"));
+    let is_by_one =
+        starts.iter().zip(starts.iter().skip(1)).all(|(before, after)| *after == before + 1);
+    tour.expect(is_by_one, format!("Help's chevron moves its first column {starts:?}"));
     tour.press(&[ESC]);
+}
+
+/// No column of Help's keys list cut at either end, and no chevron standing over its text.
+fn expect_whole_columns_clear_of_chevrons(tour: &mut UiTour, rows: &[UiColumnRow]) {
+    let cut = cut_columns(rows);
+    tour.expect(cut.is_empty(), format!("Help's keys list cuts its columns {cut:?}"));
+    let under: Vec<&String> = rows.iter().flat_map(|row| &row.under_chevrons).collect();
+    tour.expect(under.is_empty(), format!("Help's chevrons stand over {under:?}"));
+}
+
+/// The names of a row's columns shown whole.
+fn shown_columns(row: &UiColumnRow) -> Vec<String> {
+    let shown = row.columns.iter().filter(|column| column.is_shown && column.is_whole);
+    shown.map(|column| column.name.clone()).collect()
+}
+
+/// The place in its row of a row's first column shown.
+fn first_shown(row: &UiColumnRow) -> Option<usize> {
+    row.columns.iter().position(|column| column.is_shown)
 }
 
 /// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action, or

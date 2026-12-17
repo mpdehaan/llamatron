@@ -6,7 +6,7 @@
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
 import { characters } from '../widgets/characters';
-import { SCROLLED_ACROSS, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf, scrolledEnds } from '../widgets/scrolling';
+import { COLUMN_ROW, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
@@ -386,12 +386,13 @@ function naturalWidth(element: HTMLElement): number {
 /** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, and of an open
  * dropdown's rows, shows whole, as a person sees it: its whole width, measured in its own font, runs past neither its
  * own box nor any box round it, up to the dialog or dropdown itself, that clips what runs past it; a box that scrolls
- * cuts nothing. */
+ * cuts nothing; a text hidden whole, as a column a row of columns hides, is not drawn and cuts nothing. */
 export function dialogTabsWhole(): string[] {
   return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look, .dropdown')].flatMap((look) => {
     const dialog = look.closest<HTMLElement>('.subwindow, .dropdown');
     const texts = [...look.querySelectorAll<HTMLElement>('*')].filter(
-      (element) => element.childElementCount === 0 && element.textContent.trim() !== '',
+      (element) =>
+        element.childElementCount === 0 && element.textContent.trim() !== '' && element.getClientRects().length > 0,
     );
     const isCut = (element: HTMLElement) => {
       const box = element.getBoundingClientRect();
@@ -613,26 +614,27 @@ function tabRowsShowTheirEnds(): string[] {
   });
 }
 
-/** Rule 25: every area shown that scrolls across, as a dialog's text, holding more past an end than it shows, shows a
- * chevron at that end, so that no text is cut at its edge with no mark of what lies past. */
-function scrolledEndsShowChevrons(): string[] {
-  const areas = [...document.querySelectorAll<HTMLElement>(`.${SCROLLED_ACROSS} > .${SCROLL_AREA}`)].filter(
-    (area) => area.getClientRects().length > 0 && !area.closest('.leaving'),
+/** Rule 25: every chevron shown at an end of a row of columns, as a page's column group's or Help's keys list's, stands
+ * clear of the row's text, in the margin beside it. */
+function columnChevronsClearOfText(): string[] {
+  const rows = [...document.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)].filter((row) => !row.closest('.leaving'));
+  return rows
+    .flatMap(textsUnderChevrons)
+    .map((text) => `25: a chevron of a row of columns stands over its text ${text}`);
+}
+
+/** The texts of a row of columns that a chevron shown at its ends stands over. */
+export function textsUnderChevrons(row: HTMLElement): string[] {
+  const chevrons = [...row.querySelectorAll<HTMLElement>(':scope > .chevron')].filter(
+    (chevron) => chevron.getClientRects().length > 0,
   );
-  return areas.flatMap((area) => {
-    const { isMoreBefore, isMoreAfter } = scrolledEnds(area);
-    const ends = [
-      ['before', isMoreBefore],
-      ['after', isMoreAfter],
-    ] as const;
-    return ends.flatMap(([end, isMore]) => {
-      const chevron = area.parentElement?.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
-      const isShown = chevron !== null && chevron !== undefined && chevron.getClientRects().length > 0;
-      return isMore && !isShown
-        ? [`25: ${area.className} holds more ${end} its edge than it shows, with no chevron there`]
-        : [];
-    });
-  });
+  const texts = [...row.querySelectorAll<HTMLElement>('*')].filter(
+    (element) =>
+      element.childElementCount === 0 && element.textContent.trim() !== '' && element.getClientRects().length > 0,
+  );
+  const isUnder = (text: HTMLElement) =>
+    chevrons.some((chevron) => overlaps(text.getBoundingClientRect(), chevron.getBoundingClientRect()));
+  return texts.filter(isUnder).map((text) => text.textContent);
 }
 
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
@@ -749,7 +751,7 @@ export function brokenRules(): string[] {
     ...across,
     ...dialogTabsWhole(),
     ...tabRowsShowTheirEnds(),
-    ...scrolledEndsShowChevrons(),
+    ...columnChevronsClearOfText(),
     ...scrollBoxesEndOnWholeLines(glass),
   ];
 }

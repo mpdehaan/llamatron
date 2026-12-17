@@ -264,19 +264,18 @@
   display: none;
 }
 
-/* A column group's chevrons, and those of an area that scrolls across, as a dialog's text, stand in the margin beside
-   it. */
-:is(.column-row, .scrolled-across) > .chevron {
+/* A column group's chevrons stand in the margin beside it, clear of its text. */
+.column-row > .chevron {
   justify-content: center;
   width: var(--column-chevron-width);
   padding: 0;
 }
 
-:is(.column-row, .scrolled-across) > .chevron.before {
+.column-row > .chevron.before {
   left: calc(var(--column-chevron-width) * -1);
 }
 
-:is(.column-row, .scrolled-across) > .chevron.after {
+.column-row > .chevron.after {
   right: calc(var(--column-chevron-width) * -1);
 }
 
@@ -531,16 +530,28 @@
   text-overflow: ellipsis;
 }
 
-/* A table's column with a line at its left, as a settings page's column has, its rows' lines touching into one; one
-   after the first stands further from the column before it. */
+/* A table's column with a line at its left, as a settings page's column has, its rows' lines touching into one. */
 .table-row .cell.ruled {
   align-self: stretch;
   padding-left: var(--glass-cell-gap);
   border-left: var(--column-rule);
 }
 
-.table-row .cell.spaced {
-  margin-left: var(--ruled-column-space);
+/* A table in parts, each starting at a column with a line at its left, as Help's keys list: its parts stand as a
+   column group's columns, apart by more than the table's gap, its row as wide as every part shown and no wider than
+   its room, whichever parts show, so that a dialog it stands in keeps one width. */
+.table.in-parts {
+  width: auto;
+}
+
+.table.in-parts .columns {
+  width: var(--table-width);
+  max-width: 100%;
+  gap: var(--table-part-gap);
+}
+
+.table-part {
+  flex: none;
 }
 
 /* A fixed number of rows in a box, scrolling inside it, its text arrows at its right. */

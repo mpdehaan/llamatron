@@ -101,20 +101,22 @@ struct UiGlassType {
     layout: Vec<String>,
 }
 
-/// A row of columns: whether columns lie past either end, and each column.
+/// A row of columns: whether columns lie past either end, each column, and the texts a chevron stands over.
 #[derive(Deserialize, Debug)]
-struct UiColumnRow {
-    more_before: bool,
-    more_after: bool,
-    columns: Vec<UiColumnVisibility>,
+pub(crate) struct UiColumnRow {
+    pub(crate) more_before: bool,
+    pub(crate) more_after: bool,
+    pub(crate) columns: Vec<UiColumnVisibility>,
+    pub(crate) under_chevrons: Vec<String>,
 }
 
-/// A column by its heading or first label, whether it is shown, and whether it lies whole inside the glass.
+/// A column by its heading or first label, or a table's part by its first row's first cell, whether it is shown, and
+/// whether it lies whole inside the glass and its row.
 #[derive(Deserialize, Debug)]
-struct UiColumnVisibility {
-    name: String,
-    is_shown: bool,
-    is_whole: bool,
+pub(crate) struct UiColumnVisibility {
+    pub(crate) name: String,
+    pub(crate) is_shown: bool,
+    pub(crate) is_whole: bool,
 }
 
 /// A scroll arrow of the glass clicked: whether an area the arrows scroll holds more than it shows, whether an arrow
@@ -276,7 +278,7 @@ fn stepping_a_gauge_through_its_range_moves_no_field(tour: &mut UiTour) {
 }
 
 /// What is wrong with a tab's rows of columns: a column cut at the glass's edge, or one shown out of the glass.
-fn cut_columns(rows: &[UiColumnRow]) -> Vec<String> {
+pub(crate) fn cut_columns(rows: &[UiColumnRow]) -> Vec<String> {
     let columns = rows.iter().flat_map(|row| &row.columns);
     columns
         .filter(|column| column.is_shown && !column.is_whole)

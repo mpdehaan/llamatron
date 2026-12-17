@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
 // naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
-// a chevron of tabs, of columns or of an area that scrolls across alone stay on the page, since how far an area is scrolled is the page's. A button on
+// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A button on
 // a target, such as a switch's square, is pressed once the click has put the cursor on its target. A click
 // anywhere in the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent
 // first anywhere else (a button, the filter box, a blank place) but on a scroll arrow or chevron (1245). The web

@@ -4,7 +4,7 @@
 // How an area that scrolls inside its own box is scrolled: how far is the page's own, never Rust's, and scrolling
 // never changes a value. The cursor's element is brought into view when the cursor moves, past what stays in place at
 // the area's top and left (its scroll padding); a scroll arrow moves its box's area by whole rows, a chevron a row of
-// tabs by a tab, a row of columns by a whole column, and an area that scrolls across by the width it shows.
+// tabs by a tab, and a row of columns by a whole column.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { UiTargetId } from '../generated/descriptions';
 
@@ -76,11 +76,22 @@ function reachInRow(item: HTMLElement): number {
   return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
 }
 
+/** Give a row's area, every item shown, its height as its least: the height of its tallest item. */
+function holdTallestHeight(area: HTMLElement): void {
+  area.style.minHeight = '';
+  const style = getComputedStyle(area);
+  const pads = padding(style.paddingTop) + padding(style.paddingBottom);
+  const isPaddingInside = style.boxSizing === 'border-box';
+  area.style.minHeight = `${area.clientHeight - (isPaddingInside ? 0 : pads)}px`;
+}
+
 /** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from
  * a first item where one is given; else from the first shown before, where the kept item (the cursor's, or the tab
  * chosen) is in that run, or else the run that reaches the kept item from as far left as fits, as the tracker's does;
  * and, where the area has grown wider, from earlier where the items before it now fit too. Every other item is hidden
- * whole, never cut at the area's edge, and each end of the row with items past it is marked, which shows its mark. */
+ * whole, never cut at the area's edge, and each end of the row with items past it is marked, which shows its mark. The
+ * area keeps the height of its tallest item, shown or hidden, so that fitting it never changes its size, which would
+ * fit it again. */
 export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
   const items = [...area.children] as HTMLElement[];
   if (items.length === 0) {
@@ -89,6 +100,7 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   for (const item of items) {
     item.hidden = false;
   }
+  holdTallestHeight(area);
   const style = getComputedStyle(area);
   const gap = padding(style.columnGap);
   const room = area.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
@@ -159,61 +171,15 @@ export function itemWithCursor(items: Element[]): number {
   return items.findIndex((item) => item.querySelector('.cursor'));
 }
 
-/** Show what lies past a chevron's end: a row of whole items moved by one item, or an area that scrolls across moved by
- * the width it shows; false where the element is no chevron. */
+/** Move a row of whole items by one item at its chevron's end; false where the element is no chevron. */
 export function scrollByChevron(element: Element): boolean {
   const chevron = element.closest<HTMLElement>('[data-scroll-run]');
-  const area = chevron?.parentElement?.querySelector<HTMLElement>(`:scope > [${RUN_AREA}], :scope > .${SCROLL_AREA}`);
+  const area = chevron?.parentElement?.querySelector<HTMLElement>(`:scope > [${RUN_AREA}]`);
   if (!chevron || !area) {
     return false;
   }
-  const step = Number(chevron.dataset.scrollRun);
-  if (area.hasAttribute(RUN_AREA)) {
-    fitRow(area, Number(area.getAttribute(RUN_AREA)) + step, -1);
-  } else {
-    area.scrollLeft += step * area.clientWidth;
-  }
+  fitRow(area, Number(area.getAttribute(RUN_AREA)) + Number(chevron.dataset.scrollRun), -1);
   return true;
-}
-
-/** The class of what holds an area that scrolls across and a chevron at each of its ends. */
-export const SCROLLED_ACROSS = 'scrolled-across';
-
-/** Whether an area that scrolls across holds more past its left end, and past its right. */
-export function scrolledEnds(area: HTMLElement): { isMoreBefore: boolean; isMoreAfter: boolean } {
-  return {
-    isMoreBefore: area.scrollLeft > ROUNDING,
-    isMoreAfter: area.scrollLeft + area.clientWidth < area.scrollWidth - ROUNDING,
-  };
-}
-
-/** The reference for what holds an area that scrolls across and its chevrons, marked at each end past which the area
- * holds more, which shows that end's chevron, whenever it is drawn, scrolled or changes size, or the glass's type has
- * loaded. */
-export function useScrolledEndsMark() {
-  const holder = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const held = holder.current;
-    const area = held?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-    if (!held || !area) {
-      return undefined;
-    }
-    const mark = () => {
-      const { isMoreBefore, isMoreAfter } = scrolledEnds(area);
-      held.toggleAttribute(MORE_BEFORE, isMoreBefore);
-      held.toggleAttribute(MORE_AFTER, isMoreAfter);
-    };
-    mark();
-    void document.fonts.ready.then(mark);
-    area.addEventListener('scroll', mark);
-    const sizes = new ResizeObserver(mark);
-    sizes.observe(area);
-    return () => {
-      area.removeEventListener('scroll', mark);
-      sizes.disconnect();
-    };
-  });
-  return holder;
 }
 
 /** The class of what holds an area that scrolls and the text arrows beside it, and its mark where the area holds more

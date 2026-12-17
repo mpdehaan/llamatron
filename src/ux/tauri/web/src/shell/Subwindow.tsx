@@ -7,8 +7,8 @@
 // corner where it has one (Help's X);
 // or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more room there, the page under it left
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
-// dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size, and
-// scroll where the window is too small for them, a chevron at each end past which they hold more. One at a time.
+// dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
+// at a time.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import {
   type UiDropdownAnchor,
@@ -21,9 +21,8 @@ import {
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
-import { Chevron } from '../widgets/Chevron';
 import { GlassTabs } from '../widgets/GlassTabs';
-import { SCROLLED_ACROSS, SCROLL_AREA, keepInView, useScrolledEndsMark } from '../widgets/scrolling';
+import { keepInView } from '../widgets/scrolling';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 export const SHADE = 'subwindow-shade';
@@ -65,25 +64,19 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
   );
 }
 
-/** A dialog's tabs' looks, the one shown over those drawn unseen, in an area that scrolls where the window is too small
- * for them, with a chevron in the dialog's margin at each end past which it holds more, as a column group's. */
+/** A dialog's tabs' looks, the one shown over those drawn unseen. */
 function TabLooks({ subwindow }: { subwindow: UiOpenDialog }) {
-  const holder = useScrolledEndsMark();
   return (
-    <div class={`looks-frame ${SCROLLED_ACROSS}`} ref={holder}>
-      <Chevron end="before" />
-      <div class={`glass tab-looks ${SCROLL_AREA}`}>
-        <div class="tab-look">
-          <Look page={subwindow.look} />
-        </div>
-        {subwindow.unseen_tabs.map((page) => (
-          <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
-            <Look page={page} />
-          </div>
-        ))}
-        {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
+    <div class="glass tab-looks">
+      <div class="tab-look">
+        <Look page={subwindow.look} />
       </div>
-      <Chevron end="after" />
+      {subwindow.unseen_tabs.map((page) => (
+        <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
+          <Look page={page} />
+        </div>
+      ))}
+      {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
     </div>
   );
 }

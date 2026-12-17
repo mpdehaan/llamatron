@@ -6,51 +6,59 @@
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
 // line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it. A
-// column whose heading says so has a line at its left, as a settings page's column has, each such column after the
-// first further from the column before it (3105).
+// column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
+// table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
+// do, each shown whole or hidden whole, a chevron at each end with more past it (3920).
 import type { UiListDescription, UiListHeading, UiListRow, UiTargetId } from '../generated/descriptions';
+import { UiGroupStyleValues } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
+import { ColumnRow } from './ColumnRow';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
-/** How a column's left edge stands: plain; with a line; or with a line further from a column with a line before it. */
-const RULES = { plain: 'plain', ruled: 'ruled', spaced: 'spaced' } as const;
-type Rule = (typeof RULES)[keyof typeof RULES];
+/** A cell's class: plain, or with a line at its column's left. */
+const CELL = 'cell';
+const RULED_CELL = 'cell ruled';
+/** The room a column with a line at its left adds to its measure: the line and the gap after it. */
+const RULED_ROOM = 'var(--ruled-column-room)';
+/** The gap between a table's columns, and between its own columns where it has several. */
+const CELL_GAP = 'var(--table-gap)';
+const PART_GAP = 'var(--table-part-gap)';
 
-/** Each rule's cells' class, and the room it adds to its column's measure: the line and the gap after it, and the
- * space before the line. */
-const RULE_CLASSES: Record<Rule, string> = {
-  [RULES.plain]: 'cell',
-  [RULES.ruled]: 'cell ruled',
-  [RULES.spaced]: 'cell ruled spaced',
-};
-const RULE_ROOMS: Record<Rule, string[]> = {
-  [RULES.plain]: [],
-  [RULES.ruled]: ['var(--ruled-column-room)'],
-  [RULES.spaced]: ['var(--ruled-column-room)', 'var(--ruled-column-space)'],
-};
+/** A part of a table standing as one of its columns: its headings and cells from one place to the next, and whether it
+ * holds the rows' cursor marks, at the table's left, and their lights and pictures, at its right. */
+interface UiTablePart {
+  start: number;
+  end: number;
+  isFirst: boolean;
+  isLast: boolean;
+}
 
-/** Each column's rule: a ruled column after the first spaced. */
-function rules(headings: UiListHeading[]): Rule[] {
-  const firstRuled = headings.findIndex((heading) => heading.is_ruled);
-  return headings.map((heading, at) => {
-    if (!heading.is_ruled) {
-      return RULES.plain;
-    }
-    return at === firstRuled ? RULES.ruled : RULES.spaced;
-  });
+/** The table's parts: one from each heading with a line at its left to the next, the cells before the first such
+ * heading their own part; the whole table one part where no heading has a line. */
+function parts(headings: UiListHeading[]): UiTablePart[] {
+  const starts = headings.flatMap((heading, at) => (heading.is_ruled && at > 0 ? [at] : []));
+  const ends = [...starts, headings.length];
+  return [0, ...starts].map((start, at) => ({
+    start,
+    end: ends[at] ?? headings.length,
+    isFirst: at === 0,
+    isLast: at === starts.length,
+  }));
 }
 
 function Row({
   row,
   cursor,
   chosen,
-  edges,
+  headings,
+  part,
 }: {
   row: UiListRow;
   cursor: UiTargetId | null;
   chosen: UiTargetId | null;
-  edges: Rule[];
+  headings: UiListHeading[];
+  part: UiTablePart;
 }) {
   const marks = [
     row.target === cursor && 'cursor',
@@ -59,12 +67,12 @@ function Row({
   ].filter(Boolean);
   return (
     <div class={['table-row', ...marks].join(' ')} data-target={row.target}>
-      <span class="cursor-mark" />
-      {row.cells.map((cell, at) => (
-        <span class={RULE_CLASSES[edges[at] ?? RULES.plain]}>{cell}</span>
+      {part.isFirst && <span class="cursor-mark" />}
+      {row.cells.slice(part.start, part.end).map((cell, at) => (
+        <span class={headings[part.start + at]?.is_ruled ? RULED_CELL : CELL}>{cell}</span>
       ))}
-      {row.light !== null && <Light light={row.light} />}
-      {row.icon !== null && (
+      {part.isLast && row.light !== null && <Light light={row.light} />}
+      {part.isLast && row.icon !== null && (
         <span class="row-icon">
           <Icon icon={ICON_DRAWINGS[row.icon]} />
         </span>
@@ -73,51 +81,91 @@ function Row({
   );
 }
 
-/** The table's columns as its rows' grid: the cursor's mark, each column's measure in cells, rounded up to a whole
- * pixel, so that a text of as many characters in the numbers' type, whose letters the browser places a hair wider than
- * the glass's, still fits whole, with the room of its line where it has one; the lights where a row has one; and the
- * pictures where a row has one, in the room left over, each at its right. */
-function columns(list: UiListDescription, edges: Rule[]): string {
-  const measures = list.headings.map((heading, at) => {
-    const room = [`round(up, ${heading.cells} * var(--glass-cell), 1px)`, ...RULE_ROOMS[edges[at] ?? RULES.plain]];
+/** A part's columns as its rows' grid: the cursor's mark in the first, each column's measure in cells, rounded up to a
+ * whole pixel, so that a text of as many characters in the numbers' type, whose letters the browser places a hair wider
+ * than the glass's, still fits whole, with the room of its line where it has one; and in the last the lights where a
+ * row has one, and the pictures where a row has one, in the room left over, each at its right. */
+function columns(list: UiListDescription, part: UiTablePart): string[] {
+  const measures = list.headings.slice(part.start, part.end).map((heading) => {
+    const room = [`round(up, ${heading.cells} * var(--glass-cell), 1px)`, ...(heading.is_ruled ? [RULED_ROOM] : [])];
     return `calc(${room.join(' + ')})`;
   });
-  const lights = list.rows.some((row) => row.light !== null) ? ['var(--light-size)'] : [];
-  const icons = hasIcons(list) ? ['minmax(var(--icon-size), 1fr)'] : [];
-  return ['var(--cursor-mark-width)', ...measures, ...lights, ...icons].join(' ');
+  const mark = part.isFirst ? ['var(--cursor-mark-width)'] : [];
+  const lights = part.isLast && list.rows.some((row) => row.light !== null) ? ['var(--light-size)'] : [];
+  const icons = part.isLast && hasIcons(list) ? ['minmax(var(--icon-size), 1fr)'] : [];
+  return [...mark, ...measures, ...lights, ...icons];
+}
+
+/** How wide a table of several parts is with every part shown: so that a dialog it stands in keeps one width whichever
+ * of its parts show. */
+function width(list: UiListDescription, every: UiTablePart[]): string {
+  const widths = every.map((part) => {
+    const grid = columns(list, part);
+    return `${grid.join(' + ')} + ${grid.length - 1} * ${CELL_GAP}`;
+  });
+  return `calc(${widths.join(' + ')} + ${every.length - 1} * ${PART_GAP})`;
 }
 
 function hasIcons(list: UiListDescription): boolean {
   return list.rows.some((row) => row.icon !== null);
 }
 
+/** A part's heading row and rows, the heading row where the columns have titles and stand in no box. */
+function PartRows({ list, cursor, part }: { list: UiListDescription; cursor: UiTargetId | null; part: UiTablePart }) {
+  const hasHeadings = list.headings.some((heading) => heading.title !== '');
+  const headings = list.headings.slice(part.start, part.end);
+  const rows = list.rows.map((row) => (
+    <Row row={row} cursor={cursor} chosen={list.chosen} headings={list.headings} part={part} />
+  ));
+  return (
+    <>
+      {hasHeadings && list.shown_rows === null && (
+        <div class="table-row heading">
+          {part.isFirst && <span class="cursor-mark" />}
+          {headings.map((heading) => (
+            <span class={heading.is_ruled ? RULED_CELL : CELL}>{heading.title}</span>
+          ))}
+        </div>
+      )}
+      {rows}
+    </>
+  );
+}
+
 export function GlassTable({ list, cursor }: { list: UiListDescription; cursor: UiTargetId | null }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
-  const edges = rules(list.headings);
-  const rows = list.rows.map((row) => <Row row={row} cursor={cursor} chosen={list.chosen} edges={edges} />);
-  const isBoxed = list.shown_rows !== null;
+  const every = parts(list.headings);
+  const whole: UiTablePart = { start: 0, end: list.headings.length, isFirst: true, isLast: true };
+  const isInParts = every.length > 1;
+  const classes = ['table', hasIcons(list) && 'with-icons', isInParts && 'in-parts'].filter(Boolean).join(' ');
+  const style = isInParts
+    ? { '--table-width': width(list, every) }
+    : { '--table-columns': columns(list, whole).join(' ') };
+  const body = isInParts ? (
+    <ColumnRow style={UiGroupStyleValues.Columns}>
+      {every.map((part) => (
+        <div class="table-part" style={{ '--table-columns': columns(list, part).join(' ') }}>
+          <PartRows list={list} cursor={cursor} part={part} />
+        </div>
+      ))}
+    </ColumnRow>
+  ) : (
+    <PartRows list={list} cursor={cursor} part={whole} />
+  );
   return (
-    <div class={hasIcons(list) ? 'table with-icons' : 'table'} style={{ '--table-columns': columns(list, edges) }}>
-      {hasHeadings && isBoxed && (
+    <div class={classes} style={style}>
+      {hasHeadings && list.shown_rows !== null && (
         <div class="box-title">
           {list.headings.map((heading) => (
             <span>{heading.title}</span>
           ))}
         </div>
       )}
-      {hasHeadings && !isBoxed && (
-        <div class="table-row heading">
-          <span class="cursor-mark" />
-          {list.headings.map((heading, at) => (
-            <span class={RULE_CLASSES[edges[at] ?? RULES.plain]}>{heading.title}</span>
-          ))}
-        </div>
-      )}
       {list.shown_rows === null ? (
-        rows
+        body
       ) : (
         <ScrollBox rows={list.shown_rows} cursor={cursor}>
-          {rows}
+          {body}
         </ScrollBox>
       )}
     </div>
