@@ -16,21 +16,31 @@ use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
+use llamatron_strings::labels::{
+    MSG_DIRECTION_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL, MSG_KIND_LABEL, MSG_SCALE_LABEL,
+    MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
+};
 use llamatron_strings::marks;
 
-use super::pattern_edits_tests::{melodic_pattern, on_pattern, operated, press, set, wizard_song};
+use super::pattern_edits_tests::{
+    down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
+};
 use super::tests::{choose, ARRANGE_KEY, MODE_KEYS, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
-use crate::description::details::UiPageSection;
+use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSection};
 use crate::description::grid::UiGridMark;
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::subwindows::step_dialog::UiStepDialog;
+use crate::testing::UiDescriptionReader;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
     UiUserInput,
 };
+use crate::window::kit_keys_tests::on_kit;
 use crate::window::targets::UiTargetId;
 use crate::window::tests::type_and_answer;
 
@@ -62,10 +72,7 @@ const ANSWERED: i64 = 64;
 pub(super) fn on_grid() -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let grid = tabs::GRID;
-    window.session.navigation.trail_mut().top_mut().tab = Some(grid);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(grid));
-    press(&mut window, &[DOWN_KEY]);
+    down_into_drawing(&mut window, tabs::GRID);
     (window, name)
 }
 
@@ -104,24 +111,165 @@ fn whole_at(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<i64
     pattern.row(row)?.get(step)?.as_i64()
 }
 
+/// Down from the Grid's tab reaches the pattern's fields over the steps, Steps first; Down from their lower row puts
+/// the cursor in the steps, and Up from the steps' top row takes it back to the lowest field, Time.
 #[test]
-fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_takes_it_back() {
-    let (mut window, _) = on_grid();
+fn down_from_the_grid_tab_reaches_the_fields_then_the_steps_and_up_from_their_top_takes_it_back() {
+    let name = melodic_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    let grid = tabs::GRID;
+    window.session.navigation.trail_mut().top_mut().tab = Some(grid);
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(grid));
+    press(&mut window, &[DOWN_KEY]);
+    let cursor = window.session.navigation.trail().top().cursor.clone();
+    assert_eq!(cursor, Some(Focus::Field(FieldId::Size)), "Down from the tab reaches Steps");
+    down_into_drawing(&mut window, grid);
     assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.live_page().expect("the pattern's page");
-    let grid = page.grid.as_ref().expect("the steps' drawing");
-    assert!(grid.marked(UiGridMark::Cursor).next().is_some(), "the drawing's cursor is drawn");
-    assert_eq!(page.cursor, grid.target, "the page's cursor is in the drawing");
+    let drawn = page.grid.as_ref().expect("the steps' drawing");
+    assert!(drawn.marked(UiGridMark::Cursor).next().is_some(), "the drawing's cursor is drawn");
+    assert_eq!(page.cursor, drawn.target, "the page's cursor is in the drawing");
     let (_, step) = cursor_row(&window);
     press(&mut window, &[RIGHT_KEY]);
     assert_eq!(cursor_row(&window).1, step + 1, "Right moves along the steps");
     press(&mut window, &[UP_KEY]);
-    let grid = tabs::GRID;
-    assert_eq!(
-        window.session.navigation.trail().top().cursor,
-        Some(Focus::Tab(grid)),
-        "Up from the top row"
-    );
+    let page = window.live_page().expect("the pattern's page");
+    let landed = page.cursor.and_then(|target| page.fields().find(|field| field.target == target));
+    let label = landed.map(|field| field.label.as_str());
+    assert_eq!(label, Some(MSG_TIME_SHORT_LABEL), "Up from the top row reaches the lowest field");
+}
+
+/// The lines of fields over a melodic pattern's drawing, top to bottom, each by its labels (3257, 3411).
+const MELODIC_LINES: [&[&str]; 2] = [
+    &[MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_KIND_LABEL, MSG_DIRECTION_SHORT_LABEL],
+    &[MSG_TIME_SHORT_LABEL, MSG_SCALE_LABEL, MSG_ENTRY_SHORT_LABEL],
+];
+/// The lower line over a drum voice's or a kit's pattern's drawing, which leaves Scale out (3393).
+const DRUM_LOWER_LINE: [&str; 2] = [MSG_TIME_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL];
+/// The most presses of Up a walk from a drawing's cursor to the fields over it takes.
+const MOST_UPS: usize = 64;
+
+/// The labels of each line of the header's fields over the drawing shown, top to bottom; none where the page's groups
+/// are not one header.
+fn field_lines(window: &UiWindow) -> Vec<Vec<String>> {
+    let page = window.live_page().expect("the pattern's page");
+    let [group] = page.groups.as_slice() else { return Vec::new() };
+    if group.style != UiGroupStyle::Header {
+        return Vec::new();
+    }
+    let labels =
+        |line: Vec<UiFieldDescription>| line.into_iter().map(|field| field.label).collect();
+    group.header_lines().into_iter().map(labels).collect()
+}
+
+/// A click on the field of a label on the page shown; false where it shows none.
+fn click_field(reader: &mut UiDescriptionReader, label: &str) -> bool {
+    let Some(id) = reader.field(label).and_then(|field| field.id().cloned()) else { return false };
+    reader.click_place(&Focus::Field(id), UiClickCount::Single)
+}
+
+/// The picker one click on a field of choices opens closed by ESC, where one is open.
+fn close_picker(reader: &mut UiDescriptionReader) {
+    if !reader.subwindow_rows().is_empty() {
+        reader.press(Key::Escape);
+    }
+}
+
+/// The window on each tab a pattern is drawn on, by its kind, the cursor in the drawing: a melodic pattern's Roll and
+/// Grid, a drum voice's pattern's Grid, and a kit pattern's Kit.
+fn on_every_drawing() -> Vec<(TabName, UiWindow)> {
+    let melodic = melodic_pattern(&wizard_song());
+    let drum = drum_pattern(&wizard_song());
+    let on = |name: &str, tab: TabName| {
+        let mut window = on_pattern(name);
+        down_into_drawing(&mut window, tab);
+        (tab, window)
+    };
+    vec![
+        on(&melodic, tabs::ROLL),
+        on(&melodic, tabs::GRID),
+        on(&drum, tabs::GRID),
+        (tabs::KIT, on_kit()),
+    ]
+}
+
+/// Over a melodic pattern's Roll and Grid stand its fields in two lines, the lower directly under the upper: Steps,
+/// Step size, Kind and Direction over Time, Scale and Entry; a drum voice's and a kit's pattern leave Scale out.
+#[test]
+fn over_each_drawing_stand_the_patterns_fields_in_two_lines_scale_left_out_on_drums() {
+    for (tab, window) in on_every_drawing() {
+        let lines = field_lines(&window);
+        let is_drum = window.shown_pattern().is_some_and(|shown| {
+            let pattern = window.session.document.setlist().pattern(&shown.name);
+            pattern.is_some_and(|pattern| pattern.is_drum())
+        });
+        let lower: Vec<&str> =
+            if is_drum { DRUM_LOWER_LINE.to_vec() } else { MELODIC_LINES[1].to_vec() };
+        let expected = [MELODIC_LINES[0].to_vec(), lower];
+        let shown: Vec<Vec<&str>> =
+            lines.iter().map(|labels| labels.iter().map(String::as_str).collect()).collect();
+        assert_eq!(shown, expected, "the fields over {tab:?}");
+    }
+}
+
+/// On every drawing a click on each field over it puts the cursor on it, and the fields edit as on Details: `]` steps
+/// Step size, Bksp gives Time back to the song's, ENTER on Steps asks the count of steps, and Kind keeps its kind.
+#[test]
+fn the_fields_over_each_drawing_take_a_click_and_edit_as_on_details() {
+    for (tab, window) in on_every_drawing() {
+        let mut reader = UiDescriptionReader::of(window);
+        let labels: Vec<String> = field_lines(reader.window()).into_iter().flatten().collect();
+        for label in &labels {
+            assert!(click_field(&mut reader, label), "{label} on {tab:?}");
+            close_picker(&mut reader);
+            let name = reader.cursor_name();
+            assert_eq!(name.as_deref(), Some(label.as_str()), "{label} clicked on {tab:?}");
+        }
+        let shown = |reader: &UiDescriptionReader| {
+            let field = reader.field(MSG_STEP_SIZE_LABEL);
+            field.map(|field| (field.value_text.clone(), field.source_text.clone()))
+        };
+        let before = shown(&reader);
+        assert!(click_field(&mut reader, MSG_STEP_SIZE_LABEL));
+        close_picker(&mut reader);
+        reader.press(MORE_KEY);
+        assert_ne!(shown(&reader), before, "] steps Step size on {tab:?}");
+        assert!(click_field(&mut reader, MSG_TIME_SHORT_LABEL));
+        close_picker(&mut reader);
+        reader.press(MORE_KEY);
+        let own = reader.field(MSG_TIME_SHORT_LABEL).and_then(|field| field.source_text.clone());
+        assert_eq!(own, None, "] gives the pattern its own time on {tab:?}");
+        reader.press(Key::Backspace);
+        let source = reader.field(MSG_TIME_SHORT_LABEL).and_then(|field| field.source_text.clone());
+        assert!(source.is_some(), "Bksp gives Time back to the song's on {tab:?}");
+        let kind = reader.value(MSG_KIND_LABEL).map(str::to_string);
+        assert!(click_field(&mut reader, MSG_KIND_LABEL));
+        reader.press(MORE_KEY);
+        assert_eq!(reader.value(MSG_KIND_LABEL).map(str::to_string), kind, "Kind on {tab:?}");
+        assert!(click_field(&mut reader, MSG_STEPS_SHORT_LABEL));
+        reader.press(ENTER_KEY);
+        let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));
+        assert!(is_asked, "ENTER on Steps asks the count on {tab:?}");
+        reader.press(Key::Escape);
+    }
+}
+
+/// On every drawing Up from the drawing's top reaches the lowest field over it, Time, and Down from there goes back
+/// into the drawing.
+#[test]
+fn up_from_each_drawings_top_reaches_its_fields_and_down_goes_back() {
+    for (tab, window) in on_every_drawing() {
+        let mut reader = UiDescriptionReader::of(window);
+        for _ in 0..MOST_UPS {
+            if matches!(reader.cursor(), Some(Focus::Field(_))) {
+                break;
+            }
+            reader.press(UP_KEY);
+        }
+        assert_eq!(reader.cursor_name().as_deref(), Some(MSG_TIME_SHORT_LABEL), "Up on {tab:?}");
+        reader.press(DOWN_KEY);
+        assert_eq!(reader.cursor(), Some(Focus::GridCell), "Down from Time on {tab:?}");
+    }
 }
 
 /// Down through every row of every section: on each row, its kind's key leaves the set as the session's edit of that
@@ -424,10 +572,7 @@ fn drum_pattern(document: &Document) -> String {
 fn on_the_degree_row_letters_type_notes_and_the_control_keys_choose_modes_and_arrange() {
     let name = drum_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let grid = tabs::GRID;
-    window.session.navigation.trail_mut().top_mut().tab = Some(grid);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(grid));
-    press(&mut window, &[DOWN_KEY]);
+    down_into_drawing(&mut window, tabs::GRID);
     let (row, step) = cursor_row(&window);
     assert_eq!(row, RowName::Row(PatternRowWords::DEGREE), "the cursor starts on the Degree row");
     let degree = |window: &UiWindow| {

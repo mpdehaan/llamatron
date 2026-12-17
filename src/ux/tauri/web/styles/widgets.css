@@ -160,8 +160,18 @@
   min-height: calc(var(--tab-rows) * var(--glass-line));
 }
 
-.tab-box.drawing > .tab-body + .character-grid {
+.tab-box > .tab-body + .character-grid {
   margin-top: calc(var(--glass-line) * 2);
+}
+
+/* A pattern's drawing stands directly under its header, as the text UI drew them, the header taking only its own
+   lines: on every tab that draws, the drawing fills the rest of the tab box. */
+.tab-body:has(> .column-row.header) {
+  min-height: 0;
+}
+
+.tab-box > .tab-body:has(> .column-row.header) + .character-grid {
+  margin-top: 0;
 }
 
 /* A drawing as the terminal draws it, one fixed cell a character. */
@@ -199,6 +209,45 @@
 /* The last group of a tab ends the tab box: the page's buttons keep their own room under it. */
 .column-row:last-child {
   margin-bottom: 0;
+}
+
+/* The text UI's header over a pattern's drawing, its words where the text UI put them: each field its label and value
+   a space apart in the drawing's type and lines, its columns lining up its lines' words after the header's indent,
+   with no rule, mark or blank line; the cursor's field inverted. */
+.column-row.header {
+  padding-left: var(--header-indent);
+  font-family: var(--font-grid);
+  font-size: var(--grid-size);
+  line-height: var(--grid-line);
+}
+
+.column-row.header .columns {
+  gap: var(--header-gap);
+}
+
+.column-row.header .column {
+  display: flex;
+  flex-direction: column;
+  padding-left: 0;
+  border-left: none;
+}
+
+.column-row.header .field {
+  display: flex;
+  gap: var(--value-gap);
+}
+
+.column-row.header .field > .label {
+  margin-right: 0;
+}
+
+.column-row.header .field .value {
+  font: inherit;
+}
+
+.column-row.header .cursor-mark,
+.column-row.header .marks {
+  display: none;
 }
 
 .column-row > .chevron {

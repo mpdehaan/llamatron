@@ -14,8 +14,12 @@ pub const COLUMN_GAP_CELLS: u32 = 4;
 pub const CURSOR_MARK_CELLS: u32 = 1;
 /// Beside a value: the marks of a value from above, a lock and a picker.
 pub const MARKS_CELLS: u32 = 6;
-/// Between a value and where it comes from, and between a gauge's segments and its value.
+/// Between a value and where it comes from, between a gauge's segments and its value, and in a header between a label
+/// and its value.
 pub const VALUE_GAP_CELLS: u32 = 1;
+/// The text UI's header over a pattern's drawing: its indent from the drawing's left, and the gap between its columns.
+pub const HEADER_INDENT_CELLS: u32 = 2;
+pub const HEADER_GAP_CELLS: u32 = 3;
 /// A toggle's square, a character and a half wide, large enough to click and to see its mark, in half cells.
 pub const TOGGLE_HALF_CELLS: u32 = 3;
 pub const HALVES_A_CELL: u32 = 2;

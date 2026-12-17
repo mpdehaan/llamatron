@@ -93,21 +93,21 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
-    /// group by group and column by column, and last the drawing that holds its own cursor.
+    /// Every target with the place it stands for, top to bottom: the sides and tabs, the list's rows, the fields, group
+    /// by group and column by column, then the sections, and last the drawing that holds its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let labels = self.sides.labels.iter().chain(&self.tabs.labels);
         let mut places: Vec<(UiTargetId, Focus)> =
             labels.filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))).collect();
         places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
+        let fields = self.fields();
+        places.extend(
+            fields.filter_map(|field| Some((field.target, Focus::Field(field.id()?.clone())))),
+        );
         places.extend(
             self.sections
                 .iter()
                 .filter_map(|section| Some((section.target, Focus::Section(section.section?)))),
-        );
-        let fields = self.fields();
-        places.extend(
-            fields.filter_map(|field| Some((field.target, Focus::Field(field.id()?.clone())))),
         );
         // Of the steps' drawings, one a section, the one marking a cursor cell has the cursor; a page's only drawing, as
         // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
@@ -213,11 +213,37 @@ pub struct UiTabBoxMeasure {
     pub rows: u32,
 }
 
-/// Columns side by side.
+/// Columns side by side, in the style of their group.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnGroupDescription {
     pub columns: Vec<UiColumnDescription>,
+    pub style: UiGroupStyle,
+}
+
+/// How a group's columns stand: as a settings page's, each field's label and value in tracks of their own; or as the
+/// text UI's header over a pattern's drawing, each field its label and value in the drawing's type, the columns lining
+/// up its lines' words.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiGroupStyle {
+    Columns,
+    Header,
+}
+
+impl UiColumnGroupDescription {
+    /// Columns side by side, as a settings page's.
+    pub fn new(columns: Vec<UiColumnDescription>) -> UiColumnGroupDescription {
+        UiColumnGroupDescription { columns, style: UiGroupStyle::Columns }
+    }
+
+    /// The lines of a header's fields, top to bottom: each column's field at each place.
+    pub fn header_lines(&self) -> Vec<Vec<UiFieldDescription>> {
+        let tallest = self.columns.iter().map(|column| column.fields.len()).max().unwrap_or(0);
+        let line = |place: usize| {
+            self.columns.iter().filter_map(|column| column.fields.get(place).cloned()).collect()
+        };
+        (0..tallest).map(line).collect()
+    }
 }
 
 /// A column of fields under an optional heading, with its measure; some of its fields may

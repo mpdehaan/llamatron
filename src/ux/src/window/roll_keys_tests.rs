@@ -19,7 +19,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
-    melodic_pattern, on_pattern, operated, pick, press, set, wizard_song,
+    down_into_drawing, melodic_pattern, on_pattern, operated, pick, press, set, wizard_song,
 };
 use super::*;
 use crate::description::grid::UiGridMark;
@@ -60,10 +60,7 @@ const ROLL_KEYS: [(Key, &Operation); 7] = [
 pub(super) fn on_roll() -> UiWindow {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let roll = tabs::ROLL;
-    window.session.navigation.trail_mut().top_mut().tab = Some(roll);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(roll));
-    press(&mut window, &[DOWN_KEY]);
+    down_into_drawing(&mut window, tabs::ROLL);
     window
 }
 
@@ -235,12 +232,15 @@ fn the_roll_scrolls_only_as_its_cursor_leaves_the_view_and_then_by_a_pitch() {
             continue;
         }
         assert!(moves_inside > 0, "the cursor starts inside the view, not at its foot");
+        // A pitch that leaves the top with the octave's rule under it frees two lines, so one pitch more may show.
+        assert_eq!(after.first(), before.get(1), "Down from the foot moves the roll by one pitch");
+        let below = before.len().min(after.len());
+        assert_eq!(after[..below - 1], before[1..below], "the pitches shown move up by one");
         assert_eq!(
-            after[..after.len() - 1],
-            before[1..],
-            "Down from the foot moves the roll by one pitch"
+            after.get(below - 1),
+            Some(&now_on),
+            "the cursor is on the pitch under the last one shown"
         );
-        assert_eq!(after.last(), Some(&now_on), "the cursor is on the new last pitch");
         return;
     }
     panic!("Down never left the view");

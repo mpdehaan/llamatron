@@ -44,7 +44,8 @@ export function gridCell(element: Element, event: PointerEvent): UiGridCell | nu
   return { line: Math.floor(y / cell.height), column: Math.floor(x / cell.width) };
 }
 
-/** The lines and characters of a line of a drawing that show inside a box's padding. */
+/** The lines and characters of a line of a drawing that show inside a box's padding, under whatever stands above the
+ * drawing in the box, such as the fields over a pattern's piano roll. */
 function room(box: HTMLElement): { lines: number; columns: number } {
   const cell = characterSize(box);
   if (cell.width === 0 || cell.height === 0) {
@@ -52,7 +53,10 @@ function room(box: HTMLElement): { lines: number; columns: number } {
   }
   const style = getComputedStyle(box);
   const across = (start: string, end: string) => Number.parseFloat(start) + Number.parseFloat(end);
-  const height = box.clientHeight - across(style.paddingTop, style.paddingBottom);
+  const drawing = box.querySelector(':scope > .character-grid');
+  const contentTop = box.getBoundingClientRect().top + Number.parseFloat(style.paddingTop) - box.scrollTop;
+  const above = drawing ? drawing.getBoundingClientRect().top - contentTop : 0;
+  const height = box.clientHeight - across(style.paddingTop, style.paddingBottom) - above;
   const width = box.clientWidth - across(style.paddingLeft, style.paddingRight);
   return { lines: Math.floor(height / cell.height), columns: Math.floor(width / cell.width) };
 }

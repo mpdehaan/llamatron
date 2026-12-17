@@ -1060,6 +1060,18 @@ async function arrows(): Promise<string[]> {
   return problems;
 }
 
+/** The page's text on the glass, less its short legend, whose keys follow the cursor as it goes onto a field. */
+function pageText(glass: HTMLElement): string {
+  const copy = glass.cloneNode(true);
+  if (copy instanceof HTMLElement) {
+    copy.querySelector(PAGE_LEGEND)?.remove();
+  }
+  return copy.textContent ?? '';
+}
+
+/** The short legend at the foot of a pattern's drawing. */
+const PAGE_LEGEND = '.page-legend';
+
 /** Each choice field on the glass clicked open and closed by ESC: the problems found, by the field's label, where its
  * dropdown does not open with choices next to it, each shown whole, the page under it changes, or ESC leaves it
  * open. */
@@ -1071,14 +1083,14 @@ async function dropdowns(): Promise<string[]> {
   for (const field of fields) {
     const label = words(field) ?? '';
     const glass = shownGlass();
-    const before = glass?.textContent;
+    const before = glass && pageText(glass);
     clickOn(field);
     await lastAnswer;
     const shown = subwindow();
     if (!shown || shown.rows.length === 0 || !shown.is_in_place || shown.cut.length > 0) {
       problems.push(`${label} opens ${JSON.stringify(shown)}`);
     }
-    if (shownGlass() !== glass || glass?.textContent !== before) {
+    if (shownGlass() !== glass || (glass && pageText(glass)) !== before) {
       problems.push(`${label}'s dropdown changes the page`);
     }
     // Down past the rows the dropdown shows: its cursor's row stays in view.

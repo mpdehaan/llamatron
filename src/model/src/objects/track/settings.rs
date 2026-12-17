@@ -39,7 +39,7 @@ use crate::objects::row_choices::groove_or_off_choices;
 use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::objects::track_type::TRACK_TYPE;
+use crate::objects::track_type::{type_lock, TRACK_TYPE};
 use crate::schema::validation::{check_generator_names, check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
 
@@ -53,11 +53,6 @@ pub const CC_LANES: usize = 4;
 pub struct TrackContext<'a> {
     pub set: &'a Setlist,
     pub song: &'a Song,
-}
-
-/// A track's kind, shown fixed: a track keeps the kind it was made with.
-fn type_lock(track: &Track, _around: &TrackContext<'_>) -> Option<&'static str> {
-    Some(track.get(&TRACK_TYPE).label())
 }
 
 /// Why a track cannot be unmuted: FluidSynth has no channel left for it.

@@ -22,7 +22,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
-    UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
+    UiGroupStyle, UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
@@ -34,7 +34,7 @@ use crate::description::window::UiWindowDescription;
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::looks::measures::{
     CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, GAUGE_SEGMENTS, HALVES_A_CELL,
-    MARKS_CELLS, TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
+    HEADER_GAP_CELLS, HEADER_INDENT_CELLS, MARKS_CELLS, TOGGLE_HALF_CELLS, VALUE_GAP_CELLS,
 };
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
@@ -53,7 +53,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 74] = [
+const DECLARATIONS: [fn(&Config) -> String; 75] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -86,6 +86,7 @@ const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiTabLabel::decl,
     UiTabBoxMeasure::decl,
     UiColumnGroupDescription::decl,
+    UiGroupStyle::decl,
     UiColumnDescription::decl,
     UiColumnFrame::decl,
     UiColumnMeasure::decl,
@@ -221,6 +222,8 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--cursor-mark-width", cells(CURSOR_MARK_CELLS)),
         ("--marks-width", cells(MARKS_CELLS)),
         ("--value-gap", cells(VALUE_GAP_CELLS)),
+        ("--header-indent", cells(HEADER_INDENT_CELLS)),
+        ("--header-gap", cells(HEADER_GAP_CELLS)),
         ("--toggle-size", format!("{halves}{CELLS_UNIT}")),
         ("--gauge-cells", GAUGE_SEGMENTS.to_string()),
     ]

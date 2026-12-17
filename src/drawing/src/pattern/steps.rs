@@ -2,23 +2,20 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a pattern's steps: each row's label lines and cells, the Degree gauge whole, the grid of rows and rules under
-//! its header, cut into its sections; and finds the row and step under a character.
+//! the line of its steps on screen, cut into its sections; and finds the row and step under a character.
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::MIN_DEGREE;
-use llamatron_model::pages::pattern_header::PatternHeaderCells;
-use llamatron_model::pages::pattern_rows::{
-    data_text, section_of, PatternRows, RowName, PINNED_ROWS,
-};
+use llamatron_model::pages::pattern_rows::{data_text, PatternRows, RowName, PINNED_ROWS};
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{fill, marks, named};
 
 use crate::map::Map;
-use crate::pattern::header::header_lines;
+use crate::pattern::header::{places_line, steps_shown_text};
 use crate::pattern::scroll::visible_step_count;
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
@@ -398,8 +395,8 @@ impl PatternDrawing<'_> {
         Some((gauge - from_top, gauge))
     }
 
-    /// The header over the steps, and the grid of the rows shown, across a width, no step sounding: the header ends in
-    /// the hint of the cursor's section where it has one, else the pattern's scale.
+    /// The line of the steps on screen over the steps, and the grid of the rows shown, across a width, no step
+    /// sounding.
     fn steps_drawn(
         &self,
         rows: &PatternRows<'_>,
@@ -411,14 +408,7 @@ impl PatternDrawing<'_> {
         let count = roll.pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
         let (_, cursor) = rows.reachable_row(self.cursor.row);
-        let section = section_of(&cursor);
-        let hint = match section {
-            Some(RowSection::Keyswitch) => Some(rows.keyswitch_hint().to_string()),
-            _ => section.and_then(RowSection::hint).map(str::to_string),
-        };
-        let cells = PatternHeaderCells::new(self.scope, self.name);
-        let extra = vec![hint.unwrap_or_else(|| cells.scale_text())];
-        let lines = header_lines(&cells, width, (first, last), extra);
+        let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let beats = BeatSteps::of(roll.pattern, self.scope);
         let grid = StepsGrid { rows };
         let view = RowsGridView {

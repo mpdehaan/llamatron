@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a kit pattern's grid, a row a voice over the lanes of the voice a hit was last put on, under its header; lays it out
-//! to keep the cursor in sight, and finds the row and step under a character.
+//! Draws a kit pattern's grid, a row a voice over the lanes of the voice a hit was last put on, under the line of its
+//! steps and voices on screen; lays it out to keep the cursor in sight, and finds the row and step under a character.
 
 use std::ops::Range;
 
@@ -12,12 +12,11 @@ use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
-use llamatron_model::pages::pattern_header::PatternHeaderCells;
 use llamatron_strings::marks;
 
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
-use crate::pattern::header::{kit_header, steps_shown_text, voices_shown_text};
+use crate::pattern::header::{places_line, steps_shown_text, voices_shown_text};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
     LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
@@ -30,8 +29,8 @@ const HIT_CELL_WIDTH: usize = 3;
 /// The widest column of names that leaves sixteen steps on a screen of 80 columns.
 const MAX_LABEL_WIDTH: usize = 14;
 const LABEL_MARGIN: usize = 2;
-/// The page's lines besides its voices: the settings, the step numbers and the rules around them, and the lanes and
-/// their rules.
+/// The page's lines besides its voices: the line of what is on screen, the step numbers and the rules around them, and
+/// the lanes and their rules.
 const LINES_AROUND_VOICES: usize = 9;
 
 /// The steps on screen, and the height there is for the page.
@@ -193,7 +192,8 @@ impl<'a> PatternDrawing<'a> {
         parts
     }
 
-    /// The kit's grid under its header in a body of a size, the step sounding where one is.
+    /// The kit's grid under the line of its steps and voices on screen in a body of a size, the step sounding where
+    /// one is.
     pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {
         let (mut lines, mut grid) = self.kit_drawn(pattern, size);
         grid.sounding = sounding;
@@ -223,7 +223,8 @@ impl<'a> PatternDrawing<'a> {
         Some((kit_row, step))
     }
 
-    /// The header over a kit's grid, and the grid in the room a window has, no step sounding.
+    /// The line of the steps and voices on screen over a kit's grid, and the grid in the room a window has, no step
+    /// sounding.
     fn kit_drawn(&self, pattern: &Pattern, size: Size) -> (Vec<Text>, StepGrid) {
         let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
@@ -241,7 +242,6 @@ impl<'a> PatternDrawing<'a> {
         };
         let window = self.voices_window(self.voices().len(), height);
         let places = [steps_shown_text(count, first, last), voices_shown_text(&window)];
-        let cells = PatternHeaderCells::new(self.scope, self.name);
-        (vec![kit_header(&cells, &places, size.width)], grid)
+        (vec![places_line(&places, size.width)], grid)
     }
 }

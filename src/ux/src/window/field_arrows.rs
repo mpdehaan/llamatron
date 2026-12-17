@@ -14,15 +14,29 @@
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 
-use crate::description::details::{UiColumnDescription, UiDetailsDescription, UiFieldTable};
+use crate::description::details::{
+    UiColumnDescription, UiDetailsDescription, UiFieldTable, UiGroupStyle,
+};
 use crate::looks::measures::{
-    CELL_GAPS, CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, MARKS_CELLS,
+    CELL_GAPS, CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, HEADER_GAP_CELLS,
+    HEADER_INDENT_CELLS, MARKS_CELLS, VALUE_GAP_CELLS,
 };
 
-/// The cells a column takes on the glass beyond its labels and values: the cursor's mark, the marks after a value, the
-/// gap to the next column, and the gaps between its grid's cells.
+/// The cells a settings page's column takes on the glass beyond its labels and values: the cursor's mark, the marks
+/// after a value, the gap to the next column, and the gaps between its grid's cells.
 const COLUMN_EDGE_CELLS: u32 =
     CURSOR_MARK_CELLS + MARKS_CELLS + COLUMN_GAP_CELLS + CELL_GAPS * CELL_GAP_CELLS;
+/// The cells a header's column takes beyond its labels and values: the space between a label and its value, and the
+/// gap to the next column.
+const HEADER_EDGE_CELLS: u32 = VALUE_GAP_CELLS + HEADER_GAP_CELLS;
+
+/// Where a group of a style starts across, and the cells each of its columns takes beyond its labels and values.
+fn style_cells(style: UiGroupStyle) -> (u32, u32) {
+    match style {
+        UiGroupStyle::Columns => (0, COLUMN_EDGE_CELLS),
+        UiGroupStyle::Header => (HEADER_INDENT_CELLS, HEADER_EDGE_CELLS),
+    }
+}
 
 /// A field where it stands on the glass, in character cells: its band, its column in the band and its row in the
 /// column; its left and right edges; and its line from the top of the tab.
@@ -53,10 +67,10 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
     let mut boxes = Vec::new();
     let mut top = 0;
     for (band, group) in details.groups.iter().enumerate() {
-        let mut left = 0;
+        let (mut left, edge) = style_cells(group.style);
         let mut height = 0;
         for (column, each) in group.columns.iter().enumerate() {
-            let width = each.measure.label_cells + each.measure.value_cells + COLUMN_EDGE_CELLS;
+            let width = each.measure.label_cells + each.measure.value_cells + edge;
             boxes.extend(column_boxes(each, (band, column), (left, left + width), top));
             height = height.max(each.lines());
             left += width;
@@ -90,8 +104,9 @@ pub fn field_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> O
     columns_toward(details, id, key).or_else(below)
 }
 
-/// The field nearest the foot of the tab's columns, the leftmost of the lowest: where Up from a table's first row goes.
-fn lowest_field(details: &UiDetailsDescription) -> Option<FieldId> {
+/// The field nearest the foot of the tab's columns, the leftmost of the lowest: where Up from a table's first row goes,
+/// and Up from the top of a pattern's drawing.
+pub(crate) fn lowest_field(details: &UiDetailsDescription) -> Option<FieldId> {
     let boxes = field_boxes(details);
     let lowest = boxes.iter().max_by_key(|each| (each.line, std::cmp::Reverse(each.left)))?;
     Some(lowest.id.clone())

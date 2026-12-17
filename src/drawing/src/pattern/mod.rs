@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page drawn: the pattern by name with the page's cursor and scroll, and the width of its labels, which
-//! every view of it shares; each view, its header and its scrolling in a module of its own.
+//! every view of it shares; each view, the line over it and its scrolling in a module of its own.
 
 pub mod header;
 pub mod kit;

@@ -6,26 +6,25 @@
 
 use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::ActionTitle;
 
-use super::pattern_edits_tests::{melodic_pattern, on_pattern, set, wizard_song};
+use super::pattern_edits_tests::{
+    down_into_drawing, melodic_pattern, on_pattern, set, wizard_song,
+};
 use crate::testing::constants::SIZED_STEPS;
 use crate::testing::UiDescriptionReader;
 
 /// The keys this file presses, each by what it does here.
 const INSERT_STEP_KEY: Key = Key::Character('i');
 const SIZE_KEY: Key = Key::Character('s');
-/// From the Grid tab into the steps and along them to the next step.
-const TO_A_STEP: [Key; 2] = [Key::Down, Key::Right];
+/// Along the steps to the next step.
+const TO_A_STEP: [Key; 1] = [Key::Right];
 
 /// A reader of the window on a melodic pattern's Grid tab, the cursor on one of its steps, and the pattern's name.
 fn on_a_step() -> (UiDescriptionReader, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
-    let visit = window.session.navigation.trail_mut().top_mut();
-    visit.tab = Some(tabs::GRID);
-    visit.cursor = Some(Focus::Tab(tabs::GRID));
+    down_into_drawing(&mut window, tabs::GRID);
     let mut reader = UiDescriptionReader::of(window);
     for key in TO_A_STEP {
         reader.press(key);

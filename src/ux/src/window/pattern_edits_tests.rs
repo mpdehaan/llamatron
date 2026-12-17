@@ -60,6 +60,23 @@ pub(super) fn on_pattern(name: &str) -> UiWindow {
     window
 }
 
+/// The most of the pattern's fields a walk down from its tab passes before its drawing.
+const MOST_FIELDS_DOWN: usize = 8;
+
+/// The pattern's page shown on a tab that draws it, the cursor put in the drawing by Down from the tab, through the
+/// pattern's fields over the drawing, the drawing's own cursor where it was.
+pub(super) fn down_into_drawing(window: &mut UiWindow, tab: TabName) {
+    let visit = window.session.navigation.trail_mut().top_mut();
+    visit.tab = Some(tab);
+    visit.cursor = Some(Focus::Tab(tab));
+    for _ in 0..MOST_FIELDS_DOWN {
+        if window.session.navigation.trail().top().cursor == Some(Focus::GridCell) {
+            return;
+        }
+        press(window, &[Key::Down]);
+    }
+}
+
 pub(super) fn press(window: &mut UiWindow, keys: &[Key]) {
     for key in keys {
         window.perform(UiUserInput::Key(key_stroke(*key)));

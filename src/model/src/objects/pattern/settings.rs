@@ -25,7 +25,7 @@ use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAME
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::Song;
-use crate::objects::track_type::TRACK_TYPE;
+use crate::objects::track_type::{type_lock, TRACK_TYPE};
 use crate::schema::validation::{time_signature, KnownNames};
 use crate::values::time_signature::TimeSignature;
 
@@ -74,7 +74,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
         ObjectSetting::of(&STEP_SIZE).inherited_from(InheritedFrom::Set, set_step_size),
         ObjectSetting::of(&TIME_SIGNATURE).inherited_from(InheritedFrom::Song, song_time_signature),
         ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
-        ObjectSetting::of(&TRACK_TYPE),
+        ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::of(&GROUP),
     ])

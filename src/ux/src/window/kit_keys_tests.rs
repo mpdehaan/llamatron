@@ -16,7 +16,7 @@ use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_session::input::key::Key;
 use llamatron_strings::marks;
 
-use super::pattern_edits_tests::{operated, press, set};
+use super::pattern_edits_tests::{down_into_drawing, operated, press, set};
 use super::tests::choose;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -53,10 +53,7 @@ pub(super) fn on_kit() -> UiWindow {
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Clip { track, scene });
     press(&mut window, &[BLANK_PATTERN_KEY]);
     assert!(window.page_address().is_pattern(), "B opens the new kit pattern");
-    let kit = tabs::KIT;
-    window.session.navigation.trail_mut().top_mut().tab = Some(kit);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(kit));
-    press(&mut window, &[DOWN_KEY]);
+    down_into_drawing(&mut window, tabs::KIT);
     window
 }
 

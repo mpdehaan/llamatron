@@ -57,7 +57,6 @@ pub struct PatternRows<'a> {
     default_velocity: i64,
     keyswitch_slots: Vec<usize>,
     slot_names: Vec<String>,
-    keyswitch_hint: String,
 }
 
 #[expect(
@@ -88,16 +87,6 @@ pub fn data_text(value: &Data) -> String {
             items.iter().map(data_text).collect::<Vec<_>>().join(reprs::REPR_ITEMS_JOIN)
         ),
         _ => String::new(),
-    }
-}
-
-/// The section a row is in, or whose heading it is; none for the pinned rows.
-pub fn section_of(row: &RowName) -> Option<RowSection> {
-    match row {
-        RowName::Section(section) => RowSection::named(section),
-        RowName::Row(name) => RowSection::ALL
-            .into_iter()
-            .find(|section| section_rows_of(section.word()).contains(name)),
     }
 }
 
@@ -186,7 +175,7 @@ impl<'a> PatternRows<'a> {
         let setlist = scope.setlist();
         let song = scope.song();
         let pattern = setlist.pattern(name)?;
-        let (keyswitch_slots, keyswitch_hint) = slot_rows(scope, name, opened_track);
+        let keyswitch_slots = slot_rows(scope, name, opened_track);
         let (instrument, _) = keyswitch_instrument(scope, name, opened_track);
         let keyswitches = instrument_keyswitches(scope, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
@@ -201,7 +190,6 @@ impl<'a> PatternRows<'a> {
             default_velocity: song.default_velocity_of(opened_track),
             keyswitch_slots,
             slot_names,
-            keyswitch_hint,
         })
     }
 
@@ -221,11 +209,6 @@ impl<'a> PatternRows<'a> {
     /// The octave a step without its own plays in.
     pub fn default_octave(&self) -> i64 {
         self.default_octave
-    }
-
-    /// The hint shown while the cursor is in the Keyswitch section.
-    pub fn keyswitch_hint(&self) -> &str {
-        &self.keyswitch_hint
     }
 
     /// The number a blank step of a number row plays at, which stepping or typing it starts from: the row's default; for

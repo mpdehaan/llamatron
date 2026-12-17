@@ -57,27 +57,32 @@ function all(region: HTMLElement, selector: string): HTMLElement[] {
   return [...region.querySelectorAll<HTMLElement>(selector)].filter((element) => !element.closest('[hidden]'));
 }
 
-function columns(glass: HTMLElement): HTMLElement[] {
-  return all(glass, '.column');
-}
+/** The columns of a settings page's groups: a header's, over a pattern's drawing, set its words as the text UI did. */
+const SETTINGS_COLUMNS = '.column-row:not(.header) .column';
+const HEADER_COLUMNS = '.column-row.header .column';
+/** The gap between a header and the drawing under it, in pixels: none, as the text UI drew them. */
+const HEADER_GAP = 0;
 
 function parts(column: HTMLElement, part: 'label' | 'value'): HTMLElement[] {
   return all(column, `.field > .${part}`);
 }
 
-/** Rule 1: every value in a column starts at the same left edge; every label the same. */
+/** Rule 1: every value in a settings page's column starts at the same left edge, and every label the same, as every
+ * label of a header's column does. */
 function rowsAlign(glass: HTMLElement): string[] {
-  return columns(glass).flatMap((column, at) =>
-    (['label', 'value'] as const)
-      .filter((part) => !isOneEdge(parts(column, part).map((element) => element.getBoundingClientRect().left)))
-      .map((part) => `1: the ${part}s of column ${at + 1} start at different edges`),
-  );
+  const misaligned = (selector: string, kinds: readonly ('label' | 'value')[]) =>
+    all(glass, selector).flatMap((column, at) =>
+      kinds
+        .filter((part) => !isOneEdge(parts(column, part).map((element) => element.getBoundingClientRect().left)))
+        .map((part) => `1: the ${part}s of column ${at + 1} start at different edges`),
+    );
+  return [...misaligned(SETTINGS_COLUMNS, ['label', 'value']), ...misaligned(HEADER_COLUMNS, ['label'])];
 }
 
-/** Rule 2: each column is as wide as its measure in cells says, and what it holds fits inside. */
+/** Rule 2: each settings page's column is as wide as its measure in cells says, and what it holds fits inside. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
-  return columns(glass).flatMap((column, at) => {
+  return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
     const style = getComputedStyle(column);
     return (['label', 'value'] as const).flatMap((part) => {
       const cells = Number(style.getPropertyValue(`--${part}-cells`));
@@ -405,14 +410,15 @@ function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
 }
 
 /** Rule 17: a page's fields stand at the top of its tab box, its drawing below them, at least a line between, as on
- * every edit panel: a scale's, a draw's. A pattern's steps, whose header is their drawing, stand in sections. */
+ * every edit panel: a scale's, a draw's; a header's fields, as over a pattern's drawing, directly above it. */
 function fieldsAboveDrawing(glass: HTMLElement): string[] {
   const drawing = glass.querySelector('.tab-box > .character-grid');
   const fields = [...glass.querySelectorAll('.tab-box .field')].map((field) => field.getBoundingClientRect());
   if (!drawing || fields.length === 0) {
     return [];
   }
-  const line = fields[0].height;
+  const isHeader = glass.querySelector('.tab-box .column-row.header') !== null;
+  const line = isHeader ? HEADER_GAP : fields[0].height;
   const lowest = Math.max(...fields.map((field) => field.bottom));
   const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
   return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];

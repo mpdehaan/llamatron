@@ -28,6 +28,13 @@ impl PageRow {
     }
 }
 
+/// A field of a line of fields: its row, under the label the line gives it where it gives one, else the row's own.
+#[derive(Clone, Debug)]
+pub struct PageField {
+    pub label: Option<&'static str>,
+    pub row: PageRow,
+}
+
 /// A column of a tab: its heading where it has one, its rows, and the fewest lines it takes, its heading's counted, so
 /// that a column whose rows come and go keeps its height.
 #[derive(Clone, Debug, Default)]
@@ -95,13 +102,15 @@ pub enum TabHead {
     CurrentSong(String),
 }
 
-/// A tab of a page: its name, what stands above its rows, its rows above its columns, its columns, its blocks beside
-/// them, its table under them, its list in their place, its mark where it has one, and whether it starts a group of
-/// tabs, as a page's first tab always does.
+/// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
+/// over a pattern's drawing, its rows above its columns, its columns, its blocks beside them, its table under them, its
+/// list in their place, its mark where it has one, and whether it starts a group of tabs, as a page's first tab always
+/// does.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
     pub head: Option<TabHead>,
+    pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
     pub blocks: Vec<PageBlock>,
@@ -117,6 +126,7 @@ impl PageTab {
         PageTab {
             name,
             head: None,
+            lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
             blocks: Vec::new(),

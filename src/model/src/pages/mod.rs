@@ -15,13 +15,14 @@ pub mod page;
 pub mod page_object;
 pub mod page_tab;
 pub mod pattern_cursor;
-pub mod pattern_header;
 pub mod pattern_rows;
+pub mod pattern_scale;
 pub mod row_sections;
 pub mod sidebar_modes;
 pub mod sound_tabs;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::window::{
     MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_DRAW_CAPTION, MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION,
@@ -31,6 +32,7 @@ use llamatron_strings::text::window::{
 };
 use llamatron_strings::{fill, labels, named};
 
+use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::ReadScope;
 use crate::addresses::{GeneratorOwner, TrackRef};
 use crate::constants::tabs;
@@ -39,7 +41,9 @@ use crate::objects::clip::ClipSlot;
 use crate::objects::generators::registry::{kind_of, listed_generator};
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::kit_rows::kit_rows;
-use crate::objects::pattern::{Pattern, PatternContext};
+use crate::objects::pattern::{
+    Pattern, PatternContext, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE,
+};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
 use crate::objects::scene::Scene;
@@ -49,10 +53,11 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::page::{
-    Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabList, TabSource,
+    Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabDrawings, TabList, TabSource,
 };
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::PageTab;
+use crate::pages::page_tab::{PageField, PageRow, PageTab};
+use crate::pages::pattern_scale::shown_pattern_scale;
 
 /// The stripe over a track's page on its Track side.
 const TRACK_STRIPE: PageStripe =
@@ -138,7 +143,7 @@ pub static PATTERN_PAGE: Page = Page::new(
     PageHead::Name,
     &[
         TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
-        TabSource::Drawings(pattern_drawings),
+        TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
     ],
 );
 
@@ -237,6 +242,33 @@ fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabN
         Some(TrackType::Drum) => &[tabs::GRID],
         None => &[],
     }
+}
+
+/// The lines of fields over a pattern's drawing, in the order the text UI's header stood (3257, 3411): Step size, Kind
+/// and Direction over Time, Scale and Entry, Scale left out on a drum voice's or a kit's pattern (3393); none for
+/// another object. A front end puts the pattern's count of steps first.
+fn pattern_lines(object: &PageObject, scope: ReadScope<'_>) -> Vec<Vec<PageField>> {
+    let (PageObject::Pattern(pattern), Some(kind)) = (object, pattern_kind(object, scope)) else {
+        return Vec::new();
+    };
+    let rows = pattern.shared();
+    let field = |setting: SettingId, label: Option<&'static str>| PageField {
+        label,
+        row: PageRow::Setting { rows: rows.clone(), setting },
+    };
+    let top = vec![
+        field(STEP_SIZE.id(), None),
+        field(TRACK_TYPE.id(), None),
+        field(DIRECTION.id(), Some(labels::MSG_DIRECTION_SHORT_LABEL)),
+    ];
+    let mut bottom = vec![field(TIME_SIGNATURE.id(), Some(labels::MSG_TIME_SHORT_LABEL))];
+    if !kind.is_drum() {
+        let text = shown_pattern_scale(scope, &pattern.name);
+        let row = PageRow::Fixed { label: labels::MSG_SCALE_LABEL, text };
+        bottom.push(PageField { label: None, row });
+    }
+    bottom.push(field(ENTRY_SIZE.id(), Some(labels::MSG_ENTRY_SHORT_LABEL)));
+    vec![top, bottom]
 }
 
 /// The kind of track a pattern plays on; none for another object or a pattern the set does not hold.

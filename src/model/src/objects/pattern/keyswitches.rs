@@ -123,17 +123,15 @@ fn used_slots(scope: ReadScope<'_>, pattern: &str) -> Vec<usize> {
     used
 }
 
-pub fn slot_rows(
-    scope: ReadScope<'_>,
-    pattern: &str,
-    opened_track: Option<TrackId>,
-) -> (Vec<usize>, String) {
-    let (instrument, hint) = keyswitch_instrument(scope, pattern, opened_track);
+/// The keyswitch slots a pattern's rows show, in order: those its steps use, and where its instrument is certain, those
+/// its instrument's keyswitches name.
+pub fn slot_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackId>) -> Vec<usize> {
+    let (instrument, _) = keyswitch_instrument(scope, pattern, opened_track);
     let mut used = used_slots(scope, pattern);
     let Some(instrument) = instrument else {
         used.sort_unstable();
         used.dedup();
-        return (used, hint);
+        return used;
     };
     let mapped = instrument_keyswitches(scope, Some(&instrument))
         .iter()
@@ -144,5 +142,5 @@ pub fn slot_rows(
     used.extend(mapped);
     used.sort_unstable();
     used.dedup();
-    (used, named(messages::MSG_KEYSWITCH_SECTION_HINT, &[(fill::INSTRUMENT, hint.as_str().into())]))
+    used
 }

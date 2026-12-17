@@ -14,7 +14,7 @@ use crate::addresses::{GeneratorOwner, SongRef};
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::page_object::PageObject;
-use crate::pages::page_tab::{PageList, PageTab, TabHead};
+use crate::pages::page_tab::{PageField, PageList, PageTab, TabHead};
 use crate::pages::sound_tabs::mixer_tabs;
 use crate::pages::{
     CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, MIXERS_PAGE, PATTERN_PAGE, SCALE_PAGE,
@@ -138,8 +138,8 @@ pub enum PageHead {
 
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them; the
 /// current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
-/// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs of a name each
-/// that a front end draws the object on, as it stands; or a tab for each of the current song's mixers.
+/// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs a front end draws
+/// the object on, as it stands; or a tab for each of the current song's mixers.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
@@ -147,7 +147,15 @@ pub enum TabSource {
     Mixers,
     Generators { is_group_start: bool },
     List(TabList),
-    Drawings(fn(&PageObject, ReadScope<'_>) -> &'static [TabName]),
+    Drawings(TabDrawings),
+}
+
+/// The tabs a front end draws an object on: their names, as the object stands, and the lines of fields each shows over
+/// its drawing.
+#[derive(Clone, Copy)]
+pub struct TabDrawings {
+    pub names: fn(&PageObject, ReadScope<'_>) -> &'static [TabName],
+    pub lines: fn(&PageObject, ReadScope<'_>) -> Vec<Vec<PageField>>,
 }
 
 impl TabSource {
@@ -172,8 +180,10 @@ impl TabSource {
                 object.generators(scope).into_iter().enumerate().filter_map(tab).collect()
             }
             TabSource::List(list) => vec![list.tab(object, scope)],
-            TabSource::Drawings(names) => {
-                names(object, scope).iter().map(|name| PageTab::new(*name)).collect()
+            TabSource::Drawings(drawings) => {
+                let lines = (drawings.lines)(object, scope);
+                let tab = |name: &TabName| PageTab { lines: lines.clone(), ..PageTab::new(*name) };
+                (drawings.names)(object, scope).iter().map(tab).collect()
             }
         }
     }

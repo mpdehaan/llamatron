@@ -91,7 +91,6 @@ pub const MSG_MIDI_CC_TITLE: &str = "MIDI CC";
 pub const MSG_ARPEGGIO_PROMPT: &str = "Arpeggio: up to {most} semitones apart from the note, such as 0 4 7, blank for none";
 pub const MSG_LATENCY_PROMPT: &str = "Latency in milliseconds ({lowest} to {highest})";
 pub const MSG_KEYSWITCH_SEVERAL_INSTRUMENTS: &str = "This pattern plays on more than one instrument.";
-pub const MSG_KEYSWITCH_SECTION_HINT: &str = "Keyswitch: the slots of the Keyswitch Map of ({instrument})";
 pub const MSG_KEYSWITCH_NO_INSTRUMENT: &str = "No instrument plays this pattern.";
 pub const MSG_GRABBED_SOUND: &str = "the grabbed note";
 pub const MSG_DESCRIBE_GATE_OVERRIDDEN: &str = " (the ties after it override it)";

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sections the pattern editor's rows view groups its rows under, each with the word it is known by, its heading
-//! and the hint shown while the cursor is in it.
+//! The sections the pattern editor's rows view groups its rows under, each with the word it is known by and its
+//! heading.
 
 use llamatron_strings::labels;
 
@@ -72,19 +72,6 @@ impl RowSection {
             RowSection::StopWhen => labels::MSG_STOP_WHEN_SECTION_NAME,
             RowSection::RestartWhen => labels::MSG_RESTART_WHEN_SECTION_NAME,
             RowSection::MuteWhen => labels::MSG_MUTE_WHEN_SECTION_NAME,
-        }
-    }
-
-    /// What the section's rows do, shown while the cursor is in it; None for a section that needs no hint.
-    pub fn hint(self) -> Option<&'static str> {
-        match self {
-            RowSection::Advanced => Some(labels::MSG_ADVANCED_SECTION_HINT),
-            RowSection::Ccs => Some(labels::MSG_CCS_SECTION_HINT),
-            RowSection::UseDraws => Some(labels::MSG_USE_DRAWS_SECTION_HINT),
-            RowSection::StopWhen => Some(labels::MSG_STOP_WHEN_SECTION_HINT),
-            RowSection::RestartWhen => Some(labels::MSG_RESTART_WHEN_SECTION_HINT),
-            RowSection::MuteWhen => Some(labels::MSG_MUTE_WHEN_SECTION_HINT),
-            _ => None,
         }
     }
 

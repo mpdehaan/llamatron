@@ -4,6 +4,7 @@
 //! The types of track, of the patterns a track of each type plays, and of the oscillators its built-in synth takes;
 //! and the one setting that names a track's or a pattern's type.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting::Setting;
@@ -45,6 +46,11 @@ pub static TRACK_TYPE: Setting<ChoiceKind<TrackType>> = Setting::new(
 )
 .defaulting_to(TrackType::Normal)
 .error_text(errors::ERR_BAD_TRACK_TYPE);
+
+/// A track's or a pattern's kind, shown fixed, the kind's name its reason: each keeps the kind it was made with.
+pub fn type_lock<O: HasSettings, C>(object: &O, _around: &C) -> Option<&'static str> {
+    Some(object.get(&TRACK_TYPE).label())
+}
 
 impl TrackType {
     /// The kinds a track added among the drum tracks may be, in the order its question lists them.

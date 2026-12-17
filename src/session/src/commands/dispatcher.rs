@@ -33,6 +33,11 @@ impl KeyScope {
         if has_dialog {
             return KeyScope::Dialog;
         }
+        KeyScope::of_region(region)
+    }
+
+    /// Where the keys go from the region that has them, as if no dialog were open: what the page under a dialog offers.
+    pub fn of_region(region: KeyRegion) -> KeyScope {
         match region {
             KeyRegion::Modes | KeyRegion::Group | KeyRegion::Filter => KeyScope::AboveList,
             KeyRegion::List => KeyScope::SidebarList,

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's drawing by keys, on its Roll, Grid and Kit tabs. Down from
-//! the tab shown puts the cursor in the drawing; there the arrows move it (Up from its top going back to the tab, Left
+//! A pattern's drawing by keys, on its Roll, Grid and Kit tabs. Down from the lowest of the pattern's fields over the
+//! drawing puts the cursor in the drawing; there the arrows move it (Up from its top going back to those fields, Left
 //! from its first step on to the sidebar), Home and End go to the first and last step, and on the steps PgUp and PgDn
 //! go to the section before and after. On a row of the steps each key does what the row's kind does with it: `[` and
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
@@ -19,7 +19,7 @@ use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::pattern_page::grids::CellAct;
@@ -29,7 +29,9 @@ use llamatron_session::pattern_page::PatternPage;
 
 use crate::actions::{shown_keys, title};
 use crate::description::details::UiLegendKey;
+use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
+use crate::window::field_arrows::{field_toward, lowest_field};
 use crate::window::UiWindow;
 
 /// The move a key makes of a grid's cursor.
@@ -99,7 +101,7 @@ impl UiWindow {
             return false;
         }
         match self.session.navigation.trail().top().cursor.clone() {
-            Some(Focus::Tab(name)) if key == Key::Down && name == shown.tab => {
+            Some(Focus::Field(field)) if key == Key::Down && self.is_lowest(&field) => {
                 let place = shown.page(&self.session.document).focus();
                 self.session.navigation.trail_mut().top_mut().cursor = Some(place);
                 true
@@ -112,18 +114,32 @@ impl UiWindow {
         }
     }
 
-    /// Move the drawing's cursor; Up from its top puts the cursor on the tab shown, and Left from its first step goes on
-    /// to the sidebar.
+    /// Whether a field of the page has no field under it, so that Down from it goes into the drawing.
+    fn is_lowest(&self, field: &FieldId) -> bool {
+        let UiPageDescription::Details(details) = &*self.describe_page() else { return false };
+        field_toward(details, field, Key::Down).is_none()
+    }
+
+    /// The lowest field over the drawing, the leftmost of them, where Up from the drawing's top goes; none on a page
+    /// of no fields.
+    fn lowest_field(&self) -> Option<FieldId> {
+        let UiPageDescription::Details(details) = &*self.describe_page() else { return None };
+        lowest_field(details)
+    }
+
+    /// Move the drawing's cursor; Up from its top puts the cursor on the lowest field over it, else on the tab shown,
+    /// and Left from its first step goes on to the sidebar.
     fn move_on_pattern(&mut self, shown: &UiShownPattern, way: GridMove) -> bool {
         let page = shown.page(&self.session.document);
         let moved = page.moved(way);
         let place = moved.as_ref().map(|view| PatternPage { view, ..page }.focus());
+        let above = self.lowest_field().map_or(Focus::Tab(shown.tab), Focus::Field);
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.typed = None;
         let (Some(moved), Some(place)) = (moved, place) else {
             return match way {
                 GridMove::Up => {
-                    visit.cursor = Some(Focus::Tab(shown.tab));
+                    visit.cursor = Some(above);
                     true
                 }
                 GridMove::Left => false,
@@ -228,14 +244,15 @@ impl UiWindow {
 
     /// The short legend at the foot of a drawing, on a pattern's Roll, Grid and Kit tabs (the user, 2026-12-14) and on
     /// a setting's own editor: the pattern page's and the steps' commands whose keys act there, each its keys and title,
-    /// a click on it giving the command as its keys do (2474); none on any other page or tab.
+    /// a click on it giving the command as its keys do (2474); none on any other page or tab. A dialog or a dropdown
+    /// open over the page leaves it as it was, so that the page under it never changes.
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
         let is_drawn = self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS);
         if !is_drawn && self.own_editor().is_none() {
             return Vec::new();
         }
         let scopes = [Some(CommandScope::Pattern), Some(CommandScope::Steps)];
-        self.dispatcher()
+        self.page_dispatcher()
             .taking_keys()
             .into_iter()
             .filter(|command| scopes.contains(&command.scope()))

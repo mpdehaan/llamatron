@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws a pattern's piano roll: its header, a row a pitch with a cell a step, the rules between octaves, and the line
-//! describing the cursor's step under it; lays it out to keep the cursor in sight, and finds the cell under a character.
+//! Draws a pattern's piano roll: the line of its steps on screen, a row a pitch with a cell a step, the rules between
+//! octaves, and the line describing the cursor's step under it; lays it out to keep the cursor in sight, and finds the cell under a character.
 
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
@@ -10,12 +10,11 @@ use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
-use llamatron_model::pages::pattern_header::PatternHeaderCells;
 use llamatron_strings::marks;
 
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
-use crate::pattern::header::header_lines;
+use crate::pattern::header::{places_line, steps_shown_text};
 use crate::pattern::scroll::{scroll_top_pitch, visible_pitches, visible_step_count, PitchSpan};
 use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
@@ -25,8 +24,9 @@ use crate::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::text::Text;
 use crate::{fit, Styles, SPACE};
 
-/// The lines of the piano roll's body besides its pitch rows.
-const LINES_AROUND_ROWS: usize = 7;
+/// The lines of the piano roll's body besides its pitch rows: the line of the steps on screen, the rules and step
+/// numbers around them, and the line describing the cursor's step.
+const LINES_AROUND_ROWS: usize = 6;
 /// The lines between a grid and the line under it that describes the cursor's step.
 const LINES_AFTER_GRID: usize = 2;
 
@@ -155,7 +155,7 @@ impl<'a> PatternDrawing<'a> {
         })
     }
 
-    /// The header over the piano roll, and its grid in the room a window has, no step sounding.
+    /// The line of the steps on screen over the piano roll, and its grid in the room a window has, no step sounding.
     fn roll_drawn(&self, body: Size) -> (Vec<Text>, RollGrid) {
         let Size { width, height } = body;
         let roll = self.roll();
@@ -169,9 +169,7 @@ impl<'a> PatternDrawing<'a> {
         let beats = BeatSteps::of(roll.pattern, self.scope);
         let step = self.cursor.step;
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(step);
-        let cells = PatternHeaderCells::new(self.scope, self.name);
-        let extra = vec![cells.scale_text(), cells.entry_size_cell()];
-        let lines = header_lines(&cells, width, (first, last), extra);
+        let lines = vec![places_line(&[steps_shown_text(count, first, last)], width)];
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
             rule(RuledLineKind::Top, &window, None),

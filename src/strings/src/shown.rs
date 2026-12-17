@@ -6,7 +6,7 @@
 
 use crate::spoken::as_words;
 use crate::template::{named, TemplateValue};
-use crate::text::{fill, labels, marks, messages, synths};
+use crate::text::{fill, marks, messages, synths};
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
 const HERTZ_A_KILOHERTZ: i64 = 1000;
@@ -114,11 +114,6 @@ pub fn flyout_chosen(name: &str, chosen: &str) -> String {
 /// A flyout's row with no choice made inside it: "[ Common ]".
 pub fn flyout_closed(name: &str) -> String {
     named(marks::MSG_FLYOUT_CLOSED, &[(fill::NAME, name.into())])
-}
-
-/// The pattern editor's heading for the scale its rows are drawn in, or for what stands in its place: "Scale C major".
-pub fn scale_heading(scale: &str) -> String {
-    named(labels::MSG_SCALE_HEADER, &[(fill::SCALE, scale.into())])
 }
 
 /// A scale's notes said as its root and its kind in words: "C harmonic minor".

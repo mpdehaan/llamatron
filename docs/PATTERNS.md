@@ -49,9 +49,16 @@ pattern's settings. The next tabs show its steps, by the pattern's
 | Entry size | How long a note placed on the roll is. By default it is the song's. |
 | Step direction | The order the steps play in. See [Play Directions](#play-directions). |
 
-A line over the steps shows the pattern's steps, step size, time, scale,
-direction and entry size. When the steps do not fit, it shows which are in
-view, such as `steps 1-12 ›`, and the view follows the cursor.
+Over the Roll, the Grid and the Kit stand the pattern's fields in two rows:
+Steps, Step size, Kind and Direction over Time, Scale and Entry. They are
+the same settings Details shows and edit the same way; Steps opens Size.
+Kind is shown only. Scale shows the scale the pattern plays in, and is left
+out on a drum voice's or a kit's pattern. Down from the lower row goes into
+the drawing, and Up from the drawing's top comes back.
+
+The line under the fields shows which steps are in view when they do not
+fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
+the cursor.
 
 The Roll, the Grid and the Kit draw bar lines from the pattern's time
 signature at its step size. A double line starts a bar, a bright line starts

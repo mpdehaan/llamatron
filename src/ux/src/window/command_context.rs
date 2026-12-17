@@ -5,6 +5,7 @@
 //! still holds until the session holds it (C2 to C5), and the session's dispatcher made of them.
 
 use llamatron_core::editing::listing::ListActionKind;
+use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -21,6 +22,12 @@ impl UiWindow {
     /// The dispatcher where the person is.
     pub fn dispatcher(&self) -> CommandDispatcher {
         CommandDispatcher::new(self.command_context(), self.key_scope())
+    }
+
+    /// The dispatcher of the region the keys are in as if no dialog were open: what the page under a dialog offers.
+    pub(crate) fn page_dispatcher(&self) -> CommandDispatcher {
+        let scope = KeyScope::of_region(self.session.navigation.region());
+        CommandDispatcher::new(self.command_context(), scope)
     }
 
     /// Whether a command can be used where the person is.
@@ -107,17 +114,26 @@ impl UiWindow {
     /// The facts of a page of steps, a pattern's or a setting's own editor's: which it is, what its cursor is on, and
     /// what it offers.
     fn steps_facts(&self) -> Vec<(Fact, bool)> {
+        let drawing = self.drawing_with_cursor();
         vec![
             (Fact::OnPattern, self.page_address().is_pattern()),
-            (Fact::OnGrid, self.pattern_tab() == Some(tabs::GRID) || self.own_editor().is_some()),
-            (Fact::OnRoll, self.pattern_tab() == Some(tabs::ROLL)),
-            (Fact::OnKit, self.pattern_tab() == Some(tabs::KIT)),
+            (Fact::OnGrid, drawing == Some(tabs::GRID) || self.own_editor().is_some()),
+            (Fact::OnRoll, drawing == Some(tabs::ROLL)),
+            (Fact::OnKit, drawing == Some(tabs::KIT)),
             (Fact::CanRemoveStep, self.can_remove_step()),
             (Fact::HasCellLength, self.has_cell_length()),
             (Fact::HasReadyMade, self.offers_ready_made(Command::ReadyMade)),
             (Fact::HasReadyProgressions, self.offers_ready_made(Command::PickProgression)),
             (Fact::HasKitInstrument, self.has_kit_instrument()),
         ]
+    }
+
+    /// The tab of a pattern's page whose drawing the cursor is in, so that the drawing's commands take their keys
+    /// there alone and never from the pattern's fields over it, where `[` and `]` step a field; none elsewhere.
+    fn drawing_with_cursor(&self) -> Option<TabName> {
+        let cursor = self.session.navigation.trail().top().cursor.as_ref();
+        let is_in_drawing = matches!(cursor, Some(Focus::GridCell | Focus::Section(_)));
+        self.pattern_tab().filter(|_| is_in_drawing)
     }
 
     /// Where the page's cursor is, as the page is described.

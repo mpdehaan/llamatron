@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page, a tab a thing it shows: first Details, its name, its size and its settings as fields; then, where
-//! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading).
+//! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading), each
+//! under the lines of the pattern's fields, its size first.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
@@ -19,6 +20,7 @@ use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
+use llamatron_strings::labels;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::details::{
@@ -26,16 +28,16 @@ use crate::description::details::{
 };
 use crate::description::grid::UiCharacterGrid;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::describe_sourced_page;
+use crate::looks::details::{describe_sourced_page, header_group};
 use crate::looks::pages::{object_page, UiShownVisit};
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetId;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Patterns, describe };
 
-/// The room the glass has for a pattern's drawing at 1280 by 800, in cells, the short legend's lines under it, until the
-/// page has measured its own.
-const BODY: Size = Size { width: 100, height: 23 };
+/// The room the glass has for a pattern's drawing at 1280 by 800, in cells, under the header's two lines and over the
+/// short legend's lines, until the page has measured its own.
+const BODY: Size = Size { width: 100, height: 21 };
 
 /// The room the glass has for a pattern's drawing, in cells: as the page measured it, else at 1280 by 800.
 pub(crate) fn drawing_room(room: Option<UiGlassRoom>) -> Size {
@@ -153,27 +155,41 @@ fn describe(document: &Document, name: &str, shown: &UiShownVisit) -> Option<UiD
     let layout =
         object_page(&PageObject::Pattern(PatternRef { name: name.to_string() }), document)?;
     let mut described = describe_sourced_page(layout, Some(tab), document)?;
-    let next = UiTargetId(described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0));
+    let last = described.places().iter().map(|(target, _)| target.0).max().unwrap_or(0);
+    let size_target = UiTargetId(last + 1);
+    let size = size_field(&page, tab, size_target);
+    let first_group = described.groups.first_mut();
     if tab == tabs::DETAILS {
-        add_size(&mut described, &page, next);
-    } else {
-        described.groups.clear();
-        let drawing = drawing_of(document, name, &view, shown.scroll);
-        draw(&mut described, (&page, &drawing), (next, shown.sounding), drawing_room(shown.room));
+        if let Some(column) = first_group.and_then(|group| group.columns.first_mut()) {
+            column.fields.push(size);
+        }
+        return Some(described);
     }
+    if let Some(group) = first_group {
+        let mut lines = group.header_lines();
+        if let Some(top) = lines.first_mut() {
+            top.insert(0, size);
+        }
+        *group = header_group(&lines);
+    }
+    let drawing = drawing_of(document, name, &view, shown.scroll);
+    draw(
+        &mut described,
+        (&page, &drawing),
+        (size_target, shown.sounding),
+        drawing_room(shown.room),
+    );
     Some(described)
 }
 
-/// The pattern's count of steps, a field under its name that Size changes.
-fn add_size(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: UiTargetId) {
-    let label = ActionTitle::SIZE.to_string();
-    let target = UiTargetId(last.0 + 1);
+/// The pattern's count of steps, a field that Size changes: under its name on Details, labelled as Size is, else first
+/// over the drawing, labelled Steps (3391 A).
+fn size_field(page: &PatternPage<'_>, tab: TabName, target: UiTargetId) -> UiFieldDescription {
+    let label =
+        if tab == tabs::DETAILS { ActionTitle::SIZE } else { labels::MSG_STEPS_SHORT_LABEL };
     let subject = UiFieldSubject::of(FieldId::Size);
-    let field = UiFieldDescription::edited(target, label, UiFieldControl::Prompted, subject)
-        .with_value(page.step_count().to_string());
-    if let Some(column) = described.groups.first_mut().and_then(|group| group.columns.first_mut()) {
-        column.fields.push(field);
-    }
+    UiFieldDescription::edited(target, label.to_string(), UiFieldControl::Prompted, subject)
+        .with_value(page.step_count().to_string())
 }
 
 /// The pattern's drawing in the view the tab shows, the step sounding where one is, in the room the glass has for it:

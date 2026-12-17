@@ -10,6 +10,8 @@
   --cursor-mark-width: 1ch;
   --marks-width: 6ch;
   --value-gap: 1ch;
+  --header-indent: 2ch;
+  --header-gap: 3ch;
   --toggle-size: 1.5ch;
   --gauge-cells: 10;
 }

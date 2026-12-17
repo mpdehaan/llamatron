@@ -23,8 +23,8 @@ use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::PageSide;
 use llamatron_model::pages::page_tab::{
-    PageBlock, PageColumn, PageList, PageRow, PageTab, PageTable, PageTableColumn, PageTableRow,
-    TabHead,
+    PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn,
+    PageTableRow, TabHead,
 };
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::labels;
@@ -33,7 +33,7 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiFieldTable,
-    UiFieldTableRow, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
+    UiFieldTableRow, UiGroupStyle, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{toggle_cells, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
@@ -161,26 +161,62 @@ fn list_of(list: &PageList, first: u32) -> UiListDescription {
     described
 }
 
-/// A tab's column groups, its places numbered on: its rows above its columns where any shows, then its columns and
-/// blocks side by side, a column that shows nothing left out, and no group where none shows, as on the Mod Matrix's
-/// tab, where an empty group would stand above its table.
+/// A tab's column groups, its places numbered on: its lines of fields as the text UI's header; its rows above its
+/// columns where any shows; then its columns and blocks side by side, a column that shows nothing left out, and no
+/// group where none shows, as on the Mod Matrix's tab, where an empty group would stand above its table.
 fn tab_groups(
     tab: &PageTab,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiColumnGroupDescription> {
+    let lines: Vec<_> = tab.lines.iter().map(|line| line_fields(line, document, numbers)).collect();
+    let header = lines.iter().any(|line| !line.is_empty()).then(|| header_group(&lines));
     let top = row_fields(&tab.top, document, numbers);
-    let top =
-        (!top.is_empty()).then(|| UiColumnGroupDescription { columns: vec![column_of(None, top)] });
+    let top = (!top.is_empty()).then(|| UiColumnGroupDescription::new(vec![column_of(None, top)]));
     let described = |column: UiPlacedColumn| column.described(document, numbers);
     let columns: Vec<_> = placed_columns(tab).into_iter().filter_map(described).collect();
-    let columns = (!columns.is_empty()).then_some(UiColumnGroupDescription { columns });
-    top.into_iter().chain(columns).collect()
+    let columns = (!columns.is_empty()).then(|| UiColumnGroupDescription::new(columns));
+    header.into_iter().chain(top).chain(columns).collect()
+}
+
+/// The fields of a line that show, each under the label the line gives it, else its own.
+fn line_fields(
+    line: &[PageField],
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiFieldDescription> {
+    let mut fields = Vec::new();
+    for (field, facts) in line.iter().zip(shown_facts(&line_rows(line), document)) {
+        for shown in fields_of(&field.row, facts, document, numbers) {
+            let label = field.label.map_or_else(|| shown.label.clone(), str::to_string);
+            fields.push(UiFieldDescription { label, ..shown });
+        }
+    }
+    fields
+}
+
+/// Lines of fields as the text UI's header stood them: each column the fields at one place of every line, so that the
+/// columns line up the lines' words.
+pub(crate) fn header_group(lines: &[Vec<UiFieldDescription>]) -> UiColumnGroupDescription {
+    let widest = lines.iter().map(Vec::len).max().unwrap_or(0);
+    let column = |place: usize| {
+        let fields = lines.iter().filter_map(|line| line.get(place).cloned()).collect();
+        column_of(None, fields)
+    };
+    UiColumnGroupDescription {
+        columns: (0..widest).map(column).collect(),
+        style: UiGroupStyle::Header,
+    }
+}
+
+/// The rows of a line of fields, in order.
+fn line_rows(line: &[PageField]) -> Vec<PageRow> {
+    line.iter().map(|field| field.row.clone()).collect()
 }
 
 /// The lines a tab takes on the glass, counted from the fields it shows without describing them: the fields above it,
-/// its rows above its columns, its tallest column at least as tall as the fewest lines its columns keep, a blank line
-/// between each two of them, and its table under them.
+/// its lines of fields, its rows above its columns, its tallest column at least as tall as the fewest lines its columns
+/// keep, a blank line under each of them but a line of fields with another under it, and its table under them.
 fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
     let head = tab.head.as_ref().map_or(0, |head| {
         let fields = UiHeadFields::of(head, document);
@@ -192,7 +228,9 @@ fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
     };
     let placed = placed_columns(tab);
     let columns = placed.iter().map(|column| column.fewest_lines.max(lines_of(column))).max();
-    let groups = [head, field_count(&tab.top, document), columns.unwrap_or(0)];
+    let line_count = |line: &Vec<PageField>| u32::from(field_count(&line_rows(line), document) > 0);
+    let lines = tab.lines.iter().map(line_count).sum();
+    let groups = [head, lines, field_count(&tab.top, document), columns.unwrap_or(0)];
     let shown: Vec<u32> = groups.into_iter().filter(|lines| *lines > 0).collect();
     let gaps = u32::try_from(shown.len().saturating_sub(1)).unwrap_or(u32::MAX);
     let table = tab.table.as_ref().map_or(0, |table| table.rows.len() + TABLE_EDGE_LINES);
@@ -275,7 +313,7 @@ fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGr
     let name = UiFieldDescription::edited(numbers.target(), label, UiFieldControl::Typed, subject)
         .with_value(head.name.clone());
     let fields = songs.into_iter().chain(std::iter::once(name)).collect();
-    UiColumnGroupDescription { columns: vec![column_of(None, fields)] }
+    UiColumnGroupDescription::new(vec![column_of(None, fields)])
 }
 
 /// The fields of rows, each that shows for its object as it is, in order.
