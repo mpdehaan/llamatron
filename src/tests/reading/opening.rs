@@ -298,6 +298,20 @@ fn a_ramps_length_in_part_of_a_bar_saved_opens_as_the_same_length() {
     assert_eq!(ramp_lengths(&again), ramp_lengths(&set));
 }
 
+/// A shape's Over this version saves in a song in 3/4 opens again as the same number of bars, never converted a second
+/// time as a file of an older version is.
+#[test]
+fn a_shapes_length_saved_in_three_four_opens_as_the_same_bars() {
+    let two = 2;
+    let bars = Rational::whole(two);
+    let mut set = older_ramps(OLDER_RAMPS_VERSION);
+    let scene = set.song_mut(test_names::SONG).and_then(|song| song.scene_mut(0));
+    scene.expect("the scene").set(&scene::DENSITY.over, Some(bars)).expect("a length is taken");
+    let saved = Document::new(set, None).file_text();
+    let again = Setlist::read_text(&saved).unwrap_or_else(|problem| panic!("{}", problem.message));
+    assert_eq!(song_of(&again).scenes()[0].own(&scene::DENSITY.over), Some(bars));
+}
+
 /// A pattern a version before 1.0.30 wrote with octaves numbered as Live labels them opens with each two higher, its
 /// notes where they sounded.
 #[test]
