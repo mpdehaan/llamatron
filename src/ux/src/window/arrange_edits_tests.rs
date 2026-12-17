@@ -122,8 +122,10 @@ fn undo_to(window: &mut UiWindow, before: &Setlist) {
 }
 
 fn picker_rows(window: &UiWindow) -> Vec<String> {
-    let Some(picker) = window.picker.as_ref() else { return Vec::new() };
-    match picker.subwindow() {
+    if window.session.picker().is_none() {
+        return Vec::new();
+    }
+    match window.subwindow() {
         UiSubwindowDescription::Open { look, .. } => match *look {
             UiPageDescription::List(list) => {
                 list.rows.iter().map(|row| row.name().to_string()).collect()
@@ -135,7 +137,7 @@ fn picker_rows(window: &UiWindow) -> Vec<String> {
 }
 
 fn subwindow_title(window: &UiWindow) -> Option<String> {
-    match &window.subwindow {
+    match &window.subwindow() {
         UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
         _ => None,
     }
@@ -173,7 +175,7 @@ fn c_copies_a_scene_and_v_pastes_it_asking_whether_its_clips_play_the_same_patte
     put(&mut window, place);
     press_keys(&mut window, &[COPY_KEY]);
     assert_eq!(set(&window), before, "C changes nothing");
-    assert!(window.picker.is_none(), "C asks nothing");
+    assert!(window.session.picker().is_none(), "C asks nothing");
     let place = scene_header(&window, PASTED_AFTER);
     put(&mut window, place);
     press_keys(&mut window, &[PASTE_KEY]);

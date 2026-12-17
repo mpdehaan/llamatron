@@ -205,7 +205,7 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let held = hit(&window).expect("a hit").velocity;
     assert_eq!(held, HitVelocity::Default, "Space puts a hit at the Default velocity");
     press(&mut window, &[Key::Enter]);
-    let UiSubwindowDescription::Open { title, text_box: Some(text_box), .. } = &window.subwindow
+    let UiSubwindowDescription::Open { title, text_box: Some(text_box), .. } = &window.subwindow()
     else {
         panic!("ENTER asks in a box");
     };

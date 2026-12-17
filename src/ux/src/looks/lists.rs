@@ -11,6 +11,7 @@ use llamatron_model::pages::lists::{ListGroupKind, ListedRow};
 use llamatron_model::pages::sidebar_modes::{group_at, ModeRows, SidebarMode};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::sidebar::SidebarState;
+use llamatron_session::open_dialog::PickerSubject;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP,
@@ -22,7 +23,7 @@ use crate::actions::hint;
 use crate::description::list::UiListDescription;
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
 use crate::description::subwindow::UiDropdownAnchor;
-use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
+use crate::window::picker::{UiPicker, UiPickerFrame};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The mode shown before one is chosen.
@@ -164,7 +165,7 @@ pub fn group_picker(document: &Document, state: &SidebarState) -> UiPicker {
     let current = state.group % names.len().max(1);
     let anchor = UiDropdownAnchor::Target(group_target());
     UiPicker::of_names(
-        UiPickerSubject::SidebarGroup,
+        PickerSubject::SidebarGroup,
         UiPickerFrame::Dropdown(anchor),
         names,
         Some(current),

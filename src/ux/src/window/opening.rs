@@ -52,10 +52,10 @@ mod tests {
     use std::path::Path;
 
     use llamatron_document::Document;
+    use llamatron_session::open_dialog::AnswerButton;
 
     use crate::description::page::UiPageDescription;
     use crate::description::subwindow::UiSubwindowDescription;
-    use crate::subwindows::confirmation::UiAnswer;
     use crate::testing::constants::TEST_SET;
     use crate::window::input::{UiChosenPath, UiDroppedFile, UiUserInput};
     use crate::window::UiWindow;
@@ -93,7 +93,7 @@ mod tests {
         let file = opened.file_name().expect("the set has a file");
         assert_eq!(window.set_name(), file, "the top bar names the opened file");
         window.open_songs_picker();
-        let UiSubwindowDescription::Dropdown { list, .. } = &window.subwindow else {
+        let UiSubwindowDescription::Dropdown { list, .. } = &window.subwindow() else {
             panic!("the songs' dropdown opens");
         };
         let listed: Vec<String> = list.rows.iter().map(|row| row.name().to_string()).collect();
@@ -111,10 +111,10 @@ mod tests {
         window.session.document.change_set(|_| {});
         window.perform(chosen(TEST_SET));
         assert!(window.has_answer(), "unsaved changes are asked about first");
-        window.answer(UiAnswer::No);
+        window.answer(AnswerButton::No);
         assert_eq!(scene_names(&mut window), before, "NO keeps the set open");
         window.perform(chosen(TEST_SET));
-        window.answer(UiAnswer::Yes);
+        window.answer(AnswerButton::Yes);
         assert_ne!(scene_names(&mut window), before, "YES opens the file");
         let opened = scene_names(&mut window);
         window.perform(UiUserInput::Dropped(UiDroppedFile { path: NO_SUCH_SET.to_string() }));

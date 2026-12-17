@@ -6,6 +6,7 @@
 //! fly-out, shared by every front end.
 
 pub mod home;
+pub mod open;
 pub mod progression;
 pub mod step;
 

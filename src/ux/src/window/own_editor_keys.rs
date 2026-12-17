@@ -159,7 +159,7 @@ impl UiWindow {
     /// digits it types noted, the later digits of a number joining its first's undo step, and the edit made.
     fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
         let (edit, typed) = match act {
-            EditorAct::Choose { home, opens_on } => return self.pick_chord(home, opens_on),
+            EditorAct::Choose { home, opens_on } => return self.session.pick_chord(home, opens_on),
             EditorAct::Edit { edit, typed } => (edit, typed),
         };
         let now = self.session.document.gesture_start();

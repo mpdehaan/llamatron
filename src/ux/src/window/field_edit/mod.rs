@@ -26,7 +26,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::{UiDragPhase, UiDragStep};
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -254,9 +253,8 @@ impl UiWindow {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        let longest = check.longest();
-        self.session.ask_in_box(id, Dialog::text_input(title.clone(), text, check));
-        self.confirm(UiConfirmation::new(&title, Vec::new()).in_area(area).taking_at_most(longest));
+        self.session.ask_in_box(id, Dialog::text_input(title, text, check));
+        self.confirm(area);
     }
 
     /// Rename what the page shows by the name typed, as Rename does.

@@ -10,7 +10,7 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::history::Renames;
-use llamatron_model::commands::dialog::{Answer, ChoiceTab, Dialog};
+use llamatron_model::commands::dialog::{Answer, Dialog};
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
 use llamatron_model::fields::picker::FieldPicker;
@@ -20,9 +20,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
-use crate::subwindows::confirmation::{notice_subwindow, UiConfirmation};
 use crate::window::field_edit::typed_prompt;
-use crate::window::picker::UiPicker;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
@@ -66,28 +64,23 @@ impl UiWindow {
     fn show_prompt(&mut self) {
         self.go_back_from_subwindow();
         let Some(state) = self.session.prompt() else { return };
-        let Dialog { title, message, .. } = state.dialog();
         if state.dialog().input().is_none() {
-            return self.confirm(UiConfirmation::new(title, message.clone()));
+            return self.confirm(None);
         }
-        let marks_current = state.marks_current();
-        let tabs = state.dialog().choice_tabs().to_vec();
         if let Some(row) = self.session.prompted_row() {
-            self.show_field_prompt(&row, marks_current, tabs);
+            self.show_field_prompt(&row);
         }
     }
 
-    /// A field asked as a page's field is: a field of choices by its picker's choices, in a dialog over the glass titled
-    /// as its prompt, in the tabs its choice stands in, the cursor on the one it opens on, marked where it is current;
-    /// any other by a box holding its value, taking at most the characters its row declares.
-    fn show_field_prompt(&mut self, row: &ResolvedRow, marks_current: bool, tabs: Vec<ChoiceTab>) {
-        let (title, text) = typed_prompt(row, self.session.document.setlist());
-        if row.choices.is_some() {
-            let picker = UiPicker::asking_field(&title, &FieldPicker::of(row), marks_current);
-            self.open_picker(picker.in_tabs(tabs));
-        } else {
+    /// A field asked as a page's field is: a field of choices by its picker, the cursor on the choice it opens on; any
+    /// other by a box holding its value.
+    fn show_field_prompt(&mut self, row: &ResolvedRow) {
+        if row.choices.is_none() {
+            let (_, text) = typed_prompt(row, self.session.document.setlist());
             self.session.type_in_box(text);
-            self.confirm(UiConfirmation::new(&title, Vec::new()).taking_at_most(row.longest));
+            self.confirm(None);
+        } else if let Some(picker) = self.prompt_picker() {
+            self.open_picker(picker);
         }
     }
 
@@ -199,7 +192,6 @@ impl UiWindow {
     /// A notice under its title, in place of any subwindow open, which ESC closes.
     fn show_notice(&mut self, notice: Dialog) {
         self.go_back_from_subwindow();
-        self.open_subwindow(notice_subwindow(&notice));
         self.session.show_notice(notice);
     }
 }

@@ -498,7 +498,7 @@ fn space_problems(walk: &mut UiPageWalk, address: &PageAddress) {
 fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
     let visit = walk.window.session.navigation.trail().top();
     let (address, tab, cursor) = (&visit.address, &visit.tab, walk.cursor());
-    let subwindow = &walk.window.subwindow;
+    let subwindow = &walk.window.subwindow();
     format!("{address:?} {tab:?} {cursor:?} {subwindow:?} {} steps", walk.made(change))
 }
 

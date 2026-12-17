@@ -26,26 +26,25 @@ use crate::window::UiWindow;
 /// Help's tabs in their order.
 const TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
-/// Help open: each tab's list, and the tab shown.
+/// Help's two lists, described as Help opens, so that the keys list stays the page's under it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiHelpDialog {
     keys: UiListDescription,
     about: UiListDescription,
-    shown: TabName,
 }
 
 impl UiHelpDialog {
-    /// Help over the window as it is, on a tab.
-    pub fn of(window: &UiWindow, shown: TabName) -> UiHelpDialog {
+    /// Help's lists over the window as it is.
+    pub fn of(window: &UiWindow) -> UiHelpDialog {
         let rows = about_lines().into_iter().map(|line| vec![line]).collect();
         let about = UiListDescription::of_rows(rows, UiTargetRange::HelpAbout.first());
-        UiHelpDialog { keys: keys_list(window), about, shown }
+        UiHelpDialog { keys: keys_list(window), about }
     }
 
-    /// The dialog: its tabs, the tab shown chosen, over that tab's list, the other tab's list drawn unseen under it, so
-    /// that choosing a tab never changes the dialog's size (the user, 2026-12-12).
-    pub fn subwindow(&self) -> UiSubwindowDescription {
-        let (list, unseen) = if self.shown == ABOUT {
+    /// The dialog on the tab shown: its tabs, that one chosen, over that tab's list, the other tab's list drawn unseen
+    /// under it, so that choosing a tab never changes the dialog's size (the user, 2026-12-12).
+    pub fn subwindow(&self, shown: TabName) -> UiSubwindowDescription {
+        let (list, unseen) = if shown == ABOUT {
             (self.about.clone(), self.keys.clone())
         } else {
             (self.keys.clone(), self.about.clone())
@@ -53,7 +52,7 @@ impl UiHelpDialog {
         let tabs = TABS.iter().enumerate().map(|(at, name)| UiTabLabel {
             icon: name.icon(),
             name: Some(*name),
-            ..dialog_tab(at, &name.label(), *name == self.shown)
+            ..dialog_tab(at, &name.label(), *name == shown)
         });
         let dialog = UiSubwindowDescription::dialog(
             ActionTitle::HELP,
@@ -64,23 +63,16 @@ impl UiHelpDialog {
             .with_tabs(tabs.collect(), vec![UiPageDescription::List(unseen)])
             .with_close_button(Some(UiBarButton::of(Command::Back, Availability::Enabled)))
     }
+}
 
-    /// A key on Help: the keys that show another of a dialog's tabs (stepped_tab); false for any other key.
-    pub fn press(&mut self, key: Key) -> bool {
-        let at = TABS.iter().position(|name| *name == self.shown).unwrap_or_default();
-        let Some(stepped) = stepped_tab(key, at, TABS.len()) else { return false };
-        if let Some(name) = TABS.get(stepped) {
-            self.shown = *name;
-        }
-        true
-    }
+/// The tab of Help a key shows from the tab shown: the keys that show another of a dialog's tabs (stepped_tab); none
+/// for any other key.
+pub fn stepped_help_tab(key: Key, shown: TabName) -> Option<TabName> {
+    let at = TABS.iter().position(|name| *name == shown).unwrap_or_default();
+    TABS.get(stepped_tab(key, at, TABS.len())?).copied()
+}
 
-    /// Show the tab a target stands for; false where it stands for none.
-    pub fn click(&mut self, target: UiTargetId) -> bool {
-        let tab = dialog_tab_at(target).and_then(|at| TABS.get(at));
-        if let Some(name) = tab {
-            self.shown = *name;
-        }
-        tab.is_some()
-    }
+/// The tab of Help a target stands for, where it stands for one.
+pub fn help_tab_at(target: UiTargetId) -> Option<TabName> {
+    dialog_tab_at(target).and_then(|at| TABS.get(at)).copied()
 }

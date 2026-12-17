@@ -1,14 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog of a pattern's step or a progression's chord, the session's (`ChordPicker`), drawn on the glass as
-//! the text UI draws it: its
-//! five lists side by side, the Borrow scale fly-out over them, the sentence and the keyboard, with OK and Cancel at
-//! its foot (1551 A). The arrows move along a list and between lists, Tab goes to the next list, Space flips a tension
-//! and opens a Borrow scale row, ENTER opens a Borrow scale row and chooses on any other list, and in the fly-out the
-//! arrows move, Left and ESC close it and ENTER borrows the type under its cursor. A click on a row does what the arrows
-//! would to reach it, on a tension flipping it and on a Borrow scale row opening it (1552 A). The chord follows the
-//! choice as it changes; OK keeps it, as one undo step, and Cancel, ESC or a click outside puts it back.
+//! The Chord dialog of a pattern's step or a progression's chord, the session's (`ChordDialog`), drawn on the glass as
+//! the text UI draws it: its five lists side by side, the Borrow scale fly-out over them, the sentence and the
+//! keyboard, with OK and Cancel at its foot (1551 A); and the row a click on its drawing lands on, which the session
+//! takes as the arrows reaching it would, on a tension flipping it and on a Borrow scale row opening it (1552 A).
 
 use llamatron_document::Document;
 use llamatron_drawing::boxes::Weight;
@@ -21,12 +17,12 @@ use llamatron_model::objects::pattern::notes::{scale_half_steps, scale_root, sca
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_session::chord_dialog::home::ChordHome;
+use llamatron_session::chord_dialog::open::ChordDialog;
 use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
-use llamatron_session::input::key::Key;
+use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::subwindows::confirmation::UiAnswer;
 use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
 use crate::window::input::UiGridCell;
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -41,167 +37,96 @@ const BOX_TOP: usize = 1;
 /// The lines the fly-out's box covers at least: the lists' heading, their rows and the blank line under them.
 const FLYOUT_LINES: usize = 1 + VISIBLE_ROWS + 1;
 
-/// The Chord dialog open on a step of a pattern or a chord of a progression.
-#[derive(Clone, Debug, PartialEq)]
-pub struct UiChordDialog {
-    picker: ChordPicker,
-    home: ChordHome,
+/// The Chord dialog's lists, cursor and fly-out as the drawing reads them.
+fn drawing(picker: &ChordPicker) -> ChordDialogDrawing<'_> {
+    let offer = picker.offer();
+    ChordDialogDrawing {
+        lists: picker.lists(),
+        list: picker.list(),
+        chosen_rows: ChordList::ALL.map(|list| picker.chosen_row(list)),
+        row_counts: ChordList::ALL.map(|list| picker.row_count(list)),
+        quality_names: &offer.quality_names,
+        inversions: &offer.inversions,
+        doublings: picker.doublings(),
+        picked: picker.picked(),
+        kind: picker.kind(),
+        flyout: picker.flyout(),
+    }
 }
 
-impl UiChordDialog {
-    /// The dialog on a chord, its cursor on a list; none where the set holds no such chord.
-    pub fn of(document: &Document, home: ChordHome, opens_on: ChordList) -> Option<UiChordDialog> {
-        let picker = home.picker(document, opens_on)?;
-        Some(UiChordDialog { picker, home })
-    }
+/// The dialog's lines: its lists, the sentences saying its choice, and the keyboard holding it where it has one.
+fn choice_lines(dialog: &ChordDialog, document: &Document) -> Vec<Text> {
+    let choice = dialog.picker().choice();
+    let words = dialog.home().words(document, &choice);
+    let sentences = words.map(|words| words.sentences()).unwrap_or_default();
+    let keyboard = keyboard(dialog.home(), document, &choice);
+    drawing(dialog.picker()).lines(&sentences, keyboard)
+}
 
-    /// The dialog's lists, cursor and fly-out as the drawing reads them.
-    fn drawing(&self) -> ChordDialogDrawing<'_> {
-        let picker = &self.picker;
-        let offer = picker.offer();
-        ChordDialogDrawing {
-            lists: picker.lists(),
-            list: picker.list(),
-            chosen_rows: ChordList::ALL.map(|list| picker.chosen_row(list)),
-            row_counts: ChordList::ALL.map(|list| picker.row_count(list)),
-            quality_names: &offer.quality_names,
-            inversions: &offer.inversions,
-            doublings: picker.doublings(),
-            picked: picker.picked(),
-            kind: picker.kind(),
-            flyout: picker.flyout(),
+/// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, on a
+/// progression's chord, or where the choice names no notes.
+fn keyboard(home: &ChordHome, document: &Document, choice: &ChordChoice) -> Option<Vec<Text>> {
+    let setlist = document.setlist();
+    let pattern = home.pattern()?;
+    if setlist.pattern(pattern).is_none_or(Pattern::is_drum) {
+        return None;
+    }
+    let scales = scales_of_pattern(setlist, document.song(), pattern);
+    let [scale]: [_; 1] = scales.try_into().ok()?;
+    let names = home.words(document, choice)?.note_names();
+    if names.is_empty() {
+        return None;
+    }
+    let inversion =
+        choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
+    let keyboard = Keyboard {
+        root: scale_root(setlist, &scale),
+        half_steps: scale_half_steps(setlist, &scale),
+        chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
+    };
+    Some(KeyboardView { rows: keyboard.rows() }.lines())
+}
+
+/// The Chord dialog: its title over its drawing, with the fly-out drawn over the lists where it is open, the cursor
+/// marked on its row, and OK and Cancel.
+pub fn chord_subwindow(dialog: &ChordDialog, document: &Document) -> UiSubwindowDescription {
+    let mut lines = choice_lines(dialog, document);
+    let drawing = drawing(dialog.picker());
+    if let Some(flyout) = drawing.flyout_lines() {
+        lay_flyout_over(&mut lines, &flyout, drawing.width());
+    }
+    let target = UiTargetId(UiTargetRange::ChordDrawing.first());
+    drawing_dialog(dialog.picker().title(), &lines, target, &drawn_cursor(&drawing))
+}
+
+/// Where the cursor is drawn: on the fly-out's row where it is open, else on its list's.
+fn drawn_cursor(drawing: &ChordDialogDrawing<'_>) -> UiDrawnCursor {
+    match drawing.flyout_cursor() {
+        Some(row) => UiDrawnCursor {
+            line: BOX_TOP + row,
+            column: FLYOUT_SHIFT + BOX_INDENT,
+            width: drawing.width() - FLYOUT_SHIFT - BOX_SIDES - BOX_INDENT,
+        },
+        None => {
+            let (line, column, width) = drawing.cursor_cell();
+            UiDrawnCursor { line, column, width }
         }
     }
+}
 
-    fn choice_lines(&self, document: &Document) -> Vec<Text> {
-        let choice = self.picker.choice();
-        let words = self.home.words(document, &choice);
-        let sentences = words.map(|words| words.sentences()).unwrap_or_default();
-        let keyboard = self.keyboard(document, &choice);
-        self.drawing().lines(&sentences, keyboard)
-    }
-
-    /// The keyboard holding a choice of a step's chord, on a melodic pattern of one scale; none on any other, on a
-    /// progression's chord, or where the choice names no notes.
-    fn keyboard(&self, document: &Document, choice: &ChordChoice) -> Option<Vec<Text>> {
-        let setlist = document.setlist();
-        let pattern = self.home.pattern()?;
-        if setlist.pattern(pattern).is_none_or(Pattern::is_drum) {
-            return None;
-        }
-        let scales = scales_of_pattern(setlist, document.song(), pattern);
-        let [scale]: [_; 1] = scales.try_into().ok()?;
-        let names = self.home.words(document, choice)?.note_names();
-        if names.is_empty() {
-            return None;
-        }
-        let inversion =
-            choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
-        let keyboard = Keyboard {
-            root: scale_root(setlist, &scale),
-            half_steps: scale_half_steps(setlist, &scale),
-            chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
-        };
-        Some(KeyboardView { rows: keyboard.rows() }.lines())
-    }
-
-    /// The dialog: its title over its drawing, with the fly-out drawn over the lists where it is open, the cursor marked
-    /// on its row, and OK and Cancel.
-    pub fn subwindow(&self, document: &Document) -> UiSubwindowDescription {
-        let mut lines = self.choice_lines(document);
-        let drawing = self.drawing();
-        if let Some(flyout) = drawing.flyout_lines() {
-            lay_flyout_over(&mut lines, &flyout, drawing.width());
-        }
-        let target = UiTargetId(UiTargetRange::ChordDrawing.first());
-        drawing_dialog(self.picker.title(), &lines, target, &self.cursor())
-    }
-
-    /// Where the cursor is drawn: on the fly-out's row where it is open, else on its list's.
-    fn cursor(&self) -> UiDrawnCursor {
-        let drawing = self.drawing();
-        match drawing.flyout_cursor() {
-            Some(row) => UiDrawnCursor {
-                line: BOX_TOP + row,
-                column: FLYOUT_SHIFT + BOX_INDENT,
-                width: drawing.width() - FLYOUT_SHIFT - BOX_SIDES - BOX_INDENT,
-            },
-            None => {
-                let (line, column, width) = drawing.cursor_cell();
-                UiDrawnCursor { line, column, width }
-            }
-        }
-    }
-
-    /// A key: what it does to the dialog, which the chord follows; YES where it chooses the chord.
-    pub fn press(&mut self, session: &mut SetSession, key: Key) -> Option<UiAnswer> {
-        let by = |key: Key| if key == Key::Up || key == Key::Left { -1 } else { 1 };
-        let picker = &mut self.picker;
-        match (picker.has_flyout(), picker.list(), key) {
-            (true, _, Key::Left) => picker.close_flyout(),
-            (true, _, Key::Up | Key::Down) => picker.move_in_flyout(by(key)),
-            (true, _, Key::Enter) => picker.choose_in_flyout(),
-            (true, ..) => {}
-            (false, _, Key::Up | Key::Down) => picker.move_row(by(key)),
-            (false, _, Key::Left | Key::Right) => picker.move_list(by(key)),
-            (false, _, Key::Tab) => picker.next_list(),
-            (false, ChordList::Scale, Key::Enter | Key::Space) => picker.open_scale_row(),
-            (false, ChordList::Tension, Key::Space) => picker.toggle_tension(),
-            (false, _, Key::Enter) => return Some(UiAnswer::Yes),
-            _ => {}
-        }
-        self.follow(session);
-        None
-    }
-
-    /// A click on a character of the dialog's drawing: on a row of the fly-out it borrows that row's scale type, as
-    /// ENTER there does (2554); on a list's row the cursor goes there, a tension flipping and a Borrow scale row opening.
-    pub fn click(&mut self, session: &mut SetSession, cell: UiGridCell) {
-        let (line, column) = (cell.line as usize, cell.column as usize);
-        let drawing = self.drawing();
+/// A click on a character of the Chord dialog's drawing: while its fly-out is open, on a row of the fly-out, which
+/// borrows that row's scale type; else on a list's row, the cursor going there.
+pub fn click_chord(session: &mut SetSession, cell: UiGridCell) {
+    let Some(OpenDialog::Chord(dialog)) = session.dialog() else { return };
+    let (line, column) = (cell.line as usize, cell.column as usize);
+    let drawing = drawing(dialog.picker());
+    if dialog.picker().has_flyout() {
         let flyout_row = line.checked_sub(BOX_TOP).and_then(|line| drawing.flyout_row_at(line));
-        let list_row = drawing.row_at(line, column);
-        if self.picker.has_flyout() {
-            if let Some(row) = flyout_row {
-                self.picker.choose_flyout_row(row);
-                self.picker.choose_in_flyout();
-            }
-        } else if let Some((list, row)) = list_row {
-            self.picker.choose_row(list, row);
-            match list {
-                ChordList::Tension => self.picker.toggle_tension(),
-                ChordList::Scale => self.picker.open_scale_row(),
-                _ => {}
-            }
+        if let Some(row) = flyout_row {
+            session.click_chord_flyout_row(row);
         }
-        self.follow(session);
-    }
-
-    /// ESC with the fly-out open closes it alone; whether it was open.
-    pub fn close_flyout(&mut self, session: &mut SetSession) -> bool {
-        let was_open = self.picker.has_flyout();
-        self.picker.close_flyout();
-        self.follow(session);
-        was_open
-    }
-
-    /// The chord follows a change of the choice, every change after the first continuing its undo step.
-    fn follow(&mut self, session: &mut SetSession) {
-        let continues = self.picker.has_shown_change();
-        if let Some(now) = self.picker.shown_change() {
-            self.home.write(session, &now, continues);
-        }
-    }
-
-    /// The dialog answered: YES keeps the choice, written as the one undo step of its changes; NO puts the chord back
-    /// as it was, where it followed a change.
-    pub fn answer(&self, session: &mut SetSession, answer: UiAnswer) {
-        let continues = self.picker.has_shown_change();
-        match answer {
-            UiAnswer::Yes => self.home.write(session, &self.picker.choice(), continues),
-            UiAnswer::No if continues => self.home.write(session, self.picker.first(), continues),
-            UiAnswer::No => {}
-        }
+    } else if let Some((list, row)) = drawing.row_at(line, column) {
+        session.click_chord_row(list, row);
     }
 }
 

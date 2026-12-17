@@ -11,10 +11,10 @@ use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::host::CommandHost;
+use llamatron_session::open_dialog::AnswerButton;
 use llamatron_session::playing::Started;
 use llamatron_session::set_session::SetSession;
 
-use crate::subwindows::confirmation::UiAnswer;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::field_edit::UiFieldInput;
@@ -153,8 +153,8 @@ impl CommandHost for UiWindow {
 
     fn answer_dialog(&mut self, answer: DialogAnswer) {
         match answer {
-            DialogAnswer::Yes => self.answer(UiAnswer::Yes),
-            DialogAnswer::No => self.answer(UiAnswer::No),
+            DialogAnswer::Yes => self.answer(AnswerButton::Yes),
+            DialogAnswer::No => self.answer(AnswerButton::No),
             DialogAnswer::Choose => self.choose_under_picker_cursor(),
         }
     }

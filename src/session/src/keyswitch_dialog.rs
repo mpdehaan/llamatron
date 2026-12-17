@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Keyswitch dialog, which picks the keyswitch slots a step of a pattern presses, shared by every front end: the
-//! slots of the instrument playing the pattern, each with its name and note, those picked, and the cursor.
+//! slots of the instrument playing the pattern, each with its name and note, those picked, and the cursor; the keys
+//! that move it and flip a slot, and the step it writes once answered YES.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -14,11 +15,14 @@ use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, note_text,
 };
 use llamatron_model::objects::pattern::notes::value;
-use llamatron_model::objects::pattern::step_rows::StepRows;
+use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite};
 use llamatron_strings::{fill, marks, messages, named};
 
-/// The Keyswitch dialog open on a step: its title, the line naming the instrument, each slot's name and note, the
-/// slots picked and the slot the cursor is on.
+use crate::input::key::Key;
+use crate::open_dialog::AnswerButton;
+
+/// The Keyswitch dialog open on a step of a pattern: its title, the line naming the instrument, each slot's name and
+/// note, the slots picked, the slot the cursor is on, and the pattern and step it writes to.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyswitchPicker {
     title: String,
@@ -27,15 +31,44 @@ pub struct KeyswitchPicker {
     notes: Vec<String>,
     picked: Vec<usize>,
     cursor: usize,
+    pattern: String,
+    step: usize,
 }
 
 impl KeyswitchPicker {
     /// The slots picked as written to a step's Keyswitch row, in order, none written where none is picked.
-    pub fn step_rows(&self) -> StepRows {
+    fn step_rows(&self) -> StepRows {
         let slots = self.picked();
         let written = (!slots.is_empty())
             .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
         StepRows::write(PatternRowWords::KEYSWITCH, written)
+    }
+
+    /// A key: Up and Down move the cursor, Space flips its slot, a digit flips that slot; YES for ENTER.
+    pub fn press(&mut self, key: Key) -> Option<AnswerButton> {
+        match key {
+            Key::Up => self.move_cursor(-1),
+            Key::Down => self.move_cursor(1),
+            Key::Space => self.toggle_slot(self.cursor),
+            Key::Enter => return Some(AnswerButton::Yes),
+            _ => {
+                if let Some(slot) =
+                    key.character().and_then(|digit| digit.to_string().parse::<usize>().ok())
+                {
+                    self.toggle_slot(slot);
+                }
+            }
+        }
+        None
+    }
+
+    /// The dialog answered: YES gives back the slots picked as written to its step; NO leaves the step as it was.
+    pub fn answer(&self, answer: AnswerButton) -> Option<StepWrite> {
+        (answer == AnswerButton::Yes).then(|| StepWrite {
+            name: self.pattern.clone(),
+            step: self.step,
+            rows: self.step_rows(),
+        })
     }
 
     pub fn title(&self) -> &str {
@@ -71,7 +104,7 @@ impl KeyswitchPicker {
     }
 
     /// Up and Down: the cursor moved by some slots, stopping at either end.
-    pub fn move_cursor(&mut self, by: isize) {
+    fn move_cursor(&mut self, by: isize) {
         self.cursor =
             self.cursor.saturating_add_signed(by).min(self.slot_count().saturating_sub(1));
     }
@@ -128,5 +161,7 @@ pub fn step_keyswitch_dialog(
         notes: notes.collect(),
         picked,
         cursor: 0,
+        pattern: pattern.to_string(),
+        step,
     }
 }

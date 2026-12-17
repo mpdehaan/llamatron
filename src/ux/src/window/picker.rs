@@ -1,11 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
-//! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list, its rows in
-//! tabs where the prompt's choice stands in tabs (Munge's); it chooses
-//! the sidebar's pattern group shown, a choice field's value, a song of the set, or the answer to the prompt the
-//! session waits on.
+//! The picker the session has open, described over the page, listing what can be chosen, the current choice marked
+//! and the cursor on the session's row: a dropdown under the thing it opened from, or a dialog over the glass with OK
+//! and Cancel under its list, its rows in tabs where the prompt's choice stands in tabs (Munge's); and the row the
+//! arrows or a click on a tab move its cursor to.
 
 use std::ops::Range;
 
@@ -13,7 +12,7 @@ use llamatron_model::commands::bars::DIALOG_BUTTONS;
 use llamatron_model::commands::dialog::ChoiceTab;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::FieldId;
+use llamatron_session::open_dialog::PickerSubject;
 
 use crate::description::button_bar::{enabled_buttons, UiBarButton};
 use crate::description::details::UiTabLabel;
@@ -22,16 +21,6 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::subwindows::{dialog_tab, dialog_tab_at, stepped_tab};
 use crate::window::targets::{UiTargetId, UiTargetRange};
-
-/// What a picker chooses.
-#[derive(Clone, Debug, PartialEq)]
-pub enum UiPickerSubject {
-    SidebarGroup,
-    Field(FieldId),
-    Songs,
-    /// The prompt the session waits on, a row of its choice answering it.
-    Prompt,
-}
 
 /// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the
 /// buttons under its list.
@@ -48,13 +37,13 @@ impl UiPickerFrame {
     }
 }
 
-/// A picker open: what it chooses, how it stands, its choices' rows of cells, the row of the current choice where one
-/// is (none for Export's choices, where nothing is chosen yet), the row its cursor is on, which starts on the current
-/// one, else on the first, and the tabs its rows stand in, none where they stand in one list; the tab shown is the
-/// cursor's.
+/// A picker described: what it chooses, how it stands, its choices' rows of cells, the row of the current choice where
+/// one is (none for Export's choices, where nothing is chosen yet), the row its cursor is on, which a picker opening
+/// starts on the current one, else on the first, and the tabs its rows stand in, none where they stand in one list;
+/// the tab shown is the cursor's.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiPicker {
-    pub subject: UiPickerSubject,
+    pub subject: PickerSubject,
     frame: UiPickerFrame,
     rows: Vec<Vec<String>>,
     current: Option<usize>,
@@ -65,7 +54,7 @@ pub struct UiPicker {
 impl UiPicker {
     /// A picker of choices by their names alone.
     pub fn of_names(
-        subject: UiPickerSubject,
+        subject: PickerSubject,
         frame: UiPickerFrame,
         names: Vec<String>,
         current: Option<usize>,
@@ -75,10 +64,10 @@ impl UiPicker {
     }
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
-    pub fn of_field(name: FieldId, anchor: UiTargetId, choices: &FieldPicker) -> UiPicker {
+    pub fn of_field(subject: PickerSubject, anchor: UiTargetId, choices: &FieldPicker) -> UiPicker {
         let current = choices.current;
         let frame = UiPickerFrame::Dropdown(UiDropdownAnchor::Target(anchor));
-        UiPicker::opened(UiPickerSubject::Field(name), frame, choice_rows(choices), Some(current))
+        UiPicker::opened(subject, frame, choice_rows(choices), Some(current))
     }
 
     /// A field asked as the prompt the session waits on: its choices, as the field's picker lists them, in a dialog over
@@ -88,12 +77,12 @@ impl UiPicker {
         let frame = UiPickerFrame::dialog(title);
         let rows = choice_rows(choices);
         let current = marks_current.then_some(choices.current);
-        let opened = UiPicker::opened(UiPickerSubject::Prompt, frame, rows, current);
+        let opened = UiPicker::opened(PickerSubject::Prompt, frame, rows, current);
         UiPicker { cursor: choices.current, ..opened }
     }
 
     fn opened(
-        subject: UiPickerSubject,
+        subject: PickerSubject,
         frame: UiPickerFrame,
         rows: Vec<Vec<String>>,
         current: Option<usize>,
@@ -107,9 +96,9 @@ impl UiPicker {
         UiPicker { tabs, ..self }
     }
 
-    /// Whether the picker stands as a dialog over the glass.
-    pub fn is_dialog(&self) -> bool {
-        matches!(self.frame, UiPickerFrame::Dialog { .. })
+    /// The picker, its cursor on a row.
+    pub fn at_cursor(self, cursor: usize) -> UiPicker {
+        UiPicker { cursor, ..self }
     }
 
     /// The subwindow the picker shows: the list of its choices, under the thing it opened from or in its dialog; where
@@ -164,33 +153,29 @@ impl UiPicker {
         tab.map_or(0..self.rows.len(), |tab| tab.rows.clone())
     }
 
-    /// Move the cursor a row up or down within the rows shown, stopping at either end; where the rows stand in tabs,
-    /// show another tab as Help's keys do, the cursor on its first row; false for any other key.
-    pub fn move_cursor(&mut self, key: Key) -> bool {
+    /// The row a key moves the cursor to: a row up or down within the rows shown, stopping at either end; where the
+    /// rows stand in tabs, the first row of the tab the keys that show another of a dialog's tabs show; none for any
+    /// other key.
+    pub fn moved_cursor(&self, key: Key) -> Option<usize> {
         let shown = self.shown_rows();
         let at = self.tabs.iter().position(|tab| tab.rows == shown).unwrap_or_default();
         if let Some(stepped) =
             stepped_tab(key, at, self.tabs.len()).and_then(|at| self.tabs.get(at))
         {
-            self.cursor = stepped.rows.start;
-            return true;
+            return Some(stepped.rows.start);
         }
         let moved = match key {
             Key::Up => self.cursor.checked_sub(1).filter(|above| shown.contains(above)),
             Key::Down => Some(self.cursor + 1).filter(|below| shown.contains(below)),
-            _ => return false,
+            _ => return None,
         };
-        self.cursor = moved.unwrap_or(self.cursor);
-        true
+        Some(moved.unwrap_or(self.cursor))
     }
 
-    /// Show the tab a target stands for, the cursor on its first row; false where it stands for none.
-    pub fn show_tab_at(&mut self, target: UiTargetId) -> bool {
-        let Some(tab) = dialog_tab_at(target).and_then(|at| self.tabs.get(at)) else {
-            return false;
-        };
-        self.cursor = tab.rows.start;
-        true
+    /// The first row of the tab a target stands for, where it stands for one.
+    pub fn tab_start_at(&self, target: UiTargetId) -> Option<usize> {
+        let tab = dialog_tab_at(target).and_then(|at| self.tabs.get(at))?;
+        Some(tab.rows.start)
     }
 
     /// The row a target of the picker's list stands for.

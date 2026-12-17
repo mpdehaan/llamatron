@@ -18,9 +18,6 @@ use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
-use crate::subwindows::chord::UiChordDialog;
-use crate::subwindows::keyswitch::UiKeyswitchDialog;
-use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -35,15 +32,14 @@ impl UiWindow {
         let roll = Roll::of(self.session.document.scope(), &shown.name);
         if let Some(start) = roll.covering.get(&place.step).copied() {
             let home = ChordHome::Step { pattern: shown.name.clone(), step: start };
-            self.pick_chord(home, ChordList::Quality);
+            self.session.pick_chord(home, ChordList::Quality);
         }
     }
 
-    /// The Chord dialog on a pattern's step or a progression's chord, its cursor on a list.
+    /// The Chord dialog on a pattern's step or a progression's chord, its cursor on a list, for the pattern page's keys
+    /// until they reach the session's directly.
     pub(crate) fn pick_chord(&mut self, home: ChordHome, opens_on: ChordList) {
-        if let Some(chord) = UiChordDialog::of(&self.session.document, home, opens_on) {
-            self.open_step_dialog(UiStepDialog::Chord(Box::new(chord)));
-        }
+        self.session.pick_chord(home, opens_on);
     }
 
     /// K on the Roll: the Keyswitch dialog on the note under the cursor; refused where there is none.
@@ -52,8 +48,7 @@ impl UiWindow {
         let Some(start) = shown.page(&self.session.document).note_place().covering else {
             return self.show_refusal(Refused::said(ERR_NO_NOTE_ON_STEP.to_string()));
         };
-        let keyswitch = UiKeyswitchDialog::of(&self.session.document, &shown.name, start);
-        self.open_step_dialog(UiStepDialog::Keyswitch(keyswitch));
+        self.session.pick_keyswitches(&shown.name, start);
     }
 
     /// An edit of the piano roll where its cursor is, on the Roll tab, run as the model's operation, one undo step; the

@@ -25,9 +25,9 @@ use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
+use llamatron_session::open_dialog::PickerSubject;
 
 use crate::looks::lists::{pattern_group_place, shown_mode, shown_named_group};
-use crate::window::picker::UiPickerSubject;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -36,9 +36,9 @@ impl UiWindow {
     pub(in crate::window) fn listed_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
         if let Some(picker) =
-            self.picker.as_ref().filter(|picker| picker.subject == UiPickerSubject::Songs)
+            self.session.picker().filter(|picker| *picker.subject() == PickerSubject::Songs)
         {
-            return Some(ListedItem::song(songs_by_name(document.setlist()).get(picker.cursor)?));
+            return Some(ListedItem::song(songs_by_name(document.setlist()).get(picker.cursor())?));
         }
         if self.has_subwindow() || self.key_scope() == KeyScope::AboveList {
             return None;
@@ -213,13 +213,6 @@ impl UiWindow {
         }
         if let Some(pattern) = pattern {
             self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(pattern));
-        }
-    }
-
-    /// Close the subwindow open, where one is.
-    pub(in crate::window) fn go_back_from_subwindow(&mut self) {
-        if self.has_subwindow() {
-            self.go_back();
         }
     }
 

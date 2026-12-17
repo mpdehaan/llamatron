@@ -30,10 +30,11 @@ use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
 
 use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
+use crate::description::subwindow::UiDropdownAnchor;
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
@@ -160,7 +161,7 @@ pub(super) fn choose(action: Command) -> UiUserInput {
 
 /// The names of the rows of the dropdown open, and what it stands under; none where no dropdown is open.
 fn dropdown(window: &UiWindow) -> Option<(Vec<String>, UiDropdownAnchor)> {
-    let UiSubwindowDescription::Dropdown { anchor, list, .. } = &window.subwindow else {
+    let UiSubwindowDescription::Dropdown { anchor, list, .. } = &window.subwindow() else {
         return None;
     };
     Some((list.rows.iter().map(|row| row.name().to_string()).collect(), *anchor))
@@ -276,7 +277,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
 fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_folder() {
     let mut window = test_window();
     window.perform(choose(Command::Export));
-    let UiSubwindowDescription::Open { look, buttons, .. } = window.subwindow.clone() else {
+    let UiSubwindowDescription::Open { look, buttons, .. } = window.subwindow() else {
         panic!("Export opens a dialog");
     };
     let UiPageDescription::List(list) = *look else { panic!("the dialog lists the exports") };
@@ -647,7 +648,7 @@ fn a_greyed_action_chosen_does_nothing() {
 
 /// The confirmation open: its title, its box's text where it has one, and the answer under the keys' cursor.
 fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<Command>)> {
-    let UiSubwindowDescription::Open { title, text_box, button_cursor, .. } = &window.subwindow
+    let UiSubwindowDescription::Open { title, text_box, button_cursor, .. } = &window.subwindow()
     else {
         return None;
     };
@@ -848,12 +849,12 @@ fn play_where_nothing_can_play_is_refused_in_a_dialog() {
     });
     let mut window = UiWindow::new(SetSession::new(document));
     window.perform(choose(Command::Play));
-    let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
+    let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
         panic!("a dialog says why nothing plays");
     };
     assert_eq!(title, llamatron_strings::text::errors::ERR_NO_INSTRUMENTS_TITLE);
     let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
-    assert_eq!(crate::testing::subwindow_rows(&window.subwindow), vec![reason.to_string()]);
+    assert_eq!(crate::testing::subwindow_rows(&window.subwindow()), vec![reason.to_string()]);
     assert!(!window.is_playing());
 }
 
@@ -872,8 +873,8 @@ fn click(window: &mut UiWindow, target: UiTargetId) {
 
 /// A text typed into the box of the dialog open and answered by ENTER, as a person answers it.
 pub(crate) fn type_and_answer(window: &mut UiWindow, text: &str) {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
-        panic!("no dialog with a box is open: {:?}", window.subwindow);
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
+        panic!("no dialog with a box is open: {:?}", window.subwindow());
     };
     let target = text_box.target;
     window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
@@ -1053,7 +1054,7 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
         let mut clicked = test_window();
         clicked.perform(choose(*id));
         assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
-        let kinds = (subwindow_kind(&by_keys.subwindow), subwindow_kind(&clicked.subwindow));
+        let kinds = (subwindow_kind(&by_keys.subwindow()), subwindow_kind(&clicked.subwindow()));
         assert_eq!(kinds.0, kinds.1, "{id:?}");
         assert_eq!(by_keys.session.status(), clicked.session.status(), "{id:?}");
     }

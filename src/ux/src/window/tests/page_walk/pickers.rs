@@ -25,7 +25,7 @@ use crate::window::targets::UiTargetId;
 type UiShownPicker = (Option<UiTargetId>, Vec<String>, (Option<String>, Option<String>));
 
 fn shown_picker(walk: &UiPageWalk) -> UiShownPicker {
-    let subwindow = &walk.window.subwindow;
+    let subwindow = &walk.window.subwindow();
     let anchor = match subwindow {
         UiSubwindowDescription::Dropdown { anchor: UiDropdownAnchor::Target(anchor), .. } => {
             Some(*anchor)
@@ -71,12 +71,12 @@ fn picker_problem(walk: &mut UiPageWalk, place: &Focus, label: &str, choices: &F
     walk.press(Key::Enter);
     let on_enter = shown_picker(walk);
     walk.press(Key::Down);
-    let moved = subwindow_marks(&walk.window.subwindow).0;
+    let moved = subwindow_marks(&walk.window.subwindow()).0;
     walk.press(Key::Enter);
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
     let said = walk.window.session.status().text.clone();
     // ENTER on a row that adds, such as a new song, asks its name next.
-    let is_closed = walk.window.picker.is_none();
+    let is_closed = walk.window.session.picker().is_none();
     walk.close_subwindow();
     walk.take_back(change);
     let is_right = on_click == expected && on_enter == expected;

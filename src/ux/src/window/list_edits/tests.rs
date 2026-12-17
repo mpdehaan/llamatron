@@ -57,12 +57,12 @@ fn wizard_window() -> UiWindow {
 
 /// Type a text into the box of the dialog open, as the page sends it.
 fn type_into_box(window: &mut UiWindow, text: &str) {
-    window.perform(box_input(&window.subwindow, text).expect("a dialog with a box is open"));
+    window.perform(box_input(&window.subwindow(), text).expect("a dialog with a box is open"));
 }
 
 /// The text of the box of the dialog open; none where no dialog with a box is open.
 fn box_text(window: &UiWindow) -> Option<String> {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
         return None;
     };
     Some(text_box.text.clone())
@@ -230,7 +230,7 @@ fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool
     click_sidebar_row(window, &used);
     let before = setlist(window);
     press_keys(window, &[Key::Backspace]);
-    let UiSubwindowDescription::Open { title, look, .. } = &window.subwindow else {
+    let UiSubwindowDescription::Open { title, look, .. } = &window.subwindow() else {
         panic!("deleting {used} in {mode:?} opens no refusal");
     };
     assert_eq!(title, ERR_CANT_DELETE_TITLE);
@@ -319,13 +319,13 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     click_sidebar_row(&mut window, &pattern);
     let before = setlist(&window);
     press_keys(&mut window, &[GROUP_KEY]);
-    let UiSubwindowDescription::Open { look, .. } = &window.subwindow else {
+    let UiSubwindowDescription::Open { look, .. } = &window.subwindow() else {
         panic!("G opens the groups' dialog");
     };
     let UiPageDescription::List(list) = look.as_ref() else { panic!("a list of groups") };
     let first = list.rows.first().map(|row| row.name().to_string());
     assert_eq!(first.as_deref(), Some(MSG_WINDOW_NO_GROUP), "(no group) is first");
-    while window.picker.as_ref().is_some_and(|picker| picker.cursor > 0) {
+    while window.session.picker().is_some_and(|picker| picker.cursor() > 0) {
         press_keys(&mut window, &[Key::Up]);
     }
     press_keys(&mut window, &[Key::Enter]);
@@ -361,9 +361,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     let open_on = |window: &mut UiWindow, name: &str| {
         window.open_songs_picker();
         let place = at(window, name).expect("the song is listed");
-        if let Some(picker) = window.picker.as_mut() {
-            picker.cursor = place;
-        }
+        window.session.move_picker_cursor(place);
     };
     let before = setlist(&window);
     open_on(&mut window, &added);
@@ -495,7 +493,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     click_sidebar_row(&mut window, &used);
     press_keys(&mut window, &[Key::Enter]);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
-    let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
+    let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
         panic!("deleting {used} from its page opens no refusal");
     };
     assert_eq!(title, ERR_CANT_DELETE_TITLE);

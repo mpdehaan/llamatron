@@ -210,7 +210,7 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
 fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
     let mut window = test_window();
     window.perform(choose(Command::Save));
-    let asked_first = match &window.subwindow {
+    let asked_first = match &window.subwindow() {
         UiSubwindowDescription::Open { title, .. } => title == MSG_PROTECTED_TITLE,
         _ => false,
     };
@@ -254,7 +254,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
     window.session.document.record_edit();
     for input in [choose(Command::Quit), UiUserInput::Closing, choose(Command::Power)] {
         assert_eq!(window.perform(input), Vec::new(), "unsaved changes ask first");
-        let rows = match &window.subwindow {
+        let rows = match &window.subwindow() {
             UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
             _ => None,
         };

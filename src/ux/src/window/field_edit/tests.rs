@@ -111,7 +111,8 @@ impl UiFieldEditWalk {
     fn type_in_box(&mut self, field: &UiWalkedField, text: &str) -> bool {
         self.put_cursor(field);
         press_keys(&mut self.window, &[ENTER]);
-        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
+        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } =
+            &self.window.subwindow()
         else {
             self.window.go_back_to_page();
             return false;
@@ -187,7 +188,7 @@ impl UiFieldEditWalk {
             self.click(&field.name, UiClickCount::Single);
             self.click(&field.name, UiClickCount::Double);
             let is_box = matches!(
-                self.window.subwindow,
+                self.window.subwindow(),
                 UiSubwindowDescription::Open { text_box: Some(_), .. }
             );
             if !is_box {
@@ -388,7 +389,7 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     let other = song(&window).track_own_name(song(&window).track_ids()[1]);
     let rename = |window: &mut UiWindow, name: &str| {
         press_keys(window, &[RENAME_KEY]);
-        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow
+        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow()
         else {
             panic!("N opens a box");
         };
@@ -674,8 +675,8 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
     press_keys(&mut window, &[ENTER]);
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
-        panic!("ENTER opens no box: {:?}", window.subwindow);
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
+        panic!("ENTER opens no box: {:?}", window.subwindow());
     };
     assert_eq!(text_box.area, Some(area), "the box is the field's area");
     let target = text_box.target;

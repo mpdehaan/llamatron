@@ -20,11 +20,11 @@ use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
+use llamatron_session::open_dialog::OpenDialog;
 
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
@@ -297,7 +297,7 @@ fn two_clicks_on_a_note_open_its_chord_dialog() {
     let target = drawing(&mut window);
     window.perform(pressed(target, cell, UiClickCount::Double));
     assert!(
-        matches!(window.step_dialog, Some(UiStepDialog::Chord(_))),
+        matches!(window.session.dialog(), Some(OpenDialog::Chord(_))),
         "two clicks on a note open its Chord dialog"
     );
 }
@@ -403,7 +403,7 @@ fn held(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<Data> {
 
 /// Whether a dialog asking a text in its box is open.
 fn is_box_open(window: &UiWindow) -> bool {
-    matches!(window.subwindow, UiSubwindowDescription::Open { text_box: Some(_), .. })
+    matches!(window.subwindow(), UiSubwindowDescription::Open { text_box: Some(_), .. })
 }
 
 #[test]

@@ -156,7 +156,8 @@ impl UiPageWalk {
     fn type_in_box(&mut self, name: &FieldId, text: &str) -> bool {
         self.put_cursor(name);
         self.press(Key::Enter);
-        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
+        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } =
+            &self.window.subwindow()
         else {
             self.close_subwindow();
             return false;
@@ -385,7 +386,8 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
         let change = walk.begin(format!("picking {key:?}"));
         walk.put_cursor(&field.name);
         walk.click_place(&Focus::Field(field.name.clone()), UiClickCount::Single);
-        let rows = subwindow_list(&walk.window.subwindow);
+        let subwindow = walk.window.subwindow();
+        let rows = subwindow_list(&subwindow);
         let Some(target) = rows.and_then(|list| list.rows.get(at)).map(|row| row.target) else {
             walk.problem(&format!("{}: a click opens no picker row {at}", field.at()));
             walk.take_back(change);
@@ -499,7 +501,8 @@ pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<St
         let change = walk.begin(format!("{key:?} chosen"));
         walk.put_cursor(&choice.name);
         walk.click_place(&Focus::Field(choice.name.clone()), UiClickCount::Single);
-        let rows = subwindow_list(&walk.window.subwindow);
+        let subwindow = walk.window.subwindow();
+        let rows = subwindow_list(&subwindow);
         let target = rows.and_then(|list| list.rows.get(at)).map(|row| row.target);
         if let Some(target) = target {
             walk.click(target, UiClickCount::Single);

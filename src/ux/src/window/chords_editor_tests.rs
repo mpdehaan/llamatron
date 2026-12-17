@@ -174,7 +174,7 @@ fn enter_on_a_quality_opens_the_chord_dialog_the_chord_follows_and_esc_puts_it_b
     reader.press(Key::Down);
     reader.press(Key::Down);
     reader.press(Key::Enter);
-    let is_open = matches!(reader.window().subwindow, UiSubwindowDescription::Open { .. });
+    let is_open = matches!(reader.window().subwindow(), UiSubwindowDescription::Open { .. });
     assert!(is_open, "ENTER opens the Chord dialog");
     reader.press(Key::Down);
     let first = qualities()[0].to_string();

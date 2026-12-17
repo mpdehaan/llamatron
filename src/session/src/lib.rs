@@ -14,6 +14,7 @@ pub mod file_chooser;
 pub mod input;
 pub mod keyswitch_dialog;
 pub mod navigation;
+pub mod open_dialog;
 pub mod own_editor;
 pub mod pattern_page;
 pub mod playing;

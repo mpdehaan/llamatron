@@ -82,9 +82,9 @@ impl SetSession {
 
     /// After an input: whether the program quits now, quitting once saved and the set saved. Quitting is given up where
     /// saving stopped short, with no dialog or chooser left open to answer.
-    pub fn go_on_quitting(&mut self, has_dialog: bool) -> bool {
+    pub fn go_on_quitting(&mut self) -> bool {
         let is_saved = self.is_quitting && !self.document.is_dirty();
-        if is_saved || (!has_dialog && self.choosing.is_none()) {
+        if is_saved || (self.dialog.is_none() && self.choosing.is_none()) {
             self.is_quitting = false;
         }
         is_saved

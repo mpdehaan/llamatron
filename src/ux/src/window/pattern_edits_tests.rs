@@ -118,7 +118,7 @@ pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
 
 /// The subwindow the open picker shows, where one is open.
 fn picker_shown(window: &UiWindow) -> Option<UiSubwindowDescription> {
-    window.picker.as_ref().map(UiPicker::subwindow)
+    window.session.picker().map(|_| window.subwindow())
 }
 
 /// Down the open picker, at most so many rows, until its cursor is on the row whose first cell is a text.
@@ -198,14 +198,14 @@ fn munge_shows_its_munges_in_tabs_each_in_the_order_of_the_alphabet() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     press(&mut window, &[MUNGE_KEY]);
-    let opened = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+    let opened = picker_shown(&window).expect("Munge is open");
     let (titles, _) = subwindow_tabs(&opened);
     let mut alphabetical = titles.clone();
     alphabetical.sort_by_key(|title| title.to_lowercase());
     assert_eq!(titles, alphabetical);
     let mut listed = 0;
     for title in &titles {
-        let subwindow = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+        let subwindow = picker_shown(&window).expect("Munge is open");
         assert_eq!(subwindow_tabs(&subwindow).1.as_ref(), Some(title));
         let rows = subwindow_rows(&subwindow);
         let mut sorted = rows.clone();
@@ -256,10 +256,10 @@ fn a_munge_chosen_from_a_clicked_tab_is_made() {
     });
     assert!(made.is_ok(), "the munge is made");
     press(&mut window, &[MUNGE_KEY]);
-    let opened = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+    let opened = picker_shown(&window).expect("Munge is open");
     let roll = subwindow_tab_target(&opened, MungeTabLabel::ROLL).expect("a Roll tab");
     click_on(&mut window, roll, UiClickCount::Single);
-    let shown = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+    let shown = picker_shown(&window).expect("Munge is open");
     assert_eq!(subwindow_tabs(&shown).1.as_deref(), Some(MungeTabLabel::ROLL));
     assert!(pick(&mut window, munge.label), "the Roll tab lists {}", munge.label);
     assert_eq!(&set(&window), expected.setlist());

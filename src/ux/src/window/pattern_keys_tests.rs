@@ -17,6 +17,7 @@ use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
+use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
 use llamatron_strings::labels::{
     MSG_DIRECTION_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL, MSG_KIND_LABEL, MSG_SCALE_LABEL,
@@ -33,7 +34,6 @@ use crate::description::details::{UiFieldDescription, UiGroupStyle, UiPageSectio
 use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::subwindows::step_dialog::UiStepDialog;
 use crate::testing::UiDescriptionReader;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
@@ -617,7 +617,7 @@ fn enter_on_the_chord_row_opens_the_chord_dialog() {
     }
     press(&mut window, &[ENTER_KEY]);
     assert!(
-        matches!(window.step_dialog, Some(UiStepDialog::Chord(_))),
+        matches!(window.session.dialog(), Some(OpenDialog::Chord(_))),
         "ENTER on the Chord row opens the Chord dialog"
     );
 }

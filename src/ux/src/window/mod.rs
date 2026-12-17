@@ -10,6 +10,7 @@ pub mod command_context;
 mod command_host;
 pub mod constants;
 pub mod description_cache;
+mod dialogs;
 pub mod dragging;
 pub mod engine_request;
 pub mod field_arrows;
@@ -79,9 +80,7 @@ use llamatron_model::commands::bars::{
     TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
@@ -93,11 +92,10 @@ use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::program_start::open_at_start;
-use llamatron_session::prompts::{PromptState, Reply};
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_SONG_CORNER};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_SONG_CORNER};
 
 use crate::actions::perform;
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
@@ -106,7 +104,7 @@ use crate::description::details::UiDetailsDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
 use crate::keys::key_names::{chord_keys, key_of};
@@ -118,9 +116,7 @@ use crate::looks::lists::{
 };
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::stress_table::describe_stress_table;
-use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
-use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::UiEngineRequest;
@@ -131,7 +127,6 @@ use crate::window::input::{
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
-use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// A step to the sidebar's region above, or below.
@@ -149,8 +144,8 @@ pub enum UiPageInput {
 
 /// One window: the session, with where the person is; the room the glass has for a drawing, as the page measured it,
 /// the step of the pattern shown that sounded as the window last described it, and how far each pattern's page open
-/// has its drawing scrolled, by the page's address; the subwindow open over the page
-/// and, while it is a picker, the picker; what the status tells until the next input, what was last described of each
+/// has its drawing scrolled, by the page's address; Help's lists as Help last opened; what the status tells until the
+/// next input, what was last described of each
 /// region, the boot, until it is described, and whether the box's look is switched off; what the system's chooser was
 /// last asked for, what an input asks of the display
 /// engine besides its action's own requests, and whether it quits once the set is saved.
@@ -159,11 +154,7 @@ pub struct UiWindow {
     room: Option<UiGlassRoom>,
     sounding: Option<usize>,
     pattern_scrolls: Vec<(PageAddress, PatternScroll)>,
-    subwindow: UiSubwindowDescription,
-    picker: Option<UiPicker>,
-    help: Option<UiHelpDialog>,
-    confirmation: Option<UiConfirmation>,
-    step_dialog: Option<UiStepDialog>,
+    help_lists: Option<UiHelpDialog>,
     described: UiDescribedRegions,
     revision: u64,
     boot: Option<UiBootDescription>,
@@ -196,11 +187,7 @@ impl UiWindow {
             room: None,
             sounding: None,
             pattern_scrolls: Vec::new(),
-            subwindow: UiSubwindowDescription::Closed,
-            picker: None,
-            help: None,
-            confirmation: None,
-            step_dialog: None,
+            help_lists: None,
             described: UiDescribedRegions::default(),
             revision: 0,
             boot: Some(UiBootDescription { times: BOOT_TIMES, shutdown: SHUTDOWN_TIMES }),
@@ -224,7 +211,7 @@ impl UiWindow {
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
         self.pattern_scrolls.retain(|(page, _)| trail.pages().any(|open| open.address == *page));
-        if self.session.go_on_quitting(self.has_subwindow()) {
+        if self.session.go_on_quitting() {
             self.asked.push(UiEngineRequest::Quit);
         }
         let requests = std::mem::take(&mut self.asked);
@@ -311,6 +298,7 @@ impl UiWindow {
         let sidebar = self.described_sidebar();
         let top_bar = self.top_bar();
         let status = self.status();
+        let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
         let description = UiWindowDescription {
@@ -318,7 +306,7 @@ impl UiWindow {
             top_bar: changed(&mut described.top_bar, top_bar),
             sidebar: changed(&mut described.sidebar, sidebar),
             page: changed(&mut described.page, page),
-            subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
+            subwindow: changed(&mut described.subwindow, subwindow),
             status: changed(&mut described.status, status),
             system_items_taken: taken,
             chord_keys: chord_keys(),
@@ -610,50 +598,9 @@ impl UiWindow {
         }
     }
 
-    pub(crate) fn has_subwindow(&self) -> bool {
-        self.subwindow != UiSubwindowDescription::Closed
-    }
-
-    /// Open a subwindow over the page, the only one.
-    pub(crate) fn open_subwindow(&mut self, subwindow: UiSubwindowDescription) {
-        self.subwindow = subwindow;
-    }
-
     /// Whether there is anything to close: a subwindow, or a page over Arrange.
     pub(crate) fn can_go_back(&self) -> bool {
         self.has_subwindow() || *self.page_address() != PageAddress::Arrange
-    }
-
-    /// Close the topmost thing, one layer at a time: a subwindow, then the page on top, never Arrange.
-    pub(crate) fn go_back(&mut self) {
-        if let Some(dialog) = self.step_dialog.as_mut() {
-            if dialog.close_flyout(&mut self.session) {
-                self.subwindow = dialog.subwindow(&self.session.document);
-                return;
-            }
-            return self.answer(UiAnswer::No);
-        }
-        if self.has_subwindow() {
-            self.subwindow = UiSubwindowDescription::Closed;
-            self.picker = None;
-            self.help = None;
-            self.confirmation = None;
-            self.session.close_notice();
-        } else {
-            self.session.navigation.close_page();
-        }
-    }
-
-    /// ESC or Cancel: the topmost thing closed, as going back closes it; where it showed the prompt the session waits on,
-    /// the prompt is refused, so that nothing waits on it.
-    pub(crate) fn escape(&mut self) {
-        let is_prompt =
-            self.picker.as_ref().is_some_and(|picker| picker.subject == UiPickerSubject::Prompt)
-                || self.confirmation.is_some();
-        if is_prompt {
-            self.session.close_prompt();
-        }
-        self.go_back();
     }
 
     /// Close every page over Arrange.
@@ -758,15 +705,14 @@ impl UiWindow {
             return;
         }
         let is_main = press.button == UiPointerButton::Main;
-        if self.picker.is_none() && self.has_subwindow() {
+        let picker = self.session.picker().cloned();
+        if picker.is_none() && self.has_subwindow() {
             if is_main {
                 self.click_in_dialog(press);
             }
             return;
         }
-        if self.picker.is_none()
-            && (self.click_on_pattern(press) || self.click_on_own_editor(press))
-        {
+        if picker.is_none() && (self.click_on_pattern(press) || self.click_on_own_editor(press)) {
             self.session.navigation.give_keys(KeyRegion::Page);
             return;
         }
@@ -774,14 +720,8 @@ impl UiWindow {
             self.press_page_with_secondary(press.target);
             return;
         }
-        if let Some(picker) = self.picker.as_mut() {
-            if picker.show_tab_at(press.target) {
-                self.subwindow = picker.subwindow();
-            } else if let Some(row) = picker.row_of(press.target) {
-                self.choose_in_picker(row);
-            } else {
-                self.go_back();
-            }
+        if let Some(open) = picker {
+            self.click_in_picker(&open, press);
         } else if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
@@ -802,29 +742,10 @@ impl UiWindow {
         }
     }
 
-    /// A click with the main button while a dialog is open: on what the dialog takes, its drawing or its tabs, it acts
-    /// there; anywhere else it closes the dialog as ESC does, as a click on the glass round it does (2559).
-    fn click_in_dialog(&mut self, press: &UiPointerPress) {
-        let is_taken = if let Some(dialog) = self.step_dialog.as_mut() {
-            let is_taken = dialog.click(&mut self.session, press);
-            self.subwindow = dialog.subwindow(&self.session.document);
-            is_taken
-        } else if let Some(help) = self.help.as_mut() {
-            let is_taken = help.click(press.target);
-            self.subwindow = help.subwindow();
-            is_taken
-        } else {
-            false
-        };
-        if !is_taken {
-            self.escape();
-        }
-    }
-
     /// A press of the secondary button on a target: on a place of the page, nothing open over it, the page does what
     /// it does with such a click, the keys going there where it did anything (2550 B: on a field, what Bksp does).
     fn press_page_with_secondary(&mut self, target: UiTargetId) {
-        if self.picker.is_some() {
+        if self.session.picker().is_some() {
             return;
         }
         let Some(place) = self.page_place(target) else {
@@ -856,11 +777,8 @@ impl UiWindow {
     fn type_into(&mut self, entry: UiTextEntry) {
         if entry.target == self.sidebar().filter {
             self.session.navigation.sidebar_mut().filter = entry.text;
-        } else if let Some(confirmation) = self.confirmation.as_ref() {
-            if let Some(text) = confirmation.typed(entry.target, entry.text) {
-                self.session.type_in_box(text);
-                self.show_confirmation();
-            }
+        } else {
+            self.type_in_confirmation(entry);
         }
     }
 
@@ -883,51 +801,6 @@ impl UiWindow {
     pub(crate) fn set_name(&self) -> String {
         let name = self.session.document.file_name();
         name.unwrap_or_else(|| MSG_NO_FILE_CRUMB.to_string())
-    }
-
-    /// Whether a dialog open takes an answer, YES or NO, OK or Cancel.
-    pub(crate) fn has_answer(&self) -> bool {
-        self.confirmation.is_some() || self.step_dialog.is_some()
-    }
-
-    /// Open a dialog of a pattern's step over the page, the only subwindow.
-    pub(crate) fn open_step_dialog(&mut self, dialog: UiStepDialog) {
-        self.subwindow = dialog.subwindow(&self.session.document);
-        self.step_dialog = Some(dialog);
-    }
-
-    /// Ask before an action, in a dialog over the page, the only subwindow.
-    pub(crate) fn confirm(&mut self, confirmation: UiConfirmation) {
-        self.confirmation = Some(confirmation);
-        self.show_confirmation();
-    }
-
-    /// The confirmation open drawn as the subwindow, its box holding the text of the prompt the session waits on.
-    fn show_confirmation(&mut self) {
-        let text = self.session.prompt().and_then(PromptState::text);
-        if let Some(confirmation) = self.confirmation.as_ref() {
-            self.subwindow = confirmation.subwindow(text);
-        }
-    }
-
-    /// Answer the dialog open, which closes: a pattern's step dialog makes its edit; on a confirmation YES answers the
-    /// prompt the session waits on, or stores the value typed in a field's box.
-    pub(crate) fn answer(&mut self, answer: UiAnswer) {
-        if let Some(dialog) = self.step_dialog.take() {
-            self.subwindow = UiSubwindowDescription::Closed;
-            if let Some(write) = dialog.answer(&mut self.session, answer) {
-                self.run_on_cell(&WRITE_STEP, Target::Step(write));
-            }
-            return;
-        }
-        if self.confirmation.take().is_none() {
-            return;
-        }
-        self.go_back();
-        match answer {
-            UiAnswer::No => self.session.close_prompt(),
-            UiAnswer::Yes => self.answer_prompt(Reply::Yes),
-        }
     }
 
     /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; on the last
@@ -985,45 +858,6 @@ impl UiWindow {
         } else {
             self.open_with_keys(PageAddress::SetFile);
         }
-    }
-
-    /// Open the picker of the set's songs under the song's button, by name in the order of the alphabet whatever
-    /// their letters' case, the current one current, and last the row that adds a song.
-    pub(crate) fn open_songs_picker(&mut self) {
-        let songs = songs_by_name(self.session.document.setlist());
-        let current = self.session.document.current_song_name();
-        let current = songs.iter().position(|name| name == current);
-        let rows = [songs, vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
-        let anchor = UiDropdownAnchor::TopBarButton(Command::SongSettings);
-        self.open_picker(UiPicker::of_names(
-            UiPickerSubject::Songs,
-            UiPickerFrame::Dropdown(anchor),
-            rows,
-            current,
-        ));
-    }
-
-    /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it
-    /// instead.
-    pub(crate) fn open_or_close_help(&mut self, tab: TabName) {
-        if self.has_subwindow() {
-            self.go_back();
-            return;
-        }
-        let help = UiHelpDialog::of(self, tab);
-        self.subwindow = help.subwindow();
-        self.help = Some(help);
-    }
-
-    /// Whether a picker stands open as a dialog over the glass.
-    pub(crate) fn has_picker_dialog(&self) -> bool {
-        self.picker.as_ref().is_some_and(UiPicker::is_dialog)
-    }
-
-    /// Choose the row under the open picker's cursor, as ENTER does.
-    pub(crate) fn choose_under_picker_cursor(&mut self) {
-        let row = self.picker.as_ref().map(|picker| picker.cursor).unwrap_or_default();
-        self.choose_in_picker(row);
     }
 
     /// Open a page, where the set has what it shows, the keys going to it.
@@ -1124,70 +958,6 @@ impl UiWindow {
         self.open_picker(group_picker(&self.session.document, self.session.navigation.sidebar()));
     }
 
-    /// Open a picker over the page, the only subwindow.
-    fn open_picker(&mut self, picker: UiPicker) {
-        self.subwindow = picker.subwindow();
-        self.picker = Some(picker);
-    }
-
-    /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; a song is loaded, Arrange shown
-    /// on it, and the last row adds a song and turns to it; an operation's prompt is answered; a field's value is chosen; a generator is listed.
-    fn choose_in_picker(&mut self, row: usize) {
-        let Some(picker) = self.picker.take() else {
-            return;
-        };
-        self.go_back();
-        match picker.subject {
-            UiPickerSubject::SidebarGroup => {
-                self.session.navigation.give_keys(KeyRegion::List);
-                self.session.navigation.sidebar_mut().show_group(row);
-            }
-            UiPickerSubject::Field(name) => self.choose_for_field(&name, row),
-            UiPickerSubject::Songs
-                if row < songs_by_name(self.session.document.setlist()).len() =>
-            {
-                self.load_song(row);
-            }
-            UiPickerSubject::Songs => self.add_song(),
-            UiPickerSubject::Prompt => self.choose_in_prompt(row),
-        }
-    }
-
-    /// A key in the subwindow open: on Help, the arrows choose its tab; on a picker, Up and Down move its cursor and
-    /// ENTER chooses the row under it; nothing in any other.
-    fn press_in_subwindow(&mut self, key: Key) {
-        if let Some(dialog) = self.step_dialog.as_mut() {
-            match dialog.press(&mut self.session, key) {
-                Some(answer) => self.answer(answer),
-                None => self.subwindow = dialog.subwindow(&self.session.document),
-            }
-            return;
-        }
-        if let Some(confirmation) = self.confirmation.as_mut() {
-            match confirmation.press(key) {
-                Some(answer) => self.answer(answer),
-                None => self.show_confirmation(),
-            }
-            return;
-        }
-        if let Some(help) = self.help.as_mut() {
-            if help.press(key) {
-                self.subwindow = help.subwindow();
-            }
-            return;
-        }
-        let Some(picker) = self.picker.as_mut() else {
-            return;
-        };
-        if key == Key::Enter {
-            let row = picker.cursor;
-            return self.choose_in_picker(row);
-        }
-        if picker.move_cursor(key) {
-            self.subwindow = picker.subwindow();
-        }
-    }
-
     /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on
     /// its first place, where the set has what it shows, or it is the stress table; whether it opened.
     pub(crate) fn open(&mut self, address: PageAddress) -> bool {
@@ -1225,12 +995,10 @@ impl UiWindow {
             UiPageMove::Open(address) => {
                 self.open(address);
             }
-            UiPageMove::Pick(name, choices) => {
-                let place = Focus::Field(name.clone());
-                visit.cursor = Some(place.clone());
-                let table = UiTargetTable::of(self.describe_page().places());
-                if let Some(anchor) = table.target(&place) {
-                    self.open_picker(UiPicker::of_field(name, anchor, &choices));
+            UiPageMove::Pick(name) => {
+                visit.cursor = Some(Focus::Field(name.clone()));
+                if let Some(picker) = self.field_picker(&name) {
+                    self.open_picker(picker);
                 }
             }
             UiPageMove::Act(place, action) => {
