@@ -918,7 +918,25 @@ LCD.
    leading; compare exports and report any difference before recording; send 05's new sentence first; report which
    examples still use "More Generators", and why.
 
+### Speed of the drawings (the user: "make them exceptionally fast, this feeling amazing is important")
+From scratch/reviews/drawing_speed.md, one item a run on the lane named "lane", each measured before and after with
+its scratch/perf tools: 1 the play head's glow (building, run 180); 2 the command context built once per input, the
+roll laid out only when its page cache's key changes; 3 hearing a note without copying the whole set twice; 4 a cursor
+move sending only what changed; 5 the pointer's hover without a probe element; 6 a Grid click finding its cell without
+redrawing every step; 7 playing asking a new description only when a lit thing changes. Every other page
+(scratch/reviews/page_speed.md, its tools in scratch/perf/pages/), shared with 2 and 4 above: the command context once
+per input and the menu items set only when changed; the cursor out of the page cache's key where a look does not read
+it, sent as its own part; the tallest tab's height stored per set revision; a Choice field's list of choices not sent;
+the page fitting rows only when their items or cursor change; the Instrument side answering from declared tab names;
+Arrange's place read from the cursor; the sidebar's cursor and foot as their own parts. Shared causes first, then each
+page's own.
+
 ### LCD. The graphic LCD glass (1542 A): part of the port, right before the song wizard
+Credits (the user, 2026-12-17): once the open non-LCD lanes finish fully (Fades on lane3; the speed item running on
+lane), only LCD work runs; Arrange starts now on its own lane, done when Arrange is done. Grouping's counting (not LCD)
+and the rest of the speed list wait. Arrange's "glowing" playing scene and clips (the user): the background of the playing scene's
+header and its playing clips lit, a steady light, never pulsing, blinking or animated; the play and stop lights (▶ and ■
+beside each clip and in the corner) and the sweeping lines stay as they work today. The mockup is scratch/lcd_mockups/project/Arrange.dc.html.
 Order of what is left (the user, 2026-12-17: "arrange and the sidebar sooner than dialogs and the keyboards. arrange
 before the sidebar also"): the time signature's lines and Grouping (building); the Roll's taller rows (3316 A); step 6,
 Arrange; step 8, the sidebar; then step 5's batch 3 (the keyboards) and batch 4 (dialogs, pickers, tables); the
@@ -1008,7 +1026,8 @@ and everything else"), as the text UI's sound picker listened only through Fluid
 After LCD. As scratch/UX_WIRING_PLAN.md step 27 says. When porting and completing it (the user, 2026-12-17), read and
 use the Musician's planned fixes (the queue's "Musician's fixes": 3296 to 3305 in scratch/reviews/musician_review.md,
 3310 A, 3311 A; among them, the wizard's drummer never gives way, 3299, and the wizard never fills a Musician's
-Sections table, 3300) and Phrasing from the meter (GEN-25), so the songs it writes use them. The work may have been in
+Sections table, 3300) and Phrasing from the meter (GEN-25), so the songs it writes use them. The Musician's design has changed (3348 A): it has no Instrument role any more, so
+the wizard writes each part in its player's range and sets a Musician's Gives way and Notes itself. The work may have been in
 the middle of improving the choruses it writes (find where that stood in the wizard's ideas and designs); the user also
 wants improved verses.
 
@@ -1345,6 +1364,10 @@ When a question waits on the user, do synth work that needs no mockup.
   its grouping, the default groupings, and Grouping as a choice on the song and on a pattern's Details (the pattern's
   taken from the song's while their time signatures match); its ideas file entry holds the
   examples. A test pictures 4/4, 3/4, 6/8, 7/8 and 11/8.
+- Grouping's counting (3350 A; UX-77's entry holds it), next on lane2 once UX-77's lines land: sixteenths in meters
+  over a quarter (the tresillo's 3+3+2), the bottom note in eighth meters, "(each beat)" and "(usual)" when unset;
+  the picker's short list per meter (3351 A); the new time signatures 5/8, 6/4, 7/4, 10/8, 11/8, 13/8, 15/8 and the
+  sorted order (3352 A).
 - GEN-25, Phrasing from the meter (agreed 3335 A; its ideas file entry holds the design), right after UX-77's lines
   and grouping, which it needs; the three demos using Phrasing sound the same where possible, at least close.
 - A Back button in the top bar right after `←A` (the user, 2026-12-17): the arrow alone, its tooltip "Back (Esc)", doing
@@ -1371,7 +1394,12 @@ When a question waits on the user, do synth work that needs no mockup.
 - Musician's fixes (the user, 3306 A: "just fix it for now", without bringing the design): the findings 3296 to 3305
   in scratch/reviews/musician_review.md; 3310 A (a Musician follows Chords from whatever its Instrument, except on a
   drum track); 3311 A (Some and Often about 6 dB and 12 dB softer, Often also drops the notes between the beats, Plays
-  in the gaps silent under a tune that never rests); tests that check what is heard.
+  in the gaps silent under a tune that never rests); tests that check what is heard. 3348 A: the Musician's Instrument
+  (its role) is removed: no range folding (the song wizard writes each part in its player's range), Gives way defaults
+  to "none" and Notes to "as written"; no conversion as a file opens (the user: "just go ahead and convert any example
+  files that use musicians"): every shipped set with a Musician's Instrument is rewritten with the Gives way and Notes it
+  implied, each export that changes named with why. The rule "every setting has a default, so older files load" is set
+  aside for this key by the user's instruction: an older file of a person's holding it is refused, naming it.
 - UX-78, a file dialog on the glass in place of the system's chooser (the user: "add to bottom of queue"; its ideas
   file entry holds what was asked).
 - UX-79, the song chooser a dialog on the glass (the user: "Add to bottom of queue"; its ideas file entry holds what

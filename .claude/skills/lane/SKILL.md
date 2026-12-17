@@ -38,8 +38,8 @@ gaps to follow: {each number with its full text}. Never search the conversation 
 unclear, ask the coordinator with a message. {Anything
 the user said about this work, in the user's words.}
 
-Number your decisions starting at {first number}. If your context grows large, finish the batch you are in, land it,
-and hand back.
+Number your decisions starting at {first number}. Work to about 300,000 tokens of context (3355 A); near it, start no
+new long job (a record, a check, a landing), commit what passed, write what is left for the next run, and hand back.
 ```
 
 ## When a run hands back
