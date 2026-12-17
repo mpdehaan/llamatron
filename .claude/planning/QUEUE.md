@@ -839,12 +839,15 @@ built so the glow (K) reuses it. The user: "be sure the playback head works on l
 well, where currently it does not in piano roll": the play head shows whenever the pattern sounds, by Listen as by the
 song playing, on the Roll as on the Grid and the Kit, one rule for every view.
 
-### G. The flash (1529)
-- Status messages ("undone", a refusal's whole reason) show as a short-lived line at the bottom of the glass, drawn as
-  the glass's own, then go away by themselves.
+### G. Status messages on the page's title bar (the user, 3272, replacing the flash of 1529)
+- "we don't need the flash. We can print everything on the status bar one space after the part that normally would
+  say things like "EDITING Scene: foo" like "EDITING Scene: foo | status message" if there ever was a status message.
+  Anything planning to go there can go to this new location instead. We have PLENTY of space on that bar."
+- So: a status message (a refusal's reason, for example) shows after the page's title, as "EDITING SCENE: foo |
+  message"; everything that was to go to the flash or the top bar's stripe goes there instead; no flash is built.
+- Undo and Redo show no status message (the user: ""undone" does not need to be a status message, nor redone").
 - The top bar's colored strip shows no status text: color only, except on Arrange the selected or playing scene's full
   name when it fits (the user likes the examples' scene names).
-- Rule 16 checks the flash fits. Draft check: scratch/scripts/lane/status_rule_held.ts. Picture on a pattern's page.
 - Gap 1575: D (74f722357) hides "Playing from scene N" by comparing the status text with SetSession::playing_from(index);
   G replaces that with a typed message and removes the comparison.
 
@@ -958,14 +961,44 @@ later item is built on it. The agreed design is "The graphic LCD glass" (LCD.1â€
   for a step of the pattern: it means an interval in music.
 - Folded into it (1908 A): the design's N11, the roles in the drawing crate, each front end mapping a role to its
   style in one place, built as each drawing is redrawn.
-- Folded into it: F (the play head is LCD.2's beam) and K (the glow), both drawn the new way.
+- Folded into it: F (the play head is LCD.2's beam) and K (the glow), both drawn the new way. The user (3273): "this
+  work should include the glowing line indicator for the sweeping playback heads on arrange and in pattern views": the
+  glowing line sweeps across Arrange's playing clips and scene, and across every pattern view (Roll, Grid, Kit) while
+  it plays or is listened to.
 
+
+### WS. The window's size (the user, 3856, 2026-12-17)
+"You are not allowed to hide "back to arrange" ... The average person's monitor width is 1920 pixels and you can
+assume we are working towards that, and you should now take wider screenshots. You should not allow the window to
+shrink beyond a size where the icons would disappear or scroll on the top button bar." So: the window's least width is
+the width at which the top bar shows every button whole (Import MIDI's included); the top bar never hides or scrolls a
+button; the records and tours take their pictures 1920 wide. 3920 B (Help's keys list shows a chevron at each edge it
+scrolls past). 3931 C (a recording opens on Arrange and quits once the music ends). 3957: nothing now (the stripe's text
+moves to the page's title bar, item G, 3272).
 
 ### SV. Right after LCD (the user, 3260, 3261)
 - The scene view (the wiring plan's step 28).
-- G, the flash (the user: "the flash can be done after the LCD glass project as well").
+- G, status messages on the page's title bar after its title (3272; it replaces the flash, which is not built).
+- The key audit, the wiring plan's step 31 (the user, 3269: "do the key audit after the LCD glass feature").
 - What the wiring plan's steps 25 and 26 add beyond the text UI: the export's progress bar, where the files went,
   Show in Finder, Cancel and its other upgrades; anything of Load MIDI the text UI did not do.
+
+### TA. The tests as a person uses the window (the user, 3267; after the LCD glass)
+"for after the LCD glass work is done, we need to look at our tests and see if they are interacting with the UX the
+way the user would interact, both via the mouse and with the keyboard, it appears the testing code is taking
+shortcuts and is not testing the full stack properly." Example of the fault: the "+" column test scrolled the grid
+itself, so it passed while the right arrow could not reach a drum track's "+" (3262).
+
+### DR. A review for duplication (the user, 3268; after the LCD glass)
+"you should look for other duplications exactly like this, but generically ... This can be a Fable review to find
+architectural duplication and other poor code reuse or sloppy design." A read-only review agent on the Fable model,
+writing to scratch/reviews/: types and functions that copy another crate's or module's (as move 2's OpenPicker,
+Confirmation and AnswerButton copied the session's PromptState, DialogValues and Reply), functions that only pass a
+call on, two paths doing one job, and other poor reuse or sloppy design; its findings brought to the user. It also
+lists every place an engine is a special case for listening, previewing, exporting or playing (the user: "FluidSynth
+is not really significantly different than any other oscillator, but it's a completely different engine. The user
+is going to expect them to feel basically the same, and has the same needs of previewing, exporting, live playback,
+and everything else"), as the text UI's sound picker listened only through FluidSynth.
 
 ### W. The song wizard (the wiring plan's step 27)
 After LCD. As scratch/UX_WIRING_PLAN.md step 27 says.
@@ -981,7 +1014,6 @@ yes), 33 (the text UI deleted) and 34 (documents and rules).
   draw the line at the left of each column like we do in some of the config panels": the keys list's global keys in
   two columns as this page's are (four columns in all), each column with the vertical line at its left that a
   settings page's column group has.
-- N.9, the demos reworked per EX33 (the user moved it here), as its item above says.
 
 ### P2. Errors prevented instead of refused (1834: after all the window's port work completes)
 Run 30's list, each changed so the error cannot happen (a choice greyed or left out, a value held to its range, a key
@@ -1296,3 +1328,8 @@ When a question waits on the user, do synth work that needs no mockup.
   the files other lanes held (ux window/mod.rs, session pattern_page/rows/edits.rs, model pattern_rows/shown.rs, the
   drawing crate, engine and playback, synthesis's asheville sample with its time measured), each crate's limit
   lowered as they are split (scratch/reviews/lane3_left.md lists them).
+- A tab's enabled toggle clicked on the tab itself (the user, 3271: "on various tabs there is a toggle icon showing
+  whether it is enabled or not, this toggle is not something you can actually click on the tab. It would be nice to
+  actually be able to click it there with the mouse on the tab as well").
+- N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
+  queue"): last of everything.

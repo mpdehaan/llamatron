@@ -15,7 +15,8 @@ its range; a refusal is the exception.
 ## The glass
 
 The glass is a graphic LCD: everything on it is drawn in its own ink and tints, snapped to its dot grid, with hard
-edges and no gradients, shadows or rounded corners; text is its monospace font (1542 A); dropdowns, dialogs and
+edges and no gradients, shadows or rounded corners, except for visual effects like the playhead animation or when
+otherwise suggested (3279); text is its monospace font (1542 A); dropdowns, dialogs and
 pickers are boxes drawn on the glass, touching what opened them, with no raised buttons, textures, shadows, smooth
 panels or dimming; raised calculator keys stand only outside the glass (1479 A). Every bar of a kind is drawn one way;
 where two bars of a kind differ, the difference is a named style of the kind. A page keeps its height in every state,
