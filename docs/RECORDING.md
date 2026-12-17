@@ -1,8 +1,7 @@
 # Recording
 
 Record a video of llamatron playing a set, with its sound, for sharing.
-Recording works on a Mac only. (not available in the application yet, porting
-in progress)
+Recording works on a Mac only.
 
 ## Requirements
 
@@ -13,11 +12,34 @@ Device. See [Recording](INSTALLING_RECORDING.md), under Installing.
 ## Takes
 
 `make record` records a take of a set playing on Arrange, into
-`output/recordings/<set>.mov`. (not available in the application yet, porting
-in progress)
+`output/recordings/<set>.mov`, with the set's own instruments (`--sound own`).
+
+llamatron opens on Arrange, with no startup animation, and waits. Once the
+recorder is running, the song plays from its first scene a second later, and
+llamatron quits once the music has ended and rung out. The video runs from a
+moment before the song to just before llamatron quits.
+
+With `--interactive`, nothing plays by itself. Press Space on Arrange's corner
+to start the song, and stop everything, or leave Arrange, to end the take.
+
+Some options of the take are not back yet. These are playing through a DAW
+(`--sound daw`), the details view (`--detail`), scrolling text
+(`--scroll-text`), naming each scene as it starts (`--announce`) and recording
+a window chosen by its id (`--window-id`). The script takes each of these and
+records the take without it.
 
 ## Launch Options
 
-Opening a set and playing it at once, quitting when the song ends, or routing
-every track to a MIDI port from the command line: (not available in the
-application yet, porting in progress)
+llamatron's own command line takes these options with a set.
+
+- `--autoplay` plays the song from its first scene as the window opens.
+- `--autoplay-quit-when-finished` plays it, and quits once it has stopped and
+  rung out.
+- `--max-seconds N` quits after N seconds, whatever plays.
+- `--launch-for-recording` opens on Arrange without the startup animation and
+  waits for a line on its input, or ENTER when typed by hand. It then plays
+  the song a second later and quits once the song has ended and rung out.
+- `--interactive`, with `--launch-for-recording`, plays nothing by itself. It
+  quits once the song has been played and stopped, or Arrange is left.
+
+Routing every track to a MIDI port from the command line is not back yet.

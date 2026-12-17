@@ -52,10 +52,11 @@ pub const SHUTDOWN_TIMES: UiShutdownTimes =
     UiShutdownTimes { flicker: 450, light_out: 220, glow: 600 };
 
 /// What the page plays as the window turns on, and as its power button switches it off: the stages' times and the
-/// shutdown's.
+/// shutdown's, and whether the boot plays at all, which a recording skips so that its take opens on the window.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBootDescription {
     pub times: UiBootTimes,
     pub shutdown: UiShutdownTimes,
+    pub is_played: bool,
 }

@@ -13,7 +13,7 @@ revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescrip
  * has the caret; the menu bar takes every other Command chord.
  */
 chord_keys: Array<string>, boot: UiBootDescription | null, };
-export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, };
+export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, is_played: boolean, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, settle: number, blink: number, digits: number, };
 export type UiShutdownTimes = { flicker: number, light_out: number, glow: number, };
 export type UiTopBarDescription = { is_off: boolean, arrange_buttons: Array<UiBarButton>, set_name: string, is_set_unsaved: boolean, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: Command | null, glass_color: UiGlassColor, 

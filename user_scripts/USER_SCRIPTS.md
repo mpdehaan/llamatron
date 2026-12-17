@@ -11,7 +11,7 @@ are in `development/scripts/`.
 | Read the documentation | `launch_docs.sh` |
 | Hear the demos | `demos_to_wavs.sh` |
 | Take the demos elsewhere | `demos_to_midi.sh`, `demos_to_live_sets.sh` |
-| Record a video | `record.sh`, `record_all.sh` |
+| Record a video | `record.sh` |
 
 ## Setting Up
 
@@ -103,35 +103,25 @@ sh user_scripts/demos_to_live_sets.sh
 
 ## Recording Videos
 
-Recording is coming back to llamatron, which is now written in Rust; until it
-does, these scripts are not part of it.
-
-These need the setup `docs/INSTALLING_RECORDING.md` describes;
+These need the setup `docs/INSTALLING_RECORDING.md` describes.
 `docs/RECORDING.md` describes the takes.
 
 ### `record.sh`
 
-Records a video of the tracker playing a set on Arrange. `--sound` is needed:
-`--sound own` plays the set's own instruments and needs no DAW; `--sound daw`
-takes the sound from your DAW over MIDI. With `--interactive` nothing plays
-until you press Space on Arrange's corner, and stopping there, or ESC, ends
+Records a video of llamatron's window playing a set on Arrange. `--sound own`
+plays the set's own instruments. llamatron opens on Arrange without the
+startup animation, the song starts a second after the recorder does, and the
+take ends as llamatron quits once the music has rung out. `--go` starts
+without asking for ENTER first. With `--interactive` nothing plays until Space
+is pressed on Arrange's corner, and stopping there, or leaving Arrange, ends
 the take.
 
-```
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --go
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --interactive
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --announce   # each scene named as it starts
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --detail     # the clips with Arrange's details view open
-sh user_scripts/record.sh my_set.yml --sound daw --use-driver "My Synth" --track-assign 1,1,2
-```
-
-### `record_all.sh`
-
-Records a video of every demo through FluidSynth, shortest first, leaving out
-any already recorded.
+`--sound daw`, `--announce`, `--detail`, `--scroll-text` and `--window-id` are
+not back yet. The script takes `--announce`, `--detail`, `--scroll-text` and
+`--window-id` and records the take without them.
 
 ```
-sh user_scripts/record_all.sh
-LLAMATRON_BATCH_RECORD_MAX=2 sh user_scripts/record_all.sh     # only the two shortest, to try it
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own --go
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound own --interactive
 ```

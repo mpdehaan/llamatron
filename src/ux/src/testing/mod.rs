@@ -18,6 +18,7 @@ use std::path::Path;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_session::input::key::Key;
+use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
@@ -45,6 +46,18 @@ const MOST_ROWS: usize = 200;
 /// The window as it starts on the tests' set, on Arrange.
 pub fn test_window() -> UiWindow {
     window_of(Path::new(TEST_SET))
+}
+
+/// The window as it starts on the tests' set for a recording, waiting for its cue.
+#[expect(
+    clippy::expect_used,
+    reason = "the tests' set's song ends, so its recording is never refused"
+)]
+pub fn recording_window() -> UiWindow {
+    let mut window = test_window();
+    let recording = LaunchOptions { for_recording: true, ..LaunchOptions::default() };
+    window.begin_launch(recording).expect("the tests' set's song ends");
+    window
 }
 
 /// The window as it starts on a set file of the repository, on Arrange.

@@ -72,7 +72,6 @@ mod step_dialog_tests;
 mod tests;
 
 use std::sync::Arc;
-use std::time::Instant;
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
@@ -193,7 +192,11 @@ impl UiWindow {
             help_lists: None,
             described: UiDescribedRegions::default(),
             revision: 0,
-            boot: Some(UiBootDescription { times: BOOT_TIMES, shutdown: SHUTDOWN_TIMES }),
+            boot: Some(UiBootDescription {
+                times: BOOT_TIMES,
+                shutdown: SHUTDOWN_TIMES,
+                is_played: true,
+            }),
             is_off: false,
             asked: Vec::new(),
             glass_color: UiGlassColor::default(),
@@ -1035,7 +1038,8 @@ impl UiWindow {
 impl UiWindow {
     /// The window as the program starts it, on the set named, else a new set, the run's sound sent to the sound output
     /// named, else the computer's default output, Open's chooser starting in the folder the program was started in
-    /// from a terminal, and the launch asked for begun; refused where the set does not open or the launch is refused.
+    /// from a terminal, and the launch asked for begun, a recording opening without the boot; refused where the set
+    /// does not open or the launch is refused.
     pub fn at_start(
         path: Option<&std::path::Path>,
         sound_output: Option<String>,
@@ -1043,7 +1047,7 @@ impl UiWindow {
     ) -> Result<UiWindow, String> {
         let mut window = UiWindow::on_set(path)?;
         window.session.start_open_in_terminal_folder();
-        window.session.begin_launch(launch, Instant::now())?;
+        window.begin_launch(launch)?;
         choose_sound_output(sound_output);
         Ok(window)
     }

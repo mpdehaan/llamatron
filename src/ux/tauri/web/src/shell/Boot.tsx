@@ -11,7 +11,7 @@
 // and the window shows through. As the power button turns it off, some lights
 // flicker, the lights go out one by one as the backlight fades, and the board stays under the glass as the program
 // quits, nothing turning the box on again. Any key or click skips the boot or the shutdown to its end; with the
-// system's reduced motion, neither plays. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be
+// system's reduced motion, neither plays; a recording opens without the boot. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be
 // stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
 // moment after its time is up.
 import boardPicture from '../../art/board.jpg';
@@ -320,14 +320,14 @@ function isMotionReduced(): boolean {
   return window.matchMedia(REDUCED_MOTION).matches;
 }
 
-/** Turns the box on or off as the window says: the boot from the first description; the shutdown when the power
- * button switches it off, for good. */
+/** Turns the box on or off as the window says: the boot from the first description, where it says the boot plays; the
+ * shutdown when the power button switches it off, for good. */
 export function power(boot: UiBootDescription | null, isOff: boolean): void {
   drawnAt ??= performance.now();
   if (boot) {
     description = boot;
     // SOUND: the wiring stage starts the startup sound here, as the box turns on.
-    if (!isMotionReduced()) {
+    if (boot.is_played && !isMotionReduced()) {
       begin(MODE.Boot, boot);
     }
     return;

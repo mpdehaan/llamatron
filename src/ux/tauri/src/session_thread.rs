@@ -4,13 +4,14 @@
 //! The thread that owns the one window. Work arrives on a channel and is answered; between arrivals the thread ticks
 //! the window's playing at its own rate, so that the music never waits for the page nor for a timer of the
 //! web engine, which slows its timers in a window nobody sees. A panic inside the work is caught here and shown in the
-//! status.
+//! status. A recording's cue arrives here too, from a line of input.
 
 use std::any::Any;
+use std::io::BufRead;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, OnceLock};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use llamatron_ux::window::engine_request::UiEngineRequest;
@@ -49,6 +50,21 @@ impl UiSessionThread {
     ) {
         // Given once, as the engine starts; a second is not taken.
         let _ = self.carrier.set(Box::new(carrier));
+    }
+
+    /// The window's launch cued once a line, or the end, arrives on `input`, as a recording's recorder sends a line on
+    /// the program's standard input when it starts; a person running the recording by hand presses ENTER. What reads
+    /// the input is given back, ended once the cue is sent.
+    pub fn cue_launch_on(&self, mut input: impl BufRead + Send + 'static) -> JoinHandle<()> {
+        let jobs = self.jobs.clone();
+        thread::spawn(move || {
+            let mut line = String::new();
+            // A line, the end and an input that cannot be read all cue the launch alike.
+            let _ = input.read_line(&mut line);
+            let cue: UiJob = Box::new(UiWindow::cue_launch);
+            // The session thread gone, the program is ending and nothing waits for the cue.
+            let _ = jobs.send(cue);
+        })
     }
 
     /// Runs `work` on the window and waits for its answer. A panic inside comes back as its message, which the window

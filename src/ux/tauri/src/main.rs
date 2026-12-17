@@ -43,9 +43,14 @@ fn print_lines(lines: &[String]) {
     }
 }
 
-/// The window opened, until it is closed.
+/// The window opened, until it is closed; a recording waiting for its cue is cued by a line of standard input.
 fn open(window: UiWindow) {
+    let is_waiting_for_cue = window.is_launch_waiting_for_cue();
     let session = UiSessionThread::start(window);
+    if is_waiting_for_cue {
+        // The reading thread ends by itself once it has cued the launch.
+        let _reading = session.cue_launch_on(std::io::BufReader::new(std::io::stdin()));
+    }
     let builder = with_window(with_commands(tauri::Builder::default(), session));
     if let Err(error) = builder.run(tauri::generate_context!()) {
         eprintln!("{error}");

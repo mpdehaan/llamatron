@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The launch the command line asks for, as the text UI ran it: the song played from its first scene as the program
 //! opens, and the program quitting on its own once the song has played and rung out, or after so many seconds, so that
-//! a recording needs no keys. Its clock is the one each tick gives, so that a test steps it by hand.
+//! a recording needs no keys; a recording's song waits for a cue, given as its recorder starts. Its clock is the one
+//! each tick gives, so that a test steps it by hand.
 
 use std::time::{Duration, Instant};
 
@@ -13,7 +14,7 @@ use llamatron_strings::text::messages::MSG_LINE_JOIN;
 use crate::navigation::page_address::PageAddress;
 use crate::set_session::SetSession;
 
-/// How long a recording's take waits on Arrange before the song starts.
+/// How long a recording's take waits on Arrange, once cued, before the song starts.
 const LEAD_IN: Duration = Duration::from_secs(1);
 /// How long the last notes ring out once the song has stopped, before the program quits.
 const LEAD_OUT: Duration = Duration::from_secs(2);
@@ -38,9 +39,11 @@ pub enum LaunchStep {
     Quit,
 }
 
-/// Where the launch stands: waiting to start the song, the song's time, or its last notes ringing out.
+/// Where the launch stands: a recording waiting for its cue, waiting to start the song, the song's time, or its last
+/// notes ringing out.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum LaunchPhase {
+    Cue,
     LeadIn(Instant),
     Running,
     LeadOut(Instant),
@@ -73,13 +76,13 @@ impl LaunchOptions {
 }
 
 impl LaunchProgress {
-    /// The launch begun at `now`: a song to play waits for its lead-in on a recording, else starts at the first tick.
+    /// The launch begun at `now`: a recording that plays waits for its cue, any other song to play starts at the first
+    /// tick.
     pub fn new(launch: LaunchOptions, now: Instant) -> LaunchProgress {
-        let phase = if launch.plays() {
-            let lead_in = if launch.for_recording { LEAD_IN } else { Duration::ZERO };
-            LaunchPhase::LeadIn(now + lead_in)
-        } else {
-            LaunchPhase::Running
+        let phase = match (launch.plays(), launch.for_recording) {
+            (true, true) => LaunchPhase::Cue,
+            (true, false) => LaunchPhase::LeadIn(now),
+            (false, _) => LaunchPhase::Running,
         };
         LaunchProgress { launch, started: now, phase, has_played: false }
     }
@@ -99,6 +102,20 @@ impl SetSession {
         Ok(())
     }
 
+    /// Whether the launch is a recording waiting for its cue, so that the take starts only once its recorder runs.
+    pub fn is_launch_waiting_for_cue(&self) -> bool {
+        self.launch.as_ref().is_some_and(|progress| progress.phase == LaunchPhase::Cue)
+    }
+
+    /// The cue of a recording at `now`: its lead-in begins. Nothing where the launch waits for no cue.
+    pub fn cue_launch(&mut self, now: Instant) {
+        if let Some(progress) =
+            self.launch.as_mut().filter(|progress| progress.phase == LaunchPhase::Cue)
+        {
+            progress.phase = LaunchPhase::LeadIn(now + LEAD_IN);
+        }
+    }
+
     /// The launch at `now`: the song started once its lead-in has passed, and the program asked to quit once its
     /// seconds are up, or once the song has played and rung out where the launch quits when done.
     pub fn tick_launch(&mut self, now: Instant) -> LaunchStep {
@@ -116,6 +133,7 @@ impl SetSession {
             return LaunchStep::Quit;
         }
         match progress.phase {
+            LaunchPhase::Cue => LaunchStep::GoOn,
             LaunchPhase::LeadIn(until) if now < until => LaunchStep::GoOn,
             LaunchPhase::LeadIn(_) => {
                 progress.phase = LaunchPhase::Running;
@@ -207,16 +225,49 @@ mod tests {
     }
 
     #[test]
-    fn a_recording_waits_for_its_lead_in_then_plays_and_quits_once_rung_out() {
+    fn a_recording_waits_for_its_cue_however_long() {
         let start = Instant::now();
         let mut session =
             launched(LaunchOptions { for_recording: true, ..LaunchOptions::default() }, start);
-        assert_eq!(session.tick_launch(start + LEAD_IN - MOMENT), LaunchStep::GoOn);
+        assert!(session.is_launch_waiting_for_cue());
+        let an_hour = 3600;
+        let long_after = start + Duration::from_secs(an_hour);
+        assert_eq!(session.tick_launch(long_after), LaunchStep::GoOn);
+        assert!(!session.playback.is_playing(), "nothing plays before the cue");
+        assert!(session.is_launch_waiting_for_cue());
+    }
+
+    #[test]
+    fn a_recording_once_cued_waits_for_its_lead_in_then_plays_and_quits_once_rung_out() {
+        let start = Instant::now();
+        let mut session =
+            launched(LaunchOptions { for_recording: true, ..LaunchOptions::default() }, start);
+        let cued = start + LEAD_OUT;
+        session.cue_launch(cued);
+        assert!(!session.is_launch_waiting_for_cue());
+        assert_eq!(session.tick_launch(cued + LEAD_IN - MOMENT), LaunchStep::GoOn);
         assert!(!session.playback.is_playing(), "Arrange waits through the lead-in");
-        session.tick_launch(start + LEAD_IN);
+        session.tick_launch(cued + LEAD_IN);
         assert!(session.playback.is_playing(), "the song starts once the lead-in has passed");
-        session.tick_launch(start + LEAD_IN + MOMENT);
-        assert_quits_after_lead_out(&mut session, start + LEAD_IN + LEAD_IN);
+        session.tick_launch(cued + LEAD_IN + MOMENT);
+        assert_quits_after_lead_out(&mut session, cued + LEAD_IN + LEAD_IN);
+    }
+
+    /// Only a recording that plays waits for a cue; a cue to any other launch changes nothing.
+    #[test]
+    fn a_launch_that_is_not_a_playing_recording_waits_for_no_cue() {
+        let start = Instant::now();
+        let interactive =
+            LaunchOptions { for_recording: true, interactive: true, ..LaunchOptions::default() };
+        let autoplay = LaunchOptions { autoplay: true, ..LaunchOptions::default() };
+        for launch in [LaunchOptions::default(), autoplay.clone(), interactive] {
+            let session = launched(launch, start);
+            assert!(!session.is_launch_waiting_for_cue());
+        }
+        let mut session = launched(autoplay, start);
+        session.cue_launch(start);
+        assert_eq!(session.tick_launch(start), LaunchStep::GoOn);
+        assert!(session.playback.is_playing(), "autoplay plays at the first tick, cued or not");
     }
 
     #[test]

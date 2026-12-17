@@ -320,12 +320,44 @@ fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
 fn a_launch_plays_the_song_at_the_first_tick_and_quits_once_its_seconds_are_up() {
     let mut window = test_window();
     let playing = LaunchOptions { autoplay: true, ..LaunchOptions::default() };
-    window.session.begin_launch(playing, Instant::now()).expect("the test set's song ends");
+    window.begin_launch(playing).expect("the test set's song ends");
     assert_eq!(window.tick(), Vec::new(), "the launch goes on");
     assert!(window.is_playing(), "the song plays");
     let no_seconds = LaunchOptions { max_seconds: Some(0.0), ..LaunchOptions::default() };
-    window.session.begin_launch(no_seconds, Instant::now()).expect("the test set's song ends");
+    window.begin_launch(no_seconds).expect("the test set's song ends");
     assert_eq!(window.tick(), vec![UiEngineRequest::Quit]);
+}
+
+/// Whether the window's first description plays the boot, after the launch is begun.
+fn is_boot_played(launch: LaunchOptions) -> bool {
+    let mut window = test_window();
+    window.begin_launch(launch).expect("the test set's song ends");
+    window.description().boot.expect("the first description gives the boot").is_played
+}
+
+/// A recording opens on the window itself, without the boot, so that its take shows only the song.
+#[test]
+fn a_recording_opens_without_the_boot() {
+    let recording = LaunchOptions { for_recording: true, ..LaunchOptions::default() };
+    assert!(!is_boot_played(recording));
+}
+
+/// Any launch but a recording opens with the boot, as the window always does.
+#[test]
+fn a_launch_that_is_not_a_recording_opens_with_the_boot() {
+    assert!(is_boot_played(LaunchOptions::default()));
+    assert!(is_boot_played(LaunchOptions { autoplay: true, ..LaunchOptions::default() }));
+}
+
+/// A recording's song plays only once the recording is cued, and then after its lead-in.
+#[test]
+fn a_recording_plays_only_once_cued() {
+    let mut window = crate::testing::recording_window();
+    assert!(window.is_launch_waiting_for_cue());
+    assert_eq!(window.tick(), Vec::new());
+    assert!(!window.is_playing(), "nothing plays before the cue");
+    window.cue_launch();
+    assert!(!window.is_launch_waiting_for_cue(), "the lead-in has begun");
 }
 
 #[test]

@@ -2,14 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Playing from the window, through the session: Arrange's play buttons, and the ticks between inputs that keep what
-//! plays ahead and carry the launch on.
+//! plays ahead and carry the launch on, and a recording's cue.
 
 use std::time::Instant;
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::SceneId;
 use llamatron_playback::realtime::player::PlayPlace;
-use llamatron_session::launch::LaunchStep;
+use llamatron_session::launch::{LaunchOptions, LaunchStep};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 
@@ -38,6 +38,25 @@ impl UiWindow {
             LaunchStep::GoOn => Vec::new(),
             LaunchStep::Quit => vec![UiEngineRequest::Quit],
         }
+    }
+
+    /// Begin the launch the command line asks for, a recording opening without the boot, so that its take opens on
+    /// the window; refused where the session refuses the launch.
+    pub(crate) fn begin_launch(&mut self, launch: LaunchOptions) -> Result<(), String> {
+        if let Some(boot) = self.boot.as_mut() {
+            boot.is_played = !launch.for_recording;
+        }
+        self.session.begin_launch(launch, Instant::now())
+    }
+
+    /// Whether the launch is a recording waiting for its cue.
+    pub fn is_launch_waiting_for_cue(&self) -> bool {
+        self.session.is_launch_waiting_for_cue()
+    }
+
+    /// The recording's cue, given as its recorder starts: its lead-in begins now.
+    pub fn cue_launch(&mut self) {
+        self.session.cue_launch(Instant::now());
     }
 
     /// The place of a scene of the current song, by its id.

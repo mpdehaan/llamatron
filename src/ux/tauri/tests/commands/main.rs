@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page's three calls, through Tauri's test runtime, with no window and no web engine.
+//! The page's three calls, through Tauri's test runtime, with no window and no web engine; and a recording's cue,
+//! read from the program's input.
 
 #[path = "../common/mod.rs"]
 mod common;
@@ -9,7 +10,7 @@ mod constants;
 
 use llamatron_session::status::StatusMessage;
 use llamatron_ux::lights::UiLightReport;
-use llamatron_ux::testing::test_window;
+use llamatron_ux::testing::{recording_window, test_window};
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::Deserialize;
@@ -123,4 +124,29 @@ fn a_panic_inside_the_window_shows_in_the_status_and_the_next_input_is_answered(
     let answered: UiWindowAnswer = call(&window, PERFORM, key("ArrowRight"));
     assert!(answered.page.is_some(), "the next input still moves the cursor");
     assert_eq!(answered.status.map(|bar| bar.text).as_deref(), Some(""));
+}
+
+/// Whether a recording waits for its cue, before its input is read and once it has been read to `input`'s first line
+/// or its end.
+#[cfg(test)]
+fn is_waiting_before_and_after(input: &'static [u8]) -> (bool, bool) {
+    let session = UiSessionThread::start(recording_window());
+    let is_waiting = |session: &UiSessionThread| {
+        session.run(|window| window.is_launch_waiting_for_cue()).expect("the window answers")
+    };
+    let before = is_waiting(&session);
+    session.cue_launch_on(input).join().expect("the input is read");
+    (before, is_waiting(&session))
+}
+
+#[test]
+fn a_line_of_input_cues_a_recording() {
+    let line = b"\n";
+    assert_eq!(is_waiting_before_and_after(line), (true, false));
+}
+
+#[test]
+fn the_end_of_the_input_cues_a_recording() {
+    let nothing = b"";
+    assert_eq!(is_waiting_before_and_after(nothing), (true, false));
 }

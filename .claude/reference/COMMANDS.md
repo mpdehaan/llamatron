@@ -50,8 +50,10 @@ make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatro
 The window's command line takes a set; an export with `--to KIND`, `--out FOLDER` and `--replace`; `--sound-output
 NAME`; the listings `--list-audio-outputs` and `--list-midi-ports`; and the launch options `--autoplay`,
 `--autoplay-quit-when-finished`, `--max-seconds N`, `--launch-for-recording` and `--interactive`, as the text UI took
-them. The take's routes (`--midi-port`, `--track-assign`, `--list-routes`) and `--details` are not back yet, so `make
-record` fails until the port rebuilds them.
+them; `--launch-for-recording` opens without the boot and waits for a line on its standard input (or its end) before
+its one-second lead-in, which `record.sh` sends once screencapture runs. The take's routes (`--midi-port`,
+`--track-assign`, `--list-routes`) and `--details` are not back yet, so `make record` with `--sound daw` fails until
+the port rebuilds them.
 
 ## User Scripts
 
