@@ -67,6 +67,13 @@ function widthInRow(item: HTMLElement): number {
   return item.getBoundingClientRect().width + padding(style.marginLeft) + padding(style.marginRight);
 }
 
+/** How far an item's text reaches from its left edge in its row, past its width where it runs on past its box, as a
+ * header's line's last field runs on past its column. */
+function reachInRow(item: HTMLElement): number {
+  const style = getComputedStyle(item);
+  return Math.max(widthInRow(item), item.scrollWidth + padding(style.marginLeft));
+}
+
 /** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from a first item where one
  * is given; else from the first shown before, where the kept item (the cursor's, or the tab chosen) is in that run, or
  * else the run that reaches the kept item from as far left as fits, as the tracker's does. Every other item is hidden
@@ -83,8 +90,17 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   const gap = padding(style.columnGap);
   const room = area.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
   const widths = items.map(widthInRow);
-  const fits = (start: number, end: number) =>
-    widths.slice(start, end + 1).reduce((sum, width) => sum + width, 0) + gap * (end - start) <= room + ROUNDING;
+  const reaches = items.map(reachInRow);
+  // A run fits where the text of each of its items, standing after the ones before it, reaches no further than the room.
+  const fits = (start: number, end: number) => {
+    let left = 0;
+    let reach = 0;
+    for (let at = start; at <= end; at += 1) {
+      reach = Math.max(reach, left + reaches[at]);
+      left += widths[at] + gap;
+    }
+    return reach <= room + ROUNDING;
+  };
   const lastFrom = (start: number) => {
     let end = start;
     while (end + 1 < items.length && fits(start, end + 1)) {

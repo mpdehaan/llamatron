@@ -226,8 +226,13 @@
   gap: var(--header-gap);
 }
 
-.column-row.header .column {
+/* A header's column stands its fields one under another only while its row shows it, so that a column the row hides
+   where the glass is narrow stays hidden. */
+.column-row.header .column:not([hidden]) {
   display: flex;
+}
+
+.column-row.header .column {
   flex: none;
   flex-direction: column;
   width: calc((var(--label-cells) + var(--value-cells)) * var(--glass-cell) + var(--value-gap));
@@ -819,17 +824,17 @@
 }
 
 /* The short legend at the foot of a pattern's drawing (the user, 2026-12-14): its page's own keys in cells lined up in
-   columns on its lines, under a rule in the glass's ink, each key's keys inverted beside its title. */
+   columns on its lines, under a rule in the glass's ink, each key's keys inverted beside its title; at least its lines,
+   and as many more as its keys take where the glass is narrow, as the text UI's legend took, so that no key is cut. */
 .page-legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--page-legend-cell), 1fr));
   grid-auto-rows: var(--glass-line);
   flex-shrink: 0;
-  height: calc(var(--page-legend-lines) * var(--glass-line));
+  min-height: calc(var(--page-legend-lines) * var(--glass-line));
   margin-top: auto;
   padding-top: calc(var(--gap) / 2);
   border-top: var(--hairline) solid var(--glass-ink);
-  overflow: hidden;
 }
 
 .page-legend-key {
