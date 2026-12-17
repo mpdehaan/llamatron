@@ -1331,5 +1331,7 @@ When a question waits on the user, do synth work that needs no mockup.
 - A tab's enabled toggle clicked on the tab itself (the user, 3271: "on various tabs there is a toggle icon showing
   whether it is enabled or not, this toggle is not something you can actually click on the tab. It would be nice to
   actually be able to click it there with the mouse on the tab as well").
+- OTH-118, Fades on the Scene and Pattern pages (the user: "feature idea to put at end of queue"; its ideas file entry
+  holds the answers).
 - N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
   queue"): last of everything.
