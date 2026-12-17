@@ -1004,16 +1004,26 @@ fn add_track(
     let (Some(kind), Some(song)) = (kind, scope.setlist.song_mut(&scope.song)) else {
         return Ok(Outcome::default());
     };
+    let place = after.and_then(|track| song.place_after_track(track));
+    let id = add_starting_track(song, kind, place);
+    scope.setlist.check_references().map_err(Refused::said)?;
+    Ok(Outcome::at(FocusAfter::Track(id)))
+}
+
+/// A new track of a kind, named from its kind's word unlike every track's name and given the kind's starting
+/// instrument, put at a place in the file's order, or last; its id.
+pub(crate) fn add_starting_track(
+    song: &mut Song,
+    kind: TrackType,
+    place: Option<usize>,
+) -> TrackId {
     let word = if kind.is_drum() {
         names::MSG_NEW_DRUM_TRACK_WORD
     } else {
         names::MSG_NEW_MAIN_TRACK_WORD
     };
     let name = new_track_name(word, &song.track_names());
-    let place = after.and_then(|track| song.place_after_track(track));
-    let id = song.add_track(&NewTrack { name: &name, place, kind }, Instrument::starting(kind));
-    scope.setlist.check_references().map_err(Refused::said)?;
-    Ok(Outcome::at(FocusAfter::Track(id)))
+    song.add_track(&NewTrack { name: &name, place, kind }, Instrument::starting(kind))
 }
 
 /// Asked before anything changes.

@@ -57,7 +57,7 @@ impl UiTakes {
             ControlKind::OwnEditor | ControlKind::MultiPicker => UiTakes::Editor,
             _ if row.choices.is_some() => UiTakes::Choice,
             ControlKind::Prompted => UiTakes::Prompted,
-            ControlKind::TextArea(_) => UiTakes::Text,
+            control if control.typing_area().is_some() => UiTakes::Text,
             _ => match row.range {
                 Some((lowest, highest)) => UiTakes::Number { lowest, highest },
                 None if row.control == ControlKind::Typed => UiTakes::Text,

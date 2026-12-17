@@ -22,7 +22,6 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::song::clip_patterns::DROP_PATTERN;
-use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -145,6 +144,15 @@ impl UiWindow {
             }
             (_, _, false) => self.drag_on_page(step),
         }
+        if is_carried && self.press.is_none() {
+            self.leave_drop_place();
+        }
+    }
+
+    /// Once a carry ends, the cursor off a place only a drag lands on, onto the place the keys reach in its stead.
+    fn leave_drop_place(&mut self) {
+        let top = self.session.navigation.trail_mut().top_mut();
+        top.cursor = top.cursor.as_ref().map(Focus::cursor_place);
     }
 
     /// A step of a drag on the page, such as along a gauge.
@@ -208,15 +216,14 @@ impl UiWindow {
         }
     }
 
-    /// Drop an item of a sidebar's list on a place of Arrange: a pattern on a cell plays there; a groove or a scale
-    /// sets the setting of its kind of what the place stands for; refused where the place has nothing of its kind.
+    /// Drop an item of a sidebar's list on a place of Arrange: a pattern on a cell, a `+` cell or a cell of the row
+    /// that adds a scene plays there; a groove or a scale sets the setting of its kind of what the place stands for;
+    /// refused where the place has nothing of its kind.
     fn drop_item(&mut self, mode: SidebarMode, name: &str, place: &Focus) {
         self.session.navigation.trail_mut().top_mut().cursor = Some(place.clone());
-        if let (SidebarMode::Patterns, &Focus::Clip { track, scene }) = (mode, place) {
-            let place = ArrangePlace::Cell { scene, track };
-            let is_playing = self.session.playback.transport().is_playing();
+        if let (SidebarMode::Patterns, Some(dropped)) = (mode, place.drop_place()) {
             let request = Request {
-                target: Target::Arranged { place, is_playing },
+                target: Target::Dropped(dropped),
                 answers: vec![Answer::Name(name.to_string())],
             };
             return self.run_operation(&DROP_PATTERN, request);

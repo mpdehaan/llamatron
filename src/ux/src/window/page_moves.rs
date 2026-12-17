@@ -118,6 +118,7 @@ pub fn perform_on_arrange(
     match (input, current) {
         (UiPageInput::Key(Key::Enter), Some(current)) => opened(arrange, current),
         (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, *key),
+        (UiPageInput::Click(place, _), _) if place.is_drop_only() => UiPageMove::Nothing,
         (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),

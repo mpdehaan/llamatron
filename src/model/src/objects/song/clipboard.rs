@@ -59,6 +59,11 @@ pub enum ArrangePlace {
     Cell { scene: SceneId, track: TrackId },
 }
 
+/// The refusal of a clip put among tracks of the other kind than its pattern's.
+pub(crate) fn clip_among_its_kind() -> Refused {
+    Refused::said(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string())
+}
+
 /// What a copied scene's or track's clips play: the same patterns as the original's, or copies of their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopiedPatterns {
@@ -166,8 +171,7 @@ impl Song {
         let pattern = setlist.pattern(&clip.first_pattern_name());
         let suits =
             pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == self.track_type(track));
-        let refused = || Refused::said(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string());
-        suits.then_some(()).ok_or_else(refused)
+        suits.then_some(()).ok_or_else(clip_among_its_kind)
     }
 
     /// A clip as it lands in a cell, by its scene's place: its grab dropped where it would go round in a circle there,

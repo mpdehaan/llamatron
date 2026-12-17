@@ -29,7 +29,7 @@ use llamatron_model::objects::scene::new_scene::INSERT_SCENE;
 use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
-    ADD_CLIP_HERE, ADD_TO_CLIP, DROP_PATTERN, REMOVE_CLIP_PATTERN,
+    DropPlace, DropTrack, ADD_CLIP_HERE, ADD_TO_CLIP, DROP_PATTERN, REMOVE_CLIP_PATTERN,
 };
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::ADD_TRACK;
@@ -123,10 +123,11 @@ fn clip_patterns(set: &Setlist, scene: SceneId, track: TrackId) -> Vec<String> {
     clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
 }
 
-/// A pattern dragged onto a cell; whether it was taken.
-fn drop_on(set: &mut Setlist, cell: ArrangePlace, pattern: &str) -> bool {
+/// A pattern dragged onto the cell of a scene and a track; whether it was taken.
+fn drop_on(set: &mut Setlist, scene: SceneId, track: TrackId, pattern: &str) -> bool {
+    let place = DropPlace { scene: Some(scene), track: DropTrack::Existing(track) };
     let answers = vec![Answer::Name(pattern.to_string())];
-    apply(set, &DROP_PATTERN, arranged(cell), answers).is_ok()
+    apply(set, &DROP_PATTERN, Target::Dropped(place), answers).is_ok()
 }
 
 #[test]
@@ -169,10 +170,9 @@ fn a_pattern_dropped_on_an_empty_cell_makes_a_clip_of_it_and_on_a_clip_plays_alo
     add_pattern(&mut set, RIFF).expect("a riff");
     add_pattern(&mut set, SECOND_RIFF).expect("a second riff");
     let (scene, track) = first_cell(&set).expect("the first cell");
-    let cell = ArrangePlace::Cell { scene, track };
-    assert!(drop_on(&mut set, cell, RIFF), "dropped on an empty cell");
+    assert!(drop_on(&mut set, scene, track, RIFF), "dropped on an empty cell");
     assert_eq!(clip_patterns(&set, scene, track), [RIFF]);
-    assert!(drop_on(&mut set, cell, SECOND_RIFF), "dropped on a clip");
+    assert!(drop_on(&mut set, scene, track, SECOND_RIFF), "dropped on a clip");
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF]);
 }
 
@@ -182,7 +182,7 @@ fn a_pattern_dropped_on_a_track_of_the_other_kind_is_refused() {
     add_pattern(&mut set, RIFF).expect("a riff");
     let drums = add_track(&mut set, TrackType::Drum).expect("a drum track");
     let (scene, _) = first_cell(&set).expect("the first cell");
-    assert!(!drop_on(&mut set, ArrangePlace::Cell { scene, track: drums }, RIFF));
+    assert!(!drop_on(&mut set, scene, drums, RIFF));
     assert!(clip_patterns(&set, scene, drums).is_empty(), "nothing put in the cell");
 }
 

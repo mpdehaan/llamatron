@@ -113,6 +113,8 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A scene's name | Drag onto another scene | Moves the scene to that place |
 | A track's name | Drag onto another track of its kind | Moves the track to that place |
 | A pattern in the sidebar | Drag onto a cell | Puts a clip of the pattern in an empty cell, or has the cell's clip play it |
+| A pattern in the sidebar | Drag onto a `+` column's cell | Adds a track of the pattern's kind there, its clip in that scene playing the pattern |
+| A pattern in the sidebar | Drag onto the row under the `+` that adds a scene | Adds a scene, its clip under the column playing the pattern; under a `+` column, a track too |
 | A scale or a groove in the sidebar | Drag onto a clip, a scene, a track or the corner | Sets the Scale or the Groove of what it lands on |
 
 While a drag moves, the cursor shows where the item would land.

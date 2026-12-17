@@ -51,13 +51,15 @@ pub static AUTHOR: Setting<TypedTextKind> =
 pub static DESCRIPTION: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL, TypedTextKind)
         .error_text(errors::ERR_NOT_TEXT)
-        .drawn(ControlKind::TextArea(DESCRIPTION_AREA));
-/// The area the set's description is typed in, in characters.
-const DESCRIPTION_AREA: TextArea = TextArea { rows: 10, columns: 60 };
-/// The set's notes, as one text of lines.
+        .drawn(ControlKind::TextArea(SET_TEXT_AREA));
+/// The area the set's description and its notes are typed in, in characters.
+const SET_TEXT_AREA: TextArea = TextArea { rows: 10, columns: 60 };
+/// The set's notes, as one text of lines, its row showing the first, typed whole in the box ENTER opens, as the text
+/// UI's Notes page edited them until Save.
 pub static NOTES: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::NOTES, labels::MSG_NOTES_LABEL, TypedTextKind)
-        .error_text(errors::ERR_NOT_TEXT);
+        .error_text(errors::ERR_NOT_TEXT)
+        .drawn(ControlKind::BoxedTextArea(SET_TEXT_AREA));
 /// How long each step of a pattern is where the pattern leaves its own out.
 pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     SetlistWords::STEP_SIZE,

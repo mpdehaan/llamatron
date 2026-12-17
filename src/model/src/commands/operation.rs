@@ -24,13 +24,14 @@ use crate::objects::pattern::hit_edits::KitPlace;
 use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
 use crate::objects::pattern::step_rows::StepWrite;
 use crate::objects::pattern::whole_pattern::WholePattern;
+use crate::objects::song::clip_patterns::DropPlace;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 use crate::pages::own_editors::EditedSetting;
 
 /// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
 /// came there; an item a list shows, with whether the song is playing; a scene or a track dragged onto another of its
-/// kind; a row of the list a target shows, counted from 0; the place of a new track, after a track or last, with
+/// kind; the place of Arrange a pattern is dragged onto; a row of the list a target shows, counted from 0; the place of a new track, after a track or last, with
 /// whether it goes among the drums; the place of a new scene, after a scene or last; a part of a sound to put back; a
 /// kit's voice of a sound, counted from 1; an instrument, by its key; the set's file as the program holds it; a set file to open over it, by its
 /// path; a group of patterns by its name, none standing for the patterns in no group; the kinds of export the program
@@ -47,6 +48,7 @@ pub enum Target {
     Hit(KitPlace),
     Step(StepWrite),
     Arranged { place: ArrangePlace, is_playing: bool },
+    Dropped(DropPlace),
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
     Listed { item: ListedItem, is_playing: bool },
     Moving { item: ListedItem, onto: ListedItem },

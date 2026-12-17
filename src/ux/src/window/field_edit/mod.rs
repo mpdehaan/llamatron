@@ -218,35 +218,32 @@ impl UiWindow {
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value
     /// of a setting, in the numbering its field shows, or the page's name, the box taking at most a name's characters.
     fn open_prompt(&mut self, id: FieldId, field: &UiFieldDescription) {
-        let dialog = match &id {
+        let (dialog, area) = match &id {
             FieldId::Name => {
                 let Some(item) = self.page_item() else {
                     return;
                 };
                 let old = field.value_text.clone();
-                Dialog::text_input(rename_title(&item, &old), old, Check::Name)
+                (Dialog::text_input(rename_title(&item, &old), old, Check::Name), None)
             }
             FieldId::KitVoice(_) => {
                 let old = field.label.clone();
                 let title = named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]);
-                Dialog::text_input(title, old, Check::Text)
+                (Dialog::text_input(title, old, Check::Text), None)
             }
             FieldId::Setting { .. } => {
                 let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
                 let Some(row) = row else {
                     return;
                 };
-                Dialog::of_field(&row, self.session.document.setlist())
+                let area = row.control.typing_area();
+                (Dialog::of_field(&row, self.session.document.setlist()), area)
             }
             FieldId::Switch { .. }
             | FieldId::NoSwitches { .. }
             | FieldId::Fixed(_)
             | FieldId::CurrentSong
             | FieldId::Size => return,
-        };
-        let area = match field.control {
-            UiFieldControl::TextArea(area) => Some(area),
-            _ => None,
         };
         self.session.ask_in_box(id, dialog, area);
     }

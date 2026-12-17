@@ -466,7 +466,7 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         _ if row.choices.is_some() => {
             UiFieldControl::Choice { choices: Some(FieldPicker::of(row)) }
         }
-        ControlKind::Typed => UiFieldControl::Typed,
+        ControlKind::Typed | ControlKind::BoxedTextArea(_) => UiFieldControl::Typed,
         _ => UiFieldControl::Stepped,
     }
 }

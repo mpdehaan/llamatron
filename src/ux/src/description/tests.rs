@@ -14,8 +14,8 @@ use llamatron_session::status::StatusMessage;
 use ts_rs::{Config, TS};
 
 use crate::description::arrange::{
-    UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
-    UiTrackGroup, UiTrackHeader,
+    UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
+    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHeader,
 };
 use crate::description::boot::{UiBootDescription, UiBootTimes, UiShutdownTimes};
 use crate::description::button_bar::UiBarButton;
@@ -53,7 +53,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 75] = [
+const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -105,6 +105,7 @@ const DECLARATIONS: [fn(&Config) -> String; 75] = [
     UiTrackGroup::decl,
     UiTrackHeader::decl,
     UiSceneRow::decl,
+    UiAddSceneDrops::decl,
     UiSceneHeader::decl,
     UiArrangeCell::decl,
     UiClipSummary::decl,

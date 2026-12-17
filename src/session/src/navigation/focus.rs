@@ -8,12 +8,13 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::song::clip_patterns::{DropPlace, DropTrack};
 use llamatron_model::pages::row_sections::RowSection;
 
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the others'), on the
-/// headers' row or a scene's, as the text UI's cursor stood on it on every row, or the `+` that adds a scene;
-/// a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; a cell of a
+/// headers' row or a scene's, as the text UI's cursor stood on it on every row, the `+` that adds a scene, or a cell of
+/// its row under a track's column or a `+` column, a place only a drag lands on; a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; a cell of a
 /// pattern's grid, which grid the tab shown says and which cell the page's own cursor (2442).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Focus {
@@ -23,11 +24,44 @@ pub enum Focus {
     Clip { track: TrackId, scene: SceneId },
     AddTrack { is_drums: bool, scene: Option<SceneId> },
     AddScene,
+    NewSceneCell(DropTrack),
     Tab(TabName),
     Section(RowSection),
     Field(FieldId),
     Row(String),
     GridCell,
+}
+
+impl Focus {
+    /// Where a pattern dropped on this place of Arrange lands: a cell's scene and track, a `+` cell's scene and new
+    /// track, or the new scene's row under a column; none for any other place.
+    pub fn drop_place(&self) -> Option<DropPlace> {
+        let (scene, track) = match *self {
+            Focus::Clip { track, scene } => (Some(scene), DropTrack::Existing(track)),
+            Focus::AddTrack { is_drums, scene: Some(scene) } => {
+                (Some(scene), DropTrack::New { is_drums })
+            }
+            Focus::NewSceneCell(track) => (None, track),
+            _ => return None,
+        };
+        Some(DropPlace { scene, track })
+    }
+
+    /// Whether only a drag lands on this place, a cell of the row that adds a scene, which neither a click nor a key
+    /// reaches.
+    pub fn is_drop_only(&self) -> bool {
+        matches!(self, Focus::NewSceneCell(_))
+    }
+
+    /// The place the cursor stands on for this one: for a place only a drag lands on, the `+` of the row it stands in;
+    /// any other place itself.
+    pub fn cursor_place(&self) -> Focus {
+        if self.is_drop_only() {
+            Focus::AddScene
+        } else {
+            self.clone()
+        }
+    }
 }
 
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the

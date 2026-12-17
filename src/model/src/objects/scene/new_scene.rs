@@ -12,8 +12,10 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::objects::ids::SceneId;
 use crate::objects::naming::new_name;
 use crate::objects::scene::NAME;
+use crate::objects::song::Song;
 
 /// Insert scene, and Add scene on the row past the scenes: a scene after the scene the cursor's row is, or last, the
 /// cursor then on its header.
@@ -29,10 +31,15 @@ fn insert_scene(
 ) -> Result<Outcome, Refused> {
     let Target::NewScene { after } = request.target else { return Ok(Outcome::default()) };
     let Some(song) = scope.song() else { return Ok(Outcome::default()) };
+    Ok(Outcome::at(FocusAfter::Scene(add_named_scene(song, after))))
+}
+
+/// A new scene, named from the scenes' word unlike every scene's own name, put after a scene, or last where it names
+/// none or one the song does not hold; its id.
+pub(crate) fn add_named_scene(song: &mut Song, after: Option<SceneId>) -> SceneId {
     let taken: Vec<String> = song.scenes().iter().filter_map(|scene| scene.own(&NAME)).collect();
     let name = new_name(names::MSG_NEW_SCENE_WORD, &taken);
     let last = song.scenes().len();
     let place = after.and_then(|scene| song.scene_index(scene)).map_or(last, |at| at + 1);
-    let added = song.add_scene(place, &name);
-    Ok(Outcome::at(FocusAfter::Scene(added)))
+    song.add_scene(place, &name)
 }

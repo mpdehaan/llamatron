@@ -13,8 +13,8 @@ use llamatron_model::objects::song::Song;
 use llamatron_playback::clock::clock;
 
 use crate::description::arrange::{
-    UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
-    UiTrackGroup, UiTrackHeader,
+    UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
+    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHeader,
 };
 use crate::lights::UiLightId;
 use crate::window::targets::UiTargetId;
@@ -67,6 +67,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
         track_groups,
         scenes,
         add_scene: numbers.target(),
+        add_scene_drops: arranged.add_scene_drops(&mut numbers),
         cursor,
         song_settings: None,
         is_carrying: false,
@@ -134,6 +135,14 @@ impl UiArrangedSong<'_> {
             .collect();
         let add_tracks = (0..self.groups).map(|_| numbers.target()).collect();
         UiSceneRow { header, cells, add_tracks }
+    }
+
+    /// The row that adds a scene's cells a drag lands on: one under each track in Arrange's order, then one under each
+    /// group's `+` column.
+    fn add_scene_drops(&self, numbers: &mut UiArrangeNumbers) -> UiAddSceneDrops {
+        let cells = self.tracks.iter().map(|_| numbers.target()).collect();
+        let add_tracks = (0..self.groups).map(|_| numbers.target()).collect();
+        UiAddSceneDrops { cells, add_tracks }
     }
 }
 

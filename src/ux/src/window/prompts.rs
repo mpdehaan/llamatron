@@ -60,9 +60,9 @@ impl UiWindow {
         }
     }
 
-    /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header
-    /// or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, the patterns
-    /// of a group, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
+    /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header,
+    /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, the
+    /// patterns of a group, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
     /// voice. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
     /// so that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
@@ -75,6 +75,7 @@ impl UiWindow {
             }
             FocusAfter::Scene(scene) => Focus::SceneHeader(scene),
             FocusAfter::Track(track) => Focus::TrackHeader(track),
+            FocusAfter::Clip { scene, track } => Focus::Clip { track, scene },
             FocusAfter::Song => Focus::Corner,
             FocusAfter::SidebarRow(name) => {
                 let row = Focus::Row(name);

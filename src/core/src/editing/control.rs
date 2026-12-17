@@ -8,8 +8,9 @@
 /// as a gauge, text typed in a prompt that ENTER opens, such as an arpeggio's steps, or several of a list's names, a
 /// switch for each name it offers, such as the draws a scene starts again, its left-out text standing below them, or a
 /// value edited on a page of its own that ENTER opens, such as the generators a scene lists, or a sound picked among
-/// its families, each tried by playing it, such as an instrument's General MIDI sound; or text of several lines typed in
-/// an area of its own size, such as the set's description.
+/// its families, each tried by playing it, such as an instrument's General MIDI sound; text of several lines typed in
+/// an area of its own size, such as the set's description; or text of several lines whose row shows its first line,
+/// typed in an area of its own size in the box ENTER opens, such as the set's notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlKind {
     Typed,
@@ -24,12 +25,21 @@ pub enum ControlKind {
     OwnEditor,
     SoundPicker,
     TextArea(TextArea),
+    BoxedTextArea(TextArea),
 }
 
 impl ControlKind {
     /// Whether the row's value is text typed in, on one line or in an area.
     pub fn is_typed(self) -> bool {
-        matches!(self, ControlKind::Typed | ControlKind::TextArea(_))
+        matches!(self, ControlKind::Typed) || self.typing_area().is_some()
+    }
+
+    /// The area the row's text of several lines is typed in; none where it is typed on one line or not typed.
+    pub fn typing_area(self) -> Option<TextArea> {
+        match self {
+            ControlKind::TextArea(area) | ControlKind::BoxedTextArea(area) => Some(area),
+            _ => None,
+        }
     }
 }
 

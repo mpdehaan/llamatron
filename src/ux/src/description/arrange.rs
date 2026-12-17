@@ -4,6 +4,7 @@
 //! The arrange look: the song's grid of scenes and tracks.
 
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -27,6 +28,7 @@ pub struct UiArrangeDescription {
     pub track_groups: Vec<UiTrackGroup>,
     pub scenes: Vec<UiSceneRow>,
     pub add_scene: UiTargetId,
+    pub add_scene_drops: UiAddSceneDrops,
     pub cursor: Option<UiTargetId>,
     pub song_settings: Option<UiBarButton>,
     pub is_carrying: bool,
@@ -80,10 +82,34 @@ impl UiArrangeDescription {
         row.cells.get(column)?.clip.as_ref()
     }
 
-    /// Every target of the grid with the place it stands for, row by row.
+    /// Every target of the grid with the place it stands for, row by row, then the cells of the row that adds a scene,
+    /// which only a drag lands on.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        self.grid().into_iter().flatten().flatten().collect()
+        self.grid().into_iter().flatten().flatten().chain(self.drop_places()).collect()
     }
+
+    /// The cells of the row that adds a scene, under each track's column and each `+` column, with the place each
+    /// stands for.
+    fn drop_places(&self) -> Vec<(UiTargetId, Focus)> {
+        let drops = &self.add_scene_drops;
+        let tracks = self
+            .tracks()
+            .zip(&drops.cells)
+            .map(|(track, cell)| (*cell, Focus::NewSceneCell(DropTrack::Existing(track.id))));
+        let pluses = self.track_groups.iter().zip(&drops.add_tracks).map(|(group, cell)| {
+            (*cell, Focus::NewSceneCell(DropTrack::New { is_drums: group.is_drums }))
+        });
+        tracks.chain(pluses).collect()
+    }
+}
+
+/// The cells of the row that adds a scene under each track's column, in Arrange's order, and under each group's `+`
+/// column: places only a drag lands on, a pattern dropped there playing in a new scene.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiAddSceneDrops {
+    pub cells: Vec<UiTargetId>,
+    pub add_tracks: Vec<UiTargetId>,
 }
 
 /// The grid's upper-left corner's gear, which opens the song's settings, a place for the cursor; the top bar's Play

@@ -6,6 +6,7 @@
 
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::groove::choice::groove_label;
+use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::named;
@@ -142,11 +143,7 @@ fn a_pattern_dragged_from_the_sidebar_plays_in_the_cell_it_is_dropped_on() {
     let mut reader = UiDescriptionReader::new();
     let empty = added_scene(&mut reader);
     let held = reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone());
-    let kit_pattern = reader.clip(KIT_TRACK, TEST_SCENE).map(|clip| clip.name.clone());
-    let kit_pattern = kit_pattern.expect("the kit track plays on the tests' scene");
-    let patterns = sidebar_rows(&mut reader, PageName::PATTERNS);
-    let other = patterns.iter().find(|name| Some(*name) != held.as_ref() && **name != kit_pattern);
-    let other = other.expect("the set has another pattern").clone();
+    let (other, kit_pattern) = melodic_and_kit_patterns(&mut reader);
     let onto = cell(&reader, TEST_TRACK, TEST_SCENE);
     assert!(reader.drag_onto(&other, &onto));
     assert_eq!(
@@ -165,6 +162,121 @@ fn a_pattern_dragged_from_the_sidebar_plays_in_the_cell_it_is_dropped_on() {
     assert!(reader.clip(TEST_TRACK, &empty).is_none());
     let status = reader.status().expect("the status says why");
     assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+}
+
+/// A melodic pattern the tests' track does not play and the kit track's pattern, by name, with the sidebar's Patterns
+/// shown.
+fn melodic_and_kit_patterns(reader: &mut UiDescriptionReader) -> (String, String) {
+    let held = reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone());
+    let kit = reader.clip(KIT_TRACK, TEST_SCENE).map(|clip| clip.name.clone());
+    let kit = kit.expect("the kit track plays on the tests' scene");
+    let patterns = sidebar_rows(reader, PageName::PATTERNS);
+    let melodic = patterns.into_iter().find(|name| Some(name) != held.as_ref() && *name != kit);
+    (melodic.expect("the set has another pattern"), kit)
+}
+
+/// The one name of a list after a change that the list before it did not hold.
+fn added_name(before: &[String], after: &[String]) -> String {
+    after.iter().find(|name| !before.contains(name)).expect("one name added").clone()
+}
+
+/// The `+` cell that adds a melodic track on the tests' scene's row.
+fn melodic_plus(reader: &UiDescriptionReader) -> Focus {
+    let Focus::SceneHeader(scene) = scene_header(reader, TEST_SCENE) else { unreachable!() };
+    Focus::AddTrack { is_drums: false, scene: Some(scene) }
+}
+
+/// The cell of the row that adds a scene under a track's column, by the track's name.
+fn new_scene_cell(reader: &UiDescriptionReader, track: &str) -> Focus {
+    let Focus::TrackHeader(id) = track_header(reader, track) else { unreachable!() };
+    Focus::NewSceneCell(DropTrack::Existing(id))
+}
+
+/// A pattern dropped on a `+` column's cell of a scene's row adds a track of the pattern's kind whose clip in that
+/// scene plays it, the cursor on that clip; Undo takes the track away.
+#[test]
+fn a_pattern_dropped_on_a_plus_cell_adds_a_track_of_its_kind_playing_it() {
+    let mut reader = UiDescriptionReader::new();
+    let (melodic, _) = melodic_and_kit_patterns(&mut reader);
+    let before = tracks(&reader);
+    let onto = melodic_plus(&reader);
+    assert!(reader.drag_onto(&melodic, &onto));
+    let after = tracks(&reader);
+    assert_eq!(after.len(), before.len() + 1, "one track added");
+    let added = added_name(&before, &after);
+    let clip = reader.clip(&added, TEST_SCENE).map(|clip| clip.name.clone());
+    assert_eq!(clip, Some(melodic), "its clip plays the pattern dropped");
+    assert_eq!(reader.cursor(), Some(cell(&reader, &added, TEST_SCENE)));
+    act(&mut reader, Command::Undo);
+    assert_eq!(tracks(&reader), before, "one undo step");
+}
+
+/// A pattern dropped on the `+` cell of the other kind's tracks is refused, saying why, nothing added.
+#[test]
+fn a_pattern_dropped_on_the_other_kinds_plus_cell_is_refused() {
+    let mut reader = UiDescriptionReader::new();
+    let (_, kit) = melodic_and_kit_patterns(&mut reader);
+    let before = tracks(&reader);
+    let onto = melodic_plus(&reader);
+    assert!(reader.drag_onto(&kit, &onto));
+    assert_eq!(tracks(&reader), before, "no track added");
+    let status = reader.status().expect("the status says why");
+    assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+}
+
+/// A pattern dropped under a track on the row that adds a scene, drawn as a move while carried there, adds a scene
+/// whose clip on that track plays it; Undo takes the scene away.
+#[test]
+fn a_pattern_dropped_under_a_track_on_the_row_that_adds_a_scene_plays_in_a_new_scene() {
+    let mut reader = UiDescriptionReader::new();
+    let (melodic, _) = melodic_and_kit_patterns(&mut reader);
+    let before = scenes(&reader);
+    let onto = new_scene_cell(&reader, TEST_TRACK);
+    let letting_go = reader.carry(&melodic, &onto).expect("the row's cell is shown while carrying");
+    assert_eq!(reader.cursor(), Some(onto), "the drop place is drawn as a move");
+    reader.send(letting_go);
+    let after = scenes(&reader);
+    assert_eq!(after.len(), before.len() + 1, "one scene added");
+    let added = after.last().expect("the new scene is last").clone();
+    let clip = reader.clip(TEST_TRACK, &added).map(|clip| clip.name.clone());
+    assert_eq!(clip, Some(melodic), "its clip plays the pattern dropped");
+    act(&mut reader, Command::Undo);
+    assert_eq!(scenes(&reader), before, "one undo step");
+}
+
+/// A pattern dropped where the row that adds a scene crosses a `+` column adds both a scene and a track of its kind,
+/// the new clip playing it; one Undo takes both away.
+#[test]
+fn a_pattern_dropped_where_the_new_scene_row_crosses_a_plus_column_adds_a_scene_and_a_track() {
+    let mut reader = UiDescriptionReader::new();
+    let (melodic, _) = melodic_and_kit_patterns(&mut reader);
+    let (scenes_before, tracks_before) = (scenes(&reader), tracks(&reader));
+    let onto = Focus::NewSceneCell(DropTrack::New { is_drums: false });
+    assert!(reader.drag_onto(&melodic, &onto));
+    let (scenes_after, tracks_after) = (scenes(&reader), tracks(&reader));
+    let scene = scenes_after.last().expect("the new scene is last").clone();
+    let track = added_name(&tracks_before, &tracks_after);
+    assert_eq!(scenes_after.len(), scenes_before.len() + 1, "one scene added");
+    assert_eq!(reader.clip(&track, &scene).map(|clip| clip.name.clone()), Some(melodic));
+    act(&mut reader, Command::Undo);
+    assert_eq!((scenes(&reader), tracks(&reader)), (scenes_before, tracks_before), "one undo step");
+}
+
+/// The cells of the row that adds a scene take no click, being only for a drag; a pattern of the other kind dropped
+/// there is refused, no scene added, the cursor then on the row's `+`.
+#[test]
+fn the_new_scene_rows_cells_take_only_a_drop_and_a_refused_one_leaves_the_cursor_on_its_plus() {
+    let mut reader = UiDescriptionReader::new();
+    let (_, kit) = melodic_and_kit_patterns(&mut reader);
+    let onto = new_scene_cell(&reader, TEST_TRACK);
+    assert!(reader.click_place(&onto, UiClickCount::Single));
+    assert_ne!(reader.cursor(), Some(onto.clone()), "a click puts no cursor there");
+    let before = scenes(&reader);
+    assert!(reader.drag_onto(&kit, &onto));
+    assert_eq!(scenes(&reader), before, "no scene added");
+    let status = reader.status().expect("the status says why");
+    assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+    assert_eq!(reader.cursor(), Some(Focus::AddScene));
 }
 
 /// A groove dragged from the sidebar onto a scene's header sets the scene's Groove, which its page then shows; onto a

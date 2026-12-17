@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
@@ -16,11 +17,11 @@ use llamatron_model::objects::generators::EVERY;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::scene::settings::{ARTICULATE, DENSITY};
-use llamatron_model::objects::track;
+use llamatron_model::objects::{setlist, track};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::text::labels::MSG_DESCRIPTION_LABEL;
+use llamatron_strings::text::labels::{MSG_DESCRIPTION_LABEL, MSG_NOTES_LABEL};
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
@@ -690,4 +691,54 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");
+}
+
+/// The File page's Notes, typed in its box: the box an area of the size its setting declares, holding every line.
+fn type_notes(window: &mut UiWindow, field: &FieldId, typed: &str) -> UiTargetId {
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
+    press_keys(window, &[ENTER]);
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
+        panic!("ENTER opens no box: {:?}", window.subwindow());
+    };
+    let page = window.live_page().expect("the File page is live");
+    let subject = page.field(field).and_then(|shown| shown.subject.clone());
+    let area =
+        subject.and_then(|edit| window.field_row(&edit)).and_then(|row| row.control.typing_area());
+    assert!(area.is_some() && text_box.area == area, "the box is the setting's area");
+    let target = text_box.target;
+    window.perform(UiUserInput::Text(UiTextEntry { target, text: typed.to_string() }));
+    target
+}
+
+/// The notes' value as the File page's Notes field shows it; none off the File page.
+fn shown_notes(window: &UiWindow, field: &FieldId) -> Option<String> {
+    window.live_page()?.field(field).map(|shown| shown.value_text.clone())
+}
+
+/// The File page's Notes shows its first line, as the text UI's did; ENTER opens a box holding every line, where the
+/// lines typed are stored whole on OK, one undo step, as the text UI's Notes page stored them on Save.
+#[test]
+fn the_sets_notes_show_their_first_line_and_are_typed_whole_in_their_box() {
+    let (mut window, _) = on_track_page();
+    assert!(window.open(PageAddress::SetFile));
+    let field = field_named(&window, MSG_NOTES_LABEL);
+    type_notes(&mut window, &field, TWO_LINES);
+    press_keys(&mut window, &[ENTER]);
+    let first = TWO_LINES.lines().next().map(str::to_string);
+    assert_eq!(shown_notes(&window, &field), first, "the row shows the first line");
+    let stored = window.session.document.setlist().own(&setlist::NOTES);
+    assert_eq!(stored.as_deref(), Some(TWO_LINES), "every line is stored");
+    window.perform(key(UNDO_KEY));
+    assert_eq!(window.session.document.setlist().own(&setlist::NOTES), None, "one undo step");
+}
+
+/// Lines typed into the Notes' box and then refused with ESC, as the text UI's Cancel, change nothing.
+#[test]
+fn the_sets_notes_typed_and_cancelled_change_nothing() {
+    let (mut window, _) = on_track_page();
+    assert!(window.open(PageAddress::SetFile));
+    let field = field_named(&window, MSG_NOTES_LABEL);
+    type_notes(&mut window, &field, TWO_LINES);
+    press_keys(&mut window, &[Key::Escape]);
+    assert_eq!(window.session.document.setlist().own(&setlist::NOTES), None, "nothing stored");
 }

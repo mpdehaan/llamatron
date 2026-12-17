@@ -24,10 +24,12 @@ use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::ClipSlot;
 use crate::objects::ids::{SceneId, TrackId};
+use crate::objects::scene::new_scene::add_named_scene;
 use crate::objects::setlist::pattern_groups::BlankPattern;
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Item;
-use crate::objects::song::clipboard::ArrangePlace;
+use crate::objects::song::add_starting_track;
+use crate::objects::song::clipboard::{clip_among_its_kind, ArrangePlace};
 use crate::objects::track_type::TRACK_TYPE;
 
 /// Add clip (ENTER on an empty cell): the clip's pattern chosen, a new blank one first, then those of the track's kind;
@@ -51,9 +53,26 @@ pub static BLANK_CLIP: Operation =
 pub static ADD_TO_CLIP: Operation =
     Operation::asks_each(ActionTitle::ADD_PATTERN, added_pattern_prompt, Change::Edit(add_to_clip));
 
-/// A pattern dragged onto a cell, the pattern given as the answer: a clip playing it where the cell is empty, else the
-/// cell's clip plays it alone; refused onto a track of the other kind.
+/// A pattern dragged onto a place of Arrange, the pattern given as the answer: a clip playing it where the cell is
+/// empty, else the cell's clip plays it alone; on a `+` a new track of the pattern's kind, on the row that adds a scene
+/// a new scene, the clip then in that cell, all one undo step; refused onto a track or a `+` of the other kind.
 pub static DROP_PATTERN: Operation = Operation::on_cell(drop_pattern);
+
+/// Where a pattern dragged onto Arrange lands: a scene's row, or the row that adds a scene where it names none; and a
+/// track's column or a `+` column.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DropPlace {
+    pub scene: Option<SceneId>,
+    pub track: DropTrack,
+}
+
+/// The column a pattern dragged onto Arrange lands in: a track's, or a `+` column that adds a track among the drums or
+/// the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropTrack {
+    Existing(TrackId),
+    New { is_drums: bool },
+}
 
 /// `Bksp` on a row of a clip's Patterns: the pattern of the row taken out of the clip's list; refused for its last
 /// pattern, since a clip must play something.
@@ -125,27 +144,39 @@ fn remove_clip_pattern(
     Ok(Outcome::default())
 }
 
-/// The pattern answered put on the cell: a clip of it in an empty cell, else the cell's clip playing it alone; refused
-/// onto a track of the other kind, or where the set holds no such pattern.
+/// The pattern answered put where it was dropped, the scene and the track made first where it names new ones: a clip
+/// of it in an empty cell, else the cell's clip playing it alone, the cursor then on the cell; refused onto a track or a
+/// `+` of the other kind, or where the set holds no such pattern.
 fn drop_pattern(
     scope: &mut EditScope<'_>,
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let (Some((index, track)), Some(Answer::Name(pattern))) =
-        (placed_cell(scope, &request.target), request.answers.first())
+    let (Target::Dropped(place), Some(Answer::Name(pattern))) =
+        (&request.target, request.answers.first())
     else {
         return Ok(Outcome::default());
     };
-    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     let clip = ClipSlot::playing(pattern)?;
+    let kind = scope.setlist.pattern(pattern).map(|pattern| pattern.get(&TRACK_TYPE));
+    let Some(song) = scope.song() else { return Ok(Outcome::default()) };
+    let scene = place.scene.unwrap_or_else(|| add_named_scene(song, None));
+    let track = match (place.track, kind) {
+        (DropTrack::Existing(track), _) => track,
+        (DropTrack::New { is_drums }, Some(kind)) if kind.is_drum() == is_drums => {
+            add_starting_track(song, kind, None)
+        }
+        (DropTrack::New { .. }, _) => return Err(clip_among_its_kind()),
+    };
+    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
+    let Some(index) = read.song().scene_index(scene) else { return Ok(Outcome::default()) };
     read.song().check_clip_kind(read.setlist(), &clip, track)?;
     if clip_patterns(read, index, track).is_empty() {
         put_clip(scope, index, track, clip)?;
     } else {
         write_clip_patterns(scope, index, track, vec![pattern.clone()])?;
     }
-    Ok(Outcome::default())
+    Ok(Outcome::at(FocusAfter::Clip { scene, track }))
 }
 
 /// Writes the patterns the clip of a cell, by its scene's place, plays; refused for none.

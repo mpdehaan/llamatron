@@ -60,8 +60,8 @@ function columns(arrange: UiArrangeDescription): string {
   return ['var(--arrange-scene-width)', ...groups].join(' ');
 }
 
-/** A scene's cells, a list for each group of tracks. */
-function byGroup(arrange: UiArrangeDescription, cells: UiArrangeCell[]): UiArrangeCell[][] {
+/** A row's cells, one for each track in Arrange's order, as a list for each group of tracks. */
+function byGroupOf<Cell>(arrange: UiArrangeDescription, cells: Cell[]): Cell[][] {
   const groups = arrange.track_groups;
   const first = (at: number) => groups.slice(0, at).reduce((sum, group) => sum + group.tracks.length, 0);
   return groups.map((group, at) => cells.slice(first(at), first(at) + group.tracks.length));
@@ -155,7 +155,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
               <span class="length">{header.length_text}</span>
             </span>
           </div>
-          {byGroup(arrange, cells).map((groupCells, group) => (
+          {byGroupOf(arrange, cells).map((groupCells, group) => (
             <>
               {groupCells.map((cell, at) => (
                 <Cell
@@ -176,12 +176,22 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
       <div class={marked('scene-header add', arrange.add_scene, cursor)} data-target={arrange.add_scene}>
         {ADD}
       </div>
-      {arrange.track_groups.map((group) => (
+      {byGroupOf(arrange, arrange.add_scene_drops.cells).map((groupCells, group) => (
         <>
-          {group.tracks.map((_, at) => (
-            <div class={trackColumn('clip-cell', group, at)} />
+          {groupCells.map((target, at) => (
+            <div
+              class={marked(trackColumn('clip-cell', arrange.track_groups[group], at), target, cursor)}
+              data-target={target}
+            />
           ))}
-          <div class={addColumn('clip-cell', group)} />
+          <div
+            class={marked(
+              addColumn('clip-cell', arrange.track_groups[group]),
+              arrange.add_scene_drops.add_tracks[group],
+              cursor,
+            )}
+            data-target={arrange.add_scene_drops.add_tracks[group]}
+          />
         </>
       ))}
     </>
