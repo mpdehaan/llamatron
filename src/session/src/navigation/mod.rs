@@ -135,9 +135,14 @@ impl Navigation {
         }
     }
 
-    /// Open a page over the others, as the trail opens it.
+    /// Open a page over the others, as the trail opens it; a pattern's page opened with the keys on a clip, on its page
+    /// or its cell on Arrange, notes that clip's track, which the pattern is heard through (the user: a pattern opened
+    /// through a track plays through that track's instrument), while one opened from the sidebar notes none.
     pub fn open(&mut self, address: PageAddress) {
+        let is_through_clip = address.is_pattern() && self.region == KeyRegion::Page;
+        let opened_track = self.trail.top().clip_track().filter(|_| is_through_clip);
         self.trail.open(address);
+        self.trail.top_mut().opened_track = opened_track;
     }
 
     /// Whether a page is open over Arrange.

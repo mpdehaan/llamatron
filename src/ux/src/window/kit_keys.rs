@@ -13,7 +13,6 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::constants::tabs::{self, INSTRUMENT_SIDE};
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_model::objects::pattern::kit_hits::HitVelocity;
-use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
@@ -61,7 +60,7 @@ impl UiWindow {
         let page = shown.page(&self.session.document);
         let sound = page.kit_row().sound;
         let velocity = page.heard_velocity();
-        let listened = PatternToHear { pattern: shown.name.clone(), opened_track: None };
+        let Some(listened) = self.session.pattern_to_hear() else { return };
         let session = &mut self.session;
         let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));
         let heard = heard.map(|()| String::new());

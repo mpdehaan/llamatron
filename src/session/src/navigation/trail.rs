@@ -7,6 +7,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::constants::tabs;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::pages::own_editors::StepPlace;
 
 use crate::navigation::focus::Focus;
@@ -28,7 +29,8 @@ pub struct PageTrail {
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
 /// Instrument side the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
-/// cursor is on, and the digits being typed into a field or the drag along a gauge going on, where one is.
+/// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, and the track
+/// whose clip opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub address: PageAddress,
@@ -39,6 +41,7 @@ pub struct PageVisit {
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
     pub drag: Option<DragStart>,
+    pub opened_track: Option<TrackId>,
 }
 
 impl PageVisit {
@@ -53,6 +56,17 @@ impl PageVisit {
             editor_place: StepPlace::from_step(0),
             typed: None,
             drag: None,
+            opened_track: None,
+        }
+    }
+
+    /// The track of the clip the page's cursor is on: a clip's page's own, or the clip's cell Arrange's cursor is on;
+    /// none anywhere else.
+    pub fn clip_track(&self) -> Option<TrackId> {
+        match (&self.address, &self.cursor) {
+            (PageAddress::Clip { track, .. }, _)
+            | (PageAddress::Arrange, Some(Focus::Clip { track, .. })) => Some(*track),
+            _ => None,
         }
     }
 

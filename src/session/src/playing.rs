@@ -87,8 +87,8 @@ impl SetSession {
                     None => Some(self.playback.listen_to_clip(document, index, track)),
                 }
             }
-            PageAddress::Item { mode: SidebarMode::Patterns, name } => {
-                let listened = PatternToHear { pattern: name, opened_track: None };
+            PageAddress::Item { mode: SidebarMode::Patterns, .. } => {
+                let listened = self.pattern_to_hear()?;
                 Some(self.playback.listen_to_pattern(document, &listened))
             }
             PageAddress::Item { mode: SidebarMode::Scales, name } => {
@@ -100,6 +100,17 @@ impl SetSession {
             }
             _ => None,
         }
+    }
+
+    /// The pattern whose page is shown, heard through the instrument of the track whose clip opened its page, where one
+    /// did, as the text UI heard it: what its Listen, a note put on its roll and a kit voice's hit play through; none on
+    /// any other page.
+    pub fn pattern_to_hear(&self) -> Option<PatternToHear> {
+        let visit = self.navigation.trail().top();
+        let PageAddress::Item { mode: SidebarMode::Patterns, name } = &visit.address else {
+            return None;
+        };
+        Some(PatternToHear { pattern: name.clone(), opened_track: visit.opened_track })
     }
 
     /// The key of the instrument the Instrument side shown plays through, its own or the one of the track it plays

@@ -705,10 +705,12 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 mod tests {
     use llamatron_document::testing::found::track_named;
     use llamatron_document::testing::sets::read_set;
-    use llamatron_document::testing::test_names::LEAD;
+    use llamatron_document::testing::test_names::{LEAD, NOWHERE};
     use llamatron_model::file::constants::file_format::ChordQualityWords;
+    use llamatron_model::objects::choices::sound_engine::SoundEngine;
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::{preview_key, PreviewKind};
+    use llamatron_model::objects::instrument::{DEVICE, SOUND_ENGINE};
     use llamatron_model::objects::pattern::load_pattern_over;
     use llamatron_model::objects::setlist::Item;
     use llamatron_model::objects::{song, track};
@@ -854,6 +856,57 @@ mod tests {
         assert!(playback.preview().is_playing(), "Listen plays the scale");
         playback.stop();
         assert!(!playback.preview().is_playing(), "Stop ends it");
+    }
+
+    /// Every engine a track's instrument can sound through is heard alike (the user: every instrument type works with
+    /// preview patterns and Listen): Listen on a pattern the track plays, Listen on its Instrument side and its Preview
+    /// pattern each play through the instrument the song itself plays the track through, the pattern's every note sent
+    /// there; an engine that plays nothing in the song is left out.
+    #[test]
+    fn every_engine_is_heard_through_its_instrument_by_listen_and_the_preview_pattern() {
+        let pattern = "shared tune";
+        let mut walked = Vec::new();
+        for engine in SoundEngine::ALL.iter().copied() {
+            let mut document = Document::new(read_set("pages/listening.yml"), None);
+            let lead = track_named(document.song(), LEAD).expect("the lead");
+            let key = InstrumentOwner { song: document.current_song_name(), track: lead }.key();
+            document.change_set(|setlist| {
+                setlist
+                    .change_instrument(&key, |instrument| {
+                        instrument.set(&SOUND_ENGINE, Some(engine))?;
+                        instrument.set(&DEVICE, Some(NOWHERE.to_string()))
+                    })
+                    .expect("the lead's instrument takes the engine");
+            });
+            let song_routes = routes(&document);
+            let Some((_, played)) = song_routes.iter().find(|(track, _)| *track == lead) else {
+                continue;
+            };
+            let heard = |route: &TrackOutput| route.sound.clone().unwrap_or(route.port.clone());
+            let listened = PatternToHear { pattern: pattern.to_string(), opened_track: Some(lead) };
+            let instrument = listened.instrument(&document);
+            let OneClip { copy, track, .. } =
+                pattern_copy(&document, &listened, &instrument).expect("the pattern is in the set");
+            let route = pattern_route(&copy, &instrument, track);
+            assert_eq!(heard(&route), heard(played), "{engine:?}: the pattern's Listen");
+            let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
+                .expect("the copy renders");
+            let notes = score.clip_events(PREVIEW_SCENE, track);
+            let notes = notes.iter().filter(|event| event.kind == NOTE_ON).count();
+            let steps = document.setlist().pattern(pattern).expect("the pattern").step_count();
+            assert_eq!(notes as i128, steps, "{engine:?}: every note of the pattern");
+            let side = instrument_copy(&document, &key).expect("the instrument's preview");
+            let route = instrument_route(&side.copy, &key, side.track);
+            assert_eq!(heard(&route), heard(played), "{engine:?}: the Instrument side's Listen");
+            let preview = PatternToHear { pattern: preview_key(&key), opened_track: None };
+            assert_eq!(
+                preview.instrument(&document),
+                ListenInstrument::Held(key.clone()),
+                "{engine:?}: the Preview pattern's Listen"
+            );
+            walked.push(engine);
+        }
+        assert!(walked.len() > 1, "the walk heard the engines that sound: {walked:?}");
     }
 
     #[test]

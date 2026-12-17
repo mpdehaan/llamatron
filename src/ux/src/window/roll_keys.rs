@@ -14,7 +14,6 @@ use llamatron_model::objects::pattern::note_edits::{NotePlace, PLACE_NOTE, SHARP
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
 use llamatron_model::pages::chord_lists::ChordList;
-use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 
@@ -63,7 +62,7 @@ impl UiWindow {
     pub(crate) fn place_note(&mut self) {
         let put = self.act_on_roll(&PLACE_NOTE).filter(|place| place.note_under_cursor.is_none());
         if let Some(place) = put {
-            self.hear_note(&place.name, place.step);
+            self.hear_note(place.step);
         }
     }
 
@@ -78,8 +77,8 @@ impl UiWindow {
     /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A), or, while a Listen plays, from
     /// its next time round (2937); one that cannot be heard, such as where no sound can play, says nothing, so that
     /// putting notes never stops for it.
-    fn hear_note(&mut self, name: &str, start: usize) {
-        let listened = PatternToHear { pattern: name.to_string(), opened_track: None };
+    fn hear_note(&mut self, start: usize) {
+        let Some(listened) = self.session.pattern_to_hear() else { return };
         self.session.playback.hear_note(&self.session.document, &listened, start).ok();
     }
 
