@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Import MIDI, as the text UI's dialog had it: the top bar's button or the File menu's item asks the system's chooser
-//! for a MIDI file; a file that is not MIDI is refused under its title; the dialog shows what the file holds above its
+//! Import MIDI, as the text UI's dialog had it: the top bar's button, the File menu's item or Ctrl+I asks the system's
+//! chooser for a MIDI file; a file that is not MIDI is refused under its title; the dialog shows what the file holds above its
 //! choices and what they make below them, `[` and `]` stepping a choice, Space flipping a switch, ENTER typing the
 //! song's name in its box; Import adds the song, makes it current and says what it made, and Cancel or ESC adds
 //! nothing; a click puts the cursor on a field and a double click opens it.
@@ -31,6 +31,8 @@ use crate::window::tests::choose;
 /// The keys that step a choice down and up.
 const STEP_DOWN: Key = Key::Character('[');
 const STEP_UP: Key = Key::Character(']');
+/// The key that imports a MIDI file wherever the cursor is.
+const IMPORT_MIDI_KEY: Key = Key::Control('i');
 /// The most keys a test presses to reach a field.
 const MOST_PRESSES: usize = 20;
 /// A song's name typed in the dialog.
@@ -119,6 +121,23 @@ fn the_file_menus_import_midi_item_asks_the_chooser_for_a_midi_file() {
     let mut items = items;
     let item = items.find(|item| item.title == ActionTitle::IMPORT_MIDI).expect("File offers it");
     assert!(asks_for_midi_file(&reader.send(item.chosen())));
+}
+
+/// Ctrl+I, a key that works everywhere, asks the system's chooser for a MIDI file from Arrange and from another page.
+#[test]
+fn ctrl_i_asks_the_chooser_for_a_midi_file_from_arrange_and_from_another_page() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(
+        matches!(reader.page(), Some(UiPageDescription::Arrange(_))),
+        "the window opens on Arrange"
+    );
+    assert!(asks_for_midi_file(&reader.press(IMPORT_MIDI_KEY)), "from Arrange");
+    reader.send(choose(Command::SetSettings));
+    assert!(
+        matches!(reader.page(), Some(UiPageDescription::Details(_))),
+        "the set's page is shown"
+    );
+    assert!(asks_for_midi_file(&reader.press(IMPORT_MIDI_KEY)), "from the set's page");
 }
 
 /// A file that is not MIDI is refused under its title, and no song is added.

@@ -8,7 +8,7 @@ is fixed.
 
 ## Everywhere
 
-- `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Cmd+N` New set · `Cmd+Q` Quit
+- `Ctrl+S`, `Cmd+S` Save · `Ctrl+O`, `Cmd+O` Open… · `Ctrl+I`, `Cmd+I` Import MIDI · `Cmd+N` New set · `Cmd+Q` Quit
 - `Ctrl+Z`, `Cmd+Z` Undo · `Ctrl+Y`, `Shift+Cmd+Z` Redo
 - `C` Copy · `X` Cut · `V` Paste · `Bksp` Delete, where the cursor is on something they act on (a page's own key of the
   same letter comes first)

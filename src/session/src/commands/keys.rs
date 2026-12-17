@@ -24,10 +24,11 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 77] = [
+static KEY_TABLE: [(Command, CommandKeys); 78] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
+    (Command::ImportMidi, CommandKeys::new(&[Key::Control('i'), Key::Command('i')])),
     (Command::Save, CommandKeys::new(&[Key::Control('s'), Key::Command('s')])),
     (Command::NewSet, CommandKeys::new(&[Key::Command('n')])),
     (Command::ChooseInDialog, CommandKeys::new(&[Key::Enter, Key::Space])),
