@@ -249,8 +249,9 @@ Default velocity.
 ## Fades
 
 The Fades tab, after the tabs that show the steps, turns the pattern's sound up
-or down as it plays, as a mixer's fader does. Fade In turns the pattern up from
-its start. Fade Out turns it down up to its end.
+or down as it plays, as a mixer's fader does (not available in the application
+yet, porting in progress). Fade In turns the pattern up from its start. Fade
+Out turns it down up to its end.
 
 | Setting | What it does |
 | --- | --- |

@@ -111,8 +111,9 @@ Some synth presets ignore velocity.
 ## Fades
 
 A fade turns the sound itself up or down, as a mixer's fader does, where a
-velocity ramp changes how hard each note plays. Fade In turns the scene up from
-its first bar. Fade Out turns it down up to its last bar.
+velocity ramp changes how hard each note plays (not available in the
+application yet, porting in progress). Fade In turns the scene up from its
+first bar. Fade Out turns it down up to its last bar.
 
 | Setting | What it does |
 | --- | --- |
