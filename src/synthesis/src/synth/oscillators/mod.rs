@@ -28,7 +28,7 @@ pub(crate) mod oh3;
 pub mod organ;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
-pub(crate) mod sid;
+pub mod sid;
 pub mod source;
 pub mod stringy;
 pub(crate) mod tables;
@@ -65,7 +65,6 @@ const PULSE_MIDDLE: f64 = 0.5;
 const WIDEST: f64 = 0.9;
 /// The most of a cycle a band-limited wave moves a sample: just under half, the highest a sample rate holds.
 const MOST_STEP: f64 = 0.45;
-const FRAMES_PER_SECOND: f64 = 50.0;
 const NOISE_STEPS_PER_CYCLE: f64 = 16.0;
 const SID_NOISE_STEPS_PER_CYCLE: f64 = 64.0;
 const SWEEP_TICKS: f64 = 128.0;
@@ -176,7 +175,8 @@ pub enum CompiledOscillators {
         ring: bool,
         sync: bool,
         interval: f64,
-        arpeggio: Vec<f64>,
+        /// The arpeggio's steps in half steps, a blank step silent.
+        arpeggio: Vec<Option<f64>>,
     },
     Pocket {
         tables: Option<Tables>,
@@ -630,7 +630,7 @@ impl CompiledOscillators {
     pub fn choose_band(&self, state: &mut OscillatorState, pitch: f64, reach: f64) {
         let highest_step = match self {
             CompiledOscillators::Sid { arpeggio, .. } => {
-                arpeggio.iter().copied().fold(0.0, f64::max)
+                arpeggio.iter().flatten().copied().fold(0.0, f64::max)
             }
             _ => 0.0,
         };

@@ -6,14 +6,12 @@
 
 use llamatron_core::editing::described::HasSettings;
 
-use super::arpeggio::steps;
 use super::settings::SidOscillators;
-use super::{ARPEGGIO, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
+use super::{ARPEGGIO, FRAMES_PER_SECOND, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
 use crate::dsp::PERCENT;
 use crate::synth::oscillators::{
     blep, frequency_of, read, tables, wrapped, CompiledOscillators, OscillatorState, SampledNote,
-    SidWave, FRAMES_PER_SECOND, MOST_STEP, NARROWEST, SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE,
-    WIDEST,
+    SidWave, MOST_STEP, NARROWEST, SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE, WIDEST,
 };
 
 /// Half a cycle, where a ring's sign flips; and a full jump of a wave from -1 to 1, or back.
@@ -32,10 +30,11 @@ pub(crate) fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillat
         ring: settings.get(&RING_ON),
         sync: settings.get(&SYNC_ON),
         interval: settings.get(&INTERVAL) as f64,
-        arpeggio: steps(&settings.get(&ARPEGGIO))
+        arpeggio: settings
+            .own(&ARPEGGIO)
             .unwrap_or_default()
             .into_iter()
-            .map(|step| step as f64)
+            .map(|step| step.map(|step| step as f64))
             .collect(),
     }
 }
@@ -59,7 +58,12 @@ impl CompiledOscillators {
         };
         let mut base = pitch + moves.pitch;
         if !arpeggio.is_empty() {
-            base += arpeggio[(seconds * FRAMES_PER_SECOND) as usize % arpeggio.len()];
+            // A blank step is silent for its frame, as an Arp's blank step is for its step.
+            let Some(step) = arpeggio[(seconds * FRAMES_PER_SECOND) as usize % arpeggio.len()]
+            else {
+                return 0.0;
+            };
+            base += step;
         }
         let frequency = frequency_of(base);
         let width = (*pulse_width + moves.width).clamp(NARROWEST, WIDEST);

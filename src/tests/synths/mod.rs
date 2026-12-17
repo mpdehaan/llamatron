@@ -10,6 +10,7 @@ mod kits;
 mod low_pass_gate;
 mod organ;
 mod rotary;
+mod sid;
 mod snail;
 mod stringy;
 mod testing;

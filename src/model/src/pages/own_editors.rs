@@ -14,7 +14,8 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_strings::text::fill;
-use llamatron_strings::{labels, messages, named};
+use llamatron_strings::{labels, messages, named, synths};
+use llamatron_synthesis::synth::oscillators::sid;
 
 use crate::addresses::addressed::SharedRows;
 use crate::addresses::scope::{EditScope, ReadScope};
@@ -53,6 +54,8 @@ const TIMING_STEP_COUNTS: StepCounts =
     StepCounts { fewest: MIN_STEP_ROW as usize, most: MAX_STEP_ROW as usize };
 /// The fewest and the most steps an Arp's offsets hold: none, which leaves them out.
 const OFFSET_STEP_COUNTS: StepCounts = StepCounts { fewest: 0, most: MOST_OFFSET_STEPS };
+/// The fewest and the most steps the SID's arpeggio holds: none, which leaves it out.
+const ARPEGGIO_STEP_COUNTS: StepCounts = StepCounts { fewest: 0, most: sid::MOST_ARPEGGIO_STEPS };
 /// The fewest and the most cells a guitar's bar holds.
 const BAR_CELL_COUNTS: StepCounts = StepCounts { fewest: 1, most: MOST_BAR_CELLS };
 /// The fewest and the most cells a groove holds.
@@ -175,7 +178,7 @@ impl StepPlace {
 }
 
 /// Every setting edited on a page of its own, a line each.
-static OWN_EDITORS: [OwnEditor; 8] = [
+static OWN_EDITORS: [OwnEditor; 9] = [
     timing_part(
         &RUSH_STEPS,
         timing::MSG_RUSH_ROW_NAME,
@@ -202,6 +205,15 @@ static OWN_EDITORS: [OwnEditor; 8] = [
         numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
         remarks: &[arp::MSG_STEPS_START_AGAIN_WITH_EACH_CHORD_AND_A_BLANK_STEP_IS_SILENT_NOTE],
         counts: OFFSET_STEP_COUNTS,
+        cell: None,
+        ready_made: None,
+    },
+    OwnEditor {
+        row: EditedRow::Gauge(&sid::ARPEGGIO),
+        label: synths::MSG_ARPEGGIO_LABEL,
+        numbers_label: labels::MSG_STEP_NUMBER_ROW_LABEL,
+        remarks: &[],
+        counts: ARPEGGIO_STEP_COUNTS,
         cell: None,
         ready_made: None,
     },

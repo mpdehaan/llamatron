@@ -71,7 +71,7 @@ impl PageAddress {
             PageAddress::Arrange | PageAddress::StressTable => None,
             PageAddress::SetFile => Some(PageObject::Set),
             PageAddress::Item { mode, name } => item(mode, name),
-            PageAddress::OwnEditor(edited) => PageObject::showing(&edited.rows.address()),
+            PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
             PageAddress::Track { .. } | PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
                 self.generator_owner(scope.song()).map(PageObject::Holder)
             }

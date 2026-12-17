@@ -286,7 +286,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
     }
 }
 
-/// The settings tried apart from the rest: a list typed in, what one note leaves the next, and the drum's knobs, which a
+/// The settings tried apart from the rest: a list of steps, what one note leaves the next, and the drum's knobs, which a
 /// hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(

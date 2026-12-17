@@ -37,6 +37,8 @@ pub mod start_request;
 pub mod targets;
 
 #[cfg(test)]
+mod arpeggio_editor_tests;
+#[cfg(test)]
 mod arrange_edits_tests;
 #[cfg(test)]
 mod chords_editor_tests;

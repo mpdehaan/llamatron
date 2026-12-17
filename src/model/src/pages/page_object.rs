@@ -9,11 +9,15 @@ use crate::addresses::addressed::{AddressedObject as _, SettingRows as _, Shared
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::{DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SetRef};
+use crate::addresses::sound_addresses::SoundOwner;
+use crate::addresses::{
+    DrawRef, GeneratorOwner, GrooveRef, PatternRef, ScaleRef, SetRef, TrackRef,
+};
 use crate::file::constants::file_format::DRAW_NAMES;
 use crate::objects::generators::registry::kind_of;
 use crate::objects::groove::choice::groove_label;
 use crate::objects::groove::CELLS;
+use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
 use crate::pages::own_editors::EditedSetting;
 
@@ -39,10 +43,11 @@ impl PageObject {
     }
 
     /// The object whose page shows the rows at an address: a named generator's own, a built-in generator's holder's, a
-    /// track's, a scene's, a clip's or a groove's; none for rows of anything else, which no setting edited on a page of
-    /// its own is of.
-    pub fn showing(rows: &RowsAddress) -> Option<PageObject> {
+    /// track's, a scene's, a clip's, a groove's, or a voice part's sound's; none for rows of anything else, which no
+    /// setting edited on a page of its own is of.
+    pub fn showing(scope: ReadScope<'_>, rows: &RowsAddress) -> Option<PageObject> {
         Some(match rows {
+            RowsAddress::VoicePart(part) => return PageObject::sounding(scope, &part.owner),
             RowsAddress::Generator(GeneratorAddress::BuiltIn { holder, .. }) => {
                 PageObject::Holder(holder.clone())
             }
@@ -53,6 +58,16 @@ impl PageObject {
             RowsAddress::Groove(groove) => PageObject::Groove(groove.clone()),
             _ => return None,
         })
+    }
+
+    /// The object whose page shows a sound: the current song's mixers, or the track of the current song that holds an
+    /// instrument; none for an instrument no such track holds, such as a preview's.
+    fn sounding(scope: ReadScope<'_>, owner: &SoundOwner) -> Option<PageObject> {
+        let SoundOwner::Instrument(key) = owner else {
+            return Some(PageObject::Mixers);
+        };
+        let held = InstrumentOwner::of_key(key).filter(|held| held.song == scope.song_name())?;
+        Some(PageObject::Holder(GeneratorOwner::Track(TrackRef { id: held.track })))
     }
 
     /// Whether the set holds it, as its page needs it to.

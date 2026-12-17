@@ -250,7 +250,6 @@ pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels,
 pub const ERR_ROUTES_NEED_PORT: &str = "--list-routes and --track-assign need --midi-port";
 pub const ERR_MIDI_NO_NOTES: &str = "the MIDI file plays no notes";
 pub const ERR_SYNTH_DAEMON_RENDER_FAILED: &str = "the built-in synths could not render the Synth tracks: {answer}";
-pub const ERR_BAD_ARPEGGIO: &str = "arpeggio must be a list of up to {most} whole numbers of semitones from -{highest} to {highest}, got {value!r}";
 pub const ERR_BAD_SOUND_ENGINE: &str = "sound_engine must be one of: {choices}, got {value!r}";
 pub const ERR_BAD_TRACK_TYPE: &str = "track_type must be one of: {choices}, got {value!r}";
 pub const ERR_INSTRUMENT_PLAYS_NOTHING: &str = "instrument ({name}) plays nothing: switch on its MIDI or its Synth";

@@ -3,19 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! SID: the home computer chip's voice, its four waves, ring modulation and sync, and an arpeggio of its own.
 
-pub(crate) mod arpeggio;
 pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
 
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_strings::{marks, synths};
+use llamatron_strings::{errors, marks, synths};
 
-use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
 pub(crate) use self::sound::*;
 use super::{built, offers, tuned, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability};
 use crate::constants::spec;
@@ -27,6 +27,12 @@ use crate::{declared, MatrixOffers, Part};
 /// from the first: a fifth.
 const STARTING_PULSE_WIDTH: i64 = 50;
 const STARTING_INTERVAL: i64 = 7;
+/// The most half steps the second oscillator or a step of the arpeggio moves from the note either way, and the most
+/// steps an arpeggio holds.
+const MOST_INTERVAL: i64 = 24;
+pub const MOST_ARPEGGIO_STEPS: usize = 8;
+/// The frames a second the arpeggio steps at, a step a frame, as the chip's player stepped it.
+pub const FRAMES_PER_SECOND: f64 = 50.0;
 
 pub(crate) static WAVE: Setting<ChoiceKind<SidWave>> =
     Setting::new(spec::WAVE, text::MSG_WAVE, ChoiceKind::named(text::MSG_SID_WAVE_NAMES))
@@ -44,9 +50,18 @@ pub(crate) static INTERVAL: Setting<WholeKind> = declared::bounded(
     marks::MSG_SEMITONES_SHOWN,
 )
 .defaulting_to(STARTING_INTERVAL);
-pub(crate) static ARPEGGIO: Setting<ArpeggioKind> =
-    Setting::new(spec::ARPEGGIO, text::MSG_ARPEGGIO, ArpeggioKind)
-        .short(synths::MSG_ARPEGGIO_LABEL);
+/// The half steps from the note the voice steps through, a step a frame; a blank step is silent for its frame.
+pub static ARPEGGIO: Setting<OptionalListKind<WholeKind>> = Setting::optional(
+    spec::ARPEGGIO,
+    text::MSG_ARPEGGIO,
+    OptionalListKind::counted(
+        WholeKind::between(-MOST_INTERVAL, MOST_INTERVAL),
+        (1, MOST_ARPEGGIO_STEPS),
+    ),
+)
+.error_text(errors::ERR_BAD_VALUE)
+.drawn(ControlKind::OwnEditor)
+.short(synths::MSG_ARPEGGIO_LABEL);
 
 pub(crate) static SID: Part = Part {
     name: spec::SID,

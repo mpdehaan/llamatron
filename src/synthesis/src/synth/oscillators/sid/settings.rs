@@ -8,10 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::text::fill;
-use llamatron_strings::{messages, named};
 
-use super::arpeggio::MOST_STEPS;
 use super::{ARPEGGIO, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
 use crate::constants::spec;
 use crate::registry::part_heading;
@@ -45,17 +42,16 @@ impl HasLayout for SidOscillators {
         SidOscillators { settings }
     }
 
-    /// One column: its Wave, Pulse width, Ring, Sync and Interval, its Arpeggio typed in a prompt, then its Detune and
-    /// Fine.
+    /// One column: its Wave, Pulse width, Ring, Sync and Interval, its Arpeggio edited on a page of its own, then its
+    /// Detune and Fine.
     fn layout() -> ObjectLayout<SidOscillators> {
-        let prompt = named(messages::MSG_ARPEGGIO_PROMPT, &[(fill::MOST, MOST_STEPS.into())]);
         let mut entries = vec![
             ObjectSetting::of(&WAVE),
             ObjectSetting::of(&PULSE_WIDTH),
             ObjectSetting::of(&RING_ON),
             ObjectSetting::of(&SYNC_ON),
             ObjectSetting::of(&INTERVAL),
-            ObjectSetting::of(&ARPEGGIO).titled(prompt),
+            ObjectSetting::of(&ARPEGGIO),
         ];
         entries.extend(detuning::entries());
         oscillators_layout(entries)

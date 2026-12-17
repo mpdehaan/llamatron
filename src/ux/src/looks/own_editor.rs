@@ -31,7 +31,7 @@ pub fn describe_own_editor(
     place: StepPlace,
     room: Option<UiGlassRoom>,
 ) -> Option<UiDetailsDescription> {
-    let object = PageObject::showing(&edited.rows.address())?;
+    let object = PageObject::showing(document.scope(), &edited.rows.address())?;
     let stripe = object_page(&object, document)?.stripe;
     let page = EditorPage { document, edited, place };
     let lines = with_drawing(&page, room, |drawing| drawing.lines())?;

@@ -54,7 +54,7 @@ fn progression_offer(name: &str, chord: usize) -> ChordOffer {
 
 /// The name a progression is shown by in the dialog's title: what its page shows, else its kind's.
 fn progression_name(document: &Document, edited: &EditedSetting) -> String {
-    let object = PageObject::showing(&edited.rows.address());
+    let object = PageObject::showing(document.scope(), &edited.rows.address());
     let shown = object.and_then(|object| object.shown_name(document.scope()));
     shown.unwrap_or_else(|| chords::MSG_LABEL.to_string())
 }
