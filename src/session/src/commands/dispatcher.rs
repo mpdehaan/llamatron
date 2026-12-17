@@ -5,7 +5,9 @@
 //! program's own, the command a key gives there, and performing a command's action.
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
-use llamatron_model::commands::action::{CommandAction, EditRequest, PlaybackRequest, TargetKind};
+use llamatron_model::commands::action::{
+    CommandAction, EditRequest, Move, PlaybackRequest, TargetKind,
+};
 use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Request, Target};
@@ -15,6 +17,10 @@ use crate::commands::keys::command_keys;
 use crate::history::HistoryDirection;
 use crate::input::key::Key;
 use crate::navigation::KeyRegion;
+
+/// The page's tab before the one shown, and the one after.
+pub const TAB_BEFORE: isize = -1;
+pub const TAB_AFTER: isize = 1;
 
 /// Where the keys go: to a dialog open over the page, where only the program's own commands and the lists' take them;
 /// to the page; to the sidebar's list; to the sidebar above its list (its mode icons, its group's name, its filter
@@ -55,7 +61,8 @@ impl KeyScope {
             | CommandScope::InstrumentSide
             | CommandScope::Pattern
             | CommandScope::Steps
-            | CommandScope::Sections => self == KeyScope::Page,
+            | CommandScope::Sections
+            | CommandScope::Tabs => self == KeyScope::Page,
             CommandScope::SidebarList => self == KeyScope::SidebarList,
             CommandScope::SidebarModes => {
                 matches!(self, KeyScope::SidebarList | KeyScope::AboveList)
@@ -146,9 +153,9 @@ impl CommandDispatcher {
         self.taking_keys().into_iter().find(|command| presses(*command, key))
     }
 
-    /// Perform a command, whether pressed with a key or chosen: what the session holds done here, the rest through the
-    /// front end; where what it does is not built yet, the status says so.
-    pub fn perform(host: &mut impl CommandHost, command: Command) {
+    /// Perform a command, pressed with a key or chosen without one: what the session holds done here, the rest through
+    /// the front end; where what it does is not built yet, the status says so.
+    pub fn perform(host: &mut impl CommandHost, command: Command, key: Option<Key>) {
         let Some(action) = command.action() else { return };
         match action.clone() {
             CommandAction::NotBuilt => {
@@ -160,6 +167,7 @@ impl CommandDispatcher {
                     host.run_operation(operation, Request::new(target));
                 }
             }
+            CommandAction::Navigate(Move::Tab) => host.show_tab_beside(tab_step(key)),
             CommandAction::Navigate(to) => host.navigate(to),
             CommandAction::Playback(PlaybackRequest::Play | PlaybackRequest::Listen)
                 if host.session().playback.is_playing() =>
@@ -198,6 +206,16 @@ fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
         TargetKind::Song => Some(Target::Song),
         TargetKind::Exports => Some(Target::Exports(ExportKind::offers())),
         _ => host.target(kind),
+    }
+}
+
+/// How many tabs along its row a key shows the page's tab: PgUp the one before; PgDn, or chosen without a key, the one
+/// after.
+fn tab_step(key: Option<Key>) -> isize {
+    if key == Some(Key::PageUp) {
+        TAB_BEFORE
+    } else {
+        TAB_AFTER
     }
 }
 

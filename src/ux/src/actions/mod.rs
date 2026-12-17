@@ -58,7 +58,7 @@ pub fn is_built(command: Command) -> bool {
 pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
     match pattern_doing(command) {
         Some(does) => does(window, key),
-        None => CommandDispatcher::perform(window, command),
+        None => CommandDispatcher::perform(window, command, key),
     }
 }
 

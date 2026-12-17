@@ -19,7 +19,7 @@ use crate::commands::action::CommandAction::{
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{Help, Songs};
 use crate::commands::action::Move::{
-    Back, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage,
+    Back, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage, Tab,
     ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Play, Silence, Stop};
@@ -30,7 +30,8 @@ use crate::commands::action::TargetKind::{
 use crate::commands::action::{CommandAction, EditRequest};
 use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
 use crate::commands::availability::CommandScope::{
-    Arrange, Everywhere, InstrumentSide, Lists, Pattern, Sections, SidebarList, SidebarModes, Steps,
+    Arrange, Everywhere, InstrumentSide, Lists, Pattern, Sections, SidebarList, SidebarModes,
+    Steps, Tabs,
 };
 use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
@@ -91,6 +92,7 @@ pub enum Command {
     KeyswitchMap,
     ResetPart,
     NextTab,
+    SwitchTab,
     InsertStep,
     RemoveStep,
     CellLength,
@@ -212,7 +214,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 90] = [
+static DEFINITIONS: [(Command, CommandDefinition); 91] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
@@ -573,6 +575,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 90] = [
         )
         .when(EnabledWhen(Fact::OnSection)),
     ),
+    // The text UI's words for its PgUp and PgDn on a page of fields with other tabs (3581 A).
+    (Command::SwitchTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))),
     (
         Command::Add,
         CommandDefinition::new(

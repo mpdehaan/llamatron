@@ -79,6 +79,8 @@ The pages of fields: the file settings' Set and Song tabs, a track's, a scene's 
 tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it
+- `PgUp` and `PgDn` Next tab: the tab before and after, stopping at either end, on a page of more than one tab but a
+  pattern's, where `Tab` is Next tab
 - `[` and `]` step a value · digits type a number · `ENTER` types or opens a choice's picker · `Space` or `ENTER`
   flips a toggle · `Bksp` gives the setting back to its default or to the level above
 - A click puts the cursor on a field; a click on a field of choices opens its picker; a right click does what `Bksp`

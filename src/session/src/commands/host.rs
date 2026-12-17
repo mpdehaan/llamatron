@@ -25,6 +25,9 @@ pub trait CommandHost {
     /// Move where the person is.
     fn navigate(&mut self, to: Move);
 
+    /// Show the page's tab so many along its row from the one shown, where there is one.
+    fn show_tab_beside(&mut self, by: isize);
+
     /// Carry out what only the program can do.
     fn carry_out(&mut self, request: ProgramRequest);
 

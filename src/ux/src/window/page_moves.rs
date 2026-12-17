@@ -26,8 +26,6 @@ pub enum UiPageMove {
     Cursor(Focus),
     /// A page opens over the others.
     Open(PageAddress),
-    /// Another tab is shown, the cursor where its description puts it.
-    TabShown,
     /// The cursor goes to a choice field, whose picker opens on its choices.
     Pick(FieldId, FieldPicker),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.

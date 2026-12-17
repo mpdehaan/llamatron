@@ -989,7 +989,6 @@ impl UiWindow {
                 self.land_in_drawing();
             }
             UiPageMove::Cursor(place) => visit.cursor = Some(place),
-            UiPageMove::TabShown => visit.cursor = None,
             UiPageMove::Open(address) => {
                 self.open(address);
             }

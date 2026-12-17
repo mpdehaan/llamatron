@@ -10,13 +10,16 @@ use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
+use llamatron_session::commands::dispatcher::TAB_AFTER;
 use llamatron_session::commands::host::CommandHost;
 use llamatron_session::set_session::SetSession;
 
+use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::glass::UiTypeSizeStep;
+use crate::window::live_page::shown_tab_beside;
 use crate::window::UiWindow;
 
 /// Step back one mode, or on one.
@@ -72,6 +75,17 @@ impl CommandHost for UiWindow {
             Move::Section => {
                 self.open_or_close_section();
             }
+            Move::Tab => self.show_tab_beside(TAB_AFTER),
+        }
+    }
+
+    /// The page's tab so many along its row shown, the cursor put where the tab places it, as on any tab shown.
+    fn show_tab_beside(&mut self, by: isize) {
+        let page = self.describe_page();
+        let UiPageDescription::Details(details) = &*page else { return };
+        let visit = self.session.navigation.trail_mut().top_mut();
+        if shown_tab_beside(details, visit, by).is_some() {
+            visit.cursor = None;
         }
     }
 

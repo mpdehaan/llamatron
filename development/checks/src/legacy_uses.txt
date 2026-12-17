@@ -113,8 +113,6 @@ src/strings/src/text/legends.rs MSG_FROM_SUBGENRE_WHAT
 src/strings/src/text/legends.rs MSG_LISTEN_WHAT
 src/strings/src/text/legends.rs MSG_LISTEN_WITH_BAND_WHAT
 src/strings/src/text/legends.rs MSG_STOP_LISTENING_WHAT
-src/strings/src/text/legends.rs PAGE_DOWN
-src/strings/src/text/legends.rs PAGE_UP
 src/strings/src/text/legends.rs RESET
 src/strings/src/text/marks.rs MSG_ENERGY_EMPTY
 src/strings/src/text/marks.rs MSG_ENERGY_FULL

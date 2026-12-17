@@ -90,6 +90,7 @@ impl UiWindow {
                 (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
+                (Fact::HasOtherTabs, self.has_other_tabs()),
                 (Fact::OnSection, matches!(self.page_cursor(), Some(Focus::Section(_)))),
             ]
             .into_iter()
@@ -139,6 +140,19 @@ impl UiWindow {
     /// Where the page's cursor is, as the page is described.
     fn page_cursor(&self) -> Option<Focus> {
         self.describe_page().cursor_place()
+    }
+
+    /// Whether the page shown has more than one tab, its cursor off a row of steps, where PgUp and PgDn go to the
+    /// section before and after; a pattern's page shows its next tab by its own Tab (3660).
+    fn has_other_tabs(&self) -> bool {
+        let cursor = self.session.navigation.trail().top().cursor.as_ref();
+        let is_on_steps = matches!(cursor, Some(Focus::GridCell | Focus::Section(_)));
+        let page = self.describe_page();
+        let tabs = match &*page {
+            UiPageDescription::Details(details) => details.tabs.labels.len(),
+            _ => 0,
+        };
+        !is_on_steps && !self.page_address().is_pattern() && tabs > 1
     }
 
     /// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is

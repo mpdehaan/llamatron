@@ -63,6 +63,7 @@ pub enum Fact {
     HasReadyProgressions,
     HasKitInstrument,
     HasSections,
+    HasOtherTabs,
     OnSection,
     ListAddedTo,
     InPatternsMode,
@@ -103,7 +104,8 @@ impl Fact {
 
 /// The part of the program whose commands a command is one of, in the order a key is matched: the program's own,
 /// shown everywhere; Arrange's; a track's Instrument side's; a pattern's page's; a page's with a row of steps, a
-/// pattern's or a setting's own editor's; a page's with sections that open and close; the sidebar's list's; the
+/// pattern's or a setting's own editor's; a page's with sections that open and close; a page's with other tabs, away
+/// from a row of steps; the sidebar's list's; the
 /// sidebar's modes', reached from its mode icons and its list alike; and the lists' edits of their rows, reached from
 /// the sidebar and from the songs' dropdown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,6 +116,7 @@ pub enum CommandScope {
     Pattern,
     Steps,
     Sections,
+    Tabs,
     SidebarList,
     SidebarModes,
     Lists,
@@ -132,6 +135,7 @@ impl CommandScope {
             CommandScope::Pattern => context.has(Fact::OnPattern),
             CommandScope::Steps => context.has(Fact::OnPattern) || context.has(Fact::OnGrid),
             CommandScope::Sections => context.has(Fact::HasSections),
+            CommandScope::Tabs => context.has(Fact::HasOtherTabs),
         }
     }
 }

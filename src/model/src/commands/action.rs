@@ -47,7 +47,7 @@ pub enum TargetKind {
 /// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the
 /// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen,
 /// or the one whose icon is under its cursor; the mode before or after the one shown; the section under the cursor
-/// opened or closed.
+/// opened or closed; the page's tab before or after the one shown, as the key pressed says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
     Back,
@@ -60,6 +60,7 @@ pub enum Move {
     PreviousMode,
     NextMode,
     Section,
+    Tab,
 }
 
 /// A request of what plays: the song played by where the person is, what the page shows listened to, everything

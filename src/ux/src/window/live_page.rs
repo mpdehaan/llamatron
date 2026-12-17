@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key or a click does on a page drawn from the open set, the page's tab kept on its visit: from a field the
 //! arrows move by where the fields stand, Up from one with nothing above it going to the tab shown; elsewhere Up and Down
-//! move along the page's places, and Left and Right along its row of tabs, showing each; PgUp and PgDn show the tab
-//! before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
+//! move along the page's places, and Left and Right along its row of tabs, showing each, as Next tab's PgUp and PgDn
+//! show the tab before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
 //! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
@@ -13,6 +13,7 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::own_editors::{EditedSetting, OwnEditor};
+use llamatron_session::commands::dispatcher::{TAB_AFTER, TAB_BEFORE};
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -169,7 +170,7 @@ fn press(
     current: Option<&Focus>,
     key: Key,
 ) -> UiPageMove {
-    let by = if matches!(key, Key::Left | Key::PageUp) { -1 } else { 1 };
+    let by = if key == Key::Left { TAB_BEFORE } else { TAB_AFTER };
     match (key, current) {
         (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(name))) => {
             match field_toward(details, name, key) {
@@ -181,11 +182,6 @@ fn press(
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
-        (Key::PageUp | Key::PageDown, _) => {
-            let shown = details.chosen_tab().and_then(|tab| tab.name);
-            let moved = shown.and_then(|shown| beside(details, visit, shown, by));
-            moved.map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
-        }
         (Key::Enter, Some(place @ Focus::Row(_))) => opened_from_list(details, place),
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         _ if details.list.is_some() && command_keys(Command::Add).keys.contains(&key) => {
@@ -208,6 +204,17 @@ fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) ->
     is_shown
 }
 
+/// Show the tab a number of places before or after the tab shown, and say its name; none past either end (the page's
+/// Next tab, PgUp and PgDn).
+pub(crate) fn shown_tab_beside(
+    details: &UiDetailsDescription,
+    visit: &mut PageVisit,
+    by: isize,
+) -> Option<TabName> {
+    let shown = details.chosen_tab()?.name?;
+    beside(details, visit, shown, by)
+}
+
 /// Show the tab or side a number of places before or after a tab or side in its row, and say its name; none past either
 /// end.
 fn beside(
@@ -227,11 +234,20 @@ fn beside(
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::constants::tabs;
     use llamatron_session::input::key::Key;
+    use llamatron_session::navigation::focus::Focus;
 
     use crate::testing::constants::TEST_SCENE;
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
+    use crate::window::pattern_edits_tests::{
+        down_into_drawing, melodic_pattern, on_pattern, press, wizard_song,
+    };
+    use crate::window::pattern_keys_tests::cursor_row;
+
+    /// The most presses of Up a walk from a pattern's steps to its fields takes.
+    const MOST_UPS: usize = 64;
 
     /// A scene's page drawn from the set keeps the tab it shows itself: PgDn and PgUp show the tab after and before, a
     /// click on a tab shows it, and the page stays on it while the cursor moves.
@@ -250,5 +266,32 @@ mod tests {
         let last = last.expect("the scene's page has tabs");
         assert!(reader.click(&last, UiClickCount::Single));
         assert_eq!(reader.chosen_tab(), Some(last.as_str()), "a click shows its tab");
+    }
+
+    /// On a pattern's steps PgDn goes to the next section, the Grid tab staying shown; on its fields over the steps it
+    /// shows no other tab, as in the text UI's pattern editor, the page's Tab showing its next tab (3660).
+    #[test]
+    fn pgdn_on_a_patterns_steps_goes_to_the_next_section_and_never_shows_another_tab() {
+        let name = melodic_pattern(&wizard_song());
+        let mut window = on_pattern(&name);
+        down_into_drawing(&mut window, tabs::GRID);
+        let (row, _) = cursor_row(&window);
+        press(&mut window, &[Key::PageDown]);
+        let visit = window.session.navigation.trail().top();
+        assert_eq!(visit.tab, Some(tabs::GRID), "the Grid stays shown");
+        assert_ne!(cursor_row(&window).0, row, "PgDn goes to the next section");
+        assert_eq!(window.dispatcher().command_for(Key::PageDown), None, "Next tab takes no key");
+        for _ in 0..MOST_UPS {
+            if matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))) {
+                break;
+            }
+            press(&mut window, &[Key::Up]);
+        }
+        assert!(matches!(window.session.navigation.trail().top().cursor, Some(Focus::Field(_))));
+        assert_eq!(window.dispatcher().command_for(Key::PageDown), None, "on the fields too");
+        press(&mut window, &[Key::PageDown]);
+        assert_eq!(window.session.navigation.trail().top().tab, Some(tabs::GRID), "no other tab");
+        press(&mut window, &[Key::Tab]);
+        assert_ne!(window.session.navigation.trail().top().tab, Some(tabs::GRID), "Tab's next tab");
     }
 }

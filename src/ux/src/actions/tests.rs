@@ -21,10 +21,11 @@ use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
+use llamatron_strings::text::legends::KeyName;
 use llamatron_strings::text::window::{
     ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
-    MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP,
-    MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
+    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::{hint, is_built, perform, shown_keys, title};
@@ -308,6 +309,31 @@ fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
             "Arrange's scene header lists {title}: {listed:?}"
         );
     }
+}
+
+/// F1's keys list lists Next tab with its keys PgUp/PgDn on a page with other tabs, a scene's (3581 A), and not on
+/// Arrange, which has no tabs.
+#[test]
+fn the_keys_list_lists_next_tab_with_pgup_and_pgdn_on_a_page_with_other_tabs() {
+    let keys = shown_keys(Command::SwitchTab).expect("Next tab's keys show");
+    let page_keys = [KeyName::PAGE_UP, KeyName::PAGE_DOWN].join(MSG_WINDOW_KEYS_JOINED);
+    assert_eq!(keys, page_keys);
+    let mut reader = on_arranges(TEST_SCENE);
+    let listed = keys_listed(&mut reader);
+    assert!(!listed.iter().any(|title| title == ActionTitle::NEXT_TAB), "Arrange: {listed:?}");
+    reader.press(Key::F1);
+    assert!(reader.click(TEST_SCENE, UiClickCount::Double), "the scene's page opens");
+    reader.press(Key::F1);
+    let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
+        panic!("the keys list opens");
+    };
+    let UiPageDescription::List(list) = look.as_ref() else { panic!("the keys list is a list") };
+    let is_listed = list.rows.iter().any(|row| {
+        row.cells
+            .windows(CELLS_A_KEY)
+            .any(|key| key == [keys.clone(), ActionTitle::NEXT_TAB.into()])
+    });
+    assert!(is_listed, "the scene's page lists Next tab with PgUp/PgDn");
 }
 
 /// The titles of the keys list's columns, GLOBAL's and THIS SCREEN's two, each a key's title its last cell.
