@@ -6,7 +6,7 @@ A code design estimates its net lines of `src/` outside tests and counts the pla
 
 ## The flow of work
 
-A feature or refactoring passes these stages in order, each gate shown in the conversation; a small fix (lines inside existing functions only) skips 2 and 3.
+A feature or refactoring passes these stages in order, each gate shown in the conversation; a small fix (lines inside existing functions only) skips 2 and 3. A feature reaches `main` only when it works for a person: no batch of a feature lands until the whole feature does what it is for, checked by a test of what a person sees or hears, and its documents land with it, never before (3320 A).
 
 | Stage | Gate |
 | --- | --- |
