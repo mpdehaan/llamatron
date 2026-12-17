@@ -274,7 +274,8 @@ pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: 
     }
 }
 
-/// J on a row of the sidebar's list opens the row's page; ESC goes back.
+/// J on a row of the sidebar's list opens the row's page, its caption or its glass naming the row, whichever tab it
+/// opens on; ESC goes back.
 pub(crate) fn j_on_a_sidebar_row_opens_its_page(tour: &mut UiTour) {
     let rows = choose_mode(tour, PATTERNS);
     let Some(row) = rows.first() else {
@@ -282,8 +283,8 @@ pub(crate) fn j_on_a_sidebar_row_opens_its_page(tour: &mut UiTour) {
     };
     tour.click_row(row);
     tour.press(&[JUMP]);
-    let opened = tour.stop().shown.text;
-    tour.expect(opened.contains(row.as_str()), format!("J on {row} opens a page without it"));
+    let opened = tour.stop();
+    tour.expect(opened.names(row), format!("J on {row} opens a page without it"));
     tour.press(&["Escape"]);
     let caption = tour.stop().covering.caption;
     tour.expect(caption.is_empty(), format!("ESC from {row}'s page leaves {caption}"));
