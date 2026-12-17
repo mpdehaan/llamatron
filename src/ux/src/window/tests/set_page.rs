@@ -29,6 +29,16 @@ use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
 use crate::window::tests::{choose, key};
 use crate::window::UiWindow;
 
+/// The titles of the tabs of the page shown.
+fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
+    reader
+        .details()
+        .iter()
+        .flat_map(|page| &page.tabs.labels)
+        .map(|tab| tab.title.clone())
+        .collect()
+}
+
 /// The actions of the buttons under the page shown.
 fn page_buttons(reader: &UiDescriptionReader) -> Vec<Command> {
     reader.details().iter().flat_map(|page| &page.buttons).map(|button| button.action).collect()
@@ -55,7 +65,7 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
 fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::SetSettings));
-    assert_eq!(reader.tab_titles(), [MSG_SET_TAB, MSG_SONG_TAB]);
+    assert_eq!(tab_titles(&reader), [MSG_SET_TAB, MSG_SONG_TAB]);
     assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
     let buttons = [Command::NewSet, Command::Open, Command::Save, Command::SaveAs];
     assert_eq!(page_buttons(&reader), buttons);

@@ -69,9 +69,8 @@ impl Page {
 
     /// The page's tabs for an object as it stands, in order, its name above the first where the page shows it there.
     pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
-        let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
         let mut tabs: Vec<PageTab> =
-            self.tabs.iter().flat_map(|source| source.tabs(object, scope, &later)).collect();
+            self.tabs.iter().flat_map(|source| source.tabs(object, scope)).collect();
         if let (PageHead::Name, Some(first)) = (self.head, tabs.first_mut()) {
             first.head = object.own_name(scope).map(TabHead::Name);
         }
@@ -137,15 +136,13 @@ pub enum PageHead {
     Name,
 }
 
-/// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
-/// those another source of the page places on their own; one of those tabs, where its source stands; the current
-/// song's tabs, the choice of the current song above the first; a tab for each generator the object holds
+/// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them; the
+/// current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
 /// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs a front end draws
 /// the object on, as it stands; or a tab for each of the current song's mixers.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
-    OwnTab(OwnTab),
     CurrentSong,
     Mixers,
     Generators { is_group_start: bool },
@@ -161,34 +158,12 @@ pub struct TabDrawings {
     pub lines: fn(&PageObject, ReadScope<'_>) -> Vec<Vec<PageField>>,
 }
 
-/// One of the object's own tabs, placed where its source stands among the page's: the tabs its type's layout places,
-/// and the tab's name.
-#[derive(Clone, Copy)]
-pub struct OwnTab {
-    pub placed: fn(&SharedRows) -> Vec<PageTab>,
-    pub name: TabName,
-}
-
 impl TabSource {
-    /// The name of the own tab the source places on its own; none for another source.
-    fn own_tab_name(&self) -> Option<TabName> {
-        let TabSource::OwnTab(own_tab) = self else { return None };
-        Some(own_tab.name)
-    }
-
     /// The tabs the source gives for an object as it stands, those placed on settings on the rows of the settings' own
     /// object.
-    fn tabs(&self, object: &PageObject, scope: ReadScope<'_>, later: &[TabName]) -> Vec<PageTab> {
-        let own = |placed: fn(&SharedRows) -> Vec<PageTab>| {
-            object.rows().map_or_else(Vec::new, |rows| placed(&rows))
-        };
+    fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         match self {
-            TabSource::Own(placed) => {
-                own(*placed).into_iter().filter(|tab| !later.contains(&tab.name)).collect()
-            }
-            TabSource::OwnTab(own_tab) => {
-                own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
-            }
+            TabSource::Own(placed) => object.rows().map_or_else(Vec::new, |rows| placed(&rows)),
             TabSource::Mixers => mixer_tabs(scope),
             TabSource::CurrentSong => {
                 let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());

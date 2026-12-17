@@ -441,7 +441,6 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     .with_tab(SettingsTab {
         name: tabs::CHORDS,
         top: vec![MODE.id()],
-        remarks: &[],
         columns: vec![
             (Some(MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),
             (Some(MSG_FOLLOW_HEADING), vec![CHORDS_FROM.id()]),

@@ -11,7 +11,6 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -19,11 +18,9 @@ use llamatron_math::Rational;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::constants::tabs;
-use crate::file::constants::file_format::{FadeWords, PatternWords, TIME_SIGNATURE_CHOICES};
+use crate::file::constants::file_format::{PatternWords, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
-use crate::objects::choices::fade_apply::{FadeApply, FADE_APPLY_NAMES};
-use crate::objects::choices::ramp::{bars, fades_tab, loudness, RampSettings};
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::pattern::Pattern;
 use crate::objects::setlist::{self, Setlist};
@@ -63,36 +60,6 @@ pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
 /// The group the Patterns page lists the pattern under; none where it is left out.
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
-/// The pattern's fade in, over the first time it plays in a clip or each time.
-pub static FADE_IN: RampSettings<WholeKind> = RampSettings {
-    start: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: loudness(FadeWords::IN_END, labels::MSG_FADE_IN_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
-    over: bars(FadeWords::IN_OVER, labels::MSG_FADE_IN_OVER_LABEL),
-};
-/// The pattern's fade out, over the last time it plays in a clip or each time.
-pub static FADE_OUT: RampSettings<WholeKind> = RampSettings {
-    start: loudness(FadeWords::OUT_START, labels::MSG_FADE_OUT_START_LABEL)
-        .short(labels::MSG_START_RAMP_PART),
-    end: loudness(FadeWords::OUT_END, labels::MSG_FADE_OUT_END_LABEL)
-        .short(labels::MSG_END_RAMP_PART),
-    over: bars(FadeWords::OUT_OVER, labels::MSG_FADE_OUT_OVER_LABEL),
-};
-/// Whether the fade in plays once in a clip or each time the pattern plays.
-pub static FADE_IN_APPLY: Setting<ChoiceKind<FadeApply>> =
-    fade_apply(FadeWords::IN_APPLY, labels::MSG_FADE_IN_APPLY_LABEL);
-/// Whether the fade out plays once in a clip or each time the pattern plays.
-pub static FADE_OUT_APPLY: Setting<ChoiceKind<FadeApply>> =
-    fade_apply(FadeWords::OUT_APPLY, labels::MSG_FADE_OUT_APPLY_LABEL);
-
-/// When a fade of the pattern plays, once where it is left out.
-const fn fade_apply(name: &'static str, label: &'static str) -> Setting<ChoiceKind<FadeApply>> {
-    Setting::new(name, label, ChoiceKind::named(FADE_APPLY_NAMES))
-        .error_text(errors::ERR_BAD_FADE_APPLY)
-        .short(labels::MSG_APPLY_RAMP_PART)
-}
-
 /// Where a pattern's page shows it: its set, and the current song, whose time signature and entry size it plays where
 /// it leaves its own out.
 pub struct PatternContext<'a> {
@@ -103,29 +70,18 @@ pub struct PatternContext<'a> {
 /// A pattern's settings in the file's order, each it may leave out taking its value from the set or the song; its
 /// page's Details tab shows those a person changes on the pattern.
 pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
-    let mut entries = vec![
+    ObjectLayout::filed(vec![
         ObjectSetting::of(&STEP_SIZE).inherited_from(InheritedFrom::Set, set_step_size),
         ObjectSetting::of(&TIME_SIGNATURE).inherited_from(InheritedFrom::Song, song_time_signature),
         ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
         ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::of(&GROUP),
-    ];
-    entries.extend(FADE_IN.entries());
-    entries.push(ObjectSetting::of(&FADE_IN_APPLY));
-    entries.extend(FADE_OUT.entries());
-    entries.push(ObjectSetting::of(&FADE_OUT_APPLY));
-    let fades =
-        [[FADE_IN.ids(), vec![FADE_IN_APPLY.id()]], [FADE_OUT.ids(), vec![FADE_OUT_APPLY.id()]]];
-    ObjectLayout::filed(entries)
-        .tab(
-            tabs::DETAILS,
-            vec![(
-                None,
-                vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), ENTRY_SIZE.id(), DIRECTION.id()],
-            )],
-        )
-        .with_tab(fades_tab(fades.map(|ids| ids.concat())))
+    ])
+    .tab(
+        tabs::DETAILS,
+        vec![(None, vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), ENTRY_SIZE.id(), DIRECTION.id()])],
+    )
 }
 
 /// The set's step size, which a pattern plays where it leaves its own out.

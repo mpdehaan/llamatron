@@ -242,7 +242,6 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         let settings = SettingsTab {
             name: tabs::SETTINGS,
             top: vec![NAME.id()],
-            remarks: &[],
             columns: vec![
                 (Some(labels::MSG_ORDER_HEADING), order),
                 (Some(labels::MSG_PLAYING_HEADING), vec![SCALE.id(), GRAB_TRACK.id()]),

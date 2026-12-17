@@ -42,22 +42,6 @@ impl VelocityWords {
     pub(crate) const OUT_OVER: &'static str = "velocity_out_over";
 }
 
-/// The keys of a scene's and a pattern's fades.
-pub struct FadeWords;
-
-impl FadeWords {
-    pub(crate) const IN_START: &'static str = "fade_in_start";
-    pub(crate) const IN_END: &'static str = "fade_in_end";
-    pub(crate) const IN_OVER: &'static str = "fade_in_over";
-    pub(crate) const IN_APPLY: &'static str = "fade_in_apply";
-    pub(crate) const OUT_START: &'static str = "fade_out_start";
-    pub(crate) const OUT_END: &'static str = "fade_out_end";
-    pub(crate) const OUT_OVER: &'static str = "fade_out_over";
-    pub(crate) const OUT_APPLY: &'static str = "fade_out_apply";
-    pub(crate) const ONCE: &'static str = "once";
-    pub(crate) const EACH_TIME: &'static str = "each_time";
-}
-
 pub struct SectionKindWords;
 
 impl SectionKindWords {

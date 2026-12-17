@@ -15,7 +15,6 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 use llamatron_session::navigation::grid::PointerPress;
 use llamatron_session::pattern_page::roll_edits::RollDrag;
@@ -70,7 +69,7 @@ impl UiWindow {
     /// pointer, the session puts the cursor there and says what the click does, and the window does it; a single
     /// press on a note of the roll then begins a drag of it. False for a click anywhere else.
     pub(crate) fn click_on_pattern(&mut self, press: &UiPointerPress) -> bool {
-        let Some(shown) = self.shown_pattern().filter(|shown| is_pattern_drawing(shown.tab)) else {
+        let Some(shown) = self.shown_pattern().filter(|shown| shown.tab != tabs::DETAILS) else {
             return false;
         };
         let Some(cell) = press.cell else { return false };

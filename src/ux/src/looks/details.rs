@@ -37,7 +37,6 @@ use crate::description::details::{
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{toggle_cells, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
-use crate::looks::remarks::tab_remarks;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
@@ -135,7 +134,6 @@ pub fn describe_sourced_page(
         groups,
         cursor,
         table,
-        grid: tab_remarks(shown.remarks),
         ..UiDetailsDescription::new(page.stripe)
     };
     if let Some(list) = &shown.list {

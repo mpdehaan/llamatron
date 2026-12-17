@@ -104,8 +104,8 @@ pub enum TabHead {
 
 /// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
 /// over a pattern's drawing, its rows above its columns, its columns, its blocks beside them, its table under them, its
-/// list in their place, its remarks under everything, its mark where it has one, and whether it starts a group of tabs,
-/// as a page's first tab always does.
+/// list in their place, its mark where it has one, and whether it starts a group of tabs, as a page's first tab always
+/// does.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -116,7 +116,6 @@ pub struct PageTab {
     pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
-    pub remarks: &'static [&'static str],
     pub is_on: Option<bool>,
     pub is_group_start: bool,
 }
@@ -133,7 +132,6 @@ impl PageTab {
             blocks: Vec::new(),
             table: None,
             list: None,
-            remarks: &[],
             is_on: None,
             is_group_start: false,
         }
@@ -153,7 +151,6 @@ impl PageTab {
         PageTab {
             top: PageRow::settings(rows, &placed.top),
             columns: placed.columns.into_iter().map(column).collect(),
-            remarks: placed.remarks,
             ..PageTab::new(placed.name)
         }
     }

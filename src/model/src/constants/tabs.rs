@@ -26,7 +26,6 @@ pub const CC_LANES: TabName =
     TabName::new("cc_lanes", labels::MSG_CC_LANES_TAB).with_icon(Icon::ChartLine);
 pub const VELOCITY: TabName =
     TabName::new("velocity", labels::MSG_VELOCITY_TAB).with_icon(Icon::Gauge);
-pub const FADES: TabName = TabName::new("fades", labels::MSG_FADES_TAB).with_icon(Icon::Volume);
 pub const TEMPO_RAMPS: TabName =
     TabName::new("tempo_ramps", labels::MSG_TEMPO_RAMPS_TAB).with_icon(Icon::SimpleGauge);
 pub const SHAPES: TabName = TabName::new("shapes", labels::MSG_SHAPES_TAB).with_icon(Icon::Curve);

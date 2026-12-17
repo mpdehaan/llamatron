@@ -8,7 +8,6 @@ pub mod accidental_sign;
 pub mod chord_quality;
 pub mod constants;
 pub mod drifted_value;
-pub mod fade_apply;
 pub mod follow_action;
 pub mod guitar;
 pub mod guitar_stroke;

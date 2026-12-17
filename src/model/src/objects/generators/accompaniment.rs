@@ -510,7 +510,6 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     .with_tab(SettingsTab {
         name: tabs::ACCOMPANIMENT,
         top: vec![MODE.id()],
-        remarks: &[],
         columns: vec![
             (None, keys_band),
             (Some(MSG_STRUM_HEADING), strum),

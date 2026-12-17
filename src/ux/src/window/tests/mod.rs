@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod exporting;
-mod fades;
 pub(super) mod fluidsynth_full;
 mod import_midi;
 mod instrument_side;

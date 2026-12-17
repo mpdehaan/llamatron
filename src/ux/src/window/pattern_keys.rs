@@ -17,7 +17,6 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
@@ -77,11 +76,11 @@ impl UiWindow {
     /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so
     /// that the keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto
     /// its scale's root in the default octave on the first step, the roll scrolled to center that row; on the Grid and
-    /// the Kit onto the first step. Nothing on a tab of the pattern's settings or another page.
+    /// the Kit onto the first step. Nothing on Details or another page.
     pub(crate) fn land_in_drawing(&mut self) {
         let document = &self.session.document;
         let shown = shown_pattern(document, self.session.navigation.trail().top());
-        let Some(shown) = shown.filter(|shown| is_pattern_drawing(shown.tab)) else {
+        let Some(shown) = shown.filter(|shown| shown.tab != tabs::DETAILS) else {
             return;
         };
         let page = shown.page(document);
@@ -100,7 +99,7 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else {
             return false;
         };
-        if !is_pattern_drawing(shown.tab) {
+        if shown.tab == tabs::DETAILS {
             return false;
         }
         match self.session.navigation.trail().top().cursor.clone() {
@@ -250,7 +249,7 @@ impl UiWindow {
     /// a click on it giving the command as its keys do (2474); none on any other page or tab. A dialog or a dropdown
     /// open over the page leaves it as it was, so that the page under it never changes.
     pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
-        let is_drawn = self.pattern_tab().is_some_and(is_pattern_drawing);
+        let is_drawn = self.pattern_tab().is_some_and(|tab| tab != tabs::DETAILS);
         if !is_drawn && self.own_editor().is_none() {
             return Vec::new();
         }
