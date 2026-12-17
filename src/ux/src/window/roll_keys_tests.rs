@@ -13,11 +13,13 @@ use llamatron_model::objects::pattern::note_edits::{
     ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
 };
 use llamatron_model::objects::pattern::notes::note_steps;
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::KeyRegion;
+use llamatron_strings::labels::MungeLabel;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
@@ -28,9 +30,11 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetTable;
+use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const ENTRY_SIZE_KEY: Key = Key::Character('e');
+const MUNGE_KEY: Key = Key::Character('m');
 
 /// The web engine's names of the keys the tests press.
 const DOWN_KEY: Key = Key::Down;
@@ -233,6 +237,33 @@ fn the_roll_opens_centered_on_the_patterns_first_note_even_after_scrolling_away(
     let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
     click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
     assert_eq!(centered(&mut window).0, first, "the Roll chosen again centers the first note");
+}
+
+/// The Roll opens on a pattern with no notes with its cursor on the scale's root in the pattern's default octave, that
+/// row in the middle of the rows shown: the pattern cleared by Munge's Clear every, every one step.
+#[test]
+fn the_roll_opens_centered_on_the_scales_root_at_the_default_octave_when_the_pattern_has_no_notes()
+{
+    let every_step = 1;
+    let name = melodic_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    press(&mut window, &[MUNGE_KEY]);
+    assert!(pick(&mut window, MungeLabel::CLEAR_EVERY), "Clear every is in Munge's list");
+    type_and_answer(&mut window, &every_step.to_string());
+    let document = &window.session.document;
+    let pattern = document.setlist().pattern(&name).expect("the pattern");
+    assert!(note_steps(pattern).is_empty(), "the pattern has no notes");
+    let roll = Roll::of(document.scope(), &name);
+    let root = roll.row_label(roll.default_octave * roll.per_octave);
+    down_into_drawing(&mut window, tabs::ROLL);
+    let (rows, on) = roll_view(&mut window);
+    let note_and_degree = 2;
+    let words = |label: &str| {
+        label.split_whitespace().take(note_and_degree).map(str::to_string).collect::<Vec<_>>()
+    };
+    assert_eq!(words(&on), words(&root), "the cursor on the scale's root at the default octave");
+    let at = rows.iter().position(|row| *row == on).expect("the cursor's row shown");
+    assert!(at.abs_diff(rows.len() / 2) <= 1, "row {at} of {} is the middle", rows.len());
 }
 
 /// The piano roll scrolls only to keep its cursor in sight, as the text UI's does: Down inside the view moves the
