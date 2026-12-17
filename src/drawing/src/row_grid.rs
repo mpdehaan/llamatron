@@ -4,8 +4,8 @@
 //! Draws the grid of a one-row editor, such as a groove's cells or an arpeggiator's offsets: its labels and cells as
 //! text, and its frame, the lines between its cells, its gauge's bars and its cursor as shapes under the text.
 
-use crate::drawn::{Dot, Drawing, Primitive, Role, DOTS_ACROSS};
-use crate::pattern_grid::{column_middle, line_middle, outline, rule_middle, RuledLineKind};
+use crate::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
+use crate::pattern_grid::{outline, ruled_frame, RuledLineKind};
 use crate::text::{cell_width, Text};
 use crate::theme::style_of;
 use crate::vertical_gauge::{bar_box, GaugeFill};
@@ -170,24 +170,9 @@ impl RowGrid {
                 _ => None,
             })
             .collect();
-        let right = self.cell_left(self.count) - BAR_WIDTH;
-        let across = rules.iter().map(|(line, kind)| {
-            let y = line_middle(*line);
-            let (from, to) = (Dot { x: column_middle(0), y }, Dot { x: column_middle(right), y });
-            Primitive::Line { from, to, role: kind.role() }
-        });
-        drawing.primitives.extend(across);
-        let top = rule_middle(&rules, RuledLineKind::Top);
-        let bottom = rule_middle(&rules, RuledLineKind::Bottom);
-        let (Some(top), Some(bottom)) = (top, bottom) else { return };
-        let inner = (0..self.count).map(|place| self.cell_left(place) - BAR_WIDTH);
-        let sides = [(0, Role::GridFrame), (right, Role::GridFrame)];
-        let bars = sides.into_iter().chain(inner.map(|column| (column, Role::GridLine)));
-        let down = bars.map(|(column, role)| {
-            let x = column_middle(column);
-            Primitive::Line { from: Dot { x, y: top }, to: Dot { x, y: bottom }, role }
-        });
-        drawing.primitives.extend(down);
+        let inner = (0..=self.count).map(|place| self.cell_left(place) - BAR_WIDTH);
+        let bars: Vec<usize> = std::iter::once(0).chain(inner).collect();
+        drawing.primitives.extend(ruled_frame(&rules, &bars));
     }
 }
 
@@ -207,6 +192,7 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
 mod tests {
     use super::*;
     use crate::drawn::DOTS_DOWN;
+    use crate::pattern_grid::line_middle;
 
     const VALUE: &str = "5";
     const STEPS_SHOWN: &str = "1-3 of 3";
