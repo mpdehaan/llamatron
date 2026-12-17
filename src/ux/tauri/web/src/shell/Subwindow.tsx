@@ -23,6 +23,8 @@ export const SHADE = 'subwindow-shade';
 const CLOSE_CORNER = 'close-corner';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
+/** A dialog's box standing on its drawing's last line. */
+const ON_LAST_LINE = 'on-last-line';
 
 export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') {
@@ -49,8 +51,9 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
               <Look page={page} />
             </div>
           ))}
+          {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
         </div>
-        {subwindow.text_box && <DialogBox box={subwindow.text_box} />}
+        {subwindow.text_box && !subwindow.text_box.is_on_last_line && <DialogBox box={subwindow.text_box} />}
         {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} cursor={subwindow.button_cursor} />}
       </div>
     </div>
@@ -59,7 +62,8 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
 
 /** A dialog's box to type into, such as Save As's file name, or an area of several lines of its own size, such as the
  * set's description: it has the caret while the dialog is open, its text Rust's, every change sent as the sidebar's
- * filter's is, and it takes no character, typed or pasted, past the most its value declares. */
+ * filter's is, and it takes no character, typed or pasted, past the most its value declares. A box on its drawing's
+ * last line stands over that line, which the drawing leaves blank, so that the dialog keeps its size. */
 function DialogBox({ box }: { box: UiTextBox }) {
   const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => input.current?.focus(), []);
@@ -80,7 +84,7 @@ function DialogBox({ box }: { box: UiTextBox }) {
   }
   return (
     <input
-      class="dialog-box"
+      class={box.is_on_last_line ? `dialog-box ${ON_LAST_LINE}` : 'dialog-box'}
       type="text"
       spellcheck={false}
       data-target={box.target}

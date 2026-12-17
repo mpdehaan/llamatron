@@ -40,8 +40,9 @@ const NOTE_WIDTH: usize = 12;
 /// The cells the note picker's box takes beyond its lines: its shift right, its sides and the room inside them.
 const PICKER_AROUND: usize = FLYOUT_SHIFT + BOX_SIDES + BOX_INDENT;
 
-/// The lines under the table while a slot is renamed: a blank line and the line asking its name.
-const PROMPT_LINES: usize = 2;
+/// The lines under the table while a slot is renamed: a blank line, the line asking its name, and the line its box
+/// stands on.
+const PROMPT_LINES: usize = 3;
 
 /// A slot's lead: its number.
 fn lead(slot: usize) -> Text {
@@ -166,20 +167,21 @@ fn drawn_cursor(map: &KeyswitchMap, table: &UiSlotTable, width: usize) -> Option
     })
 }
 
-/// The Keyswitch Map: its title over its table, the name's line and box while a slot is renamed, the note picker over
-/// it while open, the cursor marked, and OK and Cancel; as many lines in every state, the most the name's line or the
-/// picker's box needs.
+/// The Keyswitch Map: its title over its table, while a slot is renamed the line asking its name over its box on the
+/// map's last line, the note picker over it while open, the cursor marked, and OK and Cancel; as many lines in every
+/// state, the most the name's lines or the picker's box needs.
 pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSubwindowDescription {
     let setlist = document.setlist();
     let table = table(map, setlist);
     let width = table.lines.iter().map(Text::cell_len).max().unwrap_or(0);
-    let mut lines = table.lines.clone();
-    if let Some(prompt) = name_prompt(map) {
-        lines.extend([Text::default(), prompt]);
-    }
     let picker = note_picker_lines(map, setlist, map.picked_note().unwrap_or_default(), width);
     let picker_box = picker.len() + BOX_SIDES;
+    let mut lines = table.lines.clone();
     lines.resize((table.lines.len() + PROMPT_LINES).max(picker_box), Text::default());
+    let prompt_line = lines.len() - PROMPT_LINES + 1;
+    if let Some(prompt) = name_prompt(map) {
+        lines[prompt_line] = prompt;
+    }
     let cursor = drawn_cursor(map, &table, width);
     if map.picked_note().is_some() {
         lay_flyout_over(&mut lines, &picker, width, picker_box);
@@ -193,6 +195,7 @@ pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSub
                 text: text.to_string(),
                 area: None,
                 longest: u32::try_from(MAX_NAME_LENGTH).ok(),
+                is_on_last_line: true,
             };
             subwindow.asking(Command::Yes, Some(text_box))
         }

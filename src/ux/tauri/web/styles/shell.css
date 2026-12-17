@@ -522,6 +522,20 @@ body {
   font-size: var(--glass-size);
 }
 
+/* A dialog's box on its drawing's last line, such as the Keyswitch Map's slot's name: laid over that line, which the
+   drawing leaves blank, in the drawing's type and as tall as one of its lines, so that the dialog keeps its size as the
+   box comes and goes (G-117a). */
+.dialog-box.on-last-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  height: var(--grid-line);
+  font-family: var(--font-grid);
+  font-size: var(--grid-size);
+}
+
 /* A dialog's area of several lines, such as the set's description: as many rows and columns as its field declares,
    its lines wrapping, never resized by the pointer. */
 .dialog-box.area {

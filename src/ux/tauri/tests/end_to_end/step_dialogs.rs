@@ -11,7 +11,7 @@ use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 
 use crate::constants::{
     CHORD_KEY, CHORD_PICTURE, DOWN, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_MAP_PICTURE,
-    KEYSWITCH_PICTURE, NOTE_PICKER_PICTURE, UNDO,
+    KEYSWITCH_PICTURE, NOTE_PICKER_PICTURE, RENAME, UNDO,
 };
 use crate::roll::drag;
 use crate::tour::{picture_path, UiTour};
@@ -221,6 +221,23 @@ fn the_keyswitch_dialog_takes_a_click_and_enter(tour: &mut UiTour) {
     tour.press(&[ESCAPE_KEY, UNDO]);
 }
 
+/// N on the Keyswitch Map's slot opens its name's box inside the map, which keeps its height; ESC closes the box.
+fn the_maps_name_box_leaves_its_height_as_it_was(tour: &mut UiTour) {
+    let height = |tour: &mut UiTour| {
+        tour.ask::<Option<UiSubwindowShown>>(&UiDoorStep::Subwindow).map(|shown| shown.height)
+    };
+    let closed = height(tour);
+    tour.press(&[RENAME]);
+    let renaming = height(tour);
+    tour.expect(
+        renaming == closed,
+        format!(
+            "the Keyswitch Map is {renaming:?} high with its name's box open, {closed:?} without"
+        ),
+    );
+    tour.press(&[ESCAPE_KEY]);
+}
+
 /// The first track's Instrument side: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
 /// and ESC the map; each pictured.
 pub(crate) fn the_instrument_sides_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
@@ -236,6 +253,7 @@ pub(crate) fn the_instrument_sides_keyswitch_map_opens_with_its_note_picker(tour
         format!("the first slot draws other than none for its name and its note: {lines:#?}");
     tour.expect(nones == NAME_AND_NOTE, problem);
     let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_MAP_PICTURE) });
+    the_maps_name_box_leaves_its_height_as_it_was(tour);
     tour.press(&[ENTER_KEY]);
     let lines = click(tour, CORNER);
     let has_picker = found(&lines, NOTE_PICKER_TITLE).is_some();

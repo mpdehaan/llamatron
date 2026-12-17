@@ -37,6 +37,7 @@ pub fn confirmation_subwindow(
         text,
         area: prompt.area(),
         longest: longest.and_then(|longest| u32::try_from(longest).ok()),
+        is_on_last_line: false,
     });
     let action = answer_command(prompt.button());
     UiSubwindowDescription::dialog(title, lines_look(lines), buttons).asking(action, text_box)

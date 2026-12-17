@@ -108,13 +108,16 @@ impl UiSubwindowDescription {
 }
 
 /// A box in a dialog to type a text into: its target, which the text typed names, its text now, its size where it is
-/// an area of several lines rather than one line, and the most characters it takes where its value declares them.
+/// an area of several lines rather than one line, the most characters it takes where its value declares them, and
+/// whether it stands on its dialog's drawing's last line, which the drawing leaves blank for it, so that the dialog
+/// keeps its size as the box comes and goes, rather than under the drawing.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiTextBox {
     pub target: UiTargetId,
     pub text: String,
     pub area: Option<TextArea>,
     pub longest: Option<u32>,
+    pub is_on_last_line: bool,
 }
 
 /// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; or one of the

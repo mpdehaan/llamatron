@@ -25,7 +25,7 @@ use llamatron_strings::{fill, named};
 
 use crate::description::grid::{UiCharacterGrid, UiGridMark};
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::testing::constants::TEST_TRACK;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{
@@ -230,6 +230,27 @@ fn the_map_keeps_its_size_as_its_note_picker_opens_and_closes() {
     assert_eq!(drawing_size(&reader), closed, "the picker opens inside the map");
     reader.press(Key::Escape);
     assert_eq!(drawing_size(&reader), closed, "the map is as it was");
+}
+
+/// The open dialog's box to type in, where it has one.
+fn text_box(reader: &UiDescriptionReader) -> Option<&UiTextBox> {
+    match reader.subwindow()? {
+        UiSubwindowDescription::Open { text_box, .. } => text_box.as_ref(),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_slots_name_box_stands_on_the_maps_blank_last_line_so_the_map_keeps_its_size() {
+    let mut reader = open_map();
+    let closed = drawing_size(&reader);
+    reader.press(RENAME_KEY);
+    assert_eq!(drawing_size(&reader), closed, "the map keeps its size as its box opens");
+    let is_on_last_line = text_box(&reader).map(|text_box| text_box.is_on_last_line);
+    assert_eq!(is_on_last_line, Some(true), "the box stands on the map's last line");
+    let last_line =
+        drawing(&reader).and_then(|grid| grid.lines.last()).cloned().unwrap_or_default();
+    assert_eq!(last_line.trim(), "", "the map leaves its last line blank for the box");
 }
 
 #[test]
