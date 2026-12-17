@@ -73,6 +73,11 @@ function trackColumn(base: string, group: UiTrackGroup, at: number): string {
   return group.is_drums && at === 0 ? `${base} drums-start` : base;
 }
 
+/** The target of a cell only a drag lands on, there to land on only while a drag carries something. */
+function dropTarget(arrange: UiArrangeDescription, target: UiTargetId): UiTargetId | undefined {
+  return arrange.is_carrying ? target : undefined;
+}
+
 /** The class of a group's add column's header or cell. */
 function addColumn(base: string, group: UiTrackGroup): string {
   return trackColumn(`${base} add`, group, group.tracks.length);
@@ -181,7 +186,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
           {groupCells.map((target, at) => (
             <div
               class={marked(trackColumn('clip-cell', arrange.track_groups[group], at), target, cursor)}
-              data-target={target}
+              data-target={dropTarget(arrange, target)}
             />
           ))}
           <div
@@ -190,7 +195,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
               arrange.add_scene_drops.add_tracks[group],
               cursor,
             )}
-            data-target={arrange.add_scene_drops.add_tracks[group]}
+            data-target={dropTarget(arrange, arrange.add_scene_drops.add_tracks[group])}
           />
         </>
       ))}
