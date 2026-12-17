@@ -9,7 +9,7 @@ use crate::pattern_grid::{outline, ruled_frame, RuledLineKind};
 use crate::text::{cell_width, Text};
 use crate::theme::style_of;
 use crate::vertical_gauge::{bar_box, GaugeFill};
-use crate::{fit, fit_aligned, Align, SPACE};
+use crate::{fit, SPACE};
 
 pub const LABEL_WIDTH: usize = 8;
 const BAR_WIDTH: usize = 1;
@@ -102,8 +102,7 @@ impl RowGrid {
         line.append(SPACE, style_of(Role::Plain));
         let role = if *bold { Role::Heading } else { Role::Plain };
         for (_, text) in cells {
-            let cell = fit_aligned(text, self.cell_width, Align::Center);
-            line.append(&cell, style_of(role));
+            line.append_cell(text, self.cell_width, style_of(role));
             line.append(SPACE, style_of(Role::Plain));
         }
         line

@@ -34,6 +34,7 @@ use llamatron_ux::description::details::{
 };
 use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 use llamatron_ux::testing::UiDescriptionReader;
+use llamatron_ux::window::glass::{UiTypeSize, TYPE_SIZES};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
@@ -82,9 +83,20 @@ const ROLL_TAB: &str = "Roll";
 const DETAILS_TAB: &str = "Details";
 /// The tab of a kit pattern's page that draws its voices' hits.
 const KIT_TAB: &str = "Kit";
-/// The layout rules a pattern's Roll and Grid are held to at every size, by the start of their problems: no text cut,
-/// a scroll box ending on a whole line, and the roll filling the glass.
-const PATTERN_RULES: [&str; 2] = ["16:", "19:"];
+/// The layout rules a pattern's drawings are held to at every size, by the start of their problems: no text cut, a
+/// scroll box ending on a whole line, the roll filling the glass, and the text standing on the drawing's lines.
+const PATTERN_RULES: [&str; 3] = ["16:", "19:", "30:"];
+/// Two windows of larger screens, in the page's pixels, a pattern's drawings are held at besides the least and the
+/// pictures' size.
+const LARGE_WINDOW: (u32, u32) = (2560, 1440);
+const LARGEST_WINDOW: (u32, u32) = (3840, 2160);
+/// The sizes a pattern's drawings are held at: the window's least, the pictures', and two of larger screens.
+fn pattern_sizes() -> Vec<(u32, u32)> {
+    vec![least_window(), PICTURES_WINDOW, LARGE_WINDOW, LARGEST_WINDOW]
+}
+/// The keys that make the glass's type a size smaller and a size larger, by the web engine's names.
+const SMALLER_TYPE: &str = "Control+-";
+const LARGER_TYPE: &str = "Control+=";
 /// The pictures of a pattern's Grid tab, and of F1's keys list over it.
 const GRID_PICTURE: &str = "pattern_grid.png";
 const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid.png";
@@ -313,7 +325,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     }
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
-    a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(&mut walk);
+    a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
     a_patterns_grid_and_a_kits_show_on_every_glass_silent_and_listened_to(&mut walk);
     a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     for (hint, row) in sidebar_rows() {
@@ -515,40 +527,61 @@ fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<Strin
     Some((mode.hint, names.collect()))
 }
 
-/// A melodic pattern's Roll and Grid at the window's least size and a large one, as the sidebar opens it: the roll
-/// fills the glass at each (layout rule 19, held at every stop) and no scroll box or status cuts a text (rule 16),
-/// each tab's picture saved for a person to look at, the window left at the pictures' size, the large one.
-fn a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(
-    walk: &mut UiMainPaths<'_>,
-) {
+/// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size
+/// and larger ones, each at every type size: the roll fills the glass (layout rule 19, held at every stop), no scroll
+/// box or status cuts a text (rule 16), and every text stands on the drawing's lines with the cursor's outline around
+/// its cell's value (rule 30); each picture saved for a person to look at, the window left at the pictures' size and
+/// the type size it opens with.
+fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut UiMainPaths<'_>) {
     let (hint, patterns) = pattern_rows().unwrap_or_default();
     let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
     let _ = std::fs::create_dir_all(&pictures);
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
-    let has_roll = patterns.iter().any(|pattern| {
-        walk.tour.click_row(pattern);
-        walk.tour.stop().tabs.iter().any(|tab| tab == ROLL_TAB)
-    });
-    walk.tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
-    for (width, height) in help_sizes() {
-        let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-        for tab in [ROLL_TAB, STEPS_TAB] {
-            walk.tour.click(tab);
-            let report: UiStopReport = walk.tour.ask(&UiDoorStep::Stop);
-            let broken: Vec<&String> = report
-                .layout_problems()
-                .iter()
-                .filter(|each| PATTERN_RULES.iter().any(|rule| each.starts_with(rule)))
-                .collect();
-            let at = format!("a pattern's {tab} at {width} by {height}: {broken:?}");
-            walk.tour.expect(broken.is_empty(), at);
-            let name = format!("pattern_{}_{width}.png", tab.to_lowercase());
-            let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
+    for tab in [ROLL_TAB, STEPS_TAB, KIT_TAB] {
+        let has_tab = patterns.iter().any(|pattern| {
+            walk.tour.click_row(pattern);
+            walk.tour.stop().tabs.iter().any(|shown| shown == tab)
+        });
+        walk.tour.expect(has_tab, format!("the tests' set has no pattern with a {tab} tab"));
+        walk.tour.click(tab);
+        for (width, height) in pattern_sizes() {
+            let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+            walk.tour.press(&[SMALLER_TYPE; TYPE_SIZES.len()]);
+            for percent in TYPE_SIZES {
+                hold_a_patterns_drawing(walk, (tab, &pictures), (width, height), percent);
+                walk.tour.press(&[LARGER_TYPE]);
+            }
+            let first = TYPE_SIZES.iter().position(|each| *each == UiTypeSize::default().percent());
+            let larger = TYPE_SIZES.len() - 1 - first.unwrap_or_default();
+            walk.tour.press(&vec![SMALLER_TYPE; larger]);
         }
+        let _: String = walk
+            .tour
+            .ask(&UiDoorStep::Size { width: PICTURES_WINDOW.0, height: PICTURES_WINDOW.1 });
+        // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
+        walk.tour.click(DETAILS_TAB);
     }
-    // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
-    walk.tour.click(DETAILS_TAB);
     walk.leave();
+}
+
+/// A pattern's tab, as the window shows it at a size and a type size, held to the rules a pattern's drawings keep,
+/// its picture saved into a folder.
+fn hold_a_patterns_drawing(
+    walk: &mut UiMainPaths<'_>,
+    (tab, pictures): (&str, &Path),
+    (width, height): (u32, u32),
+    percent: u16,
+) {
+    let report: UiStopReport = walk.tour.ask(&UiDoorStep::Stop);
+    let broken: Vec<&String> = report
+        .layout_problems()
+        .iter()
+        .filter(|each| PATTERN_RULES.iter().any(|rule| each.starts_with(rule)))
+        .collect();
+    let at = format!("a pattern's {tab} at {width} by {height}, type {percent}%: {broken:?}");
+    walk.tour.expect(broken.is_empty(), at);
+    let name = format!("pattern_{}_{width}_{percent}.png", tab.to_lowercase());
+    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
 }
 
 /// A melodic pattern's Grid and a kit pattern's Kit, as the sidebar opens them, pictured on every glass color, silent

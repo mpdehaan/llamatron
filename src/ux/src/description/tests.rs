@@ -5,7 +5,7 @@
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_drawing::drawn::{
-    Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN,
+    CellSpan, Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN,
 };
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -58,7 +58,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 82] = [
+const DECLARATIONS: [fn(&Config) -> String; 83] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -85,6 +85,7 @@ const DECLARATIONS: [fn(&Config) -> String; 82] = [
     UiDrawing::decl,
     Drawing::decl,
     RoleRun::decl,
+    CellSpan::decl,
     Role::decl,
     Primitive::decl,
     Dot::decl,

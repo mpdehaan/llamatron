@@ -12,7 +12,7 @@ use crate::drawn::{Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, DOTS_AC
 use crate::text::Text;
 use crate::theme::style_of;
 use crate::vertical_gauge::GaugeFill;
-use crate::{fit, fit_aligned, Align, Styles, SPACE};
+use crate::{fit, Styles, SPACE};
 
 pub const CELL_WIDTH: usize = 5;
 pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
@@ -315,7 +315,7 @@ pub fn step_numbers_line(
         } else {
             Styles::PLAIN
         };
-        line.append(&fit_aligned(&(step + 1).to_string(), widths.cell, Align::Center), style);
+        line.append_cell(&(step + 1).to_string(), widths.cell, style);
     }
     line.append(SPACE, Styles::PLAIN);
     line
@@ -354,8 +354,7 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
         }
         for step in row.first..row.last {
             line.append(SPACE, Styles::PLAIN);
-            let text =
-                fit_aligned(&row.cells[step - row.first][line_index], widths.cell, Align::Center);
+            let text = &row.cells[step - row.first][line_index];
             let style = if row.blocked.contains(&step) {
                 Styles::DIM
             } else if row.inherited.contains(&step) {
@@ -363,7 +362,7 @@ pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
             } else {
                 Styles::PLAIN
             };
-            line.append(&text, style);
+            line.append_cell(text, widths.cell, style);
         }
         line.append(SPACE, Styles::PLAIN);
         lines.push(line);

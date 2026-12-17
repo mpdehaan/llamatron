@@ -92,10 +92,12 @@
   --tab-line: calc(32px * var(--glass-scale));
   /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
      cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
-     the blocks meet with no gap, a whole pixel each. */
+     the blocks meet with no gap, a whole pixel each. Its line is a whole number of pixels at every type size: a web
+     engine that rounds a line's height to whole pixels would otherwise stack its text lines shorter or taller than the
+     lines its shapes are placed on, the text drifting from the shapes down the drawing. */
   --font-grid: var(--font-numbers);
   --grid-size: calc(14px * var(--glass-scale));
-  --grid-line: calc(18px * var(--glass-scale));
+  --grid-line: round(calc(18px * var(--glass-scale)), 1px);
 
   /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
   --amber-light: #ffd08a;

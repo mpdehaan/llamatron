@@ -405,6 +405,29 @@ mod tests {
         assert!(step_line_spans(&drawing).is_empty());
     }
 
+    /// Every step's number and every cell of a row is centered across its cell, at the cell's own column.
+    #[test]
+    fn each_steps_number_and_cell_is_centered_across_its_cell() {
+        let grid = grid_with_cursor();
+        let drawing = grid.drawing(&[], &mut Map::default());
+        let lines = [ROW_LINE - 1, ROW_LINE];
+        for line in lines {
+            let columns: Vec<u32> = drawing
+                .centered
+                .iter()
+                .filter(|cell| cell.line == line)
+                .map(|cell| cell.column)
+                .collect();
+            let expected: Vec<u32> = (grid.first..grid.last)
+                .filter_map(|step| grid.columns().cell_column(step))
+                .map(|column| column as u32)
+                .collect();
+            assert_eq!(columns, expected, "line {line}");
+        }
+        let width = grid.widths.cell as u32;
+        assert!(drawing.centered.iter().all(|cell| cell.width == width));
+    }
+
     #[test]
     fn the_grid_reports_where_the_cursors_cell_is_drawn() {
         let grid = grid_with_cursor();

@@ -2,19 +2,22 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A line of the screen as the Rich library's Text holds one: its characters, a style under all of it, and spans of other
-//! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
+//! styles over parts, later spans over earlier; the cells a value is centered across; and the segments it is drawn as,
+//! one for each run of one style.
 
 use llamatron_math::constants::units::PAIR;
 use unicode_width::UnicodeWidthChar;
 
 use crate::style::Style;
-use crate::ELLIPSIS;
+use crate::{fit_aligned, Align, ELLIPSIS};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Text {
     characters: Vec<char>,
     pub style: Style,
     spans: Vec<(usize, usize, Style)>,
+    /// The characters, from the first to before the last, of each cell a value is centered across.
+    cells: Vec<(usize, usize)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,7 +41,21 @@ impl Text {
     }
 
     pub fn styled(text: &str, style: &str) -> Text {
-        Text { characters: text.chars().collect(), style: Style::parse(style), spans: Vec::new() }
+        Text { characters: text.chars().collect(), style: Style::parse(style), ..Text::default() }
+    }
+
+    /// A value appended centered across a cell of a width, the cell's place recorded, so that a front end that can
+    /// place text finer than a character centers the value across the cell's whole width.
+    pub fn append_cell(&mut self, text: &str, width: usize, style: &str) -> &mut Text {
+        let start = self.characters.len();
+        self.append(&fit_aligned(text, width, Align::Center), style);
+        self.cells.push((start, self.characters.len()));
+        self
+    }
+
+    /// The characters, from the first to before the last, of each cell a value is centered across.
+    pub fn cells(&self) -> &[(usize, usize)] {
+        &self.cells
     }
 
     pub fn append(&mut self, text: &str, style: &str) -> &mut Text {
@@ -63,6 +80,7 @@ impl Text {
         for (from, to, style) in &other.spans {
             self.spans.push((start + from, start + to, style.clone()));
         }
+        self.cells.extend(other.cells.iter().map(|(from, to)| (start + from, start + to)));
         self
     }
 
@@ -104,6 +122,7 @@ impl Text {
             span.1 = span.1.min(end);
         }
         self.spans.retain(|(start, finish, _)| start < finish);
+        self.cells.retain(|(_, finish)| *finish <= keep);
     }
 
     pub fn slice_cells(&self, width: usize) -> Text {
@@ -121,7 +140,18 @@ impl Text {
                 ((*from).max(start) - start, (*to).min(end) - start, style.clone())
             })
             .collect();
-        Text { characters: self.characters[start..end].to_vec(), style: self.style.clone(), spans }
+        let cells = self
+            .cells
+            .iter()
+            .filter(|(from, to)| *from >= start && *to <= end)
+            .map(|(from, to)| (from - start, to - start))
+            .collect();
+        Text {
+            characters: self.characters[start..end].to_vec(),
+            style: self.style.clone(),
+            spans,
+            cells,
+        }
     }
 
     pub fn segments(&self) -> Vec<Segment> {

@@ -77,13 +77,14 @@ pub enum Role {
 pub const DOTS_ACROSS: u32 = 4;
 pub const DOTS_DOWN: u32 = 8;
 
-/// A drawing: its lines, each character one cell; the role each run of text plays; the primitives drawn with the
-/// text; and where the line of the moment playing can stand, in a drawing of steps that shows one.
+/// A drawing: its lines, each character one cell; the role each run of text plays; the cells whose values are centered
+/// across them, such as a grid's steps; the primitives drawn with the text; and where the line of the moment playing can stand, in a drawing of steps that shows one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
     pub lines: Vec<String>,
     pub runs: Vec<RoleRun>,
+    pub centered: Vec<CellSpan>,
     pub primitives: Vec<Primitive>,
     pub play_head: Option<PlayHeadSpan>,
 }
@@ -121,6 +122,15 @@ pub struct RoleRun {
     pub column: u32,
     pub width: u32,
     pub role: Role,
+}
+
+/// Cells of one line of a drawing, from a column, counted from 0, for a width.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CellSpan {
+    pub line: u32,
+    pub column: u32,
+    pub width: u32,
 }
 
 /// A line, a box or a path drawn over a drawing's text, in dots, with the role it plays.
@@ -234,6 +244,7 @@ impl Drawing {
         let mut drawing = Drawing {
             lines: Vec::new(),
             runs: Vec::new(),
+            centered: Vec::new(),
             primitives: Vec::new(),
             play_head: None,
         };
@@ -254,8 +265,14 @@ impl Drawing {
             || self.primitives.iter().any(|primitive| primitive.role() == Role::Cursor)
     }
 
-    /// A line added at the foot, with the roles of its runs.
+    /// A line added at the foot, with the roles of its runs and the cells its values are centered across.
     fn push_line(&mut self, line: u32, text: &Text) {
+        let cells = text.cells().iter().map(|(start, end)| CellSpan {
+            line,
+            column: *start as u32,
+            width: (end - start) as u32,
+        });
+        self.centered.extend(cells);
         let mut column = 0;
         let mut shown = String::new();
         for segment in text.segments() {
@@ -348,6 +365,18 @@ mod tests {
             assert_eq!(roles(&drawn_line(text, style)), [role], "{style}");
         }
         assert!(drawn_line(text, Styles::PLAIN).runs.is_empty());
+    }
+
+    #[test]
+    fn a_value_appended_as_a_cell_names_the_cells_span_for_the_front_end_to_center_it_across() {
+        let (value, width) = ("96", 5);
+        let mut line = Text::plain(LABEL);
+        line.append_cell(value, width, Styles::PLAIN);
+        let drawing = Drawing::from_lines(&[Text::plain(LABEL), line]);
+        let span = CellSpan { line: 1, column: LABEL.len() as u32, width: width as u32 };
+        assert_eq!(drawing.centered, [span]);
+        assert!(drawing.lines[1].contains(value));
+        assert!(drawn_line(value, Styles::PLAIN).centered.is_empty(), "text alone names no cell");
     }
 
     #[test]

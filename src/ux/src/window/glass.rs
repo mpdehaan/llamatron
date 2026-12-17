@@ -34,7 +34,7 @@ impl UiGlassColor {
 
 /// The sizes of the glass's type that Larger Type and Smaller Type step through, as percentages of the size its tokens
 /// declare.
-const TYPE_SIZES: [u16; 9] = [80, 90, 100, 110, 120, 130, 140, 150, 160];
+pub const TYPE_SIZES: [u16; 9] = [80, 90, 100, 110, 120, 130, 140, 150, 160];
 /// The size the glass's type starts at, one step above its tokens' size.
 const FIRST_TYPE_SIZE: usize = 3;
 

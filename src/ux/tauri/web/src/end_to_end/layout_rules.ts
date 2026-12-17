@@ -7,7 +7,7 @@
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
 import { RoleValues } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
-import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
+import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { COLUMN_ROW, OVERFLOWS, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
@@ -720,9 +720,100 @@ function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   });
 }
 
+/** The width in characters of the cell a run of a drawing's text is centered across; none for text standing a
+ * character a column. */
+function centeredCellWidth(node: Node): number | null {
+  const cell = node.parentElement?.closest(`.${CENTERED_CELL_CLASS}`);
+  return cell instanceof HTMLElement ? Number(cell.style.getPropertyValue(CELL_WIDTH_TOKEN)) : null;
+}
+
+/** A drawing's layer of shapes as measured: its box and the size of a character's cell across and down. */
+type LayerCells = { box: DOMRect; across: number; down: number };
+
+/** Text a drawing shows that is not blank, where it is drawn: a character standing in its own column, or a value
+ * centered across a cell of a width, from a column of a line. */
+type PlacedText = { text: string; line: number; column: number; width: number; isCentered: boolean; drawn: DOMRect };
+
+/** Every text a drawing shows that is not blank, a character at a time, a value centered across its cell whole. */
+function placedTexts(drawing: HTMLElement): PlacedText[] {
+  const walker = document.createTreeWalker(drawing, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const placed: PlacedText[] = [];
+  let [line, column] = [0, 0];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const width = centeredCellWidth(node);
+    if (width !== null) {
+      range.selectNodeContents(node);
+      const text = node.textContent ?? '';
+      placed.push({ text, line, column, width, isCentered: true, drawn: range.getBoundingClientRect() });
+      column += width;
+      continue;
+    }
+    let offset = 0;
+    for (const character of characters(node.textContent ?? '')) {
+      const start = offset;
+      offset += character.length;
+      if (character === '\n') {
+        [line, column] = [line + 1, 0];
+        continue;
+      }
+      if (character.trim()) {
+        range.setStart(node, start);
+        range.setEnd(node, offset);
+        const drawn = range.getBoundingClientRect();
+        placed.push({ text: character, line, column, width: 1, isCentered: false, drawn });
+      }
+      column += 1;
+    }
+  }
+  return placed;
+}
+
+/** Whether a text stands off its place on the layer of shapes: its middle off its line's middle down, and across its
+ * left off its column, or a centered value's middle off its cell's middle. */
+function isOffItsPlace(placed: PlacedText, { box, across, down }: LayerCells): boolean {
+  const { drawn, line, column, width } = placed;
+  const offAcross = placed.isCentered
+    ? drawn.left + drawn.width * HALF - (box.left + (column + width * HALF) * across)
+    : drawn.left - (box.left + column * across);
+  return Math.abs(drawn.top + drawn.height * HALF - (box.top + (line + HALF) * down)) > 1 || Math.abs(offAcross) > 1;
+}
+
+/** The problems of a drawing's cursor outlines: a text on an outline's line inside its span across whose middle down is
+ * not the outline's, such as a value the outline stands half a line below. */
+function cursorOutlineProblems(layer: SVGSVGElement, placed: PlacedText[], { box, down }: LayerCells): string[] {
+  const outlines = [...layer.querySelectorAll(`.${roleClass(RoleValues.Cursor)}`)].map((outline) =>
+    outline.getBoundingClientRect(),
+  );
+  return outlines.flatMap((outline) => {
+    const line = Math.floor((outline.top + outline.height * HALF - box.top) / down);
+    const inSpan = (text: PlacedText) => {
+      const middle = text.drawn.left + text.drawn.width * HALF;
+      return text.line === line && middle > outline.left && middle < outline.right;
+    };
+    const middleOf = (area: DOMRect) => area.top + area.height * HALF;
+    const outside = placed.filter(inSpan).filter((text) => Math.abs(middleOf(text.drawn) - middleOf(outline)) > 1);
+    return outside.map((text) => `30: the cursor's outline on a drawing's line ${line + 1} misses "${text.text}"`);
+  });
+}
+
+/** The problems of a drawing's line height: a text line not a whole number of pixels tall, which an engine may round
+ * so that its lines drift from the shapes', or one the layer of shapes does not share. */
+function lineHeightProblems(drawing: HTMLElement, { down }: LayerCells): string[] {
+  const height = parseFloat(getComputedStyle(drawing).lineHeight);
+  if (!Number.isInteger(height)) {
+    return [`30: a drawing's lines are ${height}px tall, not a whole number of pixels`];
+  }
+  return Math.abs(height - down) > SAME_EDGE
+    ? [`30: a drawing's lines are ${height}px tall, its shapes' ${down}px`]
+    : [];
+}
+
 /** Rule 30: every run of a drawing's text stands on its own line and column of the drawing's layer of shapes, its
  * middle on its line's middle, so that each row's label and each cell's value sit between the lines drawn around them
- * from the top of the drawing to its foot. */
+ * from the top of the drawing to its foot; a value centered across its cell stands on the cell's middle (4324 A); the
+ * drawing's lines are a whole number of pixels tall, as tall as the shapes' lines, so that no web engine's rounding
+ * moves its text off its shapes; and the cursor's outline encloses the text of its cell. */
 function textOnItsShapes(glass: HTMLElement): string[] {
   return all(glass, '.character-grid').flatMap((drawing) => {
     const layer = drawing.querySelector<SVGSVGElement>(`:scope > .${SHAPES_CLASS}`);
@@ -735,40 +826,13 @@ function textOnItsShapes(glass: HTMLElement): string[] {
     if (!lines || !columns) {
       return [];
     }
-    const [across, down] = [box.width / columns, box.height / lines];
-    const walker = document.createTreeWalker(drawing, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    const problems: string[] = [];
-    let [line, column] = [0, 0];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      let offset = 0;
-      for (const character of characters(node.textContent ?? '')) {
-        const start = offset;
-        offset += character.length;
-        if (character === '\n') {
-          [line, column] = [line + 1, 0];
-          continue;
-        }
-        if (character.trim()) {
-          range.setStart(node, start);
-          range.setEnd(node, offset);
-          const glyph = range.getBoundingClientRect();
-          const middle = glyph.top + glyph.height * HALF;
-          const isOff =
-            Math.abs(middle - (box.top + (line + HALF) * down)) > 1 ||
-            Math.abs(glyph.left - (box.left + column * across)) > 1;
-          if (isOff) {
-            problems.push(`30: "${character}" on a drawing's line ${line + 1} stands off its place among the lines`);
-            break;
-          }
-        }
-        column += 1;
-      }
-      if (problems.length > 0) {
-        break;
-      }
-    }
-    return problems;
+    const cells: LayerCells = { box, across: box.width / columns, down: box.height / lines };
+    const placed = placedTexts(drawing);
+    const off = placed.find((text) => isOffItsPlace(text, cells));
+    const offProblem = off
+      ? [`30: "${off.text}" on a drawing's line ${off.line + 1} stands off its place among the lines`]
+      : [];
+    return [...lineHeightProblems(drawing, cells), ...offProblem, ...cursorOutlineProblems(layer, placed, cells)];
   });
 }
 
