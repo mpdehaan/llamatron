@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::addresses::listed_generators::LIST_GENERATOR;
 use llamatron_model::addresses::listed_item::ListedItem;
@@ -339,7 +340,10 @@ fn one_pattern() -> Option<(Setlist, Target)> {
 fn entry_size_is_asked_as_its_field_and_stores_the_choice_or_gives_it_back_to_the_song() {
     let (mut set, target) = one_pattern().expect("a pattern");
     let asked = first_prompt(&set, &ASK_ENTRY_SIZE, target.clone()).expect("not refused");
-    assert_eq!(asked, Some(Dialog::field(ENTRY_SIZE.id())));
+    let input = asked.as_ref().and_then(Dialog::input);
+    let is_entry_size = |asked: &SettingId| *asked == ENTRY_SIZE.id();
+    assert!(matches!(input, Some(DialogInput::Field { setting, .. }) if is_entry_size(setting)));
+    assert!(asked.is_some_and(|dialog| !dialog.title.is_empty()), "titled as its field");
     let size = ENTRY_SIZE.kind().lengths().into_iter().next().expect("an entry size");
     let chosen = vec![Answer::Choice(Some(size.to_string()))];
     apply(&mut set, &ASK_ENTRY_SIZE, target.clone(), chosen).expect("the size stored");

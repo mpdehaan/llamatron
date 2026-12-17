@@ -9,14 +9,11 @@
 //! value kept.
 
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
 use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::fields::shown_numbers::numbered;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -221,26 +218,25 @@ impl UiWindow {
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value
     /// of a setting, in the numbering its field shows, or the page's name, the box taking at most a name's characters.
     fn open_prompt(&mut self, id: FieldId, field: &UiFieldDescription) {
-        let (title, text, check) = match &id {
+        let dialog = match &id {
             FieldId::Name => {
                 let Some(item) = self.page_item() else {
                     return;
                 };
                 let old = field.value_text.clone();
-                (rename_title(&item, &old), old, Check::Name)
+                Dialog::text_input(rename_title(&item, &old), old, Check::Name)
             }
             FieldId::KitVoice(_) => {
                 let old = field.label.clone();
                 let title = named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]);
-                (title, old, Check::Text)
+                Dialog::text_input(title, old, Check::Text)
             }
             FieldId::Setting { .. } => {
                 let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
                 let Some(row) = row else {
                     return;
                 };
-                let (title, text) = typed_prompt(&row, self.session.document.setlist());
-                (title, text, Check::Text)
+                Dialog::of_field(&row, self.session.document.setlist())
             }
             FieldId::Switch { .. }
             | FieldId::NoSwitches { .. }
@@ -252,7 +248,7 @@ impl UiWindow {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        self.session.ask_in_box(id, Dialog::text_input(title, text, check), area);
+        self.session.ask_in_box(id, dialog, area);
     }
 
     /// Rename what the page shows by the name typed, as Rename does.
@@ -262,15 +258,4 @@ impl UiWindow {
             self.run_operation(&RENAME, Request { target: self.listed_target(item), answers });
         }
     }
-}
-
-/// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
-/// value, in the numbering its field shows.
-pub(crate) fn typed_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, String) {
-    let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
-    let text = match &row.own {
-        PlainValue::Whole(held) => numbered(&row.format, *held, setlist).to_string(),
-        own => own.choice_text().unwrap_or_default(),
-    };
-    (title, text)
 }

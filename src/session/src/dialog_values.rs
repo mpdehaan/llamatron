@@ -14,7 +14,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput};
+use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput, TextInput};
 use llamatron_model::constants::tabs::NO_TAB;
 use llamatron_model::fields::field_edits::{edited, Edited, FieldEdit};
 use llamatron_model::objects::setlist::Setlist;
@@ -44,10 +44,11 @@ impl DialogValues {
             Some(DialogInput::Choice(choice)) => {
                 values.put(&CHOICE, choice.chosen.map(|row| row.to_string()));
             }
-            Some(DialogInput::TextInput(input)) => {
-                values.put(&TEXT, Some(input.first_text.clone()));
+            Some(DialogInput::TextInput(TextInput { first_text, .. }))
+            | Some(DialogInput::Field { first_text, .. }) => {
+                values.put(&TEXT, Some(first_text.clone()));
             }
-            Some(DialogInput::Field(_)) | None => {}
+            None => {}
         }
         values
     }
@@ -98,7 +99,7 @@ impl DialogValues {
                 Some(Ok(row.answer.clone()))
             }
             DialogInput::TextInput(input) => Some(input.check.answer(&self.text())),
-            DialogInput::Field(_) => None,
+            DialogInput::Field { .. } => None,
         }
     }
 
@@ -148,7 +149,7 @@ fn asked_by(dialog: &Dialog) -> Option<SettingId> {
     match dialog.input()? {
         DialogInput::Choice(_) => Some(CHOICE.id()),
         DialogInput::TextInput(_) => Some(TEXT.id()),
-        DialogInput::Field(_) => None,
+        DialogInput::Field { .. } => None,
     }
 }
 

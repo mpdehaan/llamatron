@@ -19,7 +19,6 @@ use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
-use crate::window::field_edit::typed_prompt;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
@@ -34,10 +33,9 @@ impl UiWindow {
     /// Ask a pattern page's question by its dialog, shown as every dialog is.
     pub(crate) fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
         self.session.ask_on_page(question, dialog);
-        self.show_prompt();
     }
 
-    /// Answer the prompt shown: an operation's next prompt shown, or its result applied; a pattern page's question's
+    /// Answer the prompt shown: an operation's result applied once it asks nothing more; a pattern page's question's
     /// edit made.
     pub(crate) fn answer_prompt(&mut self, reply: Reply) {
         let was_live = self.live_pages();
@@ -45,27 +43,16 @@ impl UiWindow {
             Some(Answered::Operation(result)) => self.apply_result(result, &was_live),
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
             Some(Answered::Field(field, answer)) => self.answer_field(&field, answer),
-            None => self.show_prompt(),
+            None => {}
         }
     }
 
     /// The operation's result applied where it has one, the pages open as they were before it following its change;
-    /// else the prompt it waits on shown.
+    /// else its prompt waits.
     pub(crate) fn go_on(&mut self, result: Option<Result<Outcome, Refused>>, was_live: &[bool]) {
-        match result {
-            Some(result) => self.apply_result(result, was_live),
-            None => self.show_prompt(),
+        if let Some(result) = result {
+            self.apply_result(result, was_live);
         }
-    }
-
-    /// The prompt the session waits on, shown as the session shows it: a field asked by a box starts holding its value,
-    /// as the page shows it.
-    fn show_prompt(&mut self) {
-        let Some(row) = self.session.prompted_row().filter(|row| row.choices.is_none()) else {
-            return;
-        };
-        let (_, text) = typed_prompt(&row, self.session.document.setlist());
-        self.session.type_in_box(&text);
     }
 
     /// A pattern page's question answered: the row's edit made, or refused; the number typed into the kit's lane.

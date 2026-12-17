@@ -160,7 +160,7 @@ impl Operation {
     }
 
     /// The dialog asked next of a request; none once the operation can be applied. An operation asking once asks
-    /// nothing more once answered.
+    /// nothing more once answered; one asking a field of a target without that field asks nothing.
     pub fn dialog(
         &self,
         scope: ReadScope<'_>,
@@ -172,7 +172,10 @@ impl Operation {
             _ if !request.answers.is_empty() => Ok(None),
             Prompting::Once(dialog) => dialog(scope, &request.target),
             Prompting::Field => match self.change {
-                Change::Field(setting) => Ok(Some(Dialog::field(setting))),
+                Change::Field(setting) => {
+                    let row = request.target.rows().and_then(|rows| rows.row(scope, setting));
+                    Ok(row.map(|row| Dialog::field(setting, &row, scope.setlist())))
+                }
                 Change::Edit(_) | Change::Request(_) => Ok(None),
             },
         }

@@ -118,7 +118,7 @@ impl PromptState {
     /// dialog's own choice marks only one its values hold.
     pub fn marks_current(&self) -> bool {
         match self.dialog.input() {
-            Some(DialogInput::Field(_)) => true,
+            Some(DialogInput::Field { .. }) => true,
             _ => self.values.has_choice(),
         }
     }
@@ -149,8 +149,8 @@ impl PromptState {
                 self.values.answer(&self.dialog, FieldEdit::Type(&text), setlist)
             }
             (None, Reply::Yes) => Some(Ok(Answer::Yes)),
-            (Some(DialogInput::Field(_)), Reply::Yes) => Some(Ok(Answer::Text(text))),
-            (Some(DialogInput::Field(_)), Reply::Choice(key)) => Some(Ok(Answer::Choice(key))),
+            (Some(DialogInput::Field { .. }), Reply::Yes) => Some(Ok(Answer::Text(text))),
+            (Some(DialogInput::Field { .. }), Reply::Choice(key)) => Some(Ok(Answer::Choice(key))),
             _ => None,
         }
     }
@@ -197,7 +197,9 @@ impl SetSession {
     pub fn prompted_row(&self) -> Option<ResolvedRow> {
         let state = self.prompt.as_ref()?;
         match state.dialog.input()? {
-            DialogInput::Field(setting) => state.rows()?.row(self.document.scope(), *setting),
+            DialogInput::Field { setting, .. } => {
+                state.rows()?.row(self.document.scope(), *setting)
+            }
             DialogInput::Choice(_) | DialogInput::TextInput(_) => state.values.row(&state.dialog),
         }
     }

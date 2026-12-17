@@ -6,12 +6,16 @@
 
 use std::ops::Range;
 
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::typed::WholeRange;
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
+use crate::fields::shown_numbers::numbered;
 use crate::objects::naming::MAX_NAME_LENGTH;
+use crate::objects::setlist::Setlist;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
 /// its buttons.
@@ -24,12 +28,12 @@ pub struct Dialog {
 }
 
 /// What a dialog asks for: a choice among rows, a text typed in a box, or a setting of the operation's target asked
-/// exactly as its field asks it.
+/// exactly as its field asks it, its box holding a first text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DialogInput {
     Choice(Choice),
     TextInput(TextInput),
-    Field(SettingId),
+    Field { setting: SettingId, first_text: String },
 }
 
 /// A choice among rows, each row carrying the answer choosing it gives, the cursor first on one, the row of the
@@ -165,9 +169,17 @@ impl Dialog {
         Dialog::new(title, Vec::new(), vec![input], CONFIRM_BUTTONS)
     }
 
-    /// A setting of the operation's target asked as its field asks it, under its field's title.
-    pub fn field(setting: SettingId) -> Dialog {
-        Dialog::new(String::new(), Vec::new(), vec![DialogInput::Field(setting)], CONFIRM_BUTTONS)
+    /// A setting of the operation's target asked as its field asks it, as `of_field` titles it and fills its box.
+    pub fn field(setting: SettingId, row: &ResolvedRow, setlist: &Setlist) -> Dialog {
+        let (title, first_text) = field_prompt(row, setlist);
+        let input = DialogInput::Field { setting, first_text };
+        Dialog::new(title, Vec::new(), vec![input], CONFIRM_BUTTONS)
+    }
+
+    /// A page's field typed in its box: titled as its prompt, the box holding its value.
+    pub fn of_field(row: &ResolvedRow, setlist: &Setlist) -> Dialog {
+        let (title, first_text) = field_prompt(row, setlist);
+        Dialog::text_input(title, first_text, Check::Text)
     }
 
     /// The dialog, its choice's cursor first on a row, which is marked as the current one.
@@ -197,4 +209,15 @@ impl Dialog {
     pub fn input(&self) -> Option<&DialogInput> {
         self.inputs.first()
     }
+}
+
+/// The title and first text of the box a setting's field is typed in: its prompt, else its label, and the object's own
+/// value, in the numbering its field shows.
+fn field_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, String) {
+    let title = row.title.clone().unwrap_or_else(|| row.label_with_number(row.label));
+    let text = match &row.own {
+        PlainValue::Whole(held) => numbered(&row.format, *held, setlist).to_string(),
+        own => own.choice_text().unwrap_or_default(),
+    };
+    (title, text)
 }

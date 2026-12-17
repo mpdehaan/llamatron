@@ -20,7 +20,6 @@ use crate::subwindows::dialog_tab_at;
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::keyswitch::keyswitch_subwindow;
 use crate::subwindows::step_dialog::step_dialog_spot;
-use crate::window::field_edit::typed_prompt;
 use crate::window::input::UiPointerPress;
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
 use crate::window::targets::UiTargetTable;
@@ -68,13 +67,13 @@ impl UiWindow {
     /// dropdown under what it opened from or in a dialog titled as its prompt; any other field by a box titled as its
     /// prompt, taking at most the characters its row declares. None where a dropdown's field is not shown.
     fn prompt_subwindow(&self, prompt: &PromptState) -> Option<UiSubwindowDescription> {
+        let dialog = prompt.dialog();
         let Some(row) = self.session.prompted_row() else {
-            let dialog = prompt.dialog();
             return Some(confirmation_subwindow(&dialog.title, &dialog.message, prompt, None));
         };
-        let (title, _) = typed_prompt(&row, self.session.document.setlist());
+        let title = &dialog.title;
         if row.choices.is_none() {
-            return Some(confirmation_subwindow(&title, &[], prompt, row.longest));
+            return Some(confirmation_subwindow(title, &[], prompt, row.longest));
         }
         let anchor = match prompt.dropdown() {
             None => None,
@@ -85,7 +84,7 @@ impl UiWindow {
                 Some(UiDropdownAnchor::Target(table.target(&Focus::Field(name.clone()))?))
             }
         };
-        let frame = anchor.map_or_else(|| UiPickerFrame::dialog(&title), UiPickerFrame::Dropdown);
+        let frame = anchor.map_or_else(|| UiPickerFrame::dialog(title), UiPickerFrame::Dropdown);
         Some(UiPicker::new(frame, &FieldPicker::of(&row), prompt).subwindow())
     }
 

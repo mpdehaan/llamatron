@@ -138,7 +138,7 @@ fn answer_of(dialog: &Dialog) -> Option<Answer> {
         Some(DialogInput::TextInput(_)) => Some(Answer::Number(MUNGE_NUMBER)),
         Some(DialogInput::Choice(choice)) => choice.rows.first().map(|row| row.answer.clone()),
         None => Some(Answer::Yes),
-        Some(DialogInput::Field(_)) => None,
+        Some(DialogInput::Field { .. }) => None,
     }
 }
 
