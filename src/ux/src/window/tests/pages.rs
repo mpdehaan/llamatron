@@ -4,28 +4,32 @@
 //! How a person moves over and opens the pages of the tests' set: Arrange's cursor and what it opens, each page's
 //! tabs, columns and pickers, the sidebar's cursor and groups, and the stress table.
 
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
-    MSG_MIDI_ENGINE, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART,
-    MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
+    MSG_DETAILS_TAB, MSG_ENTRY_SIZE_LABEL, MSG_MIDI_ENGINE, MSG_NO_DRAWS_CONFIGURED,
+    MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB, MSG_STEP_SIZE_LABEL,
+    MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS};
 
 use crate::description::arrange::UiArrangeDescription;
+use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
-use crate::testing::{press_on, UiDescriptionReader};
+use crate::testing::live_pages::{every_page_window, every_tab};
+use crate::testing::{press_on, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -507,4 +511,52 @@ fn a_scenes_reset_draws_tab_says_no_draws_are_configured_where_no_draw_holds_val
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
     assert!(reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single));
     assert!(reader.field(MSG_NO_DRAWS_CONFIGURED).is_some(), "{}", reader.details_text());
+}
+
+/// Every setting's field on every tab of every page drawn from the tests' set shows a value, a toggle by its mark
+/// alone: a setting its object leaves out shows what it plays, from the level above with where it comes from (3397, as
+/// a pattern's Time signature and Entry size once showed nothing).
+#[test]
+fn every_settings_field_of_every_page_shows_a_value() {
+    let mut blank = Vec::new();
+    for (address, mut window) in every_page_window() {
+        for tab in every_tab(&mut window) {
+            window.session.navigation.trail_mut().top_mut().tab = tab;
+            let UiPageDescription::Details(details) = &*window.describe_page() else { continue };
+            let fields = details.fields().filter(|field| {
+                let is_setting = field
+                    .subject
+                    .as_ref()
+                    .is_some_and(|subject| matches!(subject.id, FieldId::Setting { .. }));
+                let is_toggle = matches!(field.control, UiFieldControl::Toggle { .. });
+                is_setting && !is_toggle && field.value_text.is_empty()
+            });
+            blank.extend(fields.map(|field| format!("{address} {tab:?} {}", field.label)));
+        }
+    }
+    assert!(blank.is_empty(), "shown blank: {blank:#?}");
+}
+
+/// A pattern's Details tab shows the Step size, Time signature and Entry size it leaves out as the set's and the
+/// song's, each with where it comes from: its own Step size cleared by Bksp shows the tests' set's 1/16, its song's
+/// 4/4, its entry size one step.
+#[test]
+fn a_patterns_details_show_what_it_leaves_out_from_the_set_and_the_song() {
+    let (pattern, step_size, signature) = ("verse tune", "1/16", "4/4");
+    let mut window = test_window();
+    assert!(window.open(PageAddress::pattern(pattern)));
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    assert_eq!(reader.field(MSG_STEP_SIZE_LABEL).and_then(|field| field.source_text.clone()), None);
+    assert!(reader.move_to(MSG_STEP_SIZE_LABEL));
+    reader.press(Key::Backspace);
+    let shown = |label: &str| {
+        let field = reader.field(label);
+        field.map(|field| (field.value_text.clone(), field.source_text.clone()))
+    };
+    let from =
+        |value: &str, source: InheritedFrom| Some((value.into(), Some(source.source_text())));
+    assert_eq!(shown(MSG_STEP_SIZE_LABEL), from(step_size, InheritedFrom::Set));
+    assert_eq!(shown(MSG_TIME_SIGNATURE_LABEL), from(signature, InheritedFrom::Song));
+    assert_eq!(shown(MSG_ENTRY_SIZE_LABEL), from(step_size, InheritedFrom::Song));
 }

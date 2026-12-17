@@ -17,7 +17,7 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
-use crate::objects::pattern::{Pattern, ENTRY_SIZE};
+use crate::objects::pattern::{entry_size_above, Pattern, ENTRY_SIZE};
 
 /// Where the piano roll's cursor is on a pattern: its step, the start of the note it is on and of the note sounding on
 /// its step, and the note a note put there would be.
@@ -138,10 +138,12 @@ fn on_note(
     edit: impl FnOnce(&mut Pattern, &NotePlace, NoteSizes) -> Result<(), Refused>,
 ) -> Result<Outcome, Refused> {
     let Target::Note(place) = &request.target else { return Ok(Outcome::default()) };
-    let song_entry = scope.song().and_then(|song| song.own(&ENTRY_SIZE));
     let Some(held) = scope.setlist.pattern(&place.name) else { return Ok(Outcome::default()) };
-    let step = scope.setlist.pattern_step_size(held);
-    let entry = held.own(&ENTRY_SIZE).or(song_entry).unwrap_or(step);
+    let (step, own_entry) = (scope.setlist.pattern_step_size(held), held.own(&ENTRY_SIZE));
+    let entry = match own_entry {
+        Some(entry) => entry,
+        None => scope.song().map_or(step, |song| entry_size_above(song, step)),
+    };
     let Some(pattern) = scope.setlist.pattern_mut(&place.name) else {
         return Ok(Outcome::default());
     };

@@ -6,11 +6,15 @@
 //! and its group.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_math::Rational;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::constants::tabs;
@@ -19,6 +23,8 @@ use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::pattern::Pattern;
+use crate::objects::setlist::{self, Setlist};
+use crate::objects::song::Song;
 use crate::objects::track_type::TRACK_TYPE;
 use crate::schema::validation::{time_signature, KnownNames};
 use crate::values::time_signature::TimeSignature;
@@ -54,12 +60,20 @@ pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
 /// The group the Patterns page lists the pattern under; none where it is left out.
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
-/// A pattern's settings in the file's order; its page's Details tab shows those a person changes on the pattern.
-pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
+/// Where a pattern's page shows it: its set, and the current song, whose time signature and entry size it plays where
+/// it leaves its own out.
+pub struct PatternContext<'a> {
+    pub set: &'a Setlist,
+    pub song: &'a Song,
+}
+
+/// A pattern's settings in the file's order, each it may leave out taking its value from the set or the song; its
+/// page's Details tab shows those a person changes on the pattern.
+pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&STEP_SIZE),
-        ObjectSetting::of(&TIME_SIGNATURE),
-        ObjectSetting::of(&ENTRY_SIZE),
+        ObjectSetting::of(&STEP_SIZE).inherited_from(InheritedFrom::Set, set_step_size),
+        ObjectSetting::of(&TIME_SIGNATURE).inherited_from(InheritedFrom::Song, song_time_signature),
+        ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
         ObjectSetting::of(&TRACK_TYPE),
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::of(&GROUP),
@@ -68,6 +82,27 @@ pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
         tabs::DETAILS,
         vec![(None, vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), ENTRY_SIZE.id(), DIRECTION.id()])],
     )
+}
+
+/// The set's step size, which a pattern plays where it leaves its own out.
+fn set_step_size(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
+    STEP_SIZE.kind().to_plain(&around.set.get(&setlist::STEP_SIZE))
+}
+
+/// The song's time signature, which a pattern plays where it leaves its own out.
+fn song_time_signature(_pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
+    TIME_SIGNATURE.kind().to_plain(&around.song.get(&TIME_SIGNATURE))
+}
+
+/// The entry size a pattern plays where it leaves its own out: the song's, else one of its steps.
+fn song_entry_size(pattern: &Pattern, around: &PatternContext<'_>) -> PlainValue {
+    let step_size = around.set.pattern_step_size(pattern);
+    ENTRY_SIZE.kind().to_plain(&entry_size_above(around.song, step_size))
+}
+
+/// The entry size of a song a pattern leaves its own out in: the song's own, else one step of a step size.
+pub fn entry_size_above(song: &Song, step_size: Rational) -> Rational {
+    song.own(&ENTRY_SIZE).unwrap_or(step_size)
 }
 
 /// A time signature written like 6/8.

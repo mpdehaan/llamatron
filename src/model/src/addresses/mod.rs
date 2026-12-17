@@ -31,7 +31,7 @@ use crate::objects::groove::factory::named_groove;
 use crate::objects::groove::Groove;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::{Instrument, InstrumentContext};
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{Pattern, PatternContext};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::{self, Scene, SceneContext};
 use crate::objects::setlist::Setlist;
@@ -200,14 +200,18 @@ impl AddressedObject for ScaleRef {
 impl AddressedObject for PatternRef {
     type Object = Pattern;
 
-    type Context<'a> = ();
+    type Context<'a> = PatternContext<'a>;
 
     fn address(&self) -> RowsAddress {
         RowsAddress::Pattern(self.clone())
     }
 
-    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Pattern>, ())> {
-        Some((Cow::Borrowed(scope.setlist().pattern(&self.name)?), ()))
+    fn object<'a>(
+        &'a self,
+        scope: ReadScope<'a>,
+    ) -> Option<(Cow<'a, Pattern>, PatternContext<'a>)> {
+        let (set, song) = (scope.setlist(), scope.song());
+        Some((Cow::Borrowed(set.pattern(&self.name)?), PatternContext { set, song }))
     }
 
     fn change_in(

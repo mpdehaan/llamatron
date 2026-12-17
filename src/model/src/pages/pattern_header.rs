@@ -13,7 +13,9 @@ use crate::addresses::scope::ReadScope;
 use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::naming::same_name;
 use crate::objects::pattern::notes::{self, scale_root, scales_of_pattern};
-use crate::objects::pattern::{Pattern, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE};
+use crate::objects::pattern::{
+    entry_size_above, Pattern, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE,
+};
 use crate::objects::scale::KIND;
 
 /// A pattern of the set, by name, read on a song, with the step size it plays at: what its header's cells say.
@@ -86,8 +88,7 @@ impl<'a> PatternHeaderCells<'a> {
     /// The entry size, the pattern's own, else the song's, else the step size, marked where it is not the pattern's.
     pub fn entry_size_cell(&self) -> String {
         let own = self.pattern.own(&ENTRY_SIZE);
-        let entry_size =
-            own.or_else(|| self.scope.song().own(&ENTRY_SIZE)).unwrap_or(self.step_size);
+        let entry_size = own.unwrap_or_else(|| entry_size_above(self.scope.song(), self.step_size));
         named(
             marks::MSG_ENTRY_SIZE_SHOWN,
             &[

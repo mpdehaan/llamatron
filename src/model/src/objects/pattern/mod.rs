@@ -60,7 +60,8 @@ use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name};
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
-    DIRECTION, ENTRY_SIZE, GROUP, MAX_STEP_SIZE, STEP_SIZE, TIME_SIGNATURE,
+    entry_size_above, PatternContext, DIRECTION, ENTRY_SIZE, GROUP, MAX_STEP_SIZE, STEP_SIZE,
+    TIME_SIGNATURE,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{
@@ -805,14 +806,14 @@ impl HasSettings for Pattern {
     }
 }
 
-impl HasLayout for Pattern {
+impl<'a> HasLayout<PatternContext<'a>> for Pattern {
     /// A pattern of one blank step set to the settings.
     fn of(settings: Settings) -> Pattern {
         let rows = vec![None; PATTERN_ROWS.len()];
         Pattern { steps: MIN_STEPS as i128, settings, rows, hits: KitHits::default() }
     }
 
-    fn layout() -> ObjectLayout<Pattern> {
+    fn layout() -> ObjectLayout<Pattern, PatternContext<'a>> {
         pattern_layout()
     }
 }

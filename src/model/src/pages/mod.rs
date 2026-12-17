@@ -39,7 +39,7 @@ use crate::objects::clip::ClipSlot;
 use crate::objects::generators::registry::{kind_of, listed_generator};
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::kit_rows::kit_rows;
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{Pattern, PatternContext};
 use crate::objects::scale::NamedScale;
 use crate::objects::scene::settings::SceneContext;
 use crate::objects::scene::Scene;
@@ -136,7 +136,10 @@ pub static DRAW_PAGE: Page = Page::new(
 pub static PATTERN_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
     PageHead::Name,
-    &[TabSource::Own(PageTab::all_placed::<Pattern, ()>), TabSource::Drawings(pattern_drawings)],
+    &[
+        TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
+        TabSource::Drawings(pattern_drawings),
+    ],
 );
 
 /// A groove's, which its row of the sidebar's Grooves opens: its caption alone, over the cells a front end draws.

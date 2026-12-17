@@ -19,7 +19,7 @@ use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::named_keyswitch::NamedKeyswitch;
 use llamatron_model::objects::instrument::settings::InstrumentContext;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, PatternContext};
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::scene::settings::SceneContext;
 use llamatron_model::objects::scene::Scene;
@@ -87,7 +87,7 @@ fn every_tab_places_only_settings_its_object_lists() {
         unlisted_in::<Track, TrackContext<'static>>(),
         unlisted_in::<Scene, SceneContext<'static>>(),
         unlisted_in::<ClipSlot, ClipContext<'static>>(),
-        unlisted_in::<Pattern, ()>(),
+        unlisted_in::<Pattern, PatternContext<'static>>(),
         unlisted_in::<Instrument, InstrumentContext<'static>>(),
         unlisted_in::<NamedScale, ()>(),
         unlisted_in::<Groove, ()>(),
