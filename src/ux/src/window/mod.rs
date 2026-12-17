@@ -76,6 +76,7 @@ use std::sync::Arc;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
+use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::bars::{
     Bar, COPY_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
     TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
@@ -148,7 +149,8 @@ pub enum UiPageInput {
 /// the step of the pattern shown that sounded as the window last described it, and how far each pattern's page open
 /// has its drawing scrolled, by the page's address; Help's lists as Help last opened; what the status tells until the
 /// next input, what was last described of each
-/// region, the boot, until it is described, and whether the box's look is switched off; what the system's chooser was
+/// region, the boot, until it is described, and whether the box's look is switched off; the facts of where the person
+/// is as the last description found them, until the next input; what the system's chooser was
 /// last asked for, what an input asks of the display
 /// engine besides its action's own requests, and whether it quits once the set is saved.
 pub struct UiWindow {
@@ -160,6 +162,7 @@ pub struct UiWindow {
     revision: u64,
     boot: Option<UiBootDescription>,
     is_off: bool,
+    described_context: Option<CommandContext>,
     asked: Vec<UiEngineRequest>,
     glass_color: UiGlassColor,
     type_size: UiTypeSize,
@@ -196,6 +199,7 @@ impl UiWindow {
                 is_played: true,
             }),
             is_off: false,
+            described_context: None,
             asked: Vec::new(),
             glass_color: UiGlassColor::default(),
             type_size: UiTypeSize::default(),
@@ -211,6 +215,7 @@ impl UiWindow {
     /// chosen or dropped, shows until the next input. While the box is switched off, a key or a click only switches it
     /// back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
+        self.forget_context();
         self.perform_input(input);
         // A pattern's page closed forgets its scroll, so that it opens again scrolled as a page newly opened.
         let trail = self.session.navigation.trail();
@@ -271,6 +276,7 @@ impl UiWindow {
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
         self.lay_out_roll();
+        self.store_context();
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {

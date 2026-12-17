@@ -103,6 +103,7 @@ impl UiWindow {
 
     /// Show what went wrong where the window failed, as a refusal said in a line is shown.
     pub fn show_failure(&mut self, text: String) {
+        self.forget_context();
         self.session.show_refusal(Refused::said(text));
     }
 }

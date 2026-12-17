@@ -28,6 +28,7 @@ impl UiWindow {
     /// says of them, and playback that ended by itself, which only a bug does, go to the status. What the engine is
     /// asked for: quitting, where the launch has ended.
     pub fn tick(&mut self) -> Vec<UiEngineRequest> {
+        self.forget_context();
         if self.session.playback.take_ended() {
             self.session.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }
@@ -56,6 +57,7 @@ impl UiWindow {
 
     /// The recording's cue, given as its recorder starts: its lead-in begins now.
     pub fn cue_launch(&mut self) {
+        self.forget_context();
         self.session.cue_launch(Instant::now());
     }
 

@@ -21,18 +21,18 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// The dispatcher where the person is.
     pub fn dispatcher(&self) -> CommandDispatcher {
-        CommandDispatcher::new(self.command_context(), self.key_scope())
+        CommandDispatcher::new(self.context(), self.key_scope())
     }
 
     /// The dispatcher of the region the keys are in as if no dialog were open: what the page under a dialog offers.
     pub(crate) fn page_dispatcher(&self) -> CommandDispatcher {
         let scope = KeyScope::of_region(self.session.navigation.region());
-        CommandDispatcher::new(self.command_context(), scope)
+        CommandDispatcher::new(self.context(), scope)
     }
 
     /// Whether a command can be used where the person is.
     pub fn availability(&self, command: Command) -> Availability {
-        command.availability(&self.command_context())
+        command.availability(&self.context())
     }
 
     /// Whether a command acts where the person is, so that its button or its item of the menu bar does what its key
@@ -44,6 +44,23 @@ impl UiWindow {
     /// Where the keys go now: to the dialog open, else to the region the keys are in.
     pub(crate) fn key_scope(&self) -> KeyScope {
         KeyScope::of(self.session.navigation.region(), self.has_subwindow())
+    }
+
+    /// The facts that hold where the person is: those gathered for the last description, while no input has changed
+    /// the window since, else gathered now.
+    fn context(&self) -> CommandContext {
+        self.described_context.unwrap_or_else(|| self.command_context())
+    }
+
+    /// The facts gathered once for a description, which everything it describes and the menu bar's greying after it
+    /// read, until the next input.
+    pub(super) fn store_context(&mut self) {
+        self.described_context = Some(self.command_context());
+    }
+
+    /// The facts gathered for the last description forgotten, as an input may change them.
+    pub(super) fn forget_context(&mut self) {
+        self.described_context = None;
     }
 
     /// The facts that hold where the person is.

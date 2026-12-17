@@ -6,6 +6,8 @@
 //! Each of llamatron's items is named by its command, sent back to the window as an input when chosen, and greyed
 //! afresh after every input by its command's standing.
 
+use std::sync::Mutex;
+
 use llamatron_ux::description::menu_bar::{
     Menu, MenuEntry, MenuKind, SystemMenuItem, UiMenuItem, UiShortcut, MENU_BAR,
 };
@@ -27,9 +29,11 @@ const SLASH: (char, &str) = ('/', "Slash");
 /// A menu can always be opened; only its items are greyed.
 const IS_MENU_ENABLED: bool = true;
 
-/// Every item of the menu bar, as the window describes it, to grey after an input and to send back when chosen.
+/// Every item of the menu bar, as the window describes it, to grey after an input and to send back when chosen, and
+/// whether each is enabled as last set, so that only an item whose state changed is set again.
 pub(crate) struct UiMenuItems<R: Runtime> {
     items: Vec<(UiMenuItem, MenuItem<R>)>,
+    enabled: Mutex<Vec<bool>>,
 }
 
 /// The menu bar built from the window's menu tree and set as the program's, each item greyed as the window stands.
@@ -42,7 +46,8 @@ pub(crate) fn install_menu_bar<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<
     let shown: Vec<&dyn IsMenuItem<R>> =
         menus.iter().map(|menu| -> &dyn IsMenuItem<R> { menu }).collect();
     app.set_menu(SystemMenu::with_items(app, &shown)?)?;
-    app.manage(UiMenuItems { items });
+    let enabled = Mutex::new(vec![IS_MENU_ENABLED; items.len()]);
+    app.manage(UiMenuItems { items, enabled });
     grey_menu_items(app);
     Ok(())
 }
@@ -127,7 +132,8 @@ pub(crate) fn choose_menu_item<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent
     }
 }
 
-/// Each item greyed or not as its command now stands; nothing where the program has no menu bar, as in the tests.
+/// Each item greyed or not as its command now stands, set only where that changed; nothing where the program has no
+/// menu bar, as in the tests.
 pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     let Some(built) = app.try_state::<UiMenuItems<R>>() else {
         return;
@@ -137,11 +143,13 @@ pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     let asked = session.run(move |window| {
         items.iter().map(|item| window.can_act(item.command)).collect::<Vec<_>>()
     });
-    let Ok(applying) = asked else {
+    let (Ok(applying), Ok(mut enabled)) = (asked, built.enabled.lock()) else {
         return;
     };
-    for ((_, handle), applies) in built.items.iter().zip(applying) {
-        let _ = handle.set_enabled(applies);
+    for (((_, handle), applies), was) in built.items.iter().zip(applying).zip(enabled.iter_mut()) {
+        if applies != *was && handle.set_enabled(applies).is_ok() {
+            *was = applies;
+        }
     }
 }
 
