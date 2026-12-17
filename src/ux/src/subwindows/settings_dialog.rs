@@ -19,7 +19,7 @@ use llamatron_session::settings_dialog::{DialogPlace, SettingsDialog};
 use crate::description::details::{UiColumnGroupDescription, UiDetailsDescription, UiPageStripe};
 use crate::description::grid::UiCharacterGrid;
 use crate::description::page::UiPageDescription;
-use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
+use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle, UiTextBox};
 use crate::looks::bespoke::character_grid;
 use crate::looks::details::{column_of, field_of};
 use crate::subwindows::confirmation::{answer_command, titled_answer_buttons};
@@ -84,7 +84,8 @@ pub fn settings_subwindow(dialog: &SettingsDialog, document: &Document) -> UiSub
     let object = dialog.object();
     let look = UiPageDescription::Details(Box::new(settings_look(dialog, document)));
     let buttons = titled_answer_buttons(object.answer_titles());
-    let subwindow = UiSubwindowDescription::dialog(object.title(), look, buttons);
+    let subwindow =
+        UiSubwindowDescription::dialog(object.title(), UiSubwindowStyle::Plain, look, buttons);
     match (dialog.typed(), dialog.place()) {
         (Some(text), _) => {
             let text_box = UiTextBox {

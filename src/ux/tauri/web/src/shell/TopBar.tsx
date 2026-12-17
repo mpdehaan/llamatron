@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bar across the top, from its left: the sidebar's six mode keys, directly above the sidebar and within its width;
 // Back to Arrange, greyed on Arrange; the set's file name, red while the set has changes not saved, in a box of its own width cut at its right with "…", the whole
-// name under the pointer, so that nothing after it moves; right after it the set's buttons (Open, Save, its
-// File/Global page, Export); the song's button, split in two at a width of its own: its main part the song's name, red
+// name under the pointer, so that nothing after it moves; right after it the set's buttons, as the model lists them
+// (TOP_BAR_SET); the song's button, split in two at a width of its own: its main part the song's name, red
 // while the song has changes not saved, cut at its right with "…", the whole name under the pointer, opening the song's settings, and its ▾ dropping down the
 // set's songs; the Song wizard, these middle controls in yellow; the stripe, in the color of the page shown, holding
 // the status (what the last input told, a refusal lit, cut at its right with "…", the whole under the pointer), taking the room between them and the buttons that play, which
