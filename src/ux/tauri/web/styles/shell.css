@@ -243,10 +243,10 @@ body {
 
 /* The clock on its pane of glass, as an LCD's digits, farthest right on the bar, after Play and Stop. */
 .clock {
-  flex: 0 0 var(--clock-width);
-  box-sizing: content-box;
+  flex: 0 0 var(--clock-place);
+  box-sizing: border-box;
   white-space: pre;
-  padding: 0 var(--clock-padding);
+  padding: 0 calc((var(--clock-place) - var(--clock-width)) / 2);
   font-size: var(--clock-size);
   line-height: var(--clock-line);
   text-align: right;

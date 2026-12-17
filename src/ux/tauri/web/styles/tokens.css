@@ -198,10 +198,12 @@
   /* Small enough that its width leaves the top bar's stripe its plain ends at the window's least width (1483 A). */
   --clock-size: 21px;
   --clock-line: 34px;
-  /* The clock as wide as a song's playing time under ten minutes, "▶ 0:00 / 0:00", in its own characters, so that
-     nothing round it moves as it changes. */
-  --clock-width: 13ch;
+  /* The clock as wide as a song's playing time under ten minutes, "▶ 0:00 / 0:00", in its own characters, its ▶ or ■
+     a cell and a half wide in the glass's type, so that nothing round it moves as it changes; the room round it is
+     what is left of thirteen cells and a padding at each end, the clock's place on the bar (1483 A). */
+  --clock-width: 13.5ch;
   --clock-padding: 12px;
+  --clock-place: calc(13ch + 2 * var(--clock-padding));
   --status-size: 16px;
   --sidebar-width: 260px;
   --stripe-margin: var(--gap);
