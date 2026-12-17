@@ -1334,6 +1334,9 @@ When a question waits on the user, do synth work that needs no mockup.
 - A Back button in the top bar right after `←A` (the user, 2026-12-17): the arrow alone, its tooltip "Back (Esc)", doing
   exactly what ESC does, defined once with ESC's command; drawn dim and doing nothing where ESC does nothing (3314 A);
   the window's least width measured with it and any change brought to the user. Next on lane2 after its run 168.
+- The top bar's buttons all as tall as the sidebar mode buttons (the user, 2026-12-17: "They are currently slightly
+  smaller and harder to read"), set once where the top bar's buttons are styled, their tops and bottoms on one line
+  across the whole bar ("they should line up horizontally in a clean way"); with the Back button.
 - OTH-118, Fades on the Scene and Pattern pages (the user: "feature idea to put at end of queue"; its ideas file entry
   holds the answers).
 - Musician's fixes (the user, 3306 A: "just fix it for now", without bringing the design): the findings 3296 to 3305
@@ -1344,5 +1347,7 @@ When a question waits on the user, do synth work that needs no mockup.
   file entry holds what was asked).
 - UX-79, the song chooser a dialog on the glass (the user: "Add to bottom of queue"; its ideas file entry holds what
   was asked).
+- The paint roller button (the next glass color) loses its red background color (the user, 2026-12-17: "to bottom of
+  queue").
 - N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
   queue"): last of everything.
