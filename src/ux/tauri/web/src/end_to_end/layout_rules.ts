@@ -128,13 +128,26 @@ function isClipping(element: HTMLElement): boolean {
   return getComputedStyle(element).overflowX !== VISIBLE;
 }
 
-/** Whether a clipping element's contents run past its box: down, or across where it is no name cut with "…". */
+/** Whether what runs past a clipping element's content at its right is only boxes holding a text cut with "…", whose
+ * own room around the text the element cuts too, as the status on a stripe narrower than the status's room. */
+function runsPastOnlyByCutTexts(element: HTMLElement): boolean {
+  const style = getComputedStyle(element);
+  const contentRight =
+    element.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+  const past = [...element.children].filter((child) => child.getBoundingClientRect().right > contentRight + SAME_EDGE);
+  const holdsCutText = (child: Element) =>
+    [child, ...child.querySelectorAll('*')].some((inner) => getComputedStyle(inner).textOverflow === CUT);
+  return past.length > 0 && past.every(holdsCutText);
+}
+
+/** Whether a clipping element's contents run past its box: down, or across where it is no name cut with "…" nor
+ * cuts only boxes holding one. */
 function runsPast(element: HTMLElement): boolean {
   if (element.clientWidth === 0 || !isClipping(element)) {
     return false;
   }
-  const isCutName = getComputedStyle(element).textOverflow === CUT;
-  const isRunningAcross = element.scrollWidth > element.clientWidth + SAME_EDGE && !isCutName;
+  const isCut = getComputedStyle(element).textOverflow === CUT || runsPastOnlyByCutTexts(element);
+  const isRunningAcross = element.scrollWidth > element.clientWidth + SAME_EDGE && !isCut;
   return isRunningAcross || element.scrollHeight > element.clientHeight + SAME_EDGE;
 }
 
@@ -222,6 +235,7 @@ function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
   return all(region, '*')
     .filter((element) => element.clientWidth > 0 && element.scrollWidth > element.clientWidth + SAME_EDGE)
     .filter((element) => isClipping(element) && !element.classList.contains(SCROLL_AREA))
+    .filter((element) => !runsPastOnlyByCutTexts(element))
     .filter((element) => getComputedStyle(element).textOverflow !== CUT || element.title !== element.textContent)
     .map((element) => `7: "${element.textContent}" is cut without "…" and its whole name`);
 }
@@ -354,7 +368,7 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
 }
 
 /** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 17) and on the sidebar
- * (3, 6, 7 and 8), and on the top bar (3). */
+ * (3, 6, 7 and 8), and on the top bar (3 and 7). */
 /** A text's whole width in its own font, laid out on one line, whatever box holds it: a measure WebKit's scrollWidth
  * does not give of a text it cuts with an ellipsis. */
 function naturalWidth(element: HTMLElement): number {
@@ -689,7 +703,9 @@ export function brokenRules(): string[] {
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const topBar = document.querySelector<HTMLElement>('.top-bar');
-  const onTopBar = topBar ? nothingPlacedOverlapsOrRunsPast(topBar).map((problem) => `top bar: ${problem}`) : [];
+  const onTopBar = topBar
+    ? [...nothingOverlapsOrRunsPast(topBar), ...cutNamesCarryTheirWhole(topBar)].map((problem) => `top bar: ${problem}`)
+    : [];
   const drawn = [
     ...drawingsSitInOneGrid(glass),
     ...charactersFitOneCell(glass),

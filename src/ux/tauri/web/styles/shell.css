@@ -127,6 +127,14 @@ body {
   border: var(--hairline) solid var(--button-outline);
 }
 
+/* A text of the top bar too long for its place, the set's file name or the status, cut at its right with "…", as the
+   text UI cut a name or the status. */
+.cut-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .set-name.unsaved {
   color: var(--unsaved-ink);
 }

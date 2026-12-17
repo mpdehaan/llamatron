@@ -2,12 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bar across the top, from its left: the sidebar's six mode keys, directly above the sidebar and within its width;
-// Back to Arrange, greyed on Arrange; the set's file name, red while the set has changes not saved, in a box of its own width cut at its right, the whole
+// Back to Arrange, greyed on Arrange; the set's file name, red while the set has changes not saved, in a box of its own width cut at its right with "…", the whole
 // name under the pointer, so that nothing after it moves; right after it the set's buttons (Open, Save, its
 // File/Global page, Export); the song's button, split in two at a width of its own: its main part the song's name, red
-// while the song has changes not saved, cut at its right, opening the song's settings, and its ▾ dropping down the
+// while the song has changes not saved, cut at its right with "…", the whole name under the pointer, opening the song's settings, and its ▾ dropping down the
 // set's songs; the Song wizard, these middle controls in yellow; the stripe, in the color of the page shown, holding
-// the status (what the last input told, a refusal lit), taking the room between them and the buttons that play, which
+// the status (what the last input told, a refusal lit, cut at its right with "…", the whole under the pointer), taking the room between them and the buttons that play, which
 // fill from the bar's right (Preview pattern, where a pattern can be previewed, Play or Listen, Stop and Silence), then
 // Keys and the box's small power key (Boot.tsx); and last, farthest right, the clock on a pane of glass, which the
 // lights' loop moves. Each button is its icon alone, its words under the pointer
@@ -63,11 +63,21 @@ function Song({ song, cursor }: { song: UiSongButton; cursor: Command | null }) 
   return (
     <span class="song-button">
       <SongPart part={song.settings} own="song-name" cursor={cursor}>
-        {song.name}
+        <CutText text={song.name} />
       </SongPart>
       <SongPart part={song.songs} own="song-list" cursor={cursor}>
         <span class="picker-mark" />
       </SongPart>
+    </span>
+  );
+}
+
+/** A text cut at its right with "…" where it is too long for its place, its whole text under the pointer, as the text
+ * UI cut a name or the status. */
+function CutText({ text }: { text: string | undefined }) {
+  return (
+    <span class="cut-text" title={text}>
+      {text}
     </span>
   );
 }
@@ -78,7 +88,7 @@ function Status({ status }: { status: StatusMessage | null }) {
   return (
     <span class={isRefusal ? 'status refusal' : 'status'}>
       {isRefusal && <Icon icon={ICONS.refusal} />}
-      {status?.text}
+      <CutText text={status?.text} />
     </span>
   );
 }
@@ -110,8 +120,8 @@ function Controls({
       </span>
       <div class="bar-controls" ref={area}>
         <ButtonBar buttons={bar.arrange_buttons} cursor={bar.cursor} />
-        <span class={marked('set-name', bar.is_set_unsaved, false)} title={bar.set_name}>
-          {bar.set_name}
+        <span class={marked('set-name', bar.is_set_unsaved, false)}>
+          <CutText text={bar.set_name} />
         </span>
         <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
         <Song song={bar.song} cursor={bar.cursor} />
