@@ -10,13 +10,11 @@ use llamatron_strings::{fill, labels, marks, named};
 
 use super::cell_marks::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, PatternRows, RowName};
-use crate::file::constants::file_format::{
-    DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS,
-};
+use crate::file::constants::file_format::{DrawUse, PatternRowWords, SetSectionWords, CC_ROWS};
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::keyswitches::slot_of_row;
 use crate::objects::pattern::notes::{self, value};
-use crate::objects::pattern::rows::{row_label, MIN_DEGREE};
+use crate::objects::pattern::rows::{row_label, CellText, MIN_DEGREE};
 use crate::objects::scale::KIND;
 use crate::objects::setlist::shown::shown_octave;
 use crate::objects::setlist::uses::clip_slots_naming;
@@ -24,19 +22,8 @@ use crate::objects::track;
 use crate::pages::row_sections::RowSection;
 use crate::values::scale::scale_notes;
 
-/// The rows whose cell shows the value as held, and only on a note.
-const NOTE_ROWS: [&str; 4] = [
-    PatternRowWords::ACCIDENTAL,
-    PatternRowWords::GATE,
-    PatternRowWords::DOT,
-    PatternRowWords::INVERSION,
-];
 fn toggle_text(is_on: bool) -> String {
     if is_on { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string()
-}
-
-fn is_draw_use_row(name: &str) -> bool {
-    DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name)
 }
 
 /// A section's heading, or its word for a section the view does not know.
@@ -83,7 +70,7 @@ impl PatternRows<'_> {
     /// The text a cell of a row of choices shows for one of them, as its picker lists it: a draw's use, else the
     /// value's mark or the value, the unset mark for none.
     pub fn value_shown(name: &str, held: Option<&Data>) -> String {
-        if is_draw_use_row(name) {
+        if described(name).cell == CellText::DrawUse {
             draw_use_text(held)
         } else {
             value_text(name, held)
@@ -110,17 +97,18 @@ impl PatternRows<'_> {
             };
         }
         let held = value(self.pattern, name, step);
-        match name {
-            _ if name == PatternRowWords::DEGREE => self.degree_text(step),
-            _ if !note && (name == PatternRowWords::OCTAVE || NOTE_ROWS.contains(&name)) => {
-                String::new()
+        let description = described(name);
+        match description.cell {
+            CellText::Degree => self.degree_text(step),
+            CellText::Octave | CellText::NoteValue if !note => String::new(),
+            CellText::Octave => self.octave_text(held, step),
+            CellText::NoteValue => held.map(data_text).unwrap_or_default(),
+            CellText::DrawUse => draw_use_text(held),
+            CellText::Value if !shows_on_rest => String::new(),
+            CellText::Value if description.is_toggle() => {
+                toggle_text(held.is_some_and(Data::is_true))
             }
-            _ if name == PatternRowWords::OCTAVE => self.octave_text(held, step),
-            _ if NOTE_ROWS.contains(&name) => held.map(data_text).unwrap_or_default(),
-            _ if is_draw_use_row(name) => draw_use_text(held),
-            _ if !shows_on_rest => String::new(),
-            _ if described(name).is_toggle() => toggle_text(held.is_some_and(Data::is_true)),
-            _ => value_text(name, held),
+            CellText::Value => value_text(name, held),
         }
     }
 

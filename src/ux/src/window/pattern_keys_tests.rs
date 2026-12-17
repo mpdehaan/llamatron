@@ -14,6 +14,7 @@ use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
+use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowInput};
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
@@ -347,7 +348,7 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
         RowKind::Octave,
         RowKind::Cycle,
         RowKind::Toggle,
-        RowKind::Chord,
+        RowKind::Chord(ChordList::Quality),
         RowKind::Gate,
         RowKind::Number,
         RowKind::Statement,

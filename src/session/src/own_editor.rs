@@ -70,8 +70,10 @@ impl EditorCells<'_> {
             (HeldSteps::Progression(_), Some(RowAct::Choose)) => {
                 let home =
                     ChordHome::Progression { edited: self.edited.clone(), chord: place.step };
-                let part = ChordPart::on_line(place.line)?;
-                Some(EditorAct::Choose { home, opens_on: part_list(part) })
+                let RowKind::Chord(opens_on) = part_kind(ChordPart::on_line(place.line)?) else {
+                    return None;
+                };
+                Some(EditorAct::Choose { home, opens_on })
             }
             (HeldSteps::Progression(_), Some(RowAct::Digit)) => {
                 let digit = key.character()?.to_digit(DECIMAL)?;
@@ -125,16 +127,6 @@ fn part_kind(part: ChordPart) -> RowKind {
         ChordPart::Inversion => PatternRowWords::INVERSION,
     };
     RowKind::of(row)
-}
-
-/// The list of the Chord dialog a progression's line opens it on: the tensions' or the scale's on their lines, the
-/// qualities' on any other.
-fn part_list(part: ChordPart) -> ChordList {
-    match part {
-        ChordPart::Tensions => ChordList::Tension,
-        ChordPart::Scale => ChordList::Scale,
-        _ => ChordList::Quality,
-    }
 }
 
 impl Grid for EditorCells<'_> {

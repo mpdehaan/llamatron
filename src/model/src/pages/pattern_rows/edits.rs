@@ -264,7 +264,7 @@ impl PatternRows<'_> {
             | (RowKind::NumberedCycle, RowAct::Digit)
             | (RowKind::Toggle | RowKind::KeyswitchSlot, RowAct::Toggle | RowAct::Clear)
             | (
-                RowKind::Chord | RowKind::Statement,
+                RowKind::Chord(_) | RowKind::Statement,
                 RowAct::Choose | RowAct::Less | RowAct::More | RowAct::Clear,
             )
             | (RowKind::Gate, RowAct::Less | RowAct::More | RowAct::Ask | RowAct::Clear)
@@ -300,7 +300,9 @@ impl PatternRows<'_> {
             (RowKind::Toggle, RowAct::Clear) => RowEdit::write(row, Some(Data::Bool(false))),
             (RowKind::KeyswitchSlot, RowAct::Toggle) => self.toggle_slot(place),
             (RowKind::KeyswitchSlot, RowAct::Clear) => self.turn_slot_off(place),
-            (RowKind::Chord, RowAct::Choose) => chord_prompt(row),
+            (RowKind::Chord(opens_on), RowAct::Choose) => {
+                RowEdit::question(RowQuestion::Chord { opens_on })
+            }
             (RowKind::Statement, RowAct::Choose) => self.statement_prompt(place),
             (RowKind::Statement, RowAct::Clear) => self.statement_part(row, step, None),
             (RowKind::Gate, RowAct::Ask) => self.gate_prompt(place),
@@ -469,7 +471,7 @@ impl PatternRows<'_> {
     fn toggle(&self, row: &str, step: usize) -> RowEdit {
         let on = value(self.pattern(), row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
-        if row == PatternRowWords::GRAB && !on && !self.is_note(step) {
+        if described(row).needs_note && !on && !self.is_note(step) {
             let note =
                 if self.is_drum() { Data::text(DRUM_GRAB_NOTE) } else { Data::whole(MIN_DEGREE) };
             edit = self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(note)));
@@ -491,7 +493,7 @@ impl PatternRows<'_> {
             }
             RowKind::Gate => RowEdit::write(row, Some(Data::text(&self.next_gate(held, offset)))),
             RowKind::Statement => self.nudge_statement(row, step, offset),
-            RowKind::Chord => nudge_chord(row, held, offset),
+            RowKind::Chord(list) => nudge_chord(row, list, held, offset),
             RowKind::Cycle | RowKind::NumberedCycle => {
                 let choices = row_choices(row);
                 let place = choice_place(&choices, held) as i64;
@@ -573,15 +575,6 @@ impl PatternRows<'_> {
     }
 }
 
-fn chord_prompt(row: &str) -> RowEdit {
-    let opens_on = match row {
-        _ if row == PatternRowWords::TENSION => ChordList::Tension,
-        _ if row == PatternRowWords::CHORD_SCALE => ChordList::Scale,
-        _ => ChordList::Quality,
-    };
-    RowEdit::question(RowQuestion::Chord { opens_on })
-}
-
 fn type_number(row: &str, press: &RowInput<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
     let digits = typed_number(press.typed, &press.typed_character(), lowest, highest);
@@ -660,8 +653,8 @@ fn number_range(row: &str) -> (i64, i64) {
 }
 
 /// A chord's row stepped to its next or last option, stopping at either end.
-fn nudge_chord(row: &str, held: Option<&Data>, offset: i64) -> RowEdit {
-    let options = chord_options(row);
+fn nudge_chord(row: &str, list: ChordList, held: Option<&Data>, offset: i64) -> RowEdit {
+    let options = chord_options(row, list);
     let shown = held.map(data_text);
     let place =
         options.iter().position(|option| option.as_ref().map(data_text) == shown).unwrap_or(0);
@@ -669,21 +662,23 @@ fn nudge_chord(row: &str, held: Option<&Data>, offset: i64) -> RowEdit {
     RowEdit::write(row, options[moved].clone())
 }
 
-fn chord_options(row: &str) -> Vec<Option<Data>> {
+/// The options a chord's row steps through, none first: the qualities, a single tension each, or the scale types.
+fn chord_options(row: &str, list: ChordList) -> Vec<Option<Data>> {
     let mut options = vec![None];
-    if row == PatternRowWords::CHORD {
-        options.extend(CHORD_SYMBOLS.iter().map(|symbol| {
+    match list {
+        ChordList::Quality => options.extend(CHORD_SYMBOLS.iter().map(|symbol| {
             Some(symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole))
-        }));
-    } else if row == PatternRowWords::TENSION {
-        options.extend(
+        })),
+        ChordList::Tension => options.extend(
             described(row)
                 .choices
                 .iter()
                 .map(|tension| Some(Data::List(vec![plain_data(tension)]))),
-        );
-    } else {
-        options.extend(SCALE_TYPES_IN_ORDER.iter().map(|kind| Some(Data::text(kind))));
+        ),
+        ChordList::Scale => {
+            options.extend(SCALE_TYPES_IN_ORDER.iter().map(|kind| Some(Data::text(kind))));
+        }
+        ChordList::Inversion | ChordList::Double => {}
     }
     options
 }
