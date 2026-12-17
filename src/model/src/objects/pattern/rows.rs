@@ -84,11 +84,30 @@ pub struct RowDescription {
     pub most: Option<i64>,
     /// Whether a value on the row reads a draw: a draw's note, velocity or reset, or a statement.
     pub reads_draws: bool,
+    /// The kind of row a key edits it as, where how it is kept and its choices do not say it.
+    pub(crate) edit_kind: Option<RowKind>,
+}
+
+/// The kinds of row of a pattern's steps, each with the acts its keys make; a numbered cycle is a row of choices that
+/// are numbers, such as Inversion's, whose digit typed chooses one (3221 A).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowKind {
+    Degree,
+    Octave,
+    Cycle,
+    NumberedCycle,
+    Toggle,
+    KeyswitchSlot,
+    Chord,
+    Gate,
+    Number,
+    Statement,
 }
 
 impl RowDescription {
     /// A row as most are: kept as it is written, part of a step's note, meaning the same on drums, any value, nothing chosen from, a blank step holding nothing and sounding as the row before
-    /// it does, in drum patterns too, reading no Draw. A row's description names only what differs.
+    /// it does, in drum patterns too, reading no Draw, its keys editing it as how it is kept and its choices say. A
+    /// row's description names only what differs.
     pub(crate) const fn plain(name: &'static str, label: &'static str) -> RowDescription {
         RowDescription {
             name,
@@ -105,13 +124,20 @@ impl RowDescription {
             in_drum_patterns: true,
             most: None,
             reads_draws: false,
+            edit_kind: None,
         }
+    }
+
+    /// Whether the pattern keeps the row as a toggle, on or off.
+    pub(crate) fn is_toggle(&self) -> bool {
+        self.kind == RowStorage::Toggle
     }
 }
 
 pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(MIN_DEGREE),
+        edit_kind: Some(RowKind::Degree),
         ..RowDescription::plain(
             file_format::PatternRowWords::DEGREE,
             labels::MSG_DEGREE_PATTERN_ROW_LABEL,
@@ -119,6 +145,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     },
     RowDescription {
         most: Some(MAX_GATE),
+        edit_kind: Some(RowKind::Gate),
         ..RowDescription::plain(
             file_format::PatternRowWords::GATE,
             labels::MSG_GATE_PATTERN_ROW_LABEL,
@@ -147,6 +174,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(MIN_OCTAVE),
         highest: Some(MAX_OCTAVE),
+        edit_kind: Some(RowKind::Octave),
         ..RowDescription::plain(
             file_format::PatternRowWords::OCTAVE,
             labels::MSG_OCTAVE_PATTERN_ROW_LABEL,
@@ -197,6 +225,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::ChordSymbol::MAJOR_SIXTH),
         ],
         in_drum_patterns: false,
+        edit_kind: Some(RowKind::Chord),
         ..RowDescription::plain(
             file_format::PatternRowWords::CHORD,
             labels::MSG_CHORD_PATTERN_ROW_LABEL,
@@ -293,6 +322,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(file_format::Tension::FLAT_THIRTEENTH),
             Plain::Text(file_format::Tension::THIRTEENTH),
         ]),
+        edit_kind: Some(RowKind::Chord),
         ..RowDescription::plain(
             file_format::PatternRowWords::TENSION,
             labels::MSG_TENSION_PATTERN_ROW_LABEL,
@@ -352,6 +382,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Text(scales::ScaleTypeWords::YO),
         ],
         in_drum_patterns: false,
+        edit_kind: Some(RowKind::Chord),
         ..RowDescription::plain(
             file_format::PatternRowWords::CHORD_SCALE,
             labels::MSG_CHORD_SCALE_PATTERN_ROW_LABEL,
@@ -452,6 +483,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
             Plain::Whole(8),
             Plain::Whole(9),
         ]),
+        edit_kind: Some(RowKind::Number),
         ..RowDescription::plain(
             file_format::PatternRowWords::KEYSWITCH,
             labels::MSG_KEYSWITCH_PATTERN_ROW_LABEL,

@@ -10,11 +10,12 @@ use llamatron_document::Document;
 use llamatron_model::commands::dialog::{Answer, DialogInput};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
+use llamatron_model::objects::pattern::rows::RowKind;
+use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowInput, RowQuestion};
+use llamatron_model::pages::pattern_rows::statements::StatementQuestion;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_strings::text::marks;
 
-use super::*;
-use crate::pattern_page::rows::statements::StatementQuestion;
 use crate::pattern_page::{PatternPage, PatternView};
 
 /// A set's tune, as its page reads it.
@@ -49,7 +50,7 @@ fn asked_on(document: &Document, row: &str) -> StatementQuestion {
     let rows = tune_page(document, &view).rows();
     let pressed = RowInput { act: RowAct::Choose, character: None, typed: "" };
     let first_step = 0;
-    let edit = RowKeys { rows }.edit(RowCell { row, step: first_step }, &pressed);
+    let edit = rows.edit(RowCell { row, step: first_step }, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {
         panic!("ENTER on {row} asks nothing");
     };
@@ -142,13 +143,12 @@ fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
     let view = PatternView::default();
     let page = tune_page(&document, &view);
     let rows = page.rows();
-    let keys = RowKeys { rows: page.rows() };
     let mut checked_kinds = Vec::new();
     for row in rows.every_row() {
         let RowName::Row(name) = row else { continue };
         for step in 0..page.step_count() {
             let place = RowCell { row: name, step };
-            let is_offered = EVERY_ACT.iter().any(|act| keys.offers(*act, place));
+            let is_offered = EVERY_ACT.iter().any(|act| rows.offers(*act, place));
             let is_blocked = rows.blocked(name, step);
             assert_eq!(
                 is_blocked, !is_offered,

@@ -11,8 +11,7 @@ use llamatron_strings::{fill, labels, marks, named};
 use super::cell_marks::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, PatternRows, RowName};
 use crate::file::constants::file_format::{
-    DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS,
+    DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_VELOCITY_ROWS,
 };
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::keyswitches::slot_of_row;
@@ -32,22 +31,8 @@ const NOTE_ROWS: [&str; 4] = [
     PatternRowWords::DOT,
     PatternRowWords::INVERSION,
 ];
-/// The rows whose cell is a toggle, besides the draws' Reset rows.
-const TOGGLE_ROWS: [&str; 6] = [
-    PatternRowWords::ACCENT,
-    PatternRowWords::GLIDE,
-    PatternRowWords::TIE,
-    PatternRowWords::GRAB,
-    PatternRowWords::SLIDE,
-    PatternRowWords::BASS_OCTAVE,
-];
-
 fn toggle_text(is_on: bool) -> String {
     if is_on { marks::MSG_TOGGLE_ON } else { marks::MSG_TOGGLE_OFF }.to_string()
-}
-
-fn is_toggle_row(name: &str) -> bool {
-    TOGGLE_ROWS.contains(&name) || DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name)
 }
 
 fn is_draw_use_row(name: &str) -> bool {
@@ -134,7 +119,7 @@ impl PatternRows<'_> {
             _ if NOTE_ROWS.contains(&name) => held.map(data_text).unwrap_or_default(),
             _ if is_draw_use_row(name) => draw_use_text(held),
             _ if !shows_on_rest => String::new(),
-            _ if is_toggle_row(name) => toggle_text(held.is_some_and(Data::is_true)),
+            _ if described(name).is_toggle() => toggle_text(held.is_some_and(Data::is_true)),
             _ => value_text(name, held),
         }
     }

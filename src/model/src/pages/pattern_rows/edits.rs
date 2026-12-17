@@ -2,48 +2,31 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a key on a row of a pattern's steps changes or asks, for every front end: the kind of each row, the acts each
-//! kind offers and where, and the edit each act makes of the cursor's step, which the model's write of a step makes.
+//! kind offers and where, the edit each act makes of the cursor's step, which the model's write of a step makes, and
+//! the dialog a question asks with the edit its answer makes.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::{typed_length, WholeRange};
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
-use llamatron_model::file::constants::file_format::{
-    PatternRowWords, CHORD_SYMBOLS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
-    GATE_LENGTH_CHOICES,
-};
-use llamatron_model::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
-use llamatron_model::objects::pattern::keyswitches::slot_of_row;
-use llamatron_model::objects::pattern::notes::value;
-use llamatron_model::objects::pattern::rows::{plain_data, row_label, Plain, MAX_GATE, MIN_DEGREE};
-use llamatron_model::objects::pattern::step_rows::StepRows;
-use llamatron_model::objects::setlist::shown::shown_octave;
-use llamatron_model::pages::chord_lists::ChordList;
-use llamatron_model::pages::pattern_rows::{data_text, described, PatternRows};
-use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_strings::{errors, fill, messages, named};
 
 use super::statements::StatementQuestion;
+use super::{data_text, described, PatternRows};
+use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
+use crate::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, GATE_LENGTH_CHOICES};
+use crate::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
+use crate::objects::pattern::keyswitches::slot_of_row;
+use crate::objects::pattern::notes::value;
+use crate::objects::pattern::rows::{plain_data, row_label, Plain, RowKind, MAX_GATE, MIN_DEGREE};
+use crate::objects::pattern::step_rows::StepRows;
+use crate::objects::setlist::shown::shown_octave;
+use crate::pages::chord_lists::ChordList;
+use crate::values::note::MAX_OCTAVE;
 
 /// The note a grab puts on a drum's step that has none.
 const DRUM_GRAB_NOTE: &str = "C";
-
-/// The kinds of row of a pattern's steps, each with the acts its keys make; a numbered cycle is a row of choices that
-/// are numbers, such as Inversion's, whose digit typed chooses one (3221 A).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RowKind {
-    Degree,
-    Octave,
-    Cycle,
-    NumberedCycle,
-    Toggle,
-    KeyswitchSlot,
-    Chord,
-    Gate,
-    Number,
-    Statement,
-}
 
 /// What a key does on a row: step its value down or up, clear it, flip it, put a drum's note by its letter or the first
 /// one, type a digit, put or take away a note, choose in the row's picker, or ask its value in a box.
@@ -132,7 +115,7 @@ impl ChoiceQuestion {
 impl RowQuestion {
     /// The edit a text typed in answer makes: the number or the length written to its row, or the statement's part;
     /// refused where the text is no such number or length, or lies outside its bounds.
-    pub fn answer(&self, text: &str) -> Result<RowEdit, Refused> {
+    fn answer(&self, text: &str) -> Result<RowEdit, Refused> {
         match self {
             RowQuestion::Number(asked) => {
                 let range = WholeRange {
@@ -154,6 +137,55 @@ impl RowQuestion {
             RowQuestion::Choice(_) | RowQuestion::Chord { .. } => Ok(RowEdit::default()),
         }
     }
+
+    /// The dialog the question asks: a number or a length in a box holding its value, a row's choice in a picker, a
+    /// statement's part in a picker or in a box; none for a chord, which the Chord dialog asks.
+    pub fn prompt(&self) -> Option<Dialog> {
+        let text_prompt = |title: &str, first_text: String| {
+            Dialog::text_input(title.to_string(), first_text, Check::Text)
+        };
+        match self {
+            RowQuestion::Number(asked) => Some(text_prompt(&asked.title, asked.value.to_string())),
+            RowQuestion::Length { title, value, .. } => Some(text_prompt(title, value.clone())),
+            RowQuestion::Choice(asked) => {
+                Some(choice_prompt(&asked.title, asked.shown.clone(), asked.current))
+            }
+            RowQuestion::Statement(statement) if statement.choices.is_some() => {
+                Some(choice_prompt(
+                    &statement.title,
+                    statement.shown_choices(),
+                    statement.current_place(),
+                ))
+            }
+            RowQuestion::Statement(statement) => {
+                Some(text_prompt(&statement.title, statement.current_text()))
+            }
+            RowQuestion::Chord { .. } => None,
+        }
+    }
+
+    /// The edit an answer to its prompt makes: the row's value or the statement's part chosen by its place, or the
+    /// text typed; refused where the text is no such number or length, or lies outside its bounds.
+    pub fn answered(&self, answer: &Answer) -> Result<RowEdit, Refused> {
+        match (self, answer) {
+            (RowQuestion::Statement(statement), Answer::Number(at)) => {
+                Ok(statement.chosen(usize::try_from(*at).unwrap_or_default()))
+            }
+            (RowQuestion::Choice(asked), Answer::Number(at)) => {
+                Ok(asked.chosen(usize::try_from(*at).unwrap_or_default()))
+            }
+            (_, Answer::Text(text)) => self.answer(text),
+            _ => Ok(RowEdit::default()),
+        }
+    }
+}
+
+/// A picker under a title, a row each choice as shown, answered by the choice's place, opening on the current one.
+fn choice_prompt(title: &str, shown: Vec<String>, current: usize) -> Dialog {
+    let rows = (0..)
+        .zip(shown)
+        .map(|(at, shown)| ChoiceRow { cells: vec![shown], answer: Answer::Number(at) });
+    Dialog::choice(title, rows.collect()).with_cursor(current)
 }
 
 impl RowEdit {
@@ -173,39 +205,19 @@ impl RowEdit {
 }
 
 impl RowKind {
-    /// The kind of a row by its word.
+    /// The kind of a row by its word: a keyswitch's slot, else the kind its row declares, else a statement's part, a
+    /// toggle where it is kept as one, a cycle where it has choices, and else a number.
     pub fn of(name: &str) -> RowKind {
-        let draw_register =
-            DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name);
-        let toggled = [
-            PatternRowWords::ACCENT,
-            PatternRowWords::GLIDE,
-            PatternRowWords::TIE,
-            PatternRowWords::GRAB,
-            PatternRowWords::SLIDE,
-            PatternRowWords::BASS_OCTAVE,
-        ];
-        let cycled = [
-            PatternRowWords::ACCIDENTAL,
-            PatternRowWords::DOT,
-            PatternRowWords::INVERSION,
-            PatternRowWords::DOUBLE,
-            PatternRowWords::OMIT,
-            PatternRowWords::BASS,
-        ];
-        let chords =
-            [PatternRowWords::CHORD, PatternRowWords::TENSION, PatternRowWords::CHORD_SCALE];
-        match name {
-            _ if name == PatternRowWords::DEGREE => RowKind::Degree,
-            _ if name == PatternRowWords::OCTAVE => RowKind::Octave,
-            _ if cycled.contains(&name) || draw_register => RowKind::cycle_of(name),
-            _ if slot_of_row(name).is_some() => RowKind::KeyswitchSlot,
-            _ if toggled.contains(&name) => RowKind::Toggle,
-            _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
-            _ if chords.contains(&name) => RowKind::Chord,
-            _ if name == PatternRowWords::GATE => RowKind::Gate,
-            _ if PatternRows::statement_place(name).is_some() => RowKind::Statement,
-            _ => RowKind::Number,
+        if slot_of_row(name).is_some() {
+            return RowKind::KeyswitchSlot;
+        }
+        let row = described(name);
+        match row.edit_kind {
+            Some(kind) => kind,
+            None if PatternRows::statement_place(name).is_some() => RowKind::Statement,
+            None if row.is_toggle() => RowKind::Toggle,
+            None if !row.choices.is_empty() => RowKind::cycle_of(name),
+            None => RowKind::Number,
         }
     }
 }
@@ -225,26 +237,22 @@ pub struct RowCell<'a> {
 }
 
 /// A pattern's rows, as the steps' keys read and change them.
-pub struct RowKeys<'a> {
-    pub rows: PatternRows<'a>,
-}
-
-impl RowKeys<'_> {
+impl PatternRows<'_> {
     /// Whether an act does anything on a step of a row: none on a cell that can hold no value there, drawn blocked; a
     /// drum's notes by letter and Degree's digits and steps on a melodic pattern, clearing a step that has a note.
     pub fn offers(&self, act: RowAct, place: RowCell<'_>) -> bool {
-        if self.rows.blocked(place.row, place.step) {
+        if self.blocked(place.row, place.step) {
             return false;
         }
-        let is_drum = self.rows.is_drum();
+        let is_drum = self.is_drum();
         match (RowKind::of(place.row), act) {
             (RowKind::Degree, RowAct::Note) => is_drum,
-            (RowKind::Degree, RowAct::PlaceNote) => is_drum && !self.rows.is_note(place.step),
+            (RowKind::Degree, RowAct::PlaceNote) => is_drum && !self.is_note(place.step),
             (
                 RowKind::Degree,
                 RowAct::Digit | RowAct::Less | RowAct::More | RowAct::ToggleNote | RowAct::Ask,
             ) => !is_drum,
-            (RowKind::Degree, RowAct::Clear) => self.rows.is_note(place.step),
+            (RowKind::Degree, RowAct::Clear) => self.is_note(place.step),
             (
                 RowKind::Octave,
                 RowAct::Digit | RowAct::Less | RowAct::More | RowAct::Ask | RowAct::Clear,
@@ -303,17 +311,16 @@ impl RowKeys<'_> {
     }
 
     fn set_slot(&self, slot: usize, step: usize, state: SlotState) -> RowEdit {
-        let mut slots: Vec<i128> = value(self.rows.pattern(), PatternRowWords::KEYSWITCH, step)
+        let mut slots: Vec<usize> = value(self.pattern(), PatternRowWords::KEYSWITCH, step)
             .and_then(Data::as_list)
-            .map_or(Vec::new(), |held| held.iter().filter_map(Data::as_whole).collect());
-        slots.retain(|each| *each != slot as i128);
+            .map_or(Vec::new(), |held| {
+                held.iter().filter_map(|each| usize::try_from(each.as_whole()?).ok()).collect()
+            });
+        slots.retain(|each| *each != slot);
         if state == SlotState::On {
-            slots.push(slot as i128);
+            slots.push(slot);
         }
-        slots.sort_unstable();
-        let written =
-            (!slots.is_empty()).then(|| Data::List(slots.into_iter().map(Data::Whole).collect()));
-        RowEdit::write(PatternRowWords::KEYSWITCH, written)
+        RowEdit { rows: StepRows::from_slots(slots), ..RowEdit::default() }
     }
 
     fn drum_note(&self, step: usize, key: &str) -> RowEdit {
@@ -322,7 +329,7 @@ impl RowKeys<'_> {
     }
 
     fn type_degree(&self, step: usize, press: &RowInput<'_>) -> RowEdit {
-        let limit = self.rows.degree_limit() as i64;
+        let limit = self.degree_limit() as i64;
         let digits = typed_number(press.typed, &press.typed_character(), MIN_DEGREE, limit);
         write_typed(digits, |number| self.put_degree(step, number))
     }
@@ -331,7 +338,7 @@ impl RowKeys<'_> {
     /// puts it; none on a row other than a melodic pattern's Degree, or a step that cannot hold a note.
     pub fn gauge_degree(&self, place: RowCell<'_>, degree: i64) -> Option<RowEdit> {
         let is_degree = RowKind::of(place.row) == RowKind::Degree;
-        let limit = self.rows.degree_limit() as i64;
+        let limit = self.degree_limit() as i64;
         (is_degree && self.offers(RowAct::Digit, place))
             .then(|| self.put_degree(place.step, degree.clamp(MIN_DEGREE, limit)))
     }
@@ -342,7 +349,7 @@ impl RowKeys<'_> {
     }
 
     fn toggle_note(&self, step: usize) -> RowEdit {
-        if self.rows.is_note(step) {
+        if self.is_note(step) {
             return RowEdit::clear_step_sound();
         }
         self.put_degree(step, MIN_DEGREE)
@@ -356,7 +363,7 @@ impl RowKeys<'_> {
 
     fn type_octave(&self, press: &RowInput<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
-        let shown = |octave| shown_octave(self.rows.setlist(), octave);
+        let shown = |octave| shown_octave(self.setlist(), octave);
         let digits =
             typed_number(press.typed, &press.typed_character(), shown(lowest), shown(highest));
         write_typed(digits, |number| {
@@ -369,8 +376,7 @@ impl RowKeys<'_> {
         let Some(slot) = slot_of_row(place.row) else {
             return RowEdit::default();
         };
-        let state =
-            if self.rows.slot_is_on(slot, place.step) { SlotState::Off } else { SlotState::On };
+        let state = if self.slot_is_on(slot, place.step) { SlotState::Off } else { SlotState::On };
         self.set_slot(slot, place.step, state)
     }
 
@@ -385,7 +391,7 @@ impl RowKeys<'_> {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| Rational::whole(most as i128));
-        let shown = value(self.rows.pattern(), place.row, place.step)
+        let shown = value(self.pattern(), place.row, place.step)
             .and_then(Data::as_str)
             .unwrap_or_default()
             .to_string();
@@ -399,9 +405,9 @@ impl RowKeys<'_> {
 
     fn number_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let row = place.row;
-        let now = value(self.rows.pattern(), row, place.step)
+        let now = value(self.pattern(), row, place.step)
             .and_then(Data::as_whole)
-            .map_or(self.rows.blank_number(row), |whole| whole as i64);
+            .map_or(self.blank_number(row), |whole| whole as i64);
         RowEdit::question(RowQuestion::Number(number_question(row, number_range(row), now)))
     }
 
@@ -409,9 +415,8 @@ impl RowKeys<'_> {
     /// written with it, as a typed Degree writes it.
     fn degree_prompt(&self, step: usize) -> RowEdit {
         let row = PatternRowWords::DEGREE;
-        let range = (MIN_DEGREE, self.rows.degree_limit() as i64);
-        let now =
-            value(self.rows.pattern(), row, step).and_then(Data::as_i64).unwrap_or(MIN_DEGREE);
+        let range = (MIN_DEGREE, self.degree_limit() as i64);
+        let now = value(self.pattern(), row, step).and_then(Data::as_i64).unwrap_or(MIN_DEGREE);
         let alongside = self.with_note(step, RowEdit::default()).rows.writes;
         let asked = NumberQuestion { alongside, ..number_question(row, range, now) };
         RowEdit::question(RowQuestion::Number(asked))
@@ -421,10 +426,10 @@ impl RowKeys<'_> {
     fn octave_prompt(&self, step: usize) -> RowEdit {
         let row = PatternRowWords::OCTAVE;
         let (lowest, highest) = Self::octave_range();
-        let shown = |octave| shown_octave(self.rows.setlist(), octave);
-        let now = value(self.rows.pattern(), row, step)
+        let shown = |octave| shown_octave(self.setlist(), octave);
+        let now = value(self.pattern(), row, step)
             .and_then(Data::as_i64)
-            .unwrap_or(self.rows.default_octave());
+            .unwrap_or(self.default_octave());
         let asked = number_question(row, (shown(lowest), shown(highest)), shown(now));
         let shown_offset = shown(0);
         RowEdit::question(RowQuestion::Number(NumberQuestion { shown_offset, ..asked }))
@@ -433,7 +438,7 @@ impl RowKeys<'_> {
     /// A row's choices asked in a picker titled as the row, each as its cell shows it, opening on the step's value.
     fn choice_prompt(&self, place: RowCell<'_>) -> RowEdit {
         let choices = row_choices(place.row);
-        let held = value(self.rows.pattern(), place.row, place.step);
+        let held = value(self.pattern(), place.row, place.step);
         let shown = choices
             .iter()
             .map(|choice| PatternRows::value_shown(place.row, stored_choice(choice).as_ref()))
@@ -449,96 +454,73 @@ impl RowKeys<'_> {
 
     /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
-        if value(self.rows.pattern(), PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
+        if value(self.pattern(), PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
             edit.rows.writes.push((PatternRowWords::TIE.to_string(), Some(Data::Bool(false))));
         }
-        if value(self.rows.pattern(), PatternRowWords::OCTAVE, step).is_none() {
+        if value(self.pattern(), PatternRowWords::OCTAVE, step).is_none() {
             edit.rows.writes.push((
                 PatternRowWords::OCTAVE.to_string(),
-                Some(Data::whole(self.rows.default_octave())),
+                Some(Data::whole(self.default_octave())),
             ));
         }
         edit
     }
 
     fn toggle(&self, row: &str, step: usize) -> RowEdit {
-        let on = value(self.rows.pattern(), row, step).is_some_and(|value| value.is_true());
+        let on = value(self.pattern(), row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
-        if row == PatternRowWords::GRAB && !on && !self.rows.is_note(step) {
-            let note = if self.rows.is_drum() {
-                Data::text(DRUM_GRAB_NOTE)
-            } else {
-                Data::whole(MIN_DEGREE)
-            };
+        if row == PatternRowWords::GRAB && !on && !self.is_note(step) {
+            let note =
+                if self.is_drum() { Data::text(DRUM_GRAB_NOTE) } else { Data::whole(MIN_DEGREE) };
             edit = self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(note)));
         }
         edit.rows.writes.push((row.to_string(), Some(Data::Bool(!on))));
         edit
     }
 
+    /// `[` or `]` on a row: its value stepped down or up, as its kind steps it.
     fn nudge(&self, row: &str, step: usize, offset: i64) -> RowEdit {
-        let held = value(self.rows.pattern(), row, step).cloned();
-        if row == PatternRowWords::DEGREE {
-            return self.nudge_degree(step, offset);
+        let held = value(self.pattern(), row, step);
+        let whole = held.and_then(Data::as_whole).map(|whole| whole as i64);
+        match RowKind::of(row) {
+            RowKind::Degree => self.nudge_degree(step, offset),
+            RowKind::Octave => {
+                let (lowest, highest) = Self::octave_range();
+                let now = whole.unwrap_or(self.default_octave());
+                RowEdit::write(row, Some(Data::whole((now + offset).clamp(lowest, highest))))
+            }
+            RowKind::Gate => RowEdit::write(row, Some(Data::text(&self.next_gate(held, offset)))),
+            RowKind::Statement => self.nudge_statement(row, step, offset),
+            RowKind::Chord => nudge_chord(row, held, offset),
+            RowKind::Cycle | RowKind::NumberedCycle => {
+                let choices = row_choices(row);
+                let place = choice_place(&choices, held) as i64;
+                let moved = (place + offset).rem_euclid(choices.len() as i64) as usize;
+                RowEdit::write(row, stored_choice(&choices[moved]))
+            }
+            RowKind::Toggle | RowKind::KeyswitchSlot | RowKind::Number => {
+                let (lowest, highest) = number_range(row);
+                let now = whole.unwrap_or(self.blank_number(row));
+                RowEdit::write(row, Some(Data::whole((now + offset).clamp(lowest, highest))))
+            }
         }
-        if row == PatternRowWords::OCTAVE {
-            let described = described(PatternRowWords::OCTAVE);
-            let now = held
-                .as_ref()
-                .and_then(Data::as_whole)
-                .map_or(self.rows.default_octave(), |whole| whole as i64);
-            let moved = (now + offset)
-                .clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE));
-            return RowEdit::write(row, Some(Data::whole(moved)));
-        }
-        if row == PatternRowWords::GATE {
-            return RowEdit::write(row, Some(Data::text(&self.next_gate(held.as_ref(), offset))));
-        }
-        if PatternRows::statement_place(row).is_some() {
-            return self.nudge_statement(row, step, offset);
-        }
-        if row == PatternRowWords::CHORD
-            || row == PatternRowWords::TENSION
-            || row == PatternRowWords::CHORD_SCALE
-        {
-            let options = chord_options(row);
-            let shown = held.as_ref().map(data_text);
-            let place = options
-                .iter()
-                .position(|option| option.as_ref().map(data_text) == shown)
-                .unwrap_or(0) as i64;
-            let moved = (place + offset).clamp(0, options.len() as i64 - 1) as usize;
-            return RowEdit::write(row, options[moved].clone());
-        }
-        if !described(row).choices.is_empty() {
-            let choices = row_choices(row);
-            let place = choice_place(&choices, held.as_ref()) as i64;
-            let moved = (place + offset).rem_euclid(choices.len() as i64) as usize;
-            return RowEdit::write(row, stored_choice(&choices[moved]));
-        }
-        let (lowest, highest) = number_range(row);
-        let now = held
-            .as_ref()
-            .and_then(Data::as_whole)
-            .map_or(self.rows.blank_number(row), |whole| whole as i64);
-        RowEdit::write(row, Some(Data::Whole((now + offset).clamp(lowest, highest) as i128)))
     }
 
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
-        let Some(size) = self.rows.scale_size() else {
-            let now = value(self.rows.pattern(), PatternRowWords::DEGREE, step)
+        let Some(size) = self.scale_size() else {
+            let now = value(self.pattern(), PatternRowWords::DEGREE, step)
                 .and_then(Data::as_i64)
                 .unwrap_or(0);
-            let moved = (now + offset).clamp(MIN_DEGREE, self.rows.degree_limit() as i64);
+            let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
             return self.put_degree(step, moved);
         };
         let size = size as i64;
         let mut edit = RowEdit::default();
-        let degree = match self.rows.shown_degree(step) {
+        let degree = match self.shown_degree(step) {
             None => MIN_DEGREE,
             Some(current) => {
                 let degree = current + offset;
-                let scale = self.rows.scale().unwrap_or_default().to_string();
+                let scale = self.scale().unwrap_or_default().to_string();
                 if degree > size {
                     edit.refusal = Some(Refused::said(named(
                         errors::ERR_TOP_OF_SCALE,
@@ -556,11 +538,11 @@ impl RowKeys<'_> {
                 }
             }
         };
-        let shift = self.rows.octave_shift(step);
+        let shift = self.octave_shift(step);
         if shift != 0 {
-            let now = value(self.rows.pattern(), PatternRowWords::OCTAVE, step)
+            let now = value(self.pattern(), PatternRowWords::OCTAVE, step)
                 .and_then(Data::as_whole)
-                .map_or(self.rows.default_octave(), |whole| whole as i64);
+                .map_or(self.default_octave(), |whole| whole as i64);
             let octave = Some(Data::whole(now + shift));
             edit.rows.writes.push((PatternRowWords::OCTAVE.to_string(), octave));
         }
@@ -573,7 +555,7 @@ impl RowKeys<'_> {
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
-        let step = self.rows.setlist().pattern_step_size(self.rows.pattern());
+        let step = self.setlist().pattern_step_size(self.pattern());
         let now =
             held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
         let lengths: Vec<Rational> =
@@ -677,6 +659,16 @@ fn number_range(row: &str) -> (i64, i64) {
     (described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_MIDI_NUMBER))
 }
 
+/// A chord's row stepped to its next or last option, stopping at either end.
+fn nudge_chord(row: &str, held: Option<&Data>, offset: i64) -> RowEdit {
+    let options = chord_options(row);
+    let shown = held.map(data_text);
+    let place =
+        options.iter().position(|option| option.as_ref().map(data_text) == shown).unwrap_or(0);
+    let moved = (place as i64 + offset).clamp(0, options.len() as i64 - 1) as usize;
+    RowEdit::write(row, options[moved].clone())
+}
+
 fn chord_options(row: &str) -> Vec<Option<Data>> {
     let mut options = vec![None];
     if row == PatternRowWords::CHORD {
@@ -723,7 +715,3 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
     }
     TypedNumber { number: None, text: String::new(), continues: false }
 }
-
-#[cfg(test)]
-#[path = "edits_tests.rs"]
-mod tests;

@@ -5,7 +5,9 @@
 //! read from the pattern.
 
 mod cell_marks;
+pub mod edits;
 pub mod shown;
+pub mod statements;
 
 use std::collections::BTreeSet;
 

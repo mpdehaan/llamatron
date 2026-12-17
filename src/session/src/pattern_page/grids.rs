@@ -15,15 +15,16 @@ use llamatron_model::objects::pattern::kit_rows::voice_line;
 use llamatron_model::objects::pattern::note_edits::ERASE_NOTE;
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
-use llamatron_model::pages::pattern_rows::RowName;
+use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowEdit, RowInput};
+use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
 use crate::input::key::Key;
 use crate::navigation::focus::Focus;
 use crate::navigation::grid::{CellClick, Grid, GridMove, GridPlace, PointerPress};
 use crate::pattern_page::questions::StepRowPlace;
-use crate::pattern_page::rows::edits::{RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind};
 use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 
 /// What a key or a click does on a cell of a pattern's grid: a row's edit of the cursor's step; a note put of the entry
@@ -113,9 +114,9 @@ impl StepCells<'_> {
         character: Option<char>,
         typed: &str,
     ) -> Option<CellAct> {
-        self.on_row(|keys, place| {
-            let act = act_of(RowKind::of(place.row), keys.rows.is_drum())?;
-            Some(keys.edit(place, &RowInput { act, character, typed }))
+        self.on_row(|rows, place| {
+            let act = act_of(RowKind::of(place.row), rows.is_drum())?;
+            Some(rows.edit(place, &RowInput { act, character, typed }))
         })
     }
 
@@ -123,14 +124,14 @@ impl StepCells<'_> {
     /// or where the edit makes none.
     fn on_row(
         &self,
-        edit_of: impl FnOnce(&RowKeys<'_>, RowCell<'_>) -> Option<RowEdit>,
+        edit_of: impl FnOnce(&PatternRows<'_>, RowCell<'_>) -> Option<RowEdit>,
     ) -> Option<CellAct> {
         let rows = self.0.rows();
         let (_, RowName::Row(row)) = rows.reachable_row(self.0.view.row()) else {
             return None;
         };
         let place = RowCell { row, step: self.0.cursor_step() };
-        let edit = edit_of(&RowKeys { rows }, place)?;
+        let edit = edit_of(&rows, place)?;
         let at =
             StepRowPlace { name: self.0.name.to_string(), step: place.step, row: row.to_string() };
         Some(CellAct::Row(at, Box::new(edit)))
@@ -182,7 +183,7 @@ impl Grid for StepCells<'_> {
     /// A press or a drag at a level of the Degree gauge puts the step's note at that degree, as its digit typed does
     /// (2571 A).
     fn level_act(&self, level: i64) -> Option<CellAct> {
-        self.on_row(|keys, place| keys.gauge_degree(place, level))
+        self.on_row(|rows, place| rows.gauge_degree(place, level))
     }
 }
 

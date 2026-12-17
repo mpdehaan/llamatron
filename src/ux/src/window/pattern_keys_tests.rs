@@ -10,16 +10,17 @@ use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
+use llamatron_model::pages::pattern_rows::edits::{RowAct, RowCell, RowInput};
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::open_dialog::OpenDialog;
-use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
 use llamatron_strings::labels::{
     MSG_DIRECTION_SHORT_LABEL, MSG_ENTRY_SHORT_LABEL, MSG_KIND_LABEL, MSG_SCALE_LABEL,
     MSG_STEPS_SHORT_LABEL, MSG_STEP_SIZE_LABEL, MSG_TIME_SHORT_LABEL,
@@ -319,7 +320,9 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
             let document = &window.session.document;
             let shown =
                 shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
-            let edit = RowKeys { rows: shown.page(document).rows() }
+            let edit = shown
+                .page(document)
+                .rows()
                 .edit(RowCell { row, step }, &RowInput { act, character: None, typed: "" });
             let write = StepWrite { name: name.clone(), step, rows: edit.rows };
             let expected = operated(&window, &WRITE_STEP, Target::Step(write));

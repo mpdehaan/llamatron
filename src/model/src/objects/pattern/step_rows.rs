@@ -9,6 +9,7 @@ use llamatron_core::editing::refused::Refused;
 
 use crate::commands::operation::{Operation, Target};
 use crate::commands::outcome::Outcome;
+use crate::file::constants::file_format::PatternRowWords;
 
 /// What is written to a step: whether its sound is cleared first, each row by its word with its value, none taking the
 /// value away, and a statement by its kind.
@@ -51,6 +52,15 @@ impl StepRows {
     /// One row of the step written.
     pub fn write(row: &str, value: Option<Data>) -> StepRows {
         StepRows { writes: vec![(row.to_string(), value)], ..StepRows::default() }
+    }
+
+    /// The keyswitch slots a step plays written, in order, each once; none where it plays none.
+    pub fn from_slots(mut slots: Vec<usize>) -> StepRows {
+        slots.sort_unstable();
+        slots.dedup();
+        let written = (!slots.is_empty())
+            .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
+        StepRows::write(PatternRowWords::KEYSWITCH, written)
     }
 
     /// Whether anything is written.

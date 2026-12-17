@@ -17,6 +17,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::pages::pattern_rows::edits::{RowEdit, RowQuestion};
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -24,7 +25,6 @@ use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
-use llamatron_session::pattern_page::rows::edits::{RowEdit, RowQuestion};
 use llamatron_session::pattern_page::PatternPage;
 
 use crate::actions::{shown_keys, title};

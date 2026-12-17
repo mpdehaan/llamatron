@@ -35,7 +35,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the main screen, the main menu | the grid of cells the tracker opens on | `MainPage` |
 | the pattern editor | the page that edits one pattern, in either view | `PatternEditor` |
 | the roll, the piano roll | the pattern editor's piano roll view | `PianoRoll`, `RollRow`, `RollCell`, the model's `Roll` (`objects::pattern::roll`) |
-| the rows, the editor, the grid | the pattern editor's rows view, which Tab's legend calls `to editor` | `PatternRows`, `PatternShown::Steps`, `pattern_page::rows` (its keys `rows_view`) |
+| the rows, the editor, the grid | the pattern editor's rows view, which Tab's legend calls `to editor` | `PatternRows`, `PatternShown::Steps`, `pages::pattern_rows` (its keys `rows_view`) |
 | sections, the accordion | the headings `+ Basics` to `+ Mute When` in the rows view | `SectionRow`, `SECTIONS` |
 | the pinned rows | Degree and Octave, which stay at the top of the rows view | `PINNED_ROWS` |
 | the Degree gauge | the vertical Degree gauge in the rows view, a bar on each step rising to the step's degree | `DegreeRow` |

@@ -6,18 +6,18 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, PARITY_OPERATORS,
-    RESULT_COMPARISONS, VALUE_NAMES,
-};
-use llamatron_model::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
-use llamatron_model::objects::pattern::step_rows::StepRows;
-use llamatron_model::pages::pattern_rows::{data_text, PatternRows};
 use llamatron_strings::text::marks;
 use llamatron_strings::{errors, fill, messages, named};
 
-use super::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
+use super::edits::{RowCell, RowEdit, RowQuestion};
+use super::{data_text, PatternRows};
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{
+    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, PARITY_OPERATORS,
+    RESULT_COMPARISONS, VALUE_NAMES,
+};
+use crate::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
+use crate::objects::pattern::step_rows::StepRows;
 
 fn parts_of(operator: &str) -> &'static [&'static str] {
     if PARITY_OPERATORS.contains(&operator) {
@@ -195,7 +195,7 @@ const STATEMENT_PART_NAMES: [&str; 5] = [
     file_format::StatementPart::AGAINST,
 ];
 
-impl<'a> RowKeys<'a> {
+impl PatternRows<'_> {
     pub(super) fn nudge_statement(&self, row: &str, step: usize, offset: i64) -> RowEdit {
         let Some((kind, place)) = PatternRows::statement_place(row) else {
             return RowEdit::default();
@@ -225,7 +225,7 @@ impl<'a> RowKeys<'a> {
     }
 
     fn whole_statement(&self, kind: &str, step: usize) -> Option<Data> {
-        let parts = self.rows.statement(kind, step)?;
+        let parts = self.statement(kind, step)?;
         let pairs = parts
             .iter()
             .zip(STATEMENT_PART_NAMES)

@@ -8,7 +8,8 @@ pub mod grids;
 pub mod kit;
 pub mod questions;
 pub mod roll_edits;
-pub mod rows;
+#[cfg(test)]
+mod rows_tests;
 
 use std::collections::BTreeSet;
 

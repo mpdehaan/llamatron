@@ -20,7 +20,6 @@ typescript = ["dep:serde", "dep:ts-rs", "llamatron-model/typescript"]
 [dependencies]
 serde = { version = "1", features = ["derive"], optional = true }
 ts-rs = { version = "12", features = ["no-serde-warnings"], optional = true }
-llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }

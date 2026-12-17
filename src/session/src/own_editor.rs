@@ -9,16 +9,17 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::generators::progression::ChordPart;
+use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_model::pages::own_editors::{
     EditedSetting, HeldSteps, OwnEditor, StepPlace, StepRowEdit,
 };
+use llamatron_model::pages::pattern_rows::edits::RowAct;
 
 use crate::chord_dialog::home::ChordHome;
 use crate::input::key::Key;
 use crate::navigation::grid::{CellClick, Grid, GridMove, GridPlace, PointerPress};
 use crate::pattern_page::grids::{row_act, row_click_act};
-use crate::pattern_page::rows::edits::{RowAct, RowKind};
 use crate::set_session::SetSession;
 
 /// Whether an editor's row is a drum's, whose keys put its notes: never, so that its keys are a switch row's or a

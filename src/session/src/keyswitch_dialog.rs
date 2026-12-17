@@ -71,14 +71,6 @@ pub struct KeyswitchPicker {
 }
 
 impl KeyswitchPicker {
-    /// The slots picked as written to a step's Keyswitch row, in order, none written where none is picked.
-    fn step_rows(&self) -> StepRows {
-        let slots = self.picked();
-        let written = (!slots.is_empty())
-            .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
-        StepRows::write(PatternRowWords::KEYSWITCH, written)
-    }
-
     /// A key: Up and Down move the cursor, Space flips its slot, a digit flips that slot; YES for ENTER.
     pub fn press(&mut self, key: Key) -> Option<AnswerButton> {
         match key {
@@ -102,7 +94,7 @@ impl KeyswitchPicker {
         (answer == AnswerButton::Yes).then(|| StepWrite {
             name: self.pattern.clone(),
             step: self.step,
-            rows: self.step_rows(),
+            rows: StepRows::from_slots(self.picked.clone()),
         })
     }
 
@@ -146,13 +138,6 @@ impl KeyswitchPicker {
             }
             None => self.picked.push(slot),
         }
-    }
-
-    /// The slots picked, in their order.
-    fn picked(&self) -> Vec<usize> {
-        let mut picked = self.picked.clone();
-        picked.sort_unstable();
-        picked
     }
 }
 
