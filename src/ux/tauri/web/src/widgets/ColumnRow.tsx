@@ -7,7 +7,7 @@
 // stands in its style: a settings page's columns, or the text UI's header over a pattern's drawing.
 import type { ComponentChildren } from 'preact';
 import { type UiGroupStyle, UiGroupStyleValues } from '../generated/descriptions';
-import { ICONS, Icon } from '../icons';
+import { Chevron } from './Chevron';
 import { COLUMN_ROW, itemWithCursor, useFittedRow } from './scrolling';
 
 /** The class each style of group adds to a row of columns. */
@@ -20,15 +20,11 @@ export function ColumnRow({ children, style }: { children: ComponentChildren; st
   const area = useFittedRow<HTMLDivElement>(itemWithCursor);
   return (
     <div class={STYLE_CLASSES[style]}>
-      <span class="chevron before" data-scroll-run="-1">
-        <Icon icon={ICONS.before} />
-      </span>
+      <Chevron end="before" />
       <div class="columns" ref={area}>
         {children}
       </div>
-      <span class="chevron after" data-scroll-run="1">
-        <Icon icon={ICONS.after} />
-      </span>
+      <Chevron end="after" />
     </div>
   );
 }

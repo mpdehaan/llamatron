@@ -4,7 +4,7 @@
 // How an area that scrolls inside its own box is scrolled: how far is the page's own, never Rust's, and scrolling
 // never changes a value. The cursor's element is brought into view when the cursor moves, past what stays in place at
 // the area's top and left (its scroll padding); a scroll arrow moves its box's area by whole rows, a chevron a row of
-// tabs by a tab, and a row of columns by a whole column.
+// tabs by a tab, a row of columns by a whole column, and an area that scrolls across by the width it shows.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { UiTargetId } from '../generated/descriptions';
 
@@ -159,16 +159,61 @@ export function itemWithCursor(items: Element[]): number {
   return items.findIndex((item) => item.querySelector('.cursor'));
 }
 
-/** Move a row of whole items by one item at its chevron's end; false where the element is no such chevron. */
-export function scrollRowByChevron(element: Element): boolean {
+/** Show what lies past a chevron's end: a row of whole items moved by one item, or an area that scrolls across moved by
+ * the width it shows; false where the element is no chevron. */
+export function scrollByChevron(element: Element): boolean {
   const chevron = element.closest<HTMLElement>('[data-scroll-run]');
-  const area = chevron?.parentElement?.querySelector<HTMLElement>(`:scope > [${RUN_AREA}]`);
+  const area = chevron?.parentElement?.querySelector<HTMLElement>(`:scope > [${RUN_AREA}], :scope > .${SCROLL_AREA}`);
   if (!chevron || !area) {
     return false;
   }
   const step = Number(chevron.dataset.scrollRun);
-  fitRow(area, Number(area.getAttribute(RUN_AREA)) + step, -1);
+  if (area.hasAttribute(RUN_AREA)) {
+    fitRow(area, Number(area.getAttribute(RUN_AREA)) + step, -1);
+  } else {
+    area.scrollLeft += step * area.clientWidth;
+  }
   return true;
+}
+
+/** The class of what holds an area that scrolls across and a chevron at each of its ends. */
+export const SCROLLED_ACROSS = 'scrolled-across';
+
+/** Whether an area that scrolls across holds more past its left end, and past its right. */
+export function scrolledEnds(area: HTMLElement): { isMoreBefore: boolean; isMoreAfter: boolean } {
+  return {
+    isMoreBefore: area.scrollLeft > ROUNDING,
+    isMoreAfter: area.scrollLeft + area.clientWidth < area.scrollWidth - ROUNDING,
+  };
+}
+
+/** The reference for what holds an area that scrolls across and its chevrons, marked at each end past which the area
+ * holds more, which shows that end's chevron, whenever it is drawn, scrolled or changes size, or the glass's type has
+ * loaded. */
+export function useScrolledEndsMark() {
+  const holder = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const held = holder.current;
+    const area = held?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+    if (!held || !area) {
+      return undefined;
+    }
+    const mark = () => {
+      const { isMoreBefore, isMoreAfter } = scrolledEnds(area);
+      held.toggleAttribute(MORE_BEFORE, isMoreBefore);
+      held.toggleAttribute(MORE_AFTER, isMoreAfter);
+    };
+    mark();
+    void document.fonts.ready.then(mark);
+    area.addEventListener('scroll', mark);
+    const sizes = new ResizeObserver(mark);
+    sizes.observe(area);
+    return () => {
+      area.removeEventListener('scroll', mark);
+      sizes.disconnect();
+    };
+  });
+  return holder;
 }
 
 /** The class of what holds an area that scrolls and the text arrows beside it, and its mark where the area holds more

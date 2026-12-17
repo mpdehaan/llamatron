@@ -13,7 +13,8 @@
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
 //! button holding the web engine's focus;
-//! the keys list opened and closed, Help's two tabs whole at the least size and a large one; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
+//! the keys list opened and closed, Help's two tabs whole at the least size and a large one, its keys list reached
+//! whole by its chevrons at the least size; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
 //! opened.
 
@@ -314,6 +315,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
+    helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
     the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
@@ -555,6 +557,43 @@ fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut
     }
     let (width, height) = HELP_SIZES[0];
     let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+    walk.tour.press(&[ESC]);
+}
+
+/// An area that scrolls across after its chevrons are clicked: every text it shows a person, those shown whole, and
+/// whether each end has more past it.
+#[derive(Deserialize, Debug)]
+struct UiScrolledAcross {
+    texts: Vec<String>,
+    whole: Vec<String>,
+    more_after: bool,
+}
+
+/// Help's keys list at the window's least size, opened by F1: its chevrons, clicked from its first end to its last,
+/// show every text of its four columns of keys whole in turn, its last end then having nothing past it; the picture of
+/// each end saved for a person to look at; ESC closes it.
+fn helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(walk: &mut UiMainPaths<'_>) {
+    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
+    let (width, height) = LEAST_WINDOW;
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+    walk.tour.press(&[KEYS_LIST]);
+    let mut run: Vec<UiScrolledAcross> =
+        walk.tour.ask(&UiDoorStep::ScrolledAcross { chevrons: -CLICKS_TO_AN_END });
+    walk.tour.expect(run.len() == 1, format!("Help shows {} areas that scroll across", run.len()));
+    let first = format!("help_keys_first_end_{width}.png");
+    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(first) });
+    let mut seen = BTreeSet::new();
+    for _ in 0..CLICKS_TO_AN_END {
+        seen.extend(run.iter().flat_map(|area| area.whole.iter().cloned()));
+        run = walk.tour.ask(&UiDoorStep::ScrolledAcross { chevrons: 1 });
+    }
+    seen.extend(run.iter().flat_map(|area| area.whole.iter().cloned()));
+    let last = format!("help_keys_last_end_{width}.png");
+    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(last) });
+    let all: BTreeSet<String> = run.iter().flat_map(|area| area.texts.iter().cloned()).collect();
+    let unseen: Vec<&String> = all.difference(&seen).collect();
+    walk.tour.expect(unseen.is_empty(), format!("Help's chevrons never show whole {unseen:?}"));
+    walk.tour.expect(run.iter().all(|area| !area.more_after), format!("Help's last end: {run:?}"));
     walk.tour.press(&[ESC]);
 }
 

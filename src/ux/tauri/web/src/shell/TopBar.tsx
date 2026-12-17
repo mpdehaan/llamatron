@@ -26,6 +26,7 @@ import type {
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
+import { Chevron } from '../widgets/Chevron';
 import { itemWithCursor, useFittedRow } from '../widgets/scrolling';
 import { SidebarModes } from './Sidebar';
 
@@ -115,9 +116,7 @@ function Controls({
   const area = useFittedRow<HTMLDivElement>(itemWithCursor);
   return (
     <>
-      <span class="chevron before" data-scroll-run="-1">
-        <Icon icon={ICONS.before} />
-      </span>
+      <Chevron end="before" />
       <div class="bar-controls" ref={area}>
         <ButtonBar buttons={bar.arrange_buttons} cursor={bar.cursor} />
         <span class={marked('set-name', bar.is_set_unsaved, false)}>
@@ -132,9 +131,7 @@ function Controls({
         <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
         <span class="clock">{bar.clock_text}</span>
       </div>
-      <span class="chevron after" data-scroll-run="1">
-        <Icon icon={ICONS.after} />
-      </span>
+      <Chevron end="after" />
     </>
   );
 }

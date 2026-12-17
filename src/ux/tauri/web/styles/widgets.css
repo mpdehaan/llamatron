@@ -264,17 +264,19 @@
   display: none;
 }
 
-.column-row > .chevron {
+/* A column group's chevrons, and those of an area that scrolls across, as a dialog's text, stand in the margin beside
+   it. */
+:is(.column-row, .scrolled-across) > .chevron {
   justify-content: center;
   width: var(--column-chevron-width);
   padding: 0;
 }
 
-.column-row > .chevron.before {
+:is(.column-row, .scrolled-across) > .chevron.before {
   left: calc(var(--column-chevron-width) * -1);
 }
 
-.column-row > .chevron.after {
+:is(.column-row, .scrolled-across) > .chevron.after {
   right: calc(var(--column-chevron-width) * -1);
 }
 

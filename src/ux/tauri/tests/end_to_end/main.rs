@@ -213,7 +213,8 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// shows; click the tabs' after-chevron a number of times and say which ends have more; click the back icon and say how
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
 /// less than nothing) and say which columns show whole; click a chevron of the top bar's controls a number of times and
-/// say which of its things show whole and where the keys' cursor stands; double-click a named thing and say what the glass shows; press the glass's drawing on a
+/// say which of its things show whole and where the keys' cursor stands; click a chevron of each area that scrolls
+/// across a number of times and say which of its texts show whole; double-click a named thing and say what the glass shows; press the glass's drawing on a
 /// character, move to another and let go there, and say the drawing's lines; say
 /// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
 /// caption, and say what the cursor is on; walk the arrows over every control on the glass and say which were not
@@ -229,6 +230,7 @@ pub enum UiDoorStep {
     Back,
     Columns { chevrons: i32 },
     TopBarRun { chevrons: i32 },
+    ScrolledAcross { chevrons: i32 },
     Open { text: String },
     Sidebar,
     Button { hint: String },
