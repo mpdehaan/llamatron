@@ -12,6 +12,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace, NOTE_PICKER_LEGEND};
@@ -200,22 +201,60 @@ fn click_in_drawing(reader: &mut UiDescriptionReader, cell: UiGridCell, clicks: 
     }
 }
 
-/// The character of a slot's cell, its note's far to the right of its name.
-fn slot_cell(slot: usize, column: MapColumn) -> UiGridCell {
-    let (heading_lines, name_column, far_right) = (1, 6, 40);
-    let line = u32::try_from(slot + heading_lines).unwrap_or_default();
+/// The character of a slot's cell: its name's just right of its number, its note's the mark of its picker at the
+/// line's end.
+fn slot_cell(reader: &UiDescriptionReader, slot: usize, column: MapColumn) -> UiGridCell {
+    let (heading_lines, name_column) = (1, 6);
+    let line = drawing(reader).and_then(|grid| grid.lines.get(slot + heading_lines));
+    let line_end = line.map(|line| line.trim_end().chars().count()).unwrap_or_default();
     let column = match column {
         MapColumn::Name => name_column,
-        MapColumn::Note => far_right,
+        MapColumn::Note => line_end.saturating_sub(1),
     };
-    UiGridCell { line, column }
+    let to_u32 = |number: usize| u32::try_from(number).unwrap_or_default();
+    UiGridCell { line: to_u32(slot + heading_lines), column: to_u32(column) }
+}
+
+/// The open dialog's drawing's size: its lines, and the characters of its widest.
+fn drawing_size(reader: &UiDescriptionReader) -> (usize, usize) {
+    let lines = drawing(reader).map(|grid| grid.lines.clone()).unwrap_or_default();
+    (lines.len(), lines.iter().map(|line| line.chars().count()).max().unwrap_or_default())
+}
+
+#[test]
+fn the_map_keeps_its_size_as_its_note_picker_opens_and_closes() {
+    let mut reader = open_map();
+    let closed = drawing_size(&reader);
+    reader.press(Key::Enter);
+    assert!(map(&reader).and_then(KeyswitchMap::picked_note).is_some(), "the note picker opens");
+    assert_eq!(drawing_size(&reader), closed, "the picker opens inside the map");
+    reader.press(Key::Escape);
+    assert_eq!(drawing_size(&reader), closed, "the map is as it was");
+}
+
+#[test]
+fn the_map_keeps_its_size_as_a_slot_takes_a_name_of_the_longest_length() {
+    let mut reader = open_map();
+    let closed = drawing_size(&reader);
+    let letter = "m";
+    let longest = letter.repeat(usize::try_from(MAX_NAME_LENGTH).unwrap_or_default());
+    reader.press(RENAME_KEY);
+    assert_eq!(drawing_size(&reader), closed, "the line asking the name fits the map");
+    assert!(reader.type_in_box(&longest), "the box takes the name typed");
+    reader.press(Key::Enter);
+    assert_eq!(drawing_size(&reader), closed, "the longest name fits the map");
+    reader.press(Key::Right);
+    reader.press(Key::Enter);
+    assert!(map(&reader).and_then(KeyswitchMap::picked_note).is_some(), "the note picker opens");
+    assert_eq!(drawing_size(&reader), closed, "the picker titled by the longest name fits the map");
 }
 
 #[test]
 fn a_click_on_a_slots_note_puts_the_cursor_there() {
     let mut reader = open_map();
     let slot = 3;
-    click_in_drawing(&mut reader, slot_cell(slot, MapColumn::Note), UiClickCount::Single);
+    let cell = slot_cell(&reader, slot, MapColumn::Note);
+    click_in_drawing(&mut reader, cell, UiClickCount::Single);
     let place = map(&reader).map(KeyswitchMap::place);
     assert_eq!(place, Some(MapPlace::Cell(slot, MapColumn::Note)), "the cursor stands on the note");
 }
@@ -235,7 +274,8 @@ fn a_slot_with_no_name_or_note_shows_none_for_each_and_its_note_the_mark_of_its_
 fn a_double_click_on_a_slots_note_opens_its_note_picker() {
     let mut reader = open_map();
     let slot = 2;
-    click_in_drawing(&mut reader, slot_cell(slot, MapColumn::Note), UiClickCount::Double);
+    let cell = slot_cell(&reader, slot, MapColumn::Note);
+    click_in_drawing(&mut reader, cell, UiClickCount::Double);
     let place = map(&reader).map(KeyswitchMap::place);
     assert_eq!(place, Some(MapPlace::Cell(slot, MapColumn::Note)), "the cursor stands on the note");
     assert!(map(&reader).and_then(KeyswitchMap::picked_note).is_some(), "the note picker opens");
@@ -245,7 +285,8 @@ fn a_double_click_on_a_slots_note_opens_its_note_picker() {
 fn a_double_click_on_a_slots_name_opens_its_box() {
     let mut reader = open_map();
     let slot = 2;
-    click_in_drawing(&mut reader, slot_cell(slot, MapColumn::Name), UiClickCount::Double);
+    let cell = slot_cell(&reader, slot, MapColumn::Name);
+    click_in_drawing(&mut reader, cell, UiClickCount::Double);
     let place = map(&reader).map(KeyswitchMap::place);
     assert_eq!(place, Some(MapPlace::Cell(slot, MapColumn::Name)), "the cursor stands on the name");
     assert!(map(&reader).is_some_and(|map| map.typed_name().is_some()), "the slot's box opens");

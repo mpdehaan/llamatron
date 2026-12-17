@@ -23,7 +23,7 @@ use llamatron_strings::{fill, marks, messages, named};
 
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::subwindows::confirmation::answer_command;
-use crate::subwindows::keyswitch::{slot_table, UiSlotRow, UiSlotTable, HEADING_LINES};
+use crate::subwindows::keyswitch::{slot_table, UiSlotRow, UiSlotTable, COLUMN_GAP, HEADING_LINES};
 use crate::subwindows::step_dialog::{
     drawing_dialog, lay_flyout_over, UiDrawnCursor, BOX_INDENT, BOX_SIDES, BOX_TOP, FLYOUT_SHIFT,
     FLYOUT_TEXT_COLUMN,
@@ -37,6 +37,30 @@ const PICKER_LINES_ABOVE_KEYS: usize = 2;
 /// The note column's width, as the text UI's, the mark of its picker in its last character.
 const NOTE_WIDTH: usize = 12;
 
+/// The cells the note picker's box takes beyond its lines: its shift right, its sides and the room inside them.
+const PICKER_AROUND: usize = FLYOUT_SHIFT + BOX_SIDES + BOX_INDENT;
+
+/// The lines under the table while a slot is renamed: a blank line and the line asking its name.
+const PROMPT_LINES: usize = 2;
+
+/// A slot's lead: its number.
+fn lead(slot: usize) -> Text {
+    Text::plain(&named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]))
+}
+
+/// The map's width in every state, so that it keeps its size as names change and the note picker opens: room for a
+/// name of the longest length in its table, and for the picker's title naming the last slot by such a name.
+fn map_width(slot_count: usize) -> usize {
+    let last = slot_count.saturating_sub(1);
+    let longest_name = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    let row = lead(last).cell_len() + longest_name + cell_width(COLUMN_GAP) + NOTE_WIDTH;
+    let unnamed = named(
+        messages::MSG_KEYSWITCH_NOTE_NAMED_TITLE,
+        &[(fill::SLOT, last.into()), (fill::NAME, "".into())],
+    );
+    row.max(cell_width(&unnamed) + longest_name + PICKER_AROUND)
+}
+
 /// A cell of the map: its text, else the mark for none dimmed.
 fn map_cell(text: Option<&str>) -> (&str, &'static str) {
     match text {
@@ -46,29 +70,33 @@ fn map_cell(text: Option<&str>) -> (&str, &'static str) {
 }
 
 /// A slot's row of the map, as the text UI draws it: its number, its name and its note, the mark for none dimmed where
-/// it has none, the note followed by the mark of its picker.
-fn map_row(slots: &KeyswitchSlots, slot: usize) -> UiSlotRow {
+/// it has none, the note followed by the mark of its picker; the name's cell takes the room the map's width leaves, as
+/// the text UI's name column filled its dialog.
+fn map_row(slots: &KeyswitchSlots, slot: usize, width: usize) -> UiSlotRow {
     let (name, name_style) = map_cell(slots.name(slot));
     let (note, note_style) = map_cell(slots.note(slot));
     let mark_width = cell_width(marks::MSG_PICKER_MARK);
     let mut note_cell = Text::styled(&fit(note, NOTE_WIDTH - mark_width), note_style);
     note_cell.append(marks::MSG_PICKER_MARK, Styles::DIM);
-    UiSlotRow {
-        lead: Text::plain(&named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())])),
-        name: Text::styled(name, name_style),
-        note: note_cell,
-    }
+    let lead = lead(slot);
+    let name_room = width.saturating_sub(lead.cell_len() + cell_width(COLUMN_GAP) + NOTE_WIDTH);
+    let mut name_cell = Text::styled(name, name_style);
+    name_cell.append(&SPACE.repeat(name_room.saturating_sub(cell_width(name))), Styles::PLAIN);
+    UiSlotRow { lead, name: name_cell, note: note_cell }
 }
 
-/// The map's table of slots, each after its number.
+/// The map's table of slots, each after its number, as wide as the map.
 fn table(map: &KeyswitchMap, setlist: &Setlist) -> UiSlotTable {
     let slots = map.slots(setlist);
-    let rows: Vec<UiSlotRow> = (0..slots.count()).map(|slot| map_row(&slots, slot)).collect();
+    let width = map_width(slots.count());
+    let rows: Vec<UiSlotRow> =
+        (0..slots.count()).map(|slot| map_row(&slots, slot, width)).collect();
     slot_table(&rows)
 }
 
-/// The note picker's lines: its title naming the slot, the octave's keys with the note's lit, the note and its octave.
-fn note_picker_lines(map: &KeyswitchMap, setlist: &Setlist, note: i64) -> Vec<Text> {
+/// The note picker's lines: its title naming the slot, the octave's keys with the note's lit, the note and its octave,
+/// a blank line and its keys' legend broken to the room inside its box.
+fn note_picker_lines(map: &KeyswitchMap, setlist: &Setlist, note: i64, width: usize) -> Vec<Text> {
     let (slot, name) = map.slot().unwrap_or_default();
     let title = match name {
         None => named(messages::MSG_KEYSWITCH_NOTE_TITLE, &[(fill::SLOT, slot.into())]),
@@ -87,6 +115,8 @@ fn note_picker_lines(map: &KeyswitchMap, setlist: &Setlist, note: i64) -> Vec<Te
     let octave_line =
         named(messages::MSG_KEYSWITCH_PICKED_OCTAVE, &[(fill::OCTAVE, octave.into())]);
     lines.push(Text::plain(&octave_line));
+    lines.push(Text::default());
+    lines.extend(legend_lines(&NOTE_PICKER_LEGEND, width - PICKER_AROUND));
     lines
 }
 
@@ -137,24 +167,22 @@ fn drawn_cursor(map: &KeyswitchMap, table: &UiSlotTable, width: usize) -> Option
 }
 
 /// The Keyswitch Map: its title over its table, the name's line and box while a slot is renamed, the note picker over
-/// it while open, the cursor marked, and OK and Cancel.
+/// it while open, the cursor marked, and OK and Cancel; as many lines in every state, the most the name's line or the
+/// picker's box needs.
 pub fn keyswitch_map_subwindow(map: &KeyswitchMap, document: &Document) -> UiSubwindowDescription {
     let setlist = document.setlist();
     let table = table(map, setlist);
+    let width = table.lines.iter().map(Text::cell_len).max().unwrap_or(0);
     let mut lines = table.lines.clone();
     if let Some(prompt) = name_prompt(map) {
         lines.extend([Text::default(), prompt]);
     }
-    let picker = map.picked_note().map(|note| note_picker_lines(map, setlist, note));
-    let picker_width = picker.iter().flatten().map(Text::cell_len).max().unwrap_or(0);
-    let around = FLYOUT_SHIFT + BOX_SIDES + BOX_INDENT;
-    let drawn = lines.iter().map(Text::cell_len).max().unwrap_or(0);
-    let width = drawn.max(picker.as_ref().map_or(0, |_| picker_width + around));
+    let picker = note_picker_lines(map, setlist, map.picked_note().unwrap_or_default(), width);
+    let picker_box = picker.len() + BOX_SIDES;
+    lines.resize((table.lines.len() + PROMPT_LINES).max(picker_box), Text::default());
     let cursor = drawn_cursor(map, &table, width);
-    if let Some(mut picker) = picker {
-        picker.push(Text::default());
-        picker.extend(legend_lines(&NOTE_PICKER_LEGEND, width - around));
-        lay_flyout_over(&mut lines, &picker, width, picker.len() + BOX_SIDES);
+    if map.picked_note().is_some() {
+        lay_flyout_over(&mut lines, &picker, width, picker_box);
     }
     let target = UiTargetId(UiTargetRange::KeyswitchDrawing.first());
     let subwindow = drawing_dialog(map.title(), &lines, target, cursor.as_ref());

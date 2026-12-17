@@ -22,7 +22,7 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 const LINES_ABOVE_TABLE: usize = 2;
 /// The table's lines above its slots: the headings'.
 pub const HEADING_LINES: usize = 1;
-const COLUMN_GAP: &str = "  ";
+pub const COLUMN_GAP: &str = "  ";
 
 /// The table of keyswitch slots drawn: its lines, the headings' first, and where its name and note columns start and
 /// how wide its name column is, in characters.
