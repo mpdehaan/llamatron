@@ -13,10 +13,9 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::commands::dialog::{Answer, ChoiceRow, Dialog, DialogInput, TextInput};
 use llamatron_model::constants::tabs::NO_TAB;
-use llamatron_model::fields::field_edits::{edited, Edited, FieldEdit};
+use llamatron_model::fields::field_edits::{edit_object, FieldEdit, SettingEdit};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::text::labels::{MSG_CHOICE_LABEL, MSG_TEXT_LABEL};
 
@@ -83,14 +82,9 @@ impl DialogValues {
         edit: FieldEdit<'_>,
         setlist: &Setlist,
     ) -> Option<Result<Answer, Refused>> {
-        let row = self.row(dialog)?;
-        let stored = match edited(&row, edit, setlist) {
-            Edited::Stores(value) => self.store(dialog, &PlainValue::of(value.as_ref())),
-            Edited::Keeps => Ok(()),
-            Edited::Refused(line) => return Some(Err(Refused::said(line))),
-        };
-        if let Err(refusal) = stored {
-            return Some(Err(Refused::said(ValueError::into_message(refusal))));
+        let edit = SettingEdit { setting: asked_by(dialog)?, edit };
+        if let Err(refusal) = edit_object(self, dialog, edit, setlist) {
+            return Some(Err(refusal));
         }
         match dialog.input()? {
             DialogInput::Choice(choice) => {
@@ -101,13 +95,6 @@ impl DialogValues {
             DialogInput::TextInput(input) => Some(input.check.answer(&self.text())),
             DialogInput::Field { .. } => None,
         }
-    }
-
-    /// A value stored through the dialog's row, none leaving it out.
-    fn store(&mut self, dialog: &Dialog, value: &PlainValue) -> Result<(), ValueError> {
-        let Some(setting) = asked_by(dialog) else { return Ok(()) };
-        let Some(entry) = DialogValues::layout().into_setting(setting) else { return Ok(()) };
-        entry.value().store(self, value)
     }
 }
 

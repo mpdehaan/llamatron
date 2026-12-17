@@ -28,13 +28,14 @@ pub enum UiTargetRange {
     KeyswitchDrawing,
     TextBox,
     DialogLines,
+    DialogFields,
     SidebarRows,
     PickerRows,
 }
 
 /// Each range's first number, in the ranges' order.
-const FIRSTS: [u32; 13] =
-    [1, 900, 929, 5000, 7000, 7900, 8500, 8680, 8681, 8690, 8700, 20000, 21000];
+const FIRSTS: [u32; 14] =
+    [1, 900, 929, 5000, 7000, 7900, 8500, 8680, 8681, 8690, 8700, 19000, 20000, 21000];
 
 impl UiTargetRange {
     /// The range's first number.

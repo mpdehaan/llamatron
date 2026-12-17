@@ -37,7 +37,8 @@ use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
 };
 use crate::commands::outcome::ProgramRequest::{
-    ChooseSavePath, ChooseSetFile, Export, LargerType, NextGlassColor, PowerOff, SmallerType,
+    ChooseMidiFile, ChooseSavePath, ChooseSetFile, Export, LargerType, NextGlassColor, PowerOff,
+    SmallerType,
 };
 use crate::constants::tabs::{ABOUT, HELP_KEYS};
 use crate::file::constants::export_keys::{CLIPS, GENERAL_MIDI, LIVE_SET, MULTITRACK, STEMS, WAV};
@@ -59,6 +60,7 @@ pub enum Command {
     Power,
     Quit,
     Open,
+    ImportMidi,
     Save,
     ExportLiveSet,
     ExportStems,
@@ -214,13 +216,17 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 91] = [
+static DEFINITIONS: [(Command, CommandDefinition); 92] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
     (
         Command::Open,
         everywhere(ActionTitle::OPEN, Some(Icon::FolderOpen), &HostRequest(ChooseSetFile)),
+    ),
+    (
+        Command::ImportMidi,
+        everywhere(ActionTitle::IMPORT_MIDI, Some(Icon::FileImport), &HostRequest(ChooseMidiFile)),
     ),
     (Command::Save, everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))),
     (Command::NewSet, everywhere(MSG_NEW_SET_BUTTON, None, &Operation(&NEW_SET, SetFile))),

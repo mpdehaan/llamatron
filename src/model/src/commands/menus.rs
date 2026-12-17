@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The menu bar, written as it stands (1119, 1128 A): llamatron (Quit); File (New, Open…, Save); Edit (Undo, Redo, then
+//! The menu bar, written as it stands (1119, 1128 A): llamatron (Quit); File (New, Open…, Import MIDI, Save); Edit (Undo, Redo, then
 //! Cut, Copy, Paste and Delete, the system's own items under llamatron's titles); the system's Window menu; Help (Help,
 //! whose tabs hold the keys and About). Export's kinds of file are the top bar's Export dialog's, in the exporters'
 //! table's order. A front end builds the system's menu bar from this tree, an item's title being its command's, and
@@ -72,6 +72,7 @@ pub static MENU_BAR: [Menu; 5] = [
         entries: &[
             MenuEntry::Item(Command::NewSet),
             MenuEntry::Item(Command::Open),
+            MenuEntry::Item(Command::ImportMidi),
             MenuEntry::Item(Command::Save),
         ],
     },

@@ -20,6 +20,7 @@ use crate::subwindows::dialog_tab_at;
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::keyswitch::keyswitch_subwindow;
 use crate::subwindows::keyswitch_map::keyswitch_map_subwindow;
+use crate::subwindows::settings_dialog::{settings_dialog_spot, settings_subwindow};
 use crate::subwindows::step_dialog::step_dialog_spot;
 use crate::window::input::UiPointerPress;
 use crate::window::picker::{picker_row_at, UiPicker, UiPickerFrame};
@@ -38,10 +39,18 @@ impl UiWindow {
         match self.session.dialog() {
             Some(dialog) => matches!(
                 dialog,
-                OpenDialog::Chord(_) | OpenDialog::Keyswitch(_) | OpenDialog::KeyswitchMap(_)
+                OpenDialog::Chord(_)
+                    | OpenDialog::Keyswitch(_)
+                    | OpenDialog::KeyswitchMap(_)
+                    | OpenDialog::Settings(_)
             ),
             None => self.session.prompt().is_some() && self.session.picker().is_none(),
         }
+    }
+
+    /// Whether a dialog of an object's settings is shown, which takes its fields' keys before the program's commands.
+    pub(crate) fn has_settings_dialog(&self) -> bool {
+        matches!(self.session.dialog(), Some(OpenDialog::Settings(_)))
     }
 
     /// Whether a picker stands open as a dialog over the glass: the prompt's, not in a dropdown.
@@ -63,6 +72,9 @@ impl UiWindow {
             (Some(OpenDialog::Keyswitch(picker)), _) => Some(keyswitch_subwindow(picker)),
             (Some(OpenDialog::KeyswitchMap(map)), _) => {
                 Some(keyswitch_map_subwindow(map, &self.session.document))
+            }
+            (Some(OpenDialog::Settings(dialog)), _) => {
+                Some(settings_subwindow(dialog, &self.session.document))
             }
             (None, Some(prompt)) => self.prompt_subwindow(prompt),
             (None, None) => None,
@@ -112,6 +124,7 @@ impl UiWindow {
             return Some(DialogSpot::Tab(at));
         }
         match self.session.dialog() {
+            Some(OpenDialog::Settings(dialog)) => settings_dialog_spot(dialog, press),
             Some(dialog) => step_dialog_spot(dialog, &self.session.document, press),
             None => {
                 let (choices, _) = self.session.picker()?;

@@ -61,6 +61,7 @@ pub struct ActionTitle;
 
 impl ActionTitle {
     pub const OPEN: &'static str = "Open…";
+    pub const IMPORT_MIDI: &'static str = "Import MIDI";
     pub const UNDO: &'static str = "Undo";
     pub const REDO: &'static str = "Redo";
     pub const CUT: &'static str = "Cut";

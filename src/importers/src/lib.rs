@@ -9,6 +9,7 @@ mod constants;
 pub(crate) mod cutting;
 pub mod import;
 pub mod import_choices;
+pub mod import_dialog;
 pub(crate) mod keys;
 pub mod reading;
 pub(crate) mod steps;

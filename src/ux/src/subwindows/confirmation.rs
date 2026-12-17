@@ -7,6 +7,7 @@
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
+use llamatron_model::commands::settings_dialog::AnswerTitles;
 use llamatron_session::open_dialog::AnswerButton;
 use llamatron_session::prompts::PromptState;
 use llamatron_strings::text::window::ActionTitle;
@@ -19,7 +20,8 @@ use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
 /// in place of YES and NO (the user, 2026-12-13).
-const TYPING_ANSWERS: [&str; 2] = [ActionTitle::OK, ActionTitle::CANCEL];
+const TYPING_ANSWERS: AnswerTitles =
+    AnswerTitles { accept: ActionTitle::OK, refuse: ActionTitle::CANCEL };
 
 /// The prompt waiting in a confirmation: its title over its lines, the box holding the prompt's text where it has one,
 /// in the prompt's area, taking at most so many characters where that is declared, and YES and NO, or OK and Cancel
@@ -59,8 +61,13 @@ fn answer_buttons() -> Vec<UiBarButton> {
 
 /// YES and NO titled OK and Cancel, as a dialog's buttons where it asks for something typed or picked.
 pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
+    titled_answer_buttons(TYPING_ANSWERS)
+}
+
+/// YES and NO under a dialog's own titles, such as Import and Cancel.
+pub fn titled_answer_buttons(titles: AnswerTitles) -> Vec<UiBarButton> {
     let mut buttons = answer_buttons();
-    for (button, title) in buttons.iter_mut().zip(TYPING_ANSWERS) {
+    for (button, title) in buttons.iter_mut().zip([titles.accept, titles.refuse]) {
         button.title = title.to_string();
     }
     buttons
@@ -111,7 +118,8 @@ mod tests {
     #[test]
     fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
         let typing = Dialog::text_input(String::new(), String::new(), Check::Text);
-        assert_eq!(answers(typing), TYPING_ANSWERS);
-        assert_ne!(answers(Dialog::yes_no(String::new(), Vec::new())), TYPING_ANSWERS);
+        let typing_answers = [TYPING_ANSWERS.accept, TYPING_ANSWERS.refuse];
+        assert_eq!(answers(typing), typing_answers);
+        assert_ne!(answers(Dialog::yes_no(String::new(), Vec::new())), typing_answers);
     }
 }

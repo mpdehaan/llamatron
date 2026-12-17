@@ -9,6 +9,7 @@ pub mod help;
 pub mod keys_list;
 pub mod keyswitch;
 pub mod keyswitch_map;
+pub mod settings_dialog;
 pub mod step_dialog;
 
 use crate::description::details::UiTabLabel;

@@ -94,11 +94,17 @@ const THIRD_MODE: &str = "Control+m";
 /// The key that shows Arrange from any page.
 const ARRANGE_KEY: &str = "Control+a";
 const TYPED_DIGIT: &str = "3";
-/// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open, which
-/// shows the system's chooser of files, a window of its own; and Power, which switches the box off and has a walk of its
-/// own (boot.rs).
-const NEVER_PRESSED: [Command; 5] =
-    [Command::PreviewPattern, Command::Play, Command::Listen, Command::Open, Command::Power];
+/// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open and Import
+/// MIDI, which show the system's chooser of files, a window of its own; and Power, which switches the box off and has a
+/// walk of its own (boot.rs).
+const NEVER_PRESSED: [Command; 6] = [
+    Command::PreviewPattern,
+    Command::Play,
+    Command::Listen,
+    Command::Open,
+    Command::ImportMidi,
+    Command::Power,
+];
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]

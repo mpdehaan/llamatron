@@ -21,7 +21,9 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
+use crate::testing::constants::{
+    ADDED_GENERATOR, INSERT_STEP_KEY, REMOVE_STEP_KEY, TEST_SET, UNDO_KEY,
+};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{
@@ -34,10 +36,6 @@ use crate::window::UiWindow;
 const ZERO_LINE: i64 = 5 + GAUGE_LEVELS;
 /// A column of the first step's cell: past the bar, the row's label and the bar after it, two characters in.
 const FIRST_STEP_COLUMN: u32 = LABEL_WIDTH as u32 + 4;
-/// The keys of Undo, Insert step and Remove step.
-const UNDO_KEY: Key = Key::Control('z');
-const INSERT_STEP_KEY: Key = Key::Character('i');
-const REMOVE_STEP_KEY: Key = Key::Character('d');
 
 /// The name of the Arp the tests edit.
 fn arp_name() -> String {

@@ -25,13 +25,14 @@ use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
-/// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
+/// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
     pub stripe: UiPageStripe,
+    pub opening: Option<UiCharacterGrid>,
     pub list: Option<UiListDescription>,
     pub grid: Option<UiCharacterGrid>,
     pub sections: Vec<UiPageSection>,
@@ -77,6 +78,7 @@ impl UiDetailsDescription {
     pub fn new(stripe: UiPageStripe) -> UiDetailsDescription {
         UiDetailsDescription {
             stripe,
+            opening: None,
             list: None,
             grid: None,
             sections: Vec::new(),

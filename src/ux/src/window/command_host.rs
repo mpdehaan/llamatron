@@ -89,14 +89,15 @@ impl CommandHost for UiWindow {
         }
     }
 
-    /// Carry out what only the program can do: the box switched off; the system's chooser asked for a set file, where to
-    /// save a copy or the folder an export of a kind goes to; the glass's color and type size stepped; the set written to its
+    /// Carry out what only the program can do: the box switched off; the system's chooser asked for a set file, a MIDI
+    /// file to import, where to save a copy or the folder an export of a kind goes to; the glass's color and type size stepped; the set written to its
     /// file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new set started; a
     /// set file opened.
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
             ProgramRequest::ChooseSetFile
+            | ProgramRequest::ChooseMidiFile
             | ProgramRequest::ChooseSavePath
             | ProgramRequest::Export(_) => {
                 if let Some(choice) = self.session.choose_file(&request) {

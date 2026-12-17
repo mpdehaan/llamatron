@@ -1,0 +1,277 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Import MIDI, as the text UI's dialog had it: the top bar's button or the File menu's item asks the system's chooser
+//! for a MIDI file; a file that is not MIDI is refused under its title; the dialog shows what the file holds above its
+//! choices and what they make below them, `[` and `]` stepping a choice, Space flipping a switch, ENTER typing the
+//! song's name in its box; Import adds the song, makes it current and says what it made, and Cancel or ESC adds
+//! nothing; a click puts the cursor on a field and a double click opens it.
+
+use std::path::{Path, PathBuf};
+
+use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_model::commands::command::Command;
+use llamatron_model::commands::menus::{MenuEntry, MENU_BAR};
+use llamatron_session::input::key::Key;
+use llamatron_strings::errors::ERR_CANT_IMPORT_TITLE;
+use llamatron_strings::importing::{
+    MSG_IMPORTED_TITLE, MSG_IMPORT_AS_TRACKS, MSG_IMPORT_CHORDS, MSG_IMPORT_FOUND,
+    MSG_IMPORT_LONGEST, MSG_IMPORT_MAKES, MSG_IMPORT_SONG_NAME, MSG_IMPORT_TITLE,
+};
+use llamatron_strings::text::window::ActionTitle;
+
+use crate::description::menu_bar::UiMenuItem;
+use crate::description::page::UiPageDescription;
+use crate::testing::constants::{IMPORT_FOLDER, TEST_SET, UNDO_KEY, WINDOW_TESTS_FOLDER};
+use crate::testing::{test_window, UiDescriptionReader};
+use crate::window::engine_request::{FileChoice, UiEngineRequest};
+use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
+use crate::window::tests::choose;
+
+/// The keys that step a choice down and up.
+const STEP_DOWN: Key = Key::Character('[');
+const STEP_UP: Key = Key::Character(']');
+/// The most keys a test presses to reach a field.
+const MOST_PRESSES: usize = 20;
+/// A song's name typed in the dialog.
+const TYPED_NAME: &str = "imported tune";
+
+/// The tests' set's current song exported as a General MIDI file into a folder of the test's own.
+fn midi_file(test: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(WINDOW_TESTS_FOLDER)
+        .join(IMPORT_FOLDER)
+        .join(test);
+    // The folder may not be there yet.
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).expect("the test's folder is made");
+    let window = test_window();
+    ExportKind::GeneralMidi.write(&window.session.document, &folder).expect("the song exports")
+}
+
+/// A path chosen in the system's chooser.
+fn chosen(path: &Path) -> UiUserInput {
+    UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) })
+}
+
+/// Whether the window asked the system's chooser for a MIDI file.
+fn asks_for_midi_file(asked: &[UiEngineRequest]) -> bool {
+    matches!(asked, [UiEngineRequest::ChooseFile(FileChoice::Import { .. })])
+}
+
+/// The words a line of a text starts with, before its first number.
+fn lead(text: &str) -> &str {
+    text.split('{').next().unwrap_or_default()
+}
+
+/// The Import MIDI dialog open on the tests' set's song exported as MIDI, by the top bar's button.
+fn import_dialog(test: &str) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(Command::ImportMidi));
+    reader.send(chosen(&midi_file(test)));
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "the dialog opens");
+    reader
+}
+
+/// Down pressed until the dialog's cursor is on a field.
+fn move_to_field(reader: &mut UiDescriptionReader, label: &str) {
+    for _ in 0..MOST_PRESSES {
+        if reader.is_dialog_cursor_on(label) {
+            return;
+        }
+        reader.press(Key::Down);
+    }
+    panic!("the cursor never reaches {label}");
+}
+
+/// The lines round the choices, the first saying what the file holds, which no choice changes, then what they make.
+fn remarks(reader: &UiDescriptionReader) -> Vec<String> {
+    reader.dialog_lines()
+}
+
+/// The names of the set's songs.
+fn song_names(reader: &UiDescriptionReader) -> Vec<String> {
+    let setlist = reader.window().session.document.setlist();
+    setlist.song_names().into_iter().map(str::to_string).collect()
+}
+
+/// The top bar's Import MIDI button, after Open, asks the system's chooser for a file of MIDI's extensions.
+#[test]
+fn the_top_bars_import_midi_button_asks_the_chooser_for_a_midi_file() {
+    let mut reader = UiDescriptionReader::new();
+    let set_buttons = &reader.top_bar().expect("the top bar is shown").set_buttons;
+    let titles: Vec<&str> = set_buttons.iter().map(|button| button.title.as_str()).collect();
+    let after_open = titles.iter().position(|title| *title == ActionTitle::OPEN).map(|at| at + 1);
+    assert_eq!(after_open.and_then(|at| titles.get(at)), Some(&ActionTitle::IMPORT_MIDI));
+    let button = set_buttons.iter().find(|button| button.title == ActionTitle::IMPORT_MIDI);
+    let action = button.expect("the button is shown").action;
+    assert!(asks_for_midi_file(&reader.send(choose(action))));
+}
+
+/// The File menu's Import MIDI item asks the system's chooser for a MIDI file too.
+#[test]
+fn the_file_menus_import_midi_item_asks_the_chooser_for_a_midi_file() {
+    let mut reader = UiDescriptionReader::new();
+    let items = MENU_BAR.iter().flat_map(|menu| menu.entries).filter_map(|entry| match entry {
+        MenuEntry::Item(command) => Some(UiMenuItem::of(*command)),
+        MenuEntry::System(_) => None,
+    });
+    let mut items = items;
+    let item = items.find(|item| item.title == ActionTitle::IMPORT_MIDI).expect("File offers it");
+    assert!(asks_for_midi_file(&reader.send(item.chosen())));
+}
+
+/// A file that is not MIDI is refused under its title, and no song is added.
+#[test]
+fn a_file_that_is_not_midi_is_refused_under_its_title() {
+    let mut reader = UiDescriptionReader::new();
+    let songs = song_names(&reader);
+    reader.send(choose(Command::ImportMidi));
+    reader.send(chosen(Path::new(TEST_SET)));
+    assert_eq!(reader.subwindow_title(), Some(ERR_CANT_IMPORT_TITLE));
+    assert_eq!(song_names(&reader), songs, "no song is added");
+}
+
+/// The dialog shows what the file holds above its choices and what they make below them, its cursor on the song's name,
+/// which is the file's name made unique among the set's songs.
+#[test]
+fn the_dialog_shows_what_the_file_holds_and_what_the_choices_make() {
+    let test = "shows";
+    let reader = import_dialog(test);
+    let lines = reader.dialog_lines();
+    let found = lead(MSG_IMPORT_FOUND);
+    assert!(lines.first().is_some_and(|line| line.starts_with(found)), "{lines:?}");
+    let makes = lead(MSG_IMPORT_MAKES);
+    assert!(lines.iter().any(|line| line.starts_with(makes)), "{lines:?}");
+    assert!(reader.is_dialog_cursor_on(MSG_IMPORT_SONG_NAME));
+    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).expect("the name is shown");
+    assert!(!song_names(&reader).contains(&name.value_text), "the name is not taken");
+}
+
+/// The line of what the file holds is drawn dim, as the text UI drew it, and the line of what the choices make is not.
+#[test]
+fn what_the_file_holds_is_drawn_dim_and_what_the_choices_make_is_not() {
+    let test = "dim";
+    let reader = import_dialog(test);
+    let dim = reader.dialog_dim_lines();
+    let (found, makes) = (lead(MSG_IMPORT_FOUND), lead(MSG_IMPORT_MAKES));
+    assert!(dim.iter().any(|line| line.starts_with(found)), "{dim:?}");
+    assert!(!dim.iter().any(|line| line.starts_with(makes)), "{dim:?}");
+}
+
+/// `[` on Longest pattern steps it to a shorter one, and the line of what the choices make follows it.
+#[test]
+fn stepping_the_longest_pattern_changes_what_the_import_makes() {
+    let test = "longest";
+    let mut reader = import_dialog(test);
+    move_to_field(&mut reader, MSG_IMPORT_LONGEST);
+    let (value, makes) = (reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), remarks(&reader));
+    for _ in 0..MOST_PRESSES {
+        reader.press(STEP_DOWN);
+    }
+    assert_ne!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "the choice steps");
+    assert_ne!(remarks(&reader), makes, "what the import makes follows it");
+    reader.press(STEP_UP);
+    assert_ne!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "] steps it back up");
+}
+
+/// Space on Chords brings chords in as extra tracks, which the line of what the choices make counts.
+#[test]
+fn chords_off_brings_chords_in_as_extra_tracks() {
+    let test = "chords";
+    let mut reader = import_dialog(test);
+    move_to_field(&mut reader, MSG_IMPORT_CHORDS);
+    let makes = remarks(&reader);
+    reader.press(Key::Space);
+    let chords = reader.dialog_field(MSG_IMPORT_CHORDS).map(|field| field.value_text.as_str());
+    assert_eq!(chords, Some(MSG_IMPORT_AS_TRACKS));
+    assert_ne!(remarks(&reader), makes, "the extra tracks are counted");
+}
+
+/// ENTER on Song name opens its box, and the name typed there and taken with ENTER is the song's.
+#[test]
+fn the_songs_name_is_typed_in_its_box() {
+    let test = "name";
+    let mut reader = import_dialog(test);
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box(TYPED_NAME), "ENTER opens the name's box");
+    reader.press(Key::Enter);
+    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).map(|field| field.value_text.as_str());
+    assert_eq!(name, Some(TYPED_NAME));
+}
+
+/// Import adds the song, makes it current, shows Arrange and says what it made, as one step of the set's history.
+#[test]
+fn import_adds_the_song_makes_it_current_and_says_what_it_made() {
+    let test = "import";
+    let mut reader = import_dialog(test);
+    let name = reader.dialog_field(MSG_IMPORT_SONG_NAME).expect("the name").value_text.clone();
+    let songs = song_names(&reader);
+    for _ in 0..MOST_PRESSES {
+        reader.press(Key::Down);
+    }
+    reader.press(Key::Enter);
+    assert!(song_names(&reader).contains(&name), "the song is added");
+    assert_eq!(song_names(&reader).len(), songs.len() + 1);
+    assert_eq!(reader.window().session.document.current_song_name(), name, "and made current");
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "Arrange is shown");
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORTED_TITLE), "the import says what it made");
+    reader.press(Key::Escape);
+    reader.press(UNDO_KEY);
+    assert_eq!(song_names(&reader), songs, "one undo takes the song away");
+}
+
+/// Cancel adds nothing and closes the dialog.
+#[test]
+fn cancel_adds_nothing() {
+    let test = "cancel";
+    let mut reader = import_dialog(test);
+    let songs = song_names(&reader);
+    for _ in 0..MOST_PRESSES {
+        reader.press(Key::Down);
+    }
+    reader.press(Key::Right);
+    reader.press(Key::Enter);
+    assert_eq!(reader.subwindow_title(), None, "the dialog closes");
+    assert_eq!(song_names(&reader), songs, "no song is added");
+}
+
+/// ESC closes the name's box first, then the dialog, adding nothing.
+#[test]
+fn esc_closes_the_box_then_the_dialog_adding_nothing() {
+    let test = "escape";
+    let mut reader = import_dialog(test);
+    let songs = song_names(&reader);
+    reader.press(Key::Enter);
+    reader.press(Key::Escape);
+    assert_eq!(reader.subwindow_title(), Some(MSG_IMPORT_TITLE), "ESC closes the box alone");
+    reader.press(Key::Escape);
+    assert_eq!(reader.subwindow_title(), None, "then the dialog");
+    assert_eq!(song_names(&reader), songs, "no song is added");
+}
+
+/// A click puts the cursor on a field, and a double click on Song name opens its box.
+#[test]
+fn a_click_puts_the_cursor_on_a_field_and_a_double_click_opens_it() {
+    let test = "clicks";
+    let mut reader = import_dialog(test);
+    assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Single));
+    assert!(reader.is_dialog_cursor_on(MSG_IMPORT_LONGEST));
+    assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Single));
+    assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double));
+    assert!(reader.type_in_box(TYPED_NAME), "the double click opens the name's box");
+}
+
+/// Bksp on a choice gives it back its default, and changes nothing of the set under the dialog.
+#[test]
+fn backspace_clears_a_choice_and_leaves_the_set_alone() {
+    let test = "clear";
+    let mut reader = import_dialog(test);
+    move_to_field(&mut reader, MSG_IMPORT_LONGEST);
+    let value = reader.dialog_field(MSG_IMPORT_LONGEST).cloned();
+    let set = reader.window().session.document.file_text();
+    reader.press(STEP_UP);
+    reader.press(Key::Backspace);
+    assert_eq!(reader.dialog_field(MSG_IMPORT_LONGEST).cloned(), value, "the default is back");
+    assert_eq!(reader.window().session.document.file_text(), set, "the set is as it was");
+}

@@ -7,6 +7,7 @@
 
 use std::ops::Range;
 
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::action::DialogAnswer;
 use llamatron_model::commands::dialog::{ChoiceTab, Dialog};
@@ -23,12 +24,13 @@ use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use crate::keyswitch_map::{KeyswitchMap, MapColumn};
 use crate::prompts::Reply;
 use crate::set_session::SetSession;
+use crate::settings_dialog::SettingsDialog;
 
 /// Help's tabs in their order.
 pub const HELP_TABS: [TabName; 2] = [HELP_KEYS, ABOUT];
 
 /// A dialog open of its own, over the prompt's: Help on a tab, a notice, a pattern's step dialog, the Chord dialog or
-/// the Keyswitch dialog, or an instrument's Keyswitch Map.
+/// the Keyswitch dialog, an instrument's Keyswitch Map, or a dialog of an object's settings, such as Import MIDI.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OpenDialog {
     Help(TabName),
@@ -36,6 +38,7 @@ pub enum OpenDialog {
     Chord(Box<ChordDialog>),
     Keyswitch(KeyswitchPicker),
     KeyswitchMap(Box<KeyswitchMap>),
+    Settings(Box<SettingsDialog>),
 }
 
 /// An answer button of a dialog: YES (or OK) and NO (or Cancel).
@@ -47,7 +50,8 @@ pub enum AnswerButton {
 
 /// A place of the dialog shown under the pointer, as the view found it: a tab of its row of tabs, a row of a picker, a
 /// row of a list of the Chord dialog or of its fly-out, a slot of the Keyswitch dialog, a slot's cell of the Keyswitch
-/// Map clicked once or twice, a key of its note picker by its pitch class, or elsewhere on a drawn dialog's drawing.
+/// Map clicked once or twice, a key of its note picker by its pitch class, a settings dialog's field by its setting
+/// clicked once or twice, or elsewhere on a drawn dialog's drawing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DialogSpot {
     Tab(usize),
@@ -58,6 +62,8 @@ pub enum DialogSpot {
     MapCell(usize, MapColumn),
     OpenMapCell(usize, MapColumn),
     NoteKey(i64),
+    Field(SettingId),
+    OpenField(SettingId),
     Drawing,
 }
 
@@ -109,16 +115,19 @@ impl SetSession {
     }
 
     /// ESC: close the topmost thing, one layer at a time: the Chord dialog's fly-out, the Keyswitch Map's note picker or
-    /// name's box, a dialog, the prompt waiting, refused (a sound's trial on its picker stopped), then the page on top,
-    /// never Arrange.
+    /// name's box, a settings dialog's box, a dialog, the prompt waiting, refused (a sound's trial on its picker
+    /// stopped), then the page on top, never Arrange.
     pub fn go_back(&mut self) {
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
             return;
         }
-        if let Some(OpenDialog::KeyswitchMap(map)) = self.dialog.as_mut() {
-            if map.close_layer() {
-                return;
-            }
+        let is_layer_closed = match self.dialog.as_mut() {
+            Some(OpenDialog::KeyswitchMap(map)) => map.close_layer(),
+            Some(OpenDialog::Settings(dialog)) => dialog.close_layer(),
+            _ => false,
+        };
+        if is_layer_closed {
+            return;
         }
         if self.dialog.is_some() {
             self.close_dialog();
@@ -137,8 +146,14 @@ impl SetSession {
     }
 
     /// A key on the dialog shown: on Help, the keys that show another tab; on a pattern's step dialog, its own, ENTER
-    /// answering YES; on the prompt's, its picker's or its answer buttons' (`press_on_prompt`); nothing on a notice.
+    /// answering YES; on a settings dialog, its own, an edit it refuses shown; on the prompt's, its picker's or its
+    /// answer buttons' (`press_on_prompt`); nothing on a notice.
     fn press_on_dialog(&mut self, key: Key) -> Option<Reply> {
+        if let Some(OpenDialog::Settings(dialog)) = self.dialog.as_mut() {
+            let pressed = dialog.press(key, self.document.setlist());
+            let answer = pressed.map_err(|refusal| self.show_refusal(refusal)).ok()??;
+            return self.answer_with(answer);
+        }
         let answer = match self.dialog.as_mut() {
             None => return self.press_on_prompt(key),
             Some(OpenDialog::Help(shown)) => {
@@ -151,7 +166,7 @@ impl SetSession {
             Some(OpenDialog::Chord(_)) => {
                 self.with_chord(|chord, session| chord.press(session, key)).flatten()?
             }
-            Some(OpenDialog::Notice(_)) => return None,
+            Some(OpenDialog::Notice(_) | OpenDialog::Settings(_)) => return None,
         };
         self.answer_with(answer)
     }
@@ -199,13 +214,25 @@ impl SetSession {
 
     /// A click on the place of the dialog shown the view found under the pointer: a tab shown, a picker's row chosen, a
     /// slot flipped, a chord list's row or the fly-out's taken as the Chord dialog takes it, a Keyswitch Map's cell
-    /// stood on or opened, or its note picker's key taken; a click elsewhere, none,
-    /// closes the dialog as ESC does, as a click on the glass round it does (2559).
+    /// stood on or opened, its note picker's key taken, or a settings dialog's field stood on or opened; a click
+    /// elsewhere, none, closes the dialog as ESC does, as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
             self.go_back();
             return None;
         };
+        if let (
+            Some(OpenDialog::Settings(dialog)),
+            DialogSpot::Field(setting) | DialogSpot::OpenField(setting),
+        ) = (self.dialog.as_mut(), spot)
+        {
+            let is_opening = matches!(spot, DialogSpot::OpenField(_));
+            let clicked = dialog.click_field(setting, is_opening, self.document.setlist());
+            if let Err(refusal) = clicked {
+                self.show_refusal(refusal);
+            }
+            return None;
+        }
         match (self.dialog.as_mut(), spot) {
             (None, DialogSpot::Tab(at)) => {
                 let state = self.prompt.as_mut()?;
@@ -252,10 +279,15 @@ impl SetSession {
     }
 
     /// The dialog shown answered with a button, which closes it: the Chord dialog keeps its chord or puts it back; YES
-    /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument; on the
-    /// prompt's question or box YES is the reply and NO refuses it; a picker takes no such answer.
+    /// on the Keyswitch dialog writes its slots to its step, OK on the Keyswitch Map its slots to its instrument, a
+    /// settings dialog's first button changes the set as its object says; on the prompt's question or box YES is the
+    /// reply and NO refuses it; a picker takes no such answer.
     fn answer_with(&mut self, button: AnswerButton) -> Option<Reply> {
         match self.dialog.take() {
+            Some(OpenDialog::Settings(dialog)) if button == AnswerButton::Yes => {
+                return self.answer_settings_dialog(&dialog);
+            }
+            Some(OpenDialog::Settings(_)) => {}
             Some(OpenDialog::Chord(chord)) => chord.answer(self, button),
             Some(OpenDialog::Keyswitch(picker)) => {
                 if let Some(write) = picker.answer(button) {
@@ -308,11 +340,12 @@ impl SetSession {
         self.open_dialog(OpenDialog::Keyswitch(picker));
     }
 
-    /// A text typed or pasted into the box of the dialog shown: the Keyswitch Map's slot being renamed, else the prompt
-    /// waiting's (`type_in_box`).
+    /// A text typed or pasted into the box of the dialog shown: the Keyswitch Map's slot being renamed, a settings
+    /// dialog's field, else the prompt waiting's (`type_in_box`).
     pub fn type_in_dialog(&mut self, text: &str) {
         match self.dialog.as_mut() {
             Some(OpenDialog::KeyswitchMap(map)) => map.type_name(text),
+            Some(OpenDialog::Settings(dialog)) => dialog.type_text(text),
             _ => self.type_in_box(text),
         }
     }

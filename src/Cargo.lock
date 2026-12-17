@@ -2215,6 +2215,7 @@ dependencies = [
  "llamatron-core",
  "llamatron-document",
  "llamatron-exporters",
+ "llamatron-importers",
  "llamatron-math",
  "llamatron-model",
  "llamatron-playback",

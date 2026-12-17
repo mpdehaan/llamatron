@@ -24,4 +24,5 @@ pub mod playing;
 pub mod program_start;
 pub mod prompts;
 pub mod set_session;
+pub mod settings_dialog;
 pub mod status;

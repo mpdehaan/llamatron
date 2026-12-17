@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the tests find things by on the tests' set.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{MSG_INSTRUMENT_SIDE, MSG_KIND_LABEL};
 use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_FILE_SETTINGS_CAPTION;
@@ -30,6 +31,12 @@ pub const EXPORTS_FOLDER: &str = "exports";
 /// tests, run at once, never empty each other's.
 pub const COMMAND_LINE_FOLDER: &str = "command_line";
 pub const DIALOG_FOLDER: &str = "dialog";
+/// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
+pub const IMPORT_FOLDER: &str = "import_midi";
+/// The keys of Undo, Insert step and Remove step.
+pub const UNDO_KEY: Key = Key::Control('z');
+pub const INSERT_STEP_KEY: Key = Key::Character('i');
+pub const REMOVE_STEP_KEY: Key = Key::Character('d');
 pub const WIZARD_SEED: i64 = 1;
 /// The words after each kind's name that name the generator of it a walk of every page adds.
 pub const ADDED_GENERATOR: &str = "added";

@@ -4,7 +4,7 @@
 // The details look on the glass, its caption standing above the glass on a strip of its own: first the object's sides
 // and tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
-// a list such as a clip's patterns, its column groups top to bottom from the left, an effect block's or a Modulators
+// a drawing over the rest, such as a dialog's remarks above its fields; a list such as a clip's patterns, its column groups top to bottom from the left, an effect block's or a Modulators
 // slot's columns in a box of their own, a table of fields such as the Mod Matrix's, as tall as the page's tallest
 // tab's so that nothing under them moves from tab to tab; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
@@ -70,6 +70,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       {details.tabs.labels.length > 0 && <GlassTabs tabs={details.tabs} kind="tabs" cursor={details.cursor} />}
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
+          {details.opening && <CharacterGrid grid={details.opening} cursor={details.cursor} />}
           {(details.list || details.groups.length > 0 || details.table) && (
             <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
               {details.list && <GlassTable list={details.list} cursor={details.cursor} />}

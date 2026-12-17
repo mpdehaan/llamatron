@@ -9,20 +9,24 @@ use std::path::{Path, PathBuf};
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_importers::import::{MidiImport, MIDI_EXTENSIONS};
+use llamatron_importers::import_dialog::ImportDialog;
 use llamatron_model::commands::outcome::ProgramRequest;
 use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
-use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
+use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_CANT_IMPORT_TITLE, ERR_CANT_READ_MIDI};
 use llamatron_strings::messages::MSG_EXPORTED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::set_session::SetSession;
 
-/// What the system's chooser is asked for: a set file to open, starting in a folder where one is given; a file to save
-/// a copy as, offered first; or the folder an export of a kind goes to.
+/// What the system's chooser is asked for: a set file to open, starting in a folder where one is given; a MIDI file to
+/// import, of its extensions, starting in that folder too; a file to save a copy as, offered first; or the folder an
+/// export of a kind goes to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FileChoice {
     Open { folder: Option<PathBuf>, extension: &'static str },
+    Import { folder: Option<PathBuf>, extensions: &'static [&'static str] },
     SaveAs { offer: PathBuf },
     ExportFolder(ExportKind),
 }
@@ -40,6 +44,10 @@ impl SetSession {
             ProgramRequest::ChooseSetFile => {
                 FileChoice::Open { folder: self.open_folder.clone(), extension: SET_EXTENSIONS[0] }
             }
+            ProgramRequest::ChooseMidiFile => FileChoice::Import {
+                folder: self.open_folder.clone(),
+                extensions: &MIDI_EXTENSIONS,
+            },
             ProgramRequest::ChooseSavePath => {
                 FileChoice::SaveAs { offer: save_as_offer(self.document.path()) }
             }
@@ -51,9 +59,14 @@ impl SetSession {
     }
 
     /// The chooser's answer: a copy of the set saved there unless it is the set's own protected file, an export written
-    /// into the folder, else the set file to open; none where it closed with no path, or the path has no name.
+    /// into the folder, a MIDI file's import asked (`offer_import`), else the set file to open; none where it closed
+    /// with no path, or the path has no name, and for an import.
     pub fn take_chosen(&mut self, path: Option<String>) -> Option<Chosen> {
         match (self.choosing.take(), path?) {
+            (Some(FileChoice::Import { .. }), path) => {
+                self.offer_import(Path::new(&path));
+                None
+            }
             (Some(FileChoice::SaveAs { .. }), typed) => {
                 let path = typed_set_path(&typed)?;
                 let refused = self.document.protected_copy(&path).map(Err);
@@ -72,6 +85,28 @@ impl SetSession {
         match kind.write(&self.document, Path::new(folder)) {
             Ok(_) => Ok(named(MSG_EXPORTED, &words)),
             Err(problem) => Err(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem])),
+        }
+    }
+
+    /// Open the Import MIDI dialog on a MIDI file, its song named by the file's name without its extension, as the text
+    /// UI offered it; a file that cannot be read as MIDI refused under its title, saying why.
+    fn offer_import(&mut self, path: &Path) {
+        let read = std::fs::read(path)
+            .map_err(|problem| problem.to_string())
+            .and_then(|bytes| MidiImport::new(&bytes).map_err(|problem| problem.0));
+        match read {
+            Ok(import) => {
+                let song = path.file_stem().map(|stem| stem.to_string_lossy()).unwrap_or_default();
+                let dialog = ImportDialog::new(import, &song, self.document.setlist());
+                self.open_settings_dialog(Box::new(dialog));
+            }
+            Err(problem) => {
+                let file = path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
+                let words =
+                    [(fill::FILE, file.as_ref().into()), (fill::PROBLEM, problem.as_str().into())];
+                let said = named(ERR_CANT_READ_MIDI, &words);
+                self.show_refusal(Refused::shown(ERR_CANT_IMPORT_TITLE, vec![said]));
+            }
         }
     }
 

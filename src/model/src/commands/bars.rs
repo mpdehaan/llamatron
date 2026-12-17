@@ -34,10 +34,15 @@ impl Bar {
 /// The top bar's first button, before the set's file name, on every page: Back to Arrange, greyed on Arrange.
 pub static TOP_BAR_ARRANGE: Bar = Bar::new(&[&[Command::BackToArrange]]);
 
-/// The top bar's set's buttons, right after the set's file name, on every page: Open, Save, the set's File/Global
-/// page and Export.
-pub static TOP_BAR_SET: Bar =
-    Bar::new(&[&[Command::Open, Command::Save, Command::SetSettings, Command::Export]]);
+/// The top bar's set's buttons, right after the set's file name, on every page: Open, Import MIDI, Save, the set's
+/// File/Global page and Export.
+pub static TOP_BAR_SET: Bar = Bar::new(&[&[
+    Command::Open,
+    Command::ImportMidi,
+    Command::Save,
+    Command::SetSettings,
+    Command::Export,
+]]);
 
 /// The two parts of the top bar's song button: its main part, which opens the current song's settings page (the gear
 /// in Arrange's corner too), and its ▾, which drops down the set's songs.

@@ -25,6 +25,7 @@ use llamatron_session::status::StatusMessage;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
+use crate::description::grid::UiGridMark;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
@@ -428,6 +429,58 @@ impl UiDescriptionReader {
     /// The subwindow over the page, as last shown.
     pub fn subwindow(&self) -> Option<&UiSubwindowDescription> {
         self.subwindow.as_ref()
+    }
+
+    /// The title of the dialog open, where one is.
+    pub fn subwindow_title(&self) -> Option<&str> {
+        match self.subwindow()? {
+            UiSubwindowDescription::Open { title, .. } => Some(title),
+            _ => None,
+        }
+    }
+
+    /// The details the dialog open holds, where it holds a page of fields.
+    fn subwindow_details(&self) -> Option<&UiDetailsDescription> {
+        let UiSubwindowDescription::Open { look, .. } = self.subwindow()? else { return None };
+        match look.as_ref() {
+            UiPageDescription::Details(details) => Some(details),
+            _ => None,
+        }
+    }
+
+    /// The field with a label in the dialog open.
+    pub fn dialog_field(&self, label: &str) -> Option<&UiFieldDescription> {
+        self.subwindow_details()?.fields().find(|field| field.label == label)
+    }
+
+    /// The lines the dialog open shows round its fields: its drawing above them, then its drawing below them.
+    pub fn dialog_lines(&self) -> Vec<String> {
+        let Some(details) = self.subwindow_details() else { return Vec::new() };
+        let grids = details.opening.iter().chain(&details.grid);
+        grids.flat_map(|grid| grid.lines.iter().cloned()).collect()
+    }
+
+    /// The lines the dialog open draws dim round its fields, each whole.
+    pub fn dialog_dim_lines(&self) -> Vec<String> {
+        let Some(details) = self.subwindow_details() else { return Vec::new() };
+        let grids = details.opening.iter().chain(&details.grid);
+        let dim = grids.flat_map(|grid| {
+            let lines = grid.marked(UiGridMark::Dim).map(|span| span.line as usize);
+            lines.filter_map(|line| grid.lines.get(line).cloned()).collect::<Vec<_>>()
+        });
+        dim.collect()
+    }
+
+    /// Whether the dialog open has its cursor on the field with a label.
+    pub fn is_dialog_cursor_on(&self, label: &str) -> bool {
+        let cursor = self.subwindow_details().and_then(|details| details.cursor);
+        cursor.is_some() && self.dialog_field(label).map(|field| field.target) == cursor
+    }
+
+    /// Click the field with a label in the dialog open, once or twice; false where it shows no such field.
+    pub fn click_dialog_field(&mut self, label: &str, clicks: UiClickCount) -> bool {
+        let target = self.dialog_field(label).map(|field| field.target);
+        self.click_target(target, clicks)
     }
 
     /// The status's text, whether it is a refusal, and the page's buttons.

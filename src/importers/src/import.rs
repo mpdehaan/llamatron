@@ -13,6 +13,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 
+pub use crate::constants::MIDI_EXTENSIONS;
 use crate::cutting::{
     auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, CutSong,
     Cutter, PatternLengthLimit, UncutSong,

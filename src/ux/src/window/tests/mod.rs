@@ -4,6 +4,7 @@
 
 mod exporting;
 pub(super) mod fluidsynth_full;
+mod import_midi;
 mod instrument_side;
 mod keyswitch_map;
 mod listening;
@@ -180,7 +181,8 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
     let gear_hint = crate::actions::hint(Command::SetSettings);
     assert!(gear_hint.starts_with(ActionTitle::FILE_SETTINGS), "{gear_hint}");
     assert_eq!(gear.map(|gear| gear.hint.as_str()), Some(gear_hint.as_str()));
-    let expected = [Command::Open, Command::Save, Command::SetSettings, Command::Export];
+    let expected =
+        [Command::Open, Command::ImportMidi, Command::Save, Command::SetSettings, Command::Export];
     assert_eq!(set, expected);
     let wizard: Vec<Command> = bar.wizard_buttons.iter().map(|button| button.action).collect();
     assert_eq!(wizard, [Command::SongWizard]);
@@ -205,11 +207,14 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
         window.perform(key(Key::Right));
     }
     assert_eq!(top_bar(&mut window).cursor, Some(Command::SetSettings));
-    for action in [Command::Save, Command::Open] {
+    for action in [Command::Save, Command::ImportMidi, Command::Open] {
         window.perform(key(Key::Left));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
     }
-    window.perform(key(Key::Right));
+    for action in [Command::ImportMidi, Command::Save] {
+        window.perform(key(Key::Right));
+        assert_eq!(top_bar(&mut window).cursor, Some(action));
+    }
     window.perform(key(Key::Down));
     assert_eq!(top_bar(&mut window).cursor, None, "Down gives the keys back to the page");
     window.perform(key(Key::Up));

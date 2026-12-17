@@ -44,14 +44,6 @@ fn page_buttons(reader: &UiDescriptionReader) -> Vec<Command> {
     reader.details().iter().flat_map(|page| &page.buttons).map(|button| button.action).collect()
 }
 
-/// The title of the dialog open, where one is.
-fn dialog_title(reader: &UiDescriptionReader) -> Option<String> {
-    match reader.subwindow()? {
-        UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
-        _ => None,
-    }
-}
-
 /// The reader on the set's page's Song tab, as Arrange's gear opens it.
 fn on_song_tab() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
@@ -129,7 +121,7 @@ fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_na
     let listed = reader.subwindow_rows();
     assert_eq!(listed, [songs.clone(), vec![MSG_WINDOW_NEW_SONG_ROW.to_string()]].concat());
     assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
-    assert_eq!(dialog_title(&reader).as_deref(), Some(MSG_NEW_SONG_PROMPT), "the name is asked");
+    assert_eq!(reader.subwindow_title(), Some(MSG_NEW_SONG_PROMPT), "the name is asked");
     assert!(reader.type_in_box(NEW_SONG));
     reader.press(Key::Enter);
     assert_eq!(reader.value(MSG_SONG_TAB), Some(NEW_SONG), "the new song is current");

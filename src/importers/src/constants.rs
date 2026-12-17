@@ -6,6 +6,9 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::importing;
 
+/// The extensions a MIDI file's name ends with, the chooser of a file to import taking these alone.
+pub const MIDI_EXTENSIONS: [&str; 2] = ["mid", "midi"];
+
 /// The one tab the import's choices are placed on.
 pub(crate) const IMPORT_TAB: TabName = TabName::new("import", importing::MSG_IMPORT_TITLE);
 

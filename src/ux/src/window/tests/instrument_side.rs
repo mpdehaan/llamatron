@@ -73,14 +73,6 @@ fn headings(reader: &UiDescriptionReader) -> Vec<String> {
     columns.filter_map(|column| column.heading).collect()
 }
 
-/// The title of the dialog open.
-fn dialog_title(reader: &UiDescriptionReader) -> Option<String> {
-    match reader.subwindow()? {
-        UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
-        _ => None,
-    }
-}
-
 /// A track's Instrument side opened on a tab, by clicks.
 fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
@@ -148,7 +140,7 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     let stepped = reader.value(&gauge).map(str::to_string);
     reader.press(RESET_PART_KEY);
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, MSG_FILTER_TAB.into())]);
-    assert_eq!(dialog_title(&reader), Some(asked), "R asks first, naming the part");
+    assert_eq!(reader.subwindow_title(), Some(asked.as_str()), "R asks first, naming the part");
     reader.press(Key::Enter);
     let reset = reader.value(&gauge).map(str::to_string);
     assert_ne!(reset, stepped, "the part is put back");
@@ -169,7 +161,7 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     assert!(reader.click(&own.expect("the instrument has settings"), UiClickCount::Single));
     reader.press(RESET_PART_KEY);
     assert_eq!(
-        dialog_title(&reader),
+        reader.subwindow_title(),
         None,
         "the instrument's own settings are no part to put back"
     );
@@ -185,7 +177,7 @@ fn reset_part_on_a_kits_voice_gives_it_back_as_its_slot_starts() {
     reader.press(Key::Enter);
     reader.press(RESET_PART_KEY);
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, RENAMED_VOICE.into())]);
-    assert_eq!(dialog_title(&reader), Some(asked));
+    assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
     reader.press(Key::Enter);
     assert_eq!(chosen_name(&reader), slot_name, "the voice is as its slot starts, its name too");
 }
@@ -361,7 +353,7 @@ fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog
     assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is offered");
-    assert_eq!(dialog_title(&reader).as_deref(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
+    assert_eq!(reader.subwindow_title(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
     assert_eq!(reader.value(ENGINE_FIELD), Some(MSG_OFF_ENGINE), "the Engine stays as it was");
 }
 
@@ -384,5 +376,5 @@ fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_
     let offered = buttons(&reader);
     assert!(own_sound.iter().all(|action| !offered.contains(action)), "{offered:?}");
     reader.press(KEYSWITCH_MAP_KEY);
-    assert_eq!(dialog_title(&reader), None, "K opens no Keyswitch Map");
+    assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }

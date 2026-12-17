@@ -580,7 +580,8 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_programs_words() {
     assert_eq!(on_bar, expected);
     let [app, file, edit, window, help] = &MENU_BAR;
     assert_eq!(titles(app), [PageName::QUIT], "About is Help's tab");
-    let file_items = [MSG_NEW_SET_BUTTON, ActionTitle::OPEN, PageName::SAVE];
+    let file_items =
+        [MSG_NEW_SET_BUTTON, ActionTitle::OPEN, ActionTitle::IMPORT_MIDI, PageName::SAVE];
     assert_eq!(titles(file), file_items, "Export is the top bar's dialog");
     let edits = [
         ActionTitle::UNDO,

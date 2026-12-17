@@ -62,14 +62,16 @@ impl UiWindow {
                 (Fact::CanDelete, self.can_delete() || self.can_edit_on_page(UiEdit::Delete)),
                 (
                     Fact::DeleteKeyReaches,
-                    self.key_scope() != KeyScope::Page || self.can_edit_on_page(UiEdit::Delete),
+                    (self.key_scope() != KeyScope::Page && !self.has_settings_dialog())
+                        || self.can_edit_on_page(UiEdit::Delete),
                 ),
                 (Fact::OnToggle, self.toggle_under_cursor().is_some()),
                 (Fact::Listens, self.session.is_listened_to()),
                 (Fact::Playing, self.is_playing()),
                 (
                     Fact::FromScene,
-                    matches!(address, PageAddress::Arrange | PageAddress::Scene { .. }),
+                    matches!(address, PageAddress::Arrange | PageAddress::Scene { .. })
+                        && !self.has_settings_dialog(),
                 ),
                 (Fact::NoDialogOpen, !self.has_subwindow()),
                 (Fact::OnTrack, self.cursor_track().is_some()),

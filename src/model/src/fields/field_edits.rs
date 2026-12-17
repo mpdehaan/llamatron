@@ -3,12 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person's edit of a setting's field stores, worked out from the row's facts for every front end: a number
 //! stepped by its strides, a choice, chosen or stepped to in its picker's order, a switch flipped, a text typed, or the setting given back to what it plays when
-//! left out. A value equal to what the object plays when it leaves the setting out is left out.
+//! left out. A value equal to what the object plays when it leaves the setting out is left out. An object held apart
+//! from the set, such as a dialog's, has its rows and its edits stored the same way.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Strides};
+use llamatron_core::editing::described::{HasLayout, ObjectSetting};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_STEPPED_PAST_LIMIT;
@@ -28,6 +32,13 @@ pub enum FieldEdit<'a> {
     Switch(&'a str),
     Type(&'a str),
     Clear,
+}
+
+/// A person's edit of one of an object's settings: the setting and the edit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SettingEdit<'a> {
+    pub setting: SettingId,
+    pub edit: FieldEdit<'a>,
 }
 
 /// What an edit does to a row: stores a value, none leaving the setting out; leaves it as it is; or is refused, and why.
@@ -59,6 +70,40 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
         FieldEdit::Type(text) => typed(row, text, setlist),
         FieldEdit::Clear if can_clear(row) => Edited::Stores(None),
         FieldEdit::Flip | FieldEdit::Switch(_) | FieldEdit::Clear => Edited::Keeps,
+    }
+}
+
+/// The rows of an object's settings, in its layout's order, each with its setting, the object standing where a context
+/// puts it.
+pub fn object_rows<O, C>(object: &O, context: &C) -> Vec<(SettingId, ResolvedRow)>
+where
+    O: HasLayout<C> + Clone + 'static,
+{
+    let row =
+        |entry: ObjectSetting<O, C>| (entry.id(), ResolvedRow::of(&entry, object, context, object));
+    O::layout().into_settings().into_iter().map(row).collect()
+}
+
+/// A person's edit of one of an object's settings stored through its row, as a page's field stores it; refused, and
+/// nothing changed, where the edit or the value is. A setting the object does not have changes nothing.
+pub fn edit_object<O, C>(
+    object: &mut O,
+    context: &C,
+    edit: SettingEdit<'_>,
+    setlist: &Setlist,
+) -> Result<(), Refused>
+where
+    O: HasLayout<C> + Clone + 'static,
+{
+    let Some(entry) = O::layout().into_setting(edit.setting) else { return Ok(()) };
+    let row = ResolvedRow::of(&entry, object, context, object);
+    match edited(&row, edit.edit, setlist) {
+        Edited::Stores(value) => entry
+            .value()
+            .store(object, &PlainValue::of(value.as_ref()))
+            .map_err(|refusal| Refused::said(ValueError::into_message(refusal))),
+        Edited::Keeps => Ok(()),
+        Edited::Refused(line) => Err(Refused::said(line)),
     }
 }
 

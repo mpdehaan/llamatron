@@ -46,7 +46,8 @@ groove, tracks, draws and scenes.
 - `←A`, which goes back to Arrange from any page, also with `Ctrl+A`.
 - The set's file name, red while the set has unsaved changes. A set with no
   file yet shows `(unsaved set)`.
-- Open, Save, File settings (the gear, `Ctrl+F`) and Export (`Ctrl+X`).
+- Open, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
+  (`Ctrl+X`).
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
 - The song wizard, `Ctrl+W`. (not available in the application yet, porting
@@ -106,8 +107,8 @@ on a field of choices opens its picker. A right click on a field clears it,
 as `Bksp` does. A click outside a dialog closes it, as `ESC` does. Hovering
 over a button shows its name and its key.
 
-The menu bar has File (Open, Save), Edit (Undo, Redo, Cut, Copy, Paste and
-Delete), Window and Help. On a Mac, `Cmd+N` starts a new set and `Cmd+Q`
+The menu bar has File (Open, Import MIDI, Save), Edit (Undo, Redo, Cut, Copy,
+Paste and Delete), Window and Help. On a Mac, `Cmd+N` starts a new set and `Cmd+Q`
 quits.
 
 ## Screen Map
@@ -153,7 +154,7 @@ flowchart TD
 | Open | Press `Ctrl+O`, or click Open, and choose a set file, which ends in `.yml`. The chooser starts in the folder of the set last opened, else in the folder llamatron was started from in a terminal. A set file dropped on llamatron also opens. |
 | Start a new set | Click the gear at the top and choose **New** on the Set tab. |
 | Export | Click Export, choose a kind and then a folder ([Exporting](EXPORTING.md)). |
-| Import a MIDI file | (not available in the application yet, porting in progress) ([Importing](IMPORTING.md)) |
+| Import a MIDI file | Click Import MIDI and choose a file ending in `.mid` or `.midi` ([Importing](IMPORTING.md)). |
 
 Opening, starting a new set and quitting ask first when there are unsaved
 changes.

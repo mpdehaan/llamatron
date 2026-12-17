@@ -11,8 +11,8 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::commands::push;
 
-/// The chooser shown for what the window asks: a file to open, of its extension alone, the filter named by it; a file
-/// to save as; or the folder an export goes to.
+/// The chooser shown for what the window asks: a file to open, of its extension alone, or a MIDI file to import, of its
+/// extensions, the filter named by the first; a file to save as; or the folder an export goes to.
 pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: FileChoice) {
     let chooser = app.dialog().file();
     let answering = app.clone();
@@ -20,14 +20,9 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: FileChoice) {
         let path = path.map(|path| path.to_string());
         push(&answering, UiUserInput::Chosen(UiChosenPath { path }));
     };
-    match choice {
-        FileChoice::Open { folder, extension } => {
-            let mut chooser = chooser.add_filter(extension, &[extension]);
-            if let Some(folder) = folder {
-                chooser = chooser.set_directory(folder);
-            }
-            chooser.pick_file(answer);
-        }
+    let (folder, extensions) = match choice {
+        FileChoice::Open { folder, extension } => (folder, vec![extension]),
+        FileChoice::Import { folder, extensions } => (folder, extensions.to_vec()),
         FileChoice::SaveAs { offer } => {
             let mut chooser = chooser;
             if let Some(name) = offer.file_name() {
@@ -36,8 +31,14 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: FileChoice) {
             if let Some(folder) = offer.parent().filter(|folder| folder.is_dir()) {
                 chooser = chooser.set_directory(folder);
             }
-            chooser.save_file(answer);
+            return chooser.save_file(answer);
         }
-        FileChoice::ExportFolder(_) => chooser.pick_folder(answer),
+        FileChoice::ExportFolder(_) => return chooser.pick_folder(answer),
+    };
+    let name = extensions.first().copied().unwrap_or_default();
+    let mut chooser = chooser.add_filter(name, &extensions);
+    if let Some(folder) = folder {
+        chooser = chooser.set_directory(folder);
     }
+    chooser.pick_file(answer);
 }

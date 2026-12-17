@@ -431,7 +431,7 @@ fn switch_count(row: &ResolvedRow) -> usize {
 
 /// A row as its field shows it under a label, its value as the session shows it with its source apart, and how it is
 /// changed; what it changes is the caller's to give.
-fn field_of(
+pub(crate) fn field_of(
     row: &ResolvedRow,
     label: String,
     document: &Document,
@@ -493,7 +493,10 @@ fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
 }
 
 /// A column of fields under its heading, measured by its longest label and the widest value any of its fields can show.
-fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumnDescription {
+pub(crate) fn column_of(
+    heading: Option<&str>,
+    fields: Vec<UiFieldDescription>,
+) -> UiColumnDescription {
     let widest =
         |each: &dyn Fn(&UiFieldDescription) -> u32| fields.iter().map(each).max().unwrap_or(0);
     // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.

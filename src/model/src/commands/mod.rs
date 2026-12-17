@@ -12,3 +12,4 @@ pub mod dialog;
 pub mod menus;
 pub mod operation;
 pub mod outcome;
+pub mod settings_dialog;

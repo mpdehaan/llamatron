@@ -69,11 +69,13 @@ pub enum Answered {
 }
 
 /// A reply to the prompt shown: YES, with the text its box holds where it has one, or a choice of its picker by the
-/// key it stores, none for the choice that leaves a field's setting out.
+/// key it stores, none for the choice that leaves a field's setting out; or a dialog of its own answered, its change
+/// applied, with the outcome to follow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reply {
     Yes,
     Choice(Option<String>),
+    Applied(Box<Outcome>),
 }
 
 impl PromptState {
@@ -192,7 +194,7 @@ impl SetSession {
 
     /// An operation's result applied once, its undo step made: a refusal shown; else every page open following what
     /// it renamed or took away, its line in the status and its notice in a dialog.
-    fn apply_result(
+    pub(crate) fn apply_result(
         &mut self,
         result: Result<Outcome, Refused>,
         was_live: &[bool],
@@ -293,8 +295,12 @@ impl SetSession {
     /// Answer the prompt waiting: an operation's next prompt shown, or its result applied once it asks nothing more; a
     /// page's question given its answer; a field's or the songs' dropdown's choice handed back; a group of the
     /// sidebar's list shown, the keys going to the list; a text that is no answer refused, as every refusal is shown.
-    /// None while a prompt waits, where none did, or where the answer or the operation was refused.
+    /// None while a prompt waits, where none did, or where the answer or the operation was refused. A dialog of its own
+    /// answered, its change applied, hands its outcome on.
     pub fn answer(&mut self, reply: Reply) -> Option<Answered> {
+        if let Reply::Applied(outcome) = reply {
+            return Some(Answered::Operation(*outcome));
+        }
         let mut state = self.prompt.take()?;
         let answer = match state.answer(reply, self.document.setlist())? {
             Ok(answer) => answer,

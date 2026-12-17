@@ -24,7 +24,9 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::marks;
 
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
+use crate::testing::constants::{
+    ADDED_GENERATOR, INSERT_STEP_KEY, REMOVE_STEP_KEY, TEST_SET, UNDO_KEY,
+};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{
@@ -37,10 +39,6 @@ const SWITCHES_LINE: u32 = 5;
 const NUMBERS_LINE: usize = 3;
 /// How many steps a new row of switches has.
 const NEW_ROW_STEPS: usize = 4;
-/// The keys of Undo, Insert step and Remove step.
-const UNDO_KEY: Key = Key::Control('z');
-const INSERT_STEP_KEY: Key = Key::Character('i');
-const REMOVE_STEP_KEY: Key = Key::Character('d');
 
 /// The name of the Timing generator the tests edit.
 fn timing_name() -> String {
