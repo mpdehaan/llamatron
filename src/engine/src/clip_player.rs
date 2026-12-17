@@ -28,6 +28,7 @@ use llamatron_strings::errors;
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange};
 use crate::error::{refused, Rendered};
+use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades, PatternPlay};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
@@ -141,7 +142,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         // A looping clip that a step of its pattern can stop is never cut to its scene nor made to fill it.
         let looping = self.realizer.fills_its_scene(self.scene, self.track);
         let fill = if looping { Some(self.realizer.scene_length(self.scene)?) } else { None };
-        let (clip, switched) = self.play_passes(&player, scale, fill)?;
+        let PlayedPasses { clip, keyswitches: switched, plays } =
+            self.play_passes(&player, scale, fill)?;
         let controls = clip.controls.clone();
         let clip = if counting { clip } else { self.shaped(self.through_generators(clip)?)? };
         let sounds = finished_sounds(&clip, looping, fill)?;
@@ -152,6 +154,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
+        let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
         let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         Ok(Clip {
@@ -164,7 +167,30 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             time_signature: signature,
             controls,
             keyswitches,
+            fades,
         })
+    }
+
+    /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and those of
+    /// the patterns it plays, each fade's bars the song's.
+    fn fades(&self, plays: &[PatternPlay], clip_end: Rational) -> Rendered<Vec<ClipFade>> {
+        let bar = self.realizer.time_signature().bar_length();
+        let scene = FadePair::of(self.scene.scene, &scene::FADE_IN, &scene::FADE_OUT, bar);
+        let play = self.scene_play(clip_end)?;
+        let mut fades = scene.across(play, play.end.max(clip_end));
+        let setlist = self.realizer.setlist();
+        let of_pattern =
+            |name: &str| setlist.pattern(name).map(|found| PatternFades::of(found, bar));
+        fades.extend(pattern_fades(plays, of_pattern));
+        Ok(fades)
+    }
+
+    /// Where the scene's whole play, every repeat together, starts and ends, from the clip's start.
+    fn scene_play(&self, clip_length: Rational) -> Rendered<ClipSpan> {
+        let whole_scene = Some(GeneratorRestart::OnNewScene);
+        let before = self.realizer.run_offset(self.scene, whole_scene)?;
+        let span = self.realizer.run_span(self.scene, whole_scene, clip_length)?;
+        Ok(ClipSpan { start: Rational::ZERO - before, end: span - before })
     }
 
     /// The keyswitch notes the clip sends before it ends, in time order: each slot's note in the track's instrument, cut at
@@ -470,22 +496,18 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if velocity.changes_nothing() {
             return Ok(None);
         }
-        let before = self.realizer.run_offset(self.scene, Some(GeneratorRestart::OnNewScene))?;
+        let scene_play = self.scene_play(clip_length)?;
         let ramp_in = velocity.ramp_in.map(|ramp| PlacedRamp {
             start: ramp.start,
             end: ramp.end,
             span: ramp.over,
-            begins: if ramp.of_clip { Rational::ZERO } else { Rational::ZERO - before },
+            begins: if ramp.of_clip { Rational::ZERO } else { scene_play.start },
         });
         let ramp_out = match velocity.ramp_out {
             None => None,
             Some(ramp) => {
                 let end = if !ramp.of_clip {
-                    self.realizer.run_span(
-                        self.scene,
-                        Some(GeneratorRestart::OnNewScene),
-                        clip_length,
-                    )? - before
+                    scene_play.end
                 } else if self.clip_slot.get(&clip::LOOP) {
                     scene_length
                 } else {
@@ -551,7 +573,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         player: &PatternPlayer<'_>,
         scale: Option<Scale>,
         fill: Option<Rational>,
-    ) -> Rendered<(Clip, Vec<SwitchedSlots>)> {
+    ) -> Rendered<PlayedPasses> {
         let mut rolls = SeededRandom::new(self.seed_for(PROBABILITY_SEED));
         let mut order = StepOrder::new(SeededRandom::new(self.seed_for(DIRECTION_SEED)));
         let mut pattern_rolls = SeededRandom::new(self.seed_for(PATTERN_ORDER_SEED));
@@ -566,6 +588,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             repeat
         };
         let mut so_far = ClipSoFar::default();
+        let mut plays = Vec::new();
         let mut place = 0;
         loop {
             let going = match fill {
@@ -582,8 +605,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 &mut pattern_rolls,
             );
             let start = so_far.length;
+            let pass = PassPatterns { names, start };
             let mut passing = PassTools { player, rolls: &mut rolls, order: &mut order };
-            let played = self.play_patterns(&mut passing, &names, start)?;
+            let played = self.play_patterns(&mut passing, &pass, &mut plays)?;
             let mut aiming = PassTools { player, rolls: &mut rolls, order: &mut target_order };
             let morph = MorphPosition { place: place % repeat, repeat, scale, start };
             let played = self.morphed(played, &mut aiming, &morph)?;
@@ -604,7 +628,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             Some(fill) if fill != Rational::ZERO => clip.section(Rational::ZERO, fill)?,
             _ => clip,
         };
-        Ok((clip, so_far.keyswitches))
+        if let Some(fill) = fill {
+            plays.retain(|play: &PatternPlay| play.place.start < fill);
+            for play in &mut plays {
+                play.place.end = play.place.end.min(fill);
+            }
+        }
+        Ok(PlayedPasses { clip, keyswitches: so_far.keyswitches, plays })
     }
 
     /// A pass part way through the clip's morph into its target: the target, played in the clip's direction or its own and
@@ -651,15 +681,21 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(Pass { sounds, controls, ..played })
     }
 
-    /// One pass through the clip's patterns in the order given, each played whole after the one before.
+    /// One pass through the clip's patterns in the order given, each played whole after the one before, and where each
+    /// played added to the plays so far.
     fn play_patterns(
         &self,
         passing: &mut PassTools<'_, '_>,
-        names: &[String],
-        start: Rational,
+        pass: &PassPatterns,
+        plays: &mut Vec<PatternPlay>,
     ) -> Rendered<Pass> {
+        let (names, start) = (&pass.names, pass.start);
         let player = passing.player;
         let direction = self.clip_slot.own(&clip::DIRECTION);
+        let place_of = |name: &str, start: Rational, played: &Pass| PatternPlay {
+            name: name.to_string(),
+            place: ClipSpan { start, end: start + played.length },
+        };
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],
@@ -668,7 +704,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 registers: self.registers,
                 pass_use: PassUse::Played,
             };
-            return player.play_pass(&call, passing.rolls, passing.order);
+            let played = player.play_pass(&call, passing.rolls, passing.order)?;
+            plays.push(place_of(&names[0], start, &played));
+            return Ok(played);
         }
         let mut so_far = ClipSoFar::default();
         let mut tied_from_before = Rational::ZERO;
@@ -682,6 +720,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 pass_use: PassUse::Played,
             };
             let played = player.play_pass(&call, passing.rolls, passing.order)?;
+            plays.push(place_of(name, call.start, &played));
             // The first pattern's ties belong to whatever played before the whole pass; a later one's hold the note
             // the patterns so far ended with.
             if place == 0 {
@@ -705,6 +744,19 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             keyswitches: so_far.keyswitches,
         })
     }
+}
+
+/// What a clip's passes played: the clip, the keyswitch slots its steps chose, and each time a pattern played in it.
+struct PlayedPasses {
+    clip: Clip,
+    keyswitches: Vec<SwitchedSlots>,
+    plays: Vec<PatternPlay>,
+}
+
+/// One pass's patterns, in the order they play, and where the pass starts in the clip.
+struct PassPatterns {
+    names: Vec<String>,
+    start: Rational,
 }
 
 /// What plays a pass: the pattern player, the draws of its steps' Probability, and the order it walks its steps in.

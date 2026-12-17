@@ -15,6 +15,7 @@ use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 
 use crate::error::{refused, RenderError, Rendered};
+use crate::fades::ClipFade;
 use crate::generators::timing::NudgePlan;
 use crate::groove::GrooveOffsets;
 use crate::keyswitch::SwitchNote;
@@ -51,6 +52,8 @@ pub struct Clip {
     pub controls: Vec<ControlChange>,
     /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches an instrument plugin reads.
     pub(crate) keyswitches: Vec<SwitchNote>,
+    /// The fades the clip plays with, which only the sound engine hears: never a CC, so no MIDI export carries them.
+    pub fades: Vec<ClipFade>,
 }
 
 /// How a finished clip's notes are timed, which the Realizer works out once the clip's generators are done, so that no
@@ -147,6 +150,7 @@ impl Clip {
             time_signature: None,
             controls: Vec::new(),
             keyswitches: Vec::new(),
+            fades: Vec::new(),
         }
     }
 
@@ -291,6 +295,7 @@ impl Clip {
             looping: true,
             time_signature: None,
             keyswitches: Vec::new(),
+            fades: Vec::new(),
             controls: self
                 .controls
                 .iter()

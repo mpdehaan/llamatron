@@ -10,6 +10,7 @@ pub(crate) mod clip_player;
 pub(crate) mod constants;
 pub(crate) mod drift;
 pub mod error;
+pub mod fades;
 pub mod generators;
 pub(crate) mod grab_source;
 pub mod groove;

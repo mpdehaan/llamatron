@@ -104,6 +104,7 @@ fn clip_of(sounds: Vec<Playable>) -> Clip {
         time_signature: None,
         controls: Vec::new(),
         keyswitches: Vec::new(),
+        fades: Vec::new(),
     }
 }
 
