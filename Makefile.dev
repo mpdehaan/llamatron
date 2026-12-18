@@ -15,7 +15,7 @@ HELPER := src/target/release/llamatron-helper
 # Every comparison with the recorded answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
 
-.PHONY: targets check-tools test test-release check land compare compare-all helper diagrams \
+.PHONY: targets check-tools test test-release check land record-main compare compare-all helper diagrams \
 	diagram-commit dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
@@ -71,6 +71,9 @@ check:  ## the commit check: lints, the tests of what changed and the comparison
 
 land:  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
 	development/scripts/land.sh
+
+record-main:  ## the record of the window of main's newest commit, made once a commit into scratch/records/main_<commit>
+	sh development/scripts/record_main.sh
 
 compare: helper  ## one comparison with the recorded answers, STEP= such as render
 	$(HELPER) compare-$(subst _,-,$(STEP))

@@ -1,0 +1,37 @@
+#!/bin/sh
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What it does: makes the record of the window of main's newest commit once, into scratch/records/main_<commit> in
+# the repository's own folder, so that every work lane holds its own record to one record of main, made once for each
+# commit of main. It records in the one worktree kept at main, scratch/worktrees/before (made the first time), brought
+# to main's newest commit, with that worktree's llamatron-helper built in the check's profile (commit-check), which
+# shares its build with the record's tests. A record of the commit already made is left as it is; a record that fails
+# leaves nothing under the commit's name, so that the next run makes it again.
+#
+#     sh development/scripts/record_main.sh
+#
+# A work lane records itself after its check, with the helper the check built:
+#     src/target/commit-check/llamatron-helper record-window FOLDER
+
+set -eu
+# The folder main is checked out in: the repository's own folder, which holds the records and the worktrees.
+top=$(git worktree list --porcelain | awk '/^worktree / { tree = substr($0, 10) } $0 == "branch refs/heads/main" { print tree }')
+cd "$top"
+tree=scratch/worktrees/before
+commit=$(git rev-parse --short=9 main)
+record="$top/scratch/records/main_$commit"
+if [ -d "$record" ]; then
+    echo "record main: $record is made already"
+    exit 0
+fi
+if [ ! -d "$tree" ]; then
+    git worktree add --detach "$tree" main
+fi
+git -C "$tree" switch --detach main
+cargo build --manifest-path "$tree/src/Cargo.toml" --profile commit-check --quiet -p llamatron-helper
+making="$record.making"
+env -C "$tree" src/target/commit-check/llamatron-helper record-window "$making"
+mv "$making" "$record"
+echo "record main: $record"

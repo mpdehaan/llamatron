@@ -122,8 +122,13 @@ development/scripts/clean.sh                     # make clean, which runs make -
                                                  #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
                                                  #   output/ kept
 sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makefile.dev prune-builds, with jq: the builds a newer
-                                                 #   build of the same thing replaced removed, the newest of each kept however old;
-                                                 #   commit.sh runs it after each commit, and the push runs it last
+                                                 #   build of the same thing, built from the same builds of its dependencies, replaced
+                                                 #   removed, and every build built from a removed or missing one, the newest of each kept
+                                                 #   however old; commit.sh runs it after each commit, and the push runs it last
+sh development/scripts/record_main.sh            # make -f Makefile.dev record-main: the record of the window of main's newest commit,
+                                                 #   made once a commit into scratch/records/main_<commit> in the worktree kept at main
+                                                 #   (scratch/worktrees/before), with its commit-check helper; a lane records itself after
+                                                 #   its check with src/target/commit-check/llamatron-helper record-window FOLDER
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
@@ -154,8 +159,9 @@ llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, 
 llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
                                                  #   the code of the folder it runs in into the folder named, made anew: each window
                                                  #   test's descriptions, lights and engine requests (descriptions/), and the picture
-                                                 #   of every stop of the tours (pictures/); a run records main's worktree and its own
-                                                 #   into scratch/records/, never committed
+                                                 #   of every stop of the tours (pictures/), built as the check builds; main is recorded
+                                                 #   once a commit by make -f Makefile.dev record-main, and a run records its own
+                                                 #   into scratch/records/ with the check's helper, never committed
 llamatron-helper compare-records BEFORE AFTER    # two records held to each other: descriptions and requests byte for byte, the
                                                  #   lights apart; pictures byte for byte, listed where they differ (a few of the Roll
                                                  #   differ between two records of one commit); fails only where descriptions differ

@@ -8,13 +8,14 @@
 #
 # Cargo keeps each compiled unit in a folder of its own, <profile>/build/<package>/<hash>/, and never removes one: a
 # change to a crate's dependencies makes a new unit beside the old. A unit's fingerprint records what it is (its
-# compiler, features, target, profile and source) and what it was built from (its dependencies); two units that are
-# the same thing differ only in what they were built from, and the older is stale. That holds for llamatron's own
-# crates. An outside dependency can be built twice at once, once for the program and once for build scripts and
-# macros, each from its own copies, so for those what a unit was built from is part of what it is, and a copy goes
-# only when the pinned versions change. A build script's run is never removed: two current runs can match in every
-# field, and each is a few kilobytes. Incremental caches, kept per crate in <profile>/incremental/<crate>-<hash>/, are
-# kept as many for each crate as it has units, the newest.
+# compiler, features, target, profile and source) and what it was built from (its dependencies, each by its unit's
+# hash). A crate is built more than once at a time, against other builds of its dependencies, where two commands turn
+# on different features across the crates they build (the check's, a record's, the landing's), so what a unit was
+# built from is part of what it is: of two units alike in every field, the older is stale. A unit built from a unit
+# found stale, or from one no longer there, is stale too, repeating until no more are found, so that the old builds of
+# a crate take those of every crate built from them with them. A build script's run is never removed: two current runs can match in every field, and
+# each is a few kilobytes. Incremental caches, kept per crate in <profile>/incremental/<crate>-<hash>/, are kept as many
+# for each crate as it has units, the newest.
 #
 #     sh development/scripts/prune_builds.sh [--dry-run]
 #
@@ -71,36 +72,69 @@ for profile in "$TARGET"/*/; do
     profile=${profile%/}
     [ -d "$profile/build" ] || continue
     folder_times "$profile/build" 2 > "$work/units"
-    # Each fingerprint: its unit, its name, and what it records of the unit, with the dependencies apart.
+    # Each fingerprint: its file, what it records of the unit, its dependencies, and their units' hashes.
     find "$profile/build" -path '*/fingerprint/*.json' -print0 \
         | xargs -0 jq -r 'input_filename as $file
-            | [$file, ([.rustc, .features, .target, .profile, .path] | tojson), (.deps | tojson)] | @tsv' \
+            | [$file, ([.rustc, .features, .target, .profile, .path] | tojson), (.deps | tojson),
+                ([.deps[] | .[3] | tostring] | join(" "))] | @tsv' \
         > "$work/fingerprints" 2>/dev/null || true
-    # What each unit is, on one line beside its newest time, its bytes and its folder; a unit holding a build script's
-    # run is left out, and so kept.
-    awk -F "$TAB" -v units="$work/units" '
+    # Each fingerprint's own hash, a line each in the same order, as its dependents name it: the file beside it without
+    # .json holds the number's 16 hexadecimal digits lowest byte first, and printf reads it whole, which awk cannot.
+    awk -F "$TAB" '{
+        file = $1; sub(/\.json$/, "", file)
+        hex = ""; getline hex < file; close(file)
+        if (length(hex) != 16) hex = "0000000000000000"
+        number = ""; for (i = 15; i >= 1; i -= 2) number = number substr(hex, i, 2)
+        print "0x" number
+    }' "$work/fingerprints" | xargs printf '%u\n' > "$work/hashes"
+    # What each unit is, on one line beside its newest time, its bytes, its folder, its names, its hashes and its
+    # dependencies' hashes; a unit holding a build script's run is left out, and so kept.
+    awk -F "$TAB" -v units="$work/units" -v hashes="$work/hashes" '
         BEGIN { while ((getline line < units) > 0) { split(line, field, "\t"); newest[field[1]] = field[2]; bytes[field[1]] = field[3] } }
         {
+            getline hash < hashes
             count = split($1, parts, "/")
             name = parts[count]; sub(/\.json$/, "", name)
             unit = parts[1]; for (i = 2; i <= count - 2; i++) unit = unit "/" parts[i]
-            package = parts[count - 3]
             if (name ~ /^run-build-script/) { skipped[unit] = 1; next }
-            described = name " " $2
-            if (package !~ /^llamatron/) described = described " " $3
-            identity[unit] = identity[unit] described ";"
+            identity[unit] = identity[unit] name " " $2 " " $3 ";"
+            own[unit] = own[unit] hash " "
+            built_from[unit] = built_from[unit] $4 " "
             gsub(/-/, "_", name)
             names[unit] = names[unit] name " "
         }
         END {
             for (unit in identity) if (!(unit in skipped) && (unit in newest))
-                print identity[unit] "\t" newest[unit] "\t" bytes[unit] "\t" unit "\t" names[unit]
+                print identity[unit] "\t" newest[unit] "\t" bytes[unit] "\t" unit "\t" names[unit] "\t" own[unit] "\t" built_from[unit]
         }
     ' "$work/fingerprints" | sort -t "$TAB" -k1,1 -k2,2nr > "$work/identities"
-    # The newest unit of each identity is kept, and its names counted for the caches; every older one is stale.
-    awk -F "$TAB" -v stale="$work/stale" -v kept="$work/kept" '
-        $1 == last { print $3 "\t" $4 > stale; next }
-        { last = $1; count = split($5, names, " "); for (i = 1; i <= count; i++) print names[i] > kept }
+    # The newest unit of each identity is kept, every older one is stale, and so is every unit built from a stale unit or
+    # from one no longer there, until no more are found; each kept unit's names are counted for the caches.
+    awk -F "$TAB" -v stale="$work/stale" -v kept="$work/kept" -v hashes="$work/hashes" '
+        BEGIN { while ((getline hash < hashes) > 0) present[hash] = 1 }
+        {
+            units++; line[units] = $0; count = split($7, deps, " ")
+            for (i = 1; i <= count; i++) { from[units, i] = deps[i]; if (!(deps[i] in present)) is_stale[units] = 1 }
+            dep_count[units] = count
+            if ($1 == last) is_stale[units] = 1
+            last = $1
+        }
+        END {
+            do {
+                found = 0
+                for (unit = 1; unit <= units; unit++) if (is_stale[unit]) {
+                    split(line[unit], field, "\t"); count = split(field[6], own, " ")
+                    for (i = 1; i <= count; i++) stale_hash[own[i]] = 1
+                }
+                for (unit = 1; unit <= units; unit++) if (!is_stale[unit])
+                    for (i = 1; i <= dep_count[unit]; i++) if (from[unit, i] in stale_hash) { is_stale[unit] = 1; found = 1; break }
+            } while (found)
+            for (unit = 1; unit <= units; unit++) {
+                split(line[unit], field, "\t")
+                if (is_stale[unit]) { print field[3] "\t" field[4] > stale; continue }
+                count = split(field[5], names, " "); for (i = 1; i <= count; i++) print names[i] > kept
+            }
+        }
     ' "$work/identities"
     touch "$work/stale" "$work/kept"
     # Each crate keeps as many incremental caches as it has kept units, at least one, the newest; a unit counts for

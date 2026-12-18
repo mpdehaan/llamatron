@@ -9,15 +9,17 @@ pub(crate) const DESCRIPTIONS: &str = "descriptions";
 pub(crate) const PICTURES: &str = "pictures";
 pub(crate) const TESTS_LOG: &str = "tests.log";
 pub(crate) const TOURS_LOG: &str = "tours.log";
-/// The window's tests, run with the check's build, telling only of a failure.
+/// The window's tests, telling only of a failure, picked out of the whole workspace as the check runs its tests, so
+/// that every crate is built with the features the check turns on and the check's build serves the record.
 pub(crate) const CARGO: &str = "cargo";
-pub(crate) const WINDOW_TESTS: [&str; 13] = [
+pub(crate) const WINDOW_TESTS: [&str; 14] = [
     "nextest",
     "run",
     "--manifest-path",
     "src/Cargo.toml",
-    "-p",
-    "llamatron-ux",
+    "--workspace",
+    "-E",
+    "package(llamatron-ux)",
     "--cargo-profile",
     "commit-check",
     "--cargo-quiet",

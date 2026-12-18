@@ -127,9 +127,12 @@ nothing cut, the cursor visible).
 
 `llamatron-helper record-window FOLDER` records the application: each of
 those tests' lights and requests, and a picture of every stop of the
-tours. `llamatron-helper compare-records BEFORE AFTER` holds two records to
-each other, so that a change meant to leave what a person sees alone can be
-shown to do so.
+tours. It builds the tests as the commit check does, so the check's build
+serves it. `make -f Makefile.dev record-main` records main's newest commit
+once, into `scratch/records/main_<commit>`, in the worktree kept at main.
+`llamatron-helper compare-records BEFORE AFTER` holds two records to each
+other, so that a change meant to leave what a person sees alone can be shown
+to do so.
 
 ## Screenshots
 
