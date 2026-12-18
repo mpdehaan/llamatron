@@ -32,16 +32,21 @@ impl PatternGridWidths {
         PatternGridWidths { label, cell: CELL_WIDTH }
     }
 
+    /// The characters across a step: its cell and the line at its left.
+    pub fn step_width(self) -> usize {
+        self.cell + EDGE_WIDTH
+    }
+
     /// Where a step's cell starts, in a grid whose first step on screen is `first`.
     pub fn cell_column(self, first: usize, step: usize) -> Option<usize> {
         let steps_before = step.checked_sub(first)?;
-        Some(EDGE_WIDTH + self.label + steps_before * (self.cell + EDGE_WIDTH) + EDGE_WIDTH)
+        Some(EDGE_WIDTH + self.label + steps_before * self.step_width() + EDGE_WIDTH)
     }
 
     /// How many steps fit across a width, at least one.
     pub fn steps_across(self, width: usize) -> usize {
         let edges_and_label = EDGE_WIDTH + self.label + EDGE_WIDTH;
-        (width.saturating_sub(edges_and_label) / (self.cell + EDGE_WIDTH)).max(1)
+        (width.saturating_sub(edges_and_label) / self.step_width()).max(1)
     }
 }
 
@@ -288,7 +293,7 @@ impl StepColumns<'_> {
 
     /// The dots across a step, from the line at its left to the line at its right.
     pub fn step_dots(&self) -> u32 {
-        (self.widths.cell + EDGE_WIDTH) as u32 * DOTS_ACROSS
+        self.widths.step_width() as u32 * DOTS_ACROSS
     }
 
     /// Where the line of the moment playing can stand, down the rows from a line to a line.

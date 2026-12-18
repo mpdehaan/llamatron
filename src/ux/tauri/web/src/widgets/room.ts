@@ -6,7 +6,7 @@
 // more of the drawing and a smaller one less (the user, 2026-12-14).
 import { useLayoutEffect } from 'preact/hooks';
 import type { RefObject } from 'preact';
-import type { UiGridCell } from '../generated/descriptions';
+import type { LineKind, UiGridCell } from '../generated/descriptions';
 import { RoleValues } from '../generated/descriptions';
 import { send } from '../input';
 import { cellDots, OVER_HANDLE_CLASS, roleClass } from './Drawing';
@@ -85,7 +85,7 @@ export function markPointerOverHandle(event: PointerEvent): void {
 }
 
 /** The lines and characters of a line of a drawing that show inside a box's padding, under whatever stands above the
- * drawing in the box, such as the fields over a pattern's piano roll. */
+ * drawing in the box, such as the fields over a pattern's piano roll; each line as tall as the drawing's own. */
 function room(box: HTMLElement): { lines: number; columns: number } {
   const cell = characterSize(box);
   if (cell.width === 0 || cell.height === 0) {
@@ -93,20 +93,21 @@ function room(box: HTMLElement): { lines: number; columns: number } {
   }
   const style = getComputedStyle(box);
   const across = (start: string, end: string) => Number.parseFloat(start) + Number.parseFloat(end);
-  const drawing = box.querySelector(':scope > .character-grid');
+  const drawing = box.querySelector(`:scope > .${CHARACTER_GRID}`);
+  const line = drawing ? Number.parseFloat(getComputedStyle(drawing).lineHeight) : cell.height;
   const contentTop = box.getBoundingClientRect().top + Number.parseFloat(style.paddingTop) - box.scrollTop;
   const above = drawing ? drawing.getBoundingClientRect().top - contentTop : 0;
   const height = box.clientHeight - across(style.paddingTop, style.paddingBottom) - above;
   const width = box.clientWidth - across(style.paddingLeft, style.paddingRight);
-  return { lines: Math.floor(height / cell.height), columns: Math.floor(width / cell.width) };
+  return { lines: Math.floor(height / line), columns: Math.floor(width / cell.width) };
 }
 
-/** Tells Rust the room the tab box holds for a drawing whenever it changes; nothing while the page shows no drawing, nor
- * for a dialog's drawing, which takes the room it needs over the page. */
-export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, hasDrawing: boolean): void {
+/** Tells Rust the room the tab box holds for a drawing whenever it changes, the drawing's kind of lines included; nothing
+ * while the page shows no drawing, nor for a dialog's drawing, which takes the room it needs over the page. */
+export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, lineKind: LineKind | null): void {
   useLayoutEffect(() => {
     const box = tabBox.current;
-    if (!box || !hasDrawing || box.closest('.subwindow')) {
+    if (!box || lineKind === null || box.closest('.subwindow')) {
       return;
     }
     const tell = () => {
@@ -127,5 +128,5 @@ export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, hasDrawing: 
       sizes.disconnect();
       document.fonts.removeEventListener('loadingdone', tell);
     };
-  }, [tabBox, hasDrawing]);
+  }, [tabBox, lineKind]);
 }

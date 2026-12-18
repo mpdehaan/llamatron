@@ -12,7 +12,7 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
-use llamatron_drawing::drawn::{Drawing, Primitive, Role, DOTS_ACROSS};
+use llamatron_drawing::drawn::{Drawing, LineKind, Primitive, Role, DOTS_ACROSS};
 use llamatron_drawing::SPACE;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::{self, Pattern};
@@ -59,6 +59,15 @@ fn on_pattern(name: &str) -> UiDescriptionReader {
     reader
 }
 
+/// The name of a song's first melodic pattern.
+fn melodic_pattern(document: &Document) -> String {
+    let setlist = document.setlist();
+    let is_melodic =
+        |name: &String| setlist.pattern(name).is_some_and(|pattern| !pattern.is_drum());
+    let names = setlist.names_of(SetSectionWords::PATTERNS);
+    names.into_iter().find(is_melodic).expect("a melodic pattern")
+}
+
 /// A pattern's page opens on Details, its name and its size first, then its settings.
 #[test]
 fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
@@ -101,13 +110,7 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
 /// ENTER closes it and opens it again, and a second click closes it, the page keeping what is open while it stays open.
 #[test]
 fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
-    let document = wizard_song();
-    let setlist = document.setlist();
-    let is_melodic =
-        |name: &String| setlist.pattern(name).is_some_and(|pattern| !pattern.is_drum());
-    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
-    let name = names.into_iter().find(is_melodic).expect("a melodic pattern");
-    let mut reader = on_pattern(&name);
+    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
     assert!(reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
     let is_open = |reader: &UiDescriptionReader, title: &str| {
         let sections = reader.details().map(|page| page.sections.clone()).unwrap_or_default();
@@ -552,4 +555,20 @@ fn every_view_of_a_pattern_draws_a_bar_line_where_each_bar_of_its_time_signature
             names.iter().map(|name| later_bar_lines(&mut reader, name, steps_a_bar)).sum();
         assert!(later_bars > 0, "no pattern at {signature} in {step_size} shows a second bar");
     }
+}
+
+/// The kind of lines the drawing of the open pattern's tab draws.
+fn drawn_line_kind(reader: &UiDescriptionReader) -> Option<LineKind> {
+    reader.details()?.grid.as_ref().map(|grid| grid.drawing.line_kind)
+}
+
+/// The Roll draws its rows as rows notes stand on as bars, taller than lines of text, so that a note reads as a bar
+/// (3316 A); the Grid draws lines of text.
+#[test]
+fn the_roll_draws_rows_notes_stand_on_and_the_grid_lines_of_text() {
+    let mut reader = on_pattern(&melodic_pattern(&wizard_song()));
+    assert!(reader.click(MSG_WINDOW_ROLL_TAB, UiClickCount::Single));
+    assert_eq!(drawn_line_kind(&reader), Some(LineKind::NoteRow));
+    assert!(reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
+    assert_eq!(drawn_line_kind(&reader), Some(LineKind::Text));
 }

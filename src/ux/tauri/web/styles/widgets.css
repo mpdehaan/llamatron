@@ -198,6 +198,12 @@
   font-variant-ligatures: none;
 }
 
+/* A drawing whose lines are rows notes stand on as bars, its lines and its layer of shapes as tall as such a row, and
+   so a character measured inside it. */
+.character-grid.lines-NoteRow {
+  --grid-line: var(--note-row-line);
+}
+
 /* A cell's value centered across the cell's whole width, as many characters wide as the cell, standing on its line as
    any other text does (4324 A). */
 .character-grid .centered-cell {

@@ -67,7 +67,7 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
 export function Details({ details }: { details: UiDetailsDescription }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
-  useGlassRoom(box, details.grid !== null);
+  useGlassRoom(box, details.grid?.drawing.line_kind ?? null);
   const hasSections = details.sections.length > 0;
   const isDrawingAlone = details.grid !== null && !hasSections;
   const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;

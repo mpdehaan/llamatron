@@ -5,8 +5,10 @@
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_drawing::drawn::{
-    CellSpan, Dot, DotArea, Drawing, PlayHeadSpan, Primitive, Role, RoleRun, DOTS_ACROSS, DOTS_DOWN,
+    CellSpan, Dot, DotArea, Drawing, LineKind, PlayHeadSpan, Primitive, Role, RoleRun, DOTS_ACROSS,
+    DOTS_DOWN,
 };
+use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
@@ -58,7 +60,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 83] = [
+const DECLARATIONS: [fn(&Config) -> String; 84] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -84,6 +86,7 @@ const DECLARATIONS: [fn(&Config) -> String; 83] = [
     UiPageStripe::decl,
     UiDrawing::decl,
     Drawing::decl,
+    LineKind::decl,
     RoleRun::decl,
     CellSpan::decl,
     Role::decl,
@@ -224,6 +227,9 @@ use test_names::CELLS_UNIT;
 const TOKENS_OPEN: &str = ":root,\n.glass-stack {\n";
 const TOKENS_CLOSE: &str = "}\n";
 
+/// A grid's label's width, which a step's width does not depend on.
+const ANY_LABEL: usize = 0;
+
 /// The tokens of the measures, each by its name in the style sheet and its measure in cells, with its unit where it
 /// has one.
 fn measure_tokens() -> Vec<(&'static str, String)> {
@@ -241,6 +247,7 @@ fn measure_tokens() -> Vec<(&'static str, String)> {
         ("--gauge-cells", GAUGE_SEGMENTS.to_string()),
         ("--dots-across", DOTS_ACROSS.to_string()),
         ("--dots-down", DOTS_DOWN.to_string()),
+        ("--step-cells", PatternGridWidths::with_label(ANY_LABEL).step_width().to_string()),
     ]
 }
 

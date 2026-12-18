@@ -99,6 +99,9 @@
   --font-grid: var(--font-numbers);
   --grid-size: calc(14px * var(--glass-scale));
   --grid-line: round(calc(18px * var(--glass-scale)), 1px);
+  /* A drawing's row that notes stand on as bars, such as the piano roll's: 30 tall to a step's 55 wide, as the
+     mockup's (3316 A), a step being as wide as its characters of the drawing's own type, its cell and its line. */
+  --note-row-line: round(calc(var(--step-cells) * 1ch * 30 / 55), 1px);
 
   /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
   --amber-light: #ffd08a;

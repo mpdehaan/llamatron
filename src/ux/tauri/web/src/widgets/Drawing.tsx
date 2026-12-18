@@ -5,12 +5,14 @@
 // than the room it has. Each run of its text takes the class of the role it plays, which the style sheet gives its look:
 // a cell that can hold no value filled, a value given from elsewhere in the unlit ink, dim text in
 // the ink at half strength; and while the page's cursor is in it, the drawing is the cursor's one place and the cells
-// its own cursor covers are inverted, as the tracker draws them. A value the drawing names a cell for, such as a grid
+// its own cursor covers are inverted, as the tracker draws them. Its lines take the height of their kind: a line of text,
+// or a taller row notes stand on as bars. A value the drawing names a cell for, such as a grid
 // step's, is centered across its cell's whole width, finer than a character. Its lines, boxes and paths, such as the piano roll's
 // notes and its cursor's outline, are a layer of shapes under the text, placed in dots, cell for cell.
 import type {
   CellSpan,
   Drawing as DrawingShown,
+  LineKind,
   Primitive,
   Role,
   RoleRun,
@@ -155,14 +157,19 @@ function Shapes({ drawing, isCursorIn }: { drawing: DrawingShown; isCursorIn: bo
   );
 }
 
+/** A kind of a drawing's lines as its class, made from its name, which the style sheet gives its lines' height. */
+const LINES_CLASS_PREFIX = 'lines-';
+const linesClass = (kind: LineKind) => `${LINES_CLASS_PREFIX}${kind}`;
+
 export function Drawing({ shown, cursor }: { shown: UiDrawing; cursor: UiTargetId | null }) {
-  const { lines, runs, centered, primitives, play_head } = shown.drawing;
+  const { lines, line_kind, runs, centered, primitives, play_head } = shown.drawing;
   const isCursorIn = shown.target !== null && shown.target === cursor;
   const runsOn = (line: number) =>
     runs.filter((run) => run.line === line && (run.role !== RoleValues.Cursor || isCursorIn));
   const centeredOn = (line: number) => centered.filter((cell) => cell.line === line);
+  const kind = `${SCROLL_AREA} character-grid ${linesClass(line_kind)}${isCursorIn ? ' cursor' : ''}`;
   return (
-    <pre class={`${SCROLL_AREA} character-grid${isCursorIn ? ' cursor' : ''}`} data-target={shown.target ?? undefined}>
+    <pre class={kind} data-target={shown.target ?? undefined}>
       {lines.map((text, line) => (
         <>
           {line > 0 && '\n'}

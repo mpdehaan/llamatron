@@ -254,7 +254,8 @@ function oneCursor(region: HTMLElement, fewest: number): string[] {
 }
 
 /** Rule 9: a drawing as the terminal draws it sits in one grid: each line's characters stand a cell apart, a digit's
- * width each, and its tallest box and block characters reach the lines above and below, so that its lines meet. */
+ * width each, and the tallest box and block characters it draws reach the lines above and below, so that its lines
+ * meet; a drawing that draws none, such as the piano roll's taller rows, joins no characters across its lines. */
 function drawingsSitInOneGrid(glass: HTMLElement): string[] {
   return all(glass, '.character-grid').flatMap((drawing) => {
     const style = getComputedStyle(drawing);
@@ -268,7 +269,8 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
     const line = Number.parseFloat(style.lineHeight);
     const short = REACHING.filter((character) => {
       const glyph = type.measureText(character);
-      return glyph.actualBoundingBoxAscent + glyph.actualBoundingBoxDescent < line - SAME_EDGE;
+      const isDrawn = drawing.textContent.includes(character);
+      return isDrawn && glyph.actualBoundingBoxAscent + glyph.actualBoundingBoxDescent < line - SAME_EDGE;
     }).map((character) => `9: ${character} is shorter than the drawing's line, so its lines do not meet`);
     const range = document.createRange();
     let start = 0;

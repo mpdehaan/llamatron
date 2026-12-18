@@ -75,12 +75,22 @@ pub enum Role {
 pub const DOTS_ACROSS: u32 = 4;
 pub const DOTS_DOWN: u32 = 8;
 
-/// A drawing: its lines, each character one cell; the role each run of text plays; the cells whose values are centered
-/// across them, such as a grid's steps; the primitives drawn with the text; and where the line of the moment playing can stand, in a drawing of steps that shows one.
+/// What every line of a drawing is, which each front end gives its height: a line of text, or a row notes stand on as
+/// bars, such as the piano roll's, taller than a line of text to the shape of a note a step long (3316 A).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineKind {
+    Text,
+    NoteRow,
+}
+
+/// A drawing: its lines, each character one cell, and what kind of line each is; the role each run of text plays; the
+/// cells whose values are centered across them, such as a grid's steps; the primitives drawn with the text; and where
+/// the line of the moment playing can stand, in a drawing of steps that shows one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
     pub lines: Vec<String>,
+    pub line_kind: LineKind,
     pub runs: Vec<RoleRun>,
     pub centered: Vec<CellSpan>,
     pub primitives: Vec<Primitive>,
@@ -236,10 +246,11 @@ impl Drawing {
     /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its
     /// cursor covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color,
     /// playing; a cell the drawing marks blocked, its mark left out, blocked; one drawn in the inherited style,
-    /// inherited; and text drawn dim, a remark.
+    /// inherited; and text drawn dim, a remark. Each line is a line of text.
     pub fn from_lines(lines: &[Text]) -> Drawing {
         let mut drawing = Drawing {
             lines: Vec::new(),
+            line_kind: LineKind::Text,
             runs: Vec::new(),
             centered: Vec::new(),
             primitives: Vec::new(),

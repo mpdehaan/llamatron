@@ -12,7 +12,7 @@ use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_strings::marks;
 
-use crate::drawn::Drawing;
+use crate::drawn::{Drawing, LineKind};
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{places_line, steps_shown_text};
@@ -91,7 +91,8 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
-    /// The piano roll in a body of a size, with the line describing the cursor's step under it.
+    /// The piano roll in a body of a size, with the line describing the cursor's step under it, its lines rows that
+    /// notes stand on as bars.
     pub fn roll_body(&self, body: Size) -> PageImage {
         let (mut lines, grid) = self.roll_drawn(body);
         let above = lines.len();
@@ -99,6 +100,7 @@ impl<'a> PatternDrawing<'a> {
         lines.extend(grid.draw(&mut map));
         let said = step_description(&self.roll(), self.scope.song(), self.cursor.step);
         let mut drawing = Drawing::from_lines(&append_description(lines, &said, body));
+        drawing.line_kind = LineKind::NoteRow;
         grid.add_shapes(&mut drawing, above);
         PageImage { drawing, map: map.below(above) }
     }
