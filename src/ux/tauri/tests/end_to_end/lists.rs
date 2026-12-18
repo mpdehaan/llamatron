@@ -313,5 +313,7 @@ pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: 
         format!("the sidebar's cursor is on {:?}", cursor.sidebar),
     );
     tour.expect(cursor.is_sidebar_in_view, "the sidebar's cursor is out of view");
-    tour.stop();
+    // The cursor's outline on a row whose page it shows, with its dot, "+ Add" under its rule below.
+    tour.press(&[UP]);
+    tour.stop_named("the sidebar's list's cursor");
 }

@@ -452,6 +452,17 @@ body {
   min-width: 0;
 }
 
+/* Every mode's list is as wide as the list's room, whether its rows show pictures or not, so that the cursor's outline
+   and the rule over "+ Add" run across it alike in every mode (LCD.8). */
+.sidebar-list .table {
+  width: auto;
+}
+
+/* A row's room inside the cursor's outline, so that its dot and its picture stand clear of it, as the board draws. */
+.sidebar-list .table-row {
+  padding: 0 var(--gap);
+}
+
 /* The list's row that adds, "+ Add", set apart from the rows above it by a thin rule in a tint of the ink (LCD.8). */
 .sidebar-list .table-row.new-item {
   margin-top: var(--gap);

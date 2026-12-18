@@ -332,9 +332,20 @@ impl UiWindow {
         sidebar.keys_in = region.is_in_sidebar().then_some(region);
         sidebar.foot_cursor =
             (region == KeyRegion::Foot).then(|| self.bar_action(KeyRegion::Foot)).flatten();
-        sidebar.list.chosen = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
+        sidebar.list.chosen = self.shown_sidebar_row(&sidebar);
         sidebar.list.cursor = sidebar.list.cursor.filter(|_| region == KeyRegion::List);
         sidebar
+    }
+
+    /// The sidebar's row whose page is the one on the glass, which its dot marks wherever the list's cursor stands;
+    /// none where the list shows no such row, as on "+ Add", which has no page.
+    fn shown_sidebar_row(&self, sidebar: &UiSidebarDescription) -> Option<UiTargetId> {
+        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
+        let PageAddress::Item { mode: shown, name } = self.page_address() else {
+            return None;
+        };
+        let place = Focus::Row(name.clone());
+        (*shown == mode).then(|| UiTargetTable::of(sidebar.list.places()).target(&place)).flatten()
     }
 
     /// The tab of a pattern's page shown; none on any other page.
@@ -1155,11 +1166,5 @@ impl UiWindow {
         if let UiPageMove::Cursor(first) = sidebar_step(&list, Key::Down) {
             self.browse_sidebar(first);
         }
-    }
-
-    /// Whether the sidebar's list draws its cursor's row chosen, its dot marking the page open: only where that row's
-    /// page is the one on the glass, never on the row that adds an item, which has no page.
-    fn is_sidebar_row_shown(&self) -> bool {
-        self.sidebar_row().is_some_and(|row| row == self.session.navigation.trail().top().address)
     }
 }

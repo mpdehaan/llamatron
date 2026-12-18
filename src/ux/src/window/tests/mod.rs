@@ -1016,10 +1016,10 @@ fn dotted_row(window: &mut UiWindow) -> Option<String> {
     Some(row.name().to_string())
 }
 
-/// The dot marks the pattern open on the page while the list's cursor stands on its row, and stays off the "+ Add" row,
-/// which has no page, when the cursor moves onto it.
+/// The dot marks the pattern open on the page while the list's cursor stands on its row, and still marks it when the
+/// cursor moves onto "+ Add", which has no page and takes no dot.
 #[test]
-fn the_sidebars_dot_marks_the_open_patterns_row_under_the_cursor_and_never_the_add_row() {
+fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands_and_never_the_add_row() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
     let last = rows.last().expect("the tests' set has patterns");
@@ -1031,7 +1031,7 @@ fn the_sidebars_dot_marks_the_open_patterns_row_under_the_cursor_and_never_the_a
     let on_add = list.rows.iter().any(|row| row.is_new_item && Some(row.target) == list.cursor);
     assert!(on_add, "Down from the last pattern reaches + Add");
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(last));
-    assert_eq!(dotted_row(&mut window), None, "+ Add has no page to mark");
+    assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "the open pattern keeps its dot");
 }
 
 #[test]
