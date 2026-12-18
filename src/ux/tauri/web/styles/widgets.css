@@ -135,8 +135,8 @@
   padding: 0 var(--column-chevron-width);
 }
 
-/* Every area's text arrows, the tab box's, a boxed list's and the sidebar list's, show only where it holds more than it
-   has room for, as measured. */
+/* Every area's text arrows, the tab box's and a boxed list's, show only where it holds more than it has room for, as
+   measured. */
 .scrolled-by-arrows:not([data-overflows]) > .scroll-arrows {
   display: none;
 }

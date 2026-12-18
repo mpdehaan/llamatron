@@ -452,10 +452,46 @@ body {
   min-width: 0;
 }
 
+/* The scroll mark at the list's right edge, standing only where the list holds more rows than its glass shows (LCD.8):
+   a thin track in a tint of the ink down the list's whole height, and on it a block in the ink as tall as the share of
+   the rows shown, standing where they stand among all the rows. */
+.sidebar-list:not([data-overflows]) > .scroll-mark {
+  display: none;
+}
+
+.scroll-mark {
+  position: relative;
+  align-self: flex-start;
+  height: var(--track-height);
+  flex: 0 0 var(--scroll-block-width);
+  margin-left: var(--gap);
+}
+
+.scroll-mark::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--scroll-block-width) - var(--heavy-line)) / 2);
+  width: var(--heavy-line);
+  background: var(--thin-rule-ink);
+}
+
+.scroll-block {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: var(--block-top);
+  height: var(--block-height);
+  background: var(--glass-ink);
+}
+
 /* Every mode's list is as wide as the list's room, whether its rows show pictures or not, so that the cursor's outline
-   and the rule over "+ Add" run across it alike in every mode (LCD.8). */
+   and the rule over "+ Add" run across it alike in every mode (LCD.8). It ends with "+ Add", no blank line under it,
+   so that the scroll mark's block reaches its track's foot as "+ Add" comes into view. */
 .sidebar-list .table {
   width: auto;
+  margin-bottom: 0;
 }
 
 /* A row's room inside the cursor's outline, so that its dot and its picture stand clear of it, as the board draws. */
@@ -482,7 +518,7 @@ body {
 /* The list's row that adds, "+ Add", set apart from the rows above it by a thin rule in a tint of the ink (LCD.8). */
 .sidebar-list .table-row.new-item {
   margin-top: var(--gap);
-  border-top: var(--hairline) solid var(--new-item-rule-ink);
+  border-top: var(--hairline) solid var(--thin-rule-ink);
 }
 
 /* The sidebar's foot keeps the room of its row of buttons in every mode, empty where a mode has none, so that the

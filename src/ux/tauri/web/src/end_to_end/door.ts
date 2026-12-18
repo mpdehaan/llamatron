@@ -13,7 +13,7 @@ import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { characterSize } from '../widgets/room';
-import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
+import { COLUMN_ROW, SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_FRAME } from '../widgets/scrolling';
 import {
   CUT,
   HALF,
@@ -834,7 +834,11 @@ function sidebar(): object {
   );
   const filter = boxOf(document.querySelector('.sidebar .filter'));
   const group = boxOf(document.querySelector('.sidebar .group'));
-  return { heading, rows, headings_above: headingsAbove, filter, group };
+  // The scroll mark's track and block where the mark shows, none where it is not drawn.
+  const shownBox = (element: Element | null) => (element?.getClientRects().length ? boxOf(element) : null);
+  const track = shownBox(document.querySelector(`.sidebar .${SCROLL_MARK}`));
+  const block = shownBox(document.querySelector(`.sidebar .${SCROLL_BLOCK}`));
+  return { heading, rows, headings_above: headingsAbove, filter, group, track, block };
 }
 
 /** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */

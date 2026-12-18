@@ -71,7 +71,9 @@ groove, tracks, draws and scenes.
 a search box over it and buttons under it. In Patterns, the box beside the
 search chooses which group of patterns the list shows. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
-a clip of it there.
+a clip of it there. When the list holds more rows than fit, a thin track at
+its right edge shows where the list stands, a block on the track marking the
+rows in view.
 
 **The page.** The page's caption names what it edits, such as
 `EDITING CLIP: (intro, chords)`. A page with tabs shows them across its top.

@@ -9,12 +9,12 @@
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
-use crate::constants::{DOWN, LEFT, RIGHT, UP};
+use crate::constants::{ADD, DOWN, LEFT, RIGHT, UNDO, UP};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
 /// The sidebar's heading, its rows' words, how many group headings stand above its first row, and the boxes of its
-/// filter box and of the pattern group's dropdown.
+/// filter box, of the pattern group's dropdown, and of its scroll mark's track and block where the mark shows.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiSidebarShown {
     heading: String,
@@ -22,6 +22,8 @@ pub(crate) struct UiSidebarShown {
     pub(crate) headings_above: usize,
     filter: Option<UiPageBox>,
     pub(crate) group: Option<UiPageBox>,
+    track: Option<UiPageBox>,
+    block: Option<UiPageBox>,
 }
 
 /// What the pattern group says under the pointer, and the title of the picker it opens.
@@ -33,6 +35,12 @@ const SCALES_KEY: &str = "Control+l";
 const PATTERNS_KEY: &str = "Control+p";
 const GENERATORS: &str = "Generators";
 const SAME_PLACE: f64 = 0.5;
+/// The most a scroll mark's block stands from where it belongs, its place and height rounded to whole pixels.
+const WHOLE_PIXEL: f64 = 1.0;
+/// The mode whose list the scroll mark is walked on, and the grooves added, more than the list's glass shows in the
+/// window's least size.
+const GROOVES: &str = "Grooves";
+const ADDED_GROOVES: usize = 24;
 
 /// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
 /// what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
@@ -311,7 +319,7 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
 }
 
 pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: &mut UiTour) {
-    let rows = choose_mode(tour, "Grooves");
+    let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
     tour.press(&vec![DOWN; rows.len()]);
     let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
@@ -323,4 +331,75 @@ pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: 
     // The cursor's outline on a row whose page it shows, with its dot, "+ Add" under its rule below.
     tour.press(&[UP]);
     tour.stop_named("the sidebar's list's cursor");
+}
+
+/// Where the scroll mark's block reaches in its track: its top's and its bottom's distances from the track's top and
+/// bottom, in pixels; none where the mark is not shown.
+fn block_place(shown: &UiSidebarShown) -> Option<(f64, f64)> {
+    let (track, block) = (shown.track?, shown.block?);
+    let from_top = block.top - track.top;
+    let from_bottom = (track.top + track.height) - (block.top + block.height);
+    Some((from_top, from_bottom))
+}
+
+/// The list's first row or its last.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UiListEnd {
+    First,
+    Last,
+}
+
+/// The sidebar's cursor on the list's row at one end, and the scroll mark's block at the same end of its track, clear
+/// of the other.
+fn expect_block_at_an_end(tour: &mut UiTour, row: Option<&String>, end: UiListEnd) {
+    let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
+    let is_on_row =
+        row.zip(cursor.sidebar.as_ref()).is_some_and(|(row, words)| row.contains(words.as_str()));
+    tour.expect(
+        is_on_row,
+        format!("the cursor at the list's {end:?} row {row:?} is on {:?}", cursor.sidebar),
+    );
+    let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    let place = block_place(&shown);
+    let is_at_end = place.is_some_and(|(from_top, from_bottom)| {
+        let (near, far) = match end {
+            UiListEnd::First => (from_top, from_bottom),
+            UiListEnd::Last => (from_bottom, from_top),
+        };
+        near <= WHOLE_PIXEL && far > WHOLE_PIXEL
+    });
+    tour.expect(is_at_end, format!("at the list's {end:?} row the block is at {place:?}"));
+}
+
+/// In the window's least size, a list longer than its glass, the Grooves list once grooves are added as a person adds
+/// them, shows its scroll mark at its right edge, the block at the track's top while the list shows its first rows and
+/// at its bottom while it shows its last; a list with no rows shows none (LCD.8). The added grooves are undone after.
+pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
+    tour: &mut UiTour,
+) {
+    tour.at_least_size(the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one);
+}
+
+fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut UiTour) {
+    choose_mode(tour, GROOVES);
+    for _ in 0..ADDED_GROOVES {
+        let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
+        tour.press(&[ADD]);
+    }
+    let rows = choose_mode(tour, GROOVES);
+    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
+    // Down through every line and one more reaches "+ Add", the list's last row, wherever the cursor starts.
+    tour.press(&vec![DOWN; rows.len() + 1]);
+    expect_block_at_an_end(tour, rows.last(), UiListEnd::Last);
+    tour.picture_named("the sidebar's scroll mark");
+    // Up from "+ Add" through every row above it reaches the list's first row.
+    tour.press(&vec![UP; rows.len() - 1]);
+    expect_block_at_an_end(tour, rows.first(), UiListEnd::First);
+    tour.press(&[UNDO; ADDED_GROOVES]);
+    choose_mode(tour, GENERATORS);
+    let short: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    tour.expect(
+        short.track.is_none(),
+        format!("a list of no rows shows a scroll mark {:?}", short.track),
+    );
 }

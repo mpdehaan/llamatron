@@ -487,6 +487,9 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
         &mut tour,
     );
     lists::the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(&mut tour);
+    lists::the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
+        &mut tour,
+    );
     lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
         &mut tour,
     );

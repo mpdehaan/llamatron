@@ -9,8 +9,8 @@
 // field on the glass which has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
 // width but where the group's field stands beside it, in a mode with groups, the group filtering the list as the
-// text does; and under them the list, scrolling inside the pane, its text arrows standing only where it holds more
-// than it shows; and at its foot the mode's buttons, large,
+// text does; and under them the list, scrolling inside the pane, its scroll mark at its right edge standing only where
+// it holds more than it shows (LCD.8); and at its foot the mode's buttons, large,
 // two a row, each its icon and its word, the one under the keys' cursor in the cursor's color while the keys are there.
 // A mode's icon is found by its name and its words under the pointer come from Rust; the sidebar is marked with the
 // region of it the keys are in.
@@ -20,8 +20,8 @@ import type { UiSidebarDescription } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
-import { ScrollArrows } from '../widgets/ScrollBox';
-import { SCROLLED_BY_ARROWS, SCROLL_AREA, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { ScrollMark } from '../widgets/ScrollBox';
+import { SCROLL_AREA, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 /** A mode icon's classes: chosen where its mode is shown, under the cursor where the keys are on the icons and the
  * cursor on it. */
@@ -92,11 +92,11 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
                 </span>
               )}
             </div>
-            <div class={`sidebar-list ${SCROLLED_BY_ARROWS}`} ref={frame}>
+            <div class="sidebar-list" ref={frame}>
               <div class={SCROLL_AREA} ref={area}>
                 <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
               </div>
-              <ScrollArrows />
+              <ScrollMark />
             </div>
           </div>
           <div class="sidebar-foot">
