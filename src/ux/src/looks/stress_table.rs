@@ -29,6 +29,7 @@ pub fn describe_stress_table(revision: u64) -> UiListDescription {
         is_new_item: false,
         item_name: None,
         icon: None,
+        group: None,
     });
     UiListDescription {
         headings: headings.collect(),

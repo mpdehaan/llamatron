@@ -51,7 +51,8 @@ impl KeyScope {
         }
     }
 
-    /// Whether the keys reach a scope's commands from here: the program's own everywhere, the others from their region.
+    /// Whether the keys reach a scope's commands from here: the program's own everywhere, the others from their region,
+    /// the headings that open and close from the page and from the sidebar's list alike.
     fn reaches(self, scope: CommandScope) -> bool {
         match scope {
             CommandScope::Everywhere => true,
@@ -59,8 +60,8 @@ impl KeyScope {
             | CommandScope::InstrumentSide
             | CommandScope::Pattern
             | CommandScope::Steps
-            | CommandScope::Sections
             | CommandScope::Tabs => self == KeyScope::Page,
+            CommandScope::Sections => matches!(self, KeyScope::Page | KeyScope::SidebarList),
             CommandScope::SidebarList => self == KeyScope::SidebarList,
             CommandScope::SidebarModes => {
                 matches!(self, KeyScope::SidebarList | KeyScope::AboveList)

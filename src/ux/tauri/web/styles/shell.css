@@ -463,6 +463,22 @@ body {
   padding: 0 var(--gap);
 }
 
+/* A group's heading in the list, "- BEATS" open or "+ TUNES" folded (LCD.8): its title in capitals from the row's left
+   edge over the mark's cell, so that the group's rows stand indented under it, a rule in the glass's ink under it. */
+.sidebar-list .table-row.group-heading {
+  margin-top: var(--gap);
+  border-bottom: var(--heavy-line) solid var(--glass-ink);
+  text-transform: uppercase;
+}
+
+.sidebar-list .table-row.group-heading > .cursor-mark {
+  display: none;
+}
+
+.sidebar-list .table-row.group-heading > .cell {
+  grid-column: 1 / -1;
+}
+
 /* The list's row that adds, "+ Add", set apart from the rows above it by a thin rule in a tint of the ink (LCD.8). */
 .sidebar-list .table-row.new-item {
   margin-top: var(--gap);

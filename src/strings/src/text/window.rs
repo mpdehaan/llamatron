@@ -25,9 +25,11 @@ pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 /// What the sidebar's pattern group says under the pointer, and the title of the picker a click on it opens.
 pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
-/// The pattern group filter's first choices: every pattern (the default), and the patterns in no group.
+/// The pattern group filter's first choice: every pattern (the default).
 pub const MSG_WINDOW_ALL_PATTERNS: &str = "(all)";
-pub const MSG_WINDOW_UNGROUPED_PATTERNS: &str = "(ungrouped)";
+/// The patterns in no group, wherever they are named: the pattern group filter's second choice, their heading in the
+/// sidebar's list, and the first row of Group's dialog, which takes a pattern out of its group.
+pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";
 /// The last row of every list of the window that adds to it, the sidebar's, a clip's patterns' and the top bar's
 /// dropdown of songs: ENTER on it adds as Add does.
 pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
@@ -160,8 +162,6 @@ pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
 pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
 pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
 pub const MSG_WINDOW_GRID_TAB: &str = "Grid";
-/// The first row of Group's dialog, which takes a pattern out of its group.
-pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";
 /// The headings of F1's keys list: the window's own keys, which work everywhere, and the keys of the page shown.
 pub const MSG_WINDOW_KEYS_GLOBAL: &str = "GLOBAL";
 pub const MSG_WINDOW_KEYS_THIS_SCREEN: &str = "THIS SCREEN";

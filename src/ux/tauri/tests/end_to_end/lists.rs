@@ -13,11 +13,13 @@ use crate::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
-/// The sidebar's heading, its rows' words, and the boxes of its filter box and of the pattern group's dropdown.
+/// The sidebar's heading, its rows' words, how many group headings stand above its first row, and the boxes of its
+/// filter box and of the pattern group's dropdown.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiSidebarShown {
     heading: String,
     pub(crate) rows: Vec<String>,
+    pub(crate) headings_above: usize,
     filter: Option<UiPageBox>,
     pub(crate) group: Option<UiPageBox>,
 }
@@ -166,6 +168,11 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     };
     choose_mode(tour, PATTERNS);
     let glass = tour.stop().shown.text;
+    // A click on the first group's heading folds its patterns under it (LCD.8).
+    let sidebar = crate::first_sidebar();
+    let heading = sidebar.list.rows.iter().find(|row| row.group.is_some());
+    tour.click_row(heading.map(|row| row.name().to_string()).unwrap_or_default().as_str());
+    tour.stop_named("a folded pattern group");
     let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: PATTERN_GROUP.into() });
     let picker: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let is_groups = picker.as_ref().is_some_and(|picker| {

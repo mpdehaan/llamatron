@@ -10,7 +10,7 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_music_theory::tempo::seconds_at;
 use llamatron_strings::text::labels::ColumnHeadings;
-use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS};
+use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NO_GROUP};
 use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
 
@@ -87,7 +87,8 @@ pub struct ListGroup {
 }
 
 /// Which items a group of a list's rows holds: every item, those in no group of the set's, or those in one by name.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum ListGroupKind {
     Every,
     Ungrouped,
@@ -255,7 +256,7 @@ fn pattern_groups(scope: ReadScope<'_>) -> Vec<ListGroup> {
     let every = named.iter().flat_map(|group| group.names.clone()).chain(ungrouped.clone());
     let first = [
         group(MSG_WINDOW_ALL_PATTERNS, ListGroupKind::Every, every.collect()),
-        group(MSG_WINDOW_UNGROUPED_PATTERNS, ListGroupKind::Ungrouped, ungrouped),
+        group(MSG_WINDOW_NO_GROUP, ListGroupKind::Ungrouped, ungrouped),
     ];
     first.into_iter().chain(named).collect()
 }

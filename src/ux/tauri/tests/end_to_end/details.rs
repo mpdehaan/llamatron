@@ -17,6 +17,7 @@ use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use serde::Deserialize;
 
 use crate::constants::{DOWN, DROPDOWN_PICTURE, LEFT, RIGHT, UNDO, UP};
+use crate::lists::UiSidebarShown;
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
 use crate::{menus, UiDoorStep, UiPageDoor};
@@ -359,7 +360,9 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
 ) {
     let opened: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    tour.press(&[DOWN]);
+    // Down past the group headings above the list's first row, which open no page, to the row whose page opens.
+    let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    tour.press(&vec![DOWN; sidebar.headings_above + 1]);
     let in_sidebar: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(in_sidebar.sidebar.is_some(), "the keys went to the page, not the sidebar clicked");
     // The page's cursor shows again once Right gives the page back the keys.

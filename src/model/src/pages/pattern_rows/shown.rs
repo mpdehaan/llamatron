@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_strings::{fill, labels, marks, named};
+use llamatron_strings::{fill, labels, marks, named, shown};
 
 use super::cell_marks::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, PatternRows, RowName};
@@ -125,15 +125,8 @@ impl PatternRows<'_> {
     pub fn label(&self, row: &RowName) -> String {
         match row {
             RowName::Section(section) => {
-                let mark = if self.is_open(section) {
-                    marks::MSG_SECTION_OPEN_MARK
-                } else {
-                    marks::MSG_SECTION_CLOSED_MARK
-                };
-                named(
-                    labels::MSG_SECTION_LABEL,
-                    &[(fill::MARK, mark.into()), (fill::NAME, section_name(section).into())],
-                )
+                let state = shown::SectionState::from_is_open(self.is_open(section));
+                shown::section_heading(section_name(section), state)
             }
             RowName::Row(name) if *name == PatternRowWords::DEGREE && self.is_drum() => {
                 marks::MSG_DRUM_LETTER_ROW.to_string()

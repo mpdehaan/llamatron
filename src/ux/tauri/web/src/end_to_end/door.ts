@@ -820,12 +820,21 @@ function topBar(): object {
   return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }
 
-/** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
+/** The sidebar's heading, the words of its list's rows, its groups' headings left out, and the boxes of its filter box
+ * and of the group's dropdown. */
 function sidebar(): object {
   const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
-  const rows = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')].map((row) => row.textContent);
+  const lines = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')];
+  const isGroupHeading = (line: Element) => line.classList.contains('group-heading');
+  const rows = lines.filter((line) => !isGroupHeading(line)).map((row) => row.textContent);
+  // The group headings standing above the list's first row, which the keys pass on their way up from it.
+  const headingsAbove = Math.max(
+    lines.findIndex((line) => !isGroupHeading(line)),
+    0,
+  );
   const filter = boxOf(document.querySelector('.sidebar .filter'));
-  return { heading, rows, filter, group: boxOf(document.querySelector('.sidebar .group')) };
+  const group = boxOf(document.querySelector('.sidebar .group'));
+  return { heading, rows, headings_above: headingsAbove, filter, group };
 }
 
 /** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */

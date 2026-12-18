@@ -14,6 +14,7 @@ mod pages;
 mod placeholders;
 mod ramp_lengths;
 mod set_page;
+mod sidebar_groups;
 mod sound_picker;
 
 use llamatron_core::editing::described::HasSettings as _;
@@ -21,6 +22,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
+use llamatron_document::testing::test_names::LEAD;
 use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::PatternRef;
@@ -31,6 +33,7 @@ use llamatron_model::constants::tabs::{
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
@@ -42,18 +45,23 @@ use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::description::subwindow::UiDropdownAnchor;
 use crate::lights::{UiLightId, UiLightState};
+use crate::looks::lists::pattern_group_place;
 use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
-    click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, press_on, test_window,
+    click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke, press_on,
+    test_window,
 };
 use crate::window::engine_request::FileChoice;
 use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
+/// The group of the tests' set's patterns the sidebar's walks browse, shown alone, so that its rows stand under no
+/// heading.
+const BROWSED_GROUP: &str = LEAD;
 
 /// A key as the web engine sends it.
 pub(super) fn key(key: Key) -> UiUserInput {
@@ -978,11 +986,13 @@ pub(crate) fn type_and_answer(window: &mut UiWindow, text: &str) {
     window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
 }
 
-/// The names of the Patterns mode's rows, the row that adds one left out.
+/// The Patterns mode shown on one group's patterns, and their names.
 fn pattern_rows(window: &mut UiWindow) -> Vec<String> {
     click_mode(window, SidebarMode::Patterns);
-    let list = window.sidebar().list;
-    list.rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+    let group = ListGroupKind::Named(BROWSED_GROUP.to_string());
+    let place = pattern_group_place(&window.session.document, &group).expect("the group is shown");
+    window.session.navigation.sidebar_mut().show_group(place);
+    item_names(&window.sidebar().list)
 }
 
 /// The name of the row the sidebar's list draws chosen, as the page shows it; none where it draws none.

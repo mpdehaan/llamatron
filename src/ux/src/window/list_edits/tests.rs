@@ -31,7 +31,9 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET, WIZARD_SEED};
 use crate::testing::live_pages::with_every_generator;
-use crate::testing::{box_input, click_sidebar_row, key_stroke, press_keys, UiDescriptionReader};
+use crate::testing::{
+    box_input, click_sidebar_row, item_names, key_stroke, press_keys, UiDescriptionReader,
+};
 use crate::window::input::UiChosenAction;
 use crate::window::tests::{choose, page_buttons};
 use crate::window::*;
@@ -68,10 +70,9 @@ fn box_text(window: &UiWindow) -> Option<String> {
     Some(text_box.text.clone())
 }
 
-/// The names the sidebar's list shows, the row that adds an item left out.
+/// The names of the items the sidebar's list shows.
 fn shown_names(window: &UiWindow) -> Vec<String> {
-    let list = window.sidebar().list;
-    list.rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+    item_names(&window.sidebar().list)
 }
 
 fn setlist(window: &UiWindow) -> Setlist {
@@ -199,12 +200,21 @@ fn rename(window: &mut UiWindow, name: &str, taken: Option<&str>, mode: SidebarM
     assert_one_step(window, &before, &format!("renaming in {mode:?}"));
 }
 
-/// The list's rows stand in the order of the names it shows, whatever their letters' case, the row that adds last.
+/// The list's rows stand in the order of the names it shows, whatever their letters' case, under each group's heading
+/// where it heads its groups, the row that adds last.
 fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
-    let names = shown_names(window);
-    let mut sorted = names.clone();
-    sorted.sort_by_key(|name| name_order((mode.list().label)(name)));
-    assert_eq!(names, sorted, "the list stands in name order in {mode:?}");
+    let mut groups: Vec<Vec<String>> = vec![Vec::new()];
+    for row in window.sidebar().list.rows.iter().filter(|row| !row.is_new_item) {
+        match (&row.group, groups.last_mut()) {
+            (None, Some(group)) => group.push(row.name().to_string()),
+            _ => groups.push(Vec::new()),
+        }
+    }
+    for names in groups {
+        let mut sorted = names.clone();
+        sorted.sort_by_key(|name| name_order((mode.list().label)(name)));
+        assert_eq!(names, sorted, "the list stands in name order in {mode:?}");
+    }
     let last = window.sidebar().list.rows.last().map(|row| row.is_new_item);
     assert_eq!(last, Some(true), "the row that adds is last in {mode:?}");
 }

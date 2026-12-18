@@ -6,7 +6,7 @@
 //! dragged, a scene's header clicked), the arrows are pressed once each from places the layout names, and each lands
 //! where the layout's rules say: Up from the glass's top on the top bar, and Down back on the glass; Left from the
 //! glass's left edge in the sidebar where the keys last left it, never its mode keys; Up from the list's first row
-//! through the filter box and the group's name, where the mode has one, to the mode keys; Down from the list's last row
+//! through the group headings above it, the filter box and the group's name, where the mode has one, to the mode keys; Down from the list's last row
 //! on the foot's buttons, where the mode has any; Right from the foot's last button on the glass. Every click and key
 //! checks that only a text box typed into holds the web engine's focus (`tour.rs`).
 
@@ -28,13 +28,15 @@ const DRAG_MOVES: u32 = 3;
 const FEWEST_FIELD_KINDS: usize = 2;
 
 /// The places of the window the moves start from, read from what it shows: the glass's top and left places, the
-/// sidebar's first and last rows, how many controls stand above the list (the filter box, and the group's name where the
+/// sidebar's first and last rows, how many group headings stand above its first row, how many controls stand above the
+/// list (the filter box, and the group's name where the
 /// mode has one), and how many buttons stand in the foot.
 struct UiLayoutPlaces {
     top: String,
     left: String,
     first_row: Option<String>,
     last_row: Option<String>,
+    headings_above: usize,
     above_list: usize,
     foot: usize,
 }
@@ -58,6 +60,7 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
         left,
         first_row: sidebar.rows.first().cloned(),
         last_row: sidebar.rows.last().cloned(),
+        headings_above: sidebar.headings_above,
         above_list: 1 + usize::from(sidebar.group.is_some()),
         foot,
     }
@@ -89,9 +92,12 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
         return tour.fault(format!("after {after}, the sidebar lists no row"));
     };
     tour.click_row(&first);
-    for above in 1..=places.above_list + 1 {
+    let headings = places.headings_above;
+    for above in 1..=headings + places.above_list + 1 {
         let up = cursor_after(tour, &[UP]);
-        let is_right = if above > places.above_list {
+        let is_right = if above <= headings {
+            up.sidebar.is_some()
+        } else if above > headings + places.above_list {
             up.mode.is_some()
         } else {
             up.is_in_box || up.is_on_group

@@ -10,7 +10,7 @@ use crate::addresses::scope::ReadScope;
 use crate::commands::action::{CommandAction, Move};
 use crate::commands::command::Command;
 use crate::objects::naming::name_order;
-use crate::pages::lists::{self, ItemList, ListGroup, ListRows, ListedRow};
+use crate::pages::lists::{self, ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
 use crate::pages::page::PageGroup;
 
 /// A mode of the sidebar, by which every front end names it.
@@ -100,10 +100,28 @@ impl SidebarMode {
     }
 }
 
-/// A group of a mode's rows: its title where the mode has groups, and its rows.
+/// A group of a mode's rows: its title where the mode has groups, its rows, and the groups its rows stand under, each
+/// under its heading, where it shows them so.
 pub struct ModeRows {
     pub title: Option<String>,
     pub rows: Vec<ListedRow>,
+    pub headings: Vec<ListGroup>,
+}
+
+/// The groups the rows of every item stand under, each under its heading (LCD.8): the set's named groups in order, then
+/// the group of the items in none where it holds any; none where another group is shown or the set has no named group.
+fn headed_groups(groups: &[ListGroup], shown: &ListGroup) -> Vec<ListGroup> {
+    if shown.kind != ListGroupKind::Every {
+        return Vec::new();
+    }
+    let parts = groups.iter().filter(|group| group.kind != ListGroupKind::Every);
+    let (ungrouped, named): (Vec<&ListGroup>, Vec<&ListGroup>) =
+        parts.partition(|group| group.kind == ListGroupKind::Ungrouped);
+    if named.is_empty() {
+        return Vec::new();
+    }
+    let held = ungrouped.into_iter().filter(|group| !group.names.is_empty());
+    named.into_iter().chain(held).cloned().collect()
 }
 
 /// The group at a place among groups, taken round; none where there are none.
@@ -126,13 +144,16 @@ impl SidebarMode {
     pub fn rows_of_group(self, scope: ReadScope<'_>, place: usize) -> ModeRows {
         let list = self.list();
         let mut group = match list.rows {
-            ListRows::Every(rows) => ModeRows { title: None, rows: rows(scope) },
+            ListRows::Every(rows) => {
+                ModeRows { title: None, rows: rows(scope), headings: Vec::new() }
+            }
             ListRows::Grouped { groups, rows } => {
                 let groups = groups(scope);
                 let shown = group_at(&groups, place);
                 ModeRows {
                     title: shown.map(|shown| shown.title.clone()),
                     rows: shown.map_or_else(Vec::new, |shown| rows(scope, &shown.names)),
+                    headings: shown.map_or_else(Vec::new, |shown| headed_groups(&groups, shown)),
                 }
             }
         };

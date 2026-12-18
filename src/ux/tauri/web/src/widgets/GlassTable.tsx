@@ -4,7 +4,8 @@
 // A list drawn as one table on the glass, as an LCD shows a table: a heading row where the columns have titles,
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
-// each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
+// each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
+// group's heading, its rows under it. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
 // line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it. A
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
@@ -64,6 +65,7 @@ function Row({
     row.target === cursor && 'cursor',
     row.target === chosen && 'chosen',
     row.is_new_item && 'new-item',
+    row.group !== null && 'group-heading',
   ].filter(Boolean);
   return (
     <div class={['table-row', ...marks].join(' ')} data-target={row.target}>

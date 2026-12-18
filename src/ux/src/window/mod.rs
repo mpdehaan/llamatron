@@ -536,7 +536,8 @@ impl UiWindow {
     }
 
     /// The sidebar as it shows now, filtered, its cursors on its row and its mode icon; its foot's buttons are the
-    /// description's. Its rows are built again only once the set, the mode, the group or the filter changes.
+    /// description's. Its rows are built again only once the set, the mode, the group, the filter or a folded group
+    /// changes.
     pub(crate) fn sidebar(&self) -> UiSidebarDescription {
         let state = self.session.navigation.sidebar();
         let revision = self.session.document.revision();
@@ -576,16 +577,32 @@ impl UiWindow {
         page.first_place().or_else(|| page.cursor_place()).or_else(|| sections.next())
     }
 
-    /// Open or close the section of the page shown that the cursor is on; false where it is on none.
+    /// Open or close the heading the cursor is on where the keys are: a section of the page shown, or a group of the
+    /// sidebar's list; false where it is on none.
     pub(crate) fn open_or_close_section(&mut self) -> bool {
-        let Some(Focus::Section(section)) = self.describe_page().cursor_place() else {
-            return false;
+        match self.heading_under_cursor() {
+            Some(Focus::Section(section)) => pattern::open_or_close_section(
+                &self.session.document,
+                self.session.navigation.trail_mut().top_mut(),
+                section,
+            ),
+            Some(Focus::Group(group)) => {
+                self.session.navigation.sidebar_mut().open_or_close(group);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The heading that opens and closes under the cursor where the keys are: a section's of the page shown, or a
+    /// group's of the sidebar's list; none on anything else.
+    pub(crate) fn heading_under_cursor(&self) -> Option<Focus> {
+        let place = match self.key_scope() {
+            KeyScope::Page => self.describe_page().cursor_place(),
+            KeyScope::SidebarList => self.sidebar().list.cursor_place(),
+            KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
         };
-        pattern::open_or_close_section(
-            &self.session.document,
-            self.session.navigation.trail_mut().top_mut(),
-            section,
-        )
+        place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
     }
 
     /// The sidebar's regions from its top: its mode icons, its group's name where its mode has groups, its filter box
@@ -776,10 +793,17 @@ impl UiWindow {
 
     /// A press on a row of the sidebar's list: its cursor goes there, and the row's page shows once the press is let
     /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page, and on the row
-    /// that adds an item, add one.
+    /// that adds an item, add one. One click on a group's heading folds or opens it, as ENTER does, as on a section's
+    /// heading of the page; the second of a double click is let be.
     fn press_sidebar_row(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.click_sidebar(KeyRegion::List);
         self.session.navigation.sidebar_mut().cursor = Some(place.clone());
+        if matches!(place, Focus::Group(_)) {
+            if clicks == UiClickCount::Single {
+                self.act(Command::OpenOrCloseSection);
+            }
+            return;
+        }
         let origin = sidebar_origin(place.clone(), self.sidebar_row());
         match (clicks, origin) {
             (UiClickCount::Single, Some(origin)) => self.begin_press(origin),

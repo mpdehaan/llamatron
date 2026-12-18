@@ -7,7 +7,12 @@ play patterns, and many clips can play the same one.
 
 Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. The box beside the search box chooses which
-group the list shows: `(all)`, the default, `(ungrouped)`, or one group.
+group the list shows: `(all)`, the default, `(no group)`, or one group.
+Under `(all)`, each group's patterns stand under its heading, such as
+`- BASS`, the patterns in no group last under `- (NO GROUP)`. `ENTER` or a
+click on a heading folds its group, shown `+ BASS`, and again opens it. While
+the search box has text, every group shows the patterns that match it, folded
+groups included. Clearing the search folds those groups again.
 
 ![A pattern's Details tab, with the patterns of the group bass
 listed](screenshots/pattern_details.png)

@@ -18,6 +18,7 @@ use std::path::Path;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role};
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -300,6 +301,16 @@ impl UiDescriptionReader {
             return false;
         };
         self.send(input);
+        true
+    }
+
+    /// The sidebar's filter box's text replaced by a text, as a person types it whole or clears it; false where no
+    /// sidebar is shown.
+    pub fn type_in_filter(&mut self, text: &str) -> bool {
+        let Some(target) = self.sidebar().map(|sidebar| sidebar.filter) else {
+            return false;
+        };
+        self.send(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
         true
     }
 
@@ -591,6 +602,7 @@ impl UiDescriptionReader {
             Focus::Tab(name) => return name.label(),
             Focus::Section(section) => Some(section.shown_name()),
             Focus::Row(name) => Some(name.as_str()),
+            Focus::Group(group) => return self.group_title(group),
             Focus::Field(id) => {
                 return self
                     .details()
@@ -605,6 +617,13 @@ impl UiDescriptionReader {
             | Focus::GridCell => None,
         };
         shown.unwrap_or_default().to_string()
+    }
+
+    /// A group's heading in the sidebar's list as it shows, its open or folded mark included: "- chords".
+    fn group_title(&self, group: &ListGroupKind) -> String {
+        let rows = self.sidebar.iter().flat_map(|sidebar| &sidebar.list.rows);
+        let mut headings = rows.filter(|row| row.group.as_ref() == Some(group));
+        headings.next().map(|row| row.name().to_string()).unwrap_or_default()
     }
 
     /// The target of a thing by its name: on the page first, then in the sidebar's list.
@@ -724,6 +743,13 @@ pub fn box_input(subwindow: &UiSubwindowDescription, text: &str) -> Option<UiUse
         return None;
     };
     Some(UiUserInput::Text(UiTextEntry { target: text_box.target, text: text.to_string() }))
+}
+
+/// The names of a list's rows that stand for an item, in order: its groups' headings and the row that adds an item
+/// left out.
+pub fn item_names(list: &UiListDescription) -> Vec<String> {
+    let items = list.rows.iter().filter(|row| !row.is_new_item && row.group.is_none());
+    items.map(|row| row.name().to_string()).collect()
 }
 
 /// A click on the sidebar's row of a name, once, as a person clicks it.

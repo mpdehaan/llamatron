@@ -9,13 +9,15 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::{DropPlace, DropTrack};
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::row_sections::RowSection;
 
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the others'), on the
 /// headers' row or a scene's, as the text UI's cursor stood on it on every row, the `+` that adds a scene, or a cell of
-/// its row under a track's column or a `+` column, a place only a drag lands on; a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; a cell of a
-/// pattern's grid, which grid the tab shown says and which cell the page's own cursor (2442).
+/// its row under a track's column or a `+` column, a place only a drag lands on; a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; the heading
+/// of a group of a list's rows, by which group it is; a cell of a pattern's grid, which grid the tab shown says and
+/// which cell the page's own cursor (2442).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Focus {
     Corner,
@@ -29,6 +31,7 @@ pub enum Focus {
     Section(RowSection),
     Field(FieldId),
     Row(String),
+    Group(ListGroupKind),
     GridCell,
 }
 

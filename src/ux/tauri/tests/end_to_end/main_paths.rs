@@ -34,7 +34,7 @@ use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
 use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
-use llamatron_ux::testing::UiDescriptionReader;
+use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::glass::{UiTypeSize, TYPE_SIZES};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
@@ -297,8 +297,8 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
     let first_row = |reader: &mut UiDescriptionReader, title: &str| {
         reader.click_mode(title);
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        // A row by the words the glass shows it by, as a groove's "no groove".
-        let first = rows.into_iter().find(|row| !row.is_new_item)?;
+        // A row by the words the glass shows it by, as a groove's "no groove"; a group's heading opens no page.
+        let first = rows.into_iter().find(|row| !row.is_new_item && row.group.is_none())?;
         first.cells.first().cloned()
     };
     modes.into_iter().map(|mode| (mode.hint, first_row(&mut reader, &mode.title))).collect()
@@ -522,9 +522,8 @@ fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<Strin
     let mode =
         crate::first_sidebar().modes.into_iter().find(|mode| mode.id == SidebarMode::Patterns)?;
     reader.click_mode(&mode.title);
-    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-    let names = rows.into_iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string());
-    Some((mode.hint, names.collect()))
+    let names = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
+    Some((mode.hint, names))
 }
 
 /// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size at

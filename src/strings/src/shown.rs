@@ -6,7 +6,7 @@
 
 use crate::spoken::as_words;
 use crate::template::{named, TemplateValue};
-use crate::text::{fill, marks, messages, synths};
+use crate::text::{fill, labels, marks, messages, synths};
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
 const HERTZ_A_KILOHERTZ: i64 = 1000;
@@ -109,6 +109,33 @@ pub fn scene_by_number(number: usize) -> String {
 /// A flyout's row holding the choice made inside it: "[ Common ▸ Major ]".
 pub fn flyout_chosen(name: &str, chosen: &str) -> String {
     named(marks::MSG_FLYOUT_CHOSEN, &[(fill::NAME, name.into()), (fill::CHOSEN, chosen.into())])
+}
+
+/// Whether a part that opens and closes shows what it holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SectionState {
+    Open,
+    Closed,
+}
+
+impl SectionState {
+    /// The state of a part that is open or not.
+    pub fn from_is_open(is_open: bool) -> Self {
+        if is_open {
+            Self::Open
+        } else {
+            Self::Closed
+        }
+    }
+}
+
+/// The heading of a part that opens and closes, with its open or closed mark: "- Basics", "+ chords".
+pub fn section_heading(name: &str, state: SectionState) -> String {
+    let mark = match state {
+        SectionState::Open => marks::MSG_SECTION_OPEN_MARK,
+        SectionState::Closed => marks::MSG_SECTION_CLOSED_MARK,
+    };
+    named(labels::MSG_SECTION_LABEL, &[(fill::MARK, mark.into()), (fill::NAME, name.into())])
 }
 
 /// A flyout's row with no choice made inside it: "[ Common ]".

@@ -24,7 +24,7 @@ use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS,
+    MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NO_GROUP,
 };
 
 use crate::description::arrange::UiArrangeDescription;
@@ -34,7 +34,7 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{every_page_window, every_tab};
-use crate::testing::{press_on, test_window, window_of, UiDescriptionReader};
+use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -326,15 +326,14 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     let mut problems = Vec::new();
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
-        let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        // The last row adds an item, which the lists' edits' walk holds.
-        let shown: Vec<_> = rows.into_iter().filter(|row| !row.is_new_item).collect();
+        // The last row adds an item, which the lists' edits' walk holds; the groups' headings open no page.
+        let shown = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
         if shown.is_empty() != (mode == SidebarMode::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
-        for row in &shown {
-            let address = PageAddress::Item { mode, name: row.name().to_string() };
-            reader.click(row.name(), UiClickCount::Single);
+        for name in &shown {
+            let address = PageAddress::Item { mode, name: name.clone() };
+            reader.click(name, UiClickCount::Single);
             reader.press(Key::Enter);
             problems.extend(page_problems(&reader, &address, &arrange));
             reader.press(Key::Escape);
@@ -368,7 +367,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
     assert_eq!(group(&reader).as_deref(), Some(MSG_WINDOW_ALL_PATTERNS), "every pattern first");
     assert!(reader.click_group());
     let picked = reader.subwindow_rows();
-    let first_two = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS].map(String::from);
+    let first_two = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NO_GROUP].map(String::from);
     assert_eq!(picked.get(..first_two.len()), Some(first_two.as_slice()), "{picked:?}");
     assert!(picked.iter().any(|name| name == chords), "{picked:?}");
     assert!(reader.click_subwindow_row(chords));
@@ -635,10 +634,10 @@ fn j_on_a_sidebar_row_opens_its_page() {
     let mut problems = Vec::new();
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
-        let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        for row in rows.iter().filter(|row| !row.is_new_item) {
-            let address = PageAddress::Item { mode, name: row.name().to_string() };
-            reader.click(row.name(), UiClickCount::Single);
+        let names = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
+        for name in &names {
+            let address = PageAddress::Item { mode, name: name.clone() };
+            reader.click(name, UiClickCount::Single);
             reader.press(JUMP);
             if *reader.window().page_address() != address {
                 problems
@@ -657,7 +656,8 @@ fn j_on_a_sidebar_row_opens_its_page() {
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = UiDescriptionReader::new();
-    let (first, second) = ("bounce", "bridge tune");
+    // Two patterns of one group, the second under the first.
+    let (first, second) = ("bounce", "drive");
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(second.to_string())));

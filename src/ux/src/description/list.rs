@@ -4,6 +4,7 @@
 //! The list look: rows of cells in aligned columns, used by the sidebar, a list page and a picker alike.
 
 use llamatron_core::editing::icon::Icon;
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use serde::{Deserialize, Serialize};
@@ -46,6 +47,7 @@ impl UiListDescription {
                 is_new_item: false,
                 item_name: None,
                 icon: None,
+                group: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -71,10 +73,13 @@ impl UiListDescription {
         self.rows.get(row).map(|picked| picked.target)
     }
 
-    /// Every row's target with the place it stands for, a row by its first cell's text.
+    /// Every row's target with the place it stands for: a group's heading by its group, any other row by its name.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let named = self.rows.iter().map(|row| (row.target, Focus::Row(row.name().to_string())));
-        named.collect()
+        let place = |row: &UiListRow| match &row.group {
+            Some(group) => Focus::Group(group.clone()),
+            None => Focus::Row(row.name().to_string()),
+        };
+        self.rows.iter().map(|row| (row.target, place(row))).collect()
     }
 
     /// The row the list's own cursor is on.
@@ -102,7 +107,8 @@ impl UiListHeading {
 
 /// A row: its cells, its light, whether it is the row that adds an item to the list, the name of the item it stands
 /// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove,
-/// and the picture at its end, such as a pattern's kind.
+/// the picture at its end, such as a pattern's kind, and the group of rows whose heading it is, its first cell the
+/// heading marked open or folded, where it is one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -112,6 +118,7 @@ pub struct UiListRow {
     pub is_new_item: bool,
     pub item_name: Option<String>,
     pub icon: Option<Icon>,
+    pub group: Option<ListGroupKind>,
 }
 
 impl UiListRow {

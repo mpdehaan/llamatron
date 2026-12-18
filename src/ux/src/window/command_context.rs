@@ -97,7 +97,7 @@ impl UiWindow {
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
                 (Fact::HasOtherTabs, self.has_other_tabs()),
-                (Fact::OnSection, matches!(self.page_cursor(), Some(Focus::Section(_)))),
+                (Fact::OnSection, self.heading_under_cursor().is_some()),
             ]
             .into_iter()
             .chain(self.arrange_facts())
@@ -161,11 +161,6 @@ impl UiWindow {
         self.pattern_tab().filter(|_| is_in_drawing)
     }
 
-    /// Where the page's cursor is, as the page is described.
-    fn page_cursor(&self) -> Option<Focus> {
-        self.describe_page().cursor_place()
-    }
-
     /// Whether the page shown has more than one tab, its cursor off a row of steps, where PgUp and PgDn go to the
     /// section before and after; a pattern's page shows its next tab by its own Tab (3660).
     fn has_other_tabs(&self) -> bool {
@@ -179,10 +174,11 @@ impl UiWindow {
         !is_on_steps && !self.page_address().is_pattern() && tabs > 1
     }
 
-    /// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is
-    /// described to tell.
+    /// Whether headings that open and close show: the sections of the page shown, which only a pattern's page has, no
+    /// other page being described to tell; or the groups' headings of the sidebar's list.
     fn has_sections(&self) -> bool {
-        self.page_address().is_pattern()
-            && matches!(&*self.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
+        let has_page_sections = self.page_address().is_pattern()
+            && matches!(&*self.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty());
+        has_page_sections || self.sidebar().list.rows.iter().any(|row| row.group.is_some())
     }
 }
