@@ -1062,30 +1062,18 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
 }
 
 /// Each way of asking to quit a set with unsaved changes asks first, and its "Quit without saving" quits, chosen by OK
-/// clicked or by ENTER: Quit from the menu bar, the window's close button and Power. OK clicked quit nothing before,
-/// the click closing the dialog before OK was pressed. The edit made for it is undone after.
+/// clicked or by ENTER: Quit from the menu bar and the window's close button. OK clicked quit nothing before, the
+/// click closing the dialog before OK was pressed. The edit made for it is undone after.
 fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMainPaths<'_>) {
     let ok = hint(Command::ChooseInDialog);
-    let power = hint(Command::Power);
     walk.tour.door_window(|window| window.perform(chosen(Command::InsertScene)));
-    let asks = [
-        ("Quit", UiQuitAsked::Input(chosen(Command::Quit))),
-        ("the close button", UiQuitAsked::Input(UiUserInput::Closing)),
-        ("Power", UiQuitAsked::Button(power)),
-    ];
+    let asks = [("Quit", chosen(Command::Quit)), ("the close button", UiUserInput::Closing)];
     for (way, asked) in asks {
         for answer in [UiQuitAnswer::Ok, UiQuitAnswer::Enter] {
             let quits = walk.tour.door().quits();
-            match &asked {
-                UiQuitAsked::Input(input) => {
-                    let input = input.clone();
-                    walk.tour.door_window(move |window| window.perform(input));
-                    walk.tour.press(&[NOTHING]);
-                }
-                UiQuitAsked::Button(hint) => {
-                    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
-                }
-            }
+            let input = asked.clone();
+            walk.tour.door_window(move |window| window.perform(input));
+            walk.tour.press(&[NOTHING]);
             let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
             walk.tour
                 .expect(shown.is_some(), format!("{way} quits a set with unsaved changes unasked"));
@@ -1130,13 +1118,6 @@ fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
     let edited = walk.tour.stop().shown.text;
     walk.tour.expect(edited != before, "Space on the starting set's Roll changes nothing shown");
     walk.tour.press(&[UNDO]);
-}
-
-/// How the quit dialog is asked for: an input from outside the page (a menu item, the window's close button), or a
-/// button of the page.
-enum UiQuitAsked {
-    Input(UiUserInput),
-    Button(String),
 }
 
 /// How the quit dialog's first answer is chosen.

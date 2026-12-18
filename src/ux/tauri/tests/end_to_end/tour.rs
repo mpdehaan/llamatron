@@ -424,14 +424,19 @@ fn every_main_path_opens_moves_between_and_leaves_pages() {
 }
 
 /// The boot the window starts with, pictured at each stage and then left alone on a second page, ends in the window;
-/// the power button then switches the box off for good, nothing waking it.
+/// the power button, only a cosmetic simulation (3402 A), then plays its shutdown and leaves the box off until a click
+/// or a key brings it back with the boot.
 #[test]
-fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_for_good() {
+fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_until_a_click_or_a_key()
+{
     let timed = UiTour::start_after(boot::the_boot_left_alone_plays_smoothly_into_the_window);
     timed.finish();
     let mut tour = UiTour::start_after(boot::the_boot_plays_each_stage_into_the_window);
     let cell = crate::test_arrange().tracks().next().map(|track| track.name.clone());
-    boot::the_power_button_switches_the_box_off_for_good(&mut tour, &cell.unwrap_or_default());
+    let cell = cell.unwrap_or_default();
+    boot::the_power_button_plays_the_shutdown_and_a_click_or_a_key_brings_the_box_back(
+        &mut tour, &cell,
+    );
     tour.finish();
 }
 

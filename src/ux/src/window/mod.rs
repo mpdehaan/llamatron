@@ -128,8 +128,9 @@ use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOr
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::glass::{UiGlassColor, UiTypeSize};
 use crate::window::input::{
-    UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
-    UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
+    UiEdgeCrossing, UiGlassRoom, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry,
+    UiUserInput,
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
@@ -216,8 +217,8 @@ impl UiWindow {
     }
 
     /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal, or a file
-    /// chosen or dropped, shows until the next input. While the box is switched off, a key or a click only switches it
-    /// back on.
+    /// chosen or dropped, shows until the next input. While the box is switched off, only the power button chosen
+    /// again switches it back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.forget_context();
         self.perform_input(input);
@@ -236,9 +237,7 @@ impl UiWindow {
     /// What an input does.
     fn perform_input(&mut self, input: UiUserInput) {
         if self.is_off {
-            if input == UiUserInput::Closing {
-                self.quit();
-            }
+            self.perform_while_off(&input);
             return;
         }
         // A press let go and the glass measured leave the status as the press before set it, so that a refusal of a row
@@ -629,14 +628,25 @@ impl UiWindow {
         }
     }
 
-    /// The power button: the program quits, as Quit does, asking first where the set has unsaved changes; with nothing
-    /// to ask, the box switches off, the page plays its shutdown, and the program quits as the page closes, nothing
-    /// switching it back on.
+    /// The power button, which is only a cosmetic simulation (3402 A): the box's look switches off, the page playing
+    /// its shutdown and leaving the glass dark; the program runs on, never quits nor asks about saving, and the set is
+    /// unchanged.
     pub(crate) fn power_off(&mut self) {
-        if self.session.document.is_dirty() {
-            self.quit();
-        } else {
-            self.is_off = true;
+        self.is_off = true;
+    }
+
+    /// What an input does while the box is off, the power button being only a cosmetic simulation: the power button
+    /// chosen again, as the page chooses it on a person's key or click, switches the box back on, the page playing its
+    /// boot; the window's close button closes as it always does, the box switched on so that a question about unsaved
+    /// changes is seen; every other input does nothing, so that the box never switches on by itself.
+    fn perform_while_off(&mut self, input: &UiUserInput) {
+        match input {
+            UiUserInput::Action(UiChosenAction { action: Command::Power }) => self.is_off = false,
+            UiUserInput::Closing => {
+                self.is_off = false;
+                self.quit();
+            }
+            _ => {}
         }
     }
 

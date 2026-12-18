@@ -246,29 +246,71 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     );
 }
 
-/// The power button switches a set with no unsaved changes off and asks the program to quit as the page closes after
-/// its shutdown, never to start again: no key, click, button or second press switches it back on (the user,
-/// 2026-12-14, where any of them restarted it). A set with unsaved changes asks first, as Quit does (set_page.rs).
+/// The power button is only a cosmetic simulation (3402 A): on a set with unsaved changes it asks nothing and only
+/// switches the box's look off, the page playing its shutdown.
 #[test]
-fn the_power_button_switches_the_box_off_for_good_and_the_program_quits() {
+fn the_power_button_with_unsaved_changes_asks_nothing_and_switches_the_box_off() {
+    let mut window = test_window();
+    window.perform(choose(Command::InsertScene));
+    assert!(window.session.document.is_dirty(), "the set has unsaved changes");
+    assert_eq!(window.perform(choose(Command::Power)), Vec::new(), "the power button asks nothing");
+    assert!(!window.has_subwindow(), "no question about saving opens");
+    assert!(top_bar(&mut window).is_off, "the box switches off");
+}
+
+/// While the box is off, no key, click or other input the window gets switches it back on or changes anything: it
+/// comes back only by the power button chosen again, which the page chooses on a person's key or click (the user,
+/// where the box powered back up by itself).
+#[test]
+fn the_box_stays_off_under_every_input_but_the_power_button() {
     let mut window = test_window();
     window.perform(key(Key::Down));
     let place = window.describe_page();
-    assert_eq!(window.perform(choose(Command::Power)), Vec::new(), "the shutdown plays first");
-    assert!(top_bar(&mut window).is_off);
+    window.perform(choose(Command::Power));
     let target = window.describe_page().places().first().map(|(target, _)| *target);
-    let mut wakes = vec![key(Key::Down), key(Key::Enter), choose(Command::Power)];
-    wakes.extend(target.into_iter().flat_map(|target| click_inputs(target, UiClickCount::Single)));
-    for input in wakes {
+    let (lines, columns) = (40, 100);
+    let room = UiGlassRoom { lines, columns };
+    let mut inputs =
+        vec![key(Key::Down), key(Key::Enter), choose(Command::Quit), UiUserInput::Room(room)];
+    inputs.extend(target.into_iter().flat_map(|target| click_inputs(target, UiClickCount::Single)));
+    for input in inputs {
         assert_eq!(window.perform(input.clone()), Vec::new(), "{input:?} asks nothing");
         assert!(top_bar(&mut window).is_off, "{input:?} switches the box back on");
     }
-    assert_eq!(window.describe_page(), place, "nothing else changes while it is off");
+    assert_eq!(window.describe_page(), place, "nothing changes while it is off");
+}
+
+/// The power button chosen while the box is off, as the page chooses it on a person's key or click, switches the box
+/// back on with nothing lost: the window as it was, the set unchanged and still unsaved.
+#[test]
+fn a_key_or_a_click_brings_the_box_back_with_the_set_unchanged_and_still_unsaved() {
+    let mut window = test_window();
+    window.perform(choose(Command::InsertScene));
+    window.perform(key(Key::Down));
+    let place = window.describe_page();
+    let set = window.session.document.setlist().clone();
+    window.perform(choose(Command::Power));
     assert_eq!(
-        window.perform(UiUserInput::Closing),
-        [UiEngineRequest::Quit],
-        "the page closing quits"
+        window.perform(choose(Command::Power)),
+        Vec::new(),
+        "the box comes back asking nothing"
     );
+    assert!(!top_bar(&mut window).is_off, "the box is back on");
+    assert_eq!(window.describe_page(), place, "the window is as it was");
+    assert_eq!(window.session.document.setlist(), &set, "the set is unchanged");
+    assert!(window.session.document.is_dirty(), "the set is still unsaved");
+}
+
+/// The window's close button while the box is off closes as it always does, the box switched back on so that the
+/// question about unsaved changes is seen.
+#[test]
+fn the_close_button_while_the_box_is_off_switches_it_on_and_asks_about_unsaved_changes() {
+    let mut window = test_window();
+    window.perform(choose(Command::InsertScene));
+    window.perform(choose(Command::Power));
+    assert_eq!(window.perform(UiUserInput::Closing), Vec::new(), "unsaved changes ask first");
+    assert!(!top_bar(&mut window).is_off, "the box is on to show the question");
+    assert!(window.has_subwindow(), "the question about unsaved changes opens");
 }
 
 #[test]

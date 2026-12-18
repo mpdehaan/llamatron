@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The box turning on and off, as hardware does. Every glass cell of the window, unlit, is clear glass over the circuit
+// The box turning on and off, as hardware does; the power button is only a cosmetic simulation (3402 A), the program
+// running on and nothing lost while the glass is dark. Every glass cell of the window, unlit, is clear glass over the circuit
 // board under it (drawn by llamatron-helper generate-boot-art: art/board.jpg, its picture of all that never changes,
 // costly to draw, and over it art/board_live.svg, the lights, the red display and the printed words), seen deeper
 // down and softened: a layer
@@ -9,16 +10,16 @@
 // dark; the power light lights and the red display lights every segment; the board shows through every pane while
 // the status lights blink a self-test and the display counts up; the backlight rises like phosphor; the glow settles
 // and the window shows through. As the power button turns it off, some lights
-// flicker, the lights go out one by one as the backlight fades, and the board stays under the glass as the program
-// quits, nothing turning the box on again. Any key or click skips the boot or the shutdown to its end; with the
-// system's reduced motion, neither plays; a recording opens without the boot. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be
-// stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
+// flicker, the lights go out one by one as the backlight fades, and the board stays under the glass until a person's
+// key or click turns the box on again, playing the boot. Any key or click skips the boot or the shutdown to its end;
+// with the system's reduced motion, neither plays; a recording opens without the boot. Each stage's time is Rust's
+// (UiBootTimes, UiShutdownTimes); the clock that runs them can be stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
 // moment after its time is up.
 import boardPicture from '../../art/board.jpg';
 import liveArt from '../../art/board_live.svg?raw';
 import { render, type ComponentChild } from 'preact';
 import { perform } from '../bridge';
-import type { UiBootDescription } from '../generated/descriptions';
+import { CommandValues, type UiBootDescription, UiUserInputKinds } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 
 /** What the box is doing: turning on, turning off, or off; nothing while it is on. The page's `data-power` holds it,
@@ -293,11 +294,6 @@ function endStalledBoot(): void {
   }
 }
 
-/** The box off: the program is asked to close, as the window's close button asks, so that it quits for good. */
-function switchedOff(): void {
-  pending = perform({ kind: 'Closing' });
-}
-
 /** The boot ends in the window, the shutdown in the box off. */
 function finish(): void {
   frozenAt = null;
@@ -305,7 +301,6 @@ function finish(): void {
     mode = MODE.Off;
     document.documentElement.dataset.power = mode;
     requestAnimationFrame(draw);
-    switchedOff();
     return;
   }
   mode = null;
@@ -321,7 +316,7 @@ function isMotionReduced(): boolean {
 }
 
 /** Turns the box on or off as the window says: the boot from the first description, where it says the boot plays; the
- * shutdown when the power button switches it off, for good. */
+ * shutdown when the power button switches it off, and the boot again when it is switched back on. */
 export function power(boot: UiBootDescription | null, isOff: boolean): void {
   drawnAt ??= performance.now();
   if (boot) {
@@ -338,23 +333,29 @@ export function power(boot: UiBootDescription | null, isOff: boolean): void {
   if (isOff && mode !== MODE.Shutdown && mode !== MODE.Off) {
     // SOUND: the wiring stage starts the shutdown sound here, as the box turns off.
     begin(isMotionReduced() ? MODE.Off : MODE.Shutdown, description);
+  } else if (!isOff && (mode === MODE.Shutdown || mode === MODE.Off)) {
+    // SOUND: the wiring stage starts the startup sound here, as the box turns on again.
     if (isMotionReduced()) {
-      switchedOff();
+      finish();
+    } else {
+      begin(MODE.Boot, description);
     }
   }
 }
 
-/** A key or a click: it skips the boot or the shutdown to its end, and does nothing to the box that is off; it
- * reaches nothing under the layer. */
+/** A key or a click: it skips the boot or the shutdown to its end, or, on the box that is off, chooses the power
+ * button, which switches it back on; it reaches nothing under the layer. */
 function onInput(event: Event): void {
   if (!mode) {
     return;
   }
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (mode !== MODE.Off) {
-    finish();
+  if (mode === MODE.Off) {
+    pending = perform({ kind: UiUserInputKinds.Action, action: CommandValues.Power });
+    return;
   }
+  finish();
 }
 
 /** The board tilts toward the pointer: each way from -1 at one edge of the window to 1 at the other. */

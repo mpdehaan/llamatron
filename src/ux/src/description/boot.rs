@@ -4,7 +4,8 @@
 //! The window's boot, as it turns on: dark; its power light lit, its red display testing every segment; the circuit
 //! board seen through every unlit glass while its status lights blink a self-test and its display counts; the glass's
 //! backlight rising like phosphor; the glow settling into the window. Each stage's time is named once, in
-//! `BOOT_TIMES`.
+//! `BOOT_TIMES`. The power button is only a cosmetic simulation (3402 A): its shutdown leaves the glass dark with the
+//! program running and nothing lost, and a person's key or click plays the boot again.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -51,8 +52,8 @@ pub struct UiShutdownTimes {
 pub const SHUTDOWN_TIMES: UiShutdownTimes =
     UiShutdownTimes { flicker: 450, light_out: 220, glow: 600 };
 
-/// What the page plays as the window turns on, and as its power button switches it off: the stages' times and the
-/// shutdown's, and whether the boot plays at all, which a recording skips so that its take opens on the window.
+/// What the page plays as the window turns on, and as its power button switches it off and on: the stages' times and
+/// the shutdown's, and whether the boot plays at all, which a recording skips so that its take opens on the window.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBootDescription {

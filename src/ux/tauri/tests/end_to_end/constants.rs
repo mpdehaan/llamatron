@@ -79,9 +79,5 @@ pub(crate) const KEYSWITCH_PICTURE: &str = "keyswitch_dialog";
 pub(crate) const KEYSWITCH_MAP_PICTURE: &str = "keyswitch_map";
 pub(crate) const NOTE_PICKER_PICTURE: &str = "keyswitch_map_note_picker";
 
-/// The page's call of an input, where its input says its kind, the input that asks the program to close, and the call
-/// that asks what the window shows.
-pub(crate) const PERFORM_CALL: &str = "perform";
-pub(crate) const INPUT_KIND: &str = "/input/kind";
-pub(crate) const CLOSING_INPUT: &str = "Closing";
+/// The page's call that asks what the window shows.
 pub(crate) const DESCRIBE_CALL: &str = "describe";

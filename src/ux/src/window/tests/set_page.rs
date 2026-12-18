@@ -234,7 +234,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
         .change_whole_set(|scope, _| ListedItem::song(&song).rename(scope, NEW_SONG));
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
-    for input in [choose(Command::Quit), UiUserInput::Closing, choose(Command::Power)] {
+    for input in [choose(Command::Quit), UiUserInput::Closing] {
         assert_eq!(window.perform(input), Vec::new(), "unsaved changes ask first");
         let rows = match &window.subwindow() {
             UiSubwindowDescription::Open { title, .. } => Some(title.clone()),

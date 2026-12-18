@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The box turning on and off: every headless page starts by skipping its boot with ENTER, which must end it at once;
-//! the power button switches the box off, and a click on any cell or any key wakes it, playing the boot again, the
-//! window then exactly as before; the boot left alone plays to its end, pictured at each stage, as is the shutdown;
+//! the power button, only a cosmetic simulation (3402 A), switches the box off, and a click on any cell or any key
+//! brings it back, playing the boot again, the window then exactly as before; the boot left alone plays to its end, pictured at each stage, as is the shutdown;
 //! and left alone with its clock running, it draws each frame within a budget and ends in the window.
 
 use llamatron_model::commands::command::Command;
@@ -16,7 +16,7 @@ use crate::constants::{BOOTING, DOWN, ENTER, OFF, PICTURES_A_STAGE, SHUTTING_DOW
 use crate::tour::{picture_path, UiTour};
 use crate::{UiDoorStep, UiPageDoor};
 
-/// A key pressed to wake the box: any key does.
+/// A key pressed to bring the box back: any key does.
 const A_KEY: &str = DOWN;
 /// The longest a frame of the boot may wait for the next, in ms: past its longest measured, about 80, with room for
 /// a busy computer, and far under the seconds a board costly to draw stalls the boot on its first frame.
@@ -90,32 +90,53 @@ pub(crate) fn the_boot_left_alone_plays_smoothly_into_the_window(door: &mut UiPa
     );
 }
 
-/// The power button switches the box off for good (the user, 2026-12-14, where a key or a click started it again):
-/// pictured at each stage of the shutdown, and off, after which neither a click on a cell of the glass nor a key wakes
-/// it; the page has then asked the program to close, which quits it.
-pub(crate) fn the_power_button_switches_the_box_off_for_good(tour: &mut UiTour, cell: &str) {
+/// The power button, only a cosmetic simulation (3402 A), plays its shutdown, pictured at each stage, and leaves the
+/// box off, which stays off while nothing is pressed (the user, where it powered back up by itself); a click on a cell
+/// of the glass, and a key, each bring it back with the boot, which ENTER skips, the window then exactly as before.
+pub(crate) fn the_power_button_plays_the_shutdown_and_a_click_or_a_key_brings_the_box_back(
+    tour: &mut UiTour,
+    cell: &str,
+) {
+    let before: Value = tour.ask(&UiDoorStep::Cursor);
     let _: Value = tour.ask(&UiDoorStep::Button { hint: power_hint() });
     let shutdown = SHUTDOWN_TIMES;
     for time in [shutdown.flicker / 2, shutdown.flicker + shutdown.light_out * 2] {
         picture_at(tour.door(), SHUTTING_DOWN, time);
     }
+    the_box_ends_off_and_stays_off(tour);
+    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(OFF) });
+    the_box_comes_back_as_before(
+        tour,
+        cell,
+        &UiDoorStep::Click { text: cell.to_string() },
+        &before,
+    );
+    let _: Value = tour.ask(&UiDoorStep::Button { hint: power_hint() });
+    the_box_ends_off_and_stays_off(tour);
+    let a_key = UiDoorStep::Keys { keys: vec![A_KEY.to_string()] };
+    the_box_comes_back_as_before(tour, A_KEY, &a_key, &before);
+}
+
+/// The shutdown ends with the box off, and it is still off with nothing pressed.
+fn the_box_ends_off_and_stays_off(tour: &mut UiTour) {
     let off: UiBootReport = tour.ask(&UiDoorStep::BootEnd);
     expect_mode(tour, &off, Some(OFF), "the shutdown does not end with the box off");
-    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(OFF) });
-    let wakes = [
-        (cell, UiDoorStep::Click { text: cell.to_string() }),
-        (A_KEY, UiDoorStep::Keys { keys: vec![A_KEY.to_string()] }),
-    ];
-    for (wake, step) in wakes {
-        let _: Value = tour.ask(&step);
-        let still: UiBootReport = tour.ask(&UiDoorStep::Boot);
-        expect_mode(tour, &still, Some(OFF), &format!("{wake} switches the box back on"));
-    }
-    let closings = tour.door().closings();
-    tour.expect(
-        closings == 1,
-        format!("the page asked the program to close {closings} times, not once"),
-    );
+    let still: UiBootReport = tour.ask(&UiDoorStep::Boot);
+    expect_mode(tour, &still, Some(OFF), "the box switches back on with nothing pressed");
+}
+
+/// A person's click or key on the box that is off plays the boot, which ENTER skips, and the window is then exactly
+/// as it was before, its cursor where it stood.
+fn the_box_comes_back_as_before(tour: &mut UiTour, wake: &str, step: &UiDoorStep, before: &Value) {
+    let _: Value = tour.ask(step);
+    let woken: UiBootReport = tour.ask(&UiDoorStep::Boot);
+    expect_mode(tour, &woken, Some(BOOTING), &format!("{wake} brings no box back"));
+    tour.press(&[ENTER]);
+    let on: UiBootReport = tour.ask(&UiDoorStep::Boot);
+    expect_mode(tour, &on, None, "ENTER does not skip the boot");
+    let after: Value = tour.ask(&UiDoorStep::Cursor);
+    let problem = format!("the window after {wake} is not as before: {after} for {before}");
+    tour.expect(after == *before, problem);
 }
 
 /// A picture of the boot stopped at a time, named by what the boot does and the time; what the boot then does.

@@ -15,7 +15,7 @@ mod arrange;
 #[cfg(test)]
 mod boot;
 mod constants;
-use constants::{CLOSING_INPUT, DESCRIBE_CALL, INPUT_KIND, PERFORM_CALL};
+use constants::DESCRIBE_CALL;
 #[cfg(test)]
 mod components;
 #[cfg(test)]
@@ -378,7 +378,6 @@ pub struct UiPageDoor {
     steps: Option<ChildStdin>,
     answers: Lines<BufReader<ChildStdout>>,
     calls: Option<UiCallAnswerer>,
-    closings: usize,
     quits: usize,
 }
 
@@ -426,7 +425,7 @@ impl UiPageDoor {
             .expect("the program starts");
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
-        UiPageDoor { program, steps, answers, calls, closings: 0, quits: 0 }
+        UiPageDoor { program, steps, answers, calls, quits: 0 }
     }
 
     /// A line written to the page.
@@ -436,28 +435,17 @@ impl UiPageDoor {
         steps.flush().expect("the line is sent");
     }
 
-    /// How many times the page asked the program to close, as the window's close button and the power button's
-    /// shutdown ask it.
-    pub fn closings(&self) -> usize {
-        self.closings
-    }
-
     /// How many times the program quit, as Quit and a quit dialog's answer quit it.
     pub fn quits(&self) -> usize {
         self.quits
     }
 
-    /// The headless page's call answered by the program's own call; its asking the program to close, and the program
-    /// quitting, which the test runtime cannot do, noted and answered by the window as it stands. The test runtime
-    /// refuses to quit by panicking, as it refuses anything it has not built; any other panic goes on.
+    /// The headless page's call answered by the program's own call; the program quitting, which the test runtime
+    /// cannot do, noted and answered by the window as it stands. The test runtime refuses to quit by panicking, as it
+    /// refuses anything it has not built; any other panic goes on.
     fn answer(&mut self, call: &str) {
-        let mut call: UiPageCall =
+        let call: UiPageCall =
             serde_json::from_str(call).expect("a call reads as the page makes it");
-        if call.cmd == PERFORM_CALL && call.args.pointer(INPUT_KIND) == Some(&json!(CLOSING_INPUT))
-        {
-            self.closings += 1;
-            call = UiPageCall { cmd: DESCRIBE_CALL.to_string(), args: json!({}) };
-        }
         let (_app, window) =
             self.calls.as_ref().expect("only the headless page makes its calls through the door");
         let performed =

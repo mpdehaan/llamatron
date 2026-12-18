@@ -65,8 +65,9 @@ groove, tracks, draws and scenes.
 - The paint roller, which changes the color of the display between green and
   blue, also with `Ctrl+K`.
 - Help, the `?`, which lists the keys of the page shown and shows About.
-- The power button, which quits, asking first when the set has unsaved
-  changes.
+- The power button, which is only a cosmetic simulation. It darkens the
+  display as if the box were switched off, while the program runs on and
+  nothing is lost. Any key or click switches it back on.
 - The clock, which shows how long the song lasts, and where it is while it
   plays.
 

@@ -225,6 +225,8 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
 static DEFINITIONS: [(Command, CommandDefinition); 92] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
+    // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
+    // quitting the program, asking about saving or changing the set.
     (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
     (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
     (
