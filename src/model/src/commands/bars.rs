@@ -4,7 +4,7 @@
 //! Every bar of buttons, as the user's decisions name them (`FRONT_END.md`, 1118 A, 1123, 1120 A, 1158): each its
 //! commands in order, group by group, a gap before each group after the first. A button shows where its command is not
 //! hidden; a command no bar and no menu lists is a key alone, as every page's own command is but a pattern's view
-//! switch.
+//! switch. The top bar's parts also stand in the order they leave it as the window narrows.
 
 use crate::commands::command::Command;
 
@@ -63,6 +63,34 @@ pub static TOP_BAR: Bar = Bar::new(&[
 /// the set's buttons, the song's button's two parts, the Song wizard, then those filling from its right.
 pub const TOP_BAR_ORDER: [Bar; 5] =
     [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
+
+/// A part of the top bar that leaves it as the window narrows: the stripe that holds the status, or a command's button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+#[cfg_attr(feature = "typescript", serde(tag = "kind"))]
+pub enum TopBarPart {
+    Stripe,
+    Button { command: Command },
+}
+
+/// The top bar's parts in the order they leave it as the window narrows, the parts of one place leaving together; a
+/// part leaves only while the bar does not fit, and every button's key still works (the user, 2026-12-18): the stripe,
+/// the power button, the paint roller, Back to Arrange, Back, the set's File/Global page, the song's button whole, the
+/// Song wizard, Import MIDI.
+pub static TOP_BAR_LEAVING: [&[TopBarPart]; 9] = [
+    &[TopBarPart::Stripe],
+    &[TopBarPart::Button { command: Command::Power }],
+    &[TopBarPart::Button { command: Command::GlassColor }],
+    &[TopBarPart::Button { command: Command::BackToArrange }],
+    &[TopBarPart::Button { command: Command::Back }],
+    &[TopBarPart::Button { command: Command::SetSettings }],
+    &[
+        TopBarPart::Button { command: Command::SongSettings },
+        TopBarPart::Button { command: Command::Songs },
+    ],
+    &[TopBarPart::Button { command: Command::SongWizard }],
+    &[TopBarPart::Button { command: Command::ImportMidi }],
+];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds, the Patterns
 /// mode's Group, and Delete, acting on what the keys are on, where it can be deleted. The list has no row that adds:

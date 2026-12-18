@@ -16,11 +16,13 @@ chord_keys: Array<string>, boot: UiBootDescription | null, };
 export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, is_played: boolean, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, settle: number, blink: number, digits: number, };
 export type UiShutdownTimes = { flicker: number, light_out: number, glow: number, };
-export type UiTopBarDescription = { is_off: boolean, arrange_buttons: Array<UiBarButton>, set_name: string, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: Command | null, glass_color: UiGlassColor, 
+export type UiTopBarDescription = { is_off: boolean, leaving_order: Array<Array<TopBarPart>>, arrange_buttons: Array<UiBarButton>, set_name: string, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: Command | null, glass_color: UiGlassColor, 
 /**
  * The size of the glass's type, as a percentage of the size its tokens declare.
  */
 type_size_percent: number, };
+export type TopBarPart = { "kind": "Stripe" } | { "kind": "Button", command: Command, };
+export const TopBarPartKinds = { Stripe: "Stripe", Button: "Button", } as const;
 export type UiSongButton = { name: string, settings: UiBarButton | null, songs: UiBarButton | null, };
 export type UiGlassColor = "Green" | "Blue";
 export const UiGlassColorValues = { Green: "Green", Blue: "Blue", } as const;

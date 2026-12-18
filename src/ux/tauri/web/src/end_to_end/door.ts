@@ -46,6 +46,7 @@ const STEP = {
   Pluses: 'Pluses',
   Gaps: 'Gaps',
   Sections: 'Sections',
+  TopBar: 'TopBar',
   Button: 'Button',
   PressInSidebar: 'PressInSidebar',
   TypeFilter: 'TypeFilter',
@@ -94,6 +95,7 @@ type DoorStep =
   | { step: typeof STEP.Pluses }
   | { step: typeof STEP.Gaps }
   | { step: typeof STEP.Sections }
+  | { step: typeof STEP.TopBar }
   | { step: typeof STEP.Button; hint: string }
   | { step: typeof STEP.PressInSidebar; text: string }
   | { step: typeof STEP.TypeFilter; text: string }
@@ -819,13 +821,22 @@ function isCursorOnTab(): boolean {
   return shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
 }
 
-/** The top bar's things from left to right after the sidebar's mode keys, each by its name (the set's file name, a
- * button's or a part of the song's button's action, the clock) with its box. */
-function topBar(): object {
+/** The top bar's things shown, from left to right after the sidebar's mode keys, each by its name (the set's file name,
+ * a button's or a part of the song's button's action, the clock) with its box; one that has left the bar as the window
+ * narrowed is not shown. */
+function topBar(): object[] {
   const things = [...document.querySelectorAll<HTMLElement>('.top-bar :is(.set-name, [data-action], .clock)')];
   // A thing without an action by its own class alone, not a mark such as the cursor that it carries for a while.
   const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
-  return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
+  const shown = things.filter((thing) => thing.getClientRects().length > 0);
+  return shown.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
+}
+
+/** The top bar's things shown, whether its stripe is shown, and the glass's color, which its paint roller steps. */
+function topBarShown(): object {
+  const stripe = document.querySelector('.top-bar .stripe');
+  const isStripeShown = (stripe?.getClientRects().length ?? 0) > 0;
+  return { things: topBar(), is_stripe_shown: isStripeShown, glass: document.documentElement.dataset.glass };
 }
 
 /** The sidebar's heading, the words of its list's rows, its groups' headings left out, and the boxes of its filter box
@@ -1492,6 +1503,8 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return dropFile(step.path);
     case STEP.Sections:
       return sectionHeadings();
+    case STEP.TopBar:
+      return topBarShown();
     case STEP.Button:
       return button(step.hint);
     case STEP.TypeFilter:

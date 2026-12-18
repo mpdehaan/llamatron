@@ -28,6 +28,7 @@ use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::TopBarPart;
 use llamatron_model::constants::tabs::{
     ABOUT, HELP_KEYS, INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE,
 };
@@ -202,6 +203,27 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
     assert_eq!(song_parts, [Some(Command::SongSettings), Some(Command::Songs)]);
     assert_eq!(bar.cursor, None, "the keys start on the page");
+}
+
+#[test]
+fn the_top_bar_names_the_parts_that_leave_it_in_the_models_order_each_a_part_of_the_bar() {
+    let mut window = test_window();
+    let bar = top_bar(&mut window);
+    let declared: Vec<Vec<TopBarPart>> =
+        TOP_BAR_LEAVING.iter().map(|place| place.to_vec()).collect();
+    assert_eq!(bar.leaving_order, declared);
+    let on_the_bar: Vec<Command> = TOP_BAR_ORDER.iter().flat_map(|bar| bar.commands()).collect();
+    let strays: Vec<&TopBarPart> = bar
+        .leaving_order
+        .iter()
+        .flatten()
+        .filter(|part| match part {
+            TopBarPart::Stripe => false,
+            TopBarPart::Button { command } => !on_the_bar.contains(command),
+        })
+        .collect();
+    assert!(strays.is_empty(), "parts not on the top bar: {strays:?}");
+    assert_eq!(bar.leaving_order.first().map(Vec::as_slice), Some([TopBarPart::Stripe].as_slice()));
 }
 
 #[test]

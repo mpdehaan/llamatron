@@ -10,6 +10,7 @@ use llamatron_drawing::drawn::{
 };
 use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::bars::TopBarPart;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::pages::lists::ListGroupKind;
@@ -62,12 +63,13 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 88] = [
+const DECLARATIONS: [fn(&Config) -> String; 89] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
     UiShutdownTimes::decl,
     UiTopBarDescription::decl,
+    TopBarPart::decl,
     UiSongButton::decl,
     UiGlassColor::decl,
     UiBarButton::decl,

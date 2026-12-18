@@ -217,9 +217,8 @@
   --page-glass-near: calc(var(--case-margin) - var(--gap));
   --top-bar-height: 52px;
   /* The set's file name's box and the song's button, each one fixed width in every window, so that nothing after them
-     moves. Together they leave the bar room for every
-     button it may show at the window's least width, the clock ending where the glass does, the stripe taking the room
-     of a wider window; the box holds a name such as "duck_blur.yml" whole, as the text UI showed the set's whole name,
+     moves. The stripe takes the room of a wider window, and in a
+     narrower one the parts the model lists leave the bar (leaving.ts), the clock still ending where the glass does; the box holds a name such as "duck_blur.yml" whole, as the text UI showed the set's whole name,
      and a song's name longer than its button is cut (3925 C). */
   --set-name-width: 16ch;
   --song-button-width: 15ch;
@@ -241,7 +240,10 @@
   --clock-padding: 12px;
   --clock-place: calc(13ch + 2 * var(--clock-padding));
   --status-size: 16px;
-  --sidebar-width: 260px;
+  /* The stripe's least width, about ten characters of the status, narrower than which it leaves the bar. */
+  --stripe-least-width: calc(var(--status-size) * 6);
+  /* 20% wider than its first 260px (the user, 2026-12-18). */
+  --sidebar-width: 312px;
   --stripe-margin: var(--gap);
   --stripe-inset: calc((var(--top-bar-height) - var(--bar-button-height)) / 2);
   /* An icon as tall as the capitals of the text beside it. */

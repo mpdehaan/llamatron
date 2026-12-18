@@ -79,7 +79,7 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::bars::{
     Bar, COPY_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
-    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    TOP_BAR_LEAVING, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -375,6 +375,7 @@ impl UiWindow {
         };
         UiTopBarDescription {
             is_off: self.is_off,
+            leaving_order: TOP_BAR_LEAVING.iter().map(|place| place.to_vec()).collect(),
             arrange_buttons: bar_buttons(&dispatcher, &[TOP_BAR_ARRANGE]),
             set_name: self.set_name(),
             set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),

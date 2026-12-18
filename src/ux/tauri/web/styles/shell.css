@@ -145,8 +145,7 @@ body {
   color: var(--top-bar-middle-ink);
 }
 
-/* The top bar's buttons are their icons alone, their words under the pointer, a little room at each side, so that
-   the bar holds every one of them beside the song's button and the clock still ends where the glass does. */
+/* The top bar's buttons are their icons alone, their words under the pointer, a little room at each side. */
 .top-bar .bar-button {
   padding: 0 calc(var(--gap) * 0.7);
 }
@@ -200,11 +199,27 @@ body {
   flex: 1;
   align-self: stretch;
   align-items: center;
-  min-width: 0;
+  min-width: var(--stripe-least-width);
   margin: var(--stripe-inset) var(--stripe-margin);
   padding: 0 var(--gap);
   overflow: hidden;
   background: var(--page-color);
+}
+
+/* A part of the top bar that has left it as the window narrowed (leaving.ts) takes no room, nor does the song's button
+   or a bar of buttons once every part of it has left; the buttons that play still fill from the bar's right once the
+   stripe has left, and a group's gap stands before its first button still shown. */
+.top-bar [hidden],
+.top-bar :is(.button-bar, .song-button):has(> [hidden]):not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.top-bar .stripe ~ .button-bar {
+  margin-left: auto;
+}
+
+.top-bar .bar-button.group-start[hidden] + .bar-button {
+  margin-left: var(--bar-group-gap);
 }
 
 /* The status on the stripe: what the last input told, in the glass's type and in the case's black, which reads on

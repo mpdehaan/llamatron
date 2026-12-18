@@ -86,6 +86,21 @@ struct UiTopBarThing {
     box_: UiPageBox,
 }
 
+/// The top bar's things shown, from its left, whether its stripe is shown, and the glass's color.
+#[derive(Deserialize, Debug)]
+pub(crate) struct UiTopBarShown {
+    things: Vec<UiTopBarThing>,
+    pub(crate) is_stripe_shown: bool,
+    pub(crate) glass: String,
+}
+
+impl UiTopBarShown {
+    /// Whether the thing of this name (a button's action, or what it is) is shown.
+    pub(crate) fn shows(&self, name: &str) -> bool {
+        self.things.iter().any(|thing| thing.name == name)
+    }
+}
+
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
 /// and cells show, the stripe's color, the caption above the glass, and Back to Arrange's words, empty where it is greyed
 /// stands.

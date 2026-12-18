@@ -12,8 +12,9 @@
 // Keys and the box's small power key (Boot.tsx); and last, farthest right, the clock on a pane of glass, which the
 // lights' loop moves. Each button is its icon alone, its words under the pointer
 // (the style sheet's). A button that is not shown moves nothing at its right. While
-// the keys are on the bar, the button under their cursor is ringed in the cursor's color. The window is never narrower
-// than the bar with every button whole (its least size, `tauri.conf.json`).
+// the keys are on the bar, the button under their cursor is ringed in the cursor's color. Where the window is too narrow
+// for every part, the stripe and then some buttons leave the bar in the order Rust declares (leaving.ts), their keys
+// still working; the window is never narrower than the bar with the rest whole (its least size, `tauri.conf.json`).
 import type { ComponentChildren } from 'preact';
 import type {
   Command,
@@ -25,6 +26,7 @@ import type {
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
+import { useLeavingParts } from './leaving';
 import type { PageColor } from './pageColor';
 import { SidebarModes } from './Sidebar';
 
@@ -97,8 +99,9 @@ type Bar = {
 };
 
 export function TopBar({ bar, color, sidebar, status }: Bar) {
+  const shown = useLeavingParts<HTMLElement>(bar?.leaving_order);
   return (
-    <header class="top-bar">
+    <header class="top-bar" ref={shown}>
       <SidebarModes sidebar={sidebar} />
       {bar && (
         <>

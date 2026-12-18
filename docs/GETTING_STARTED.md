@@ -27,8 +27,7 @@ and quits without opening llamatron.
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 
 llamatron opens on Arrange, at nine tenths of the screen's size. It cannot be
-made smaller than 1380 by 800 pixels, so that every button of the top bar
-shows whole. A new set has one song, called `song-1`, with a
+made smaller than 1024 by 800 pixels. A new set has one song, called `song-1`, with a
 melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
 
@@ -70,6 +69,11 @@ groove, tracks, draws and scenes.
   nothing is lost. Any key or click switches it back on.
 - The clock, which shows how long the song lasts, and where it is while it
   plays.
+
+In a narrow window, parts of the top bar leave it until the rest fits. The
+status stripe leaves first, then the power button, the paint roller, `←A`,
+`← Esc`, File settings, the song's button, the song wizard and Import MIDI.
+The keys of the buttons that leave still work.
 
 **The sidebar.** The list of the mode chosen, such as the set's patterns, with
 a search box over it and buttons under it. The heading over the list names

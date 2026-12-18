@@ -326,10 +326,11 @@ function topsMeet(sidebar: HTMLElement): string[] {
     : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
 
-/** Rule 13: the top bar's first button, Back to Arrange, stands in line with the page's glass, its left edge the
- * glass's. */
+/** Rule 13: the top bar's first part after the sidebar's mode keys, Back to Arrange where the window has room for it,
+ * stands in line with the page's glass, its left edge the glass's. */
 function firstButtonOverGlass(): string[] {
-  const first = document.querySelector(".top-bar [data-action='BackToArrange']")?.getBoundingClientRect();
+  const parts = all(document.body, '.top-bar > :not(.modes, .button-bar), .top-bar > .button-bar > *');
+  const first = parts.find((part) => part.getClientRects().length > 0)?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
   if (!first || !stack || isOneEdge([first.left, stack.left])) {
     return [];

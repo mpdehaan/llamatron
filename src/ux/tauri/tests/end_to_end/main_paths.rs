@@ -14,7 +14,8 @@
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
 //! button holding the web engine's focus;
 //! the keys list opened and closed, Help's two tabs whole at the least size and a large one, its keys list reached
-//! whole by its chevrons at the least size; the top bar's every button whole at the least size; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
+//! whole by its chevrons at the least size; the top bar's parts leaving in their order as the window narrows, the rest
+//! whole at the least size; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
 //! opened.
 
@@ -23,7 +24,7 @@ use std::path::Path;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
+use llamatron_model::commands::bars::{TopBarPart, SIDEBAR_FOOT, TOP_BAR_LEAVING, TOP_BAR_ORDER};
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -35,7 +36,7 @@ use llamatron_ux::description::details::{
 };
 use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
-use llamatron_ux::window::glass::{UiTypeSize, TYPE_SIZES};
+use llamatron_ux::window::glass::{UiGlassColor, UiTypeSize, TYPE_SIZES};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::targets::UiTargetId;
 use llamatron_ux::window::UiWindow;
@@ -43,13 +44,13 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{
-    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, PASTE,
+    COPY, DOUBLE_CLICK, DOWN, GRID_PICTURES, INSERT, JUMP, KIT_PICTURES, LEFT, NEXT_GLASS, PASTE,
     PICTURES_WINDOW, RENAME, RIGHT, ROLL_PICTURES, SINGLE_CLICK, UNDO, UP,
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
 use crate::tour::{UiTour, STEPS_TAB};
-use crate::window::UiStopReport;
+use crate::window::{UiStopReport, UiTopBarShown};
 use crate::{least_window, UiDoorStep};
 
 /// The keys a person opens and leaves with, as the web engine names them.
@@ -341,7 +342,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
-    the_top_bar_shows_every_button_whole_at_the_least_size(&mut walk);
+    the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
     the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
@@ -783,28 +784,102 @@ impl UiMainPaths<'_> {
 }
 
 /// The layout rules that hold the top bar whole, by the start of their problems: nothing of it runs past the bar or
-/// over another (3), and its clock ends where the glass does (14).
-const WHOLE_TOP_BAR_RULES: [&str; 2] = [NOTHING_RUNS_PAST_RULE, "14:"];
+/// over another (3), its first part after the mode keys stands over the glass's left edge (13), and its clock ends where
+/// the glass does (14).
+const WHOLE_TOP_BAR_RULES: [&str; 3] = [NOTHING_RUNS_PAST_RULE, "13:", "14:"];
+/// How much narrower the window grows at each step from the pictures' width to its least, in the page's pixels.
+const NARROWING_STEP: usize = 8;
 
-/// At the window's least size, on a track's Instrument side, where the top bar shows the most buttons (Preview pattern
-/// beside Listen): every button of the bar shows whole, nothing of it running past the bar or over another, and the
-/// clock ends where the glass does (3958 A). The window comes back to the pictures' size after.
-fn the_top_bar_shows_every_button_whole_at_the_least_size(walk: &mut UiMainPaths<'_>) {
+/// The name the page reports a command's button by.
+fn button_name(command: Command) -> String {
+    format!("{command:?}")
+}
+
+/// For each place of the top bar's leaving order with a part the window offers where the person is, whether those
+/// parts have left the bar.
+fn places_left(tour: &mut UiTour, offered: &[String]) -> Vec<bool> {
+    let shown: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
+    let is_offered = |part: &&TopBarPart| match part {
+        TopBarPart::Stripe => true,
+        TopBarPart::Button { command } => offered.contains(&button_name(*command)),
+    };
+    let is_shown = |part: &TopBarPart| match part {
+        TopBarPart::Stripe => shown.is_stripe_shown,
+        TopBarPart::Button { command } => shown.shows(&button_name(*command)),
+    };
+    let places =
+        TOP_BAR_LEAVING.iter().map(|place| place.iter().filter(is_offered).collect::<Vec<_>>());
+    places.filter(|parts| !parts.is_empty()).map(|parts| !parts.into_iter().any(is_shown)).collect()
+}
+
+/// On a track's Instrument side, where the top bar shows the most buttons (Preview pattern beside Listen), the window
+/// narrowed step by step from the pictures' width to its least: every part shows at the pictures' width, and as the
+/// window narrows the parts leave in the model's order (`TOP_BAR_LEAVING`), none coming back. At the least width every
+/// other button shows whole, nothing of the bar running past it or over another, its first part over the glass's left
+/// edge and its clock ending where the glass does; and the paint roller, gone there, still has its key, which shows the
+/// next glass color. The window comes back to the pictures' size after.
+fn the_top_bars_parts_leave_in_their_order_as_the_window_narrows(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[ARRANGE_KEY]);
     let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
     walk.tour.click(INSTRUMENT_SIDE);
-    let preview = format!("{:?}", Command::PreviewPattern);
-    let buttons = top_bar_actions(walk);
+    let offered = top_bar_actions(walk);
+    let preview = button_name(Command::PreviewPattern);
     walk.tour
-        .expect(buttons.contains(&preview), format!("the Instrument side's top bar: {buttons:?}"));
-    walk.tour.at_least_size(|tour| {
-        let (width, _) = least_window();
-        let broken: Vec<String> =
-            WHOLE_TOP_BAR_RULES.iter().flat_map(|rule| problems_of_rule(tour, rule)).collect();
-        tour.expect(broken.is_empty(), format!("the top bar at {width} wide: {broken:?}"));
-        tour.picture_named(&format!("Top bar {width} wide"));
-    });
+        .expect(offered.contains(&preview), format!("the Instrument side's top bar: {offered:?}"));
+    let at_widest = places_left(walk.tour, &offered);
+    walk.tour.expect(
+        at_widest.iter().all(|is_left| !is_left),
+        format!("parts left the top bar at the pictures' width: {at_widest:?}"),
+    );
+    let ((least, _), (widest, height)) = (least_window(), PICTURES_WINDOW);
+    let mut most_left = 0;
+    for width in (least..=widest).rev().step_by(NARROWING_STEP).chain([least]) {
+        let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+        let left = places_left(walk.tour, &offered);
+        let count = left.iter().take_while(|is_left| **is_left).count();
+        let is_in_order = left.iter().skip(count).all(|is_left| !is_left);
+        walk.tour.expect(
+            is_in_order && count >= most_left,
+            format!("at {width} wide the top bar's parts left out of order: {left:?}"),
+        );
+        most_left = count;
+    }
+    walk.tour.at_least_size(|tour| the_rest_of_the_top_bar_stands_whole(tour, &offered));
     walk.leave();
+}
+
+/// At the window's least size: every button the window offers that is not in the leaving order shows, the bar holds
+/// the rules that keep it whole, and the paint roller, gone, still has its key.
+fn the_rest_of_the_top_bar_stands_whole(tour: &mut UiTour, offered: &[String]) {
+    let (width, _) = least_window();
+    let leaving: Vec<String> = TOP_BAR_LEAVING
+        .iter()
+        .flat_map(|place| place.iter())
+        .filter_map(|part| match part {
+            TopBarPart::Stripe => None,
+            TopBarPart::Button { command } => Some(button_name(*command)),
+        })
+        .collect();
+    let shown: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
+    let missing: Vec<&String> =
+        offered.iter().filter(|name| !leaving.contains(name) && !shown.shows(name)).collect();
+    tour.expect(missing.is_empty(), format!("at {width} wide the top bar lost {missing:?}"));
+    let broken: Vec<String> =
+        WHOLE_TOP_BAR_RULES.iter().flat_map(|rule| problems_of_rule(tour, rule)).collect();
+    tour.expect(broken.is_empty(), format!("the top bar at {width} wide: {broken:?}"));
+    tour.picture_named(&format!("Top bar {width} wide"));
+    let roller = button_name(Command::GlassColor);
+    tour.expect(!shown.shows(&roller), format!("at {width} wide the paint roller still shows"));
+    tour.press(&[NEXT_GLASS]);
+    let after: UiTopBarShown = tour.ask(&UiDoorStep::TopBar);
+    let (before, after) = (shown.glass, after.glass);
+    tour.expect(
+        before != after,
+        "the paint roller's key does nothing once the paint roller has left",
+    );
+    for _ in 1..UiGlassColor::ALL.len() {
+        tour.press(&[NEXT_GLASS]);
+    }
 }
 
 /// The layout rule that holds an area's text arrows to what it holds past its room.
