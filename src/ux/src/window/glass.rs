@@ -9,21 +9,18 @@ use ts_rs::TS;
 
 use crate::window::UiWindow;
 
-/// The glass's backlight, every glass in the window lit alike: green, as it starts, then electric blue, red and white,
-/// each with its texture (the user, 2026-12-14).
+/// The glass's backlight, every glass in the window lit alike: green, as it starts, then electric blue, each with its
+/// texture (the user, 2026-12-14; red and white removed, 2026-12-17).
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum UiGlassColor {
     #[default]
     Green,
     Blue,
-    Red,
-    White,
 }
 
 impl UiGlassColor {
     /// The colors in the order the paint roller steps through them.
-    pub const ALL: [UiGlassColor; 4] =
-        [UiGlassColor::Green, UiGlassColor::Blue, UiGlassColor::Red, UiGlassColor::White];
+    pub const ALL: [UiGlassColor; 2] = [UiGlassColor::Green, UiGlassColor::Blue];
 
     /// The color after this one, the first after the last.
     pub fn next(self) -> UiGlassColor {

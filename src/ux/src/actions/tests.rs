@@ -238,15 +238,13 @@ fn the_keys_list_draws_a_line_at_the_left_of_each_column() {
     assert_eq!(ruled, expected);
 }
 
-/// The top bar's paint roller lights every glass in the next color: green, electric blue, red, white, then green.
+/// The top bar's paint roller lights every glass in the next color: green, electric blue, then green.
 #[test]
-fn the_paint_roller_steps_the_glass_through_green_blue_red_and_white() {
+fn the_paint_roller_steps_the_glass_between_green_and_blue() {
     let mut window = test_window();
     let color = |window: &mut UiWindow| window.description().top_bar.map(|bar| bar.glass_color);
     assert_eq!(color(&mut window), Some(UiGlassColor::Green));
-    for expected in
-        [UiGlassColor::Blue, UiGlassColor::Red, UiGlassColor::White, UiGlassColor::Green]
-    {
+    for expected in [UiGlassColor::Blue, UiGlassColor::Green] {
         window.perform(UiUserInput::Action(UiChosenAction { action: Command::GlassColor }));
         assert_eq!(color(&mut window), Some(expected));
     }
