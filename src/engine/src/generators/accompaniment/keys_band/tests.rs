@@ -94,18 +94,7 @@ fn c_then_f_roots() -> Vec<Playable> {
 
 /// A clip in the key of C that plays sounds one after another.
 fn clip_of(sounds: Vec<Playable>) -> Clip {
-    Clip {
-        name: None,
-        sounds,
-        scale: Some(c_major_key()),
-        length: None,
-        note_length: None,
-        looping: false,
-        time_signature: None,
-        controls: Vec::new(),
-        keyswitches: Vec::new(),
-        fades: Vec::new(),
-    }
+    Clip { looping: false, ..Clip::of(sounds, Some(c_major_key())) }
 }
 
 /// An Accompaniment's settings playing a keys/band style, or no style.

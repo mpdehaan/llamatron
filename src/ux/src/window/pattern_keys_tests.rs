@@ -11,8 +11,10 @@ use llamatron_drawing::drawn::{Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
+use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::DEFAULT_VELOCITY;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -521,6 +523,58 @@ fn only_the_play_head_shows_the_step_playing_on_the_grid_and_the_roll() {
     }
     window.perform(choose(Command::Stop));
     assert_eq!(window.lights().play_head, None, "Stop takes the play head away");
+}
+
+/// How many times the jumping play head is read, a frame's time apart, about eight steps of the pattern's Listen.
+const FRAMES_READ: usize = 100;
+/// How far through a step it has only just started, a share of the step.
+const JUST_STARTED: f64 = 0.25;
+/// Two readings one after the other.
+const READINGS_SIDE_BY_SIDE: usize = 2;
+
+/// A pattern in Brownian, which chooses each next step as it plays: while its Listen plays, the play head stands on
+/// the step playing, wherever the walk jumps, and sweeps forward across each step as it plays (the user, 2026-12-17).
+#[test]
+fn the_play_head_follows_a_jumping_direction_step_by_step() {
+    let (mut window, name) = on_grid();
+    window.session.document.change_set(|setlist| {
+        let pattern = setlist.pattern_mut(&name).expect("the pattern");
+        pattern.set(&DIRECTION, Some(StepDirection::Brownian)).expect("a direction it takes");
+    });
+    window.perform(choose(Command::Listen));
+    let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+    let mut read = Vec::new();
+    for _ in 0..FRAMES_READ {
+        window.tick();
+        let span =
+            window.live_page().and_then(|page| page.grid).and_then(|grid| grid.drawing.play_head);
+        let shown = window.lights().play_head;
+        let place = window.session.playback.playing_place(&name);
+        if let Some((span, place)) = span.zip(place) {
+            let on_screen =
+                u32::try_from(place.step).ok().and_then(|step| span.dot(step, place.across()));
+            // The two readings are a moment apart: the step may have changed between them only as it starts.
+            if let Some(dot) = on_screen.filter(|_| place.through > JUST_STARTED) {
+                let shown = shown.expect("the play head on the step playing");
+                let near = f64::from(span.step_width) * JUST_STARTED;
+                assert!((shown - dot).abs() < near, "the play head on the step playing");
+            }
+            read.push(place);
+        }
+        std::thread::sleep(wait);
+    }
+    window.perform(choose(Command::Stop));
+    assert!(!read.is_empty(), "a play head while the pattern plays in Brownian");
+    let steps: std::collections::BTreeSet<usize> = read.iter().map(|place| place.step).collect();
+    assert!(steps.len() > 1, "it lands on the steps the walk plays: {steps:?}");
+    assert!(
+        read.iter().all(|place| !place.is_backward),
+        "a jumping direction plays each step forward"
+    );
+    let sweeps = read
+        .windows(READINGS_SIDE_BY_SIDE)
+        .any(|pair| pair[0].step == pair[1].step && pair[1].through > pair[0].through);
+    assert!(sweeps, "it moves across a step as the step plays");
 }
 
 /// A click on a cell of an open section of the steps, on every row of every section, puts the steps' cursor on that

@@ -11,8 +11,8 @@ use crate::keyswitch::SwitchedSlots;
 use crate::pattern_player::Pass;
 use crate::sound::Playable;
 
-/// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages
-/// and keyswitches before it; nothing at all where it was cut at its start. Done says whether the statement ended the
+/// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages,
+/// keyswitches and steps before it; nothing at all where it was cut at its start. Done says whether the statement ended the
 /// clip rather than only starting the pattern over.
 pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pass> {
     if end <= Rational::ZERO {
@@ -23,6 +23,7 @@ pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pas
             done,
             controls: Vec::new(),
             keyswitches: Vec::new(),
+            steps: Vec::new(),
         });
     }
     let cut = crate::clip::Clip::of(played.sounds, None).section(Rational::ZERO, end)?;
@@ -38,6 +39,7 @@ pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pas
             .filter(|slots| slots.start < end)
             .map(|slots| SwitchedSlots { end: slots.end.min(end), ..slots })
             .collect(),
+        steps: played.steps.into_iter().filter(|step| step.start < end).collect(),
     })
 }
 

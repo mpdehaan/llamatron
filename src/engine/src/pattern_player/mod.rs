@@ -52,6 +52,7 @@ use crate::pattern_player::kit::{HitAdditions, KitNotes};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
+use crate::pattern_plays::{played_steps, PlayedStep};
 use crate::registers::{DrawAccess, StepDraws};
 use crate::render_cache::PatternCache;
 use crate::sound::{along_scale, NoteGlide, NoteRangeError, NoteSound, Playable, ScaleNote};
@@ -70,6 +71,9 @@ pub(crate) struct Pass {
     pub(crate) controls: Vec<ControlChange>,
     /// The keyswitch slots its steps' notes are played with, in time order, which no morph or generator touches.
     pub(crate) keyswitches: Vec<SwitchedSlots>,
+    /// The steps one pattern's pass played, in the order it played them; none for a pass of several patterns, whose
+    /// patterns' plays hold theirs.
+    pub(crate) steps: Vec<PlayedStep>,
 }
 
 /// What a step plays with, worked out once a step: its values, the length of each of its slices, its velocity and
@@ -410,8 +414,8 @@ impl<'a> PatternPlayer<'a> {
         // Where a step's statement cut the pass short, if one did, and whether it ended the clip or only started the
         // pattern over.
         let mut cut: Option<(usize, StepEnd)> = None;
-        for (slot, step) in steps.iter().enumerate() {
-            let end = self.play_step(&plan, &mut so_far, plan.step_now(slot, *step))?;
+        for (slot, ordered) in steps.iter().enumerate() {
+            let end = self.play_step(&plan, &mut so_far, plan.step_now(slot, ordered.step))?;
             if !matches!(end, StepEnd::GoesOn) {
                 cut = Some((slot, end));
                 break;
@@ -424,6 +428,7 @@ impl<'a> PatternPlayer<'a> {
             done: false,
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
+            steps: played_steps(&steps, step_length),
         };
         match cut {
             Some((slot, end)) => {

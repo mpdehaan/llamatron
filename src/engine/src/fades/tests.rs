@@ -8,8 +8,8 @@ use llamatron_model::objects::choices::fade_apply::FadeApply;
 
 use super::{
     gain_at, gain_changes, pattern_fades, ClipFade, ClipSpan, FadePair, FadeParts, PatternFades,
-    PatternPlay,
 };
+use crate::pattern_plays::PatternPlay;
 
 mod test_names {
     pub(super) const PATTERN_A: &str = "a";
@@ -36,7 +36,8 @@ fn parts(start: i128, end: i128, over: i128) -> FadeParts {
 }
 
 fn play(name: &str, start: i128, end: i128) -> PatternPlay {
-    PatternPlay { name: name.to_string(), place: ClipSpan { start: whole(start), end: whole(end) } }
+    let place = ClipSpan { start: whole(start), end: whole(end) };
+    PatternPlay { name: name.to_string(), place, steps: Vec::new() }
 }
 
 /// Patterns A, B and A again, each a whole note long.

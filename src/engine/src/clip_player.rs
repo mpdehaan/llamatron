@@ -28,7 +28,7 @@ use llamatron_strings::errors;
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange};
 use crate::error::{refused, Rendered};
-use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades, PatternPlay};
+use crate::fades::{pattern_fades, ClipFade, ClipSpan, FadePair, PatternFades};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
@@ -42,6 +42,7 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, SeededRandom, StepOrder};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, PatternPlayerContext};
+use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
 use crate::registers::{draw_place, DrawAccess};
@@ -168,6 +169,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             controls,
             keyswitches,
             fades,
+            plays: PatternPlays(plays),
         })
     }
 
@@ -695,6 +697,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let place_of = |name: &str, start: Rational, played: &Pass| PatternPlay {
             name: name.to_string(),
             place: ClipSpan { start, end: start + played.length },
+            steps: played.steps.clone(),
         };
         if names.len() == 1 {
             let call = PassCall {
@@ -742,6 +745,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             done,
             controls: so_far.controls,
             keyswitches: so_far.keyswitches,
+            steps: Vec::new(),
         })
     }
 }

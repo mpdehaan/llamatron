@@ -36,6 +36,14 @@ impl SeededRandom {
     }
 }
 
+/// A step a pass plays, and whether it plays it backward: only where its direction repeats exactly and walks down to
+/// it, since a direction that chooses its steps as it goes plays each forward, wherever it jumps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct OrderedStep {
+    pub(crate) step: usize,
+    pub(crate) is_backward: bool,
+}
+
 /// Where a clip is in each list of steps, carried across its passes.
 pub(crate) struct StepOrder {
     choices: SeededRandom,
@@ -47,21 +55,31 @@ impl StepOrder {
         StepOrder { choices, places: HashMap::new() }
     }
 
-    /// The next count steps to play from a list of count steps, one pass, for the list a key names.
+    /// The next count steps to play from a list of count steps, one pass, for the list a key names, each with whether
+    /// it plays backward.
     pub(crate) fn next_steps(
         &mut self,
         key: &str,
         count: usize,
         direction: StepDirection,
-    ) -> Vec<usize> {
+    ) -> Vec<OrderedStep> {
         let place_key = (key.to_string(), direction);
         match walk_order(count, direction) {
             Some(order) => {
                 let taken = *self.places.get(&place_key).unwrap_or(&0) as usize;
                 self.places.insert(place_key, (taken + count) as i64);
-                (taken..taken + count).map(|place| order[place % order.len()]).collect()
+                let walked = |place: usize| {
+                    let at = place % order.len();
+                    OrderedStep { step: order[at], is_backward: is_walked_backward(&order, at) }
+                };
+                (taken..taken + count).map(walked).collect()
             }
-            None => (0..count).map(|_| self.chosen_step(&place_key, count, direction)).collect(),
+            None => (0..count)
+                .map(|_| OrderedStep {
+                    step: self.chosen_step(&place_key, count, direction),
+                    is_backward: false,
+                })
+                .collect(),
         }
     }
 
@@ -128,7 +146,7 @@ pub fn walk_order(count: usize, direction: StepDirection) -> Option<Vec<usize>> 
 
 /// Whether a walk's order plays the step at a place backward: arrived at from a higher step, or, where it is first or
 /// repeats the step before it, left for a lower one.
-pub fn is_walked_backward(order: &[usize], place: usize) -> bool {
+fn is_walked_backward(order: &[usize], place: usize) -> bool {
     let step = order[place];
     let before =
         place.checked_sub(1).map(|earlier| order[earlier]).filter(|earlier| *earlier != step);
@@ -167,5 +185,59 @@ pub(crate) fn ordered_patterns(
             [names, rest].concat()
         }
         _ => names,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod test_names {
+        pub(super) const KEY: &str = "verse";
+    }
+    use test_names::KEY;
+
+    const STEPS: usize = 4;
+    const SEED: &str = "7";
+    /// Two steps side by side in the order played.
+    const PAIR: usize = 2;
+
+    /// Two passes of four steps in a direction, from a fresh order.
+    fn two_passes(direction: StepDirection) -> Vec<OrderedStep> {
+        let mut order = StepOrder::new(SeededRandom::new(Some(SEED.to_string())));
+        let mut steps = order.next_steps(KEY, STEPS, direction);
+        steps.extend(order.next_steps(KEY, STEPS, direction));
+        steps
+    }
+
+    /// A direction that repeats exactly plays its walk across passes, each step backward only where the walk goes down
+    /// to it: forward never, backward always, and there and back turning at its ends.
+    #[test]
+    fn a_steady_direction_plays_its_walk_backward_where_it_goes_down() {
+        let forward = two_passes(StepDirection::Forward);
+        let walked: Vec<usize> = forward.iter().map(|ordered| ordered.step).collect();
+        assert_eq!(walked, (0..STEPS).chain(0..STEPS).collect::<Vec<_>>());
+        assert!(forward.iter().all(|ordered| !ordered.is_backward));
+        assert!(two_passes(StepDirection::ReverseB).iter().all(|ordered| ordered.is_backward));
+        let alternate = two_passes(StepDirection::Alternate);
+        let (going, returning) = alternate.split_at(STEPS);
+        assert!(going.iter().all(|ordered| !ordered.is_backward));
+        assert!(returning.iter().all(|ordered| ordered.is_backward));
+    }
+
+    /// A direction that chooses its steps as it goes plays each step forward, wherever it jumps, and a brownian walk
+    /// moves at most one step at a time, round the ends.
+    #[test]
+    fn a_jumping_direction_plays_every_step_forward() {
+        for direction in [StepDirection::Random, StepDirection::Brownian, StepDirection::Eitherway]
+        {
+            let steps = two_passes(direction);
+            assert!(steps.iter().all(|ordered| !ordered.is_backward && ordered.step < STEPS));
+        }
+        let brownian = two_passes(StepDirection::Brownian);
+        for pair in brownian.windows(PAIR) {
+            let moved = (pair[1].step + STEPS - pair[0].step) % STEPS;
+            assert!([0, 1, STEPS - 1].contains(&moved), "{brownian:?}");
+        }
     }
 }

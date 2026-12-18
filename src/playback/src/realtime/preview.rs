@@ -16,6 +16,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_engine::order::walk_order;
+use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
@@ -48,9 +49,7 @@ use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::output_port_names;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::timeline::TrackOutput;
-use crate::realtime::transport::{
-    device_of, fluidsynth_port, instrument, routes, PlayingPlace, Transport,
-};
+use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
 
 /// The scene the copy plays, and the General MIDI channel the preview takes, the last melodic one.
 const PREVIEW_SCENE: usize = 0;
@@ -120,8 +119,6 @@ pub struct PatternPreview {
     transport: Transport,
     playing: Option<PreviewSource>,
     scale: Option<String>,
-    /// The copy of the set a pattern's Listen plays, kept to find the step that sounds.
-    pattern_set: Option<Document>,
 }
 
 impl PatternPreview {
@@ -161,7 +158,6 @@ impl PatternPreview {
         )?;
         self.transport.follows_revision(document.revision());
         self.now_playing(PreviewSource::Pattern(listened.clone()), scale);
-        self.pattern_set = Some(copy);
         Ok(())
     }
 
@@ -357,7 +353,6 @@ impl PatternPreview {
         self.scale = scale;
         let route = pattern_route(&copy, &instrument, track);
         let said = self.follow_route(&copy, revision, vec![(track, route)]);
-        self.pattern_set = Some(copy);
         said
     }
 
@@ -390,10 +385,9 @@ impl PatternPreview {
     /// Where a pattern plays in the pattern's Listen, for the pattern editor's play head, or None.
     pub fn playing_place(&self, pattern: &str) -> Option<PlayingPlace> {
         match self.playing()? {
-            PreviewSource::Pattern(listened) if listened.pattern == pattern => self
-                .pattern_set
-                .as_ref()
-                .and_then(|copy| self.transport.playing_place(copy, pattern)),
+            PreviewSource::Pattern(listened) if listened.pattern == pattern => {
+                self.transport.playing_place(pattern)
+            }
             _ => None,
         }
     }

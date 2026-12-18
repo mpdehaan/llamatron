@@ -152,7 +152,8 @@ a note, a bar marks the right edge to drag.
 
 While the pattern plays, a thin glowing line sweeps across the roll at the
 moment playing. The line sweeps right to left where the pattern plays
-backward.
+backward. In a direction that chooses its steps as it plays, such as
+brownian, the line jumps to each step played and sweeps it left to right.
 
 Drawing a note inside a held note splits the held note. Drawing one over the
 end of another shortens the earlier note. Drawing on a chord moves the chord

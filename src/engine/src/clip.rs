@@ -19,6 +19,7 @@ use crate::fades::ClipFade;
 use crate::generators::timing::NudgePlan;
 use crate::groove::GrooveOffsets;
 use crate::keyswitch::SwitchNote;
+use crate::pattern_plays::PatternPlays;
 use crate::positions::{fit_to_length, piece_of};
 use crate::sound::{NoteSound, Playable};
 use crate::timing::{NoteEvent, StrumPlan};
@@ -54,6 +55,8 @@ pub struct Clip {
     pub(crate) keyswitches: Vec<SwitchNote>,
     /// The fades the clip plays with, which only the sound engine hears: never a CC, so no MIDI export carries them.
     pub fades: Vec<ClipFade>,
+    /// Where each pattern played in the clip and the steps it played, which only the pattern editor's play head reads.
+    pub plays: PatternPlays,
 }
 
 /// How a finished clip's notes are timed, which the Realizer works out once the clip's generators are done, so that no
@@ -151,6 +154,7 @@ impl Clip {
             controls: Vec::new(),
             keyswitches: Vec::new(),
             fades: Vec::new(),
+            plays: PatternPlays::default(),
         }
     }
 
@@ -296,6 +300,7 @@ impl Clip {
             time_signature: None,
             keyswitches: Vec::new(),
             fades: Vec::new(),
+            plays: PatternPlays::default(),
             controls: self
                 .controls
                 .iter()

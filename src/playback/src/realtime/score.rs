@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::error::Rendered;
+use llamatron_engine::pattern_plays::{PatternPlays, PlayingPlace};
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::row_clock::{seconds_per_whole, RowClock};
@@ -71,6 +72,8 @@ pub struct PlayableSong {
     /// How long a pass of each clip's patterns lasts, in whole notes.
     passes: HashMap<(usize, TrackId), f64>,
     clip_seconds: HashMap<(usize, usize, TrackId), f64>,
+    /// Where each pattern played in each row's clip, and the steps it played.
+    plays: HashMap<(usize, usize, TrackId), PatternPlays>,
     bar: f64,
     routes: Vec<(TrackId, TrackOutput)>,
     /// What a clip does when it ends where it says nothing: the set's default.
@@ -100,6 +103,7 @@ impl PlayableSong {
             repeats: HashMap::new(),
             passes: HashMap::new(),
             clip_seconds: HashMap::new(),
+            plays: HashMap::new(),
             bar: song.get(&song::TIME_SIGNATURE).bar_length().to_float(),
             routes: routes.to_vec(),
             default_action: setlist.get(&setlist::DEFAULT_FOLLOW_ACTION).word().to_string(),
@@ -149,7 +153,7 @@ impl PlayableSong {
         Ok(())
     }
 
-    /// Read a scene's rows: each row's start and clock, each clip's length, the moments a draw drew, and the events of
+    /// Read a scene's rows: each row's start and clock, each clip's length and the patterns it played, and the events of
     /// every routed, unmuted track; the scene's length in seconds, or why it could not be played.
     fn read_rows(
         &mut self,
@@ -176,6 +180,7 @@ impl PlayableSong {
                     (index, row_place, column.id),
                     clock.seconds_at_exact(clip.total_length()?),
                 );
+                self.plays.insert((index, row_place, column.id), clip.plays.clone());
                 let Some((_, route)) = self.routes.iter().find(|(track, _)| *track == column.id)
                 else {
                     continue;
@@ -424,12 +429,25 @@ impl PlayableSong {
         Some((repeat - played as i64).max(0))
     }
 
-    /// How far into a clip's play a moment counted from the scene's start is, in whole notes through its row's tempos,
-    /// for the pattern editor's read head; None for a slot with no clip.
+    /// How far into a clip's play a moment counted from the scene's start is, in whole notes through its row's tempos;
+    /// None for a slot with no clip.
     pub(crate) fn clip_wholes(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<f64> {
         let seconds = self.clip_elapsed(scene, track, elapsed)?;
         let (_, row) = self.row_at(scene, elapsed);
         Some(row.clock.whole_at(seconds))
+    }
+
+    /// Where a pattern plays in a clip at a moment counted from the scene's start, at the step the render played then,
+    /// for the pattern editor's play head; None where the clip plays another pattern then, or the slot has no clip.
+    pub(crate) fn pattern_place(
+        &self,
+        (scene, track): (usize, TrackId),
+        elapsed: f64,
+        pattern: &str,
+    ) -> Option<PlayingPlace> {
+        let wholes = self.clip_wholes(scene, track, elapsed)?;
+        let (row, _) = self.row_at(scene, elapsed);
+        self.plays.get(&(scene, row, track))?.place(pattern, wholes)
     }
 }
 

@@ -12,6 +12,7 @@ use llamatron_model::objects::choices::ramp::RampSettings;
 use llamatron_model::objects::pattern::{self, Pattern};
 use llamatron_synthesis::dsp::{decibel_gain, DECIBELS_A_DECADE};
 
+use crate::pattern_plays::PatternPlay;
 use crate::units::UNCHANGED_PERCENT;
 
 /// How far apart, in whole notes, the gain is worked out along a fade: a 128th note, short enough that the sound
@@ -99,13 +100,6 @@ pub fn gain_changes(fades: &[ClipFade], length: Rational) -> Vec<(Rational, f64)
 pub(crate) struct ClipSpan {
     pub(crate) start: Rational,
     pub(crate) end: Rational,
-}
-
-/// One time a pattern plays in a clip: its name and where.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PatternPlay {
-    pub(crate) name: String,
-    pub(crate) place: ClipSpan,
 }
 
 /// A fade as an object sets it: the percents it goes from and to, an end left unset at full gain, and its length in

@@ -17,6 +17,7 @@
 //! LOOKAHEAD_SECONDS into plays, handing the sender every play's events due within the window ahead. The player reads
 //! nothing but the score and a clock giving the sender's seconds, so it is driven on a stepped clock in the comparison.
 
+use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
 use llamatron_model::objects::ids::TrackId;
@@ -632,10 +633,16 @@ impl Player {
         self.score.clip_progress(scene, track, elapsed)
     }
 
-    /// How far into its play a clip is, in whole notes through its row's tempos, or None when it isn't playing.
-    pub(crate) fn clip_wholes(&self, now: f64, scene: usize, track: TrackId) -> Option<f64> {
+    /// Where a pattern plays now in a scene's clip on a track, or None when the clip isn't playing or plays another
+    /// pattern now.
+    pub(crate) fn pattern_place(
+        &self,
+        now: f64,
+        (scene, track): (usize, TrackId),
+        pattern: &str,
+    ) -> Option<PlayingPlace> {
         let elapsed = self.clip_play_elapsed(now, scene, track)?;
-        self.score.clip_wholes(scene, track, elapsed)
+        self.score.pattern_place((scene, track), elapsed, pattern)
     }
 
     /// How many repeats a playing clip has left, or None.

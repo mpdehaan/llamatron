@@ -18,6 +18,7 @@ pub(crate) mod keyswitch;
 pub(crate) mod morph;
 pub mod order;
 pub(crate) mod pattern_player;
+pub mod pattern_plays;
 pub mod positions;
 pub mod realizer;
 pub mod registers;

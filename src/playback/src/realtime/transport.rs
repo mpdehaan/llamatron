@@ -15,17 +15,14 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
-use llamatron_engine::order::{is_walked_backward, walk_order};
+use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
-use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::clip;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER};
-use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
@@ -51,45 +48,6 @@ const SEED_RANGE: i128 = 1 << 31;
 /// Why something did not start playing, as a problem in playing it says: under the title of what cannot play.
 pub fn cannot_play(problem: String) -> Refused {
     Refused::shown(errors::ERR_CANT_PLAY_TITLE, vec![problem])
-}
-
-/// Where a pattern plays now: the step sounding, how far through the step's time it is, from 0 to 1, and whether its
-/// direction plays that step backward.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PlayingPlace {
-    pub step: usize,
-    pub through: f64,
-    pub is_backward: bool,
-}
-
-impl PlayingPlace {
-    /// How far across the step, from its left, the moment playing stands: as far as through its time, from the right
-    /// where the step plays backward.
-    pub fn across(&self) -> f64 {
-        if self.is_backward {
-            1.0 - self.through
-        } else {
-            self.through
-        }
-    }
-}
-
-/// Where a pattern plays so many whole notes into a clip's play, by its direction's order, or None for a direction
-/// that chooses its steps as it goes.
-pub(crate) fn place_sounding(
-    wholes: f64,
-    step_size: f64,
-    steps: usize,
-    direction: StepDirection,
-) -> Option<PlayingPlace> {
-    let order = walk_order(steps, direction)?;
-    if order.is_empty() || step_size <= 0.0 {
-        return None;
-    }
-    let steps_in = wholes / step_size;
-    let place = steps_in as usize % order.len();
-    let is_backward = is_walked_backward(&order, place);
-    Some(PlayingPlace { step: order[place], through: steps_in.fract(), is_backward })
 }
 
 /// The program's side of real-time playback: the sender while open, the player while something has played, and the
@@ -409,11 +367,6 @@ impl Transport {
         self.player = None;
     }
 
-    /// The song playing's name, or none.
-    pub(crate) fn song_name(&self) -> &str {
-        &self.song_name
-    }
-
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
     /// without launching again.
     pub(crate) fn is_open_for(&self, routes: &[(TrackId, TrackOutput)]) -> bool {
@@ -461,42 +414,17 @@ impl Transport {
         self.asking(|player, now| player.clip_progress(now, index, track)).flatten()
     }
 
-    /// Where a pattern plays now, for the pattern editor's play head: the place of the first playing clip that plays the
-    /// pattern, in the clip's direction, or None when no playing clip plays it or its direction chooses its steps as it
-    /// goes. What a generator or a morph does to the clip is not followed.
-    pub fn playing_place(&self, document: &Document, pattern: &str) -> Option<PlayingPlace> {
-        if !self.is_playing() {
-            return None;
-        }
-        let setlist = document.setlist();
-        let song = setlist.song(self.song_name())?;
-        let held = setlist.pattern(pattern)?;
-        let whole_notes_a_step = setlist.pattern_step_size(held).to_float();
-        for index in self.playing_scenes() {
-            let Some(scene) = song.scenes().get(index) else {
-                continue;
-            };
-            for track in song.track_ids() {
-                let Some(clip) = scene.clip_slot(track) else {
-                    continue;
-                };
-                if clip.first_pattern_name() != pattern || !self.is_clip_playing(index, track) {
-                    continue;
-                }
-                let wholes = self.asking(|player, now| player.clip_wholes(now, index, track));
-                let Some(wholes) = wholes.flatten() else {
-                    continue;
-                };
-                let direction = clip.own(&clip::DIRECTION).unwrap_or_else(|| held.get(&DIRECTION));
-                return place_sounding(
-                    wholes,
-                    whole_notes_a_step,
-                    held.step_count() as usize,
-                    direction,
-                );
-            }
-        }
-        None
+    /// Where a pattern plays now, for the pattern editor's play head: the step the first playing clip playing the
+    /// pattern now plays, as the render chose it in whatever direction, or None when no playing clip plays it now. What
+    /// a generator or a morph does to the clip is not followed.
+    pub fn playing_place(&self, pattern: &str) -> Option<PlayingPlace> {
+        self.asking(|player, now| {
+            let tracks = player.score().tracks();
+            player.playing_scenes(now).into_iter().find_map(|scene| {
+                tracks.iter().find_map(|track| player.pattern_place(now, (scene, *track), pattern))
+            })
+        })
+        .flatten()
     }
 
     pub fn repeats_left(&self, index: usize, track: TrackId) -> Option<i64> {
@@ -904,45 +832,5 @@ mod tests {
             Transport { ports: vec![opened_port(&built_in.port)], ..Transport::default() };
         assert!(transport.is_open_for(&[(track, built_in)]));
         assert!(!transport.is_open_for(&[(track, fluid)]));
-    }
-
-    const STEP_SIZE: f64 = 0.0625;
-    const STEPS: usize = 4;
-    /// A quarter of the way through a step's time.
-    const QUARTER: f64 = 0.25;
-
-    /// Where a pattern of four steps plays a quarter of the way through the step at a place of its direction's order.
-    fn place_at(place: usize, direction: StepDirection) -> Option<PlayingPlace> {
-        place_sounding((place as f64 + QUARTER) * STEP_SIZE, STEP_SIZE, STEPS, direction)
-    }
-
-    /// The sounding step follows the clip's place through its direction's order, and a direction chosen as it goes has
-    /// none.
-    #[test]
-    fn the_sounding_step_follows_the_direction() {
-        let step = |place: usize, direction| place_at(place, direction).map(|place| place.step);
-        let (third, sixth, first_backward) = (2, 5, 3);
-        assert_eq!(step(third, StepDirection::Forward), Some(third));
-        assert_eq!(step(sixth, StepDirection::Forward), Some(1));
-        assert_eq!(step(0, StepDirection::ReverseB), Some(first_backward));
-        assert_eq!(step(0, StepDirection::Random), None);
-    }
-
-    /// The moment playing stands as far across its step as through the step's time, from the left where the pattern
-    /// plays forward and from the right where it plays backward, a pattern going there and back turning at its ends.
-    #[test]
-    fn the_moment_playing_crosses_a_step_the_way_the_pattern_plays() {
-        let forward = place_at(1, StepDirection::Forward).expect("a place");
-        assert!((forward.through - QUARTER).abs() < f64::EPSILON);
-        assert!(!forward.is_backward);
-        assert!((forward.across() - QUARTER).abs() < f64::EPSILON);
-        let backward = place_at(1, StepDirection::ReverseB).expect("a place");
-        assert!(backward.is_backward);
-        assert!((backward.across() - (1.0 - QUARTER)).abs() < f64::EPSILON);
-        let is_backward =
-            |place| place_at(place, StepDirection::Alternate).expect("a place").is_backward;
-        let (last_going, first_returning) = (STEPS - 1, STEPS);
-        assert!(!is_backward(0) && !is_backward(last_going));
-        assert!(is_backward(first_returning) && is_backward(2 * STEPS - 1));
     }
 }

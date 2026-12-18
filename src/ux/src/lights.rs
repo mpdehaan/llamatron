@@ -92,9 +92,7 @@ impl UiLightReport {
             lights.extend(clips);
         }
         let clock_text = session.playback.transport().playing_clock();
-        let place = played
-            .pattern
-            .and_then(|pattern| session.playback.playing_place(&session.document, pattern));
+        let place = played.pattern.and_then(|pattern| session.playback.playing_place(pattern));
         let play_head = played
             .span
             .zip(place)
