@@ -846,7 +846,10 @@ function sidebar(): object {
   const shownBox = (element: Element | null) => (element?.getClientRects().length ? boxOf(element) : null);
   const track = shownBox(document.querySelector(`.sidebar .${SCROLL_MARK}`));
   const block = shownBox(document.querySelector(`.sidebar .${SCROLL_BLOCK}`));
-  return { heading, rows, headings_above: headingsAbove, filter, group, track, block };
+  // How far right the rows' pictures reach, none where no row shows one.
+  const icons = [...document.querySelectorAll('.sidebar .row-icon .icon')].map((icon) => icon.getBoundingClientRect());
+  const iconsRight = icons.length > 0 ? Math.max(...icons.map((icon) => icon.right)) : null;
+  return { heading, rows, headings_above: headingsAbove, filter, group, track, block, icons_right: iconsRight };
 }
 
 /** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */

@@ -109,14 +109,18 @@ impl UiWindow {
     }
 
     /// A step of a drag: a press moving carries what it was on, the cursor going where it would land; let go, it drops
-    /// it there, or, unmoved, is a click let go; called off, nothing. A note of the piano roll moves or stretches with the
-    /// pointer, where it is let go standing. A drag of anything else goes to the page. A step
-    /// with no press before it, such as the letting go of a second click, does nothing.
+    /// it there, or, unmoved, is a click let go; called off, nothing. What a drag carries has moved only once the
+    /// pointer leaves the target it was pressed on, so that a click whose pointer moves a little on its row, as a hand
+    /// clicking quickly moves it, is still a click. A note of the piano roll moves or stretches with the pointer, where
+    /// it is let go standing. A drag of anything else goes to the page. A step with no press before it, such as the
+    /// letting go of a second click, does nothing.
     pub(crate) fn drag(&mut self, step: &UiDragStep) {
         let Some(press) = self.press.as_mut() else {
             return;
         };
-        press.has_moved |= matches!(step.phase, UiDragPhase::Start | UiDragPhase::Move);
+        let is_moving = matches!(step.phase, UiDragPhase::Start | UiDragPhase::Move);
+        let has_left = !press.origin.is_carried() || step.over != Some(step.target);
+        press.has_moved |= is_moving && has_left;
         let (has_moved, is_carried) = (press.has_moved, press.origin.is_carried());
         let origin = press.origin.clone();
         if matches!(step.phase, UiDragPhase::End | UiDragPhase::Cancel) {

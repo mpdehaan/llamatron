@@ -9,7 +9,8 @@
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
-use crate::constants::{ADD, DOWN, LEFT, RIGHT, UNDO, UP};
+use crate::constants::{ADD, DOWN, ENTER, LEFT, RIGHT, UNDO, UP};
+use crate::menus::longest_name;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
@@ -24,6 +25,7 @@ pub(crate) struct UiSidebarShown {
     pub(crate) group: Option<UiPageBox>,
     track: Option<UiPageBox>,
     block: Option<UiPageBox>,
+    icons_right: Option<f64>,
 }
 
 /// What the pattern group says under the pointer, and the title of the picker it opens.
@@ -37,10 +39,10 @@ const GENERATORS: &str = "Generators";
 const SAME_PLACE: f64 = 0.5;
 /// The most a scroll mark's block stands from where it belongs, its place and height rounded to whole pixels.
 const WHOLE_PIXEL: f64 = 1.0;
-/// The mode whose list the scroll mark is walked on, and the grooves added, more than the list's glass shows in the
-/// window's least size.
+/// The mode whose list the scroll mark is walked on, and the items added to a list, more than the list's glass shows in
+/// the window's least size.
 const GROOVES: &str = "Grooves";
-const ADDED_GROOVES: usize = 24;
+const ADDED_ITEMS: usize = 24;
 
 /// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
 /// what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
@@ -373,19 +375,51 @@ fn expect_block_at_an_end(tour: &mut UiTour, row: Option<&String>, end: UiListEn
 
 /// In the window's least size, a list longer than its glass, the Grooves list once grooves are added as a person adds
 /// them, shows its scroll mark at its right edge, the block at the track's top while the list shows its first rows and
-/// at its bottom while it shows its last; a list with no rows shows none (LCD.8). The added grooves are undone after.
+/// at its bottom while it shows its last; a list with no rows shows none (LCD.8). A long list of patterns shows its
+/// mark right of its rows' pictures, never over them. What is added is undone after.
 pub(crate) fn the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
     tour: &mut UiTour,
 ) {
     tour.at_least_size(the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one);
 }
 
-fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut UiTour) {
-    choose_mode(tour, GROOVES);
-    for _ in 0..ADDED_GROOVES {
+/// Items added to a mode's list as a person adds them, a click on the sidebar's blank then the keys that add one, each
+/// time.
+fn add_items(tour: &mut UiTour, mode: &str, keys: &[&str]) {
+    choose_mode(tour, mode);
+    for _ in 0..ADDED_ITEMS {
         let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-        tour.press(&[ADD]);
+        tour.press(keys);
     }
+}
+
+/// A list of patterns longer than its glass, one named as long as a name may be: its scroll mark stands right of every
+/// row's picture.
+fn the_scroll_mark_stands_right_of_the_patterns_pictures(tour: &mut UiTour) {
+    choose_mode(tour, PATTERNS);
+    let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
+    tour.press(&[ADD]);
+    let _: serde_json::Value = tour.ask(&UiDoorStep::TypeBox { text: longest_name() });
+    tour.press(&[ENTER]);
+    // A pattern's name is asked in a box, ENTER taking the name it offers.
+    add_items(tour, PATTERNS, &[ADD, ENTER]);
+    choose_mode(tour, PATTERNS);
+    let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+    let track_left = shown.track.map(|track| track.left);
+    let is_clear = track_left.zip(shown.icons_right).is_some_and(|(left, right)| right <= left);
+    tour.expect(
+        is_clear,
+        format!(
+            "the pictures reach {:?}, the scroll mark starts at {track_left:?}",
+            shown.icons_right
+        ),
+    );
+    tour.picture_named("the scroll mark beside the patterns' pictures");
+    tour.press(&[UNDO; ADDED_ITEMS + 1]);
+}
+
+fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut UiTour) {
+    add_items(tour, GROOVES, &[ADD]);
     let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
     // Down through every line and one more reaches "+ Add", the list's last row, wherever the cursor starts.
@@ -395,7 +429,8 @@ fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut
     // Up from "+ Add" through every row above it reaches the list's first row.
     tour.press(&vec![UP; rows.len() - 1]);
     expect_block_at_an_end(tour, rows.first(), UiListEnd::First);
-    tour.press(&[UNDO; ADDED_GROOVES]);
+    tour.press(&[UNDO; ADDED_ITEMS]);
+    the_scroll_mark_stands_right_of_the_patterns_pictures(tour);
     choose_mode(tour, GENERATORS);
     let short: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
     tour.expect(

@@ -271,13 +271,18 @@ fn the_songs_and_export_open_in_place(tour: &mut UiTour, song: &str) {
     tour.stop();
 }
 
+/// A name as long as a name may be, of the widest letter.
+pub(crate) fn longest_name() -> String {
+    let widest_letter = 'm';
+    let length = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    std::iter::repeat_n(widest_letter, length).collect()
+}
+
 /// A song added through the songs dropdown's last row under a name as long as a name may be shows whole when the
 /// dropdown opens again, the dropdown wider than the song's button where it must be and still lined up under it
 /// (3120); Undo takes the song out again.
 fn a_song_of_the_longest_name_shows_whole_in_the_songs_dropdown(tour: &mut UiTour) {
-    let widest_letter = 'm';
-    let length = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
-    let longest: String = std::iter::repeat_n(widest_letter, length).collect();
+    let longest = longest_name();
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(Command::Songs) });
     let songs: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     let add_row = songs.and_then(|shown| shown.rows.last().cloned()).unwrap_or_default();

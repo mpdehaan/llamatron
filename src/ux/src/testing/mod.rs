@@ -803,6 +803,14 @@ pub fn click_inputs(target: UiTargetId, clicks: UiClickCount) -> Vec<UiUserInput
     inputs
 }
 
+/// The inputs the page sends for one click whose pointer moves a little before it is let go, never leaving the target,
+/// as a hand clicking quickly moves it.
+pub fn click_moving_on(target: UiTargetId) -> Vec<UiUserInput> {
+    let moves = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::End];
+    let steps = moves.into_iter().map(|phase| drag_step(target, phase, target));
+    std::iter::once(press_on(target, UiClickCount::Single)).chain(steps).collect()
+}
+
 /// A step of a drag begun on a target, the pointer over another.
 fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUserInput {
     let modifiers = UiModifiers::default();

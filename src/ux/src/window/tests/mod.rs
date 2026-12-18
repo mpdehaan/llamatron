@@ -52,8 +52,8 @@ use crate::testing::constants::{
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
-    click_inputs, click_on, click_sidebar_row, held_stroke, item_names, key_stroke, press_on,
-    test_window,
+    click_inputs, click_moving_on, click_on, click_sidebar_row, held_stroke, item_names,
+    key_stroke, press_on, test_window,
 };
 use crate::window::engine_request::FileChoice;
 use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
@@ -1019,6 +1019,25 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
     assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
     assert_eq!(window.key_scope(), KeyScope::SidebarList, "the keys stay on the list");
 }
+
+/// Clicks following quickly on one pattern's row after another, the pointer moving a little on each row before it is
+/// let go: each click opens the pattern clicked on.
+#[test]
+fn quick_clicks_on_one_sidebar_row_after_another_each_open_the_row_clicked() {
+    let mut window = test_window();
+    let rows = pattern_rows(&mut window);
+    for name in rows.iter().take(QUICK_CLICKS) {
+        let list = window.sidebar().list;
+        let target = list.rows.iter().find(|row| row.name() == name).map(|row| row.target);
+        for input in click_moving_on(target.expect("the sidebar's list shows the row")) {
+            window.perform(input);
+        }
+        assert_eq!(window.session.navigation.trail().top().address, pattern_page(name));
+    }
+}
+
+/// How many rows the quick clicks go over.
+const QUICK_CLICKS: usize = 3;
 
 /// The name of the row the sidebar's list marks with its dot as the one whose page is open; none where it marks none.
 fn dotted_row(window: &mut UiWindow) -> Option<String> {
