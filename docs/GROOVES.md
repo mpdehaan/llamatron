@@ -34,7 +34,7 @@ and the set's own.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Opens the groove. A click opens it also. |
-| `A`, or `ENTER` on `+ Add` | Adds a groove and opens it |
+| `A`, or the Add button under the list | Adds a groove and opens it |
 | `C` | Copies the groove |
 | `N` | Renames it |
 | `Bksp` | Deletes it, after asking. A groove in use is refused, and the dialog lists its uses. |

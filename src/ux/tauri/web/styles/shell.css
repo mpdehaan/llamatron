@@ -300,7 +300,7 @@ body {
   min-height: 0;
 }
 
-/* The sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
+/* The sidebar's glass, its foot's buttons on it, ends on the line the page's glass ends on. */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -360,10 +360,8 @@ body {
   box-shadow: var(--key-sunk), var(--key-on-outline);
 }
 
-/* The icon under the icons' cursor or the foot's button under the keys' cursor, while the keys are on it, in the
-   cursor's color. */
-.mode.cursor,
-.sidebar-foot .bar-button.cursor {
+/* The icon under the icons' cursor, while the keys are on them, in the cursor's color. */
+.mode.cursor {
   border-color: var(--amber-border);
   color: var(--amber-light);
 }
@@ -546,56 +544,22 @@ body {
   grid-column: 1 / -1;
 }
 
-/* The list's row that adds, "+ Add", set apart from the rows above it by a thin rule in a tint of the ink (LCD.8). */
-.sidebar-list .table-row.new-item {
-  margin-top: var(--gap);
-  border-top: var(--hairline) solid var(--thin-rule-ink);
-}
-
-/* The sidebar's foot keeps the room of its row of buttons in every mode, empty where a mode has none, so that the
-   list's glass above it never changes its size. */
+/* The sidebar's foot, on the sidebar's glass under its list, keeps the room of its row of buttons in every mode, empty
+   where a mode has none, so that the list's room never changes its size. Its buttons are drawn as every button on the
+   glass is, by their words alone (the user, 2026-12-18). */
 .sidebar-foot {
   flex-shrink: 0;
-  /* A button's height and its outline above and below. */
-  min-height: calc(var(--foot-button-height) + 2 * var(--hairline));
+  /* A button's line and its outline above and below. */
+  min-height: calc(var(--tab-line) + 2 * var(--hairline));
 }
 
-/* The mode's buttons in one row of four, each the same width whichever word it shows. */
-.sidebar-foot .button-bar {
-  display: grid;
-  grid-template-columns: repeat(var(--foot-buttons-a-row), 1fr);
-}
-
-/* The sidebar's foot's buttons: keys of a light face, unlit, in the glass's type and ink, outlined in that ink, their
-   words centered (the user, 2026-12-14). */
-.sidebar-foot .bar-button {
-  justify-content: center;
-  height: var(--foot-button-height);
-  padding: 0 calc(var(--gap) / 2);
-  border-color: var(--glass-ink);
-  background-color: var(--key-light-face);
-  color: var(--glass-ink);
-  font-family: var(--font-glass);
-  font-size: var(--foot-button-size);
-  letter-spacing: normal;
-}
-
-.sidebar-foot .bar-button:hover:not(.greyed) {
-  color: var(--glass-ink);
-}
-
-.sidebar-foot .bar-button.greyed {
-  color: var(--glass-unlit);
+.sidebar-foot .bar-button .icon {
+  display: none;
 }
 
 /* The paint roller is drawn in the color the glass is lit in. */
 .top-bar .bar-button[data-action='GlassColor'] .icon {
   color: var(--glass-backlight);
-}
-
-.sidebar-foot .bar-button .icon {
-  width: var(--foot-icon-size);
-  height: var(--foot-icon-size);
 }
 
 /* The page's glass round a dialog boxed inside it, left as it is, a click on which closes the dialog. */
@@ -693,10 +657,11 @@ body {
   padding-left: var(--column-chevron-width);
 }
 
-/* Every button on the glass, a page's and a dialog's, drawn exactly as a tab is: its word in a box of the glass's ink,
-   flat, lit faintly under the pointer and inverted under the keys' cursor; a view's switch alike, kept to the caption's
-   line (1158). */
+/* Every button on the glass, a page's, the sidebar's foot's and a dialog's, drawn exactly as a tab is: its word in a
+   box of the glass's ink, flat, lit faintly under the pointer and inverted under the keys' cursor; a view's switch
+   alike, kept to the caption's line (1158). */
 .page-buttons .bar-button,
+.sidebar-foot .bar-button,
 .subwindow .bar-button {
   height: auto;
   padding: 0 var(--glass-cell);
@@ -712,12 +677,18 @@ body {
   letter-spacing: normal;
 }
 
-:is(.page-buttons, .subwindow) .bar-button:hover:not(.greyed) {
+:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:hover:not(.greyed) {
   background: var(--glass-unlit);
   color: var(--glass-ink);
 }
 
-:is(.page-buttons, .subwindow) .bar-button.cursor {
+/* A button on the glass that does not apply, its word and box in the glass's unlit ink. */
+:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.greyed {
+  border-color: var(--glass-unlit);
+  color: var(--glass-unlit);
+}
+
+:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.cursor {
   background: var(--glass-ink);
   color: var(--amber-light);
 }

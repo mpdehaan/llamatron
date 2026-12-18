@@ -40,7 +40,7 @@ each with its kind. Typing in the search box above the list narrows it.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Opens the generator's page, named in the path by its kind and its name. A click opens it also. |
-| `A`, or `ENTER` on `+ Add` | Adds a generator. Choose its kind. |
+| `A`, or the Add button under the list | Adds a generator. Choose its kind. |
 | `N` | Renames it |
 | `C` | Copies it |
 | `Bksp` | Deletes it, after asking. A generator in use is refused, and the dialog lists its uses. |

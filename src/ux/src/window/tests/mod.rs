@@ -1048,19 +1048,18 @@ fn dotted_row(window: &mut UiWindow) -> Option<String> {
 }
 
 /// The dot marks the pattern open on the page while the list's cursor stands on its row, and still marks it when the
-/// cursor moves onto "+ Add", which has no page and takes no dot.
+/// cursor stands on another row, the page left as it is.
 #[test]
-fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands_and_never_the_add_row() {
+fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
     let last = rows.last().expect("the tests' set has patterns");
     click_sidebar_row(&mut window, last);
     assert_eq!(drawn_row(&mut window).as_ref(), Some(last), "the cursor is on the open pattern");
     assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "its dot marks it");
-    window.perform(key(Key::Down));
-    let list = window.sidebar().list;
-    let on_add = list.rows.iter().any(|row| row.is_new_item && Some(row.target) == list.cursor);
-    assert!(on_add, "Down from the last pattern reaches + Add");
+    let first = rows.first().expect("the tests' set has patterns");
+    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(first.clone()));
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "the cursor is on another row");
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(last));
     assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "the open pattern keeps its dot");
 }
@@ -1178,6 +1177,21 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
     window.perform(key(Key::Up));
     assert_eq!(window.session.navigation.region(), KeyRegion::List, "Up from the foot");
+}
+
+/// A mode's list of no rows, such as Generators in a set of none, never holds the keys: Left from the glass lands on
+/// the foot's Add, and Up from it on the search box above the list.
+#[test]
+fn the_keys_pass_an_empty_sidebar_list_to_its_foot_and_back_up_to_the_search_box() {
+    let (mut window, _) = wizard_window();
+    let generators = window.modes().iter().position(|mode| *mode == SidebarMode::Generators);
+    window.choose_icon(generators.expect("a Generators mode"));
+    assert!(window.sidebar().list.rows.is_empty(), "the tests' set has no generator");
+    window.session.navigation.give_keys(KeyRegion::Page);
+    assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
+    assert_eq!(window.bar_action(KeyRegion::Foot), Some(Command::Add), "the foot's first button");
+    window.perform(key(Key::Up));
+    assert_eq!(window.session.navigation.region(), KeyRegion::Filter, "Up from the foot");
 }
 
 /// The top bar's buttons that sound, or ask the system for a file or switch the box off, which have walks of their own.
@@ -1323,10 +1337,9 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
 }
 
-/// The names of the rows the sidebar's list shows, the row that adds one left out.
+/// The names of the rows the sidebar's list shows.
 fn listed(window: &UiWindow) -> Vec<String> {
-    let rows = window.sidebar().list.rows;
-    rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+    window.sidebar().list.rows.iter().map(|row| row.name().to_string()).collect()
 }
 
 /// A generator added from the sidebar's Generators list, on a new set and on the wizard's, is a row like any other: a
@@ -1379,7 +1392,8 @@ fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
 }
 
 /// Left from the glass's left edge always lands in the sidebar itself, even just after a mode key was chosen at the
-/// top bar's left: the mode keys are reached only by Up (the user, 2026-12-14).
+/// top bar's left: on the list, or on the foot past a list of no rows; the mode keys are reached only by Up (the user,
+/// 2026-12-14).
 #[test]
 fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
     let mut window = test_window();
@@ -1393,11 +1407,9 @@ fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
             }
             window.perform(key(Key::Left));
         }
-        assert_eq!(
-            window.session.navigation.region(),
-            KeyRegion::List,
-            "{mode:?}: Left from the glass"
-        );
+        let is_empty = window.sidebar().list.rows.is_empty();
+        let expected = if is_empty { KeyRegion::Foot } else { KeyRegion::List };
+        assert_eq!(window.session.navigation.region(), expected, "{mode:?}: Left from the glass");
     }
 }
 

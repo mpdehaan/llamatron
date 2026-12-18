@@ -344,7 +344,7 @@ impl UiWindow {
     }
 
     /// The sidebar's row whose page is the one on the glass, which its dot marks wherever the list's cursor stands;
-    /// none where the list shows no such row, as on "+ Add", which has no page.
+    /// none where the list shows no such row.
     fn shown_sidebar_row(&self, sidebar: &UiSidebarDescription) -> Option<UiTargetId> {
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
         let PageAddress::Item { mode: shown, name } = self.page_address() else {
@@ -455,7 +455,7 @@ impl UiWindow {
             Key::Left => navigation.set_bar_cursor(region, at.saturating_sub(1)),
             Key::Right if at < last => navigation.set_bar_cursor(region, at + 1),
             Key::Right if is_foot => self.session.navigation.give_keys(KeyRegion::Page),
-            Key::Up if is_foot => self.session.navigation.give_keys(KeyRegion::List),
+            Key::Up if is_foot => self.leave_sidebar_foot_upward(),
             Key::Up if !is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
             Key::Down if is_top_bar => self.session.navigation.give_keys(KeyRegion::Page),
             Key::Enter => {
@@ -806,8 +806,7 @@ impl UiWindow {
     }
 
     /// A press on a row of the sidebar's list: its cursor goes there, and the row's page shows once the press is let
-    /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page, and on the row
-    /// that adds an item, add one. One click on a group's heading folds or opens it, as ENTER does, as on a section's
+    /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page. One click on a group's heading folds or opens it, as ENTER does, as on a section's
     /// heading of the page; the second of a double click is let be.
     fn press_sidebar_row(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.click_sidebar(KeyRegion::List);
@@ -859,21 +858,15 @@ impl UiWindow {
         name.unwrap_or_else(|| MSG_NO_FILE_CRUMB.to_string())
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; on the last
-    /// row, add an item, as Add does.
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one.
     fn open_sidebar_row(&mut self) {
-        if self.is_on_new_row() {
-            self.add_to_list();
-        } else if let Some(row) = self.sidebar_row() {
+        if let Some(row) = self.sidebar_row() {
             self.open_with_keys(row);
         }
     }
 
-    /// The page of the sidebar's row under its cursor; none on the row that adds an item.
+    /// The page of the sidebar's row under its cursor; none on a group's heading.
     fn sidebar_row(&self) -> Option<PageAddress> {
-        if self.is_on_new_row() {
-            return None;
-        }
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
         let Some(Focus::Row(name)) = sidebar.list.cursor_place() else {
@@ -1174,7 +1167,7 @@ impl UiWindow {
 
     /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in
     /// place of a sidebar's page shown, the keys staying on the list, so that moving along the list browses its items;
-    /// the row that adds an item shows nothing. Keys that came into the sidebar from the page only move its cursor, so
+    /// a group's heading shows nothing. Keys that came into the sidebar from the page only move its cursor, so
     /// that the page worked on stays until a click or ENTER (the user, 2026-12-14).
     fn browse_sidebar(&mut self, place: Focus) {
         self.session.navigation.sidebar_mut().cursor = Some(place);
@@ -1195,7 +1188,8 @@ impl UiWindow {
     }
 
     /// The keys come into the sidebar's list from above it or from the page, where no row is chosen yet: the first row
-    /// is chosen, and shown while the sidebar browses.
+    /// is chosen, and shown while the sidebar browses; a list of no rows passes them on to its foot's first button,
+    /// where the foot has any.
     fn enter_sidebar_list(&mut self) {
         let list = self.sidebar().list;
         if self.session.navigation.region() != KeyRegion::List || list.cursor.is_some() {
@@ -1203,6 +1197,17 @@ impl UiWindow {
         }
         if let UiPageMove::Cursor(first) = sidebar_step(&list, Key::Down) {
             self.browse_sidebar(first);
+        } else if !self.bar_actions(KeyRegion::Foot).is_empty() {
+            self.session.navigation.set_bar_cursor(KeyRegion::Foot, 0);
+            self.session.navigation.give_keys(KeyRegion::Foot);
+        }
+    }
+
+    /// Up from the sidebar's foot: the keys go to its list, or past a list of no rows to the region above it.
+    fn leave_sidebar_foot_upward(&mut self) {
+        self.session.navigation.give_keys(KeyRegion::List);
+        if self.sidebar().list.rows.is_empty() {
+            self.step_sidebar_region(UPWARD);
         }
     }
 }

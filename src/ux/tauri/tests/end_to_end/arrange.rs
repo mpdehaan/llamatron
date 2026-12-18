@@ -9,6 +9,7 @@
 
 use std::path::Path;
 
+use llamatron_model::commands::bars::SIDEBAR_FOOT;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
 use llamatron_ux::description::arrange::UiArrangeDescription;
@@ -179,6 +180,18 @@ pub(crate) fn press_until_the_cursor_stops(
     }
 }
 
+/// Right from where Left past the glass's edge left the keys in the sidebar, until the cursor stands on Arrange again:
+/// once from the list, or along the foot's buttons where the list has no rows.
+fn right_back_to_the_glass(tour: &mut UiTour) {
+    for _ in 0..=SIDEBAR_FOOT.commands().count() {
+        tour.press(&[RIGHT]);
+        let cursor: UiArrangeCursor = tour.ask(&UiDoorStep::Cursor);
+        if cursor.arrange_cell.is_some() {
+            return;
+        }
+    }
+}
+
 /// The targets of the places of each row of the set's Arrange as the window describes it, the headers' row first and
 /// the row that adds a scene last.
 fn grid_rows(set: &Path) -> Vec<Vec<String>> {
@@ -227,7 +240,7 @@ pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_i
         let expected: Vec<String> = headers.into_iter().rev().skip(1).collect();
         tour.expect(targets_of(&left) == expected, format!("{shown}: Left reaches {left:?}"));
         if left.last().is_some_and(Option::is_none) {
-            tour.press(&[RIGHT]);
+            right_back_to_the_glass(tour);
         }
         let down = press_until_the_cursor_stops(tour, DOWN);
         let add_scene = rows.last().and_then(|row| row.first()).cloned();

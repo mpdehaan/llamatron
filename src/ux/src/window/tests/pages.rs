@@ -325,7 +325,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     let mut problems = Vec::new();
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
-        // The last row adds an item, which the lists' edits' walk holds; the groups' headings open no page.
+        // The groups' headings open no page.
         let shown = reader.sidebar().map(|sidebar| item_names(&sidebar.list)).unwrap_or_default();
         if shown.is_empty() != (mode == SidebarMode::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));

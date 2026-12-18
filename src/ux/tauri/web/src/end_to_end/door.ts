@@ -849,7 +849,23 @@ function sidebar(): object {
   // How far right the rows' pictures reach, none where no row shows one.
   const icons = [...document.querySelectorAll('.sidebar .row-icon .icon')].map((icon) => icon.getBoundingClientRect());
   const iconsRight = icons.length > 0 ? Math.max(...icons.map((icon) => icon.right)) : null;
-  return { heading, rows, headings_above: headingsAbove, filter, group, track, block, icons_right: iconsRight };
+  // How far the page's glass ends below the sidebar's glass.
+  const [pageGlass, sidebarGlass] = [shownGlass(), document.querySelector('.sidebar-glass')];
+  const glassGap =
+    pageGlass && sidebarGlass
+      ? pageGlass.getBoundingClientRect().bottom - sidebarGlass.getBoundingClientRect().bottom
+      : null;
+  return {
+    heading,
+    rows,
+    headings_above: headingsAbove,
+    filter,
+    group,
+    track,
+    block,
+    icons_right: iconsRight,
+    glass_gap: glassGap,
+  };
 }
 
 /** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */

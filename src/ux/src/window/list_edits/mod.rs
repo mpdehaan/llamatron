@@ -43,8 +43,7 @@ impl UiWindow {
             return None;
         }
         let list = self.sidebar().list;
-        let row =
-            list.rows.iter().find(|row| Some(row.target) == list.cursor && !row.is_new_item)?;
+        let row = list.rows.iter().find(|row| Some(row.target) == list.cursor)?;
         let name = row.name().to_string();
         let section = self.shown_mode().list().row_section(document.scope(), &name)?;
         Some(ListedItem::Named { section, name })
@@ -111,12 +110,6 @@ impl UiWindow {
     /// Whether Delete deletes here: the item it acts on, where the set's list deletes it.
     pub(crate) fn can_delete(&self) -> bool {
         self.offers_on(self.deleted_item(), ListActionKind::Delete)
-    }
-
-    /// Whether the sidebar's cursor is on its list's last row, the one that adds an item.
-    pub(crate) fn is_on_new_row(&self) -> bool {
-        let list = self.sidebar().list;
-        list.rows.iter().any(|row| row.is_new_item && Some(row.target) == list.cursor)
     }
 
     /// Whether the sidebar's cursor is on a pattern's row of the Patterns mode.

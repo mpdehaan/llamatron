@@ -465,15 +465,15 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
     assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
 }
 
-/// Each mode's foot shows its own buttons and never Add, which the list's own "+ Add" row does.
+/// Each mode's foot shows its own buttons, Add first in each mode whose list adds.
 #[test]
-fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_and_no_add() {
+fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
-        ("Scales", vec![]),
-        ("Patterns", vec![Command::Group]),
-        ("Grooves", vec![]),
+        ("Scales", vec![Command::Add]),
+        ("Patterns", vec![Command::Add, Command::Group]),
+        ("Grooves", vec![Command::Add]),
         ("Mixers", vec![]),
-        ("Generators", vec![]),
+        ("Generators", vec![Command::Add]),
         ("Draws", vec![]),
     ];
     let mut reader = UiDescriptionReader::new();
@@ -495,10 +495,10 @@ fn the_foots_group_button_is_group_on_every_list_of_patterns() {
     };
     let group = "chords";
     assert!(reader.click_mode("Patterns"));
-    assert_eq!(foot(&reader), [Command::Group]);
+    assert_eq!(foot(&reader), [Command::Add, Command::Group]);
     assert!(reader.click_group());
     assert!(reader.click_subwindow_row(group));
-    assert_eq!(foot(&reader), [Command::Group]);
+    assert_eq!(foot(&reader), [Command::Add, Command::Group]);
 }
 
 #[test]

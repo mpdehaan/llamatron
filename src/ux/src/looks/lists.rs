@@ -15,8 +15,7 @@ use llamatron_session::navigation::sidebar::SidebarState;
 use llamatron_strings::shown::SectionState;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP,
-    MSG_WINDOW_ROW_COLUMN,
+    MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP, MSG_WINDOW_ROW_COLUMN,
 };
 use llamatron_strings::{fill, named, shown};
 
@@ -110,7 +109,7 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
     let item_list = mode.list();
     let is_shown = |row: &&ListedRow| (item_list.label)(&row.name).to_lowercase().contains(&filter);
     let lines = sidebar_lines(&group, group.rows.iter().filter(is_shown).collect(), state);
-    let mut labels: Vec<Vec<String>> = lines
+    let labels: Vec<Vec<String>> = lines
         .iter()
         .map(|line| match line {
             UiSidebarLine::Heading(heading, section) => {
@@ -119,9 +118,6 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
             UiSidebarLine::Item(row) => vec![(item_list.label)(&row.name).to_string()],
         })
         .collect();
-    if item_list.is_added_to {
-        labels.push(vec![MSG_WINDOW_ADD_ROW.to_string()]);
-    }
     let mut list = UiListDescription::of_rows(labels, UiTargetRange::SidebarRows.first());
     for (row, line) in list.rows.iter_mut().zip(&lines) {
         match line {
@@ -131,9 +127,6 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
                 row.icon = listed.icon;
             }
         }
-    }
-    if let Some(new_row) = list.rows.last_mut().filter(|_| item_list.is_added_to) {
-        new_row.is_new_item = true;
     }
     let group_button = group.title.map(|title| UiButtonDescription {
         target: group_target(),
@@ -285,7 +278,7 @@ mod tests {
         }
         let shown = |mode: SidebarMode| describe_sidebar(&document, &state_of(mode)).list.rows;
         let mut kinds_shown = Vec::new();
-        let is_pattern = |row: &&UiListRow| !row.is_new_item && row.group.is_none();
+        let is_pattern = |row: &&UiListRow| row.group.is_none();
         for row in shown(SidebarMode::Patterns).iter().filter(is_pattern) {
             let pattern = document.setlist().pattern(row.name()).expect("a row names a pattern");
             let kind = pattern.get(&TRACK_TYPE);
@@ -324,8 +317,8 @@ mod tests {
         let expected: Vec<String> =
             titles.map(|title| shown::section_heading(title, SectionState::Open)).collect();
         assert_eq!(headings, expected);
-        let before_add = rows.iter().rev().nth(1).map(UiListRow::name);
-        assert_eq!(before_add, Some(taken_out), "the pattern in no group stands last");
+        let last = rows.last().map(UiListRow::name);
+        assert_eq!(last, Some(taken_out), "the pattern in no group stands last");
     }
 
     /// Each pattern's Uses column counts the uses a pattern still in use is refused deletion for: each clip that plays

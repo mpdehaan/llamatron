@@ -14,8 +14,9 @@ use crate::menus::longest_name;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
-/// The sidebar's heading, its rows' words, how many group headings stand above its first row, and the boxes of its
-/// filter box, of the pattern group's dropdown, and of its scroll mark's track and block where the mark shows.
+/// The sidebar's heading, its rows' words, how many group headings stand above its first row, the boxes of its
+/// filter box, of the pattern group's dropdown, and of its scroll mark's track and block where the mark shows, how far
+/// right its rows' pictures reach, and how far the page's glass ends below the sidebar's.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiSidebarShown {
     heading: String,
@@ -26,6 +27,7 @@ pub(crate) struct UiSidebarShown {
     track: Option<UiPageBox>,
     block: Option<UiPageBox>,
     icons_right: Option<f64>,
+    glass_gap: Option<f64>,
 }
 
 /// What the pattern group says under the pointer, and the title of the picker it opens.
@@ -69,14 +71,6 @@ fn pattern_groups() -> Vec<String> {
     crate::pattern_groups(PATTERNS).into_iter().map(|(name, _)| name).collect()
 }
 
-/// The rows of items the sidebar shows, its last row, which adds an item, left out.
-fn items(shown: &UiSidebarShown) -> Vec<String> {
-    let sidebar = crate::first_sidebar();
-    let new_row =
-        sidebar.list.rows.iter().find(|row| row.is_new_item).map(|row| row.name().to_string());
-    shown.rows.iter().filter(|row| Some(*row) != new_row.as_ref()).cloned().collect()
-}
-
 /// A mode's icon clicked, by what it says under the pointer: the sidebar it then shows.
 fn click_mode(tour: &mut UiTour, hint: &str) -> UiSidebarShown {
     let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: hint.to_string() });
@@ -103,7 +97,12 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
         let shown = click_mode(tour, &hint);
         tour.stop_named(&title);
         tour.expect(shown.heading == title, format!("{hint} shows the heading {}", shown.heading));
-        let has_rows = !items(&shown).is_empty();
+        let is_level = shown.glass_gap.is_some_and(|gap| gap.abs() < SAME_PLACE);
+        tour.expect(
+            is_level,
+            format!("{title}: the page's glass ends {:?} px below the sidebar's", shown.glass_gap),
+        );
+        let has_rows = !shown.rows.is_empty();
         tour.expect(
             has_rows != (title == GENERATORS),
             format!("{hint} shows {} rows", shown.rows.len()),
@@ -120,7 +119,7 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
                 choose_group(tour, &group);
             }
             let rows: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-            if let Some(row) = items(&rows).first() {
+            if let Some(row) = rows.rows.first() {
                 the_first_row_opens_its_page_on_enter(tour, &title, row);
                 click_mode(tour, &hint);
             }
@@ -193,7 +192,7 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(closed.is_none(), "a click on a group leaves its picker open");
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    tour.expect(items(&shown) == *second_names, format!("{second_name} shows {:?}", shown.rows));
+    tour.expect(shown.rows == *second_names, format!("{second_name} shows {:?}", shown.rows));
     let after = tour.stop().shown.text;
     tour.expect(after == glass, "choosing a pattern group changes the glass");
 }
@@ -275,7 +274,7 @@ pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: 
         tour.press_in_sidebar(&hint);
         let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
         tour.expect(shown.heading == mode, format!("a press on {hint} shows {}", shown.heading));
-        let Some(row) = items(&shown).into_iter().next() else {
+        let Some(row) = shown.rows.into_iter().next() else {
             continue;
         };
         tour.press_in_sidebar(&row);
@@ -330,7 +329,7 @@ pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: 
         format!("the sidebar's cursor is on {:?}", cursor.sidebar),
     );
     tour.expect(cursor.is_sidebar_in_view, "the sidebar's cursor is out of view");
-    // The cursor's outline on a row whose page it shows, with its dot, "+ Add" under its rule below.
+    // The cursor's outline on a row whose page it shows, with its dot.
     tour.press(&[UP]);
     tour.stop_named("the sidebar's list's cursor");
 }
@@ -422,11 +421,11 @@ fn the_scroll_mark_follows_a_long_list_and_stands_beside_no_short_one(tour: &mut
     add_items(tour, GROOVES, &[ADD]);
     let rows = choose_mode(tour, GROOVES);
     let _: serde_json::Value = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
-    // Down through every line and one more reaches "+ Add", the list's last row, wherever the cursor starts.
-    tour.press(&vec![DOWN; rows.len() + 1]);
+    // Down through every row reaches the list's last row, wherever the cursor starts, the cursor stopping there.
+    tour.press(&vec![DOWN; rows.len()]);
     expect_block_at_an_end(tour, rows.last(), UiListEnd::Last);
     tour.picture_named("the sidebar's scroll mark");
-    // Up from "+ Add" through every row above it reaches the list's first row.
+    // Up from the last row through every row above it reaches the list's first row.
     tour.press(&vec![UP; rows.len() - 1]);
     expect_block_at_an_end(tour, rows.first(), UiListEnd::First);
     tour.press(&[UNDO; ADDED_ITEMS]);

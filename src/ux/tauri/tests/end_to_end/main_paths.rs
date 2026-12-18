@@ -298,7 +298,7 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
         reader.click_mode(title);
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
         // A row by the words the glass shows it by, as a groove's "no groove"; a group's heading opens no page.
-        let first = rows.into_iter().find(|row| !row.is_new_item && row.group.is_none())?;
+        let first = rows.into_iter().find(|row| row.group.is_none())?;
         first.cells.first().cloned()
     };
     modes.into_iter().map(|mode| (mode.hint, first_row(&mut reader, &mode.title))).collect()
@@ -1252,25 +1252,21 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
     walk.arrange_still_opens("Left from a field after a mode was chosen");
 }
 
-/// In the Scales mode, ENTER on the list's last row adds a scale and opens its page; back on the list, N asks its new
+/// In the Scales mode, a click on the foot's Add adds a scale and opens its page; back on the list, N asks its new
 /// name, typed into the dialog's box, ENTER renames it; Backspace asks to delete it, ENTER deletes it. Arrange still
 /// opens a track after.
 fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<'_>) {
     let sidebar = crate::first_sidebar();
-    let new_row =
-        sidebar.list.rows.iter().find(|row| row.is_new_item).map(|row| row.name().to_string());
     let scales = sidebar.modes.into_iter().find(|mode| mode.id == SidebarMode::Scales);
-    let hint = scales.map(|mode| mode.hint).unwrap_or_default();
-    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let mode_hint = scales.map(|mode| mode.hint).unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: mode_hint });
     let before = sidebar_rows_shown(walk);
-    walk.tour.expect(new_row.is_some(), "the sidebar's list has no row that adds");
-    walk.tour.click_row(&new_row.unwrap_or_default());
-    walk.tour.press(&[ENTER]);
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(Command::Add) });
     let caption = walk.caption();
-    walk.tour.expect(!caption.is_empty(), "ENTER on the Scales list's last row opens no page");
+    walk.tour.expect(!caption.is_empty(), "the foot's Add on the Scales list opens no page");
     walk.leave();
     let added = sidebar_rows_shown(walk).into_iter().find(|row| !before.contains(row));
-    walk.tour.expect(added.is_some(), "ENTER on the Scales list's last row adds no scale");
+    walk.tour.expect(added.is_some(), "the foot's Add on the Scales list adds no scale");
     walk.tour.click_row(&added.unwrap_or_default());
     walk.tour.press(&[RENAME]);
     let _: Value = walk.tour.ask(&UiDoorStep::TypeBox { text: RENAMED.to_string() });

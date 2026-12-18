@@ -12,7 +12,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_document::testing::fixtures;
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
-use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
@@ -26,7 +25,7 @@ use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL};
-use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
+use llamatron_strings::text::window::MSG_WINDOW_NO_GROUP;
 
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET, WIZARD_SEED};
@@ -106,7 +105,7 @@ fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
 /// (refused a name too long or taken), copied and deleted, each one step of the history, the list in name order all
 /// along, and
 /// an item something uses is refused deletion with its uses listed; where it edits none, as the draws and the mixers,
-/// the list has no row that adds and no key of the lists changes the set.
+/// no key of the lists changes the set.
 #[test]
 fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
@@ -116,7 +115,6 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
         window.choose_icon(at);
         if !mode.list().is_added_to {
             let before = setlist(&window);
-            assert!(window.sidebar().list.rows.iter().all(|row| !row.is_new_item), "{mode:?}");
             for key in [ADD_KEY, RENAME_KEY, COPY_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
                 press_keys(&mut window, &[key]);
                 window.session.go_back();
@@ -134,7 +132,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
 /// One mode's walk, as the test above says.
 fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     let shown_before = shown_names(window);
-    let added = add_by_the_last_row(window, at, mode);
+    let added = add_by_the_foots_button(window, at, mode);
     let section = section_of(window, &added).expect("the item added is the set's");
     rename(window, &added, shown_before.first().map(String::as_str), mode);
     assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
@@ -159,20 +157,19 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     refuse_deleting_a_used_item(window, mode)
 }
 
-/// ENTER on the list's last row adds an item, a pattern's name asked and a generator's kind chosen, each the first
-/// offered; the item's name.
-fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: SidebarMode) -> String {
+/// The foot's Add pressed adds an item, a pattern's name asked and a generator's kind chosen, each the first offered;
+/// the item's name.
+fn add_by_the_foots_button(window: &mut UiWindow, at: usize, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
-    click_sidebar_row(window, MSG_WINDOW_ADD_ROW);
-    press_keys(window, &[Key::Enter]);
+    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Add }));
     if window.has_subwindow() {
         press_keys(window, &[Key::Enter]);
     }
     window.show_arrange();
     window.choose_icon(at);
     let added = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
-    let added = added.unwrap_or_else(|| panic!("ENTER on {MSG_WINDOW_ADD_ROW} adds to {mode:?}"));
+    let added = added.unwrap_or_else(|| panic!("the foot's Add adds to {mode:?}"));
     assert_one_step(window, &before, &format!("adding to {mode:?}"));
     added
 }
@@ -201,10 +198,10 @@ fn rename(window: &mut UiWindow, name: &str, taken: Option<&str>, mode: SidebarM
 }
 
 /// The list's rows stand in the order of the names it shows, whatever their letters' case, under each group's heading
-/// where it heads its groups, the row that adds last.
+/// where it heads its groups.
 fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
     let mut groups: Vec<Vec<String>> = vec![Vec::new()];
-    for row in window.sidebar().list.rows.iter().filter(|row| !row.is_new_item) {
+    for row in &window.sidebar().list.rows {
         match (&row.group, groups.last_mut()) {
             (None, Some(group)) => group.push(row.name().to_string()),
             _ => groups.push(Vec::new()),
@@ -215,8 +212,6 @@ fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
         sorted.sort_by_key(|name| name_order((mode.list().label)(name)));
         assert_eq!(names, sorted, "the list stands in name order in {mode:?}");
     }
-    let last = window.sidebar().list.rows.last().map(|row| row.is_new_item);
-    assert_eq!(last, Some(true), "the row that adds is last in {mode:?}");
 }
 
 /// An item something uses, where the mode lists one and its set refuses deleting it, is refused in a dialog listing
@@ -416,19 +411,17 @@ fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
     window.choose_icon(at);
 }
 
-/// Every mode whose list `A` adds to ends its list in one row, + Add, and no other mode's list does.
+/// No mode's list has a row that adds: every mode whose list `A` adds to shows Add at its foot instead, and no other
+/// mode does (the user, 2026-12-18).
 #[test]
-fn every_mode_that_adds_ends_its_list_in_add_and_no_other_does() {
+fn every_mode_that_adds_shows_add_at_its_foot_and_no_list_has_a_row_that_adds() {
     let mut window = wizard_window();
     for mode in window.modes() {
         show_mode(&mut window, mode);
         let rows = window.sidebar().list.rows;
-        let adding: Vec<&str> =
-            rows.iter().filter(|row| row.is_new_item).map(|row| row.name()).collect();
-        let adds = window.availability(Command::Add) != Availability::Hidden;
-        let expected: &[&str] = if adds { &[MSG_WINDOW_ADD_ROW] } else { &[] };
-        assert_eq!(adding, expected, "{mode:?}");
-        assert_eq!(rows.last().is_some_and(|row| row.is_new_item), adds, "{mode:?}: the last row");
+        assert!(!rows.iter().any(|row| row.is_new_item), "{mode:?}: a row that adds");
+        let adds = mode.list().is_added_to;
+        assert_eq!(foot_has(&mut window, Command::Add), adds, "{mode:?}: Add at the foot");
     }
 }
 
@@ -462,9 +455,14 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
 /// The sidebar's foot's Delete button stands where the keys are on an item that can be deleted: in the sidebar the
 /// row's, on the glass the page's.
 fn foot_deletes(window: &mut UiWindow) -> bool {
+    foot_has(window, Command::Delete)
+}
+
+/// Whether the sidebar's foot, as the page is sent it, shows the command's button.
+fn foot_has(window: &mut UiWindow, command: Command) -> bool {
     window.described.sidebar = None;
     let sidebar = window.description().sidebar.expect("a sidebar forgotten is described again");
-    sidebar.buttons.iter().any(|button| button.action == Command::Delete)
+    sidebar.buttons.iter().any(|button| button.action == command)
 }
 
 /// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's

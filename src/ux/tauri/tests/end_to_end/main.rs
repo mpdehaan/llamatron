@@ -191,8 +191,7 @@ pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
         reader.click_group();
         reader.click_subwindow_row(&name);
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        let names =
-            rows.into_iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string());
+        let names = rows.into_iter().map(|row| row.name().to_string());
         groups.push((name, names.collect()));
     }
     groups

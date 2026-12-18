@@ -89,7 +89,7 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
         format!("after {after}, Left from the glass's left edge: {in_sidebar:?}"),
     );
     let (Some(first), Some(last)) = (places.first_row, places.last_row) else {
-        return tour.fault(format!("after {after}, the sidebar lists no row"));
+        return the_keys_pass_a_list_of_no_rows(tour, &in_sidebar, places.foot, after);
     };
     tour.click_row(&first);
     let headings = places.headings_above;
@@ -109,6 +109,28 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     }
     the_keys_leave_the_lists_last_row_through_the_foot(tour, &last, places.foot, after);
     let _: Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// Left from the glass passes a list of no rows to the foot, where the mode has buttons, and Up from the foot lands
+/// on the controls above the list.
+fn the_keys_pass_a_list_of_no_rows(
+    tour: &mut UiTour,
+    from_glass: &UiCursorWords,
+    foot: usize,
+    after: &str,
+) {
+    if foot == 0 {
+        return tour.fault(format!("after {after}, the sidebar lists no row and has no foot"));
+    }
+    tour.expect(
+        from_glass.foot.is_some(),
+        format!("after {after}, Left from the glass past a list of no rows: {from_glass:?}"),
+    );
+    let up = cursor_after(tour, &[UP]);
+    tour.expect(
+        up.is_in_box || up.is_on_group,
+        format!("after {after}, Up from the foot past a list of no rows: {up:?}"),
+    );
 }
 
 /// Down from the list's last row lands on the foot's buttons, where the mode has any, else stays in the list; Right

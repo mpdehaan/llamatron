@@ -64,9 +64,10 @@ pub static TOP_BAR: Bar = Bar::new(&[
 pub const TOP_BAR_ORDER: [Bar; 5] =
     [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
-/// The sidebar's foot's, each shown in the modes it belongs to: the Patterns mode's Group, and Delete, acting on what
-/// the keys are on, where it can be deleted. No Add: the list's own "+ Add" row adds (LCD.8).
-pub static SIDEBAR_FOOT: Bar = Bar::new(&[&[Command::Group, Command::Delete]]);
+/// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds, the Patterns
+/// mode's Group, and Delete, acting on what the keys are on, where it can be deleted. The list has no row that adds:
+/// the foot's Add alone does (the user, 2026-12-18).
+pub static SIDEBAR_FOOT: Bar = Bar::new(&[&[Command::Add, Command::Group, Command::Delete]]);
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: Bar = Bar::new(&[&[Command::ChooseInDialog, Command::Cancel]]);

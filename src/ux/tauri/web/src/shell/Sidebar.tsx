@@ -10,8 +10,8 @@
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
 // width but where the group's field stands beside it, in a mode with groups, the group filtering the list as the
 // text does; and under them the list, scrolling inside the pane, its scroll mark at its right edge standing only where
-// it holds more than it shows (LCD.8); and at its foot the mode's buttons, large,
-// two a row, each its icon and its word, the one under the keys' cursor in the cursor's color while the keys are there.
+// it holds more than it shows (LCD.8); and at the glass's foot the mode's buttons, drawn on the glass by their words as
+// every button on the glass is, the one under the keys' cursor inverted while the keys are there.
 // A mode's icon is found by its name and its words under the pointer come from Rust; the sidebar is marked with the
 // region of it the keys are in.
 import type { RefObject } from 'preact';
@@ -98,9 +98,9 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
               </div>
               <ScrollMark />
             </div>
-          </div>
-          <div class="sidebar-foot">
-            <ButtonBar buttons={sidebar.buttons} cursor={sidebar.foot_cursor} />
+            <div class="sidebar-foot">
+              <ButtonBar buttons={sidebar.buttons} cursor={sidebar.foot_cursor} />
+            </div>
           </div>
         </>
       )}

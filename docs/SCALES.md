@@ -22,7 +22,7 @@ Click the second sidebar mode, or press `Ctrl+L`, to list the set's scales.
 | Key | What it does |
 | --- | --- |
 | `ENTER` | Opens the scale. A click opens it also. |
-| `A`, or `ENTER` on `+ Add` | Adds a C major scale and opens it |
+| `A`, or the Add button under the list | Adds a C major scale and opens it |
 | `N` | Renames it |
 | `C` | Copies it |
 | `Bksp` | Deletes it, after asking. A scale in use is refused, and the dialog lists its uses. |
