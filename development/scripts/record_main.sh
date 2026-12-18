@@ -5,8 +5,8 @@
 
 # What it does: makes the record of the window of main's newest commit once, into scratch/records/main_<commit> in
 # the repository's own folder, so that every work lane holds its own record to one record of main, made once for each
-# commit of main. It records in the one worktree kept at main, scratch/worktrees/before (made the first time), brought
-# to main's newest commit, with that worktree's llamatron-helper built in the check's profile (commit-check), which
+# commit of main. It records in the one worktree kept at main, scratch/worktrees/before (made the first time, its
+# page's packages installed), brought to main's newest commit, with that worktree's llamatron-helper built in the check's profile (commit-check), which
 # shares its build with the record's tests. A record of the commit already made is left as it is; a record that fails
 # leaves nothing under the commit's name, so that the next run makes it again.
 #
@@ -30,6 +30,12 @@ if [ ! -d "$tree" ]; then
     git worktree add --detach "$tree" main
 fi
 git -C "$tree" switch --detach main
+# The page's packages, installed from its lock file where npm finds one missing or at another version, as in a new
+# worktree, for the tours' build of the page.
+page="$tree/src/ux/tauri/web"
+if ! npm --prefix "$page" ls --silent >/dev/null 2>&1; then
+    npm --prefix "$page" ci --no-audit --no-fund --loglevel=error
+fi
 cargo build --manifest-path "$tree/src/Cargo.toml" --profile commit-check --quiet -p llamatron-helper
 making="$record.making"
 env -C "$tree" src/target/commit-check/llamatron-helper record-window "$making"
