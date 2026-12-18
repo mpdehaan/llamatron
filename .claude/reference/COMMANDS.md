@@ -11,7 +11,7 @@ them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` 
 folder) for developing it. No tool needs Python; the retired Python program is in git history before the commit that
 removed it (`git log --grep "The retired Python program's code is removed"`).
 
-User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
+User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`; where sccache is installed, it sends every compile of its targets and of the scripts they run through it, into one cache of at most 10 GB in the main folder's `scratch/sccache`, which every worktree shares (a build run outside `Makefile.dev`, such as `sh build.sh` typed alone, compiles uncached). Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
 
 ## Testing an Area
 
@@ -34,6 +34,7 @@ make                           # the Makefile's targets, those of playing llamat
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh                    # llamatron's window, its backend within it, built into src/target/release/llamatron by
                                #   development/scripts/build_window.sh (the page's type check and build, then the program), the full optimized build,
+                               #   its debug information in src/target/release/llamatron.dSYM beside the program, which is stripped of it,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the computer's default output; never builds

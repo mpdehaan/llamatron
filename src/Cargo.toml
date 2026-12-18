@@ -8,26 +8,42 @@
 resolver = "2"
 members = ["midi", "core", "../development/checks", "synthesis", "backend", "math", "strings", "model", "music_theory", "drawing", "song_writing", "engine", "exporters", "importers", "document", "playback", "session", "../development/helper", "tests", "ux", "ux/tauri"]
 
+# The release's debug information is written to a file of its own beside the program (llamatron.dSYM on macOS), and the
+# program itself is stripped of it: a crash's report still finds its lines there, and the program is smaller to ship.
 [profile.release]
 opt-level = 3
 lto = "thin"
 codegen-units = 1
 panic = "unwind"
 debug = 1
+split-debuginfo = "packed"
+strip = "debuginfo"
 
 # The quick build the tests run in keeps only line numbers for its debug information: a failing test's panic still says
 # where, and each test binary is several times smaller to write and link than with full debug information.
 [profile.dev]
 debug = "line-tables-only"
 
+# The outside libraries are built with no debug information in every profile (the commit check's and the tests' inherit
+# these), so that their builds are smaller and quicker to write; llamatron's own crates keep theirs.
+[profile.release.package."*"]
+debug = false
+
+[profile.dev.package."*"]
+debug = false
+
 # The commit check's build: as optimized as the release, but compiled on many threads, without link-time optimization
 # and reusing earlier work, so that a small change builds in seconds. Every export it makes is held byte for byte to the
-# committed answers, as the release's are; build.sh and the push build and test the release itself.
+# committed answers, as the release's are; build.sh and the push build and test the release itself. Its programs keep
+# their debug information in the compiled files they were linked from, as the quick build's do, since gathering it into
+# a file of its own at every link would slow each test program's build.
 [profile.commit-check]
 inherits = "release"
 lto = false
 codegen-units = 16
 incremental = true
+split-debuginfo = "unpacked"
+strip = "none"
 
 # The synths and the spectrum they are measured by are compiled optimized even in the quick build the tests use, since
 # their tests play hundreds of notes and unoptimized audio code runs about ten times slower; the rest stays quick to

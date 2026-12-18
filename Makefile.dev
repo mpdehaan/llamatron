@@ -11,6 +11,17 @@ include Makefile
 
 .DEFAULT_GOAL := targets
 
+# The compiler's cache, sccache, where it is installed: every compile of every command here, and of the scripts they
+# run, goes through it, into one cache of at most 10 GB in the scratch folder of the repository's main folder, which
+# every worktree shares, so that a new worktree reuses what any other compiled. Crates compiled incrementally, the
+# workspace's own in the quick and the check's builds, are compiled as before, uncached.
+COMPILER_CACHE := $(shell command -v sccache)
+ifneq ($(COMPILER_CACHE),)
+export RUSTC_WRAPPER := $(COMPILER_CACHE)
+export SCCACHE_DIR := $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))scratch/sccache
+export SCCACHE_CACHE_SIZE := 10G
+endif
+
 HELPER := src/target/release/llamatron-helper
 # Every comparison with the recorded answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
