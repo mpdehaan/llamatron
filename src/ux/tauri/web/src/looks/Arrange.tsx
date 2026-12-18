@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The arrange look on the glass: the song's grid, scrolling inside the glass while the corner and the tracks' headers
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
-// row under the scenes adds a scene. Each place is a box with room round it: the headers in a light tint of the ink,
-// each with a heavier rule on the side facing the clips; a clip outlined; an empty cell dashed with a dim "+"; a line
+// row under the scenes adds a scene. Each place is a box with room round it: the headers a lighter shade than the
+// glass, each with a heavier rule on the side facing the clips; a clip outlined; an empty cell dashed with a dim "+"; a line
 // in the room before the drum tracks parts them from the others, down to the `+` row. The places that add are dashed:
 // a `+` column's header and the `+` row's `+` heavier than a `+` column's cells. The `+` row is drawn whole, an empty
 // cell under every track that only a drag lands on, with no box. The "+" comes in the description. A scene's or a clip's play button stands at
@@ -12,8 +12,9 @@
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
 // SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a scene or a clip
-// plays, its play head sweeps across its box, as on the Roll. While a drag carries
-// something over the grid, the cursor stands where it would land, its words green, as the tracker draws a move.
+// plays, a steady glowing rectangle lights its box and its play head sweeps across it, as on the Roll. While a drag
+// carries something over the grid, the cursor stands where it would land, its words green, as the tracker draws a
+// move.
 import type {
   UiArrangeCell,
   UiArrangeDescription,
@@ -29,6 +30,20 @@ import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 /** The class of a cell of the `+` row under the scenes, which only a drag lands on: no box, and the line before the
  * drum tracks stops above it. */
 const ADD_ROW_CELL = 'clip-cell add-row';
+
+/** The class of the rectangle that lights a box while it plays, which the style sheet shows by its play button's
+ * state. */
+const LIT_FRAME = 'lit-frame';
+
+/** What a box that plays, a scene's header or a clip, shows while it plays: its lit rectangle and its play head. */
+function PlayingLights({ light }: { light: UiLightId }) {
+  return (
+    <>
+      <span class={LIT_FRAME} />
+      <BoxPlayHead light={light} />
+    </>
+  );
+}
 
 /** The class a thing on the grid takes where the cursor is on it. */
 function marked(base: string, target: UiTargetId, cursor: UiTargetId | null): string {
@@ -137,7 +152,7 @@ function Cell({
             <Name text={clip.name} />
             <span class="marks">{clip.marks}</span>
           </span>
-          <BoxPlayHead light={clip.light} />
+          <PlayingLights light={clip.light} />
         </>
       ) : (
         addText
@@ -193,7 +208,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
               <Name text={header.name} />
               <span class="length">{header.length_text}</span>
             </span>
-            <BoxPlayHead light={header.light} />
+            <PlayingLights light={header.light} />
           </div>
           {byGroupOf(arrange, cells).map((groupCells, group) => (
             <>

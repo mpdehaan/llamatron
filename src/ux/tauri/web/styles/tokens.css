@@ -184,9 +184,9 @@
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */
   --arrange-gear-size: calc(var(--glass-line) * 0.75);
-  /* Arrange's boxes: a header's light tint of the ink and its heavier rule on the side facing the clips; a clip's
-     outline; an empty cell's dashed outline and its dim "+" (the user's mockup). */
-  --arrange-header-tint: color-mix(in srgb, var(--glass-ink) 22%, transparent);
+  /* Arrange's boxes: a header a lighter shade than the glass, and its heavier rule on the side facing the clips; a
+     clip's outline; an empty cell's dashed outline and its dim "+" (the user's mockup). */
+  --arrange-header-tint: rgb(255 255 255 / 25%);
   --arrange-box-line: var(--heavy-line);
   --arrange-header-rule: 4px;
   --arrange-empty-line: color-mix(in srgb, var(--glass-ink) 30%, transparent);
@@ -199,16 +199,9 @@
   --arrange-divider-width: 2px;
   --arrange-drums-room: 12px;
   --arrange-drums-extra: calc(2 * var(--arrange-drums-room) + var(--arrange-divider-width));
-  /* The steady light behind the playing scene's header and each playing clip (the user's mockup): the backlight
-     brightened inside the box, and a soft glow round it, its spread measured from the box although a shadow starts at
-     the outer edge of the box's margin. */
-  --arrange-lit: rgb(255 255 255);
-  --arrange-lit-scene: color-mix(in srgb, var(--arrange-lit) 30%, transparent);
-  --arrange-lit-clip: color-mix(in srgb, var(--arrange-lit) 22%, transparent);
-  --arrange-lit-scene-glow: 0 0 18px calc(6px - var(--arrange-margin))
-    color-mix(in srgb, var(--arrange-lit) 35%, transparent);
-  --arrange-lit-clip-glow: 0 0 16px calc(4px - var(--arrange-margin))
-    color-mix(in srgb, var(--arrange-lit) 30%, transparent);
+  /* How far inside the playing scene's header and each playing clip their steady glowing rectangle stands from the
+     box's outline: clear of a header's heavier rule, which reaches 2px into the box. */
+  --arrange-lit-inset: 4px;
 
   /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the sidebar; and the stripe in the
      top bar, as tall as its buttons, with a little plain bar at each end (its margin and the bar's gap), the status

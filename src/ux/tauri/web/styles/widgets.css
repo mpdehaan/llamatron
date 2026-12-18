@@ -1026,7 +1026,7 @@
 }
 
 /* What stays in place covers the cells scrolled under it, margins included, with the backlight and its scanlines; a
-   header's box is filled in the ink's light tint over them, outlined in the ink. */
+   header's box is filled a lighter shade over them, outlined in the ink. */
 .corner,
 .track-header,
 .scene-header {
@@ -1082,30 +1082,23 @@
 }
 
 .scene-header:not(.add) {
-  --arrange-rule-shadow: inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
-  box-shadow: var(--arrange-rule-shadow);
+  box-shadow: inset calc(var(--arrange-box-line) - var(--arrange-header-rule)) 0 0 var(--glass-ink);
 }
 
-/* The playing scene's header and each playing clip lit, steadily, with a glow round the box, while it plays, until it
-   stops (a clip queued to stop still plays); a clip queued to start is not lit. A scene's header lit more than a clip.
-   A clip's box takes no fill but this one, under the cursor's. */
-.scene-header {
-  --arrange-lit-fill: var(--arrange-lit-scene);
-  --arrange-lit-glow: var(--arrange-lit-scene-glow);
+/* The playing scene's header and each playing clip lit while it plays, until it stops (a clip queued to stop still
+   plays): a steady rectangle of the play head's glowing light inside the box, never pulsing; a clip queued to start is
+   not lit. */
+.lit-frame {
+  display: none;
+  position: absolute;
+  inset: var(--arrange-lit-inset);
+  border: var(--heavy-line) solid var(--play-head);
+  filter: var(--play-glow);
+  pointer-events: none;
 }
 
-.clip-cell {
-  --arrange-fill: transparent;
-  --arrange-lit-fill: var(--arrange-lit-clip);
-  --arrange-lit-glow: var(--arrange-lit-clip-glow);
-  --arrange-rule-shadow: 0 0 transparent;
-  background-image: linear-gradient(var(--arrange-fill), var(--arrange-fill));
-  background-clip: padding-box;
-}
-
-.arrange-grid > .playable:has(> .play-button:is([data-state='Playing'], [data-state='QueuedToStop'])) {
-  --arrange-fill: var(--arrange-lit-fill);
-  box-shadow: var(--arrange-rule-shadow), var(--arrange-lit-glow);
+.arrange-grid > .playable:has(> .play-button:is([data-state='Playing'], [data-state='QueuedToStop'])) > .lit-frame {
+  display: block;
 }
 
 .corner {
