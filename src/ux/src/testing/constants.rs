@@ -58,6 +58,8 @@ pub const RECORD_EXTENSION: &str = "jsonl";
 pub const NEW_SONG: &str = "b side";
 /// The file a new set is saved to, named without its suffix, which Save adds.
 pub const NEW_SET_FILE: &str = "saved_new_set";
+/// The file the test of Save's dim look saves a new set to, named without its suffix.
+pub const DIM_SAVE_FILE: &str = "saved_while_dim";
 /// The tests' set's track that plays a kit, the voice of it the tests choose, by its number from 1, and the name they
 /// rename it to.
 pub const KIT_TRACK: &str = "drums";

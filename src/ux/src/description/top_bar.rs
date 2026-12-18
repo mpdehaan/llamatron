@@ -11,7 +11,7 @@ use crate::description::button_bar::UiBarButton;
 use crate::window::glass::UiGlassColor;
 
 /// Whether the box's look is switched off by its power key, the bar's last; from the bar's left, after the sidebar's
-/// mode keys, Back to Arrange; the set's file name and whether the set has changes not saved; the set's buttons; the song's
+/// mode keys, Back to Arrange; the set's file name; the set's buttons; the song's
 /// button; the Song wizard's; the buttons filling from the bar's right, the keys list and the power key last; and the
 /// clock. The keys' cursor is on the button of an action while the keys are on the bar.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -20,7 +20,6 @@ pub struct UiTopBarDescription {
     pub is_off: bool,
     pub arrange_buttons: Vec<UiBarButton>,
     pub set_name: String,
-    pub is_set_unsaved: bool,
     pub set_buttons: Vec<UiBarButton>,
     pub song: UiSongButton,
     pub wizard_buttons: Vec<UiBarButton>,

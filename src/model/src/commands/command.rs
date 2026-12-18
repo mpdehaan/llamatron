@@ -237,7 +237,11 @@ static DEFINITIONS: [(Command, CommandDefinition); 92] = [
         Command::ImportMidi,
         everywhere(ActionTitle::IMPORT_MIDI, Some(Icon::FileImport), &HostRequest(ChooseMidiFile)),
     ),
-    (Command::Save, everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))),
+    (
+        Command::Save,
+        everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))
+            .when(Decided(save)),
+    ),
     (Command::NewSet, everywhere(MSG_NEW_SET_BUTTON, None, &Operation(&NEW_SET, SetFile))),
     (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None, &HostRequest(ChooseSavePath))),
     (
@@ -724,6 +728,17 @@ fn listen(context: &CommandContext) -> Availability {
         Availability::Active
     } else {
         Availability::Enabled
+    }
+}
+
+/// Save's availability: always available, its key, button and menu item saving wherever it is pressed; only its look
+/// follows whether the set has unsaved changes, shown dim while it has none and in its own ink once it has some, so
+/// that Save is the one button shown dim that still acts (the user, 2026-12-18).
+fn save(context: &CommandContext) -> Availability {
+    if context.has(Fact::HasUnsavedChanges) {
+        Availability::Enabled
+    } else {
+        Availability::Idle
     }
 }
 

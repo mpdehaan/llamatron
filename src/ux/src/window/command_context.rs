@@ -68,6 +68,7 @@ impl UiWindow {
         let address = self.page_address();
         CommandContext::of(
             [
+                (Fact::HasUnsavedChanges, self.session.document.is_dirty()),
                 (Fact::DialogAsks, self.has_answer()),
                 (Fact::PickerOpen, self.has_picker_dialog()),
                 (Fact::NoticeOpen, self.session.notice().is_some()),

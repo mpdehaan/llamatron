@@ -217,14 +217,13 @@
   --page-glass-near: calc(var(--case-margin) - var(--gap));
   --top-bar-height: 52px;
   /* The set's file name's box and the song's button, each one fixed width in every window, so that nothing after them
-     moves; and the ink of a name whose set or song has changes not saved. Together they leave the bar room for every
+     moves. Together they leave the bar room for every
      button it may show at the window's least width, the clock ending where the glass does, the stripe taking the room
      of a wider window; the box holds a name such as "duck_blur.yml" whole, as the text UI showed the set's whole name,
      and a song's name longer than its button is cut (3925 C). */
   --set-name-width: 16ch;
   --song-button-width: 15ch;
   --top-bar-icon-size: 14px;
-  --unsaved-ink: #ff3b3b;
   /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */
   --top-bar-middle-ink: #ffd84a;
   /* A dropdown from the top bar: a plain gray rectangle. */

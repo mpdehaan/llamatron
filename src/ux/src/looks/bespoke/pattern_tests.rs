@@ -533,6 +533,39 @@ fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usua
     assert!(views_held_to(&mut reader, &FIVE_EIGHT_TWO_THREE) > 0);
 }
 
+/// A field of choices on the open pattern's Details given a value as a person gives it: a click on Details's tab, a
+/// click on the field opening its picker, and a click on the value's row choosing it.
+fn choose_on_details(reader: &mut UiDescriptionReader, label: &str, value: &str) {
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    assert!(reader.click(label, UiClickCount::Single), "Details shows {label}");
+    assert!(reader.click_subwindow_row(value), "{label}'s picker offers {value}");
+    assert_eq!(reader.value(label), Some(value));
+}
+
+/// 7/8 in its usual 2+2+3, the meter cases' fourth.
+const SEVEN_EIGHT: &UiMeterCase = &METER_CASES[3];
+
+/// 7/8 at 1/16 steps counted 2+3+2: groups at steps 5 and 11.
+const SEVEN_EIGHT_TWO_THREE_TWO: UiMeterCase = UiMeterCase {
+    grouping: Some("2+3+2"),
+    groups: &[5, 11],
+    beats: &[3, 7, 9, 13],
+    ..*SEVEN_EIGHT
+};
+
+/// The user's steps: a pattern's Time signature chosen as 7/8 on its Details, its views drawing 7/8's usual 2+2+3;
+/// then its Grouping chosen as 2+3+2 on its Details, its views drawing groups at steps 5 and 11.
+#[test]
+fn every_view_of_a_pattern_follows_its_grouping_chosen_after_its_time_signature() {
+    let seven = SEVEN_EIGHT;
+    let mut reader = on_one_bar_patterns(|_| {}, |_| {}, seven.bar_steps);
+    choose_on_details(&mut reader, MSG_TIME_SIGNATURE_LABEL, seven.signature);
+    assert!(views_held_to(&mut reader, seven) > 0);
+    let grouping = SEVEN_EIGHT_TWO_THREE_TWO.grouping.expect("a grouping");
+    choose_on_details(&mut reader, MSG_GROUPING_LABEL, grouping);
+    assert!(views_held_to(&mut reader, &SEVEN_EIGHT_TWO_THREE_TWO) > 0);
+}
+
 /// 5/8 at 1/16 steps in its usual 3+2, and counted 2+3.
 const FIVE_EIGHT: UiMeterCase = UiMeterCase {
     signature: "5/8",

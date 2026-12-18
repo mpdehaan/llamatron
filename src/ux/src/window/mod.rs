@@ -377,7 +377,6 @@ impl UiWindow {
             is_off: self.is_off,
             arrange_buttons: bar_buttons(&dispatcher, &[TOP_BAR_ARRANGE]),
             set_name: self.set_name(),
-            is_set_unsaved: self.session.document.is_dirty(),
             set_buttons: bar_buttons(&dispatcher, &[TOP_BAR_SET]),
             song,
             wizard_buttons: bar_buttons(&dispatcher, &[TOP_BAR_WIZARD]),

@@ -823,7 +823,7 @@ function isCursorOnTab(): boolean {
  * button's or a part of the song's button's action, the clock) with its box. */
 function topBar(): object {
   const things = [...document.querySelectorAll<HTMLElement>('.top-bar :is(.set-name, [data-action], .clock)')];
-  // A thing without an action by its own class alone, not a mark such as unsaved that it carries for a while.
+  // A thing without an action by its own class alone, not a mark such as the cursor that it carries for a while.
   const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
   return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }

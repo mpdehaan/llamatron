@@ -49,10 +49,10 @@ groove, tracks, draws and scenes.
   lit while another page is shown.
 - `← Esc`, which goes back one page, as `ESC` does. It is dim where there is
   nothing to go back to.
-- The set's file name, red while the set has unsaved changes. A set with no
-  file yet shows `(unsaved set)`.
+- The set's file name. A set with no file yet shows `(unsaved set)`.
 - Open, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
-  (`Ctrl+X`).
+  (`Ctrl+X`). Save is dim while everything is saved and lit once there are
+  unsaved changes. A click on Save saves even while it is dim.
 - The current song's name, which opens the song's settings. Its `▾` drops
   down the set's songs, to choose another or to add one with `+ Add`.
 - The song wizard, `Ctrl+W`. (not available in the application yet, porting

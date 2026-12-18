@@ -601,7 +601,7 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_programs_words() {
 #[test]
 fn save_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
     let window = test_window();
-    assert_eq!(window.availability(Command::Save), Availability::Enabled);
+    assert!(window.can_act(Command::Save), "Save acts with nothing unsaved");
     assert_eq!(window.availability(Command::Open), Availability::Enabled);
     let on_scene = [Command::Undo, Command::Redo, Command::Cut, Command::Copy, Command::Delete];
     for id in on_scene {

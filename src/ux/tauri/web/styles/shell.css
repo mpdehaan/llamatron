@@ -111,10 +111,6 @@ body {
   text-overflow: ellipsis;
 }
 
-.set-name.unsaved {
-  color: var(--unsaved-ink);
-}
-
 /* The song's button: its name, then its ▾, the two parts of one button of its own width, which a long name never
    widens. */
 .song-button {
@@ -143,8 +139,9 @@ body {
   border-left: var(--hairline) solid var(--button-outline);
 }
 
-/* The middle controls, the set's buttons and the Song wizard before the stripe, in yellow where they apply. */
-.top-bar .button-bar:not(.stripe ~ *) .bar-button:not(.greyed) {
+/* The middle controls, the set's buttons and the Song wizard before the stripe, in yellow where they apply and are not
+   idle. */
+.top-bar .button-bar:not(.stripe ~ *) .bar-button:not(.greyed, .idle) {
   color: var(--top-bar-middle-ink);
 }
 
@@ -245,8 +242,9 @@ body {
   text-align: right;
 }
 
-/* A bar of buttons: an icon, or the title where there is none; greyed where it does not apply, lit where it is on, in
-   green, with no glow. */
+/* A bar of buttons: an icon, or the title where there is none; greyed where it does not apply; idle in the greyed ink
+   but still pressed, sinking and lighting under the pointer as one that applies; lit where it is on, in green, with no
+   glow. */
 .button-bar {
   display: flex;
   align-items: center;
@@ -276,8 +274,11 @@ body {
   color: var(--heading-ink);
 }
 
-.bar-button.greyed {
+.bar-button:is(.greyed, .idle) {
   color: var(--greyed-ink);
+}
+
+.bar-button.greyed {
   cursor: default;
 }
 
@@ -687,8 +688,8 @@ body {
   color: var(--glass-ink);
 }
 
-/* A button on the glass that does not apply, its word and box in the glass's unlit ink. */
-:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button.greyed {
+/* A button on the glass that does not apply or is idle, its word and box in the glass's unlit ink. */
+:is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:is(.greyed, .idle) {
   border-color: var(--glass-unlit);
   color: var(--glass-unlit);
 }

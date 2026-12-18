@@ -147,7 +147,7 @@ fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
 }
 
 /// The top bar the window describes now.
-fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
+pub(super) fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
     window.described.top_bar = None;
     window.description().top_bar.expect("a top bar forgotten is described again")
 }

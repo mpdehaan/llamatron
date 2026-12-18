@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
@@ -22,11 +23,11 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
+use crate::testing::constants::{DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
-use crate::window::tests::{choose, key};
+use crate::window::tests::{choose, key, top_bar};
 use crate::window::UiWindow;
 
 /// The actions of the buttons under the page shown.
@@ -184,6 +185,54 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     window.perform(choose(Command::Save));
     let read = Document::open(&file).expect("the saved set opens");
     assert!(read.setlist().song(NEW_SONG).is_some(), "Save writes the edit");
+}
+
+/// The top bar's Save button as it stands; none where the bar has no Save.
+fn top_bar_save(window: &mut UiWindow) -> Option<Availability> {
+    let bar = top_bar(window);
+    let save = bar.set_buttons.iter().find(|button| button.action == Command::Save);
+    save.map(|button| button.availability)
+}
+
+/// The top bar's Save is dim while the set has nothing unsaved and in its own ink once an edit leaves something
+/// unsaved, and a click on it while dim still saves: a new set's asks the system's chooser where it goes, and a saved
+/// set's marks it saved, the status naming its file.
+#[test]
+fn save_is_dim_with_nothing_unsaved_lit_after_an_edit_and_a_click_on_it_while_dim_still_saves() {
+    let mut window = UiWindow::on_set(None).expect("a new set opens");
+    assert_eq!(
+        top_bar_save(&mut window),
+        Some(Availability::Idle),
+        "a new set has nothing unsaved"
+    );
+    let asked = window.perform(choose(Command::Save));
+    let offer = save_as_offer(None);
+    assert_eq!(
+        asked,
+        [UiEngineRequest::ChooseFile(FileChoice::SaveAs { offer })],
+        "Save dim still saves"
+    );
+    let path = saved_path(DIM_SAVE_FILE);
+    let file = typed_set_path(&path.display().to_string()).expect("the file is named");
+    let _ = std::fs::remove_file(&file);
+    window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) }));
+    assert!(file.exists(), "the file chosen is written");
+    assert_eq!(
+        top_bar_save(&mut window),
+        Some(Availability::Idle),
+        "a saved set has nothing unsaved"
+    );
+    let song = window.session.document.current_song_name().to_string();
+    let renamed = (window.session.document)
+        .change_whole_set(|scope, _| ListedItem::song(&song).rename(scope, NEW_SONG));
+    renamed.expect("the song is renamed");
+    window.session.document.record_edit();
+    assert_eq!(top_bar_save(&mut window), Some(Availability::Enabled), "an edit lights Save");
+    window.perform(choose(Command::Save));
+    assert_eq!(top_bar_save(&mut window), Some(Availability::Idle), "Save leaves nothing unsaved");
+    window.perform(choose(Command::Save));
+    let status = window.session.status().text.clone();
+    assert!(status.contains(&file.display().to_string()), "Save dim marks the set saved: {status}");
 }
 
 /// Save As asks the system's chooser, and saves a copy where it says; Save on a protected set asks first, YES going on

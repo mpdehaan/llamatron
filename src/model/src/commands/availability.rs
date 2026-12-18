@@ -5,28 +5,32 @@
 //! reads, the part of the program whose commands a command is one of, and the rule each command declares.
 
 /// Whether a command can be used: it can; it is on already, shown lit and taking no key, such as Play while playing;
-/// it is shown greyed; or it is no part of what is shown, and its button is not shown.
+/// it can, shown dim as a greyed one is because nothing waits for it, such as Save while nothing is unsaved; it is
+/// shown greyed; or it is no part of what is shown, and its button is not shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum Availability {
     Enabled,
     Active,
+    Idle,
     Disabled,
     Hidden,
 }
 
 impl Availability {
     /// Whether a command of this availability acts when its key, its button or its menu item is pressed: where it is
-    /// enabled, and where it is on, pressing it again turning it off (2568 A, 2713 A).
+    /// enabled; where it is on, pressing it again turning it off (2568 A, 2713 A); and where it is idle, shown dim but
+    /// acting all the same.
     pub fn can_act(self) -> bool {
-        matches!(self, Availability::Enabled | Availability::Active)
+        matches!(self, Availability::Enabled | Availability::Active | Availability::Idle)
     }
 }
 
 /// A fact of where the person is that a command's availability reads: a dialog open, and which; what the page shown
-/// is; what its cursor is on; what the sidebar shows; what plays.
+/// is; what its cursor is on; what the sidebar shows; what plays; whether the set has unsaved changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fact {
+    HasUnsavedChanges,
     DialogAsks,
     PickerOpen,
     NoticeOpen,
