@@ -942,7 +942,14 @@ drag look (3356 A: where it came from dashed and dim, a label with icon and name
 where it lands, nothing where it cannot, ESC puts it back; one look for every drag, Arrange's and the sidebar's; 3357 A: a pattern dropped on a clip's Patterns list is inserted
 where it is dropped, a heavy bar between rows showing where, on "+ Add" at the end; a row of that list dragged to
 another place in it reorders it (the user)); the
-"+" columns and row; the repeat counts. The mockup is scratch/lcd_mockups/project/Arrange.dc.html.
+"+" columns and row; the repeat counts.
+The user, 2026-12-17, on Arrange being drab on green: (1) the red and white glasses are removed, leaving green and blue;
+(2) track and scene headers a lighter shade than the glass; (3) the lit state drawn as a glowing white rectangle inside
+the box's inner margin (on both glasses), since the lighter headers no longer stand out by a fill; (4) the play head
+on Arrange, a glowing line sweeping across each playing clip and the playing scene, as on the Roll; (5) each track's
+kind (keyboard for melodic, drum for drums) as an icon in its header, right-justified. 3358 is moot (white removed).
+3359 (the user): in the drag look's label on the pointer, a track shows its kind's icon and a scene shows its name
+alone ("no need for a scene icon as it would not add any information"). The mockup is scratch/lcd_mockups/project/Arrange.dc.html.
 Order of what is left (the user, 2026-12-17: "arrange and the sidebar sooner than dialogs and the keyboards. arrange
 before the sidebar also"): the time signature's lines and Grouping (building); the Roll's taller rows (3316 A); step 6,
 Arrange; step 8, the sidebar; then step 5's batch 3 (the keyboards) and batch 4 (dialogs, pickers, tables); the
@@ -1374,6 +1381,10 @@ When a question waits on the user, do synth work that needs no mockup.
   over a quarter (the tresillo's 3+3+2), the bottom note in eighth meters, "(each beat)" and "(usual)" when unset;
   the picker's short list per meter (3351 A); the new time signatures 5/8, 6/4, 7/4, 10/8, 11/8, 13/8, 15/8 and the
   sorted order (3352 A).
+- 3360 A, with Grouping's counting: when a pattern's time signature is changed (its own, or the song's it takes) and
+  its length no longer fills whole bars, a dialog asks "Fit (pattern-1) to 9/8?" with buttons for the nearest whole-bar
+  lengths at or above the current one ("18 steps (1 bar)", "36 steps (2 bars)") and "Keep 16 steps"; the lengthening
+  adds empty steps at the end and never cuts notes; a pattern that fits is never asked about.
 - GEN-25, Phrasing from the meter (agreed 3335 A; its ideas file entry holds the design), right after UX-77's lines
   and grouping, which it needs; the three demos using Phrasing sound the same where possible, at least close.
 - A Back button in the top bar right after `←A` (the user, 2026-12-17): the arrow alone, its tooltip "Back (Esc)", doing

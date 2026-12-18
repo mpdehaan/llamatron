@@ -45,7 +45,12 @@ in the window's crate. Example: `]` on a field steps its value; Bksp on a used p
 the layout rules at every stop (text inside its lines, nothing cut, the cursor visible). Lives in the window program's
 end-to-end tests. Example: every way a person opens, moves between and leaves the pages. Every component a page offers
 has a screenshot of its settings, held by a test that walks the registries: set aside until the window has its own
-screenshot tool (1678 A).
+screenshot tool (1678 A). A tour is for layout and looks only (3363, the user): each stop pictures something no other
+stop shows and holds the layout rules there: each page kind and tab once, each state that changes the look (playing, a
+dialog or picker open, a drag) once, each built-in component once, and other window or type sizes only on pages whose
+layout changes with size. A tour never repeats a page kind in another set or instance, never changes a value and
+changes it back, and never holds editing behavior (a field's keys, clicks and values), which the window tests and the
+page walk hold, taking no pictures.
 
 **Sound.** What a synth, an effect or a setting sounds like, measured. A built-in synth's control, engine or effect is
 tested as a person plays it: the sound the session writes for it, through `sound_spec`, compiled and played by the
