@@ -28,8 +28,9 @@ pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
 /// The pattern group filter's first choice: every pattern (the default).
 pub const MSG_WINDOW_ALL_PATTERNS: &str = "(all)";
 /// The patterns in no group, wherever they are named: the pattern group filter's second choice, their heading in the
-/// sidebar's list, and the first row of Group's dialog, which takes a pattern out of its group.
-pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";
+/// sidebar's list (in capitals there), and the first row of Group's dialog, which takes a pattern out of its group
+/// (3393 A).
+pub const MSG_WINDOW_UNGROUPED: &str = "ungrouped";
 /// The last row of every list of the window that adds to it, the sidebar's, a clip's patterns' and the top bar's
 /// dropdown of songs: ENTER on it adds as Add does.
 pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";

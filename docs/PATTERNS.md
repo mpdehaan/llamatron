@@ -7,9 +7,9 @@ play patterns, and many clips can play the same one.
 
 Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. The box beside the search box chooses which
-group the list shows: `(all)`, the default, `(no group)`, or one group.
-Under `(all)`, each group's patterns stand under its heading, such as
-`- BASS`, the patterns in no group last under `- (NO GROUP)`. `ENTER` or a
+group the list shows: `(all)`, the default, `ungrouped`, or one group.
+Under `(all)`, each group's patterns stand under its shaded heading, such as
+`- BASS`, the patterns in no group last under `- UNGROUPED`. `ENTER` or a
 click on a heading folds its group, shown `+ BASS`, and again opens it. While
 the search box has text, every group shows the patterns that match it, folded
 groups included. Clearing the search folds those groups again.
@@ -23,7 +23,7 @@ listed](screenshots/pattern_details.png)
 | `A`, or the Add button under the list | Adds a melodic pattern by the name typed, into the group shown, and opens it. By default it is one bar long. |
 | `N` | Renames it |
 | `C` | Copies it |
-| `G` | Puts it in a group: `(no group)`, a group of the set, or a new group by the name typed |
+| `G` | Puts it in a group: `ungrouped`, a group of the set, or a new group by the name typed |
 | `Bksp` | Deletes it, after asking. A pattern in use is refused, and the dialog lists its uses. |
 
 The buttons under the list, Add, Group and Delete, do the same as `A`, `G`

@@ -301,7 +301,7 @@ mod tests {
         use llamatron_core::editing::described::HasSettings as _;
         use llamatron_core::editing::refused::Refused;
         use llamatron_model::objects::pattern::GROUP;
-        use llamatron_strings::text::window::MSG_WINDOW_NO_GROUP;
+        use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
         let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         let taken_out = "bounce";
         let ungroup = |pattern: &mut llamatron_model::objects::pattern::Pattern| {
@@ -313,7 +313,7 @@ mod tests {
         let headings: Vec<&str> =
             rows.iter().filter(|row| row.group.is_some()).map(UiListRow::name).collect();
         let groups = document.setlist().pattern_groups();
-        let titles = groups.iter().map(String::as_str).chain([MSG_WINDOW_NO_GROUP]);
+        let titles = groups.iter().map(String::as_str).chain([MSG_WINDOW_UNGROUPED]);
         let expected: Vec<String> =
             titles.map(|title| shown::section_heading(title, SectionState::Open)).collect();
         assert_eq!(headings, expected);

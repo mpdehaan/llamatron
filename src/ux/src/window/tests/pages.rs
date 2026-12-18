@@ -24,7 +24,7 @@ use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NO_GROUP,
+    MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED,
 };
 
 use crate::description::arrange::UiArrangeDescription;
@@ -366,7 +366,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
     assert_eq!(group(&reader).as_deref(), Some(MSG_WINDOW_ALL_PATTERNS), "every pattern first");
     assert!(reader.click_group());
     let picked = reader.subwindow_rows();
-    let first_two = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NO_GROUP].map(String::from);
+    let first_two = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED].map(String::from);
     assert_eq!(picked.get(..first_two.len()), Some(first_two.as_slice()), "{picked:?}");
     assert!(picked.iter().any(|name| name == chords), "{picked:?}");
     assert!(reader.click_subwindow_row(chords));

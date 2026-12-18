@@ -124,7 +124,6 @@ pub fn new_set() -> Result<Setlist, String> {
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(&pattern)),
                 (PatternWords::STEPS, Data::Whole(STEPS as i128)),
-                (PatternWords::GROUP, Data::text(&main)),
                 (PatternRowWords::DEGREE, Data::List(degrees)),
             ])]),
         ),
@@ -152,5 +151,13 @@ mod tests {
     fn a_new_sets_song_is_named_song_1() {
         let set = new_set().expect("a new set reads");
         assert_eq!(set.song_names(), ["song-1"]);
+    }
+
+    /// A new set's first pattern is in no group, organizing left to the person (the user, 2026-12-18).
+    #[test]
+    fn a_new_sets_first_pattern_is_in_no_group() {
+        let set = new_set().expect("a new set reads");
+        assert!(set.pattern_groups().is_empty(), "a new set has no group");
+        assert_eq!(set.patterns_in(None).len(), 1, "its one pattern is in no group");
     }
 }

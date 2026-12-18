@@ -1048,7 +1048,7 @@
 .corner,
 .track-header,
 .scene-header {
-  --arrange-fill: var(--arrange-header-tint);
+  --arrange-fill: var(--header-tint);
   background-color: var(--glass-backlight);
   background-image: linear-gradient(var(--arrange-fill), var(--arrange-fill)), var(--glass-scanlines);
   background-clip: padding-box, border-box;

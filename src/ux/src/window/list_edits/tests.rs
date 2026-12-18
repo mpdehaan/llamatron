@@ -25,7 +25,7 @@ use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL};
-use llamatron_strings::text::window::MSG_WINDOW_NO_GROUP;
+use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET, WIZARD_SEED};
@@ -301,7 +301,7 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     assert_one_step(&mut window, &before, "copying a group");
 }
 
-/// In a group of patterns, G's first row, (no group), takes the pattern under the cursor out of its group: one step of
+/// In a group of patterns, G's first row, ungrouped, takes the pattern under the cursor out of its group: one step of
 /// the history.
 #[test]
 fn group_s_first_row_takes_a_pattern_out_of_its_group() {
@@ -329,12 +329,12 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     };
     let UiPageDescription::List(list) = look.as_ref() else { panic!("a list of groups") };
     let first = list.rows.first().map(|row| row.name().to_string());
-    assert_eq!(first.as_deref(), Some(MSG_WINDOW_NO_GROUP), "(no group) is first");
+    assert_eq!(first.as_deref(), Some(MSG_WINDOW_UNGROUPED), "ungrouped is first");
     while window.session.picker().is_some_and(|(_, cursor)| cursor > 0) {
         press_keys(&mut window, &[Key::Up]);
     }
     press_keys(&mut window, &[Key::Enter]);
-    assert_eq!(group_of(&window, &pattern), None, "(no group) takes the pattern out of its group");
+    assert_eq!(group_of(&window, &pattern), None, "ungrouped takes the pattern out of its group");
     assert_one_step(&mut window, &before, "taking a pattern out of its group");
 }
 

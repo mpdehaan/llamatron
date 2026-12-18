@@ -186,9 +186,11 @@
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */
   --arrange-gear-size: calc(var(--glass-line) * 0.75);
-  /* Arrange's boxes: a header a lighter shade than the glass, and its heavier rule on the side facing the clips; a
-     clip's outline; an empty cell's dashed outline and its dim "+" (the user's mockup). */
-  --arrange-header-tint: rgb(255 255 255 / 25%);
+  /* A header's lighter shade than the glass: Arrange's track and scene headers, and the group headings of the
+     sidebar's list. */
+  --header-tint: rgb(255 255 255 / 25%);
+  /* Arrange's boxes: a header's heavier rule on the side facing the clips; a clip's outline; an empty cell's dashed
+     outline and its dim "+" (the user's mockup). */
   --arrange-box-line: var(--heavy-line);
   --arrange-header-rule: 4px;
   --arrange-empty-line: color-mix(in srgb, var(--glass-ink) 30%, transparent);

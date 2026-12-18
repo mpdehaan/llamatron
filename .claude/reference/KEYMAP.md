@@ -67,8 +67,8 @@ is fixed.
   foot's Add adds (Patterns: a melodic pattern by the name typed, into the group shown; Scales: a scale; Grooves: a
   groove; Generators: a generator of the kind chosen) · `N` Rename · `C` Copy · `Bksp` Delete (asks first; refused,
   listing its uses, for an item in use) · typing in the search box narrows the list
-- Patterns: `G` Group (a picker: `(no group)`, each group, a new one by the name typed) · on the group's name, `ENTER`
-  its picker (`(all)`, `(no group)`, each group), `N` Rename group, `C` Copy group · on a group's heading in the list
+- Patterns: `G` Group (a picker: `ungrouped`, each group, a new one by the name typed) · on the group's name, `ENTER`
+  its picker (`(all)`, `ungrouped`, each group), `N` Rename group, `C` Copy group · on a group's heading in the list
   (under `(all)`), `Space` or `ENTER` open/close, as a click does
 - Mixers and Draws: no Add, Rename, Copy or Delete
 - The foot's buttons: Add (every mode that adds), Group (Patterns), Delete

@@ -14,7 +14,7 @@ use llamatron_strings::text::messages::{
     MSG_NEW_PATTERN_PROMPT, MSG_RENAME_GROUP_PROMPT,
 };
 use llamatron_strings::text::names::{MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD};
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_NO_GROUP};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_UNGROUPED};
 use llamatron_strings::{errors, named};
 
 use crate::addresses::listed_item::ListedItem;
@@ -226,7 +226,7 @@ fn group_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog
                 answer: Answer::Word(word),
             };
             let rows = [
-                vec![word_row(MSG_WINDOW_NO_GROUP)],
+                vec![word_row(MSG_WINDOW_UNGROUPED)],
                 named_rows.collect(),
                 vec![word_row(MSG_NEW_GROUP_BUTTON)],
             ];

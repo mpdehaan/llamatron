@@ -529,11 +529,16 @@ body {
 }
 
 /* A group's heading in the list, "- BEATS" open or "+ TUNES" folded (LCD.8): its title in capitals from the row's left
-   edge over the mark's cell, so that the group's rows stand indented under it, a rule in the glass's ink under it. */
+   edge over the mark's cell, so that the group's rows stand indented under it, shaded as Arrange's headers are. */
 .sidebar-list .table-row.group-heading {
   margin-top: var(--gap);
-  border-bottom: var(--heavy-line) solid var(--glass-ink);
+  background: var(--header-tint);
   text-transform: uppercase;
+}
+
+/* Every heading after the first stands a line further from the group above it (the user, 2026-12-18). */
+.sidebar-list .table-row.group-heading ~ .table-row.group-heading {
+  margin-top: calc(var(--gap) + var(--glass-line));
 }
 
 .sidebar-list .table-row.group-heading > .cursor-mark {
