@@ -22,11 +22,6 @@ use crate::SPACE;
 const NOTE_INSET_DOTS: u32 = 1;
 /// The parts of a step a drag area reaches either side of a note's right edge: a quarter step each way (3288).
 const QUARTERS_OF_A_STEP: u32 = 4;
-/// The width of a note's drag handle, the dots its right side stands inside the note's right edge, and how far it
-/// stands out above and below the row.
-const HANDLE_WIDTH_DOTS: u32 = 2;
-const HANDLE_INSET_DOTS: u32 = 1;
-const HANDLE_OVERHANG_DOTS: u32 = 2;
 
 /// A note as it stands on a row on screen: the step it starts on, its first and last steps on screen, the dots across
 /// from the line at its first step's left to as far as it sounds, and the role of its box.
@@ -55,20 +50,13 @@ impl RollNoteBox {
         self.right.saturating_sub(reach)..self.right + reach
     }
 
-    /// The note's drag handle on a row drawn at a line: its drag area, the row's height, and its bar, inside the
-    /// note's right edge and standing out above and below the row.
+    /// The note's drag handle on a row drawn at a line: its drag area, the row's height.
     fn handle(&self, line: u32, reach: u32) -> Primitive {
         let span = self.drag_span(reach);
         let top = line * DOTS_DOWN;
         let area =
             DotArea { left: span.start, top, width: span.end - span.start, height: DOTS_DOWN };
-        let bar = DotArea {
-            left: self.right.saturating_sub(HANDLE_INSET_DOTS + HANDLE_WIDTH_DOTS),
-            top: top.saturating_sub(HANDLE_OVERHANG_DOTS),
-            width: HANDLE_WIDTH_DOTS,
-            height: DOTS_DOWN + 2 * HANDLE_OVERHANG_DOTS,
-        };
-        Primitive::Handle { area, bar }
+        Primitive::Handle { area }
     }
 }
 
@@ -527,26 +515,24 @@ mod tests {
         );
     }
 
-    /// Every note has one drag handle: its area a quarter step either side of the note's right edge, down its row,
-    /// and its bar just inside the edge, standing out above and below the row.
+    /// Every note has one drag handle: its area a quarter step either side of the note's right edge, down its row.
     #[test]
     fn a_notes_drag_handle_reaches_a_quarter_step_either_side_of_its_right_edge() {
         let grid = roll_of(cells_with_note(CellKind::Note, CELL_DOTS));
-        let handles: Vec<(DotArea, DotArea)> = shapes_of(&grid)
+        let handles: Vec<DotArea> = shapes_of(&grid)
             .primitives
             .into_iter()
             .filter_map(|primitive| match primitive {
-                Primitive::Handle { area, bar } => Some((area, bar)),
+                Primitive::Handle { area } => Some(area),
                 _ => None,
             })
             .collect();
         assert_eq!(handles.len(), 1);
-        let (area, bar) = handles[0];
+        let area = handles[0];
         let (edge, reach) = (line_of(&grid, AFTER_NOTE), grid.drag_reach());
         assert_eq!(reach, grid.columns().step_dots() / QUARTERS);
         assert_eq!((area.left, area.left + area.width), (edge - reach, edge + reach));
-        assert!(bar.left + bar.width < edge, "the bar inside the note's edge");
-        assert!(bar.height > DOTS_DOWN, "the bar taller than the row");
+        assert_eq!(area.height, DOTS_DOWN, "the area down the note's row");
     }
 
     /// The pointer inside a note's drag area is on its last cell's right edge, either side of the edge; just outside

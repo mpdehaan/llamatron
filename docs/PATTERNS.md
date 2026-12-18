@@ -147,8 +147,9 @@ cursor, such as `Step 1: G1 in G Major, gate 1/8`.
 ### Drawing
 
 A held note is one unbroken bar. A note shorter than a step fills part of the
-cell. The cursor is an outline around the note or the empty cell it is on. On
-a note, a bar marks the right edge to drag.
+cell. The cursor is an outline around the note or the empty cell it is on.
+Over a note's right edge, the pointer turns into a left-and-right arrow, and
+dragging there makes the note longer or shorter.
 
 While the pattern plays, a thin glowing line sweeps across the roll at the
 moment playing. The line sweeps right to left where the pattern plays

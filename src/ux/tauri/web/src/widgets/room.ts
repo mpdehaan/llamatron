@@ -58,34 +58,28 @@ function pointerDot(element: Element, event: PointerEvent): { x: number; y: numb
   return { x: (x / cell.width) * dots.across, y: (y / cell.height) * dots.down };
 }
 
-/** The class of a drawing, and the mark of a drag handle's bar shown while the pointer is over its area. */
+/** The class of a drawing. */
 const CHARACTER_GRID = 'character-grid';
-const HANDLE_SHOWN_ATTRIBUTE = 'data-handle-shown';
 
-/** The drag handle of a drawing whose area holds a dot. */
-function handleAt(grid: HTMLElement, at: { x: number; y: number }): SVGRectElement | undefined {
-  const bars = grid.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.DragHandle)}`);
-  return Array.from(bars).find((bar) => {
-    const [left, top] = [Number(bar.dataset.areaLeft), Number(bar.dataset.areaTop)];
-    const [width, height] = [Number(bar.dataset.areaWidth), Number(bar.dataset.areaHeight)];
+/** Whether a dot of a drawing lies in one of its drag handles' areas. */
+function isOnHandle(grid: HTMLElement, at: { x: number; y: number }): boolean {
+  const areas = grid.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.DragHandle)}`);
+  return Array.from(areas).some((area) => {
+    const [left, top] = [area.x.baseVal.value, area.y.baseVal.value];
+    const [width, height] = [area.width.baseVal.value, area.height.baseVal.value];
     return at.x >= left && at.x < left + width && at.y >= top && at.y < top + height;
   });
 }
 
-/** The pointer moved: the bar of the drag handle whose area it is over shown and the drawing's pointer the
- * left-and-right resize arrow, every other bar hidden (the user, 2026-12-17). */
-export function showHandleUnder(event: PointerEvent): void {
-  for (const bar of document.querySelectorAll(`[${HANDLE_SHOWN_ATTRIBUTE}]`)) {
-    bar.removeAttribute(HANDLE_SHOWN_ATTRIBUTE);
-  }
+/** The pointer moved: the drawing's pointer the left-and-right resize arrow while it is over a drag handle's area,
+ * which is drawn as nothing (the user, 2026-12-17). */
+export function markPointerOverHandle(event: PointerEvent): void {
   for (const grid of document.querySelectorAll(`.${OVER_HANDLE_CLASS}`)) {
     grid.classList.remove(OVER_HANDLE_CLASS);
   }
   const grid = event.target instanceof Element ? event.target.closest<HTMLElement>(`.${CHARACTER_GRID}`) : null;
   const at = grid ? pointerDot(grid, event) : null;
-  const bar = grid && at ? handleAt(grid, at) : undefined;
-  if (grid && bar) {
-    bar.setAttribute(HANDLE_SHOWN_ATTRIBUTE, '');
+  if (grid && at && isOnHandle(grid, at)) {
     grid.classList.add(OVER_HANDLE_CLASS);
   }
 }

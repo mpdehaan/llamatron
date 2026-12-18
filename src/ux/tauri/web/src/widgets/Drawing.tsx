@@ -108,26 +108,11 @@ const LINE_CORE_CLASS = 'line-core';
 const roleOf = (primitive: Primitive): Role =>
   primitive.kind === PrimitiveKinds.Handle ? RoleValues.DragHandle : primitive.role;
 
-/** A primitive as its shape, in dots, with its role's class; a drag handle as its bar, carrying its area. */
+/** A primitive as its shape, in dots, with its role's class; a drag handle as its area, which the style sheet hides. */
 function Shape({ primitive }: { primitive: Primitive }) {
   const kind = roleClass(roleOf(primitive));
   switch (primitive.kind) {
-    case PrimitiveKinds.Handle: {
-      const { area, bar } = primitive;
-      return (
-        <rect
-          class={kind}
-          x={bar.left}
-          y={bar.top}
-          width={bar.width}
-          height={bar.height}
-          data-area-left={area.left}
-          data-area-top={area.top}
-          data-area-width={area.width}
-          data-area-height={area.height}
-        />
-      );
-    }
+    case PrimitiveKinds.Handle:
     case PrimitiveKinds.Box: {
       const { left, top, width, height } = primitive.area;
       return <rect class={kind} x={left} y={top} width={width} height={height} />;

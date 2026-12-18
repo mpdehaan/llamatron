@@ -148,10 +148,9 @@ pub enum Primitive {
         points: Vec<Dot>,
         role: Role,
     },
-    /// A drag handle: the area the pointer starts a drag from and the bar shown while the pointer is over it.
+    /// A drag handle: the area the pointer starts a drag from, drawn as nothing.
     Handle {
         area: DotArea,
-        bar: DotArea,
     },
 }
 

@@ -341,21 +341,15 @@
   color: var(--glass-backlight);
 }
 
-/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A). A note's drag handle: a narrow
-   solid bar inside its right edge, shown only while the pointer is over its drag area, where the pointer is the
-   left-and-right resize arrow (the user, 2026-12-17). */
+/* The cursor in a drawing: a heavy outline in the ink around what it is on (3280 A). A note's drag handle: its drag
+   area, never drawn, where the pointer is the left-and-right resize arrow (the user, 2026-12-17). */
 .drawing-shapes .role-Cursor {
   stroke: var(--glass-ink);
   stroke-width: var(--cursor-outline);
 }
 
 .drawing-shapes .role-DragHandle {
-  visibility: hidden;
-  fill: var(--glass-ink);
-}
-
-.drawing-shapes .role-DragHandle[data-handle-shown] {
-  visibility: visible;
+  display: none;
 }
 
 .character-grid.over-handle {
