@@ -6,10 +6,12 @@
 //! name and length; a cell a track, with its clip's name and marks where it has one; and the place that adds a scene.
 //! Every place is numbered in that order, from the corner on, as is every light.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_engine::realizer::lengths::Lengths;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_playback::clock::clock;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_ADD;
 
@@ -90,6 +92,7 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
                     target: numbers.target(),
                     name: song.track_name(track.id()),
                     light: numbers.light(),
+                    icon: track.get(&TRACK_TYPE).icon(),
                     id: track.id(),
                 })
                 .collect();
@@ -153,9 +156,13 @@ mod tests {
     use std::collections::HashSet;
     use std::path::Path;
 
-    use llamatron_core::editing::described::HasSettings as _;
+    use llamatron_core::editing::word::ClosedSet as _;
     use llamatron_model::addresses::listed_item::ListedItem;
+    use llamatron_model::commands::dialog::Answer;
+    use llamatron_model::commands::operation::{Request, Target};
     use llamatron_model::objects::clip;
+    use llamatron_model::objects::song::ADD_TRACK;
+    use llamatron_model::objects::track_type::TrackType;
     use llamatron_strings::marks::MSG_LOOP_MARK;
 
     use super::*;
@@ -212,6 +219,30 @@ mod tests {
         }
         assert_eq!(lights.iter().map(|light| light.0).collect::<HashSet<_>>().len(), lights.len());
         assert_eq!(arrange.cursor, arrange.scenes.first().map(|row| row.header.target));
+    }
+
+    /// Each track's header carries its kind's icon, a melodic track's, a drum voice's and a kit's each its own, on a new
+    /// set given a track of every kind.
+    #[test]
+    fn each_track_header_carries_its_kinds_icon() {
+        let mut document = Document::new_set().expect("a new set");
+        for kind in TrackType::ALL {
+            let target = Target::NewTrack { after: None, is_drums: kind.is_drum() };
+            let answers = kind.is_drum().then(|| Answer::Word(kind.label())).into_iter().collect();
+            let request = Request { target, answers };
+            document
+                .change_whole_set(|scope, random| ADD_TRACK.apply(scope, &request, random))
+                .expect("a track of the kind is added");
+        }
+        let song = document.song();
+        let arrange = describe_arrange(&document).arrange;
+        let mut kinds = HashSet::new();
+        for header in arrange.tracks() {
+            let kind = song.track_type(header.id);
+            assert_eq!(header.icon, kind.icon(), "{}", header.name);
+            kinds.insert(kind.word());
+        }
+        assert_eq!(kinds.len(), TrackType::ALL.len(), "a new set shows a track of every kind");
     }
 
     /// A new set's song of no tracks still offers a place to add a track of each kind and one to add a scene.

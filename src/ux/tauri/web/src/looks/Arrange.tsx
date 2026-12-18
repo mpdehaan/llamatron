@@ -184,6 +184,7 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
             >
               <Light light={track.light} />
               <Name text={track.name} />
+              <Icon icon={ICON_DRAWINGS[track.icon]} />
             </div>
           ))}
           <div class={marked(addColumn('track-header', group), group.add_track, cursor)} data-target={group.add_track}>

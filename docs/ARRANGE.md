@@ -15,9 +15,11 @@ it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there.
 
 The top left corner shows a gear and `SONG`, which opens the song's settings.
-Each track's name stands at the top of its column, with its light. Each
-scene's row starts with its play button, its number, its name and how long it
-lasts. A scene whose clips all loop shows how long its longest clip lasts
+Each track's name stands at the top of its column, with its light. An icon at
+the right of the track's header shows its kind, a keyboard for a melodic
+track, a drum for a drum voice track and a steel drum for a drum kit track.
+Each scene's row starts with its play button, its number, its name and how
+long it lasts. A scene whose clips all loop shows how long its longest clip lasts
 played once ([Scene Length](SCENES.md#scene-length)).
 
 Melodic tracks come first, then drum tracks, and each group ends in a `+`

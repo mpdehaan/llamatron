@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The arrange look: the song's grid of scenes and tracks.
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_session::navigation::focus::Focus;
@@ -130,13 +131,15 @@ pub struct UiTrackGroup {
     pub add_track: UiTargetId,
 }
 
-/// A track's name at the top of its column, and its light; its id, never shown, says which track the cursor is on.
+/// A track's name at the top of its column, its light, and its kind's icon at the right; its id, never shown, says
+/// which track the cursor is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTrackHeader {
     pub target: UiTargetId,
     pub name: String,
     pub light: UiLightId,
+    pub icon: Icon,
     #[serde(skip)]
     pub id: TrackId,
 }
