@@ -125,7 +125,12 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A pattern in the sidebar | Drag onto the row under the `+` that adds a scene | Adds a scene, its clip under the column playing the pattern; under a `+` column, a track too |
 | A scale or a groove in the sidebar | Drag onto a clip, a scene, a track or the corner | Sets the Scale or the Groove of what it lands on |
 
-While a drag moves, the cursor shows where the item would land.
+While a drag moves, a label with the item's icon and name follows the pointer,
+and the place the item came from is drawn dashed and dim. A heavy bar between
+two scenes or two tracks shows where a moved scene or track would land. A heavy
+outline shows the place a pattern, a scale or a groove would be dropped on.
+Where the item cannot land, nothing is drawn and the pointer shows it cannot.
+`ESC` puts the item back.
 
 ## Clip Marks
 

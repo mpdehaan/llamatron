@@ -9,6 +9,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::description::boot::UiBootDescription;
+use crate::description::drag::UiDragDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
@@ -19,7 +20,7 @@ use crate::description::top_bar::UiTopBarDescription;
 /// description whose revision is older than the last it applied. The system's Edit items that llamatron takes where
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
-/// window turns on.
+/// window turns on. The drag under way comes whole every time.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiWindowDescription {
     /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
@@ -36,4 +37,8 @@ pub struct UiWindowDescription {
     /// has the caret; the menu bar takes every other Command chord.
     pub chord_keys: Vec<String>,
     pub boot: Option<UiBootDescription>,
+    /// The drag under way, given whole every time; left out while nothing is dragged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub drag: Option<UiDragDescription>,
 }

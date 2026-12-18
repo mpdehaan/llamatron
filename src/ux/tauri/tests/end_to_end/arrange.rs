@@ -10,6 +10,7 @@
 use std::path::Path;
 
 use llamatron_model::commands::bars::SIDEBAR_FOOT;
+use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
 use llamatron_ux::description::arrange::UiArrangeDescription;
@@ -117,16 +118,29 @@ pub(crate) struct UiGridCursor {
     is_seen: bool,
 }
 
-/// A scene dragged by the pointer: whether the glass drew the drop place as a move while over it, and the scenes'
-/// names after it was let go.
+/// What the window draws of a drag held over the glass: the label's words, whether the place it came from is marked,
+/// the kind of the move's bar where one stands and whether it stands on the edge of the place dragged onto that its
+/// kind names, whether a box is outlined as where it would be dropped, and whether the pointer says it cannot land.
 #[derive(Deserialize, Debug)]
-struct UiDraggedScenes {
-    is_carrying: bool,
+struct UiDragShown {
+    label: Option<String>,
+    is_from_marked: bool,
+    bar: Option<LandingKind>,
+    is_bar_on_edge: bool,
+    is_outlined: bool,
+    cannot_land: bool,
+}
+
+/// The scenes' names after a drag was let go.
+#[derive(Deserialize, Debug)]
+struct UiDroppedScenes {
     scenes: Vec<String>,
 }
 
 /// The scene the tour drags the first onto, by its place from 0: the third.
 const DROPPED_ON: usize = 2;
+/// The stop of the tour with a scene's drag held over Arrange.
+const SCENE_DRAGGED: &str = "a scene dragged";
 
 fn is_same(one: f64, other: f64) -> bool {
     (one - other).abs() < SAME_PLACE
@@ -321,20 +335,26 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
     let _: Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// A real drag of the first scene's header onto the third's: drawn as a move on the way, the first scene then third,
-/// and Undo puts it back.
+/// A real drag of the first scene's header over the third's: on the way, its name alone on the pointer's label, its
+/// header marked as where it came from and a move's bar on the edge after the third scene, no box outlined, the stop
+/// pictured; let go, the first scene then third, and Undo puts it back.
 pub(crate) fn a_scene_dragged_onto_another_takes_its_place(tour: &mut UiTour) {
     let before: Vec<String> =
         crate::test_arrange().scenes.iter().map(|row| row.header.name.clone()).collect();
     let (from, onto) = (before[0].clone(), before[DROPPED_ON].clone());
-    let dragged: UiDraggedScenes = tour.ask(&UiDoorStep::DragOnto { from: from.clone(), onto });
+    let shown: UiDragShown = tour.ask(&UiDoorStep::DragOver { from: from.clone(), onto });
+    let is_drawn = shown.label.as_ref() == Some(&from)
+        && shown.is_from_marked
+        && shown.bar == Some(LandingKind::After)
+        && shown.is_bar_on_edge
+        && !shown.is_outlined
+        && !shown.cannot_land;
+    tour.expect(is_drawn, format!("the drag of {from} over the third scene is drawn: {shown:?}"));
+    tour.stop_named(SCENE_DRAGGED);
+    let dropped: UiDroppedScenes = tour.ask(&UiDoorStep::LetGo);
     tour.expect(
-        dragged.is_carrying,
-        "the drop place is drawn as a move while the scene is dragged",
-    );
-    tour.expect(
-        dragged.scenes.get(DROPPED_ON) == Some(&from),
-        format!("{from} dragged onto the third scene: {:?}", dragged.scenes),
+        dropped.scenes.get(DROPPED_ON) == Some(&from),
+        format!("{from} dragged onto the third scene: {:?}", dropped.scenes),
     );
     tour.press(&[UNDO]);
 }

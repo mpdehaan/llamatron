@@ -12,12 +12,13 @@
 // width but where the group's field stands beside it, in a mode with groups, the group filtering the list as the
 // text does; and under them the list, scrolling inside the pane, its scroll mark at its right edge standing only where
 // it holds more than it shows (LCD.8); and at the glass's foot the mode's buttons, drawn on the glass by their words as
-// every button on the glass is, the one under the keys' cursor inverted while the keys are there.
+// every button on the glass is, the one under the keys' cursor inverted while the keys are there. A row dragged from
+// the list is marked as every drag's starting place is.
 // A mode's icon is found by its name and its words under the pointer come from Rust; the sidebar is marked with the
 // region of it the keys are in.
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import type { UiSidebarDescription } from '../generated/descriptions';
+import type { UiDragDescription, UiSidebarDescription } from '../generated/descriptions';
 import { Icon, ICON_DRAWINGS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
@@ -72,7 +73,7 @@ function Heading({ sidebar }: { sidebar: UiSidebarDescription }) {
   );
 }
 
-export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
+export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | null; drag: UiDragDescription | null }) {
   const area = useCursorInView(sidebar?.list.cursor ?? null);
   const frame = useOverflowMark();
   const box = useRef<HTMLInputElement>(null);
@@ -107,7 +108,7 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
             </div>
             <div class="sidebar-list" ref={frame}>
               <div class={SCROLL_AREA} ref={area}>
-                <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
+                <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} drag={drag} />
               </div>
               <ScrollMark />
             </div>

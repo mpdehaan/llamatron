@@ -16,6 +16,7 @@ use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page::{Caption, PageGroup};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::status::StatusMessage;
 use ts_rs::{Config, TS};
@@ -31,6 +32,7 @@ use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
     UiGroupStyle, UiLegendKey, UiPageSection, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
+use crate::description::drag::{UiDragDescription, UiLanding};
 use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
@@ -63,8 +65,11 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 89] = [
+const DECLARATIONS: [fn(&Config) -> String; 92] = [
     UiWindowDescription::decl,
+    UiDragDescription::decl,
+    UiLanding::decl,
+    LandingKind::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
     UiShutdownTimes::decl,

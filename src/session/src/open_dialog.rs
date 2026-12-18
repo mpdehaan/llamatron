@@ -114,10 +114,13 @@ impl SetSession {
         }
     }
 
-    /// ESC: close the topmost thing, one layer at a time: the Chord dialog's fly-out, the Keyswitch Map's note picker or
-    /// name's box, a settings dialog's box, a dialog, the prompt waiting, refused (a sound's trial on its picker
-    /// stopped), then the page on top, never Arrange.
+    /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; the Chord dialog's fly-out, the
+    /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog, the prompt waiting, refused (a
+    /// sound's trial on its picker stopped), then the page on top, never Arrange.
     pub fn go_back(&mut self) {
+        if self.is_dragging() {
+            return self.cancel_drag();
+        }
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
             return;
         }

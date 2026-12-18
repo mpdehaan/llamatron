@@ -20,6 +20,7 @@ use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role};
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page::Caption;
+use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -28,6 +29,7 @@ use llamatron_session::status::StatusMessage;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
+use crate::description::drag::UiDragDescription;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
@@ -80,6 +82,7 @@ pub struct UiDescriptionReader {
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
+    drag: Option<UiDragDescription>,
 }
 
 impl UiDescriptionReader {
@@ -98,6 +101,7 @@ impl UiDescriptionReader {
             page: None,
             subwindow: None,
             status: None,
+            drag: None,
         };
         reader.read();
         reader
@@ -112,6 +116,7 @@ impl UiDescriptionReader {
         self.page = described.page.or(self.page.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());
+        self.drag = described.drag;
     }
 
     /// The window read, for what the set then holds.
@@ -477,6 +482,26 @@ impl UiDescriptionReader {
     /// The row the sidebar's cursor is on.
     pub fn sidebar_cursor(&self) -> Option<Focus> {
         self.sidebar.as_ref()?.list.cursor_place()
+    }
+
+    /// The drag under way, as last shown: its label, where it came from and where it would land.
+    pub fn dragged(&self) -> Option<&UiDragDescription> {
+        self.drag.as_ref()
+    }
+
+    /// The place of the page the drag under way would land on, and how; none where it cannot land.
+    pub fn landing(&self) -> Option<(Focus, LandingKind)> {
+        let landing = self.dragged()?.landing?;
+        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
+        Some((UiTargetTable::of(places).place(landing.target)?.clone(), landing.kind))
+    }
+
+    /// The place the drag under way came from: a place of the page, or a row of the sidebar's list.
+    pub fn drag_from(&self) -> Option<Focus> {
+        let from = self.dragged()?.from?;
+        let page = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let sidebar = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
+        UiTargetTable::of(page.into_iter().chain(sidebar).collect()).place(from).cloned()
     }
 
     /// The subwindow over the page, as last shown.

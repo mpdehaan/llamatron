@@ -116,6 +116,7 @@ use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern;
+use crate::looks::drag::describe_drag;
 use crate::looks::lists::{
     describe_sidebar, group_choices, group_target, mode_of, place_cursors, row_columns,
 };
@@ -294,17 +295,16 @@ impl UiWindow {
                 arrange.song_settings = action_button(&self.dispatcher(), Command::SongSettings);
                 arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
                 arrange.play_hint = Some(ActionTitle::PLAY.to_string());
-                arrange.is_carrying = self.is_carrying();
             }
             UiPageDescription::List(_) => {}
         }
         // One cursor in the whole window, where the keys are: the page's and the sidebar list's show only while the
-        // keys are in their region, and under a subwindow what it opened from still shows its cursor; a drag from the
-        // sidebar shows where it would land on the page.
-        if self.session.navigation.region() != KeyRegion::Page && !self.is_carrying() {
+        // keys are in their region, and under a subwindow what it opened from still shows its cursor.
+        if self.session.navigation.region() != KeyRegion::Page {
             page.set_cursor(None);
         }
         let sidebar = self.described_sidebar();
+        let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
         let top_bar = self.top_bar();
         let path = self.path();
         let status = self.status();
@@ -322,6 +322,7 @@ impl UiWindow {
             system_items_taken: taken,
             chord_keys: chord_keys(),
             boot: self.boot.take(),
+            drag,
         };
         #[cfg(test)]
         crate::testing::record::record_description(&description, &self.lights());
@@ -650,9 +651,11 @@ impl UiWindow {
         }
     }
 
-    /// Whether there is anything to close: a subwindow, or a page over Arrange.
+    /// Whether there is anything to close: a drag under way, a subwindow, or a page over Arrange.
     pub(crate) fn can_go_back(&self) -> bool {
-        self.has_subwindow() || *self.page_address() != PageAddress::Arrange
+        self.session.is_dragging()
+            || self.has_subwindow()
+            || *self.page_address() != PageAddress::Arrange
     }
 
     /// Close every page over Arrange.

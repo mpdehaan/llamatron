@@ -67,6 +67,21 @@ fn next_revision() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
+/// A change made on a copy of a set, on a song of it, drawing from a random source: what the change answers, the set
+/// changed and the song it then stands on, which follows the song's own rename or deletion; or its refusal.
+fn change_copy<T, E>(
+    setlist: &Setlist,
+    song: &str,
+    change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
+    random: &mut MersenneTwister,
+) -> Result<(T, Setlist, String), E> {
+    let mut changed = setlist.clone();
+    let mut copy = EditScope { setlist: &mut changed, song: song.to_string() };
+    let answered = change(&mut copy, random)?;
+    let song = copy.song;
+    Ok((answered, changed, song))
+}
+
 impl Document {
     pub fn new(setlist: Setlist, path: Option<PathBuf>) -> Document {
         let current = setlist.song_names().first().map(|name| name.to_string()).unwrap_or_default();
@@ -247,10 +262,8 @@ impl Document {
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     ) -> Result<T, E> {
-        let mut changed = self.setlist.clone();
-        let mut copy = EditScope { setlist: &mut changed, song: self.current.clone() };
-        let answered = change(&mut copy, &mut self.random)?;
-        let song = copy.song;
+        let (answered, changed, song) =
+            change_copy(&self.setlist, &self.current, change, &mut self.random)?;
         if changed != self.setlist || song != self.current {
             self.setlist = changed;
             self.current = song;
@@ -258,6 +271,17 @@ impl Document {
             self.revision = next_revision();
         }
         Ok(answered)
+    }
+
+    /// Whether a change could be made of the set on the current song: made on a copy of the set and of the random
+    /// source, both then dropped, so that the set and what its edits draw next are left as they are; what the change
+    /// answers, or its refusal, is given back.
+    pub fn check_change<T, E>(
+        &self,
+        change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let random = &mut self.random.clone();
+        change_copy(&self.setlist, &self.current, change, random).map(|(answered, ..)| answered)
     }
 
     fn snapshot(&self) -> Snapshot {

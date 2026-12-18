@@ -11,6 +11,7 @@ import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type {
   UiDetailsDescription,
+  UiDragDescription,
   UiPageDescription,
   UiPathDescription,
   UiSubwindowDescription,
@@ -26,6 +27,7 @@ type Frame = {
   color: PageColor;
   page: UiPageDescription | null;
   subwindow: UiSubwindowDescription | null;
+  drag: UiDragDescription | null;
 };
 
 /** The path: a circle in the color the top bar's stripe shows (3394); then each part its words before its name, its
@@ -50,7 +52,7 @@ function Path({ path, color }: { path: UiPathDescription | null; color: PageColo
   );
 }
 
-export function PageFrame({ path, color, page, subwindow }: Frame) {
+export function PageFrame({ path, color, page, subwindow, drag }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<UiPageDescription | null>(null);
   const before = useRef<UiDetailsDescription | null>(null);
@@ -73,7 +75,7 @@ export function PageFrame({ path, color, page, subwindow }: Frame) {
     <main class="page-frame" data-keys="Page">
       <Path path={path} color={color} />
       <div class="glass-stack">
-        <div class="glass">{under.current && <Look page={under.current} />}</div>
+        <div class="glass">{under.current && <Look page={under.current} drag={drag} />}</div>
         {details && (
           <div class="glass arriving" key="details">
             <Details details={details} />

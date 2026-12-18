@@ -12,7 +12,15 @@ revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescrip
  * The keys, by the web engine's names, that the window takes with Control or Command held wherever a text box
  * has the caret; the menu bar takes every other Command chord.
  */
-chord_keys: Array<string>, boot: UiBootDescription | null, };
+chord_keys: Array<string>, boot: UiBootDescription | null, 
+/**
+ * The drag under way, given whole every time; left out while nothing is dragged.
+ */
+drag?: UiDragDescription, };
+export type UiDragDescription = { icon: Icon | null, name: string, from: UiTargetId | null, landing: UiLanding | null, };
+export type UiLanding = { target: UiTargetId, kind: LandingKind, };
+export type LandingKind = "Before" | "After" | "Onto";
+export const LandingKindValues = { Before: "Before", After: "After", Onto: "Onto", } as const;
 export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, is_played: boolean, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, settle: number, blink: number, digits: number, };
 export type UiShutdownTimes = { flicker: number, light_out: number, glow: number, };
@@ -91,7 +99,7 @@ export type TextArea = { rows: number, columns: number, };
 export type UiListDescription = { headings: Array<UiListHeading>, rows: Array<UiListRow>, shown_rows: number | null, cursor: UiTargetId | null, chosen: UiTargetId | null, };
 export type UiListHeading = { title: string, cells: number, is_ruled: boolean, };
 export type UiListRow = { target: UiTargetId, cells: Array<string>, light: UiLightId | null, is_new_item: boolean, item_name: string | null, icon: Icon | null, group: ListGroupKind | null, };
-export type UiArrangeDescription = { title: string | null, add_text: string, play_hint: string | null, corner: UiArrangeCorner, track_groups: Array<UiTrackGroup>, scenes: Array<UiSceneRow>, add_scene: UiTargetId, add_scene_drops: UiAddSceneDrops, cursor: UiTargetId | null, song_settings: UiBarButton | null, is_carrying: boolean, };
+export type UiArrangeDescription = { title: string | null, add_text: string, play_hint: string | null, corner: UiArrangeCorner, track_groups: Array<UiTrackGroup>, scenes: Array<UiSceneRow>, add_scene: UiTargetId, add_scene_drops: UiAddSceneDrops, cursor: UiTargetId | null, song_settings: UiBarButton | null, };
 export type UiArrangeCorner = { target: UiTargetId, };
 export type UiTrackGroup = { tracks: Array<UiTrackHeader>, is_drums: boolean, add_track: UiTargetId, };
 export type UiTrackHeader = { target: UiTargetId, name: string, light: UiLightId, icon: Icon, };

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
-//! draft held over the set while one is open, the operation waiting on a prompt, the dialog open, the clipboard, the
+//! draft held over the set while one is open, the operation waiting on a prompt, the dialog open, the drag under way,
+//! the clipboard, the
 //! status message, the folder Open's chooser starts in, what the chooser waits to answer, quitting once saved, and the
 //! launch the command line asked for.
 
@@ -13,6 +14,7 @@ use llamatron_model::file::set_file::SetFile;
 use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
+use crate::dragging::Drag;
 use crate::file_chooser::FileChoice;
 use crate::launch::LaunchProgress;
 use crate::navigation::Navigation;
@@ -35,6 +37,8 @@ pub struct SetSession {
     pub(crate) status: StatusMessage,
     /// The dialog open over the page, where one is.
     pub(crate) dialog: Option<OpenDialog>,
+    /// The drag under way, where one is.
+    pub(crate) drag: Option<Drag>,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
@@ -58,6 +62,7 @@ impl SetSession {
             clipboard: Clipboard::default(),
             status: StatusMessage::default(),
             dialog: None,
+            drag: None,
             behind_draft: None,
             open_folder: None,
             choosing: None,

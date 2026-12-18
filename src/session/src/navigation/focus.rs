@@ -50,6 +50,23 @@ impl Focus {
         Some(DropPlace { scene, track })
     }
 
+    /// The scene of the row this place of Arrange stands in: a scene's header or a cell of its row; none elsewhere.
+    pub fn row_scene(&self) -> Option<SceneId> {
+        match *self {
+            Focus::SceneHeader(scene) | Focus::Clip { scene, .. } => Some(scene),
+            _ => None,
+        }
+    }
+
+    /// The track of the column this place of Arrange stands in: a track's header or a cell of its column; none
+    /// elsewhere.
+    pub fn column_track(&self) -> Option<TrackId> {
+        match *self {
+            Focus::TrackHeader(track) | Focus::Clip { track, .. } => Some(track),
+            _ => None,
+        }
+    }
+
     /// Whether only a drag lands on this place, a cell of the row that adds a scene, which neither a click nor a key
     /// reaches.
     pub fn is_drop_only(&self) -> bool {

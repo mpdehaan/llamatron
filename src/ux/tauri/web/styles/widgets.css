@@ -559,11 +559,6 @@
   color: var(--amber-light);
 }
 
-/* Where a drag would land on Arrange: the cursor's inversion, its words green, as the tracker draws a move. */
-.arrange-grid.carrying .cursor {
-  color: var(--green-lit);
-}
-
 .field .value,
 .field .marks {
   display: flex;
@@ -930,8 +925,9 @@
 }
 
 /* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
-   its left. */
+   its left; a move's bar stands on its lines. */
 .arrange-grid {
+  position: relative;
   display: grid;
   grid-template-columns: var(--arrange-columns);
   grid-template-rows: var(--arrange-header-height);
@@ -1195,6 +1191,103 @@
   background-image: var(--ink-scanlines), linear-gradient(var(--glass-ink), var(--glass-ink)), var(--glass-scanlines);
   background-clip: padding-box, padding-box, border-box;
   background-attachment: fixed, scroll, fixed;
+}
+
+/* A drag under way, one look for every drag (3356 A), after the cursor's so that it stands over it: the box it came
+   from dashed and dim, unfilled but for the glass, so that it still covers what scrolls under it; the box it would be
+   dropped on outlined heavy in the ink; a move's heavy bar along the edge of the scene's row or the track's column it
+   would land by, across the grid, over the headers, taking no pointer. */
+.arrange-grid > .drag-from,
+.table-row.drag-from,
+.sidebar-list .table-row.drag-from {
+  outline: var(--arrange-box-line) dashed var(--drag-from-line);
+  outline-offset: calc(-1 * var(--arrange-box-line));
+  box-shadow: none;
+  background-color: var(--glass-backlight);
+  background-image: var(--glass-scanlines);
+  background-clip: border-box;
+  background-attachment: fixed;
+  color: var(--drag-from-ink);
+}
+
+.arrange-grid > .drag-from {
+  outline-offset: calc(-1 * var(--arrange-margin));
+}
+
+.arrange-grid > .drag-onto,
+.table-row.drag-onto {
+  outline: var(--landing-line) solid var(--glass-ink);
+}
+
+.arrange-grid > .landing-bar {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: var(--glass-ink);
+  pointer-events: none;
+}
+
+.landing-bar.across {
+  right: 0;
+  left: 0;
+  height: var(--landing-line);
+}
+
+.landing-bar.down {
+  top: 0;
+  bottom: 0;
+  width: var(--landing-line);
+}
+
+.landing-bar.across.Before {
+  top: calc(var(--landing-line) / -2);
+}
+
+.landing-bar.across.After {
+  bottom: calc(var(--landing-line) / -2);
+}
+
+.landing-bar.down.Before {
+  left: calc(var(--landing-line) / -2);
+}
+
+.landing-bar.down.After {
+  right: calc(var(--landing-line) / -2);
+}
+
+/* The label on the pointer while a drag is under way: the carried thing's icon and name in a box drawn on the glass,
+   a cell right of and below the pointer, over everything, taking no pointer. While the drag can land nowhere under the
+   pointer, the pointer says it cannot, wherever it is. */
+.drag-label {
+  position: fixed;
+  z-index: 10;
+  top: calc(var(--pointer-y) + var(--drag-label-offset));
+  left: calc(var(--pointer-x) + var(--drag-label-offset));
+  display: flex;
+  align-items: center;
+  gap: var(--glass-cell);
+  padding: 0 var(--glass-cell);
+  border: var(--arrange-box-line) solid var(--glass-ink);
+  background-color: var(--glass-backlight);
+  background-image: var(--glass-scanlines);
+  background-attachment: fixed;
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
+  line-height: var(--glass-line);
+  white-space: pre;
+  pointer-events: none;
+}
+
+.drag-label .icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+:root[data-cannot-land],
+:root[data-cannot-land] * {
+  cursor: not-allowed !important;
 }
 
 /* The short legend at the foot of a pattern's drawing (the user, 2026-12-14): its page's own keys in cells lined up in

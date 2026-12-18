@@ -34,10 +34,7 @@ impl UiWindow {
 
     /// The track of the column Arrange's cursor is on: its header's or a cell's.
     pub(crate) fn cursor_track(&self) -> Option<TrackId> {
-        match self.arrange_place()? {
-            Focus::TrackHeader(track) | Focus::Clip { track, .. } => Some(track),
-            _ => None,
-        }
+        self.arrange_place()?.column_track()
     }
 
     /// The cell Arrange's cursor is on, by its scene's place and its track.

@@ -7,6 +7,7 @@
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::song::clip_patterns::DropTrack;
+use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::named;
@@ -96,28 +97,67 @@ fn value_on_page(reader: &mut UiDescriptionReader, place: &Focus, label: &str) -
     value.unwrap_or_else(|| panic!("the page of {place:?} shows {label}"))
 }
 
-/// A scene's header dragged over another scene's row draws the cursor there as a move, and let go, takes that scene's
-/// place; Undo puts the scenes back.
+/// A scene's header dragged over another scene's row shows a label of its name alone on the pointer, its header as
+/// where it came from, and a bar after that scene, where it would land, the cursor staying where it was; let go, it
+/// takes that scene's place, the drag gone; Undo puts the scenes back.
 #[test]
-fn a_scene_dragged_onto_another_takes_its_place_drawn_as_a_move_one_undo_step() {
+fn a_scene_dragged_down_onto_another_shows_its_bar_after_it_and_takes_its_place_one_undo_step() {
     let mut reader = UiDescriptionReader::new();
     let before = scenes(&reader);
     let (first, third) = (before[0].clone(), before[DROPPED_ON].clone());
+    let cursor = reader.cursor();
     let dropped_on = cell(&reader, TEST_TRACK, &third);
     let letting_go = reader.carry(&first, &dropped_on).expect("both are shown");
-    assert!(arrange(&reader).is_carrying, "the drop place is drawn as a move");
-    assert_eq!(reader.cursor(), Some(scene_header(&reader, &third)));
+    let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
+    assert_eq!(label, Some((None, first.clone())), "a scene's label is its name alone");
+    assert_eq!(reader.drag_from(), Some(scene_header(&reader, &first)));
+    let after_third = (scene_header(&reader, &third), LandingKind::After);
+    assert_eq!(
+        reader.landing(),
+        Some(after_third),
+        "the bar stands after the scene under the pointer"
+    );
+    assert_eq!(reader.cursor(), cursor, "the cursor stays where it was while the drag goes on");
     reader.send(letting_go);
     let moved = scenes(&reader);
     assert_eq!(moved[DROPPED_ON], first, "the scene takes the place of the one it was dropped on");
     assert_eq!(moved[DROPPED_ON - 1], third, "the scenes between close up behind it");
-    assert!(!arrange(&reader).is_carrying);
+    assert!(reader.dragged().is_none(), "the drag is over once let go");
     act(&mut reader, Command::Undo);
     assert_eq!(scenes(&reader), before);
 }
 
-/// A track's header dragged onto another of its kind takes its place; onto one of the other kind it is refused, saying
-/// why, nothing moved.
+/// A scene's header dragged up over an earlier scene shows its bar before that scene, where it would land.
+#[test]
+fn a_scene_dragged_up_onto_another_shows_its_bar_before_it() {
+    let mut reader = UiDescriptionReader::new();
+    let before = scenes(&reader);
+    let (first, third) = (before[0].clone(), before[DROPPED_ON].clone());
+    let onto_first = scene_header(&reader, &first);
+    reader.carry(&third, &onto_first).expect("both are shown");
+    assert_eq!(reader.landing(), Some((onto_first, LandingKind::Before)));
+}
+
+/// ESC while a scene is dragged puts it back: the drag gone, nothing moved, and letting go after changes nothing;
+/// Arrange stays shown.
+#[test]
+fn escape_puts_a_dragged_scene_back_and_letting_go_after_changes_nothing() {
+    let mut reader = UiDescriptionReader::new();
+    let before = scenes(&reader);
+    let (first, third) = (before[0].clone(), before[DROPPED_ON].clone());
+    let dropped_on = scene_header(&reader, &third);
+    let letting_go = reader.carry(&first, &dropped_on).expect("both are shown");
+    assert!(reader.dragged().is_some(), "the drag is under way");
+    reader.press(Key::Escape);
+    assert!(reader.dragged().is_none(), "ESC puts the drag back");
+    reader.send(letting_go);
+    assert_eq!(scenes(&reader), before, "letting go after ESC moves nothing");
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "Arrange stays shown");
+}
+
+/// A track's header dragged onto another of its kind shows its kind's icon and its name on the pointer and a bar
+/// before that track, and let go takes its place; over one of the other kind nothing shows where it would land, and
+/// let go there it is refused, saying why, nothing moved.
 #[test]
 fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_kind_is_refused() {
     let mut reader = UiDescriptionReader::new();
@@ -125,15 +165,53 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     let melodic: Vec<&String> = before.iter().filter(|track| *track != KIT_TRACK).collect();
     let (first, last) = (melodic[0].clone(), melodic[melodic.len() - 1].clone());
     let onto_first = track_header(&reader, &first);
-    assert!(reader.drag_onto(&last, &onto_first));
+    let letting_go = reader.carry(&last, &onto_first).expect("both are shown");
+    let icon = arrange(&reader).tracks().find(|track| track.name == last).map(|track| track.icon);
+    let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
+    assert_eq!(
+        label,
+        Some((icon, last.clone())),
+        "a track's label is its kind's icon and its name"
+    );
+    assert_eq!(reader.landing(), Some((onto_first, LandingKind::Before)));
+    reader.send(letting_go);
     assert_eq!(tracks(&reader).iter().position(|track| *track == last), Some(0));
     act(&mut reader, Command::Undo);
     assert_eq!(tracks(&reader), before);
     let onto_kit = track_header(&reader, KIT_TRACK);
-    assert!(reader.drag_onto(&first, &onto_kit));
+    let letting_go = reader.carry(&first, &onto_kit).expect("both are shown");
+    assert!(
+        reader.dragged().is_some_and(|drag| drag.landing.is_none()),
+        "nothing shows where it cannot land"
+    );
+    reader.send(letting_go);
     assert_eq!(tracks(&reader), before);
     let status = reader.status().expect("the status says why");
     assert!(status.is_refusal && status.text.contains(MSG_PASTE_TRACK_AMONG_ITS_KIND));
+}
+
+/// A pattern dragged from the sidebar shows its row's icon and name on the pointer, its row as where it came from,
+/// and an outline on the cell it would land on, the sidebar keeping the keys; over a cell of the other kind's track
+/// nothing shows where it would land.
+#[test]
+fn a_pattern_dragged_from_the_sidebar_shows_its_row_and_the_cell_it_would_land_on() {
+    let mut reader = UiDescriptionReader::new();
+    let (melodic, kit) = melodic_and_kit_patterns(&mut reader);
+    let onto = cell(&reader, TEST_TRACK, TEST_SCENE);
+    reader.carry(&melodic, &onto).expect("the row and the cell are shown");
+    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let icon = rows.iter().find(|row| row.name() == melodic).and_then(|row| row.icon);
+    let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
+    assert_eq!(label, Some((icon, melodic.clone())), "the label is the row's icon and name");
+    assert_eq!(reader.drag_from(), Some(Focus::Row(melodic)));
+    assert_eq!(reader.landing(), Some((onto.clone(), LandingKind::Onto)));
+    assert!(reader.sidebar_cursor().is_some(), "the sidebar keeps the keys while the drag goes on");
+    reader.press(Key::Escape);
+    reader.carry(&kit, &onto).expect("the row and the cell are shown");
+    assert!(
+        reader.dragged().is_some_and(|drag| drag.landing.is_none()),
+        "nothing shows where it cannot land"
+    );
 }
 
 /// A pattern dragged from the sidebar onto a clip's cell has the clip play it, onto an empty cell makes a clip of it,
@@ -224,7 +302,7 @@ fn a_pattern_dropped_on_the_other_kinds_plus_cell_is_refused() {
     assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
 }
 
-/// A pattern dropped under a track on the row that adds a scene, drawn as a move while carried there, adds a scene
+/// A pattern dropped under a track on the row that adds a scene, its cell outlined while carried there, adds a scene
 /// whose clip on that track plays it; Undo takes the scene away.
 #[test]
 fn a_pattern_dropped_under_a_track_on_the_row_that_adds_a_scene_plays_in_a_new_scene() {
@@ -233,7 +311,11 @@ fn a_pattern_dropped_under_a_track_on_the_row_that_adds_a_scene_plays_in_a_new_s
     let before = scenes(&reader);
     let onto = new_scene_cell(&reader, TEST_TRACK);
     let letting_go = reader.carry(&melodic, &onto).expect("the row's cell is shown while carrying");
-    assert_eq!(reader.cursor(), Some(onto), "the drop place is drawn as a move");
+    assert_eq!(
+        reader.landing(),
+        Some((onto, LandingKind::Onto)),
+        "the cell is outlined while carried there"
+    );
     reader.send(letting_go);
     let after = scenes(&reader);
     assert_eq!(after.len(), before.len() + 1, "one scene added");

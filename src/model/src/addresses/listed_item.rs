@@ -156,6 +156,17 @@ impl ListedItem {
         }
     }
 
+    /// Whether the item, moved onto another, lands after it: it stands before it in the song now, so that it takes its
+    /// place with the ones between closing up behind it; else it lands before it.
+    pub fn lands_after(&self, song: &Song, onto: &ListedItem) -> bool {
+        let place = |item: &ListedItem| match item {
+            ListedItem::Scene(id) => song.scene_index(*id),
+            ListedItem::Track(id) => song.track_ids().iter().position(|each| each == id),
+            ListedItem::Named { .. } => None,
+        };
+        place(self) < place(onto)
+    }
+
     /// Whether the item moves onto another, as one dragged onto another's header takes its place: a scene onto another
     /// scene, a track onto another track.
     fn moves_onto(&self, onto: &ListedItem) -> bool {

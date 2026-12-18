@@ -1,0 +1,56 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The drag under way described from the session's drag and what the page and the sidebar show: the label as the place
+//! it came from shows the carried thing, that place's target, and where it would land, only where it can.
+
+use llamatron_core::editing::icon::Icon;
+use llamatron_session::dragging::{Carried, Drag};
+use llamatron_session::navigation::focus::Focus;
+
+use crate::description::drag::{UiDragDescription, UiLanding};
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::window::targets::{UiTargetId, UiTargetTable};
+
+/// A drag as the page draws it: a scene by its header's name alone, a track by its header's icon and name, an item of
+/// the sidebar's list by its row's icon and first cell; its landing where the page shows the place and it can land.
+pub fn describe_drag(
+    drag: &Drag,
+    page: &UiPageDescription,
+    sidebar: &UiListDescription,
+) -> UiDragDescription {
+    let landing = drag.landing().filter(|landing| landing.can_land()).and_then(|landing| {
+        let target = UiTargetTable::of(page.places()).target(landing.place())?;
+        Some(UiLanding { target, kind: landing.kind() })
+    });
+    let described = |icon: Option<Icon>, name: &str, from: Option<UiTargetId>| UiDragDescription {
+        icon,
+        name: name.to_string(),
+        from,
+        landing,
+    };
+    match (drag.carried(), page) {
+        (&Carried::Scene(id), UiPageDescription::Arrange(arrange)) => {
+            let header =
+                arrange.scenes.iter().map(|row| &row.header).find(|header| header.id == id);
+            described(
+                None,
+                header.map_or("", |header| &header.name),
+                header.map(|header| header.target),
+            )
+        }
+        (&Carried::Track(id), UiPageDescription::Arrange(arrange)) => {
+            let header = arrange.tracks().find(|header| header.id == id);
+            let name = header.map_or("", |header| &header.name);
+            described(header.map(|header| header.icon), name, header.map(|header| header.target))
+        }
+        (Carried::Item { name, .. }, _) => {
+            let from = UiTargetTable::of(sidebar.places()).target(&Focus::Row(name.clone()));
+            let row = sidebar.rows.iter().find(|row| Some(row.target) == from);
+            let shown = row.and_then(|row| row.cells.first()).unwrap_or(name);
+            described(row.and_then(|row| row.icon), shown, from)
+        }
+        _ => described(None, "", None),
+    }
+}

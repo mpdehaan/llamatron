@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
 // toolkit draws again only a region whose description is another than before, changing only what differs in it; the
+// drag under way, which each description gives whole, drawn on the sidebar, the page and the pointer's label; the
 // system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
 // box turns on or off as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
-import type { UiWindowDescription } from './generated/descriptions';
+import type { UiDragDescription, UiWindowDescription } from './generated/descriptions';
 import { takeChordKeys, takeSystemItems } from './input';
 import { power } from './shell/Boot';
+import { DragLabel } from './shell/DragLabel';
 import { PageFrame } from './shell/PageFrame';
 import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
@@ -19,6 +21,8 @@ import { TopBar } from './shell/TopBar';
 type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'path' | 'page' | 'subwindow' | 'status'>;
 
 const shown: Regions = { top_bar: null, sidebar: null, path: null, page: null, subwindow: null, status: null };
+/** The drag under way, which every description gives whole. */
+let shownDrag: UiDragDescription | null = null;
 
 /** The regions, each drawn again only where a description it is given is another than before: a region Rust left out
  * is the very one shown before. */
@@ -27,16 +31,23 @@ const ShownSidebar = memo(Sidebar);
 const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
-function Window({ regions }: { regions: Regions }) {
+function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription | null }) {
   const color = shownColor(regions.page);
   return (
     <>
       <ShownTopBar bar={regions.top_bar} color={color} sidebar={regions.sidebar} status={regions.status} />
       <div class="middle">
-        <ShownSidebar sidebar={regions.sidebar} />
-        <ShownPageFrame path={regions.path} color={color} page={regions.page} subwindow={regions.subwindow} />
+        <ShownSidebar sidebar={regions.sidebar} drag={drag} />
+        <ShownPageFrame
+          path={regions.path}
+          color={color}
+          page={regions.page}
+          subwindow={regions.subwindow}
+          drag={drag}
+        />
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
+      <DragLabel drag={drag} />
     </>
   );
 }
@@ -58,6 +69,7 @@ export function apply(description: UiWindowDescription): void {
   shown.page = description.page ?? shown.page;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
+  shownDrag = description.drag ?? null;
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? 'Green';
   if (shown.top_bar) {
     showTypeSize(shown.top_bar.type_size_percent);
@@ -72,7 +84,7 @@ export function apply(description: UiWindowDescription): void {
 function draw(): void {
   const root = document.getElementById(WINDOW_ID);
   if (root) {
-    render(<Window regions={{ ...shown }} />, root);
+    render(<Window regions={{ ...shown }} drag={shownDrag} />, root);
   }
 }
 

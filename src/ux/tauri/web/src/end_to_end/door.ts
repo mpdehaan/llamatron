@@ -7,11 +7,14 @@
 import { WINDOW_ID } from '../apply';
 import { onDoorStep } from '../bridge';
 import type { Role } from '../generated/descriptions';
-import { RoleValues, UiUserInputKinds } from '../generated/descriptions';
+import { LandingKindValues, RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { lastAnswer, send, targetElement } from '../input';
+import { ACROSS, LANDING_BAR } from '../looks/Arrange';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
+import { CANNOT_LAND, DRAG_LABEL } from '../shell/DragLabel';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
+import { DRAG_FROM, DRAG_ONTO } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_FRAME } from '../widgets/scrolling';
 import {
@@ -36,7 +39,8 @@ const STEP = {
   ClickRow: 'ClickRow',
   ClickPlace: 'ClickPlace',
   Drag: 'Drag',
-  DragOnto: 'DragOnto',
+  DragOver: 'DragOver',
+  LetGo: 'LetGo',
   DragDrawing: 'DragDrawing',
   Boxes: 'Boxes',
   Cursor: 'Cursor',
@@ -85,7 +89,8 @@ type DoorStep =
   | { step: typeof STEP.ClickRow; text: string }
   | { step: typeof STEP.ClickPlace; target: number; count: number }
   | { step: typeof STEP.Drag; label: string; to: number; moves: number }
-  | { step: typeof STEP.DragOnto; from: string; onto: string }
+  | { step: typeof STEP.DragOver; from: string; onto: string }
+  | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
   | { step: typeof STEP.Boxes }
   | { step: typeof STEP.Cursor }
@@ -321,24 +326,58 @@ async function drag(label: string, to: number, moves: number): Promise<object> {
   return field(label);
 }
 
-/** The named thing pressed, moved over another named thing and let go there, as a person drags it: whether Arrange
- * drew its cursor as a move while the pointer was over it, and the scenes' names after. */
-async function dragOnto(from: string, onto: string): Promise<object> {
+/** The press a drag over the glass holds, not yet let go: the element pressed and where the pointer stands. */
+let heldDrag: { element: HTMLElement; at: [number, number] } | null = null;
+
+/** The named thing pressed and moved over another named thing, as a person drags it, not yet let go: what the window
+ * then draws of the drag: the label's words, whether the place it came from is marked, the kind of the move's bar
+ * where one stands and whether it stands on the edge of the place dragged onto that its kind names, whether a box is
+ * outlined as where it would be dropped, and whether the pointer says it cannot land. */
+async function dragOver(from: string, onto: string): Promise<object> {
   const [start, end] = [named(from), named(onto)];
   if (!start || !end) {
     return { error: `nothing on the glass is named ${from} or ${onto}` };
   }
+  heldDrag = { element: start, at: middle(end) };
   pointer('pointerdown', start, ...middle(start));
-  pointer('pointermove', start, ...middle(end));
+  pointer('pointermove', start, ...heldDrag.at);
   await painted();
   await lastAnswer;
   await painted();
-  const isCarrying = document.querySelector('.arrange-grid.carrying .cursor') !== null;
-  pointer('pointerup', start, ...middle(end));
+  const bar = document.querySelector(`.${LANDING_BAR}`);
+  return {
+    label: document.querySelector(`.${DRAG_LABEL}`)?.textContent ?? null,
+    is_from_marked: start.classList.contains(DRAG_FROM),
+    bar: Object.values(LandingKindValues).find((kind) => bar?.classList.contains(kind)) ?? null,
+    is_bar_on_edge: bar !== null && isBarOnEdge(bar, end),
+    is_outlined: document.querySelector(`.${DRAG_ONTO}`) !== null,
+    cannot_land: document.documentElement.hasAttribute(CANNOT_LAND),
+  };
+}
+
+/** Whether a move's bar stands on the edge of the place dragged onto that its kind names, after it or before it: its
+ * middle nearer that edge than half the place's size, by the place's height for a bar across a row, by its width for
+ * a bar down a column. */
+function isBarOnEdge(bar: Element, onto: HTMLElement): boolean {
+  const [line, place] = [bar.getBoundingClientRect(), onto.getBoundingClientRect()];
+  const [middle, start, size] = bar.classList.contains(ACROSS)
+    ? [line.top + line.height * HALF, place.top, place.height]
+    : [line.left + line.width * HALF, place.left, place.width];
+  const edge = bar.classList.contains(LandingKindValues.After) ? start + size : start;
+  return Math.abs(middle - edge) < size * HALF;
+}
+
+/** The drag the last step left held let go where the pointer stands: the scenes' names after. */
+async function letGo(): Promise<object> {
+  if (!heldDrag) {
+    return { error: 'no drag is held' };
+  }
+  pointer('pointerup', heldDrag.element, ...heldDrag.at);
+  heldDrag = null;
   await lastAnswer;
   await painted();
   const scenes = [...document.querySelectorAll('.scene-header .name')].map((name) => name.textContent);
-  return { is_carrying: isCarrying, scenes };
+  return { scenes };
 }
 
 /** The glass's drawing pressed on a character, by its line and column, moved to another and let go there, as a person
@@ -1452,15 +1491,32 @@ function sectionHeadings(): string[] {
   return [...(shownGlass()?.querySelectorAll('.sections .section-heading .cell') ?? [])].map((row) => row.textContent);
 }
 
-/** What a step of the door answers. */
-async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Promise<unknown> {
+/** The steps that act with the pointer, as a person's mouse does. */
+const POINTER_STEPS = [
+  STEP.Click,
+  STEP.ClickRow,
+  STEP.ClickPlace,
+  STEP.PressInSidebar,
+  STEP.Drag,
+  STEP.DragOver,
+  STEP.LetGo,
+  STEP.DragDrawing,
+  STEP.DoubleClick,
+  STEP.ClickToggle,
+  STEP.ClickShade,
+  STEP.PointerLeaves,
+  STEP.ClickBlank,
+] as const;
+type PointerStep = Extract<DoorStep, { step: (typeof POINTER_STEPS)[number] }>;
+type AnsweredStep = Exclude<DoorStep, { step: typeof STEP.Ready }>;
+
+function isPointerStep(step: AnsweredStep): step is PointerStep {
+  return (POINTER_STEPS as readonly string[]).includes(step.step);
+}
+
+/** What a step that acts with the pointer answers. */
+async function answerPointer(step: PointerStep): Promise<unknown> {
   switch (step.step) {
-    case STEP.Stop:
-      return stop();
-    case STEP.Press:
-      return press(step.keys, step.count);
-    case STEP.Keys:
-      return pressAll(step.keys);
     case STEP.Click:
       return click(step.text);
     case STEP.ClickRow:
@@ -1471,20 +1527,43 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return pressInSidebar(step.text);
     case STEP.Drag:
       return drag(step.label, step.to, step.moves);
-    case STEP.DragOnto:
-      return dragOnto(step.from, step.onto);
+    case STEP.DragOver:
+      return dragOver(step.from, step.onto);
+    case STEP.LetGo:
+      return letGo();
     case STEP.DragDrawing:
       return dragDrawing(step.from, step.to);
+    case STEP.DoubleClick:
+      return doubleClick(step.text);
+    case STEP.ClickToggle:
+      return clickToggle(step.label);
+    case STEP.ClickShade:
+      return clickShade();
+    case STEP.PointerLeaves:
+      return pointerLeaves();
+    case STEP.ClickBlank:
+      return clickBlank(step.in_sidebar);
+  }
+}
+
+/** What a step of the door answers. */
+async function answer(step: AnsweredStep): Promise<unknown> {
+  if (isPointerStep(step)) {
+    return answerPointer(step);
+  }
+  switch (step.step) {
+    case STEP.Stop:
+      return stop();
+    case STEP.Press:
+      return press(step.keys, step.count);
+    case STEP.Keys:
+      return pressAll(step.keys);
     case STEP.Boxes:
       return fieldBoxes();
     case STEP.Cursor:
       return cursor();
     case STEP.Field:
       return field(step.label);
-    case STEP.DoubleClick:
-      return doubleClick(step.text);
-    case STEP.ClickToggle:
-      return clickToggle(step.label);
     case STEP.GlassType:
       return glassType();
     case STEP.Focused:
@@ -1511,10 +1590,6 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return typeFilter(step.text);
     case STEP.Subwindow:
       return subwindow();
-    case STEP.ClickShade:
-      return clickShade();
-    case STEP.PointerLeaves:
-      return pointerLeaves();
     case STEP.Dropdowns:
       return dropdowns();
     case STEP.Arrows:
@@ -1535,8 +1610,6 @@ async function answer(step: Exclude<DoorStep, { step: typeof STEP.Ready }>): Pro
       return open(step.text);
     case STEP.Sidebar:
       return sidebar();
-    case STEP.ClickBlank:
-      return clickBlank(step.in_sidebar);
     case STEP.Reach:
       return reach();
     case STEP.Boot:

@@ -9,6 +9,7 @@ pub mod clipboard;
 pub mod commands;
 mod constants;
 pub mod dialog_values;
+pub mod dragging;
 pub mod editing;
 pub mod file_chooser;
 pub mod history;

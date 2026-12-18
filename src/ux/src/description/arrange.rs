@@ -18,8 +18,7 @@ use crate::window::targets::UiTargetId;
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
 /// the grid scrolls. The corner, the upper-left cell over the scenes' column, draws the gear that opens the song's
 /// settings, a place for the cursor, and then names the page, a label only. A scene's or a clip's play button says
-/// what it does under the pointer. While a drag carries a scene, a track or a sidebar's item, the cursor stands where
-/// it would land, drawn as a move. `add_text` is what the places that add show, and an empty cell.
+/// what it does under the pointer. `add_text` is what the places that add show, and an empty cell.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiArrangeDescription {
@@ -33,7 +32,6 @@ pub struct UiArrangeDescription {
     pub add_scene_drops: UiAddSceneDrops,
     pub cursor: Option<UiTargetId>,
     pub song_settings: Option<UiBarButton>,
-    pub is_carrying: bool,
 }
 
 impl UiArrangeDescription {

@@ -74,7 +74,6 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
         add_scene_drops: arranged.add_scene_drops(&mut numbers),
         cursor,
         song_settings: None,
-        is_carrying: false,
     };
     UiArrangement { arrange, length_text }
 }

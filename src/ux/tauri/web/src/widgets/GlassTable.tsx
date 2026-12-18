@@ -9,11 +9,19 @@
 // line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it. A
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
-// do, each shown whole or hidden whole, a chevron at each end with more past it (3920).
-import type { UiListDescription, UiListHeading, UiListRow, UiTargetId } from '../generated/descriptions';
+// do, each shown whole or hidden whole, a chevron at each end with more past it (3920). A row a drag touches takes its
+// marks.
+import type {
+  UiDragDescription,
+  UiListDescription,
+  UiListHeading,
+  UiListRow,
+  UiTargetId,
+} from '../generated/descriptions';
 import { UiGroupStyleValues } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ColumnRow } from './ColumnRow';
+import { dragMarks } from './dragMarks';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
@@ -54,18 +62,21 @@ function Row({
   chosen,
   headings,
   part,
+  drag,
 }: {
   row: UiListRow;
   cursor: UiTargetId | null;
   chosen: UiTargetId | null;
   headings: UiListHeading[];
   part: UiTablePart;
+  drag: UiDragDescription | null;
 }) {
   const marks = [
     row.target === cursor && 'cursor',
     row.target === chosen && 'chosen',
     row.is_new_item && 'new-item',
     row.group !== null && 'group-heading',
+    ...dragMarks(row.target, drag),
   ].filter(Boolean);
   return (
     <div class={['table-row', ...marks].join(' ')} data-target={row.target}>
@@ -116,12 +127,15 @@ function hasIcons(list: UiListDescription): boolean {
   return list.rows.some((row) => row.icon !== null);
 }
 
+/** The list, its cursor and the drag under way, as a table is drawn from them. */
+type UiTableProps = { list: UiListDescription; cursor: UiTargetId | null; drag?: UiDragDescription | null };
+
 /** A part's heading row and rows, the heading row where the columns have titles and stand in no box. */
-function PartRows({ list, cursor, part }: { list: UiListDescription; cursor: UiTargetId | null; part: UiTablePart }) {
+function PartRows({ list, cursor, drag = null, part }: UiTableProps & { part: UiTablePart }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const headings = list.headings.slice(part.start, part.end);
   const rows = list.rows.map((row) => (
-    <Row row={row} cursor={cursor} chosen={list.chosen} headings={list.headings} part={part} />
+    <Row row={row} cursor={cursor} chosen={list.chosen} headings={list.headings} part={part} drag={drag} />
   ));
   return (
     <>
@@ -138,7 +152,7 @@ function PartRows({ list, cursor, part }: { list: UiListDescription; cursor: UiT
   );
 }
 
-export function GlassTable({ list, cursor }: { list: UiListDescription; cursor: UiTargetId | null }) {
+export function GlassTable({ list, cursor, drag = null }: UiTableProps) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const every = parts(list.headings);
   const whole: UiTablePart = { start: 0, end: list.headings.length, isFirst: true, isLast: true };
@@ -151,12 +165,12 @@ export function GlassTable({ list, cursor }: { list: UiListDescription; cursor: 
     <ColumnRow style={UiGroupStyleValues.Columns}>
       {every.map((part) => (
         <div class="table-part" style={{ '--table-columns': columns(list, part).join(' ') }}>
-          <PartRows list={list} cursor={cursor} part={part} />
+          <PartRows list={list} cursor={cursor} drag={drag} part={part} />
         </div>
       ))}
     </ColumnRow>
   ) : (
-    <PartRows list={list} cursor={cursor} part={whole} />
+    <PartRows list={list} cursor={cursor} drag={drag} part={whole} />
   );
   return (
     <div class={classes} style={style}>

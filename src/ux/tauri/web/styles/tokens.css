@@ -195,6 +195,12 @@
   --arrange-header-rule: 4px;
   --arrange-empty-line: color-mix(in srgb, var(--glass-ink) 30%, transparent);
   --arrange-empty-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  /* A drag under way (3356 A): the dashes and the dim words of the box it came from; the heavy outline of the box it
+     would be dropped on and the heavy bar of a move; and how far from the pointer its label stands. */
+  --drag-from-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
+  --drag-from-ink: color-mix(in srgb, var(--glass-ink) 45%, transparent);
+  --landing-line: calc(2 * var(--heavy-line));
+  --drag-label-offset: 12px;
   /* The dashes of the places that add: a `+` column's header and the `+` row's `+`, and a `+` column's cells. */
   --arrange-add-line: color-mix(in srgb, var(--glass-ink) 60%, transparent);
   --arrange-add-cell-line: color-mix(in srgb, var(--glass-ink) 25%, transparent);

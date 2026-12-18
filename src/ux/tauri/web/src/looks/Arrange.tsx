@@ -12,17 +12,20 @@
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
 // SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a scene or a clip
-// plays, a steady glowing rectangle lights its box and its play head sweeps across it, as on the Roll. While a drag
-// carries something over the grid, the cursor stands where it would land, its words green, as the tracker draws a
-// move.
-import type {
-  UiArrangeCell,
-  UiArrangeDescription,
-  UiLightId,
-  UiTargetId,
-  UiTrackGroup,
+// plays, a steady glowing rectangle lights its box and its play head sweeps across it, as on the Roll. While a drag is
+// under way, the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar
+// stands along the edge of the scene's row or the track's column it would land before or after, across the grid.
+import {
+  LandingKindValues,
+  type UiArrangeCell,
+  type UiArrangeDescription,
+  type UiDragDescription,
+  type UiLightId,
+  type UiTargetId,
+  type UiTrackGroup,
 } from '../generated/descriptions';
 import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
+import { dragMarks } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
 import { BoxPlayHead } from '../widgets/PlayHead';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
@@ -45,9 +48,12 @@ function PlayingLights({ light }: { light: UiLightId }) {
   );
 }
 
-/** The class a thing on the grid takes where the cursor is on it. */
-function marked(base: string, target: UiTargetId, cursor: UiTargetId | null): string {
-  return target === cursor ? `${base} cursor` : base;
+/** What marks a box of the grid: the cursor, and the drag under way. */
+type BoxMarks = { cursor: UiTargetId | null; drag: UiDragDescription | null };
+
+/** The class a thing on the grid takes: inverted where the cursor is on it, and marked where a drag touches it. */
+function marked(base: string, target: UiTargetId, marks: BoxMarks): string {
+  return [base, target === marks.cursor && 'cursor', ...dragMarks(target, marks.drag)].filter(Boolean).join(' ');
 }
 
 /** A name in a cell: cut with "…" where it is too long, the whole name shown under the pointer. */
@@ -118,8 +124,8 @@ function trackColumn(base: string, group: UiTrackGroup, at: number): string {
 }
 
 /** The target of a cell only a drag lands on, there to land on only while a drag carries something. */
-function dropTarget(arrange: UiArrangeDescription, target: UiTargetId): UiTargetId | undefined {
-  return arrange.is_carrying ? target : undefined;
+function dropTarget(drag: UiDragDescription | null, target: UiTargetId): UiTargetId | undefined {
+  return drag ? target : undefined;
 }
 
 /** The class of a group's add column's header or cell. */
@@ -132,19 +138,19 @@ function addColumn(base: string, group: UiTrackGroup): string {
 function Cell({
   cell,
   base,
-  cursor,
+  marks,
   hint,
   addText,
 }: {
   cell: UiArrangeCell;
   base: string;
-  cursor: UiTargetId | null;
+  marks: BoxMarks;
   hint: string | null;
   addText: string;
 }) {
   const { clip } = cell;
   return (
-    <div class={marked(clip ? `${base} playable` : `${base} empty`, cell.target, cursor)} data-target={cell.target}>
+    <div class={marked(clip ? `${base} playable` : `${base} empty`, cell.target, marks)} data-target={cell.target}>
       {clip ? (
         <>
           <PlayButton target={clip.play} light={clip.light} hint={hint} />
@@ -161,13 +167,13 @@ function Cell({
   );
 }
 
-function Headers({ arrange }: { arrange: UiArrangeDescription }) {
-  const { corner, cursor } = arrange;
+function Headers({ arrange, marks }: { arrange: UiArrangeDescription; marks: BoxMarks }) {
+  const { corner } = arrange;
   return (
     <>
       <div class="corner">
         <span
-          class={marked('gear', corner.target, cursor)}
+          class={marked('gear', corner.target, marks)}
           data-target={corner.target}
           title={arrange.song_settings?.hint}
         >
@@ -178,16 +184,13 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (
-            <div
-              class={marked(trackColumn('track-header', group, at), track.target, cursor)}
-              data-target={track.target}
-            >
+            <div class={marked(trackColumn('track-header', group, at), track.target, marks)} data-target={track.target}>
               <Light light={track.light} />
               <Name text={track.name} />
               <Icon icon={ICON_DRAWINGS[track.icon]} />
             </div>
           ))}
-          <div class={marked(addColumn('track-header', group), group.add_track, cursor)} data-target={group.add_track}>
+          <div class={marked(addColumn('track-header', group), group.add_track, marks)} data-target={group.add_track}>
             {arrange.add_text}
           </div>
         </>
@@ -196,13 +199,13 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
   );
 }
 
-function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
-  const { cursor } = arrange;
+function Scenes({ arrange, marks }: { arrange: UiArrangeDescription; marks: BoxMarks }) {
+  const { drag } = marks;
   return (
     <>
       {arrange.scenes.map(({ header, cells, add_tracks }) => (
         <>
-          <div class={marked('scene-header playable', header.target, cursor)} data-target={header.target}>
+          <div class={marked('scene-header playable', header.target, marks)} data-target={header.target}>
             <PlayButton target={header.play} light={header.light} hint={arrange.play_hint} />
             <span class="line">
               <span class="number">{header.number}</span>
@@ -217,37 +220,37 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
                 <Cell
                   cell={cell}
                   base={trackColumn('clip-cell', arrange.track_groups[group], at)}
-                  cursor={cursor}
+                  marks={marks}
                   hint={arrange.play_hint}
                   addText={arrange.add_text}
                 />
               ))}
               <div
-                class={marked(addColumn('clip-cell', arrange.track_groups[group]), add_tracks[group], cursor)}
+                class={marked(addColumn('clip-cell', arrange.track_groups[group]), add_tracks[group], marks)}
                 data-target={add_tracks[group]}
               />
             </>
           ))}
         </>
       ))}
-      <div class={marked('scene-header add', arrange.add_scene, cursor)} data-target={arrange.add_scene}>
+      <div class={marked('scene-header add', arrange.add_scene, marks)} data-target={arrange.add_scene}>
         {arrange.add_text}
       </div>
       {byGroupOf(arrange, arrange.add_scene_drops.cells).map((groupCells, group) => (
         <>
           {groupCells.map((target, at) => (
             <div
-              class={marked(trackColumn(ADD_ROW_CELL, arrange.track_groups[group], at), target, cursor)}
-              data-target={dropTarget(arrange, target)}
+              class={marked(trackColumn(ADD_ROW_CELL, arrange.track_groups[group], at), target, marks)}
+              data-target={dropTarget(drag, target)}
             />
           ))}
           <div
             class={marked(
               addColumn(ADD_ROW_CELL, arrange.track_groups[group]),
               arrange.add_scene_drops.add_tracks[group],
-              cursor,
+              marks,
             )}
-            data-target={dropTarget(arrange, arrange.add_scene_drops.add_tracks[group])}
+            data-target={dropTarget(drag, arrange.add_scene_drops.add_tracks[group])}
           />
         </>
       ))}
@@ -255,16 +258,62 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
   );
 }
 
-export function Arrange({ arrange }: { arrange: UiArrangeDescription }) {
+/** Where a move's bar stands on the grid: the grid's lines round the row or the column it is drawn along the edge of,
+ * and the class of its way, across a row or down a column. */
+type UiBarPlace = { lines: { gridRow: string; gridColumn: string }; way: string };
+
+/** The grid's lines of the headers' row and the Scenes column, from 1, and those that bound every row or column. */
+const HEADERS_LINE = 1;
+const FIRST_SCENE_LINE = 2;
+const FIRST_TRACK_LINE = 2;
+const EVERY_LINE = '1 / -1';
+/** The class of a move's bar; and of a bar across a scene's row, and down a track's column. */
+export const LANDING_BAR = 'landing-bar';
+export const ACROSS = 'across';
+const DOWN = 'down';
+
+/** The grid's lines round one row or one column, by its first line: both written, since a box placed on the grid out
+ * of its flow takes the grid's edge for a line left out. */
+function oneTrackLines(first: number): string {
+  return `${first} / ${first + 1}`;
+}
+
+/** Where a move's bar stands: across a scene's row whose header is the target, from the Scenes column to the last; or
+ * down a track's column whose header is the target, from the headers' row to the `+` row; none for another target. */
+function barPlace(arrange: UiArrangeDescription, target: UiTargetId): UiBarPlace | null {
+  const scene = arrange.scenes.findIndex((row) => row.header.target === target);
+  if (scene >= 0) {
+    return { lines: { gridRow: oneTrackLines(scene + FIRST_SCENE_LINE), gridColumn: EVERY_LINE }, way: ACROSS };
+  }
+  const headers = arrange.track_groups.flatMap((group) => [
+    ...group.tracks.map((track) => track.target),
+    group.add_track,
+  ]);
+  const column = headers.indexOf(target);
+  const lastLine = FIRST_SCENE_LINE + arrange.scenes.length + 1;
+  const lines = { gridRow: `${HEADERS_LINE} / ${lastLine}`, gridColumn: oneTrackLines(column + FIRST_TRACK_LINE) };
+  return column >= 0 ? { lines, way: DOWN } : null;
+}
+
+/** A move's heavy bar, along the edge before or after the scene's row or the track's column it would land by, across
+ * the whole grid. */
+function LandingBar({ arrange, drag }: { arrange: UiArrangeDescription; drag: UiDragDescription | null }) {
+  const landing = drag?.landing;
+  const place = landing && landing.kind !== LandingKindValues.Onto ? barPlace(arrange, landing.target) : null;
+  if (!landing || !place) {
+    return null;
+  }
+  return <div class={`${LANDING_BAR} ${place.way} ${landing.kind}`} style={place.lines} />;
+}
+
+export function Arrange({ arrange, drag }: { arrange: UiArrangeDescription; drag: UiDragDescription | null }) {
   const area = useCursorInView(arrange.cursor);
+  const marks = { cursor: arrange.cursor, drag };
   return (
-    <div
-      class={`${SCROLL_AREA} arrange-grid${arrange.is_carrying ? ' carrying' : ''}`}
-      ref={area}
-      style={{ '--arrange-columns': columns(arrange) }}
-    >
-      <Headers arrange={arrange} />
-      <Scenes arrange={arrange} />
+    <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
+      <Headers arrange={arrange} marks={marks} />
+      <Scenes arrange={arrange} marks={marks} />
+      <LandingBar arrange={arrange} drag={drag} />
     </div>
   );
 }
