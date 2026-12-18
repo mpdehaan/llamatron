@@ -217,8 +217,7 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
     reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Single));
     reader.press(Key::Enter);
-    let caption = reader.details().map(|details| details.stripe.caption.clone());
-    assert_eq!(caption.as_deref(), Some("EDITING CLIP: (intro, bass)"));
+    assert_eq!(reader.caption().as_deref(), Some("Clip for (Track: bass, Scene: intro)"));
     reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Double));
     assert!(reader.details().is_some());
@@ -526,10 +525,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     let first_pattern = "stabs";
     assert_eq!(reader.cursor(), Some(Focus::Row(first_pattern.to_string())));
     reader.press(Key::Enter);
-    assert_eq!(
-        reader.details().map(|details| details.stripe.caption.as_str()),
-        Some("EDITING PATTERN: stabs")
-    );
+    assert_eq!(reader.caption().as_deref(), Some("PATTERN: stabs"));
 }
 
 /// The key that opens what the cursor stands on, J.
@@ -684,13 +680,13 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 
 /// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
 /// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER opens their editor
-/// under the track's stripe.
+/// after the track's part of the path, which a click on the track's name leaves the editor by (3389 B).
 #[test]
 fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
     let mut reader = UiDescriptionReader::new();
     let (bass, folk_strum) = ("bass", "folk strum");
     assert!(reader.click(bass, UiClickCount::Double));
-    let track_caption = reader.details().map(|details| details.stripe.caption.clone());
+    let track_path = reader.path();
     assert!(reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single));
     assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), Some(folk_strum));
     assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
@@ -701,8 +697,10 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
         matches!(reader.window().page_address(), PageAddress::OwnEditor(_)),
         "the editor opens"
     );
-    let caption = reader.details().map(|details| details.stripe.caption.clone());
-    assert_eq!(caption, track_caption, "under the track's stripe");
+    let expected = [track_path.clone(), vec![timing::MSG_RUSH_STEPS_LABEL.to_string()]].concat();
+    assert_eq!(reader.path(), expected, "the editor's part after the track's");
+    assert!(reader.click_path_part(bass), "the track's name is a part of the path");
+    assert_eq!(reader.path(), track_path, "a click on the track's name shows the track's page");
 }
 
 /// A scene's Reset Draws tab says there are no draws to start again where no draw of the song holds values, as the

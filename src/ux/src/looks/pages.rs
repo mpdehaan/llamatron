@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages the window draws from the open set itself, by their addresses: an object's page as the model declares it,
-//! under its stripe.
+//! in its group.
 
 use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
@@ -11,7 +11,7 @@ use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 
-use crate::description::details::{UiDetailsDescription, UiPageStripe};
+use crate::description::details::{page_color, UiDetailsDescription};
 use crate::looks::bespoke::bespoke_page;
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
 use crate::looks::own_editor::describe_own_editor;
@@ -44,13 +44,13 @@ pub fn describe_live_page(
         return describe_track_page(document, &object, page, visit);
     }
     match bespoke_page(&visit.address) {
-        Some((bespoke, name)) => (bespoke.describe)(document, name, page, shown),
-        None => describe_sourced_page(page, visit.tab, document),
+        Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
+        None => describe_sourced_page(&page, visit.tab, document),
     }
 }
 
-/// An object's page as the model declares it, under its stripe, on its first side where it has sides; None for an
-/// object the set does not hold.
+/// An object's page as the model declares it, in its group, on its first side where it has sides; None for an object
+/// the set does not hold.
 pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
     let scope = document.scope();
     if !object.exists(scope) {
@@ -59,8 +59,7 @@ pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourced
     let page = Page::of(object);
     let first = page.sides().first().map(|side| side.name);
     let sides = first.map(|chosen| UiSides { sides: page.sides(), chosen });
-    let stripe = UiPageStripe::of(object, first, scope)?;
-    Some(UiSourcedPage { stripe, sides, tabs: page.tabs(object, scope) })
+    Some(UiSourcedPage { color: page_color(object, first), sides, tabs: page.tabs(object, scope) })
 }
 
 #[cfg(test)]
@@ -100,7 +99,7 @@ mod tests {
             assert_eq!(fields[1].value_text, shown.text, "{}", entry.name);
             let tab = page.chosen_tab().expect("a tab");
             assert_eq!(tab.is_on, Some(generator.is_enabled(document.scope())), "{}", entry.name);
-            assert_eq!(page.stripe.color, PageGroup::Generators);
+            assert_eq!(page.color, PageGroup::Generators);
         }
         let missing =
             PageAddress::Item { mode: SidebarMode::Generators, name: generators::ARPS.into() };

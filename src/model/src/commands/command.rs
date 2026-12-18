@@ -9,7 +9,7 @@ use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
     ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,
 };
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_BACK_FACE};
 
 use crate::addresses::listed_item::RENAME;
 use crate::addresses::sound_resets::RESET_PART;
@@ -157,6 +157,7 @@ pub enum Command {
 pub struct CommandDefinition {
     pub text: &'static str,
     pub icon: Option<Icon>,
+    pub face: Option<&'static str>,
     pub scope: CommandScope,
     availability: AvailabilityRule,
     keys_reach: Option<Fact>,
@@ -174,11 +175,17 @@ impl CommandDefinition {
         CommandDefinition {
             text,
             icon,
+            face: None,
             scope,
             availability: AvailabilityRule::Always,
             keys_reach: None,
             action,
         }
+    }
+
+    /// The command, its button on the top bar showing a text of its own in place of its icon.
+    const fn with_face(self, face: &'static str) -> CommandDefinition {
+        CommandDefinition { face: Some(face), ..self }
     }
 
     /// The command, available as a rule says.
@@ -295,10 +302,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 92] = [
         Command::KeysList,
         everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS))),
     ),
+    // On the top bar, "← Esc", dim where ESC does nothing (3314 A); Help's close button keeps its cross.
     (
         Command::Back,
         everywhere(ActionTitle::BACK, Some(Icon::Cross), &Navigate(Back))
-            .when(ShownWhen(Fact::CanGoBack)),
+            .with_face(MSG_WINDOW_BACK_FACE)
+            .when(EnabledWhen(Fact::CanGoBack)),
     ),
     (
         Command::Jump,
@@ -716,9 +725,13 @@ fn listen(context: &CommandContext) -> Availability {
     }
 }
 
-/// Back to Arrange's availability: disabled on Arrange itself.
+/// Back to Arrange's availability: lit while another page is shown, disabled on Arrange itself.
 fn over_arrange(context: &CommandContext) -> Availability {
-    Availability::enabled_if(!context.has(Fact::OnArrange))
+    if context.has(Fact::OnArrange) {
+        Availability::Disabled
+    } else {
+        Availability::Active
+    }
 }
 
 /// Group's availability: in the Patterns mode, enabled where the sidebar's cursor is on a pattern's row; hidden in

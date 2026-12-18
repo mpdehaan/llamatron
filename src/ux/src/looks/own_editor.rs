@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A page a setting is edited on of its own: under the stripe of the page its field stands on, the row it edits drawn
+//! A page a setting is edited on of its own: in the group of the page its field stands on, the row it edits drawn
 //! as every front end draws it at the glass's width, the cursor in it; and the step and the gauge's level drawn under
 //! the pointer.
 
@@ -12,7 +12,7 @@ use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::side_showing;
 use llamatron_session::own_editor::EditorPage;
 
-use crate::description::details::{UiDetailsDescription, UiPageStripe};
+use crate::description::details::{page_color, UiDetailsDescription};
 use crate::description::drawing::UiDrawing;
 use crate::looks::bespoke::drawn_page;
 use crate::looks::bespoke::pattern::drawing_room;
@@ -23,8 +23,8 @@ use crate::window::targets::UiTargetId;
 /// The target the editor's drawing stands for, the page's only one.
 const DRAWING: UiTargetId = UiTargetId(1);
 
-/// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the stripe of the
-/// page of the object the setting is of, over the row's drawing, the cursor in it as the page opens; none where the set
+/// A setting's own editor, its cursor on the place its visit holds, drawn in the room the glass has: the group of the
+/// page of the object the setting is of, and the row's drawing, the cursor in it as the page opens; none where the set
 /// holds no such setting.
 pub fn describe_own_editor(
     document: &Document,
@@ -32,12 +32,14 @@ pub fn describe_own_editor(
     edited: &EditedSetting,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
-    let scope = document.scope();
-    let stripe = UiPageStripe::of(object, side_showing(&edited.rows.address()), scope)?;
+    if !object.exists(document.scope()) {
+        return None;
+    }
+    let color = page_color(object, side_showing(&edited.rows.address()));
     let page = EditorPage { document, edited, place: shown.visit.editor_place };
     let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
     let grid = UiDrawing { target: Some(DRAWING), drawing };
-    let mut described = drawn_page(stripe, grid);
+    let mut described = drawn_page(color, grid);
     described.cursor = Some(DRAWING);
     Some(described)
 }

@@ -92,6 +92,7 @@ use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
+use llamatron_session::navigation::trail::ARRANGE_PLACE;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Dropdown;
@@ -106,6 +107,7 @@ use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::UiPageDescription;
+use crate::description::path::UiPathDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
@@ -118,6 +120,7 @@ use crate::looks::lists::{
     describe_sidebar, group_choices, group_target, mode_of, place_cursors, row_columns,
 };
 use crate::looks::pages::{describe_live_page, UiShownVisit};
+use crate::looks::path::{describe_path, path_place};
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::description_cache::UiDescriptionCache;
@@ -178,6 +181,7 @@ pub struct UiWindow {
 struct UiDescribedRegions {
     top_bar: Option<UiTopBarDescription>,
     sidebar: Option<UiSidebarDescription>,
+    path: Option<UiPathDescription>,
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
@@ -303,6 +307,7 @@ impl UiWindow {
         }
         let sidebar = self.described_sidebar();
         let top_bar = self.top_bar();
+        let path = self.path();
         let status = self.status();
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
@@ -311,6 +316,7 @@ impl UiWindow {
             revision: self.revision,
             top_bar: changed(&mut described.top_bar, top_bar),
             sidebar: changed(&mut described.sidebar, sidebar),
+            path: changed(&mut described.path, path),
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, subwindow),
             status: changed(&mut described.status, status),
@@ -641,7 +647,12 @@ impl UiWindow {
 
     /// Close every page over Arrange.
     pub(crate) fn show_arrange(&mut self) {
-        self.session.navigation.show_arrange();
+        self.session.navigation.show_page(ARRANGE_PLACE);
+    }
+
+    /// The path over the page: a part for each page open, from Arrange.
+    pub(crate) fn path(&self) -> UiPathDescription {
+        describe_path(self.session.navigation.trail(), self.session.document.scope())
     }
 
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, a bar's or
@@ -734,7 +745,8 @@ impl UiWindow {
 
     /// A click with the main button while a dialog is shown goes to the session's dialog at the place of it under the
     /// pointer (`dialog_spot`), any reply it gives answering the prompt; with the secondary button it does nothing.
-    /// A click with the main button: on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
+    /// A click with the main button: on a part of the path over the page it shows that part's page, every page over it
+    /// closed; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked. On a cell of a pattern's
@@ -760,7 +772,9 @@ impl UiWindow {
             self.press_page_with_secondary(press.target);
             return;
         }
-        if let Some(mode) = mode_of(press.target) {
+        if let Some(at) = path_place(press.target) {
+            self.session.navigation.show_page(at);
+        } else if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
         } else if press.target == group_target() {

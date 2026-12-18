@@ -18,7 +18,7 @@ pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Scales
 fn describe(
     document: &Document,
     name: &str,
-    page: UiSourcedPage,
+    page: &UiSourcedPage,
     _: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let mut described = describe_sourced_page(page, None, document)?;

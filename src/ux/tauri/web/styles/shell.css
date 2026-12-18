@@ -168,6 +168,21 @@ body {
   display: none;
 }
 
+/* A button's face, "← Esc" on Back (3314 A), stands in place of its icon on the top bar alone; anywhere else, as on
+   Help's close button, the icon shows. */
+.button-face,
+.top-bar .bar-button:has(.button-face) .icon {
+  display: none;
+}
+
+.top-bar .button-face {
+  display: inline;
+  font-family: var(--font-labels);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  white-space: pre;
+}
+
 .song-name:hover,
 .song-list:hover {
   color: var(--heading-ink);
@@ -370,6 +385,22 @@ body {
 
 .sidebar-heading {
   text-transform: uppercase;
+}
+
+/* The path's parts (3381 A): each part's words a space apart, its name underlined, which a click shows its page by;
+   the separator a space from the parts either side of it. */
+.page-caption,
+.path-part {
+  gap: var(--path-gap);
+}
+
+.path-part {
+  display: flex;
+}
+
+.path-link {
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* The sidebar's pane of glass: the filter's row at its top, the list under it taking the rest. */

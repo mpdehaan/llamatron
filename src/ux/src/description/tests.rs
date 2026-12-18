@@ -13,7 +13,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::pages::lists::ListGroupKind;
-use llamatron_model::pages::page::PageGroup;
+use llamatron_model::pages::page::{Caption, PageGroup};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::status::StatusMessage;
@@ -28,11 +28,12 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
-    UiGroupStyle, UiLegendKey, UiPageSection, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
+    UiGroupStyle, UiLegendKey, UiPageSection, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
+use crate::description::path::{UiPathDescription, UiPathPart};
 use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
 use crate::description::subwindow::{
     UiDropdownAnchor, UiSubwindowDescription, UiSubwindowStyle, UiTextBox,
@@ -61,7 +62,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 85] = [
+const DECLARATIONS: [fn(&Config) -> String; 87] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -85,7 +86,9 @@ const DECLARATIONS: [fn(&Config) -> String; 85] = [
     UiDropdownAnchor::decl,
     UiTextBox::decl,
     UiDetailsDescription::decl,
-    UiPageStripe::decl,
+    UiPathDescription::decl,
+    UiPathPart::decl,
+    Caption::decl,
     UiDrawing::decl,
     Drawing::decl,
     LineKind::decl,

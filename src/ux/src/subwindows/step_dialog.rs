@@ -13,7 +13,6 @@ use llamatron_drawing::{Styles, SPACE};
 use llamatron_model::pages::PATTERN_PAGE;
 use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 
-use crate::description::details::UiPageStripe;
 use crate::description::drawing::UiDrawing;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiSubwindowStyle};
@@ -98,9 +97,7 @@ pub fn drawing_dialog(
     }));
     drawing.widen_to_shapes();
     let grid = UiDrawing { target: Some(target), drawing };
-    let color = PATTERN_PAGE.stripe(None).group;
-    let stripe = UiPageStripe { color, caption: String::new() };
-    let mut page = drawn_page(stripe, grid);
+    let mut page = drawn_page(PATTERN_PAGE.stripe(None).group, grid);
     page.cursor = Some(target);
     UiSubwindowDescription::dialog(
         title,

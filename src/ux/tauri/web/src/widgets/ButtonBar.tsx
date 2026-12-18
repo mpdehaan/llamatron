@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A bar of buttons, each an action: its icon, where it has one, and its title beside it; what it does and its key
+// A bar of buttons, each an action: its icon, where it has one, the face the top bar shows in its place, where it has
+// one, and its title beside it; what it does and its key
 // under the pointer; greyed where it does not apply, lit where it is on already, ringed where the keys' cursor is on
 // it; a gap before each group. A press sends the action; whether it does anything is Rust's to say.
 import { AvailabilityValues, type Command, type UiBarButton } from '../generated/descriptions';
@@ -24,6 +25,7 @@ export function ButtonBar({ buttons, cursor = null }: { buttons: UiBarButton[]; 
         return (
           <span class={buttonClass(button, cursor)} data-action={button.action} title={button.hint}>
             {button.icon && <Icon icon={ICON_DRAWINGS[button.icon]} />}
+            {button.face && <span class="button-face">{button.face}</span>}
             <span class="button-word">{button.title}</span>
           </span>
         );

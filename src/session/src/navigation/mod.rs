@@ -166,9 +166,10 @@ impl Navigation {
         self.leave_page_buttons();
     }
 
-    /// Close every page over Arrange, the keys given back to the page where they were on its buttons.
-    pub fn show_arrange(&mut self) {
-        self.trail.close_all();
+    /// Show the page at a place of the trail's pages, Arrange at the first (`ARRANGE_PLACE`), every page over it
+    /// closed, the keys given back to the page where they were on its buttons.
+    pub fn show_page(&mut self, at: usize) {
+        self.trail.close_from(at);
         self.leave_page_buttons();
     }
 

@@ -22,7 +22,7 @@ pub const MIXERS_PAGE: UiBespokePage =
 fn describe_mixers_page(
     document: &Document,
     row: &str,
-    page: UiSourcedPage,
+    page: &UiSourcedPage,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let tab = shown.visit.tab;

@@ -8,8 +8,8 @@ the track.
 
 ## Track Page
 
-On Arrange, double click a track's name, or press `ENTER` on it. The page's
-caption names the track, such as `EDITING TRACK: chords`. The page has two
+On Arrange, double click a track's name, or press `ENTER` on it. The path
+above the page names the track, such as `ARRANGE > TRACK: chords`. The page has two
 sides, chosen by the Track and Instrument tabs at its top:
 
 | Side | What it is for |

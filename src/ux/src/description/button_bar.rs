@@ -13,13 +13,15 @@ use ts_rs::TS;
 
 use crate::actions::{hint, title};
 
-/// One button: the command it gives, its icon where it has one, its title, what it says under the pointer, whether it
+/// One button: the command it gives, its icon where it has one, the text the top bar shows in place of its icon where
+/// it has one, its title, what it says under the pointer, whether it
 /// is enabled, active or disabled, and whether it begins a group set apart from the buttons before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiBarButton {
     pub action: Command,
     pub icon: Option<Icon>,
+    pub face: Option<String>,
     pub title: String,
     pub hint: String,
     pub availability: Availability,
@@ -56,9 +58,11 @@ pub fn action_button(dispatcher: &CommandDispatcher, id: Command) -> Option<UiBa
 impl UiBarButton {
     /// A command's button as available as given, beginning no group.
     pub fn of(id: Command, availability: Availability) -> UiBarButton {
+        let definition = id.definition();
         UiBarButton {
             action: id,
-            icon: id.definition().and_then(|definition| definition.icon),
+            icon: definition.and_then(|definition| definition.icon),
+            face: definition.and_then(|definition| definition.face).map(str::to_string),
             title: title(id).to_string(),
             hint: hint(id),
             availability,

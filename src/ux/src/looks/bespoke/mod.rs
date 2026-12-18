@@ -10,10 +10,11 @@ pub mod pattern;
 mod scale;
 
 use llamatron_document::Document;
+use llamatron_model::pages::page::PageGroup;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::page_address::PageAddress;
 
-use crate::description::details::{UiDetailsDescription, UiPageStripe};
+use crate::description::details::UiDetailsDescription;
 use crate::description::drawing::UiDrawing;
 use crate::looks::details::UiSourcedPage;
 use crate::looks::mixers_page::MIXERS_PAGE;
@@ -24,7 +25,8 @@ use crate::looks::pages::UiShownVisit;
 /// set has nothing by that name.
 pub struct UiBespokePage {
     pub mode: SidebarMode,
-    pub describe: fn(&Document, &str, UiSourcedPage, &UiShownVisit) -> Option<UiDetailsDescription>,
+    pub describe:
+        fn(&Document, &str, &UiSourcedPage, &UiShownVisit) -> Option<UiDetailsDescription>,
 }
 
 /// Every bespoke page, a line each.
@@ -42,9 +44,9 @@ pub fn bespoke_page(address: &PageAddress) -> Option<(&'static UiBespokePage, &s
     Some((page, name))
 }
 
-/// A page of a stripe and a drawing alone.
-pub fn drawn_page(stripe: UiPageStripe, grid: UiDrawing) -> UiDetailsDescription {
-    UiDetailsDescription { grid: Some(grid), ..UiDetailsDescription::new(stripe) }
+/// A page of a group and a drawing alone.
+pub fn drawn_page(color: PageGroup, grid: UiDrawing) -> UiDetailsDescription {
+    UiDetailsDescription { grid: Some(grid), ..UiDetailsDescription::new(color) }
 }
 
 #[cfg(test)]

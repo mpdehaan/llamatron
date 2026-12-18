@@ -5,7 +5,6 @@
 //! and where its tabs come from, in order; and the tabs it gives for an object as it stands.
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_strings::{fill, named};
 
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
@@ -93,25 +92,50 @@ pub struct PageStripe {
 }
 
 impl PageStripe {
-    /// The caption over the page of an object as it stands; None for an object of another page.
-    pub fn caption(&self, object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+    /// The caption of the page of an object as it stands; None for an object of another page.
+    pub fn caption(&self, object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
         match self.caption {
-            PageCaption::Text(text) => Some(text.to_string()),
-            PageCaption::Named(text) => {
-                Some(named(text, &[(fill::NAME, object.shown_name(scope)?.into())]))
-            }
+            PageCaption::Text(text) => Some(Caption::from_text(text)),
+            PageCaption::Named(label) => Some(Caption::new(label, object.shown_name(scope)?)),
             PageCaption::Filled(caption) => caption(object, scope),
         }
     }
 }
 
-/// A page's caption: a text alone; a text with the name its object is shown by filled in; or one worked out from its
+/// A page's caption: a text alone; a label before the name its object is shown by; or one worked out from its
 /// object, as it stands.
 #[derive(Clone, Copy)]
 pub enum PageCaption {
     Text(&'static str),
     Named(&'static str),
-    Filled(fn(&PageObject, ReadScope<'_>) -> Option<String>),
+    Filled(fn(&PageObject, ReadScope<'_>) -> Option<Caption>),
+}
+
+/// A page's caption as it stands: the words before the name the page is called by, that name, and the words after
+/// it, each empty where there are none, as "DRUM KIT PATTERN:", "beat" and "8 VOICES".
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
+pub struct Caption {
+    pub label: String,
+    pub name: String,
+    pub after: String,
+}
+
+impl Caption {
+    /// A caption of a label before a name.
+    pub fn new(label: &str, name: String) -> Caption {
+        Caption { label: label.to_string(), name, after: String::new() }
+    }
+
+    /// A caption that is a text alone, the text being its name.
+    pub fn from_text(text: &str) -> Caption {
+        Caption::new("", text.to_string())
+    }
+
+    /// The caption with words after its name.
+    pub fn with_after(self, after: String) -> Caption {
+        Caption { after, ..self }
+    }
 }
 
 /// The group a page is of, which a front end may show by a color of its own: the song's arrangement and what plays in

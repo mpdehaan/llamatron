@@ -11,6 +11,7 @@ mod keyswitch_map;
 mod listening;
 mod page_walk;
 mod pages;
+mod path;
 mod placeholders;
 mod ramp_lengths;
 mod set_page;
@@ -399,18 +400,19 @@ fn space_on_a_tracks_page_leaves_the_song_playing() {
     assert!(!window.is_playing(), "Space on Arrange stops it");
 }
 
-/// Back to Arrange is the top bar's first button on every page, greyed on Arrange.
+/// Back to Arrange is the top bar's first button on every page, greyed on Arrange and lit on every other page.
 #[test]
-fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a_clips_page() {
+fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_play_listens_on_a_clips_page(
+) {
     let mut window = test_window();
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
     let back = |window: &mut UiWindow| top_button(window, Command::BackToArrange);
     assert_eq!(back(&mut window), Some(Availability::Disabled));
     assert_eq!(window.top_bar_actions().first(), Some(&Command::BackToArrange));
     window.session.navigation.open(PageAddress::Track { track });
-    assert_eq!(back(&mut window), Some(Availability::Enabled));
+    assert_eq!(back(&mut window), Some(Availability::Active));
     window.session.navigation.open(PageAddress::Clip { track, scene });
-    assert_eq!(back(&mut window), Some(Availability::Enabled));
+    assert_eq!(back(&mut window), Some(Availability::Active));
     assert_eq!(top_button(&mut window, Command::Listen), Some(Availability::Enabled));
     assert_eq!(top_button(&mut window, Command::Play), None);
 }

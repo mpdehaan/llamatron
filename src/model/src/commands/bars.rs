@@ -31,8 +31,9 @@ impl Bar {
     }
 }
 
-/// The top bar's first button, before the set's file name, on every page: Back to Arrange, greyed on Arrange.
-pub static TOP_BAR_ARRANGE: Bar = Bar::new(&[&[Command::BackToArrange]]);
+/// The top bar's first buttons, before the set's file name, on every page: Back to Arrange, greyed on Arrange, then
+/// Back, greyed where ESC does nothing.
+pub static TOP_BAR_ARRANGE: Bar = Bar::new(&[&[Command::BackToArrange, Command::Back]]);
 
 /// The top bar's set's buttons, right after the set's file name, on every page: Open, Import MIDI, Save, the set's
 /// File/Global page and Export.

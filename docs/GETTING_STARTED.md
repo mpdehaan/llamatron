@@ -27,7 +27,7 @@ and quits without opening llamatron.
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 
 llamatron opens on Arrange, at nine tenths of the screen's size. It cannot be
-made smaller than 1308 by 800 pixels, so that every button of the top bar
+made smaller than 1364 by 800 pixels, so that every button of the top bar
 shows whole. A new set has one song, called `song-1`, with a
 melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
@@ -45,7 +45,10 @@ groove, tracks, draws and scenes.
 - The six sidebar mode buttons, Patterns, Scales, Mixers, Draws, Generators
   and Grooves, also chosen with `Ctrl+P`, `Ctrl+L`, `Ctrl+M`, `Ctrl+D`,
   `Ctrl+G` and `Ctrl+V`.
-- `←A`, which goes back to Arrange from any page, also with `Ctrl+A`.
+- `←A`, which goes back to Arrange from any page, also with `Ctrl+A`. It is
+  lit while another page is shown.
+- `← Esc`, which goes back one page, as `ESC` does. It is dim where there is
+  nothing to go back to.
 - The set's file name, red while the set has unsaved changes. A set with no
   file yet shows `(unsaved set)`.
 - Open, Import MIDI, Save, File settings (the gear, `Ctrl+F`) and Export
@@ -75,8 +78,11 @@ a clip of it there. When the list holds more rows than fit, a thin track at
 its right edge shows where the list stands, a block on the track marking the
 rows in view.
 
-**The page.** The page's caption names what it edits, such as
-`EDITING CLIP: (intro, chords)`. A page with tabs shows them across its top.
+**The page.** The path above the page names every page open, from Arrange to
+the one shown, such as
+`ARRANGE > Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. Each
+underlined name is a link: click it to go back to its page. `ESC` goes back
+one page at a time along the path. A page with tabs shows them across its top.
 Listen and Stop buttons stand under a page that has something to hear, such as
 a clip, a pattern, a scale or an instrument.
 

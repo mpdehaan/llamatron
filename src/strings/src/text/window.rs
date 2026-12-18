@@ -38,17 +38,22 @@ pub const MSG_WINDOW_MORE_TABS: &str = "More";
 /// Help's tabs: the keys list, and About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
-/// The caption of a song's own page.
-/// The caption of a scene's own page.
-pub const MSG_WINDOW_SCENE_CAPTION: &str = "EDITING SCENE: {name}";
+/// Arrange's part of the path over every page, its first, and what parts each part of the path from the next.
+pub const MSG_WINDOW_ARRANGE_CAPTION: &str = "ARRANGE";
+pub const MSG_WINDOW_PATH_SEPARATOR: &str = ">";
+/// The words before a scene's name in its page's part of the path.
+pub const MSG_WINDOW_SCENE_CAPTION: &str = "SCENE:";
 /// The caption of the set's own page, which the top bar's gear opens.
 pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "FILE SETTINGS (ALL SONGS IN SET)";
 /// What parts an action's keys where it has more than one, as the keys list shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
-/// The caption of a track's own page, on its Track side.
-pub const MSG_WINDOW_TRACK_CAPTION: &str = "EDITING TRACK: {name}";
-/// The caption of a clip's own page.
-pub const MSG_WINDOW_CLIP_CAPTION: &str = "EDITING CLIP: ({scene}, {track})";
+/// The words before a track's name in its page's part of the path, on its Track side.
+pub const MSG_WINDOW_TRACK_CAPTION: &str = "TRACK:";
+/// A clip's page's part of the path: the words before the clip's track and scene, which name it.
+pub const MSG_WINDOW_CLIP_CAPTION: &str = "Clip for";
+pub const MSG_WINDOW_CLIP_NAME: &str = "(Track: {track}, Scene: {scene})";
+/// The face of the top bar's Back button.
+pub const MSG_WINDOW_BACK_FACE: &str = "← Esc";
 
 /// The program's name: the window's title and its menu's on the bar.
 pub const MSG_PROGRAM_NAME: &str = "llamatron";
@@ -133,18 +138,20 @@ impl ActionTitle {
     pub const SMALLER_TYPE: &'static str = "Smaller Type";
 }
 
-/// The caption of a groove's own page.
-pub const MSG_WINDOW_GROOVE_CAPTION: &str = "EDITING GROOVE: {name}";
-/// The caption of a scale's own page.
-pub const MSG_WINDOW_SCALE_CAPTION: &str = "EDITING SCALE: {name}";
+/// The words before a groove's name in its page's part of the path.
+pub const MSG_WINDOW_GROOVE_CAPTION: &str = "GROOVE:";
+/// The words before a scale's name in its page's part of the path.
+pub const MSG_WINDOW_SCALE_CAPTION: &str = "SCALE:";
 /// A column of the sidebar's row under its cursor, as the info bar shows it: its heading in the text UI's list, then
 /// its value; the columns are joined as a list is.
 pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
-/// The caption of a draw's own page.
-pub const MSG_WINDOW_DRAW_CAPTION: &str = "EDITING DRAW: {name}";
-/// The caption of a pattern's own page, and of a kit pattern's with its count of voices.
-pub const MSG_WINDOW_PATTERN_CAPTION: &str = "EDITING PATTERN: {name}";
-pub const MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION: &str = "EDITING DRUM KIT PATTERN: {name}   {count} VOICES";
+/// The words before a draw's name in its page's part of the path.
+pub const MSG_WINDOW_DRAW_CAPTION: &str = "DRAW:";
+/// The words before a pattern's name in its page's part of the path, a kit pattern's, and the count of a kit pattern's
+/// voices after its name.
+pub const MSG_WINDOW_PATTERN_CAPTION: &str = "PATTERN:";
+pub const MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION: &str = "DRUM KIT PATTERN:";
+pub const MSG_WINDOW_KIT_VOICES: &str = "{count} VOICES";
 /// The word after the gear in Arrange's upper-left cell, which opens the song's settings.
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 /// What Arrange's places that add show: the `+` column after each group of tracks, the `+` row under the scenes, and
@@ -152,10 +159,10 @@ pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 pub const MSG_WINDOW_ARRANGE_ADD: &str = "+";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
-/// The caption of a track's page on its Instrument side.
-pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "EDITING INSTRUMENT: {name}";
-/// The caption of a named generator's own page, by its kind's label in capitals.
-pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "EDITING {kind}: {name}";
+/// The words before a track's name in its page's part of the path, on its Instrument side.
+pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "INSTRUMENT:";
+/// The words before a named generator's name in its page's part of the path: its kind's label in capitals.
+pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "{kind}:";
 /// The last row of the set's page's choice of the current song, which adds a song.
 pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
 /// The tabs of a pattern's page after its Details, each where it applies: a kit's grid, the piano roll and the steps.

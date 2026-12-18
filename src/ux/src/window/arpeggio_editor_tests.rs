@@ -131,15 +131,17 @@ fn a_double_click_on_arpeggio_opens_its_editor() {
 }
 
 #[test]
-fn the_editor_stands_under_the_caption_of_the_instrument_side_its_field_stands_on() {
+fn the_editors_part_of_the_path_stands_after_the_instrument_side_its_field_stands_on() {
     let mut reader = on_arpeggio_field();
-    let caption =
-        |reader: &UiDescriptionReader| reader.details().map(|page| page.stripe.caption.clone());
-    let on_field = caption(&reader);
+    let on_field = reader.path();
+    let color = |reader: &UiDescriptionReader| reader.details().map(|page| page.color);
+    let field_color = color(&reader);
     assert!(reader.move_to(MSG_ARPEGGIO_LABEL), "the cursor reaches Arpeggio");
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
-    assert_eq!(caption(&reader), on_field, "the editor's caption is the Instrument side's");
+    let expected = [on_field, vec![MSG_ARPEGGIO_LABEL.to_string()]].concat();
+    assert_eq!(reader.path(), expected, "the editor's part follows the Instrument side's");
+    assert_eq!(color(&reader), field_color, "the editor is in the Instrument side's group");
 }
 
 #[test]

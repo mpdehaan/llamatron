@@ -8,7 +8,6 @@ use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
-use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::page::{Page, PageGroup};
@@ -24,14 +23,14 @@ use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
-/// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
+/// One object's page: its group, whose color the top bar's stripe shows; its sides and tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
-    pub stripe: UiPageStripe,
+    pub color: PageGroup,
     pub opening: Option<UiDrawing>,
     pub list: Option<UiListDescription>,
     pub grid: Option<UiDrawing>,
@@ -74,10 +73,10 @@ pub struct UiPageSection {
 }
 
 impl UiDetailsDescription {
-    /// A page of a stripe alone, everything under it empty.
-    pub fn new(stripe: UiPageStripe) -> UiDetailsDescription {
+    /// A page of a group alone, everything under it empty.
+    pub fn new(color: PageGroup) -> UiDetailsDescription {
         UiDetailsDescription {
-            stripe,
+            color,
             opening: None,
             list: None,
             grid: None,
@@ -155,25 +154,10 @@ impl UiColumnDescription {
     }
 }
 
-/// The page's group, whose color is painted only in the stripe above the glass, and its caption.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiPageStripe {
-    pub color: PageGroup,
-    pub caption: String,
-}
-
-impl UiPageStripe {
-    /// The stripe over an object's page on its side of a name, else over the page, as the model declares it: its group
-    /// and its caption; none where the caption names what the set does not hold.
-    pub fn of(
-        object: &PageObject,
-        side: Option<TabName>,
-        scope: ReadScope<'_>,
-    ) -> Option<UiPageStripe> {
-        let stripe = Page::of(object).stripe(side);
-        Some(UiPageStripe { color: stripe.group, caption: stripe.caption(object, scope)? })
-    }
+/// The group of an object's page on its side of a name, else of the page, as the model declares it, whose color is
+/// painted only in the stripe of the top bar.
+pub fn page_color(object: &PageObject, side: Option<TabName>) -> PageGroup {
+    Page::of(object).stripe(side).group
 }
 
 /// A row of tabs or of sides as the page draws it: its labels, and the word of the marks that show more of them past

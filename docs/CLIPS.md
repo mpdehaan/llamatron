@@ -7,9 +7,9 @@ change how they play there without changing the patterns.
 
 ## Clip Settings
 
-On Arrange, double click a clip, or press `ENTER` on it. The page's caption
-names the clip by its scene and its track, such as
-`EDITING CLIP: (intro, chords)`. Its tabs start with the clip's patterns and
+On Arrange, double click a clip, or press `ENTER` on it. The path above the
+page names the clip by its track and its scene, such as
+`ARRANGE > Clip for (Track: chords, Scene: intro)`. Its tabs start with the clip's patterns and
 its settings.
 
 **Patterns tab**

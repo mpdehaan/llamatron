@@ -14,7 +14,7 @@ use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sound_tabs::instrument_tabs;
 use llamatron_session::navigation::trail::PageVisit;
 
-use crate::description::details::{UiDetailsDescription, UiPageStripe};
+use crate::description::details::{page_color, UiDetailsDescription};
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
 
 /// A track's page, of its object and as the model declares it, on the tab or side its visit names, else on its Track
@@ -31,11 +31,11 @@ pub fn describe_track_page(
     let name = visit.tab.filter(|name| *name != TRACK_SIDE);
     let scope = document.scope();
     if !shows_instrument_side(track, visit.tab, scope) {
-        return describe_sourced_page(page, name, document);
+        return describe_sourced_page(&page, name, document);
     }
     let key = InstrumentOwner { song: document.current_song_name(), track }.key();
-    let stripe = UiPageStripe::of(object, Some(INSTRUMENT_SIDE), scope)?;
+    let color = page_color(object, Some(INSTRUMENT_SIDE));
     let sides = page.sides.map(|sides| UiSides { chosen: INSTRUMENT_SIDE, ..sides });
     let tabs = instrument_tabs(scope, &key, visit.kit_voice)?;
-    describe_sourced_page(UiSourcedPage { stripe, sides, tabs }, name, document)
+    describe_sourced_page(&UiSourcedPage { color, sides, tabs }, name, document)
 }

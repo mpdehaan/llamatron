@@ -12,6 +12,7 @@ pub mod drawing;
 pub mod list;
 pub mod menu_bar;
 pub mod page;
+pub mod path;
 pub mod sidebar;
 pub mod subwindow;
 pub mod top_bar;

@@ -405,7 +405,8 @@ fn on_arranges(header: &str) -> UiDescriptionReader {
 }
 
 /// On a track's header the keys list names exactly the keys of Arrange and the window: those that act there, and those
-/// that act elsewhere on Arrange, such as Add pattern and Paste, greyed there; ENTER once, as Open.
+/// that act elsewhere on Arrange, such as Add pattern and Paste, greyed there, and Back, greyed on Arrange as its top
+/// bar's button is; ENTER once, as Open.
 #[test]
 fn the_keys_list_names_exactly_the_keys_of_the_screen() {
     let on_track = keys_listed(&mut on_arranges(TEST_TRACK));
@@ -438,6 +439,7 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         PageName::GENERATORS,
         PageName::GROOVES,
         ActionTitle::BACK_TO_ARRANGE,
+        ActionTitle::BACK,
         ActionTitle::FILE_SETTINGS,
         PageName::EXPORT,
         ActionTitle::GLASS_COLOR,

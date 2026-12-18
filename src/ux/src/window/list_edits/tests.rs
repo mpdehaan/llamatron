@@ -449,10 +449,8 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     press_keys(&mut window, &[Key::Enter]);
     let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
-    let UiPageDescription::Details(page) = &*window.describe_page() else {
-        panic!("a groove's page")
-    };
-    assert!(page.stripe.caption.ends_with(MSG_NO_GROOVE_LABEL), "{}", page.stripe.caption);
+    let shown_part = window.path().parts.pop().map(|part| part.caption.name);
+    assert_eq!(shown_part.as_deref(), Some(MSG_NO_GROOVE_LABEL), "the groove's part of the path");
     window.show_arrange();
     window.open_song_settings();
     let page = window.describe_page();

@@ -19,6 +19,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role};
 use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::page::Caption;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -29,6 +30,7 @@ use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
+use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
@@ -74,6 +76,7 @@ pub struct UiDescriptionReader {
     window: UiWindow,
     top_bar: Option<UiTopBarDescription>,
     sidebar: Option<UiSidebarDescription>,
+    path: Option<UiPathDescription>,
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
@@ -91,6 +94,7 @@ impl UiDescriptionReader {
             window,
             top_bar: None,
             sidebar: None,
+            path: None,
             page: None,
             subwindow: None,
             status: None,
@@ -104,6 +108,7 @@ impl UiDescriptionReader {
         let described = self.window.description();
         self.top_bar = described.top_bar.or(self.top_bar.take());
         self.sidebar = described.sidebar.or(self.sidebar.take());
+        self.path = described.path.or(self.path.take());
         self.page = described.page.or(self.page.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());
@@ -338,6 +343,24 @@ impl UiDescriptionReader {
         self.sidebar.as_ref()
     }
 
+    /// The path over the page as last shown, a part's words each.
+    pub fn path(&self) -> Vec<String> {
+        self.path.iter().flat_map(|path| &path.parts).map(|part| part_text(&part.caption)).collect()
+    }
+
+    /// The words of the shown page's part of the path, Arrange's on Arrange.
+    pub fn caption(&self) -> Option<String> {
+        self.path().pop()
+    }
+
+    /// Click the part of the path over the page whose name is given; false where the path shows no such part.
+    pub fn click_path_part(&mut self, name: &str) -> bool {
+        let parts = self.path.iter().flat_map(|path| &path.parts);
+        let target =
+            parts.into_iter().find(|part| part.caption.name == name).map(|part| part.target);
+        self.click_target(target, UiClickCount::Single)
+    }
+
     /// The page as last shown.
     pub fn page(&self) -> Option<&UiPageDescription> {
         self.page.as_ref()
@@ -357,7 +380,7 @@ impl UiDescriptionReader {
         let Some(details) = self.details() else {
             return String::new();
         };
-        let mut lines = vec![details.stripe.caption.clone()];
+        let mut lines: Vec<String> = self.caption().into_iter().collect();
         lines.extend(
             details.sides.labels.iter().chain(&details.tabs.labels).map(|tab| tab.title.clone()),
         );
@@ -728,6 +751,16 @@ pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount)
     for input in click_inputs(target, clicks) {
         window.perform(input);
     }
+}
+
+/// What parts the words of a part of the path as the page shows them, a space.
+const PART_WORDS_JOIN: &str = " ";
+
+/// The words of a part of the path as they read: its label, its name and what follows, a space between each.
+pub fn part_text(caption: &Caption) -> String {
+    let words = [&caption.label, &caption.name, &caption.after];
+    let shown: Vec<&String> = words.into_iter().filter(|words| !words.is_empty()).collect();
+    shown.into_iter().cloned().collect::<Vec<_>>().join(PART_WORDS_JOIN)
 }
 
 /// Keys pressed in turn on a window.

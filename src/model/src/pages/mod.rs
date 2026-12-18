@@ -25,9 +25,10 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::window::{
-    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_DRAW_CAPTION, MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION,
-    MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_GROOVE_CAPTION,
-    MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION,
+    MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_CLIP_NAME, MSG_WINDOW_DRAW_CAPTION,
+    MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, MSG_WINDOW_FILE_SETTINGS_CAPTION,
+    MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_GROOVE_CAPTION, MSG_WINDOW_INSTRUMENT_CAPTION,
+    MSG_WINDOW_KIT_VOICES, MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION,
     MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
 };
 use llamatron_strings::{fill, labels, named};
@@ -55,8 +56,8 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::page::{
-    OwnTab, Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabDrawings, TabList,
-    TabSource,
+    Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabDrawings,
+    TabList, TabSource,
 };
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
@@ -212,40 +213,36 @@ fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
     holder.listed(scope).into_iter().map(name).collect()
 }
 
-/// A clip's caption: its scene and its track, as Arrange shows them; none for another object.
-fn clip_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+/// A clip's caption: its track and its scene, as Arrange shows them, which name it; none for another object.
+fn clip_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
     let PageObject::Holder(GeneratorOwner::Clip(clip)) = object else { return None };
     let song = scope.song();
     let words = [
-        (fill::SCENE, song.scene_name(clip.scene).into()),
         (fill::TRACK, song.track_name(clip.track).into()),
+        (fill::SCENE, song.scene_name(clip.scene).into()),
     ];
-    Some(named(MSG_WINDOW_CLIP_CAPTION, &words))
+    Some(Caption::new(MSG_WINDOW_CLIP_CAPTION, named(MSG_WINDOW_CLIP_NAME, &words)))
 }
 
 /// A generator's caption: its kind and its name; none for another object or a generator the set does not name.
-fn generator_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+fn generator_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
     let PageObject::Generator(generator) = object else { return None };
     let name = generator.name()?;
     let kind = kind_of(scope.setlist(), name)?.label.to_uppercase();
-    Some(named(
-        MSG_WINDOW_GENERATOR_CAPTION,
-        &[(fill::KIND, kind.into()), (fill::NAME, name.into())],
-    ))
+    let label = named(MSG_WINDOW_GENERATOR_CAPTION, &[(fill::KIND, kind.into())]);
+    Some(Caption::new(&label, name.to_string()))
 }
 
 /// A pattern's caption: its name as the sidebar shows it, and a kit's count of voices; none for another object.
-fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<String> {
+fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption> {
     let PageObject::Pattern(pattern) = object else { return None };
     let name = object.shown_name(scope)?;
     if pattern_kind(object, scope)? != TrackType::Kit {
-        return Some(named(MSG_WINDOW_PATTERN_CAPTION, &[(fill::NAME, name.into())]));
+        return Some(Caption::new(MSG_WINDOW_PATTERN_CAPTION, name));
     }
     let count = kit_rows(scope, &pattern.name, None).len();
-    Some(named(
-        MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION,
-        &[(fill::NAME, name.into()), (fill::COUNT, count.into())],
-    ))
+    let voices = named(MSG_WINDOW_KIT_VOICES, &[(fill::COUNT, count.into())]);
+    Some(Caption::new(MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, name).with_after(voices))
 }
 
 /// The tabs a pattern is drawn on after its Details: a kit's grid on a kit pattern, the piano roll and the steps on a

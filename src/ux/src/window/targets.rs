@@ -24,6 +24,7 @@ pub enum UiTargetRange {
     KeysList,
     DialogTabs,
     HelpAbout,
+    Path,
     ChordDrawing,
     KeyswitchDrawing,
     TextBox,
@@ -34,13 +35,20 @@ pub enum UiTargetRange {
 }
 
 /// Each range's first number, in the ranges' order.
-const FIRSTS: [u32; 14] =
-    [1, 900, 929, 5000, 7000, 7900, 8500, 8680, 8681, 8690, 8700, 19000, 20000, 21000];
+const FIRSTS: [u32; 15] =
+    [1, 900, 929, 5000, 7000, 7900, 8500, 8600, 8680, 8681, 8690, 8700, 19000, 20000, 21000];
 
 impl UiTargetRange {
     /// The range's first number.
     pub const fn first(self) -> u32 {
         FIRSTS[self as usize]
+    }
+
+    /// How far into the range a target stands; none for a target of another range.
+    pub fn place_of(self, target: UiTargetId) -> Option<usize> {
+        let end = FIRSTS.get(self as usize + 1).copied().unwrap_or(u32::MAX);
+        let at = target.0.checked_sub(self.first()).filter(|_| target.0 < end)?;
+        usize::try_from(at).ok()
     }
 }
 

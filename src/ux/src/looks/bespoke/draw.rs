@@ -19,7 +19,7 @@ pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Draws,
 fn describe(
     document: &Document,
     name: &str,
-    page: UiSourcedPage,
+    page: &UiSourcedPage,
     _: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let values: Vec<String> = document

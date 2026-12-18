@@ -14,7 +14,7 @@ use llamatron_strings::text::labels::{
     MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_PATTERNS_LABEL,
     MSG_USER_TAB,
 };
-use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
+use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTION};
 
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{TEST_SCENE, TEST_SET, TEST_TRACK};
@@ -104,11 +104,8 @@ fn more_generators_adds_by_a_opens_by_enter_and_takes_out_by_backspace() {
     assert_eq!(added.len(), before.len() + 1);
     let row = added.last().expect("a row was added").clone();
     reader.press(Key::Enter);
-    let caption = reader.details().map(|page| page.stripe.caption.clone()).unwrap_or_default();
-    assert!(
-        !caption.contains(TEST_TRACK.to_uppercase().as_str()),
-        "ENTER opens the generator: {caption}"
-    );
+    let caption = reader.caption().unwrap_or_default();
+    assert!(!caption.starts_with(MSG_WINDOW_TRACK_CAPTION), "ENTER opens the generator: {caption}");
     reader.press(Key::Escape);
     assert!(reader.click(&row, UiClickCount::Single));
     reader.press(Key::Backspace);

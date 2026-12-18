@@ -34,9 +34,9 @@ use crate::window::targets::UiTargetId;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Patterns, describe };
 
-/// The room the glass has for a pattern's drawing in the window's least size, 1308 by 800, in cells, as the page
-/// measures it on a pattern's Roll in the glass's first type size, until the page has measured its own: the least size
-/// fits every window.
+/// The room the glass has for a pattern's drawing in a window 1308 by 800, in cells, as the page measures it on a
+/// pattern's Roll in the glass's first type size, until the page has measured its own: the window's least size is
+/// wider, so this room fits every window.
 const BODY: Size = Size { width: 97, height: 14 };
 
 /// The room the glass has for a pattern's drawing, in cells: as the page measured it, else in the window's least size.
@@ -154,7 +154,7 @@ pub fn show_next_tab(document: &Document, visit: &mut PageVisit) -> bool {
 fn describe(
     document: &Document,
     name: &str,
-    layout: UiSourcedPage,
+    layout: &UiSourcedPage,
     shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
     let visit = &shown.visit;

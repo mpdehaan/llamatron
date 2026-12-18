@@ -3,12 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages open, one over another, Arrange always first.
 
+use std::iter;
+
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::pages::own_editors::StepPlace;
+use llamatron_model::pages::page::{Caption, Page};
+use llamatron_model::pages::shows_instrument_side;
+use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::navigation::focus::Focus;
 use crate::navigation::gesture::{DragStart, TypedDigits};
@@ -17,6 +22,8 @@ use crate::pattern_page::PatternView;
 
 /// The kit's voice a page shows the settings of as it opens, the first, as voices are numbered from 1.
 pub const FIRST_VOICE: usize = 1;
+/// Arrange's place among the pages open, the first.
+pub const ARRANGE_PLACE: usize = 0;
 
 /// Arrange, and the pages open over it, each with where its cursor is, and the tab a pattern's page last showed, which
 /// the next pattern's page opens on, so that patterns compare tab by tab. `ESC` closes the topmost, never Arrange.
@@ -67,6 +74,31 @@ impl PageVisit {
             (PageAddress::Clip { track, .. }, _)
             | (PageAddress::Arrange, Some(Focus::Clip { track, .. })) => Some(*track),
             _ => None,
+        }
+    }
+
+    /// The page's part of the path: Arrange's own word; a setting's own editor's, the setting's label; the caption of
+    /// any other object's page, on the side it shows; none for the stress table, or where the set holds no such
+    /// object.
+    pub fn caption(&self, scope: ReadScope<'_>) -> Option<Caption> {
+        match &self.address {
+            PageAddress::Arrange => Some(Caption::from_text(MSG_WINDOW_ARRANGE_CAPTION)),
+            PageAddress::StressTable => None,
+            PageAddress::OwnEditor(edited) => {
+                Some(Caption::from_text(edited.rows.row(scope, edited.setting)?.label))
+            }
+            address => {
+                let object = address.page_object(scope)?;
+                let side = match *address {
+                    PageAddress::Track { track }
+                        if shows_instrument_side(track, self.tab, scope) =>
+                    {
+                        Some(tabs::INSTRUMENT_SIDE)
+                    }
+                    _ => None,
+                };
+                Page::of(&object).stripe(side).caption(&object, scope)
+            }
         }
     }
 
@@ -144,10 +176,9 @@ impl PageTrail {
         self.over.pop();
     }
 
-    /// Close every page over Arrange.
-    pub fn close_all(&mut self) {
-        self.note_pattern_tab();
-        self.over.clear();
+    /// Every page open, Arrange first, from the bottom.
+    pub fn visits(&self) -> impl Iterator<Item = &PageVisit> {
+        iter::once(&self.arrange).chain(&self.over)
     }
 
     /// Every page open over Arrange, from the bottom.
@@ -160,7 +191,8 @@ impl PageTrail {
         self.over.iter_mut()
     }
 
-    /// Close a page over Arrange by its place from the bottom, with every page over it.
+    /// Close a page over Arrange by its place from the bottom, with every page over it: from a place of `visits`, every
+    /// page over the page there.
     pub(super) fn close_from(&mut self, at: usize) {
         self.note_pattern_tab();
         self.over.truncate(at);

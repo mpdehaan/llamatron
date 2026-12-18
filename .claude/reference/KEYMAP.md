@@ -20,7 +20,8 @@ is fixed.
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
   Draws · `Ctrl+G` Generators · `Ctrl+V` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
-- The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `Ctrl+F` File settings (the gear) ·
+- The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `ESC` Back (`← Esc`) ·
+  `Ctrl+F` File settings (the gear) ·
   `Ctrl+X` Export · `Ctrl+W` Song wizard (not built); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key, such as "Patterns (Ctrl+P)"
 - `Space` Play (Arrange, a scene's page), or Stop while something plays · `L` Listen (a clip's, a pattern's, a

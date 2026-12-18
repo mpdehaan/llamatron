@@ -256,6 +256,8 @@
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
+  /* The room between the words of the path over the page, a space of its type (3381 A). */
+  --path-gap: 0.6em;
   --group-width: 45%;
   --placeholder-tint: 50%;
   /* The light tint of the ink the sidebar's thin lines are drawn in: the rule over "+ Add" and the scroll mark's track

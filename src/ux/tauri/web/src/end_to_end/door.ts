@@ -507,8 +507,8 @@ function backToArrange(): HTMLElement | null {
 }
 
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
- * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the page's caption, and Back to
- * Arrange's words under the pointer, empty where it is greyed. */
+ * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the shown page's part of the
+ * path, and Back to Arrange's words under the pointer, empty where it is greyed. */
 function covering(): object {
   const stack = document.querySelector<HTMLElement>('.glass-stack');
   const glass = shownGlass();
@@ -522,9 +522,16 @@ function covering(): object {
     scrolled: stack.scrollLeft + stack.scrollTop + glass.scrollLeft + glass.scrollTop,
     arrange_shown: arrange.filter((element) => showsAtItsMiddle(element, area)).length,
     stripe: document.querySelector('.stripe')?.getAttribute('data-page-color') ?? '',
-    caption: document.querySelector('.page-caption')?.textContent ?? '',
+    caption: shownPart(),
     back: backToArrange()?.title ?? '',
   };
+}
+
+/** The words of the shown page's part of the path, a space apart; empty on Arrange, whose part stands alone. */
+function shownPart(): string {
+  const parts = [...document.querySelectorAll('.page-caption .path-part')];
+  const shown = parts.length > 1 ? parts[parts.length - 1] : null;
+  return [...(shown?.children ?? [])].map((words) => words.textContent).join(' ');
 }
 
 /** Back to Arrange clicked, answered and painted: how the page area is covered then. */
@@ -584,7 +591,8 @@ const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .cell';
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  const glassy = '.glass, .sidebar-glass, .clock';
+  // The path's names are words on a strip of glass, as the sidebar's rows are, which say what they are.
+  const glassy = '.glass, .sidebar-glass, .clock, .page-caption';
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
     .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)

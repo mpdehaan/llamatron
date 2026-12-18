@@ -21,7 +21,7 @@ use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
-use llamatron_model::pages::page::PageSide;
+use llamatron_model::pages::page::{PageGroup, PageSide};
 use llamatron_model::pages::page_tab::{
     PageBlock, PageColumn, PageField, PageList, PageRow, PageTab, PageTable, PageTableColumn,
     PageTableRow, TabHead,
@@ -33,7 +33,7 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldSubject, UiFieldTable,
-    UiFieldTableRow, UiGroupStyle, UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTabRow,
+    UiFieldTableRow, UiGroupStyle, UiTabBoxMeasure, UiTabLabel, UiTabRow,
 };
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::looks::measures::{toggle_cells, GAUGE_SEGMENTS, VALUE_GAP_CELLS};
@@ -102,9 +102,9 @@ pub struct UiSides {
     pub chosen: TabName,
 }
 
-/// A page of the model's tabs: its stripe, its sides where it has them, and its tabs.
+/// A page of the model's tabs: its group, its sides where it has them, and its tabs.
 pub struct UiSourcedPage {
-    pub stripe: UiPageStripe,
+    pub color: PageGroup,
     pub sides: Option<UiSides>,
     pub tabs: Vec<PageTab>,
 }
@@ -113,7 +113,7 @@ pub struct UiSourcedPage {
 /// numbered first where it has them, its tab box as tall as its tallest tab's lines, so that it keeps its size from tab
 /// to tab; None for a page of no tabs.
 pub fn describe_sourced_page(
-    page: UiSourcedPage,
+    page: &UiSourcedPage,
     name: Option<TabName>,
     document: &Document,
 ) -> Option<UiDetailsDescription> {
@@ -122,7 +122,7 @@ pub fn describe_sourced_page(
     let shown = page.tabs.get(chosen)?;
     let mut numbers = UiDetailsNumbers::default();
     let sides = page.sides.as_ref().map(|sides| side_labels(sides, &mut numbers));
-    let tabs = tab_labels(&page, chosen, &mut numbers);
+    let tabs = tab_labels(page, chosen, &mut numbers);
     let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
     let mut groups: Vec<_> = head.map(|head| head_group(&head, &mut numbers)).into_iter().collect();
     groups.extend(tab_groups(shown, document, &mut numbers));
@@ -136,7 +136,7 @@ pub fn describe_sourced_page(
         cursor,
         table,
         grid: tab_remarks(shown.remarks),
-        ..UiDetailsDescription::new(page.stripe)
+        ..UiDetailsDescription::new(page.color)
     };
     if let Some(list) = &shown.list {
         let first = u32::try_from(described.places().len() + 1).unwrap_or(u32::MAX);

@@ -15,9 +15,9 @@ import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'status'>;
+type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'path' | 'page' | 'subwindow' | 'status'>;
 
-const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, status: null };
+const shown: Regions = { top_bar: null, sidebar: null, path: null, page: null, subwindow: null, status: null };
 
 /** The regions, each drawn again only where a description it is given is another than before: a region Rust left out
  * is the very one shown before. */
@@ -31,13 +31,13 @@ function Window({ regions }: { regions: Regions }) {
     <>
       <ShownTopBar
         bar={regions.top_bar}
-        color={regions.page?.look === 'Details' ? regions.page.stripe.color : null}
+        color={regions.page?.look === 'Details' ? regions.page.color : null}
         sidebar={regions.sidebar}
         status={regions.status}
       />
       <div class="middle">
         <ShownSidebar sidebar={regions.sidebar} />
-        <ShownPageFrame page={regions.page} subwindow={regions.subwindow} />
+        <ShownPageFrame path={regions.path} page={regions.page} subwindow={regions.subwindow} />
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
     </>
@@ -57,6 +57,7 @@ function showTypeSize(percent: number): void {
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? shown.sidebar;
+  shown.path = description.path ?? shown.path;
   shown.page = description.page ?? shown.page;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;

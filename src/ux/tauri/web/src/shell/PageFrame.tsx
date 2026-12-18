@@ -1,23 +1,52 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page region: the caption naming what is edited on a strip of glass, empty on Arrange, so that nothing under it
+// The page region: the path on a strip of glass, a part for each page open from Arrange to the one shown, each part's
+// name underlined, a click on it showing its page (3381 A), the strip there on every page, so that nothing under it
 // moves from page to page and the glass keeps its top line (the user, 2026-12-14); and the glass, right under it.
 // Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
 // when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
 // comes and the glass that leaves takes no pointer. A dialog stands boxed inside the glass over them all, drawn on it.
+import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import type { UiDetailsDescription, UiPageDescription, UiSubwindowDescription } from '../generated/descriptions';
+import type {
+  UiDetailsDescription,
+  UiPageDescription,
+  UiPathDescription,
+  UiSubwindowDescription,
+} from '../generated/descriptions';
 import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import { Subwindow } from './Subwindow';
 
 type Frame = {
+  path: UiPathDescription | null;
   page: UiPageDescription | null;
   subwindow: UiSubwindowDescription | null;
 };
 
-export function PageFrame({ page, subwindow }: Frame) {
+/** The path: each part its words before its name, its name, which a click on shows its page, and its words after,
+ * the separator between two parts. */
+function Path({ path }: { path: UiPathDescription | null }) {
+  return (
+    <div class="page-caption">
+      {path?.parts.map((part, at) => (
+        <Fragment key={part.target}>
+          {at > 0 && <span class="path-separator">{path.separator}</span>}
+          <span class="path-part">
+            {part.caption.label && <span>{part.caption.label}</span>}
+            <span class="path-link" data-target={part.target}>
+              {part.caption.name}
+            </span>
+            {part.caption.after && <span>{part.caption.after}</span>}
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export function PageFrame({ path, page, subwindow }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<UiPageDescription | null>(null);
   const before = useRef<UiDetailsDescription | null>(null);
@@ -38,7 +67,7 @@ export function PageFrame({ page, subwindow }: Frame) {
   };
   return (
     <main class="page-frame" data-keys="Page">
-      <div class="page-caption">{details?.stripe.caption}</div>
+      <Path path={path} />
       <div class="glass-stack">
         <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (
