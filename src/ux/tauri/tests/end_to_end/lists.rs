@@ -1,14 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; every row of every
-//! group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern group beside it in the Patterns mode
-//! alone; the pattern group's name opens a picker of the groups; the list keeps its cursor in view as it moves down.
+//! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; the first row of
+//! every group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern
+//! group beside it in the Patterns mode alone; the pattern group's name opens a picker of the groups; the list keeps
+//! its cursor in view as it moves down.
 
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
-use crate::constants::{DOWN, JUMP, LEFT, RIGHT, UP};
+use crate::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
@@ -23,14 +24,12 @@ pub(crate) struct UiSidebarShown {
 
 /// What the pattern group says under the pointer, and the title of the picker it opens.
 const PATTERN_GROUP: &str = "Pattern group";
-/// The mode whose list has groups, the mode with no items, the mode whose rows open the draws' page, and two places
-/// this close are one place.
+/// The mode whose list has groups, the mode with no items, and two places this close are one place.
 const PATTERNS: &str = "Patterns";
 /// The keys that choose the Scales mode and the Patterns mode.
 const SCALES_KEY: &str = "Control+l";
 const PATTERNS_KEY: &str = "Control+p";
 const GENERATORS: &str = "Generators";
-pub(crate) const DRAWS: &str = "Draws";
 const SAME_PLACE: f64 = 0.5;
 
 /// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
@@ -84,13 +83,13 @@ fn choose_group(tour: &mut UiTour, group: &str) {
     tour.click(group);
 }
 
-pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page_on_enter(
+pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_groups_first_row_opens_its_page(
     tour: &mut UiTour,
 ) {
     let mut first_box = None;
     for (hint, title) in modes() {
         let shown = click_mode(tour, &hint);
-        tour.stop();
+        tour.stop_named(&title);
         tour.expect(shown.heading == title, format!("{hint} shows the heading {}", shown.heading));
         let has_rows = !items(&shown).is_empty();
         tour.expect(
@@ -109,16 +108,17 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
                 choose_group(tour, &group);
             }
             let rows: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-            for row in items(&rows) {
-                every_row_opens_its_page_on_enter(tour, &title, &row);
+            if let Some(row) = items(&rows).first() {
+                the_first_row_opens_its_page_on_enter(tour, &title, row);
                 click_mode(tour, &hint);
             }
         }
     }
 }
 
-/// A row clicked and ENTER pressed: the row's own page, walked, which names it.
-fn every_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &str) {
+/// A group's first row clicked and ENTER pressed: the row's own page, walked, which names it; every other row opens the
+/// page of its kind, which the window's tests hold.
+fn the_first_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &str) {
     tour.click_row(row);
     tour.press(&["Enter"]);
     let opened = tour.walk_page(&format!("{mode} {row}"));
@@ -272,22 +272,6 @@ pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: 
         );
         tour.press(&["Escape"]);
     }
-}
-
-/// J on a row of the sidebar's list opens the row's page, its caption or its glass naming the row, whichever tab it
-/// opens on; ESC goes back.
-pub(crate) fn j_on_a_sidebar_row_opens_its_page(tour: &mut UiTour) {
-    let rows = choose_mode(tour, PATTERNS);
-    let Some(row) = rows.first() else {
-        return tour.fault("the Patterns mode lists no pattern");
-    };
-    tour.click_row(row);
-    tour.press(&[JUMP]);
-    let opened = tour.stop();
-    tour.expect(opened.names(row), format!("J on {row} opens a page without it"));
-    tour.press(&["Escape"]);
-    let caption = tour.stop().covering.caption;
-    tour.expect(caption.is_empty(), format!("ESC from {row}'s page leaves {caption}"));
 }
 
 /// A click on a list's row gives the list the keys, whose Down moves to the next row, showing its page, which ESC

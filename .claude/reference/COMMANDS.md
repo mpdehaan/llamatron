@@ -159,7 +159,7 @@ llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, 
 llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
                                                  #   the code of the folder it runs in into the folder named, made anew: each window
                                                  #   test's descriptions, lights and engine requests (descriptions/), and the picture
-                                                 #   of every stop of the tours (pictures/), built as the check builds; main is recorded
+                                                 #   of each look the tours stop at, once a tour (pictures/), built as the check builds; main is recorded
                                                  #   once a commit by make -f Makefile.dev record-main, and a run records its own
                                                  #   into scratch/records/ with the check's helper, never committed
 llamatron-helper compare-records BEFORE AFTER    # two records held to each other: descriptions and requests byte for byte, the

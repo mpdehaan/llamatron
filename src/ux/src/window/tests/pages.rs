@@ -22,7 +22,10 @@ use llamatron_strings::labels::{
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
-use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS};
+use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
+use llamatron_strings::text::window::{
+    MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS,
+};
 
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiFieldControl;
@@ -528,6 +531,127 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
         reader.details().map(|details| details.stripe.caption.as_str()),
         Some("EDITING PATTERN: stabs")
     );
+}
+
+/// The key that opens what the cursor stands on, J.
+const JUMP: Key = Key::Character('j');
+
+/// The patterns a clip's page lists, by their names.
+fn listed_patterns(reader: &UiDescriptionReader) -> Vec<String> {
+    let rows = reader.details().and_then(|page| page.list.clone()).map(|list| list.rows);
+    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
+    rows.map(|row| row.name().to_string()).collect()
+}
+
+/// The page J opens from a clip on Arrange, by its place; ESC from it must go back to Arrange with its cursor on the
+/// clip.
+fn jump_from_clip(reader: &mut UiDescriptionReader, place: &Focus) -> PageAddress {
+    assert!(reader.click_place(place, UiClickCount::Single), "{place:?}");
+    reader.press(JUMP);
+    let opened = reader.window().page_address().clone();
+    reader.press(Key::Escape);
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "{place:?}");
+    assert_eq!(reader.cursor(), Some(place.clone()), "ESC from {opened:?}");
+    opened
+}
+
+/// J on each clip of Arrange playing one pattern opens that pattern; ESC goes back to Arrange with its cursor on the
+/// clip.
+#[test]
+fn j_on_a_clip_of_one_pattern_opens_the_pattern_and_escape_comes_back_on_the_clip() {
+    let mut reader = UiDescriptionReader::new();
+    let Some(UiPageDescription::Arrange(arrange)) = reader.page().cloned() else {
+        panic!("the window starts on Arrange");
+    };
+    let mut clips = 0;
+    for (_, place) in arrange.places() {
+        let Focus::Clip { track, scene } = place else {
+            continue;
+        };
+        if arrange.clip_at(track, scene).is_none() {
+            continue;
+        }
+        assert!(reader.click_place(&place, UiClickCount::Double), "{place:?}");
+        let patterns = listed_patterns(&reader);
+        reader.press(Key::Escape);
+        let [only] = patterns.as_slice() else {
+            continue;
+        };
+        clips += 1;
+        assert_eq!(
+            jump_from_clip(&mut reader, &place),
+            PageAddress::pattern(only),
+            "J on {place:?}"
+        );
+    }
+    assert!(clips > 0, "the tests' set has no clip of one pattern");
+}
+
+/// J on a clip given a second pattern on its page opens the clip's own page; ESC goes back to Arrange with its cursor on
+/// the clip.
+#[test]
+fn j_on_a_clip_of_several_patterns_opens_the_clip_and_escape_comes_back_on_the_clip() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    let clip = reader.window().page_address().clone();
+    assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
+    assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
+    let added = reader.subwindow_rows().into_iter().next().expect("the track's kind has patterns");
+    assert!(reader.click_subwindow_row(&added));
+    assert!(listed_patterns(&reader).len() > 1, "{added} is added to the clip");
+    reader.press(Key::Escape);
+    let place = reader.cell(TEST_TRACK, TEST_SCENE).expect("the clip stands on Arrange");
+    assert_eq!(jump_from_clip(&mut reader, &place), clip);
+}
+
+/// From a clip's page, its first pattern's row opened by ENTER: ESC comes back to the clip with its cursor on the
+/// pattern's row, where J opens the pattern again.
+#[test]
+fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
+    let clip = reader.window().page_address().clone();
+    reader.press(Key::Down);
+    let on_row = reader.cursor();
+    let pattern = listed_patterns(&reader).first().cloned().expect("the clip plays a pattern");
+    assert_eq!(on_row, Some(Focus::Row(pattern.clone())));
+    reader.press(Key::Enter);
+    assert_eq!(*reader.window().page_address(), PageAddress::pattern(&pattern));
+    reader.press(Key::Escape);
+    assert_eq!(*reader.window().page_address(), clip);
+    assert_eq!(reader.cursor(), on_row, "ESC from the pattern comes back on its row");
+    reader.press(JUMP);
+    assert_eq!(*reader.window().page_address(), PageAddress::pattern(&pattern), "J on its row");
+}
+
+/// J on every row of every sidebar mode opens the row's page; ESC goes back to Arrange.
+#[test]
+fn j_on_a_sidebar_row_opens_its_page() {
+    let mut reader = UiDescriptionReader::new();
+    let modes: Vec<(SidebarMode, String)> = reader
+        .sidebar()
+        .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
+        .unwrap_or_default();
+    let mut problems = Vec::new();
+    for (mode, title) in modes {
+        assert!(reader.click_mode(&title));
+        let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+        for row in rows.iter().filter(|row| !row.is_new_item) {
+            let address = PageAddress::Item { mode, name: row.name().to_string() };
+            reader.click(row.name(), UiClickCount::Single);
+            reader.press(JUMP);
+            if *reader.window().page_address() != address {
+                problems
+                    .push(format!("J on {address:?} opens {:?}", reader.window().page_address()));
+            }
+            reader.press(Key::Escape);
+            if !matches!(reader.page(), Some(UiPageDescription::Arrange(_))) {
+                problems.push(format!("ESC from {address:?} does not go back to Arrange"));
+            }
+            reader.click_mode(&title);
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
 }
 
 #[test]

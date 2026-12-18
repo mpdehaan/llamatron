@@ -126,8 +126,8 @@ and dialog and check the layout rules at each stop (text inside its lines,
 nothing cut, the cursor visible).
 
 `llamatron-helper record-window FOLDER` records the application: each of
-those tests' lights and requests, and a picture of every stop of the
-tours. It builds the tests as the commit check does, so the check's build
+those tests' lights and requests, and a picture of each look the tours
+stop at, once a tour. It builds the tests as the commit check does, so the check's build
 serves it. `make -f Makefile.dev record-main` records main's newest commit
 once, into `scratch/records/main_<commit>`, in the worktree kept at main.
 `llamatron-helper compare-records BEFORE AFTER` holds two records to each

@@ -91,10 +91,9 @@ const PATTERN_RULES: [&str; 3] = ["16:", "19:", "30:"];
 /// pictures' size.
 const LARGE_WINDOW: (u32, u32) = (2560, 1440);
 const LARGEST_WINDOW: (u32, u32) = (3840, 2160);
-/// The sizes a pattern's drawings are held at: the window's least, the pictures', and two of larger screens.
-fn pattern_sizes() -> Vec<(u32, u32)> {
-    vec![least_window(), PICTURES_WINDOW, LARGE_WINDOW, LARGEST_WINDOW]
-}
+/// The sizes a pattern's drawings are held at in the type's first size, besides the window's least size, at which they
+/// are held at every type size: the pictures', and two of larger screens.
+const LARGER_PATTERN_WINDOWS: [(u32, u32); 3] = [PICTURES_WINDOW, LARGE_WINDOW, LARGEST_WINDOW];
 /// The keys that make the glass's type a size smaller and a size larger, by the web engine's names.
 const SMALLER_TYPE: &str = "Control+-";
 const LARGER_TYPE: &str = "Control+=";
@@ -327,7 +326,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
     a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(&mut walk);
-    a_patterns_grid_and_a_kits_show_on_every_glass_silent_and_listened_to(&mut walk);
+    a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(&mut walk);
     a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     for (hint, row) in sidebar_rows() {
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
@@ -351,7 +350,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
     the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
-    walk.tour.picture_on_every_glass(ROLL_PICTURES);
+    walk.tour.picture_listened_to_on_every_glass(ROLL_PICTURES);
     crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
     crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
     crate::dialog_tabs::a_patterns_page_and_munges_tabs_show_whole_at_the_least_size(walk.tour);
@@ -528,8 +527,8 @@ fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<Strin
     Some((mode.hint, names.collect()))
 }
 
-/// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size
-/// and larger ones, each at every type size: the roll fills the glass (layout rule 19, held at every stop), no scroll
+/// A melodic pattern's Roll and Grid and a kit pattern's Kit, as the sidebar opens them, at the window's least size at
+/// every type size, and in larger windows at the type's first size: the roll fills the glass (layout rule 19), no scroll
 /// box or status cuts a text (rule 16), and every text stands on the drawing's lines with the cursor's outline around
 /// its cell's value (rule 30); each picture saved for a person to look at, the window left at the pictures' size and
 /// the type size it opens with.
@@ -545,16 +544,20 @@ fn a_patterns_drawings_keep_their_rules_at_every_size_and_type_size(walk: &mut U
         });
         walk.tour.expect(has_tab, format!("the tests' set has no pattern with a {tab} tab"));
         walk.tour.click(tab);
-        for (width, height) in pattern_sizes() {
+        let least = least_window();
+        let _: String = walk.tour.ask(&UiDoorStep::Size { width: least.0, height: least.1 });
+        walk.tour.press(&[SMALLER_TYPE; TYPE_SIZES.len()]);
+        for percent in TYPE_SIZES {
+            hold_a_patterns_drawing(walk, (tab, &pictures), least, percent);
+            walk.tour.press(&[LARGER_TYPE]);
+        }
+        let first = TYPE_SIZES.iter().position(|each| *each == UiTypeSize::default().percent());
+        let larger = TYPE_SIZES.len() - 1 - first.unwrap_or_default();
+        walk.tour.press(&vec![SMALLER_TYPE; larger]);
+        for (width, height) in LARGER_PATTERN_WINDOWS {
             let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
-            walk.tour.press(&[SMALLER_TYPE; TYPE_SIZES.len()]);
-            for percent in TYPE_SIZES {
-                hold_a_patterns_drawing(walk, (tab, &pictures), (width, height), percent);
-                walk.tour.press(&[LARGER_TYPE]);
-            }
-            let first = TYPE_SIZES.iter().position(|each| *each == UiTypeSize::default().percent());
-            let larger = TYPE_SIZES.len() - 1 - first.unwrap_or_default();
-            walk.tour.press(&vec![SMALLER_TYPE; larger]);
+            let percent = UiTypeSize::default().percent();
+            hold_a_patterns_drawing(walk, (tab, &pictures), (width, height), percent);
         }
         let _: String = walk
             .tour
@@ -585,10 +588,8 @@ fn hold_a_patterns_drawing(
     let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
 }
 
-/// The time signature of the tests' set's songs, which a pattern plays until its own is chosen.
-const SONGS_METER: &str = "4/4";
 /// The time signatures chosen on a pattern's Details for its lines' pictures, each with the grouping chosen for it
-/// (UX-77's examples, and 9/8 counted 2+2+2+3).
+/// (UX-77's examples, and 9/8 counted 2+2+2+3); the songs' own 4/4 is pictured by the sidebar's tour.
 const PICTURED_METERS: [(&str, Option<&str>); 4] =
     [("3/4", None), ("6/8", None), ("7/8", None), ("9/8", Some("2+2+2+3"))];
 /// A field of choices on a pattern's Details given a value as a person gives it: a click on the field opens its
@@ -602,8 +603,8 @@ fn set_details_field(tour: &mut UiTour, label: &str, value: &str) {
     tour.expect(is_shown, format!("{label} shows {:?}, not {value}", field.value));
 }
 
-/// A melodic pattern's Roll and Grid, as the sidebar opens them, pictured in each meter set on its Details, under the
-/// tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps.
+/// A melodic pattern's Roll and Grid, as the sidebar opens them, pictured in each meter other than the songs' set on its
+/// Details, under the tab's and the meter's names, for a person to see the lines of its bars, groups, beats and steps.
 pub(crate) fn a_patterns_roll_and_grid_are_pictured_in_each_meter(tour: &mut UiTour) {
     let (hint, patterns) = pattern_rows().unwrap_or_default();
     let _: Value = tour.ask(&UiDoorStep::Button { hint });
@@ -612,7 +613,6 @@ pub(crate) fn a_patterns_roll_and_grid_are_pictured_in_each_meter(tour: &mut UiT
         tour.stop().tabs.iter().any(|shown| shown == ROLL_TAB)
     });
     tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
-    picture_roll_and_grid(tour, SONGS_METER);
     for (meter, grouping) in PICTURED_METERS {
         set_details_field(tour, TIME_SIGNATURE.label(), meter);
         if let Some(grouping) = grouping {
@@ -630,11 +630,9 @@ fn picture_roll_and_grid(tour: &mut UiTour, meter: &str) {
     }
 }
 
-/// A melodic pattern's Grid and a kit pattern's Kit, as the sidebar opens them, pictured on every glass color, silent
-/// and while the pattern is listened to.
-fn a_patterns_grid_and_a_kits_show_on_every_glass_silent_and_listened_to(
-    walk: &mut UiMainPaths<'_>,
-) {
+/// A melodic pattern's Grid and a kit pattern's Kit, as the sidebar opens them, pictured while the pattern is listened
+/// to, on every glass color.
+fn a_patterns_grid_and_a_kits_show_on_every_glass_listened_to(walk: &mut UiMainPaths<'_>) {
     let (hint, patterns) = pattern_rows().unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
     for (tab, pictures) in [(STEPS_TAB, GRID_PICTURES), (KIT_TAB, KIT_PICTURES)] {
@@ -644,7 +642,7 @@ fn a_patterns_grid_and_a_kits_show_on_every_glass_silent_and_listened_to(
         });
         walk.tour.expect(has_tab, format!("the tests' set has no pattern with a {tab} tab"));
         walk.tour.click(tab);
-        walk.tour.picture_on_every_glass(pictures);
+        walk.tour.picture_listened_to_on_every_glass(pictures);
         // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
         walk.tour.click(DETAILS_TAB);
     }
@@ -813,9 +811,9 @@ fn the_top_bar_shows_every_button_whole_at_the_least_size(walk: &mut UiMainPaths
 /// The layout rule that holds an area's text arrows to what it holds past its room.
 const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "26:";
 
-/// On a track's Instrument side, each of its tabs at the window's least size and at the pictures' size: the tab box
-/// shows its text arrows only where a row it holds stands past its room, never for the blank lines that give it its
-/// tallest tab's height.
+/// On a track's Instrument side, each of its tabs at the window's least size, pictured there, and at the pictures' size,
+/// whose pictures are the track's tour's: the tab box shows its text arrows only where a row it holds stands past its
+/// room, never for the blank lines that give it its tallest tab's height.
 fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -823,7 +821,7 @@ fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
     walk.tour.click(INSTRUMENT_SIDE);
     let tabs = crate::first_track_instrument_tabs();
-    let hold_every_tab = |tour: &mut UiTour, size: &str| {
+    let hold_every_tab = |tour: &mut UiTour, size: &str, picture: fn(&mut UiTour, &str)| {
         for tab in &tabs {
             tour.click(tab);
             let broken = problems_of_rule(tour, ARROWS_FOR_WHAT_IS_HELD_RULE);
@@ -831,11 +829,11 @@ fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
                 broken.is_empty(),
                 format!("the Instrument side's {tab}, {size}: {broken:?}"),
             );
-            tour.picture_named(&format!("Instrument side {tab} {size}"));
+            picture(tour, &format!("Instrument side {tab} {size}"));
         }
     };
-    walk.tour.at_least_size(|tour| hold_every_tab(tour, "least size"));
-    hold_every_tab(walk.tour, "pictures' size");
+    walk.tour.at_least_size(|tour| hold_every_tab(tour, "least size", UiTour::picture_named));
+    hold_every_tab(walk.tour, "pictures' size", |_, _| {});
     walk.leave();
 }
 

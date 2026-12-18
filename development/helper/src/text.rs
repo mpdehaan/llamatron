@@ -118,7 +118,8 @@ pub(crate) const MSG_RECORD_WINDOW_ARGUMENTS: &str = "FOLDER";
 pub(crate) const MSG_RECORD_WINDOW: &str =
     "The record of the window, made of the code in the folder it runs in, into the \
 folder named, made anew: in descriptions/, each window test's descriptions, lights and engine requests in order, one \
-file a test; in pictures/, the picture of every stop of the tours, one folder a tour; never committed.";
+file a test; in pictures/, the picture of each look the tours stop at, once a tour, one folder \
+a tour; never committed.";
 pub(crate) const MSG_COMPARE_RECORDS_ARGUMENTS: &str = "BEFORE AFTER";
 pub(crate) const MSG_COMPARE_RECORDS: &str =
     "Two records of record-window held to each other: each test's descriptions and \

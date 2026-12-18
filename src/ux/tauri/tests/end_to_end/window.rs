@@ -99,13 +99,15 @@ pub(crate) struct UiCovering {
     pub(crate) back: String,
 }
 
-/// Every word on the glass, the tab chosen, and whether the cursor's row and the first line it opens lie inside the tab
-/// box.
+/// Every word on the glass, the side and the tab chosen, the labels of its fields and table rows, and whether the
+/// cursor's row and the first line it opens lie inside the tab box.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiShown {
     pub(crate) is_cursor_seen: bool,
     pub(crate) text: String,
     pub(crate) chosen: Option<String>,
+    pub(crate) side: Option<String>,
+    pub(crate) labels: Vec<String>,
 }
 
 /// What every stop is held against: the regions and the top bar of the first stop, on Arrange.

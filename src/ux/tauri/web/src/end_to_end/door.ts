@@ -624,7 +624,8 @@ async function open(text: string): Promise<object> {
   return shown();
 }
 
-/** What the glass shows: every word on it, and the tab chosen. */
+/** What the glass shows: every word on it, the side and the tab chosen, the labels of its fields and table rows, and
+ * whether the cursor's row and the first line it opens lie inside the tab box. */
 function shown(): object {
   const glass = shownGlass();
   const tabBox = glass?.querySelector('.tab-frame')?.getBoundingClientRect();
@@ -638,6 +639,8 @@ function shown(): object {
     is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
     text: glass?.textContent ?? '',
     chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
+    side: glass?.querySelector('.sides .tab.chosen .tab-title')?.textContent ?? null,
+    labels: [...(glass?.querySelectorAll('.label') ?? [])].map((label) => label.textContent),
   };
 }
 

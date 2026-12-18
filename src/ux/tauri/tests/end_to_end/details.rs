@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A details page on the tour: every track, scene and clip of Arrange opens its own page naming it, and a clip's
-//! pattern opens over it; every tab of both sides of a track's page shows its own rows; a tab's columns move in
-//! blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box, a drag on a gauge
-//! changes its value, a double click on a gauge or a stepped number opens its box, a stepped value moves no field, a click where nothing is to be clicked gives the keys to the
-//! page or the sidebar clicked, every draw opens its own page of its settings over its slots, and a tab box taller
-//! than the glass shows text arrows that scroll it a line. In the real window alone: a key pressed while the page
-//! slides in acts at once.
+//! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
+//! pages naming them, and a clip's pattern opens over it; every tab of both sides of a track's page shows its own rows;
+//! a tab's columns move in blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box,
+//! a drag on a gauge changes its value, a double click on a gauge or a stepped number opens its box, a stepped value
+//! moves no field, a click where nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab
+//! box taller than the glass shows text arrows that scroll it a line. In the real window alone: a key pressed while
+//! the page slides in acts at once.
 
 use std::collections::BTreeMap;
 
@@ -16,16 +16,13 @@ use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use serde::Deserialize;
 
-use crate::constants::{DOWN, DROPDOWN_PICTURE, JUMP, LEFT, RIGHT, UNDO, UP};
-use crate::lists::{choose_mode, DRAWS};
+use crate::constants::{DOWN, DROPDOWN_PICTURE, LEFT, RIGHT, UNDO, UP};
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
 use crate::{menus, UiDoorStep, UiPageDoor};
 
-/// How the
-/// captions of the pages it opens from a clip name what they edit.
+/// How the caption of a pattern's page opened from a clip names what it edits.
 const PATTERN_CAPTION: &str = "PATTERN:";
-const CLIP_CAPTION: &str = "CLIP:";
 /// Where along the gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
@@ -129,9 +126,6 @@ struct UiArrowScroll {
     glass: f64,
 }
 
-/// The line of a draw's strip of slots that numbers them, counted from the strip's last line.
-const SLOT_NUMBERS_FROM_END: usize = 4;
-
 /// The first track's page opened from Arrange by a double-click on its name and held to what a track's page does,
 /// then closed by ESC under the keys list.
 pub(crate) fn a_tracks_page(tour: &mut UiTour) {
@@ -174,7 +168,7 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
         tour.click(&engine);
         for tab in &tabs {
             tour.click(tab);
-            tour.stop();
+            tour.stop_named(&format!("{engine} {tab}"));
         }
         tour.press(&[UNDO]);
     }
@@ -418,28 +412,41 @@ fn first_words(page: &UiDetailsDescription) -> Option<String> {
         .or_else(|| first_line.map(|line| line.trim().to_string()))
 }
 
-pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour: &mut UiTour) {
+/// The first track of each kind, by the icon Arrange shows for its kind, and the first scene, each opened by its name
+/// and walked, its page naming it; every other track and scene opens the page of its kind, which the window's tests
+/// hold.
+pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_naming_them(
+    tour: &mut UiTour,
+) {
     let arrange = crate::test_arrange();
-    let tracks = arrange.tracks().map(|track| track.name.clone());
-    let scenes = arrange.scenes.iter().map(|scene| scene.header.name.clone());
-    for name in tracks.chain(scenes) {
+    let mut kinds = Vec::new();
+    let tracks = arrange.tracks().filter(|track| {
+        let is_first = !kinds.contains(&track.icon);
+        kinds.push(track.icon);
+        is_first
+    });
+    let tracks: Vec<String> = tracks.map(|track| track.name.clone()).collect();
+    let scene = arrange.scenes.first().map(|scene| scene.header.name.clone());
+    for name in tracks.into_iter().chain(scene) {
         let _: UiShown = tour.ask(&UiDoorStep::Open { text: name.clone() });
         let opened = tour.walk_page(&name).shown;
         tour.expect(opened.text.contains(&name), format!("{name}'s page does not name it"));
     }
 }
 
-/// Each clip of Arrange, reached by the arrows from its scene's name, opens its own page naming its track and scene.
-pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(
+/// The first clip on a track of each kind, by the icon Arrange shows for its track's kind, reached by the arrows from
+/// its scene's name, opens its own page naming its track and scene; the first clip's first pattern then opens over it,
+/// its crumbs the clip's.
+pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(
     tour: &mut UiTour,
 ) {
     let arrange = crate::test_arrange();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
-    let mut is_first_clip = true;
+    let mut kinds = Vec::new();
     for (row, scene) in arrange.scenes.iter().enumerate() {
         for track in arrange.tracks() {
-            if arrange.clip_at(track.id, scene.header.id).is_none() {
+            if kinds.contains(&track.icon) || arrange.clip_at(track.id, scene.header.id).is_none() {
                 continue;
             }
             let place = Focus::Clip { track: track.id, scene: scene.header.id };
@@ -455,75 +462,26 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
                 is_named,
                 format!("the clip of {} in {} opens {opened:?}", track.name, scene.header.name),
             );
-            j_opens_a_clips_one_pattern_or_else_the_clip(tour, &track.name, &scene.header.name);
-            if is_first_clip {
+            if kinds.is_empty() {
                 a_clips_pattern_opens_over_it(tour);
-                is_first_clip = false;
             }
+            kinds.push(track.icon);
             tour.press(&vec![LEFT; column]);
         }
         tour.press(&[DOWN]);
     }
 }
 
-/// From Arrange's cursor on a clip, J opens its one pattern or, where it has several, the clip;
-/// ESC goes back to Arrange, its cursor on the clip.
-fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut UiTour, track: &str, scene: &str) {
-    let patterns = crate::clip_patterns(track, scene);
-    let before: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.press(&[JUMP]);
-    let caption = tour.stop().covering.caption;
-    let kind = if patterns.len() == 1 { PATTERN_CAPTION } else { CLIP_CAPTION };
-    tour.expect(
-        caption.contains(kind),
-        format!("J on {track} in {scene} ({} patterns) opens {caption}", patterns.len()),
-    );
-    tour.press(&["Escape"]);
-    let after: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.expect(after.text == before.text, format!("ESC from J comes back on {:?}", after.text));
-}
-
-/// From Arrange's cursor on a clip: the clip opened, its first pattern opened over it; ESC goes back to the clip,
-/// its cursor on the pattern's row, where J opens the pattern again, walked and closed by Back to Arrange, which goes
-/// straight to Arrange.
+/// From Arrange's cursor on a clip: the clip opened, its first pattern opened over it by ENTER on its row and
+/// pictured, its crumbs the clip's; then Back to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
-    tour.press(&["Enter", DOWN]);
-    let on_row: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.press(&["Enter", "Escape"]);
-    let back: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.expect(
-        back.text == on_row.text,
-        format!("ESC from a pattern comes back on {:?}", back.text),
-    );
-    tour.press(&[JUMP]);
-    let opened = tour.walk_page("a clip's pattern").covering;
+    tour.press(&["Enter", DOWN, "Enter"]);
+    let opened = tour.stop_named("a clip's pattern").covering;
     tour.expect(
         opened.caption.contains(PATTERN_CAPTION),
         format!("the clip's pattern opens {opened:?}"),
     );
-}
-
-/// Each draw's page is one screen, named by the draw: its settings, then the strip of its slots as the text UI draws it.
-pub(crate) fn every_draw_opens_its_own_page_of_its_settings_then_its_slots(tour: &mut UiTour) {
-    let rows = choose_mode(tour, DRAWS);
-    tour.expect(!rows.is_empty(), "the Draws mode lists no draws");
-    for row in &rows {
-        tour.click_row(row);
-        tour.press(&["Enter"]);
-        let opened = tour.stop();
-        let lines = crate::draw_lines(DRAWS, row);
-        let numbers = lines.len().checked_sub(SLOT_NUMBERS_FROM_END).and_then(|at| lines.get(at));
-        let numbers = numbers.map(|line| line.trim()).unwrap_or_default();
-        let shown = &opened.shown;
-        let is_shown = opened.names(row) && shown.text.contains(numbers);
-        tour.expect(is_shown, format!("{row}'s page does not show its name and {numbers:?}"));
-        tour.expect(
-            shown.is_cursor_seen,
-            format!("the cursor on {row}'s page lies outside the glass"),
-        );
-        let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
-        choose_mode(tour, DRAWS);
-    }
+    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
 #[test]

@@ -198,26 +198,6 @@ pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
     groups
 }
 
-/// The patterns a clip of the tests' set plays, as its page lists them.
-#[cfg(test)]
-pub fn clip_patterns(track: &str, scene: &str) -> Vec<String> {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_cell(track, scene, UiClickCount::Double);
-    let rows = reader.details().and_then(|page| page.list.clone()).map(|list| list.rows);
-    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
-    rows.map(|row| row.name().to_string()).collect()
-}
-
-/// The lines a draw's page of the tests' set draws its strip of slots in, by the Draws mode's title and the draw's name.
-#[cfg(test)]
-pub fn draw_lines(draws: &str, name: &str) -> Vec<String> {
-    let mut reader = UiDescriptionReader::new();
-    reader.click_mode(draws);
-    reader.click(name, UiClickCount::Double);
-    let grid = reader.details().and_then(|page| page.grid.clone());
-    grid.map(|grid| grid.drawing.lines).unwrap_or_default()
-}
-
 /// A path from this crate's folder.
 #[cfg(test)]
 pub fn from_crate(path: &str) -> PathBuf {

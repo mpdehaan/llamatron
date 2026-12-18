@@ -7,8 +7,8 @@
 # window, as the table development/scripts/docs_site/screenshots.txt names them (2641 A).
 #
 # Each line of the table names a picture of the record, under its pictures/ folder, and the screenshot it becomes;
-# a line starting # and an empty line are skipped. The pictures are the real application page at every stop of the
-# window's tours, so the screenshots show what a person sees. docs/screenshots/ is never committed to main
+# a line starting # and an empty line are skipped. The pictures are the real application page at each look the
+# window's tours stop at, once a tour, so the screenshots show what a person sees. docs/screenshots/ is never committed to main
 # (.gitignore): build_docs.sh copies it into the website, and the website alone, on the gh-pages branch, holds it.
 #
 #     sh development/scripts/make_screenshots.sh [RECORD]

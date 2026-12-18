@@ -6,7 +6,9 @@
 //! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
 //! rule of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was
 //! found at. On every tab of the first page of each kind each choice field's dropdown is opened and closed and each
-//! arrow pressed from each field, and the page has its picture saved for a person to look at. While iterating,
+//! arrow pressed from each field, and the page has its picture saved for a person to look at. A record of the window
+//! pictures a look once a tour: each tab of a page walked whole, by its kind, side, tab and labels, and each stop or
+//! picture named for the state it shows; every other stop holds the rules alone. While iterating,
 //! `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names hold the words.
 
 use std::collections::BTreeSet;
@@ -59,14 +61,16 @@ const KIND_END: char = ':';
 const KEY_JOIN: &str = "|";
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
-/// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
-/// its page and tab; what was found wrong; and the stops made, which number a record's pictures.
+/// page being walked, none on Arrange; the kinds of page walked whole, the tabs checked and the looks pictured; where
+/// the tour stands, by its page and tab; what was found wrong; and the pictures taken, which number a record's
+/// pictures.
 pub(crate) struct UiTour {
     door: UiPageDoor,
     baseline: UiBaseline,
     page: String,
     kinds: BTreeSet<String>,
     tabs: BTreeSet<String>,
+    looks: BTreeSet<String>,
     place: String,
     problems: Vec<String>,
     stops: usize,
@@ -78,22 +82,23 @@ fn kind_of(opened: &UiStopReport) -> String {
 }
 
 impl UiTour {
-    /// The headless page started on Arrange, its boot skipped, its first stop the baseline, its picture saved.
+    /// The headless page started on Arrange, its boot skipped, its first stop the baseline.
     fn start() -> UiTour {
         UiTour::start_after(boot::skip_the_boot)
     }
 
     /// The headless page started on Arrange once its boot has played as a walk of it plays it, its first stop the
-    /// baseline, its picture saved.
+    /// baseline.
     fn start_after(boot: fn(&mut UiPageDoor)) -> UiTour {
         let mut door = UiPageDoor::headless();
         boot(&mut door);
         let first: UiStopReport = door.ask(&UiDoorStep::Stop);
         let (baseline, problems) = UiBaseline::of(&first);
         let place = ARRANGE.to_string();
-        let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
+        let (kinds, tabs, looks) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
         let page = String::new();
-        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, problems, stops: 0 };
+        let mut tour =
+            UiTour { door, baseline, page, kinds, tabs, looks, place, problems, stops: 0 };
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
         tour.stop();
         tour
@@ -200,7 +205,6 @@ impl UiTour {
     pub(crate) fn stop(&mut self) -> UiStopReport {
         let report: UiStopReport = self.ask(&UiDoorStep::Stop);
         self.place = self.place_name(&report);
-        self.record_picture();
         let facts = self.door.read_window(|window| UiWindowFacts {
             preview: window.availability(Command::PreviewPattern),
         });
@@ -210,38 +214,63 @@ impl UiTour {
         report
     }
 
-    /// The window as it stands, a stop named by what it shows, wherever it is.
+    /// A stop whose look, the state named (none for a page's tab) with the page's kind, side, tab and labels, is
+    /// pictured where the tour has not pictured it yet.
+    fn picture_stop(&mut self, state: &str) -> UiStopReport {
+        let report = self.stop();
+        let shown = &report.shown;
+        let (side, tab) = (shown.side.clone().unwrap_or_default(), shown.chosen.clone());
+        let look = [
+            vec![state.to_string(), kind_of(&report), side, tab.unwrap_or_default()],
+            shown.labels.clone(),
+        ];
+        self.record_picture(&look.concat().join(KEY_JOIN));
+        report
+    }
+
+    /// The window as it stands, a stop named by the state it shows, wherever it is, pictured once a tour.
     pub(crate) fn stop_named(&mut self, name: &str) -> UiStopReport {
         self.page = name.to_string();
-        let report = self.stop();
+        let report = self.picture_stop(name);
         self.page.clear();
         report
     }
 
-    /// A dropdown or dialog standing open, named by what it shows: its picture in the record, the rules of the window
-    /// as a whole, which hold with nothing open over the page, left to the stops.
+    /// A dropdown or dialog standing open, named by what it shows: its picture in the record, once a tour, the rules of
+    /// the window as a whole, which hold with nothing open over the page, left to the stops.
     pub(crate) fn picture_named(&mut self, name: &str) {
         self.place = name.to_string();
-        self.record_picture();
+        self.record_picture(name);
     }
 
-    /// What the page shows pictured under its name on each glass color in turn, silent and while what it shows is
-    /// listened to, the glass back on its first color after.
-    pub(crate) fn picture_on_every_glass(&mut self, name: &str) {
-        for glass in 0..UiGlassColor::ALL.len() {
-            self.picture_named(&format!("{name}_glass_{glass}"));
-            self.press(&[LISTEN]);
-            self.picture_named(&format!("{name}_listening_glass_{glass}"));
-            self.press(&[LISTEN, NEXT_GLASS]);
+    /// What the page shows while it is listened to, pictured under its name on the first glass color, and on each
+    /// other color once a tour, since another color changes only the glass's colors; the glass back on its first color
+    /// after.
+    pub(crate) fn picture_listened_to_on_every_glass(&mut self, name: &str) {
+        self.press(&[LISTEN]);
+        for glass in UiGlassColor::ALL {
+            let look = if glass == UiGlassColor::default() {
+                format!("{name} listening")
+            } else {
+                format!("listening on {glass:?}")
+            };
+            self.picture_named(&look);
+            self.press(&[NEXT_GLASS]);
         }
+        self.press(&[LISTEN]);
     }
 
     /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind
     /// share their tabs, so every rule of a tab is held there once), the page walked whole; then Back to Arrange,
-    /// which goes straight to Arrange. The page's first stop is given back.
+    /// which goes straight to Arrange. The page opens with its cursor inside its tab box. The page's first stop is
+    /// given back.
     pub(crate) fn walk_page(&mut self, name: &str) -> UiStopReport {
         self.page = name.to_string();
-        let opened = self.stop();
+        let opened = self.picture_stop("");
+        self.expect(
+            opened.shown.is_cursor_seen,
+            format!("the cursor on {name}'s page lies outside the glass"),
+        );
         if self.is_first_of_kind(name, &opened) {
             self.walk_whole(name, &opened);
         }
@@ -275,7 +304,7 @@ impl UiTour {
         }
         for side in &opened.sides {
             self.click(side);
-            let at = self.stop();
+            let at = self.picture_stop("");
             self.walk_tabs(&[kind.as_str(), side].join(KEY_JOIN), &at);
         }
         if opened.tabs.iter().any(|tab| tab == STEPS_TAB) {
@@ -292,7 +321,7 @@ impl UiTour {
         self.check_tab(&row, &chosen);
         for tab in at.tabs.iter().filter(|tab| **tab != chosen) {
             self.click(tab);
-            let shown = self.stop().shown;
+            let shown = self.picture_stop("").shown;
             self.expect(
                 shown.chosen.as_ref() == Some(tab),
                 format!("{tab} is not chosen: {shown:?}"),
@@ -350,12 +379,16 @@ impl UiTour {
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
     }
 
-    /// The stop's picture, numbered and named by its place, saved into the record's folder of pictures, one folder a
-    /// tour, where a record of the window is being made (`llamatron-helper record-window`).
-    fn record_picture(&mut self) {
+    /// The picture of a look the tour has not pictured yet, numbered and named by its place, saved into the record's
+    /// folder of pictures, one folder a tour, where a record of the window is being made (`llamatron-helper
+    /// record-window`).
+    fn record_picture(&mut self, look: &str) {
         let Ok(folder) = env::var(PICTURES_VARIABLE) else {
             return;
         };
+        if !self.looks.insert(look.to_string()) {
+            return;
+        }
         self.stops += 1;
         let test = std::thread::current().name().unwrap_or_default().replace("::", ".");
         let place: String =
@@ -406,6 +439,7 @@ fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_for_
 #[test]
 fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
+    tour.stop_named(ARRANGE);
     tour.save_picture(ARRANGE);
     tour.reach();
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
@@ -425,26 +459,28 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
 }
 
 #[test]
-fn a_tour_of_every_track_and_scene_page_keeps_every_rule_of_the_window_at_every_stop() {
+fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     details::a_tracks_page(&mut tour);
-    details::every_track_and_scene_of_arrange_opens_its_own_page_naming_it(&mut tour);
+    details::the_first_track_of_each_kind_and_the_first_scene_open_their_pages_naming_them(
+        &mut tour,
+    );
     details::every_engine_shows_each_of_its_instrument_tabs(&mut tour);
     crate::step_dialogs::the_instrument_sides_keyswitch_map_opens_with_its_note_picker(&mut tour);
     tour.finish();
 }
 
 #[test]
-fn a_tour_of_every_clip_page_keeps_every_rule_of_the_window_at_every_stop() {
+fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
-    details::every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(&mut tour);
+    details::the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(&mut tour);
     tour.finish();
 }
 
 #[test]
 fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
-    lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page_on_enter(
+    lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_groups_first_row_opens_its_page(
         &mut tour,
     );
     lists::the_pattern_groups_name_opens_a_picker_whose_click_shows_that_groups_patterns_and_closes_it(
@@ -456,9 +492,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     );
     lists::a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
     lists::a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(&mut tour);
-    lists::j_on_a_sidebar_row_opens_its_page(&mut tour);
     lists::one_click_on_a_row_just_after_a_mode_changes_shows_its_page(&mut tour);
-    details::every_draw_opens_its_own_page_of_its_settings_then_its_slots(&mut tour);
     menus::the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_pressed(&mut tour);
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
         &mut tour,
