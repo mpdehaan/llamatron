@@ -948,12 +948,148 @@ The user, 2026-12-17, on Arrange being drab on green: (1) the red and white glas
 the box's inner margin (on both glasses), since the lighter headers no longer stand out by a fill; (4) the play head
 on Arrange, a glowing line sweeping across each playing clip and the playing scene, as on the Roll; (5) each track's
 kind (keyboard for melodic, drum for drums) as an icon in its header, right-justified. 3358 is moot (white removed).
-3359 (the user): in the drag look's label on the pointer, a track shows its kind's icon and a scene shows its name
+A fault the user found (2026-12-17): the play head does not move for the directions that jump (Brownian, Either way
+and the other random or jumping orders); it must sweep each step played and jump with the order, on the Roll, Grid,
+Kit and Arrange. Next on the lane after the build-time fixes.
+Next on the Arrange lane after its current step (3366 A): the record's build-time fixes A to D of
+scratch/reviews/record_build_time.md (prune keeps unchanged crates' builds; the record reuses the check's build and
+helper; main recorded once per commit from before_lane2, the one main worktree left by 3367 A).
+After Arrange, on the one lane (3364 B): the tours cut to the stops that look unique, as scratch/reviews/tour_audit.md
+proposes (one mechanism in tour.rs picturing each look once; the pattern drawings at 36 sizes; the three missing window
+tests added; drum tabs kept where their fields differ; the Low-pass gate under Filter and Amp), the tours' time measured
+before and after. 3359 (the user): in the drag look's label on the pointer, a track shows its kind's icon and a scene shows its name
 alone ("no need for a scene icon as it would not add any information"). The mockup is scratch/lcd_mockups/project/Arrange.dc.html.
 Order of what is left (the user, 2026-12-17: "arrange and the sidebar sooner than dialogs and the keyboards. arrange
 before the sidebar also"): the time signature's lines and Grouping (building); the Roll's taller rows (3316 A); step 6,
 Arrange; step 8, the sidebar; then step 5's batch 3 (the keyboards) and batch 4 (dialogs, pickers, tables); the
 keyswitch lights and the step dialogs' tour pictures; step 7, the curves (its details to the user first).
+NEXT, before all else (3402 A, the user, 2026-12-18): the power button is only a cosmetic simulation (DESIGNS.md
+LCD.17): it plays the power-down animation and leaves the glass dark, the program running and nothing lost; any key or
+click plays the boot and brings the box back; it never quits, never asks about saving. Undo a533f4858's quitting
+(ux/src/window/mod.rs power_off, the page's close request after the shutdown, its tests and the boot tour). The
+power button's command, power_off and the boot's files (ux/src/description/boot.rs, web/src/shell/Boot.tsx) each say
+in their first comment that the power button is only a cosmetic simulation. Every brief touching the boot or the
+power button repeats this.
+FIRST after the sidebar (3381 A, the user, 2026-12-18: "implement all of this next"): (a) every page's header shows
+the path from Arrange in place of "EDITING SCENE: intro", pages only, never a tab (the user), worded as the user
+wrote it: `ARRANGE > Clip for (Track: chords, Scene: intro) > PATTERN: bounce`, where ARRANGE, the clip's part in
+parentheses "(Track: chords, Scene: intro)" (one link, to the clip's page, since a clip has no name; an optional clip
+name may come later) and bounce are each underlined and clickable, the page already shown included (3383, the user);
+The first part reads ARRANGE (the user changed HOME back, 2026-12-18), opens Arrange, and starts every page's path,
+a page opened from the sidebar or the top bar included (3388, the user). 3389 B: a field's own editor page adds a part
+named for the setting, e.g. `ARRANGE > … > GROOVE: swing > Cells`; a click on "swing" leaves the Cells page back to
+the groove's page. 3391 A: the path is the whole trail of open pages, e.g. on chords, bounce opened from the
+sidebar reads `ARRANGE > TRACK: chords > PATTERN: bounce`, and ESC goes back to chords as today. 3390 A: sideways scrolling shows the same scroll mark along the bottom edge. 3384 A: every page reads one way, `ARRANGE > SCENE: intro`, `ARRANGE > TRACK: chords`, a pattern from the sidebar
+`PATTERN: bounce`, each name underlined; each part a person can click is underlined, and a click
+goes there; (b) the top bar's Back button (3314 A) right after Back to Arrange, its face "← Esc" (one arrow
+character), doing what ESC does; (c) Arrange's button stays lit while another page is shown.
+The top bar's save (the user, 2026-12-18): the "unsaved set" mark is removed; the Save button is dimmed while
+everything is saved, and lit once there is something to save; dimmed, it is still clickable and still saves (the
+user), unlike a dimmed button elsewhere, which does nothing.
+The top bar in a narrow window (the user, 2026-12-18): every button shows while there is room; as the window narrows,
+these leave in this order: the color strip, the power button, the paint roller, Back to Arrange, Back (the header's
+path now does their work), the file's settings, the song picker, the wizard, Import MIDI. This sets aside, for the
+top bar by the user's word, INTERFACE.md's "nothing is cut off or hidden, however small the window" (2932 A); each
+one's key still works. 3397 B (the user): the least width goes to about 1024 if that works with only the listed
+buttons leaving (the rest of the top bar whole, every page holding the layout rules there); if it does not, measure
+the least width that does and bring it to the user.
+3395 A (the user): "← Esc"'s arrow is drawn as the same arrow icon "←A" uses, so the two back buttons match; the
+window's least width grows by the few pixels it needs.
+The header's path (the user, 2026-12-18): a small filled circle and a space at the very start of the path, in the
+color of the kind of page shown (Patterns red), tying the path to the sidebar's modes and the top bar's color strip
+(a color on the glass by the user's word, as INTERFACE.md's glass rule allows when the user suggests it; 3394 (the
+user): the path's circle, on the page side, takes the color the top bar's strip shows on that page. The same circle and a space stand before the sidebar's heading, in its mode's color
+(e.g. "● GROOVES" orange, "● PATTERNS" red) (the user).
+A fault of copying (the user, 2026-12-18): copying the groove "8th swing 58" makes "8th swing 59", changing a number
+that means something (its swing); a copy is named with a number in parentheses, "8th swing 58 (2)", then
+"8th swing 58 (3)"; the model's naming (src/model/src/objects/naming.rs) makes it; 3396 A: every copy of every
+kind is named so ("verse 2" copies to "verse 2 (2)").
+Patterns dragged between groups (the user, 2026-12-18), with the drag look (3369 A): a pattern dragged in the sidebar
+and dropped on a group's heading or among its patterns joins that group; dropped under UNGROUPED it leaves its group;
+the heading's outline shows where it would land; one undo step.
+A group's page (the user, 2026-12-18): a click on a pattern group's heading in the sidebar opens a page of the group
+on the right, where the group can be renamed (renaming it for every pattern in it) and nothing else for now. 3405 A: a
+click on the heading's mark folds or opens it; a click on the group's name opens its page; ENTER or Space still folds.
+The heading's mark is a right-pointing arrow when folded and a matching down-pointing arrow when open (the user), in
+place of "+" and "-"; 3406 A: every heading that folds takes the arrows, the rows view's sections too ("▸ Basics").
+A double click on a group's name also folds or opens the group (the user).
+3404 (the user): in the sidebar, Ctrl+N adds (Add) and Ctrl+J groups (Group), in the one key table, shown in the keys
+list and KEYMAP.md; while a text box has the keys, Ctrl+N stays the box's.
+3403 A (the user): a group may not be named "ungrouped" (any case); the refusal reads, in the user's words:
+the name (ungrouped) is reserved (parentheses, as INTERFACE.md's wording rule has every name; the user, no exception). The wider sidebar is built with the narrow-window top bar
+(3397 B), not by raising the least width.
+3398 A: a long pattern name in the sidebar is cut with "…" so its kind icon shows (landed, 32245ccd8). 3399 A: a
+pattern opened from the sidebar while a pattern's page is on top replaces that page (the path stays
+`ARRANGE > … > PATTERN: pattern-2`; ESC goes to what was under the first). 3400 A: a dimmed button shows in the
+lighter ink on every page and dialog (the lane's 4932).
+The sidebar, again (the user, 2026-12-18), next after the header path lands:
+- "+ Add" leaves the sidebar's list in every mode that can add (Patterns, Scales and every other); Add is a button at
+  the sidebar's foot again in each of those modes, and only there (this sets aside, for the sidebar's
+  list, INTERFACE.md's "Every list a page adds to ends in a new-item row", by the user's word, and undoes LCD.8's
+  removal of the foot's Add).
+- The sidebar's foot buttons are drawn on the glass as text buttons in every mode, for Patterns in order "Add",
+  "Group", "Delete". The sidebar's glass then ends on the same line as the page's glass at the bottom (the user).
+- A new set's first pattern is in no group (today it is placed in a group, MAIN1): organizing is left to the person.
+- The heading over the patterns in no group reads UNGROUPED, still last; 3393 A: one word everywhere, the group filter's
+  and G's pickers' choice reading "ungrouped" (replacing "(no group)" of 3378 A).
+- At least one more row of space between one group and the next heading.
+- A group's heading is shaded in the lighter shade Arrange's track and scene headers use, in place of its rule.
+- The sidebar is 20% wider.
+- A fault (the user): clicking quickly on one pattern after another in the sidebar, a click sometimes only moves the
+  list's cursor and does not open the pattern clicked on; every click on a row opens its pattern, however quickly
+  clicks follow (a likely lead, unchecked: two clicks on different rows read as one double click).
+- A fault (the user): the scroll mark is drawn over the kind icons at the rows' right (keyboard, drum, steel drum),
+  cutting them off; the mark stands to the right of the icons' column, which is never covered.
+3387 A (the user): the scroll mark replaces the ▲ and ▼ arrows on every list and tab box that scrolls, not only the
+sidebar's list, and on every drawing that scrolls (the pattern grid's rows view shows arrows with no mark of where it
+stands: the user, 2026-12-18); after the header path; horizontal scrolling waits on 3390.
+Second, the builds (the user, 2026-12-18): 3385 A: measure the release with its debug information moved to a separate
+file beside the program (size before and after, exports and sound unchanged), opt-level kept for speed; 3386 A: the
+outside libraries' debug information dropped in every profile (our crates keep theirs), and sccache (installed with
+Homebrew, /opt/homebrew/bin/sccache) as the compiler's wrapper with its cache in scratch/sccache, 10 GB at most; a
+fresh worktree's build time and the build folders' sizes measured before and after.
+Then, after the sidebar's run now going (the user, 2026-12-18), in this order:
+1. A fault: a pattern's lines do not follow a change of Grouping. Set a pattern's time signature to 7/8, open the Roll
+   (its lines change), go back to Details, set Grouping to 2+3+2, open the Roll again: its lines have not changed.
+   Every drawing of the pattern must follow both the time signature and Grouping.
+2. A fault: a gauge column takes the room of its widest choice (INTERFACE.md, settings pages). The Fades tab's second
+   column moves when Over changes, because a gauge measures only its current text.
+3. The pattern grid's and the kit editor's clicks (3373 B, 3374 A): one click on a choice cell (the accidental, dot,
+   inversion and the like) opens its choices in a list right under the cell, like a combo box, and moves the cursor
+   there; a double click does the same; one click on a toggle cell flips it wherever the cursor is and moves the cursor
+   there; the Chord dialog stays as it is. 3375 (the user): a cell that takes a typed value (Degree, Octave, Gate, a
+   number, the kit's Velocity and Chance lanes) is typed into in the cell itself, not in a dialog.
+4. Maximum lengths (3376, the user): a name that does not show in a settings column (a rename dialog's name) takes 30
+   characters; for a text field that shows in a settings column, a limit that would widen its column is brought to the
+   user first, with what moves.
+Then the drag look (3369 A, as designed in the conversation of 2026-12-17).
+The runs on the Grouping fault and on the drag look run at high effort (the user, 2026-12-18).
+The Keyswitch map (the user, 2026-12-18), after the Grouping fault: the note dialog and its keyboard are removed; the
+Keyswitch map's table takes Note and Octave as columns of ordinary fields, set as every field is set, so the system is
+simpler. The columns are Note, then Octave, then the description (the keyswitch's name); no note picker dialog
+remains. A keyswitch counts (shows where keyswitches show) when its Note is not empty, no longer when its name is set;
+its name defaults to "keyswitch-1", "keyswitch-2" and so on, and can be renamed; Octave defaults to 0 (the user,
+2026-12-18) (this replaces the user's earlier faults of the note dialog: closing on a note, OK and Cancel without a box).
+The Keyswitch map dialog keeps one width whichever of its columns the cursor is in. The LCD item "the Keyswitch
+dialogs' keyboard" goes with the keyboard; drawing's line in CODE.md loses it in the same change.
+The instrument's buttons (the user, 2026-12-18): Keyswitch map, then a gap, then Preview pattern, Listen and Stop, so
+the pattern's button stands with the play and stop buttons; the gap is the model's group gap (bars.rs); 3380 A: every
+row of buttons under a page takes a gap about the Stop button's width between groups, the top bar keeping its own; the lane reports whether tabs take gaps the same way.
+Arrange's scene time (the user, 2026-12-18): the time in each scene's row (its length, looks/arrange.rs length_text)
+counts down toward 0:00 while the scene plays, and shows the scene's length when it is not playing; 3408 A: a scene
+whose clips all loop counts down through each pass and starts again from its length, as the clips' bars do.
+A fault of every settings page (the user, 2026-12-18): in a column, every field whose ENTER opens a picker draws its
+mark (▼) at the same place, the column's right, each field as long as the column's widest value so the marks line up
+(today Section's ▼ stands left of Scale's and Groove's, whose ⤵ inherited mark pushes theirs right).
+A fault of every settings page (the user, 2026-12-18, confirmed on a mockup): the fields above the labeled columns (the
+Name at the top of a Scene, Track or Pattern page, an Instrument page's Engine) are one column of their own spanning
+the page, whose labels take the width of the first column's labels below, so their values start where that column's
+values start; a value there runs to the right and moves no column. Name takes 30 characters there.
+3377 (the user): Device's value comes from the operating system and is not typed by a person; it takes no limit and
+is stored whole; only its display may be cut where a layout needs a limit. Every other one-line text takes 30
+characters (the kit voice's name included, its column keeping room for 30).
+3378 A (the user): the patterns in no group are "(no group)" everywhere: the sidebar's heading, the Group picker and G's
+picker.
 The code design the lane wrote (run 10) is agreed: 1564 A (build as designed, on the character lattice), 1565 A (all
 text drawings change together in one step), 1566 no velocity strip for now (accents are often used instead; velocity
 stays editable on the Grid), 1567 B (the Roll's octave boundary takes no line of its own: the rows close up and the
