@@ -282,10 +282,11 @@
 }
 
 /* A grid's frame, the rules between its rows and the lines between its steps, as the user's mockup draws them: a step
-   line thin in a light tint of the ink, a beat line twice as thick in the ink, a bar line three times as thick; a rule
-   thin in the ink; the line under a pitch's row thin in a lighter tint, and the boundary under an octave's lowest row
-   heavy in a dark tint (the user, 2026-12-17). The frame's ends are squared, so that its sides and its rules meet at
-   its corners. */
+   line thin in a light grey, a beat line thin in the ink, a group line twice as thick, a bar line two thin lines in
+   the room of three, its middle the backlight; a rule thin in the ink; the line under a pitch's row thin in a lighter
+   tint, and the boundary under an octave's lowest row heavy in a dark tint (the user, 2026-12-17). The frame's ends
+   are squared, so that its sides and its rules meet at its corners. Each line carries a core down its middle, drawn
+   only where its role's look gives it one. */
 .drawing-shapes .role-GridFrame {
   stroke-linecap: square;
 }
@@ -314,6 +315,16 @@
 .drawing-shapes .role-BarLine {
   stroke: var(--glass-ink);
   stroke-width: var(--heaviest-line);
+}
+
+.drawing-shapes .line-core {
+  display: none;
+}
+
+.drawing-shapes .role-BarLine + .line-core {
+  display: inline;
+  stroke: var(--glass-backlight);
+  stroke-width: var(--hairline);
 }
 
 .drawing-shapes .role-PitchLine {

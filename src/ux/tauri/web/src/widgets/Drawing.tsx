@@ -100,6 +100,10 @@ const CURSOR_ROLES: Role[] = [RoleValues.Cursor];
  * left-and-right resize pointer. */
 export const OVER_HANDLE_CLASS = 'over-handle';
 
+/** The class of the thin line down the middle of each line, right after it, which the style sheet draws only where
+ * the line's role has a core, so that a bar line is two thin lines. */
+const LINE_CORE_CLASS = 'line-core';
+
 /** The role of a primitive, a drag handle's being its own. */
 const roleOf = (primitive: Primitive): Role =>
   primitive.kind === PrimitiveKinds.Handle ? RoleValues.DragHandle : primitive.role;
@@ -128,8 +132,15 @@ function Shape({ primitive }: { primitive: Primitive }) {
       const { left, top, width, height } = primitive.area;
       return <rect class={kind} x={left} y={top} width={width} height={height} />;
     }
-    case PrimitiveKinds.Line:
-      return <line class={kind} x1={primitive.from.x} y1={primitive.from.y} x2={primitive.to.x} y2={primitive.to.y} />;
+    case PrimitiveKinds.Line: {
+      const ends = { x1: primitive.from.x, y1: primitive.from.y, x2: primitive.to.x, y2: primitive.to.y };
+      return (
+        <>
+          <line class={kind} {...ends} />
+          <line class={LINE_CORE_CLASS} {...ends} />
+        </>
+      );
+    }
     case PrimitiveKinds.Path:
       return <polyline class={kind} points={primitive.points.map((dot) => `${dot.x},${dot.y}`).join(' ')} />;
   }

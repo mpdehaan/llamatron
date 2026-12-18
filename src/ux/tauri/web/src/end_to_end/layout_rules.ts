@@ -709,12 +709,16 @@ function arrowsShowOnlyForWhatIsHeld(): string[] {
   });
 }
 
-/** Rule 29: every shape of a drawing, a line, a box or a path, stands inside the drawing's layer of shapes, so that
- * none is drawn over what stands around the drawing. */
+/** The display of a thing the style sheet leaves out. */
+const NOT_DISPLAYED = 'none';
+
+/** Rule 29: every shape a drawing draws, a line, a box or a path, stands inside the drawing's layer of shapes, so that
+ * none is drawn over what stands around the drawing; a shape its role's look leaves out is not drawn. */
 function shapesInsideTheirDrawing(glass: HTMLElement): string[] {
   return [...glass.querySelectorAll<SVGSVGElement>(`.${SHAPES_CLASS}`)].flatMap((layer) => {
     const box = layer.getBoundingClientRect();
     return [...layer.children]
+      .filter((shape) => getComputedStyle(shape).display !== NOT_DISPLAYED)
       .filter((shape) => !isInside(shape.getBoundingClientRect(), box))
       .map((shape) => `29: a drawing's ${shape.getAttribute('class') ?? shape.tagName} stands outside its drawing`);
   });

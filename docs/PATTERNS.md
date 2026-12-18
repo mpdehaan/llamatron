@@ -65,9 +65,9 @@ fit, such as `steps 1-12 ›`, and on the Kit which voices. The view follows
 the cursor.
 
 The Roll, the Grid and the Kit draw the lines between steps in four weights,
-from the pattern's time signature and grouping at its step size. The
-thickest line stands at the start and the end of a bar. A heavy line starts
-each group of beats. A thin bright line starts each beat, and a dim line
+from the pattern's time signature and grouping at its step size. A double
+line stands at the start and the end of a bar. A heavy line starts each
+group of beats. A thin dark line starts each beat, and a light grey line
 stands between any other two steps. The beat is the time signature's note
 value, such as a quarter in 3/4 or an eighth in 6/8 and 7/8. The table
 gives the lines with sixteenth-note steps.
