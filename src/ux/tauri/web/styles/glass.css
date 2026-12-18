@@ -1,8 +1,8 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The glass: one backlit pane in the page region and a strip above it for its caption, one in the sidebar under its
-   list, a strip for its filter and one above for its heading, the clock's and the info bar's,
+/* The glass: one backlit pane in the page region and a strip above it for its caption, one in the sidebar for its
+   filter and its list and a strip above it for its heading, the clock's and the info bar's,
    its pixel type in its own ink, behind a bezel, with faint scanlines. A page's glass that opens over another slides
    in over it and away again, in the one rectangle, and holds what it draws: nothing of the glass under it shows
    through, and it cannot be scrolled. */
@@ -17,8 +17,7 @@
 
 .glass,
 .dropdown,
-.sidebar-list,
-.filter,
+.sidebar-glass,
 .sidebar-heading,
 .page-caption,
 .clock {

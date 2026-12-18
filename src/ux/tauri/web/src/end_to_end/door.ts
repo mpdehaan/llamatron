@@ -584,7 +584,7 @@ const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .cell';
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  const glassy = '.glass, .sidebar-list, .clock';
+  const glassy = '.glass, .sidebar-glass, .clock';
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
     .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)

@@ -309,9 +309,10 @@ function bottomsMeet(sidebar: HTMLElement): string[] {
     : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
 }
 
-/** Rule 12: the sidebar's first glass, its filter box, starts on the line the page's glass starts on. */
+/** Rule 12: the sidebar's glass, which holds its filter box and its list, starts on the line the page's glass starts
+ * on. */
 function topsMeet(sidebar: HTMLElement): string[] {
-  const first = sidebar.querySelector('.filter')?.getBoundingClientRect();
+  const first = sidebar.querySelector('.sidebar-glass')?.getBoundingClientRect();
   const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
   if (!first || !page) {
     return [];
@@ -343,21 +344,21 @@ function clockOverGlass(): string[] {
 }
 
 /** Rule 15: the sidebar's heading and the page's caption, strips of glass, stand on one line, of one height, each as
- * wide as the glass under it: the heading the sidebar's list's, the caption the page's. */
+ * wide as the glass under it: the heading the sidebar's glass's, the caption the page's. */
 function stripsLineUp(sidebar: HTMLElement): string[] {
   const box = (element: Element | null | undefined) => element?.getBoundingClientRect();
   const heading = box(sidebar.querySelector('.sidebar-heading'));
   const caption = box(document.querySelector('.page-caption'));
-  const list = box(sidebar.querySelector('.sidebar-list'));
+  const glass = box(sidebar.querySelector('.sidebar-glass'));
   const page = box(document.querySelector('.glass-stack'));
-  if (!heading || !caption || !list || !page) {
+  if (!heading || !caption || !glass || !page) {
     return ['15: a strip or the glass under it is not shown'];
   }
   const edges: [string, number[]][] = [
     ['the strips start on different lines', [heading.top, caption.top]],
     ['the strips end on different lines', [heading.bottom, caption.bottom]],
-    ["the heading is not the list's width", [heading.left, list.left]],
-    ["the heading is not the list's width", [heading.right, list.right]],
+    ["the heading is not the sidebar's glass's width", [heading.left, glass.left]],
+    ["the heading is not the sidebar's glass's width", [heading.right, glass.right]],
     ["the caption is not the page's glass's width", [caption.left, page.left]],
     ["the caption is not the page's glass's width", [caption.right, page.right]],
   ];

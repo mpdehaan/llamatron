@@ -251,12 +251,13 @@
   --bar-group-gap: calc(var(--gap) * 2);
   --greyed-ink: #5a6068;
   /* The sidebar's six modes in rows of three, their icons larger than the text's; the box its list is filtered by, and
-     the group's dropdown beside it where the mode has groups. */
+     the group's field beside it where the mode has groups; the tint of the box's words while it is empty. */
   --modes-a-row: 6;
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
   --group-width: 45%;
+  --placeholder-tint: 50%;
   /* The sidebar's foot's buttons, four a row. */
   --foot-buttons-a-row: 4;
   --foot-button-height: 32px;

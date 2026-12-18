@@ -4,12 +4,13 @@
 // The sidebar, always beside the page, laid out alike in every mode (answer 1121): its six modes as keys in one row,
 // standing in the top bar directly above it (SidebarModes), each in the color of the pages it lists and named with its
 // key under the pointer, the chosen one held down, the one under the icons' cursor ringed in the cursor's color while
-// the keys are on them; then, its glass starting on the line the page's glass starts on, the chosen mode's name as its
-// heading; the box its list is filtered by, which has the caret while the keys are on it,
+// the keys are on them; then the chosen mode's name as its heading, on a strip of glass; under it one pane of glass,
+// starting on the line the page's glass starts on, holding at its top the box its list is filtered by, an outlined
+// field on the glass which has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
-// width but where the group's dropdown stands beside it, in a mode with groups, the group filtering the list as the
-// text does; the list on a pane of glass, scrolling inside it, its text arrows standing only where it holds more than
-// it shows; and at its foot the mode's buttons, large,
+// width but where the group's field stands beside it, in a mode with groups, the group filtering the list as the
+// text does; and under them the list, scrolling inside the pane, its text arrows standing only where it holds more
+// than it shows; and at its foot the mode's buttons, large,
 // two a row, each its icon and its word, the one under the keys' cursor in the cursor's color while the keys are there.
 // A mode's icon is found by its name and its words under the pointer come from Rust; the sidebar is marked with the
 // region of it the keys are in.
@@ -69,32 +70,34 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
       {sidebar && (
         <>
           <div class="sidebar-heading">{sidebar.modes.find((mode) => mode.is_chosen)?.title}</div>
-          <div class="filter-row">
-            <input
-              class="filter"
-              type="text"
-              spellcheck={false}
-              placeholder={sidebar.filter_placeholder}
-              data-target={sidebar.filter}
-              data-keys="Filter"
-              ref={box}
-            />
-            {sidebar.group && (
-              <span
-                class={keysIn === 'Group' ? 'group cursor' : 'group'}
-                data-target={sidebar.group.target}
-                title={sidebar.group.hint}
-              >
-                <span class="group-name">{sidebar.group.title}</span>
-                <span class="picker-mark" />
-              </span>
-            )}
-          </div>
-          <div class={`sidebar-list ${SCROLLED_BY_ARROWS}`} ref={frame}>
-            <div class={SCROLL_AREA} ref={area}>
-              <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
+          <div class="sidebar-glass">
+            <div class="filter-row">
+              <input
+                class="filter"
+                type="text"
+                spellcheck={false}
+                placeholder={sidebar.filter_placeholder}
+                data-target={sidebar.filter}
+                data-keys="Filter"
+                ref={box}
+              />
+              {sidebar.group && (
+                <span
+                  class={keysIn === 'Group' ? 'group cursor' : 'group'}
+                  data-target={sidebar.group.target}
+                  title={sidebar.group.hint}
+                >
+                  <span class="group-name">{sidebar.group.title}</span>
+                  <span class="picker-mark" />
+                </span>
+              )}
             </div>
-            <ScrollArrows />
+            <div class={`sidebar-list ${SCROLLED_BY_ARROWS}`} ref={frame}>
+              <div class={SCROLL_AREA} ref={area}>
+                <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
+              </div>
+              <ScrollArrows />
+            </div>
           </div>
           <div class="sidebar-foot">
             <ButtonBar buttons={sidebar.buttons} cursor={sidebar.foot_cursor} />
