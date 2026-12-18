@@ -586,13 +586,8 @@ static DEFINITIONS: [(Command, CommandDefinition); 92] = [
     (Command::SwitchTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Tabs, &Navigate(Tab))),
     (
         Command::Add,
-        CommandDefinition::new(
-            ActionTitle::ADD,
-            Some(Icon::Plus),
-            SidebarList,
-            &Edit(EditRequest::AddToList),
-        )
-        .when(ShownWhen(Fact::ListAddedTo)),
+        CommandDefinition::new(ActionTitle::ADD, None, SidebarList, &Edit(EditRequest::AddToList))
+            .when(ShownWhen(Fact::ListAddedTo)),
     ),
     (
         Command::Group,

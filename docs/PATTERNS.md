@@ -21,8 +21,8 @@ listed](screenshots/pattern_details.png)
 | `G` | Puts it in a group: `(no group)`, a group of the set, or a new group by the name typed |
 | `Bksp` | Deletes it, after asking. A pattern in use is refused, and the dialog lists its uses. |
 
-The buttons under the list, Add, Group and Delete, do the same as `A`, `G` and
-`Bksp`. Drag a pattern onto a cell of Arrange to play it there. The Copy
+The buttons under the list, Group and Delete, do the same as `G` and `Bksp`.
+Drag a pattern onto a cell of Arrange to play it there. The Copy
 button under a pattern's page, or `C` there, copies the pattern shown, and
 the page stays open.
 

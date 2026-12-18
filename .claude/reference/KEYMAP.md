@@ -69,7 +69,7 @@ is fixed.
 - Patterns: `G` Group (a picker: `(no group)`, each group, a new one by the name typed) · on the group's name, `ENTER`
   its picker (`(all)`, `(ungrouped)`, each group), `N` Rename group, `C` Copy group
 - Mixers and Draws: no Add, Rename, Copy or Delete
-- The foot's buttons: Add, Group (Patterns), Delete
+- The foot's buttons: Group (Patterns), Delete
 - A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
   the list's `C` does, the page staying and the list's cursor going to the copy
 

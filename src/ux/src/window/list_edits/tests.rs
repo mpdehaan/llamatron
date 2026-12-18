@@ -406,7 +406,7 @@ fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
     window.choose_icon(at);
 }
 
-/// Every mode whose list the sidebar's Add adds to ends its list in one row, + Add, and no other mode's list does.
+/// Every mode whose list `A` adds to ends its list in one row, + Add, and no other mode's list does.
 #[test]
 fn every_mode_that_adds_ends_its_list_in_add_and_no_other_does() {
     let mut window = wizard_window();

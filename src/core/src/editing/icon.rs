@@ -46,7 +46,6 @@ pub enum Icon {
     Person,
     Play,
     PlayCircle,
-    Plus,
     Power,
     Question,
     RotateLeft,
