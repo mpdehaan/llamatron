@@ -621,10 +621,15 @@ impl Player {
         (play.scene == scene).then_some(now - play.start)
     }
 
-    /// How far into its play a clip is, in seconds, or None when it isn't playing.
-    pub(crate) fn clip_elapsed(&self, now: f64, scene: usize, track: TrackId) -> Option<f64> {
+    /// How far through its length a scene is now, a share from 0 to 1, or None when none of its clips plays.
+    pub(crate) fn scene_progress(&self, now: f64, scene: usize) -> Option<f64> {
+        self.score.scene_progress(scene, self.scene_elapsed(now, scene)?)
+    }
+
+    /// How far through its length a clip is now, a share from 0 to 1, or None when it isn't playing.
+    pub(crate) fn clip_progress(&self, now: f64, scene: usize, track: TrackId) -> Option<f64> {
         let elapsed = self.clip_play_elapsed(now, scene, track)?;
-        self.score.clip_elapsed(scene, track, elapsed)
+        self.score.clip_progress(scene, track, elapsed)
     }
 
     /// How far into its play a clip is, in whole notes through its row's tempos, or None when it isn't playing.

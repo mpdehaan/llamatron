@@ -842,6 +842,47 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     assert_eq!(window.lights().clock_text, stopped.clock_text);
 }
 
+/// Where a light's box's play head stands across the box in the window's report now, if it stands anywhere.
+fn light_play_head(window: &UiWindow, light: UiLightId) -> Option<f64> {
+    let report = window.lights();
+    report
+        .lights
+        .iter()
+        .find(|reading| reading.light == light)
+        .and_then(|reading| reading.play_head)
+}
+
+/// The play head sweeps across the playing scene's header and each playing clip, standing between a box's left edge
+/// and its right, and stands nowhere on a scene that does not play; Stop takes every play head away.
+#[test]
+fn a_playing_scene_and_its_playing_clips_carry_a_play_head_across_their_boxes() {
+    let (mut window, arrange) = wizard_window();
+    let row = &arrange.scenes[1];
+    let lit = row_lights(row);
+    window.session.navigation.trail_mut().top_mut().cursor =
+        Some(Focus::SceneHeader(row.header.id));
+    window.perform(key(Key::Space));
+    assert!(wait_for_light(&mut window, row.header.light, UiLightState::Playing));
+    let across = 0.0..=1.0;
+    let playing: Vec<UiLightId> = lit
+        .iter()
+        .copied()
+        .filter(|light| light_state(&window, *light) == Some(UiLightState::Playing))
+        .collect();
+    assert!(playing.len() > 1, "the scene's clips play with it");
+    for light in playing {
+        let at = light_play_head(&window, light).expect("a playing box's play head");
+        assert!(across.contains(&at), "{at} lies across its box");
+    }
+    let first = arrange.scenes[0].header.light;
+    assert_eq!(light_play_head(&window, first), None, "a scene that does not play has none");
+    window.perform(key(Key::Space));
+    assert!(
+        lit.iter().all(|light| light_play_head(&window, *light).is_none()),
+        "Stop takes them away"
+    );
+}
+
 /// Play on a clip plays it alone: its light plays while the other clips of its scene stay out, its scene's light
 /// playing with it; Silence stops it.
 #[test]

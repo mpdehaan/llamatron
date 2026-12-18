@@ -451,12 +451,14 @@ impl Transport {
         self.asking(|player, now| player.is_track_sounding(now, track)) == Some(true)
     }
 
-    pub fn scene_elapsed(&self, index: usize) -> Option<f64> {
-        self.asking(|player, now| player.scene_elapsed(now, index)).flatten()
+    /// How far through its length a scene is, a share from 0 to 1, while a clip of it plays.
+    pub fn scene_progress(&self, index: usize) -> Option<f64> {
+        self.asking(|player, now| player.scene_progress(now, index)).flatten()
     }
 
-    pub fn clip_elapsed(&self, index: usize, track: TrackId) -> Option<f64> {
-        self.asking(|player, now| player.clip_elapsed(now, index, track)).flatten()
+    /// How far through its length a clip is, a share from 0 to 1, while it plays.
+    pub fn clip_progress(&self, index: usize, track: TrackId) -> Option<f64> {
+        self.asking(|player, now| player.clip_progress(now, index, track)).flatten()
     }
 
     /// Where a pattern plays now, for the pattern editor's play head: the place of the first playing clip that plays the

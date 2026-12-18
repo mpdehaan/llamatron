@@ -3,53 +3,75 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The screen-rate loop, outside the toolkit for speed: while anything plays or blinks, it asks Rust for the lights once
 // a frame and moves the clock and each light's element directly, from a table of each light's elements made once for
-// each description applied, writing only what changed since the last frame; and it moves the play head to the dot the
-// report gives, where playback stands at that moment, so that the line moves each frame by the time gone by.
+// each description applied, writing only what changed since the last frame; and it moves each play head to where the
+// report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
+// pattern's to the dot across its drawing, each of Arrange's boxes' to the share across the box its light's reading
+// gives.
 import { lights } from './bridge';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
-import { PLAY_HEAD_CLASS, PLAY_HEAD_DOT_TOKEN } from './widgets/PlayHead';
+import {
+  PLAY_HEAD_CLASS,
+  PLAY_HEAD_DOT_TOKEN,
+  PLAY_HEAD_LIGHT_ATTRIBUTE,
+  PLAY_HEAD_SHARE_TOKEN,
+} from './widgets/PlayHead';
 
 /** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
 const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
+/** The attribute naming the light an element shows. */
+const LIGHT_ATTRIBUTE = 'data-light';
 
 let isRunning = false;
-/** Each light's elements on the page, the state each light was last given, and the clock's text last written. */
+/** Each light's elements on the page and its boxes' play heads, the state each light was last given, and the clock's
+ * text last written. */
 let elements = new Map<number, HTMLElement[]>();
+let boxPlayHeads = new Map<number, HTMLElement[]>();
 let lastStates = new Map<number, UiLightState>();
 let lastClock: string | null = null;
 
-/** Finds each light's elements anew, as a description applied may have drawn them again, and forgets what was
- * written, so that the next frame writes every light and the clock. */
-function findLights(): void {
-  elements = new Map();
-  for (const element of document.querySelectorAll<HTMLElement>('[data-light]')) {
-    const light = Number(element.dataset.light);
-    elements.set(light, [...(elements.get(light) ?? []), element]);
+/** The elements carrying an attribute that names a light, by the light each names. */
+function byLight(attribute: string): Map<number, HTMLElement[]> {
+  const found = new Map<number, HTMLElement[]>();
+  for (const element of document.querySelectorAll<HTMLElement>(`[${attribute}]`)) {
+    const light = Number(element.getAttribute(attribute));
+    found.set(light, [...(found.get(light) ?? []), element]);
   }
+  return found;
+}
+
+/** Finds each light's elements and play heads anew, as a description applied may have drawn them again, and forgets
+ * what was written, so that the next frame writes every light and the clock. */
+function findLights(): void {
+  elements = byLight(LIGHT_ATTRIBUTE);
+  boxPlayHeads = byLight(PLAY_HEAD_LIGHT_ATTRIBUTE);
   lastStates = new Map();
   lastClock = null;
 }
 
-/** The line of the moment playing, slid to the dot across the report gives, shown only while it gives one. */
-function movePlayHeads(dot: number | null): void {
-  for (const line of document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)) {
-    if (dot === null) {
-      delete line.dataset.shown;
-      continue;
-    }
-    line.style.setProperty(PLAY_HEAD_DOT_TOKEN, String(dot));
-    line.dataset.shown = '';
+/** A line of the moment playing slid to where the report places it, by the style sheet's token, shown only while it
+ * places it. */
+function movePlayHead(line: HTMLElement, token: string, place: number | null): void {
+  if (place === null) {
+    delete line.dataset.shown;
+    return;
   }
+  line.style.setProperty(token, String(place));
+  line.dataset.shown = '';
 }
 
 function show(report: UiLightReport): void {
-  movePlayHeads(report.play_head);
+  for (const line of document.querySelectorAll<HTMLElement>(`.${PLAY_HEAD_CLASS}`)) {
+    movePlayHead(line, PLAY_HEAD_DOT_TOKEN, report.play_head);
+  }
   const clock = document.querySelector('.clock');
   if (clock && report.clock_text !== lastClock) {
     clock.textContent = report.clock_text;
     lastClock = report.clock_text;
   }
   for (const reading of report.lights) {
+    for (const line of boxPlayHeads.get(reading.light) ?? []) {
+      movePlayHead(line, PLAY_HEAD_SHARE_TOKEN, reading.play_head);
+    }
     if (lastStates.get(reading.light) === reading.state) {
       continue;
     }

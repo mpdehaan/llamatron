@@ -389,8 +389,8 @@ impl PlayableSong {
         row.clock.seconds_per_whole_at(elapsed - row.start)
     }
 
-    /// How far into a clip's play a moment counted from the scene's start is, in seconds, for the clip's bar on Arrange:
-    /// a looping clip starting over each time it ends; None for a slot with no clip.
+    /// How far into a clip's play a moment counted from the scene's start is, in seconds: a looping clip starting over
+    /// each time it ends; None for a slot with no clip.
     pub(crate) fn clip_elapsed(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<f64> {
         let ClipPosition { row, seconds: clip_seconds } =
             self.clip_position(scene, track, elapsed)?;
@@ -399,6 +399,20 @@ impl PlayableSong {
             return Some(into_row.rem_euclid(clip_seconds));
         }
         Some(into_row.min(clip_seconds))
+    }
+
+    /// How far through its length a clip is at a moment counted from its scene's start, a share from 0 to 1, for its
+    /// play head on Arrange; None for a slot with no clip.
+    pub(crate) fn clip_progress(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<f64> {
+        let ClipPosition { seconds, .. } = self.clip_position(scene, track, elapsed)?;
+        Some(self.clip_elapsed(scene, track, elapsed)? / seconds)
+    }
+
+    /// How far through its length a scene is at a moment counted from its start, a share from 0 to 1, starting over
+    /// where it plays on past its end, for its play head on Arrange; None for a scene of no length.
+    pub(crate) fn scene_progress(&self, scene: usize, elapsed: f64) -> Option<f64> {
+        let seconds = self.scene_seconds(scene);
+        (seconds > 0.0).then(|| elapsed.rem_euclid(seconds) / seconds)
     }
 
     /// How many of a clip's repeats are still to play at a moment counted from the scene's start, or None for a clip that

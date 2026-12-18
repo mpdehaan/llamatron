@@ -50,18 +50,21 @@ pub struct UiPatternPlayHead<'a> {
     pub span: Option<PlayHeadSpan>,
 }
 
-/// One light's state.
+/// One light's state, and where the play head of the box it lights stands across the box while it plays, a share from
+/// 0 at its left edge to 1 at its right: a playing scene's header and a playing clip's cell.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReading {
     pub light: UiLightId,
     pub state: UiLightState,
+    pub play_head: Option<f64>,
 }
 
 impl UiLightReport {
-    /// Every light of Arrange as the session plays; the clock: where the song is and how long it lasts while it plays,
-    /// else the song's length; whether anything plays; and where the play head stands across the drawing of the
-    /// pattern shown, where it plays now, in its Listen or in a playing clip.
+    /// Every light of Arrange as the session plays, with the play head of each scene and clip playing; the clock:
+    /// where the song is and how long it lasts while it plays, else the song's length; whether anything plays; and
+    /// where the play head stands across the drawing of the pattern shown, where it plays now, in its Listen or in a
+    /// playing clip.
     pub fn of(
         session: &SetSession,
         arrangement: &UiArrangement,
@@ -69,18 +72,22 @@ impl UiLightReport {
     ) -> UiLightReport {
         let arrange = &arrangement.arrange;
         let playing = UiPlayingNow::of(session);
+        let transport = session.playback.transport();
         let tracks = arrange.tracks().map(|header| UiLightReading {
             light: header.light,
             state: playing.track_state(header.id),
+            play_head: None,
         });
         let mut lights: Vec<UiLightReading> = tracks.collect();
         for (index, row) in arrange.scenes.iter().enumerate() {
             let scene_state = playing.scene_state(index);
-            lights.push(UiLightReading { light: row.header.light, state: scene_state });
+            let play_head = transport.scene_progress(index);
+            lights.push(UiLightReading { light: row.header.light, state: scene_state, play_head });
             let clips = arrange.tracks().zip(&row.cells).filter_map(|(header, cell)| {
                 let clip = cell.clip.as_ref()?;
                 let state = playing.clip_state(index, header.id, scene_state);
-                Some(UiLightReading { light: clip.light, state })
+                let play_head = transport.clip_progress(index, header.id);
+                Some(UiLightReading { light: clip.light, state, play_head })
             });
             lights.extend(clips);
         }

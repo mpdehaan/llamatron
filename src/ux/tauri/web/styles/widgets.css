@@ -364,18 +364,43 @@
   display: none;
   position: absolute;
   z-index: 1;
-  width: var(--heavy-line);
-  margin-left: calc(var(--heavy-line) / -2);
   font-family: var(--font-grid);
   font-size: var(--grid-size);
-  background: var(--play-head);
-  filter: var(--play-glow);
   transform: translateX(calc(var(--play-head-dot) * 1ch / var(--dots-across)));
   will-change: transform;
   pointer-events: none;
 }
 
-.play-head[data-shown] {
+.play-head,
+.box-play-head::before {
+  width: var(--heavy-line);
+  margin-left: calc(var(--heavy-line) / -2);
+  background: var(--play-head);
+  filter: var(--play-glow);
+}
+
+/* The same line across each box of Arrange that plays, a scene's header or a clip, from its left edge to its right by
+   the share of it played: a layer as wide as the box inside its outline, slid by the compositor, its line at the
+   layer's left edge. */
+.box-play-head {
+  display: none;
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--play-head-share) * 100%));
+  will-change: transform;
+  pointer-events: none;
+}
+
+.box-play-head::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.play-head[data-shown],
+.box-play-head[data-shown] {
   display: block;
 }
 
@@ -921,6 +946,7 @@
 
 /* A clip outlined in the ink; an empty cell dashed in a light tint, its "+" dim where a clip's name would stand. */
 .arrange-grid > .clip-cell.playable {
+  position: relative;
   outline: var(--arrange-box-line) solid var(--glass-ink);
 }
 

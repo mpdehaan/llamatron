@@ -11,7 +11,8 @@
 // its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
-// SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a drag carries
+// SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a scene or a clip
+// plays, its play head sweeps across its box, as on the Roll. While a drag carries
 // something over the grid, the cursor stands where it would land, its words green, as the tracker draws a move.
 import type {
   UiArrangeCell,
@@ -22,6 +23,7 @@ import type {
 } from '../generated/descriptions';
 import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
+import { BoxPlayHead } from '../widgets/PlayHead';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 
 /** The class of a cell of the `+` row under the scenes, which only a drag lands on: no box, and the line before the
@@ -110,8 +112,8 @@ function addColumn(base: string, group: UiTrackGroup): string {
   return trackColumn(`${base} add`, group, group.tracks.length);
 }
 
-/** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it; an
- * empty cell's "+" where a clip's name would stand. */
+/** A clip's cell: its play button at its left edge, showing its state, its name and marks inset beside it, and its play
+ * head; an empty cell's "+" where a clip's name would stand. */
 function Cell({
   cell,
   base,
@@ -135,6 +137,7 @@ function Cell({
             <Name text={clip.name} />
             <span class="marks">{clip.marks}</span>
           </span>
+          <BoxPlayHead light={clip.light} />
         </>
       ) : (
         addText
@@ -190,6 +193,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
               <Name text={header.name} />
               <span class="length">{header.length_text}</span>
             </span>
+            <BoxPlayHead light={header.light} />
           </div>
           {byGroupOf(arrange, cells).map((groupCells, group) => (
             <>
