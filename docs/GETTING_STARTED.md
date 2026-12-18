@@ -27,7 +27,7 @@ and quits without opening llamatron.
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 
 llamatron opens on Arrange, at nine tenths of the screen's size. It cannot be
-made smaller than 1364 by 800 pixels, so that every button of the top bar
+made smaller than 1380 by 800 pixels, so that every button of the top bar
 shows whole. A new set has one song, called `song-1`, with a
 melodic track `main1`, a drum kit track `drum1` and one scene, `scene-1`. The
 scene plays a starter pattern, `pattern-1`, on `main1`.
@@ -72,7 +72,9 @@ groove, tracks, draws and scenes.
   plays.
 
 **The sidebar.** The list of the mode chosen, such as the set's patterns, with
-a search box over it and buttons under it. In Patterns, the box beside the
+a search box over it and buttons under it. The heading over the list names
+the mode after a small circle in the mode's color, such as red for Patterns.
+In Patterns, the box beside the
 search chooses which group of patterns the list shows. Click a row, or press
 `ENTER` on it, to open its page. Drag a pattern onto a cell of Arrange to put
 a clip of it there. When the list holds more rows than fit, a thin track at
@@ -81,7 +83,8 @@ rows in view.
 
 **The page.** The path above the page names every page open, from Arrange to
 the one shown, such as
-`ARRANGE > Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. Each
+`ARRANGE > Clip for (Track: chords, Scene: intro) > PATTERN: bounce`. A small
+circle starts the path, in the color of the status stripe on that page. Each
 underlined name is a link: click it to go back to its page. `ESC` goes back
 one page at a time along the path. A page with tabs shows them across its top.
 Listen and Stop buttons stand under a page that has something to hear, such as

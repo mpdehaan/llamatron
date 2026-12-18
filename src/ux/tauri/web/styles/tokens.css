@@ -224,6 +224,9 @@
   --set-name-width: 16ch;
   --song-button-width: 15ch;
   --top-bar-icon-size: 14px;
+  /* Back to Arrange's A as the bar draws it, 448 of its drawing's 512 units tall (icons.tsx): the height of the
+     capitals of a text on the bar that stands as large as that A, as Back's "Esc" (3395 A). */
+  --top-bar-letter-height: calc(var(--top-bar-icon-size) * 448 / 512);
   /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */
   --top-bar-middle-ink: #ffd84a;
   /* A dropdown from the top bar: a plain gray rectangle. */
@@ -258,6 +261,8 @@
   --filter-height: calc(var(--glass-line) + var(--gap));
   /* The room between the words of the path over the page, a space of its type (3381 A). */
   --path-gap: 0.6em;
+  /* The circle before the path and the sidebar's heading, a little smaller than their capitals (3394). */
+  --color-dot-size: 0.6em;
   --group-width: 45%;
   --placeholder-tint: 50%;
   /* The light tint of the ink the scroll mark's track is drawn in (LCD.8). */
@@ -332,7 +337,7 @@
 }
 
 /* Each page's color, from the tracker's own (legacy/tracker/src/screen/themes.rs). The color shows only in the stripe in
-   the top bar. */
+   the top bar, the modes' icons and the circles before the path and the sidebar's heading (3394). */
 /* Arrange's own grid, the page under every other: light gray, the window's own (1341). */
 [data-page-color='Home'] {
   --page-color: rgb(200 200 200);

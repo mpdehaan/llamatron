@@ -369,6 +369,30 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
   return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
 }
 
+/** Rule 31: the circle starting the path is the color the top bar's stripe shows, and the circle before the sidebar's
+ * heading the color of the chosen mode's icon (3394). */
+function circlesTakeTheirColors(sidebar: HTMLElement): string[] {
+  const color = (selector: string, property: 'color' | 'backgroundColor', within: ParentNode = document) => {
+    const element = within.querySelector(selector);
+    return element ? getComputedStyle(element)[property] : null;
+  };
+  const pairs: [string, string | null, string | null][] = [
+    [
+      "the path's circle and the stripe",
+      color('.page-caption .color-dot', 'backgroundColor'),
+      color('.stripe', 'backgroundColor'),
+    ],
+    [
+      "the heading's circle and the chosen mode's icon",
+      color('.sidebar-heading .color-dot', 'backgroundColor', sidebar),
+      color('.modes .mode.chosen .icon', 'color'),
+    ],
+  ];
+  return pairs
+    .filter(([, circle, own]) => circle !== own)
+    .map(([what, circle, own]) => `31: ${what} differ: ${circle}, ${own}`);
+}
+
 /** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 17) and on the sidebar
  * (3, 6, 7 and 8), and on the top bar (3 and 7). */
 /** A text's whole width in its own font, laid out on one line, whatever box holds it: a measure WebKit's scrollWidth
@@ -958,7 +982,12 @@ export function brokenRules(): string[] {
   // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
-  const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
+  const across = [
+    ...firstButtonOverGlass(),
+    ...clockOverGlass(),
+    ...stripsLineUp(sidebar),
+    ...circlesTakeTheirColors(sidebar),
+  ];
   return [
     ...rowsAlign(glass),
     ...columnsMeasure(glass),

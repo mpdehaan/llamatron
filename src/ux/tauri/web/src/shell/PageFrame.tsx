@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page region: the path on a strip of glass, a part for each page open from Arrange to the one shown, each part's
+// The page region: the path on a strip of glass, a circle in the stripe's color, then a part for each page open from Arrange to the one shown, each part's
 // name underlined, a click on it showing its page (3381 A), the strip there on every page, so that nothing under it
 // moves from page to page and the glass keeps its top line (the user, 2026-12-14); and the glass, right under it.
 // Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
@@ -17,19 +17,23 @@ import type {
 } from '../generated/descriptions';
 import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
+import { ColorDot } from './ColorDot';
+import type { PageColor } from './pageColor';
 import { Subwindow } from './Subwindow';
 
 type Frame = {
   path: UiPathDescription | null;
+  color: PageColor;
   page: UiPageDescription | null;
   subwindow: UiSubwindowDescription | null;
 };
 
-/** The path: each part its words before its name, its name, which a click on shows its page, and its words after,
- * the separator between two parts. */
-function Path({ path }: { path: UiPathDescription | null }) {
+/** The path: a circle in the color the top bar's stripe shows (3394); then each part its words before its name, its
+ * name, which a click on shows its page, and its words after, the separator between two parts. */
+function Path({ path, color }: { path: UiPathDescription | null; color: PageColor }) {
   return (
     <div class="page-caption">
+      {path && <ColorDot color={color} />}
       {path?.parts.map((part, at) => (
         <Fragment key={part.target}>
           {at > 0 && <span class="path-separator">{path.separator}</span>}
@@ -46,7 +50,7 @@ function Path({ path }: { path: UiPathDescription | null }) {
   );
 }
 
-export function PageFrame({ path, page, subwindow }: Frame) {
+export function PageFrame({ path, color, page, subwindow }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<UiPageDescription | null>(null);
   const before = useRef<UiDetailsDescription | null>(null);
@@ -67,7 +71,7 @@ export function PageFrame({ path, page, subwindow }: Frame) {
   };
   return (
     <main class="page-frame" data-keys="Page">
-      <Path path={path} />
+      <Path path={path} color={color} />
       <div class="glass-stack">
         <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (

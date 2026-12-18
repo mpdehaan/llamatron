@@ -53,8 +53,8 @@ pub const MSG_WINDOW_TRACK_CAPTION: &str = "TRACK:";
 /// A clip's page's part of the path: the words before the clip's track and scene, which name it.
 pub const MSG_WINDOW_CLIP_CAPTION: &str = "Clip for";
 pub const MSG_WINDOW_CLIP_NAME: &str = "(Track: {track}, Scene: {scene})";
-/// The face of the top bar's Back button.
-pub const MSG_WINDOW_BACK_FACE: &str = "← Esc";
+/// The text of the top bar's Back button's face, after its arrow.
+pub const MSG_WINDOW_BACK_FACE: &str = "Esc";
 
 /// The program's name: the window's title and its menu's on the bar.
 pub const MSG_PROGRAM_NAME: &str = "llamatron";

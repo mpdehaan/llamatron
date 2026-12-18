@@ -11,6 +11,7 @@ import type { UiWindowDescription } from './generated/descriptions';
 import { takeChordKeys, takeSystemItems } from './input';
 import { power } from './shell/Boot';
 import { PageFrame } from './shell/PageFrame';
+import { shownColor } from './shell/pageColor';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
@@ -27,17 +28,13 @@ const ShownPageFrame = memo(PageFrame);
 const ShownDropdown = memo(Dropdown);
 
 function Window({ regions }: { regions: Regions }) {
+  const color = shownColor(regions.page);
   return (
     <>
-      <ShownTopBar
-        bar={regions.top_bar}
-        color={regions.page?.look === 'Details' ? regions.page.color : null}
-        sidebar={regions.sidebar}
-        status={regions.status}
-      />
+      <ShownTopBar bar={regions.top_bar} color={color} sidebar={regions.sidebar} status={regions.status} />
       <div class="middle">
         <ShownSidebar sidebar={regions.sidebar} />
-        <ShownPageFrame path={regions.path} page={regions.page} subwindow={regions.subwindow} />
+        <ShownPageFrame path={regions.path} color={color} page={regions.page} subwindow={regions.subwindow} />
       </div>
       <ShownDropdown subwindow={regions.subwindow} />
     </>

@@ -23,7 +23,7 @@ use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
-/// One object's page: its group, whose color the top bar's stripe shows; its sides and tabs; and what the chosen tab
+/// One object's page: its group, whose color the top bar's stripe and the path's circle show; its sides and tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them.
@@ -155,7 +155,7 @@ impl UiColumnDescription {
 }
 
 /// The group of an object's page on its side of a name, else of the page, as the model declares it, whose color is
-/// painted only in the stripe of the top bar.
+/// painted only in the stripe of the top bar and the circle starting the path (3394).
 pub fn page_color(object: &PageObject, side: Option<TabName>) -> PageGroup {
     Page::of(object).stripe(side).group
 }

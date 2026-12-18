@@ -2,15 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The path over every page (3381 A): a part for each page open from Arrange, a click on a part's name showing its page
-//! and closing every page over it; and the top bar's Back right after Back to Arrange, doing what ESC does, greyed
-//! where ESC does nothing (3314 A).
+//! and closing every page over it, its circle and the sidebar heading's in their colors (3394); and the top bar's Back
+//! right after Back to Arrange, doing what ESC does, greyed where ESC does nothing (3314 A).
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::page::PageGroup;
 use llamatron_session::input::key::Key;
+use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::{MSG_WINDOW_ARRANGE_CAPTION, MSG_WINDOW_BACK_FACE};
 
 use super::choose;
+use crate::description::button_bar::UiButtonFace;
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -81,6 +85,38 @@ fn a_click_on_a_clips_track_and_scene_in_the_path_shows_the_clips_page_from_its_
     assert_eq!(reader.caption(), Some(clip_part), "the clip's page shows again");
 }
 
+/// The color the top bar's stripe and the path's circle show (3394): the page's group's, as the page declares it; none
+/// of a group on Arrange's own grid, where both show the window's own gray.
+fn page_color(reader: &UiDescriptionReader) -> Option<PageGroup> {
+    reader.details().map(|details| details.color)
+}
+
+#[test]
+fn the_paths_circle_takes_the_color_the_stripe_shows_on_each_page() {
+    let mut reader = UiDescriptionReader::new();
+    assert_eq!(page_color(&reader), None, "Arrange's grid: the window's own gray");
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
+    assert_eq!(page_color(&reader), Some(PageGroup::Arrange), "a track's page");
+    assert!(reader.click_mode(PageName::PATTERNS));
+    assert!(reader.click(PATTERN, UiClickCount::Single), "the pattern opens from the sidebar");
+    assert_eq!(page_color(&reader), Some(PageGroup::Patterns), "a pattern's page");
+}
+
+#[test]
+fn the_sidebar_headings_circle_takes_the_color_of_the_mode_chosen() {
+    let mut reader = UiDescriptionReader::new();
+    let chosen_color = |reader: &UiDescriptionReader| {
+        let modes = reader.sidebar().map(|sidebar| sidebar.modes.clone()).unwrap_or_default();
+        modes.into_iter().find(|mode| mode.is_chosen).map(|mode| mode.color)
+    };
+    for (mode, color) in
+        [(PageName::PATTERNS, PageGroup::Patterns), (PageName::GROOVES, PageGroup::Grooves)]
+    {
+        assert!(reader.click_mode(mode), "{mode} is a mode");
+        assert_eq!(chosen_color(&reader), Some(color), "{mode}'s heading");
+    }
+}
+
 #[test]
 fn the_top_bars_back_stands_after_back_to_arrange_greyed_where_esc_does_nothing_and_goes_back_one_page(
 ) {
@@ -93,10 +129,10 @@ fn the_top_bars_back_stands_after_back_to_arrange_greyed_where_esc_does_nothing_
             "Back after Back to Arrange"
         );
         let button = buttons.into_iter().find(|button| button.action == Command::Back);
-        assert_eq!(
-            button.as_ref().and_then(|button| button.face.as_deref()),
-            Some(MSG_WINDOW_BACK_FACE)
-        );
+        let face = button.as_ref().and_then(|button| button.face.as_deref().cloned());
+        let expected_face =
+            UiButtonFace { icon: Icon::ArrowLeft, text: MSG_WINDOW_BACK_FACE.into() };
+        assert_eq!(face, Some(expected_face), "the arrow, then its text");
         button.map(|button| button.availability)
     };
     assert_eq!(

@@ -126,6 +126,7 @@ export const ICONS = {
  * 1069 to 1071, 1118, 1120, 1123, 1125). */
 export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   Arrange: BACK_TO_ARRANGE,
+  ArrowLeft: faArrowLeft,
   Bolt: faBolt,
   Burst: faBurst,
   ChartLine: faChartLine,

@@ -24,7 +24,7 @@ use crate::description::arrange::{
     UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHeader,
 };
 use crate::description::boot::{UiBootDescription, UiBootTimes, UiShutdownTimes};
-use crate::description::button_bar::UiBarButton;
+use crate::description::button_bar::{UiBarButton, UiButtonFace};
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldTable, UiFieldTableRow,
@@ -62,7 +62,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 87] = [
+const DECLARATIONS: [fn(&Config) -> String; 88] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -71,6 +71,7 @@ const DECLARATIONS: [fn(&Config) -> String; 87] = [
     UiSongButton::decl,
     UiGlassColor::decl,
     UiBarButton::decl,
+    UiButtonFace::decl,
     Command::decl,
     Icon::decl,
     Availability::decl,

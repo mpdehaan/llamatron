@@ -150,6 +150,13 @@ pub enum Command {
     OpenInstrument,
 }
 
+/// What a command's button shows on the top bar in place of its icon, where it has a face: an icon and a text after it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ButtonFace {
+    pub icon: Icon,
+    pub text: &'static str,
+}
+
 /// What a command is: its text and its button's icon; the part of the program it belongs to; where it can be used
 /// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
 /// can be used, as a pattern tab's own keys on that tab alone; and what it does, none where that is not built yet.
@@ -157,7 +164,7 @@ pub enum Command {
 pub struct CommandDefinition {
     pub text: &'static str,
     pub icon: Option<Icon>,
-    pub face: Option<&'static str>,
+    pub face: Option<ButtonFace>,
     pub scope: CommandScope,
     availability: AvailabilityRule,
     keys_reach: Option<Fact>,
@@ -183,9 +190,9 @@ impl CommandDefinition {
         }
     }
 
-    /// The command, its button on the top bar showing a text of its own in place of its icon.
-    const fn with_face(self, face: &'static str) -> CommandDefinition {
-        CommandDefinition { face: Some(face), ..self }
+    /// The command, its button on the top bar showing a face of its own in place of its icon.
+    const fn with_face(self, icon: Icon, text: &'static str) -> CommandDefinition {
+        CommandDefinition { face: Some(ButtonFace { icon, text }), ..self }
     }
 
     /// The command, available as a rule says.
@@ -308,11 +315,12 @@ static DEFINITIONS: [(Command, CommandDefinition); 92] = [
         Command::KeysList,
         everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS))),
     ),
-    // On the top bar, "← Esc", dim where ESC does nothing (3314 A); Help's close button keeps its cross.
+    // On the top bar, "← Esc", its arrow Back to Arrange's, dim where ESC does nothing (3314 A, 3395 A); Help's close
+    // button keeps its cross.
     (
         Command::Back,
         everywhere(ActionTitle::BACK, Some(Icon::Cross), &Navigate(Back))
-            .with_face(MSG_WINDOW_BACK_FACE)
+            .with_face(Icon::ArrowLeft, MSG_WINDOW_BACK_FACE)
             .when(EnabledWhen(Fact::CanGoBack)),
     ),
     (

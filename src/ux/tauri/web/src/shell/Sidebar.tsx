@@ -4,7 +4,8 @@
 // The sidebar, always beside the page, laid out alike in every mode (answer 1121): its six modes as keys in one row,
 // standing in the top bar directly above it (SidebarModes), each in the color of the pages it lists and named with its
 // key under the pointer, the chosen one held down, the one under the icons' cursor ringed in the cursor's color while
-// the keys are on them; then the chosen mode's name as its heading, on a strip of glass; under it one pane of glass,
+// the keys are on them; then the chosen mode's name as its heading, after a circle in its color, on a strip of glass;
+// under it one pane of glass,
 // starting on the line the page's glass starts on, holding at its top the box its list is filtered by, an outlined
 // field on the glass which has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
@@ -22,6 +23,7 @@ import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
 import { ScrollMark } from '../widgets/ScrollBox';
 import { SCROLL_AREA, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { ColorDot } from './ColorDot';
 
 /** A mode icon's classes: chosen where its mode is shown, under the cursor where the keys are on the icons and the
  * cursor on it. */
@@ -59,6 +61,17 @@ function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: bool
   }, [isIn]);
 }
 
+/** The sidebar's heading: a circle in its mode's color (3394, the user), then the mode's name. */
+function Heading({ sidebar }: { sidebar: UiSidebarDescription }) {
+  const chosen = sidebar.modes.find((mode) => mode.is_chosen);
+  return (
+    <div class="sidebar-heading">
+      {chosen && <ColorDot color={chosen.color} />}
+      {chosen?.title}
+    </div>
+  );
+}
+
 export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
   const area = useCursorInView(sidebar?.list.cursor ?? null);
   const frame = useOverflowMark();
@@ -69,7 +82,7 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
     <aside class="sidebar" data-keys="List" data-keys-in={keysIn ?? undefined}>
       {sidebar && (
         <>
-          <div class="sidebar-heading">{sidebar.modes.find((mode) => mode.is_chosen)?.title}</div>
+          <Heading sidebar={sidebar} />
           <div class="sidebar-glass">
             <div class="filter-row">
               <input

@@ -6,14 +6,14 @@
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::Bar;
-use llamatron_model::commands::command::Command;
+use llamatron_model::commands::command::{ButtonFace, Command};
 use llamatron_session::commands::dispatcher::CommandDispatcher;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::{hint, title};
 
-/// One button: the command it gives, its icon where it has one, the text the top bar shows in place of its icon where
+/// One button: the command it gives, its icon where it has one, the face the top bar shows in place of its icon where
 /// it has one, its title, what it says under the pointer, whether it
 /// is enabled, active or disabled, and whether it begins a group set apart from the buttons before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -21,11 +21,27 @@ use crate::actions::{hint, title};
 pub struct UiBarButton {
     pub action: Command,
     pub icon: Option<Icon>,
-    pub face: Option<String>,
+    // Boxed: a face is rare, and a button stands in every page's description.
+    pub face: Option<Box<UiButtonFace>>,
     pub title: String,
     pub hint: String,
     pub availability: Availability,
     pub starts_group: bool,
+}
+
+/// A button's face as the page reads it: the model's face, its text owned so that the page's description can be read
+/// back.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiButtonFace {
+    pub icon: Icon,
+    pub text: String,
+}
+
+impl UiButtonFace {
+    fn from_face(face: ButtonFace) -> Box<UiButtonFace> {
+        Box::new(UiButtonFace { icon: face.icon, text: face.text.to_string() })
+    }
 }
 
 /// The buttons of some bars where the person is, in each bar's order: a button for each command not hidden, the first
@@ -62,7 +78,7 @@ impl UiBarButton {
         UiBarButton {
             action: id,
             icon: definition.and_then(|definition| definition.icon),
-            face: definition.and_then(|definition| definition.face).map(str::to_string),
+            face: definition.and_then(|definition| definition.face).map(UiButtonFace::from_face),
             title: title(id).to_string(),
             hint: hint(id),
             availability,
