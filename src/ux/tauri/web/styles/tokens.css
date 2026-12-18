@@ -258,6 +258,7 @@
   --filter-height: calc(var(--glass-line) + var(--gap));
   --group-width: 45%;
   --placeholder-tint: 50%;
+  --new-item-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);
   /* The sidebar's foot's buttons, four a row. */
   --foot-buttons-a-row: 4;
   --foot-button-height: 32px;

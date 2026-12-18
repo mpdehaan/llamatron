@@ -1157,12 +1157,9 @@ impl UiWindow {
         }
     }
 
-    /// Whether the sidebar's list draws its cursor's row chosen: only where that row's page is the one on the glass,
-    /// or the row adds an item, which has no page.
+    /// Whether the sidebar's list draws its cursor's row chosen, its dot marking the page open: only where that row's
+    /// page is the one on the glass, never on the row that adds an item, which has no page.
     fn is_sidebar_row_shown(&self) -> bool {
-        self.is_on_new_row()
-            || self
-                .sidebar_row()
-                .is_some_and(|row| row == self.session.navigation.trail().top().address)
+        self.sidebar_row().is_some_and(|row| row == self.session.navigation.trail().top().address)
     }
 }

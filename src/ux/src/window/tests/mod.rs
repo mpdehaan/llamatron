@@ -1008,6 +1008,32 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
     assert_eq!(window.key_scope(), KeyScope::SidebarList, "the keys stay on the list");
 }
 
+/// The name of the row the sidebar's list marks with its dot as the one whose page is open; none where it marks none.
+fn dotted_row(window: &mut UiWindow) -> Option<String> {
+    window.described.sidebar = None;
+    let list = window.description().sidebar?.list;
+    let row = list.rows.iter().find(|row| Some(row.target) == list.chosen)?;
+    Some(row.name().to_string())
+}
+
+/// The dot marks the pattern open on the page while the list's cursor stands on its row, and stays off the "+ Add" row,
+/// which has no page, when the cursor moves onto it.
+#[test]
+fn the_sidebars_dot_marks_the_open_patterns_row_under_the_cursor_and_never_the_add_row() {
+    let mut window = test_window();
+    let rows = pattern_rows(&mut window);
+    let last = rows.last().expect("the tests' set has patterns");
+    click_sidebar_row(&mut window, last);
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(last), "the cursor is on the open pattern");
+    assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "its dot marks it");
+    window.perform(key(Key::Down));
+    let list = window.sidebar().list;
+    let on_add = list.rows.iter().any(|row| row.is_new_item && Some(row.target) == list.cursor);
+    assert!(on_add, "Down from the last pattern reaches + Add");
+    assert_eq!(window.session.navigation.trail().top().address, pattern_page(last));
+    assert_eq!(dotted_row(&mut window), None, "+ Add has no page to mark");
+}
+
 #[test]
 fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_shows_it() {
     let mut window = test_window();

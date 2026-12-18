@@ -548,9 +548,10 @@
   white-space: pre;
 }
 
-/* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber. */
+/* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber; the sidebar's list's row takes
+   the heavy outline instead (LCD.8). */
 .field.cursor,
-.table-row.cursor,
+.table-row.cursor:not(.sidebar-list *),
 .field-cell.cursor,
 .arrange-grid .cursor,
 .character-grid .role-Cursor {
@@ -593,7 +594,7 @@
 }
 
 /* The cursor's mark: a chevron pointing right, never a triangle, which reads as Play (the user, 2026-12-12); none in
-   the sidebar's list, whose chosen row its inversion alone marks. */
+   the sidebar's list, whose cursor's row its outline alone marks. */
 .cursor:not(.sidebar-list *) > .cursor-mark {
   justify-self: center;
   width: var(--mark-size);
@@ -603,8 +604,9 @@
   transform: translateX(calc(var(--mark-size) / -4)) rotate(45deg);
 }
 
-/* The row chosen now, such as a picker's current choice, where the cursor is on another: a dot in the mark's cell. */
-.chosen:not(.cursor) > .cursor-mark {
+/* The row chosen now, such as a picker's current choice, where the cursor is on another: a dot in the mark's cell. In
+   the sidebar's list, whose cursor draws no mark, the dot marks the row whose page is open, the cursor on it or not. */
+.chosen:is(:not(.cursor), .sidebar-list *) > .cursor-mark {
   justify-self: center;
   width: var(--mark-size);
   height: var(--mark-size);
@@ -1175,7 +1177,7 @@
 .tab.chosen,
 .tab.cursor,
 .field.cursor,
-.table-row.cursor,
+.table-row.cursor:not(.sidebar-list *),
 .arrange-grid .cursor,
 .character-grid .role-Cursor,
 .subwindow .bar-button.cursor,

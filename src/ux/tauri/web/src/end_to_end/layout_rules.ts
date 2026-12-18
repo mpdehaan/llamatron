@@ -193,10 +193,14 @@ function drawingsFitAcross(region: HTMLElement): string[] {
     });
 }
 
-/** Rule 6: a table's gaps between columns are all the one gap; its rows touch with no empty row between. */
+/** Rule 6: a table's gaps between columns are all the one gap; its rows touch with no empty row between, a row's own
+ * margin, such as the room above the sidebar's "+ Add" over its rule, counted as part of the row. */
 function tablesTouch(region: HTMLElement): string[] {
   return all(region, '.table').flatMap((table, at) => {
-    const rows = all(table, '.table-row:not(.heading)').map((row) => row.getBoundingClientRect());
+    const rows = all(table, '.table-row:not(.heading)').map((row) => {
+      const box = row.getBoundingClientRect();
+      return { top: box.top - parseFloat(getComputedStyle(row).marginTop), bottom: box.bottom };
+    });
     const gaps = all(table, '.table-row').flatMap((row) => {
       const cells = all(row, '.cell').map((cell) => cell.getBoundingClientRect());
       return cells.slice(1).map((cell, before) => cell.left - cells[before].right);
