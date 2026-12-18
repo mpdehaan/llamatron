@@ -40,6 +40,14 @@ impl Playback {
         &self.preview
     }
 
+    /// Draw each new play's seed, the song's and the preview's, from one seeded from this, so that a test of a random
+    /// outcome plays the same each time.
+    #[cfg(feature = "testing")]
+    pub fn seed_plays(&mut self, seed: i64) {
+        self.transport.seed_plays(seed);
+        self.preview.seed_plays(seed);
+    }
+
     /// Whether anything plays: the song, a clip or the pattern preview.
     pub fn is_playing(&self) -> bool {
         self.transport.is_playing() || self.preview.is_playing()

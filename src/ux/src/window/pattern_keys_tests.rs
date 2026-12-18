@@ -8,6 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role, DOTS_ACROSS, DOTS_DOWN};
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -537,6 +538,7 @@ const READINGS_SIDE_BY_SIDE: usize = 2;
 #[test]
 fn the_play_head_follows_a_jumping_direction_step_by_step() {
     let (mut window, name) = on_grid();
+    window.session.playback.seed_plays(TEST_SEED);
     window.session.document.change_set(|setlist| {
         let pattern = setlist.pattern_mut(&name).expect("the pattern");
         pattern.set(&DIRECTION, Some(StepDirection::Brownian)).expect("a direction it takes");

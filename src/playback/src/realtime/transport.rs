@@ -17,6 +17,8 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
 use llamatron_math::mersenne_twister::MersenneTwister;
+#[cfg(feature = "testing")]
+use llamatron_math::mersenne_twister::Seed;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -60,6 +62,8 @@ pub struct Transport {
     song_name: String,
     previewing: bool,
     seed: Option<i64>,
+    /// What each new play's seed is drawn from, seeded from the clock at the first play unless a test seeds it.
+    seeds: Option<MersenneTwister>,
     /// What plays was made from, for hearing an edit made while it plays.
     following: Option<ScoreInputs>,
 }
@@ -373,6 +377,12 @@ impl Transport {
         routes.iter().all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
     }
 
+    /// Draw each new play's seed from one seeded from this, so that a test of a random outcome plays the same each time.
+    #[cfg(feature = "testing")]
+    pub fn seed_plays(&mut self, seed: i64) {
+        self.seeds = Some(MersenneTwister::new(Seed::Whole(seed.into())));
+    }
+
     /// Whether a listening page's preview plays.
     pub fn is_previewing(&self) -> bool {
         self.previewing && self.is_playing()
@@ -484,7 +494,8 @@ impl Transport {
     ) -> Result<f64, String> {
         let playing = self.is_playing();
         if !playing || self.seed.is_none() {
-            self.seed = Some(MersenneTwister::unseeded().randrange(0, SEED_RANGE, 1) as i64);
+            let seeds = self.seeds.get_or_insert_with(MersenneTwister::unseeded);
+            self.seed = Some(seeds.randrange(0, SEED_RANGE, 1) as i64);
         }
         let mut ports: Vec<OpenedPort> = Vec::new();
         for (_, route) in &routes {

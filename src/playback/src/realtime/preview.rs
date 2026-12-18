@@ -303,6 +303,12 @@ impl PatternPreview {
         Ok(())
     }
 
+    /// Draw each new play's seed from one seeded from this, so that a test of a random outcome plays the same each time.
+    #[cfg(feature = "testing")]
+    pub fn seed_plays(&mut self, seed: i64) {
+        self.transport.seed_plays(seed);
+    }
+
     /// Stop what the preview plays.
     pub fn stop(&mut self) {
         self.transport.stop_all();
