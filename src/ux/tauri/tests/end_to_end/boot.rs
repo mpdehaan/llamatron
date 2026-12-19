@@ -18,8 +18,8 @@ use crate::{UiDoorStep, UiPageDoor};
 
 /// A key pressed to bring the box back: any key does.
 const A_KEY: &str = DOWN;
-/// The longest a frame of the boot may wait for the next, in ms: past its longest measured, about 80, with room for
-/// a busy computer, and far under the seconds a board costly to draw stalls the boot on its first frame.
+/// The longest a frame of the boot may wait for the next, in ms: past its longest measured with no other test running
+/// beside it, 80 to 114, and far under the seconds a board costly to draw stalls the boot on its first frame.
 const FRAME_BUDGET: f64 = 250.0;
 
 /// What the boot is doing, how many of the board's lights are lit, when the first description was drawn and the boot

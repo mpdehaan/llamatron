@@ -163,6 +163,12 @@ if [ -n "$changed" ]; then
     fi
     settle check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
         rustfmt licenses unused_dependencies clippy tests build $main_paths
+    # The boot's frames, timed against a budget of the page's own time between frames, alone once every step above
+    # has ended, since each test beside it would lengthen every frame of the computer as a load does.
+    if [ -n "$main_paths" ] && [ "$level" = integration ]; then
+        beside boot_frames make -f Makefile.dev test-boot-frames
+        settle boot_frames
+    fi
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the recorded answers or the comparison itself; the push runs every step whatever changed.
     steps=''

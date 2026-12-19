@@ -44,6 +44,7 @@ make build-app                 # development/scripts/build_window.sh --app: the 
 make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (a set, --stress-table) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into
                                      #   scratch/playwright-browsers), opening no window; a picture of each page in scratch/pictures/
+make -f Makefile.dev test-boot-frames  # the boot left alone, each frame within its budget, timed alone as the integration tests time it
 make -f Makefile.dev test-window     # the tests that need the real window, each opening it; run only by a person, never part of the check
 make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
 ```

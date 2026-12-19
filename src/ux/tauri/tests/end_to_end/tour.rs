@@ -423,14 +423,22 @@ fn every_main_path_opens_moves_between_and_leaves_pages() {
     tour.finish();
 }
 
-/// The boot the window starts with, pictured at each stage and then left alone on a second page, ends in the window;
-/// the power button, only a cosmetic simulation (3402 A), then plays its shutdown and leaves the box off until a click
-/// or a key brings it back with the boot.
+/// The boot the window starts with, left alone, draws each frame within its budget and ends in the window. Its budget
+/// is the page's own time between frames, which every other test running beside it lengthens, as a loaded computer
+/// does every program's: the integration tests run it alone, once every other test of theirs has ended
+/// (`make -f Makefile.dev test-boot-frames`), and the tours beside the main paths leave it out.
+#[test]
+fn the_boot_left_alone_draws_each_frame_within_its_budget() {
+    let timed = UiTour::start_after(boot::the_boot_left_alone_plays_smoothly_into_the_window);
+    timed.finish();
+}
+
+/// The boot the window starts with, pictured at each stage, ends in the window; the power button, only a cosmetic
+/// simulation (3402 A), then plays its shutdown and leaves the box off until a click or a key brings it back with the
+/// boot.
 #[test]
 fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_until_a_click_or_a_key()
 {
-    let timed = UiTour::start_after(boot::the_boot_left_alone_plays_smoothly_into_the_window);
-    timed.finish();
     let mut tour = UiTour::start_after(boot::the_boot_plays_each_stage_into_the_window);
     let cell = crate::test_arrange().tracks().next().map(|track| track.name.clone());
     let cell = cell.unwrap_or_default();
