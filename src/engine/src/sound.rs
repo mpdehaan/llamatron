@@ -44,6 +44,8 @@ pub struct NoteSound {
     pub(crate) velocity: i64,
     pub(crate) glide: NoteGlide,
     pub(crate) name: &'static str,
+    /// The line of its pattern's Words the note says, by its place in the list, or None where the pattern has none.
+    pub(crate) words_line: Option<u16>,
 }
 
 /// Whether a note glides into the note after it.
@@ -84,7 +86,8 @@ impl Playable {
         if (MIN_OCTAVE..=MAX_OCTAVE).contains(&octave)
             && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi)
         {
-            return Ok(NoteSound { length, midi, velocity, glide, name: spelled(name) });
+            let name = spelled(name);
+            return Ok(NoteSound { length, midi, velocity, glide, name, words_line: None });
         }
         let expression = Expression { velocity: Some(velocity), ..Expression::default() };
         let refusal = Note::new(spelling, expression)
@@ -124,6 +127,25 @@ impl Playable {
     /// Sounds played one after another from a held place, while the next position starts after length.
     pub(crate) fn phrase(parts: Vec<Playable>, length: Rational) -> Playable {
         Playable::Phrase { length, parts }
+    }
+
+    /// The sounds a held sound or a phrase plays from its place, one after another: what a held sound holds, a
+    /// phrase's parts; None for a rest, a note or a chord.
+    fn parts(&self) -> Option<&[Playable]> {
+        match self {
+            Playable::Held { sound, .. } => Some(std::slice::from_ref(&**sound)),
+            Playable::Phrase { parts, .. } => Some(parts),
+            Playable::Rest(_) | Playable::Note(_) | Playable::Chord { .. } => None,
+        }
+    }
+
+    /// The sounds a held sound or a phrase plays, to change them, as parts gives them.
+    fn parts_mut(&mut self) -> Option<&mut [Playable]> {
+        match self {
+            Playable::Held { sound, .. } => Some(std::slice::from_mut(&mut **sound)),
+            Playable::Phrase { parts, .. } => Some(parts),
+            Playable::Rest(_) | Playable::Note(_) | Playable::Chord { .. } => None,
+        }
     }
 
     pub(crate) fn is_rest(&self) -> bool {
@@ -270,6 +292,7 @@ impl ScaleNote {
             velocity: self.velocity,
             glide: self.glide,
             name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
+            words_line: None,
         })
     }
 }
@@ -277,36 +300,38 @@ impl ScaleNote {
 /// Each note, chord or degree a run of sounds strikes before an end, with when it strikes, from the run's start; the
 /// first struck at each time is kept. A held sound strikes what it holds, and a phrase each of its parts in turn.
 pub(crate) fn struck_sounds(sounds: &[Playable], end: Rational) -> Vec<(Rational, &Playable)> {
-    let mut struck = Vec::new();
-    let mut start = Rational::ZERO;
-    for sound in sounds {
-        strike(sound, start, end, &mut struck);
-        start = start + sound.place();
-    }
+    let mut struck: Vec<(Rational, &Playable)> = Vec::new();
+    visit_played(sounds, Rational::ZERO, &mut |start, sound| {
+        if !sound.is_rest() && start < end && !struck.iter().any(|(time, _)| *time == start) {
+            struck.push((start, sound));
+        }
+    });
     struck
 }
 
-/// What one sound strikes from a start before an end, added to what is struck already.
-fn strike<'a>(
-    sound: &'a Playable,
+/// Visit each rest, note or chord a run of sounds plays one after another from a start, in order, with when it starts:
+/// a held sound plays what it holds, and a phrase each of its parts in turn.
+pub(crate) fn visit_played<'a>(
+    sounds: &'a [Playable],
     start: Rational,
-    end: Rational,
-    struck: &mut Vec<(Rational, &'a Playable)>,
+    visit: &mut impl FnMut(Rational, &'a Playable),
 ) {
-    match sound {
-        Playable::Held { sound, .. } => strike(sound, start, end, struck),
-        Playable::Phrase { parts, .. } => {
-            let mut start = start;
-            for part in parts {
-                strike(part, start, end, struck);
-                start = start + part.place();
-            }
+    let mut start = start;
+    for sound in sounds {
+        match sound.parts() {
+            Some(parts) => visit_played(parts, start, visit),
+            None => visit(start, sound),
         }
-        Playable::Rest(_) => {}
-        other => {
-            if start < end && !struck.iter().any(|(time, _)| *time == start) {
-                struck.push((start, other));
-            }
+        start = start + sound.place();
+    }
+}
+
+/// Visit each rest, note or chord a run of sounds plays, in order, to change it, as visit_played visits them.
+pub(crate) fn visit_played_mut(sounds: &mut [Playable], visit: &mut impl FnMut(&mut Playable)) {
+    for sound in sounds {
+        match sound.parts_mut() {
+            Some(parts) => visit_played_mut(parts, visit),
+            None => visit(sound),
         }
     }
 }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip's notes as they play: when each starts and ends,
-//! in whole notes from the clip's start, its MIDI number and velocity. A note that glides into a different one runs on into it a little, and every note is cut at the clip's end.
+//! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut at the clip's end.
 
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
@@ -10,7 +10,7 @@ use llamatron_model::objects::choices::guitar::StrumDirection;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::Rendered;
-use crate::sound::{NoteGlide, NoteSound, Playable};
+use crate::sound::{visit_played, NoteGlide, NoteSound, Playable};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
 /// The velocity a keyswitch's note is sent at.
@@ -125,6 +125,9 @@ pub struct NoteEvent {
     pub end: Rational,
     pub midi_number: i64,
     pub velocity: i64,
+    /// The line of its pattern's Words the note says, by its place in the list, which only a speech synth reads; None
+    /// where the pattern has no Words, and for a keyswitch.
+    pub words_line: Option<u16>,
 }
 
 /// A clip's notes as NoteEvents, and the clip's total length.
@@ -147,11 +150,9 @@ pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)>
 /// positions that start together in the clip's order.
 fn slots_of(positions: &[Playable]) -> Vec<OnsetNotes> {
     let mut slots = Vec::new();
-    let mut start = Rational::ZERO;
-    for position in positions {
-        place(position, start, &mut slots);
-        start = start + position.place();
-    }
+    visit_played(positions, Rational::ZERO, &mut |start, position| {
+        slots.push((start, sounding_notes(position)));
+    });
     slots.sort_by_key(|(start, _)| *start);
     slots
 }
@@ -186,6 +187,7 @@ fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational)
                     end,
                     midi_number: *midi_number,
                     velocity: note.velocity,
+                    words_line: note.words_line,
                 });
             }
         }
@@ -234,6 +236,7 @@ fn strummed_events(
             end: heard.end_of(&note),
             midi_number: note.midi,
             velocity: faded(note.velocity, fading),
+            words_line: note.words_line,
         };
         if event.end > event.start {
             events.push(event);
@@ -258,21 +261,6 @@ fn timed_handed(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
 }
 
 type OnsetNotes = (Rational, Vec<(i64, NoteSound)>);
-
-/// Add the slots a position sounds from a start, everything a held sound holds included.
-fn place(position: &Playable, start: Rational, slots: &mut Vec<OnsetNotes>) {
-    match position {
-        Playable::Held { sound, .. } => place(sound, start, slots),
-        Playable::Phrase { parts, .. } => {
-            let mut start = start;
-            for part in parts {
-                place(part, start, slots);
-                start = start + part.place();
-            }
-        }
-        other => slots.push((start, sounding_notes(other))),
-    }
-}
 
 /// The notes one position sounds by MIDI number, in the order it holds them, keeping the longest of any pitch in the place of
 /// its first.
@@ -316,6 +304,7 @@ pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteE
                 end,
                 midi_number: note.midi_number,
                 velocity: KEYSWITCH_VELOCITY,
+                words_line: None,
             });
         }
     }

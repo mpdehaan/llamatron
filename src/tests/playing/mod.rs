@@ -28,6 +28,7 @@ mod musician_over_accompaniment;
 mod ramp_lengths;
 mod shared_names;
 mod step_size;
+mod words_lines;
 
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_model::objects::setlist::Setlist;
