@@ -166,6 +166,17 @@ mod tests {
         assert!(sound_names_of("CRY").concat().ends_with("AY"));
     }
 
+    /// An ending after a vowel and two consonants, or a vowel and a consonant, reads as the report means (7131): "-ed"
+    /// after a voiceless consonant is t ("jumped"), and the s of "-es" after one is s ("hopes"), where the contexts,
+    /// written in the wrong order, never matched.
+    #[test]
+    fn an_ending_after_a_vowel_and_consonants_reads_as_the_report_means() {
+        let (jumped, ending_in_t) = ("JUMPED", "mpt");
+        let (hopes, ending_in_s) = ("HOPES", "OWps");
+        assert!(sound_names_of(jumped).concat().ends_with(ending_in_t));
+        assert!(sound_names_of(hopes).concat().ends_with(ending_in_s));
+    }
+
     #[test]
     fn a_left_context_reads_every_symbol_so_an_edge_before_consonants_holds() {
         let many = sound_names_of("MANY").concat();
