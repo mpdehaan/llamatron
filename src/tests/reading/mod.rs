@@ -6,6 +6,7 @@
 mod fixtures;
 mod listening;
 mod opening;
+mod pattern_words;
 mod read_back;
 mod refusals;
 mod track_instruments;

@@ -13,16 +13,20 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::EVERY;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::scene::settings::{ARTICULATE, DENSITY};
-use llamatron_model::objects::{setlist, track};
+use llamatron_model::objects::{pattern, setlist, track};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::text::labels::{MSG_DESCRIPTION_LABEL, MSG_NOTES_LABEL};
+use llamatron_strings::text::labels::{
+    MSG_DESCRIPTION_LABEL, MSG_NOTES_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+};
+use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
@@ -744,4 +748,38 @@ fn the_sets_notes_typed_and_cancelled_change_nothing() {
     type_notes(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[Key::Escape]);
     assert_eq!(window.session.document.setlist().own(&setlist::NOTES), None, "nothing stored");
+}
+
+/// The lines typed into a pattern's Words, a blank one among them.
+const TYPED_WORDS: &str = "three\ntwo\n\none\ngo";
+
+/// The words a pattern of the open set holds; none where the set has no such pattern.
+fn pattern_words(reader: &UiDescriptionReader, name: &str) -> Option<Vec<String>> {
+    let setlist = reader.window().session.document.setlist();
+    setlist.pattern(name).map(|pattern| pattern.get(&pattern::WORDS))
+}
+
+/// Words on a pattern's Details, under the remark that only Speech says them, shows (none) until lines are typed into
+/// the box its ENTER opens; OK stores each line as one line of the pattern's words and shows them all, one undo step,
+/// and undo takes them back.
+#[test]
+fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
+    let (mut window, _) = on_track_page();
+    let names = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
+    let name = names.into_iter().next().expect("the wizard's song has a pattern");
+    assert!(window.open(PageAddress::pattern(&name)));
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.details_text().contains(MSG_WORDS_REMARK), "{}", reader.details_text());
+    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_NONE_SHOWN));
+    let steps = reader.window().session.document.undo_step_count();
+    assert!(reader.move_to(MSG_WORDS_LABEL));
+    reader.press(ENTER);
+    assert!(reader.type_in_box(TYPED_WORDS), "ENTER opens the box of Words");
+    reader.press(ENTER);
+    let lines: Vec<String> = TYPED_WORDS.lines().map(str::to_string).collect();
+    assert_eq!(pattern_words(&reader, &name), Some(lines));
+    assert_eq!(reader.value(MSG_WORDS_LABEL), Some(TYPED_WORDS), "every line is shown");
+    assert_eq!(reader.window().session.document.undo_step_count(), steps + 1, "one undo step");
+    reader.press(UNDO_KEY);
+    assert_eq!(pattern_words(&reader, &name), Some(Vec::new()), "undo takes the words back");
 }

@@ -7,12 +7,13 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::control::{ControlKind, TextArea};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::kinds::text_lines::TextLinesKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::setting::Setting;
@@ -74,6 +75,14 @@ pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
 /// The group the Patterns page lists the pattern under; none where it is left out.
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
+/// The lines a speech synth says, one each note it is sent; none where it is left out.
+pub static WORDS: Setting<TextLinesKind> =
+    Setting::new(PatternWords::WORDS, labels::MSG_WORDS_LABEL, TextLinesKind)
+        .drawn(ControlKind::TextArea(WORDS_AREA));
+/// The area the words are typed in, in characters: a line a word or a phrase.
+const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
+/// The lines under the Details tab's settings.
+static DETAILS_REMARKS: [&str; 1] = [labels::MSG_WORDS_REMARK];
 /// The pattern's fade in, over the first time it plays in a clip or each time.
 pub static FADE_IN: RampSettings<WholeKind> = RampSettings {
     start: loudness(FadeWords::IN_START, labels::MSG_FADE_IN_START_LABEL)
@@ -125,6 +134,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
             .defaulting_by(usual_pattern_grouping),
         ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
         ObjectSetting::of(&DIRECTION),
+        ObjectSetting::of(&WORDS),
     ];
     entries.extend(FADE_IN.entries());
     entries.push(ObjectSetting::of(&FADE_IN_APPLY));
@@ -132,20 +142,16 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
     entries.push(ObjectSetting::of(&FADE_OUT_APPLY));
     let fades =
         [[FADE_IN.ids(), vec![FADE_IN_APPLY.id()]], [FADE_OUT.ids(), vec![FADE_OUT_APPLY.id()]]];
+    let timing =
+        vec![STEP_SIZE.id(), TIME_SIGNATURE.id(), GROUPING.id(), ENTRY_SIZE.id(), DIRECTION.id()];
+    let details = SettingsTab {
+        name: tabs::DETAILS,
+        top: Vec::new(),
+        columns: vec![(None, timing), (None, vec![WORDS.id()])],
+        remarks: &DETAILS_REMARKS,
+    };
     ObjectLayout::filed(entries)
-        .tab(
-            tabs::DETAILS,
-            vec![(
-                None,
-                vec![
-                    STEP_SIZE.id(),
-                    TIME_SIGNATURE.id(),
-                    GROUPING.id(),
-                    ENTRY_SIZE.id(),
-                    DIRECTION.id(),
-                ],
-            )],
-        )
+        .with_tab(details)
         .with_tab(fades_tab(fades.map(|ids| ids.concat())))
 }
 
