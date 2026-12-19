@@ -9,6 +9,7 @@
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::uses::{clips_playing, counted};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
@@ -179,9 +180,11 @@ fn a_deleted_patterns_row_gives_the_cursor_to_the_next_row_else_the_one_before()
         patterns.get(at - 1).cloned().expect("a pattern stands before the added ones");
     assert!(reader.click(FIRST_ADDED, UiClickCount::Single));
     reader.press(Key::Backspace);
-    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(SECOND_ADDED.to_string())), "the next row");
+    let next = Focus::Row(ListRowId::new(SECOND_ADDED));
+    assert_eq!(reader.sidebar_cursor(), Some(next), "the next row");
     reader.press(Key::Backspace);
-    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(before_both)), "the row before");
+    let before = Focus::Row(ListRowId::new(&before_both));
+    assert_eq!(reader.sidebar_cursor(), Some(before), "the row before");
     assert_eq!(reader.window().session.navigation.region(), KeyRegion::List);
 }
 
