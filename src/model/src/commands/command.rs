@@ -7,7 +7,8 @@
 use llamatron_core::editing::icon::Icon;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
-    ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,
+    self, ExportLabel, PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON,
+    MSG_YES_BUTTON,
 };
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_BACK_FACE};
 
@@ -46,6 +47,7 @@ use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::instrument::previews::OPEN_PREVIEW;
 use crate::objects::scene::new_scene::INSERT_SCENE;
+use crate::objects::setlist::midi_marks::{CYCLE_MIDI_RECORDING, TOGGLE_AUDITION_NOTES};
 use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
 use crate::objects::song::{ADD_TRACK, FRACTURE};
@@ -148,6 +150,8 @@ pub enum Command {
     SmallerType,
     HearVoice,
     OpenInstrument,
+    MidiRecording,
+    AuditionNotes,
 }
 
 /// What a command's button shows on the top bar in place of its icon, where it has a face: an icon and a text after it.
@@ -230,7 +234,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 92] = [
+static DEFINITIONS: [(Command, CommandDefinition); 94] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
     // quitting the program, asking about saving or changing the set.
@@ -596,6 +600,26 @@ static DEFINITIONS: [(Command, CommandDefinition); 92] = [
             .keyed_when(Fact::OnKit),
     ),
     (
+        Command::MidiRecording,
+        CommandDefinition::new(
+            labels::MSG_MIDI_RECORDING_LABEL,
+            None,
+            Pattern,
+            &Operation(&CYCLE_MIDI_RECORDING, Song),
+        )
+        .when(Decided(recording_mark)),
+    ),
+    (
+        Command::AuditionNotes,
+        CommandDefinition::new(
+            labels::MSG_AUDITION_NOTES_LABEL,
+            None,
+            Pattern,
+            &Operation(&TOGGLE_AUDITION_NOTES, Song),
+        )
+        .when(ShownWhen(Fact::OnNotePattern)),
+    ),
+    (
         Command::OpenOrCloseSection,
         CommandDefinition::new(
             ActionTitle::OPEN_OR_CLOSE_SECTION,
@@ -744,6 +768,18 @@ fn listen(context: &CommandContext) -> Availability {
 /// that Save is the one button shown dim that still acts (the user, 2026-12-18).
 fn save(context: &CommandContext) -> Availability {
     if context.has(Fact::HasUnsavedChanges) {
+        Availability::Enabled
+    } else {
+        Availability::Idle
+    }
+}
+
+/// The MIDI mark's availability: shown only on a pattern's page that is not a kit's (3478), dim while Recording is off
+/// and acting all the same.
+fn recording_mark(context: &CommandContext) -> Availability {
+    if !context.has(Fact::OnNotePattern) {
+        Availability::Hidden
+    } else if context.has(Fact::RecordsKeys) {
         Availability::Enabled
     } else {
         Availability::Idle

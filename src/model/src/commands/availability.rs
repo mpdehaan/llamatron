@@ -75,6 +75,8 @@ pub enum Fact {
     OnModeIcons,
     OffersRename,
     OnGroupHeading,
+    OnNotePattern,
+    RecordsKeys,
 }
 
 /// The facts that hold where the person is, which a front end gathers once for every command it asks of.

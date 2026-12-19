@@ -18,17 +18,18 @@ use crate::file::constants::file_format::{
 };
 use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::clip::{self, ClipSlot};
-use crate::objects::ids::TrackId;
+use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
 use crate::objects::pattern::gate_dots::gate_modifier;
 use crate::objects::pattern::rows::MAX_GATE;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{KIND, ROOT};
+use crate::objects::scene::{self, Scene};
 use crate::objects::setlist::uses::clip_slots_naming;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::objects::{scene, track};
+use crate::objects::track;
 use crate::schema::validation::written_length;
 use crate::values::note::semitones_above_c;
 use crate::values::scale::ScaleType;
@@ -120,21 +121,31 @@ fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
     clip.plays_pattern(name)
 }
 
-/// The scales each clip of a song that plays a pattern plays it in, in Arrange's order: on one track's clips alone where
-/// a track is given.
-fn scales_in_song(song: &Song, name: &str, track: Option<TrackId>) -> Vec<String> {
+/// The scales each clip of a song that plays a pattern plays it in, in Arrange's order.
+fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
     let mut names = Vec::new();
     for scene in song.scenes() {
-        for (on, clip) in scene.clip_slots() {
-            if !clip_plays(clip, name) || track.is_some_and(|track| track != *on) {
-                continue;
+        for (_, clip) in scene.clip_slots() {
+            if clip_plays(clip, name) {
+                names.extend(clip_scale(song, scene, clip));
             }
-            let from_song = || song.own(&song::SCALE);
-            let from_above = || scene.own(&scene::SCALE).or_else(from_song);
-            names.extend(clip.own(&clip::SCALE).or_else(from_above));
         }
     }
     names
+}
+
+/// The scale a clip plays in: its own, else its scene's, else its song's; none where none of them names one.
+fn clip_scale(song: &Song, scene: &Scene, clip: &ClipSlot) -> Option<String> {
+    let from_song = || song.own(&song::SCALE);
+    let from_above = || scene.own(&scene::SCALE).or_else(from_song);
+    clip.own(&clip::SCALE).or_else(from_above)
+}
+
+/// The scale a clip of a song plays a pattern in; none where the song has no such clip or it does not play the pattern.
+fn opened_clip_scale(song: &Song, name: &str, opened: ClipId) -> Option<String> {
+    let scene = song.scenes().get(song.scene_index(opened.scene)?)?;
+    let clip = scene.clip_slot(opened.track).filter(|clip| clip_plays(clip, name))?;
+    clip_scale(song, scene, clip)
 }
 
 pub(crate) fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
@@ -143,7 +154,7 @@ pub(crate) fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
         let Some(song) = setlist.song(song_name) else {
             continue;
         };
-        names.extend(scales_in_song(song, name, None));
+        names.extend(scales_in_song(song, name));
     }
     names
 }
@@ -185,19 +196,18 @@ pub fn pattern_chord_scale(setlist: &Setlist, song: &Song, name: &str) -> Option
     setlist.named_scale(&first)?.chord_scale()
 }
 
-/// The scale a pattern's editor writes a played key in: that of the first clip of the track the editor was opened
-/// through that plays the pattern, else of the song's first clip that plays it, in Arrange's order, else the song's;
-/// None where none is found, as C major spells it (3482 A).
+/// The scale a pattern's editor writes a played key in: that of the clip the editor was opened from, where it still plays
+/// the pattern, else of the song's first clip that plays it, in Arrange's order, else the song's; None where none is
+/// found, as C major spells it (3482 A).
 pub fn played_scale(
     setlist: &Setlist,
     song: &Song,
     name: &str,
-    opened_track: Option<TrackId>,
+    opened: Option<ClipId>,
 ) -> Option<ChordScale> {
-    let first = |track| scales_in_song(song, name, track).into_iter().next();
-    let scale = opened_track
-        .and_then(|track| first(Some(track)))
-        .or_else(|| first(None))
+    let scale = opened
+        .and_then(|clip| opened_clip_scale(song, name, clip))
+        .or_else(|| scales_in_song(song, name).into_iter().next())
         .or_else(|| song.own(&song::SCALE))?;
     setlist.named_scale(&scale)?.chord_scale()
 }

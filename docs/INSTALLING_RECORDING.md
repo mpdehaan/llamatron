@@ -7,7 +7,7 @@ This page covers what to install and set up before recording a first video.
 
 1. **A MIDI port the DAW listens on.** A take that plays only through
    FluidSynth does not need this. Set up the IAC bus first
-   ([MIDI Setup](MIDI_SETUP.md)). In Ableton Live, make a MIDI track for each
+   ([MIDI Output](MIDI_OUTPUT.md)). In Ableton Live, make a MIDI track for each
    channel, listening to `IAC Driver Bus 1`. The set's first track plays on
    channel 1, the second on channel 2, and so on. Set each Live track's
    Monitor switch to **In**.

@@ -5,7 +5,7 @@ sound for each of 128 instruments. Use it to hear most demos, to compose with
 familiar sounds, or to share a song as audio with no other equipment.
 
 For other sounds, use the [built-in synths](SYNTHS.md) or play tracks through
-MIDI devices and DAWs ([MIDI Setup](MIDI_SETUP.md)). One set can use all of
+MIDI devices and DAWs ([MIDI Output](MIDI_OUTPUT.md)). One set can use all of
 these on different tracks.
 
 ## Installation

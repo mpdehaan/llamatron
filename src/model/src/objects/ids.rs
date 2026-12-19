@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The hidden ids a song gives its tracks and its scenes, by which everything refers to one, its name being only a comment;
-//! a new one takes the lowest id of its kind that none of the song's has.
+//! The hidden ids a song gives its tracks and its scenes, by which everything refers to one, its name being only a comment,
+//! and a clip by the two; a new one takes the lowest id of its kind that none of the song's has.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::kind::TakesEveryValue;
@@ -24,6 +24,13 @@ pub struct TrackId(i64);
 /// A scene's id in its song, which never changes while the scene stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SceneId(i64);
+
+/// A clip of a song, by the scene and the track it stands in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClipId {
+    pub scene: SceneId,
+    pub track: TrackId,
+}
 
 /// The lowest id that none of those taken is.
 fn first_free(taken: impl Iterator<Item = i64>) -> i64 {

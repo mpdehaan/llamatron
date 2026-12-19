@@ -57,7 +57,7 @@ impl UiWindow {
             name: shown.name.clone(),
             step,
             keys: setlist.written_keys(played),
-            scale: played_scale(setlist, document.song(), &shown.name, shown.opened_track),
+            scale: played_scale(setlist, document.song(), &shown.name, shown.opened_clip),
             span,
             grows: recording == MidiRecording::ContinuousStepRecording,
         };

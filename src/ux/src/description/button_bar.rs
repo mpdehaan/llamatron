@@ -39,7 +39,7 @@ pub struct UiButtonFace {
 }
 
 impl UiButtonFace {
-    fn from_face(face: ButtonFace) -> Box<UiButtonFace> {
+    pub(crate) fn from_face(face: ButtonFace) -> Box<UiButtonFace> {
         Box::new(UiButtonFace { icon: face.icon, text: face.text.to_string() })
     }
 }

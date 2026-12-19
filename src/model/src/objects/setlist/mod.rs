@@ -9,6 +9,7 @@
 mod generator_order;
 mod list_actions;
 pub mod midi_input;
+pub mod midi_marks;
 mod names;
 pub mod new_set;
 pub mod new_song;

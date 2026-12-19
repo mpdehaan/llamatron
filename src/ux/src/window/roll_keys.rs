@@ -7,12 +7,14 @@
 //! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.
 //! Each change is the model's operation, one step of the set's history; a refusal is shown as every refusal is.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::{NotePlace, PLACE_NOTE, SHARP_OR_FLAT};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ASK_ENTRY_SIZE;
+use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::pages::chord_lists::ChordList;
 use llamatron_session::chord_dialog::home::ChordHome;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
@@ -70,8 +72,11 @@ impl UiWindow {
 
     /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A), or, while a Listen plays, from
     /// its next time round (2937); one that cannot be heard, such as where no sound can play, says nothing, so that
-    /// putting notes never stops for it.
+    /// putting notes never stops for it. Nothing is heard while the set's Audition notes is off (MIDI-1.15).
     fn hear_note(&mut self, start: usize) {
+        if !self.session.document.setlist().get(&AUDITION_NOTES) {
+            return;
+        }
         let Some(listened) = self.session.pattern_to_hear() else { return };
         self.session.playback.hear_note(&self.session.document, &listened, start).ok();
     }

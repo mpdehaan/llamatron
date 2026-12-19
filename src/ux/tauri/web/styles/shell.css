@@ -715,6 +715,64 @@ body {
   color: var(--amber-light);
 }
 
+/* A pattern editor's marks stand at the right end of its row of tabs, the tabs taking the room left (MIDI-1.2). */
+.tabs-and-marks {
+  display: flex;
+  align-items: stretch;
+}
+
+.tabs-and-marks > .tab-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-marks {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding-left: var(--glass-cell);
+}
+
+/* Each mark is its picture with its word after it, on the glass in its ink and type with no box, in the unlit ink
+   while what it shows is off, lit faintly under the pointer; a click on it acts. */
+.page-marks .bar-button {
+  height: auto;
+  padding: 0 calc(var(--glass-cell) / 2);
+  border: none;
+  background: none;
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--tab-size);
+  font-weight: normal;
+  line-height: var(--tab-line);
+  letter-spacing: normal;
+}
+
+.page-marks .bar-button > .icon,
+.page-marks .button-word {
+  display: none;
+}
+
+.page-marks .button-face {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--glass-cell) / 2);
+}
+
+.page-marks .button-face .icon {
+  width: auto;
+  height: var(--tab-size);
+}
+
+.page-marks .bar-button:hover {
+  background: var(--glass-unlit);
+  color: var(--glass-ink);
+}
+
+.page-marks .bar-button.idle {
+  color: var(--glass-unlit);
+}
+
 /* A dialog's row of tabs takes the dialog's width and adds none to it, so that the dialog keeps one size whichever of
    its tabs the row shows. */
 .subwindow .tab-row {

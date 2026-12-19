@@ -198,6 +198,8 @@ impl UiWindow {
             (Fact::HasReadyMade, self.offers_ready_made(Command::ReadyMade)),
             (Fact::HasReadyProgressions, self.offers_ready_made(Command::PickProgression)),
             (Fact::HasKitInstrument, self.has_kit_instrument()),
+            (Fact::OnNotePattern, self.is_on_note_pattern()),
+            (Fact::RecordsKeys, self.records_keys()),
         ]
     }
 

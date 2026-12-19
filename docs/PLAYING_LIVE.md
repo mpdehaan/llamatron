@@ -2,7 +2,7 @@
 
 Play a song from Arrange, launch scenes and clips by hand, and edit while it
 plays. [Instruments](INSTRUMENTS.md) describes setting up the sound, and
-[MIDI Setup](MIDI_SETUP.md) describes connecting a Mac to a synthesizer or
+[MIDI Output](MIDI_OUTPUT.md) describes connecting a Mac to a synthesizer or
 Ableton Live.
 
 ## Playing and Stopping

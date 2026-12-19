@@ -73,9 +73,11 @@ pub static MIDI_RECORDING: Setting<ChoiceKind<MidiRecording>> = Setting::new(
 )
 .defaulting_to(MidiRecording::Off)
 .error_text(errors::ERR_BAD_MIDI_RECORDING);
-/// Whether a note written into a pattern sounds as it is written, and a key sounds while it is held.
+/// Whether a note written into a pattern sounds as it is written, and a key sounds while it is held; on where it is left
+/// out (MIDI-1.15).
 pub static AUDITION_NOTES: Setting<FlagKind> =
     Setting::new(SetlistWords::AUDITION_NOTES, labels::MSG_AUDITION_NOTES_LABEL, FlagKind)
+        .defaulting_to(true)
         .error_text(errors::ERR_AUDITION_NOTES_NOT_TRUE_OR_FALSE);
 /// Whether keys held together are written as a chord by the recording modes; other pages sound every key held either
 /// way.

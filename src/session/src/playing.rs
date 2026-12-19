@@ -140,7 +140,7 @@ impl SetSession {
         let PageAddress::Item { mode: SidebarMode::Patterns, name } = &visit.address else {
             return None;
         };
-        Some(PatternToHear { pattern: name.clone(), opened_track: visit.opened_track })
+        Some(PatternToHear { pattern: name.clone(), opened_track: visit.opened_track() })
     }
 
     /// The General MIDI sound under the cursor of an instrument's sound picker open in its dropdown, by its number, with

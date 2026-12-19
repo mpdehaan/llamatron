@@ -26,7 +26,8 @@ use crate::window::targets::UiTargetId;
 /// One object's page: its group, whose color the top bar's stripe and the path's circle show; its sides and tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
-/// the one the keys' cursor is on while the keys are on them.
+/// the one the keys' cursor is on while the keys are on them; the short legend of a pattern's drawing; and the marks at
+/// a pattern editor's upper right, each a button showing a setting of the set by its face.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
@@ -45,6 +46,7 @@ pub struct UiDetailsDescription {
     pub button_cursor: Option<Command>,
     pub table: Option<UiFieldTable>,
     pub legend: Vec<UiLegendKey>,
+    pub marks: Vec<UiBarButton>,
 }
 
 /// A key of the short legend at the foot of a pattern's drawing (the user, 2026-12-14): the command a click on it gives,
@@ -91,6 +93,7 @@ impl UiDetailsDescription {
             button_cursor: None,
             table: None,
             legend: Vec::new(),
+            marks: Vec::new(),
         }
     }
 

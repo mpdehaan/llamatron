@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The details look on the glass, its caption standing above the glass on a strip of its own: first the object's sides
-// and tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
+// and tabs, a pattern editor's marks at the tabs' right, each its picture and word, a click on it acting; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
 // a drawing over the rest, such as a dialog's remarks above its fields; a list such as a clip's patterns, with the
 // marks of the drag under way, its column groups top to bottom from the left, an effect block's or a Modulators
@@ -80,7 +80,16 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
   return (
     <div class="details">
       {details.sides.labels.length > 0 && <GlassTabs tabs={details.sides} kind="sides" cursor={details.cursor} />}
-      {details.tabs.labels.length > 0 && <GlassTabs tabs={details.tabs} kind="tabs" cursor={details.cursor} />}
+      {details.tabs.labels.length > 0 && (
+        <div class="tabs-and-marks">
+          <GlassTabs tabs={details.tabs} kind="tabs" cursor={details.cursor} />
+          {details.marks.length > 0 && (
+            <div class="page-marks">
+              <ButtonBar buttons={details.marks} />
+            </div>
+          )}
+        </div>
+      )}
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
           {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}

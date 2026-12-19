@@ -5,6 +5,7 @@
 
 mod fixtures;
 mod listening;
+mod midi_input;
 mod opening;
 mod pattern_words;
 mod read_back;

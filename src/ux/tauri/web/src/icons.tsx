@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Every icon the page draws, from the free solid set, each named for the place that draws it, and the piano keyboard
-// llamatron draws itself in the set's solid style and size, since the free set has none (answer 1125); only the icons
-// named here are built into the page. An icon is drawn in the color of the text around it, and one icon means one
-// thing wherever it stands.
+// Every icon the page draws, from the free solid set, each named for the place that draws it, and the piano keyboard,
+// the MIDI port and the slashed headphones llamatron draws itself in the set's solid style and size, since the free set
+// has none (answer 1125, MIDI-1.2); only the icons named here are built into the page. An icon is drawn in the color
+// of the text around it, and one icon means one thing wherever it stands.
 import {
   faArrowLeft,
   faPaintRoller,
@@ -41,6 +41,7 @@ import {
   faGear,
   faGuitar,
   faHand,
+  faHeadphones,
   faKey,
   faLayerGroup,
   faLock,
@@ -109,6 +110,32 @@ const BACK_TO_ARRANGE: Drawing = {
   icon: [LETTER_A_RIGHT, SQUARE, [], '', [String(faArrowLeft.icon[OUTLINE_PART]), LETTER_A]],
 };
 
+/** A round five-pin MIDI socket, in the set's solid style on its square: a ring, the key's notch inside it at the
+ * foot, and five pins on an arc over the middle, so that it shows the port a MIDI keyboard plugs into (MIDI-1.2). */
+const MIDI_PORT: Drawing = {
+  icon: [
+    SQUARE,
+    SQUARE,
+    [],
+    '',
+    'M256 0A256 256 0 1 1 256 512A256 256 0 1 1 256 0Z M256 48A208 208 0 1 0 256 464A208 208 0 1 0 256 48Z' +
+      'M216 424H296V472H216Z' +
+      'M96 256A32 32 0 1 1 160 256A32 32 0 1 1 96 256Z M134 166A32 32 0 1 1 198 166A32 32 0 1 1 134 166Z' +
+      'M224 128A32 32 0 1 1 288 128A32 32 0 1 1 224 128Z M314 166A32 32 0 1 1 378 166A32 32 0 1 1 314 166Z' +
+      'M352 256A32 32 0 1 1 416 256A32 32 0 1 1 352 256Z',
+  ],
+};
+
+/** The headphones' width in the free set's drawing. */
+const HEADPHONES_WIDTH = 448;
+
+/** The headphones crossed by a slash from their upper left to their lower right, drawn the other way round from the
+ * headphones' outline so that it is cut out of them where it crosses them and drawn in ink across the gap between, the
+ * headphones shown while Audition notes is off (MIDI-1.2). */
+const HEADPHONES_SLASHED: Drawing = {
+  icon: [HEADPHONES_WIDTH, SQUARE, [], '', `${String(faHeadphones.icon[OUTLINE_PART])}M33 2L448 482L415 510L0 30Z`],
+};
+
 export const ICONS = {
   refusal: faTriangleExclamation,
   locked: faLock,
@@ -150,11 +177,14 @@ export const ICON_DRAWINGS: Readonly<Record<IconName, Drawing>> = {
   Grid: faBorderAll,
   Guitar: faGuitar,
   Hand: faHand,
+  Headphones: faHeadphones,
+  HeadphonesSlashed: HEADPHONES_SLASHED,
   Key: faKey,
   Keyboard: PIANO_KEYBOARD,
   LargeTable: faTableCellsLarge,
   Layers: faLayerGroup,
   Microphone: faMicrophone,
+  MidiPort: MIDI_PORT,
   Mound: faMound,
   Mountain: faMountain,
   Music: faMusic,

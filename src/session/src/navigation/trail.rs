@@ -9,7 +9,7 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
 use llamatron_model::pages::shows_instrument_side;
@@ -36,8 +36,8 @@ pub struct PageTrail {
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
 /// Instrument side the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
-/// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, and the track
-/// whose clip opened the page, where a clip did.
+/// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, and the clip that
+/// opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
 pub struct PageVisit {
     pub address: PageAddress,
@@ -48,7 +48,7 @@ pub struct PageVisit {
     pub editor_place: StepPlace,
     pub typed: Option<TypedDigits>,
     pub drag: Option<DragStart>,
-    pub opened_track: Option<TrackId>,
+    pub opened_clip: Option<ClipId>,
 }
 
 impl PageVisit {
@@ -63,18 +63,25 @@ impl PageVisit {
             editor_place: StepPlace::from_step(0),
             typed: None,
             drag: None,
-            opened_track: None,
+            opened_clip: None,
         }
     }
 
-    /// The track of the clip the page's cursor is on: a clip's page's own, or the clip's cell Arrange's cursor is on;
-    /// none anywhere else.
-    pub fn clip_track(&self) -> Option<TrackId> {
+    /// The clip the page's cursor is on: a clip's page's own, or the clip's cell Arrange's cursor is on; none anywhere
+    /// else.
+    pub fn cursor_clip(&self) -> Option<ClipId> {
         match (&self.address, &self.cursor) {
-            (PageAddress::Clip { track, .. }, _)
-            | (PageAddress::Arrange, Some(Focus::Clip { track, .. })) => Some(*track),
+            (&PageAddress::Clip { track, scene }, _)
+            | (PageAddress::Arrange, &Some(Focus::Clip { track, scene })) => {
+                Some(ClipId { scene, track })
+            }
             _ => None,
         }
+    }
+
+    /// The track of the clip that opened the page, where a clip did.
+    pub fn opened_track(&self) -> Option<TrackId> {
+        self.opened_clip.map(|clip| clip.track)
     }
 
     /// The page's part of the path: Arrange's own word; a setting's own editor's, the setting's label; the caption of

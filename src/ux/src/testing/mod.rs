@@ -15,9 +15,12 @@ mod tests;
 
 use std::path::Path;
 
+use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role};
+use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::page::Caption;
 use llamatron_session::dragging::LandingKind;
@@ -319,6 +322,32 @@ impl UiDescriptionReader {
         else {
             return false;
         };
+        self.send(UiUserInput::Action(UiChosenAction { action: command }));
+        true
+    }
+
+    /// The marks at the upper right of the page, each by its face's picture and word, in order; none where the page
+    /// shows none.
+    pub fn marks(&self) -> Vec<(Icon, String)> {
+        let marks = self.details().into_iter().flat_map(|details| &details.marks);
+        let faces = marks.filter_map(|mark| mark.face.as_deref());
+        faces.map(|face| (face.icon, face.text.clone())).collect()
+    }
+
+    /// Whether the page shows a mark of a command dim, as what it shows is off.
+    pub fn is_mark_dim(&self, command: Command) -> bool {
+        let marks = self.details().into_iter().flat_map(|details| &details.marks);
+        let mut marks = marks.filter(|mark| mark.action == command);
+        marks.any(|mark| mark.availability == Availability::Idle)
+    }
+
+    /// Click a mark at the upper right of the page, as the page sends its command; false where the page shows no such
+    /// mark.
+    pub fn click_mark(&mut self, command: Command) -> bool {
+        let marks = self.details().into_iter().flat_map(|details| &details.marks);
+        if !marks.into_iter().any(|mark| mark.action == command) {
+            return false;
+        }
         self.send(UiUserInput::Action(UiChosenAction { action: command }));
         true
     }

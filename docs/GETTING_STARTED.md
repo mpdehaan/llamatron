@@ -23,7 +23,7 @@ Choose another output by its name:
 
 `--list-audio-outputs` prints each sound output's name on a line of its own
 and quits without opening llamatron.
-[MIDI Setup](MIDI_SETUP.md#llamatron-setup) lists the MIDI ports, and
+[MIDI Output](MIDI_OUTPUT.md#llamatron-setup) lists the MIDI ports, and
 [Exporting](EXPORTING.md#command-line-export) exports from the command line.
 
 llamatron opens on Arrange, at nine tenths of the screen's size. It cannot be

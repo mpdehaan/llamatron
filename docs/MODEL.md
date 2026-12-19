@@ -30,6 +30,9 @@ it has two tabs, Set and [Song](#song-tab).
 | Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern on the pattern's Details tab. |
 
+**MIDI Input** holds what a MIDI keyboard plugged into the computer does. See
+[MIDI Input](MIDI_INPUT.md).
+
 Under the settings stand the buttons **New**, **Open**, **Save** and
 **Save As**. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
 

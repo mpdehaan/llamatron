@@ -51,7 +51,7 @@ grooves. Random choices are made again for every export.
 
 In Live's Session View, each scene launches at its first tempo. To hear tempo
 ramps while launching scenes, play the song from llamatron into Live over MIDI
-([MIDI Setup](MIDI_SETUP.md)).
+([MIDI Output](MIDI_OUTPUT.md)).
 
 ## Command-Line Export
 

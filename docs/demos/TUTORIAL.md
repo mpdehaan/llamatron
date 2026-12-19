@@ -35,7 +35,7 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 
 The smallest set, three seconds long. A C major scale goes up, down, and up
 again with a chord. It shows patterns, tracks and scenes. Use it to test [MIDI
-Setup](../MIDI_SETUP.md) and [Recording](../RECORDING.md).
+Output](../MIDI_OUTPUT.md) and [Recording](../RECORDING.md).
 
 [`examples/learning/01_hello_world.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/01_hello_world.yml)
 · C major · 120 BPM · 0:03 · 3 scenes · 2 tracks

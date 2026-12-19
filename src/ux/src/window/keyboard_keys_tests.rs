@@ -8,9 +8,14 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
-use llamatron_model::commands::operation::Target;
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip;
+use llamatron_model::objects::ids::ClipId;
 use llamatron_model::objects::pattern::notes::played_scale;
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
+use llamatron_model::objects::scale::new_scale::ADD_SCALE;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::midi_input::{
     MidiRecording, CHORDS_ENABLED, MIDI_INPUT_CHANNEL, MIDI_RECORDING,
 };
@@ -194,6 +199,91 @@ fn a_key_on_a_kit_pattern_writes_nothing() {
     let before = set(&window);
     play(&mut window, &[C]);
     assert_eq!(set(&window), before);
+}
+
+/// The clips of the window's song that play a pattern, in Arrange's order.
+fn clips_playing(window: &UiWindow, name: &str) -> Vec<ClipId> {
+    let song = window.session.document.song();
+    let plays = |scene: &Scene| {
+        let clips = scene.clip_slots().iter().filter(|(_, clip)| clip.plays_pattern(name));
+        clips.map(|(track, _)| ClipId { scene: scene.id(), track: *track }).collect::<Vec<_>>()
+    };
+    song.scenes().iter().flat_map(plays).collect()
+}
+
+/// The window on a melodic pattern that a later clip plays in a scale of the clip's own, other than the first clip's,
+/// a new scale added on the Scales list for it, with Cursor recording: the window, the pattern and that later clip.
+fn played_in_two_scales() -> (UiWindow, String, ClipId) {
+    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    let clips = clips_playing(&window, &name);
+    assert!(clips.len() > 1, "two clips play the pattern");
+    let later = clips[clips.len() - 1];
+    let added = window.session.run(&ADD_SCALE, Request::new(Target::Song));
+    assert!(added.is_some(), "a scale is added");
+    let song = window.session.document.current_song_name().to_string();
+    let first_scale = |window: &UiWindow| {
+        let document = &window.session.document;
+        played_scale(document.setlist(), document.song(), &name, None)
+    };
+    let scales = window.session.document.setlist().names_of(SetSectionWords::SCALES);
+    for scale in scales {
+        window.session.document.change_set(|set| {
+            let song = set.song_mut(&song).expect("the current song");
+            let at = song.scene_index(later.scene).expect("the clip's scene");
+            let scene = song.scene_mut(at).expect("the clip's scene");
+            let clip = scene.clip_slot_mut(later.track).expect("the clip");
+            clip.set(&clip::SCALE, Some(scale)).expect("a scale of the set");
+        });
+        let document = &window.session.document;
+        let in_later = played_scale(document.setlist(), document.song(), &name, Some(later));
+        if in_later != first_scale(&window) {
+            return (window, name, later);
+        }
+    }
+    panic!("the set has a scale other than the first clip's");
+}
+
+/// What the model's operation writes for a key at the cursor's step through the scale of a clip, or of none.
+fn written_through(window: &UiWindow, name: &str, key: u8, opened: Option<ClipId>) -> Setlist {
+    let document = &window.session.document;
+    let scale = played_scale(document.setlist(), document.song(), name, opened);
+    let (step, keys) = (cursor_step(window), vec![i64::from(key)]);
+    let played = PlayedKeys {
+        name: name.to_string(),
+        step,
+        keys,
+        scale,
+        span: PlayedSpan::Step,
+        grows: false,
+    };
+    operated(window, &WRITE_PLAYED_KEYS, Target::Played(played))
+}
+
+/// A pattern's editor opened from a clip, by J on its cell on Arrange, writes a key in that clip's scale, not the
+/// first clip's (3482 A).
+#[test]
+fn a_key_is_written_in_the_scale_of_the_clip_the_editor_was_opened_from() {
+    let (mut window, name, later) = played_in_two_scales();
+    window.show_arrange();
+    window.session.navigation.trail_mut().top_mut().cursor =
+        Some(Focus::Clip { track: later.track, scene: later.scene });
+    window.jump();
+    assert_eq!(*window.page_address(), PageAddress::pattern(&name), "J opens the pattern");
+    down_into_drawing(&mut window, tabs::GRID);
+    let expected = written_through(&window, &name, C, Some(later));
+    assert_ne!(expected, written_through(&window, &name, C, None), "the two scales differ");
+    play(&mut window, &[C]);
+    assert_eq!(set(&window), expected);
+}
+
+/// A pattern's editor opened from the sidebar writes a key in the scale of the first clip playing the pattern in
+/// Arrange's order.
+#[test]
+fn a_key_is_written_in_the_first_clips_scale_where_the_editor_was_opened_from_the_sidebar() {
+    let (mut window, name, _) = played_in_two_scales();
+    let expected = written_through(&window, &name, C, None);
+    play(&mut window, &[C]);
+    assert_eq!(set(&window), expected);
 }
 
 /// Continuous step recording on the pattern's last step adds a step after it and moves onto it.

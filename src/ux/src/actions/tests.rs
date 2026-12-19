@@ -13,6 +13,7 @@ use llamatron_model::commands::bars::{
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
+use llamatron_model::objects::setlist::midi_marks::PATTERN_MARKS;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
@@ -72,11 +73,13 @@ fn all_bars() -> impl Iterator<Item = Bar> {
     TOP_BAR_ORDER.into_iter().chain(others)
 }
 
-/// Every action a bar, the menu tree or the Export dialog lists, as many times as it lists it.
+/// Every action a bar, the menu tree, the Export dialog or the pattern editor's marks list, as many times as it lists
+/// it.
 fn listed() -> Vec<Command> {
     let menus = MENU_BAR.iter().flat_map(Menu::commands);
     let exports = ExportKind::ALL.map(ExportKind::command);
-    all_bars().flat_map(Bar::commands).chain(menus).chain(exports).collect()
+    let marks = PATTERN_MARKS.iter().map(|mark| mark.command);
+    all_bars().flat_map(Bar::commands).chain(menus).chain(exports).chain(marks).collect()
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the

@@ -22,6 +22,7 @@ pub mod keyboard_keys;
 pub mod kit_keys;
 pub mod list_edits;
 pub mod live_page;
+mod midi_marks;
 mod opening;
 pub mod own_editor_keys;
 pub mod page_lists;
@@ -57,6 +58,8 @@ mod keyboard_keys_tests;
 mod kit_keys_tests;
 #[cfg(test)]
 mod legend_tests;
+#[cfg(test)]
+mod midi_marks_tests;
 #[cfg(test)]
 mod musician_sections_tests;
 #[cfg(test)]
@@ -302,6 +305,7 @@ impl UiWindow {
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten();
                 details.legend = self.pattern_legend();
+                details.marks = self.mark_buttons();
             }
             UiPageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(&self.dispatcher(), Command::SongSettings);
