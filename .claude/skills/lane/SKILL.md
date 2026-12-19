@@ -21,7 +21,7 @@ Check each of these, and fix the brief or ask the user if any fails:
 1. The brief tells the run to read every rule file: `CLAUDE.md` and the files it imports, `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md`, and this skill.
 2. Every request in the brief is in the user's own words, quoted, with nothing added: no case, scope, behavior or reason the user did not give.
 3. Nothing in it changes what a person sees or hears unless the user said yes to that exact change; a lane's question that would change it goes to the user, never decided here.
-4. The run's limit is the rule's (about 300,000 tokens), and nothing lands that 3320 A holds back.
+4. The run's limit is the rule's (about 300,000 tokens, a warning: past it the run finishes the step it is on and lands it, 3441 B), and nothing lands that 3320 A holds back.
 
 ## The brief
 
@@ -47,10 +47,12 @@ gaps to follow: {each number with its full text}. Never search the conversation 
 unclear, ask the coordinator with a message. {Anything
 the user said about this work, in the user's words.}
 
-Number your decisions starting at {first number}. Work to about 300,000 tokens of context (3355 A); near it, start no
-new long job (a record, a check, a landing), commit what passed, leave unfinished work in the worktree as it is (never
-reverted or cleaned), write in your lane's left file exactly what is done, what is written but unchecked, which records
-still apply (paths and the commit they were taken at) and the next command to run, and hand back. If that file says a
+Number your decisions starting at {first number}. About 300,000 tokens of context is a warning, not a stop (3355 A,
+3441 B): past it, finish the step you are on and land it, rather than stopping in the middle, and start no further
+item. If you must stop before your item is done (a question blocks it), commit what passed, leave unfinished work in
+the worktree as it is (never reverted or cleaned), write in your lane's left file exactly what is done, what is
+written but unchecked, which records still apply (paths and the commit they were taken at) and the next command to
+run, and hand back. If that file says a
 step is part done, continue from there; redo nothing.
 ```
 
