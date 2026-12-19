@@ -32,6 +32,7 @@ use crate::objects::setlist::Item;
 use crate::objects::song::add_starting_track;
 use crate::objects::song::clipboard::{pattern_kind_refused, ArrangePlace};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::pages::lists::ListRowId;
 
 /// Add clip (ENTER on an empty cell): the clip's pattern chosen, a new blank one first, then those of the track's kind;
 /// a new pattern's page then opened.
@@ -189,9 +190,11 @@ fn insert_clip_pattern(
     };
     let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     read.song().check_clip_kind(read.setlist(), &ClipSlot::playing(pattern)?, clip.track)?;
-    clip.names.insert(clip.row.min(clip.names.len()), pattern.clone());
+    let at = clip.row.min(clip.names.len());
+    clip.names.insert(at, pattern.clone());
+    let outcome = on_row(&clip.names, at);
     clip.write(scope)?;
-    Ok(Outcome::at(FocusAfter::PageRow(pattern.clone())))
+    Ok(outcome)
 }
 
 /// The pattern of the row moved to the place answered, or to the last place where the answer is past it.
@@ -210,9 +213,10 @@ fn move_clip_pattern(
     }
     let moved = clip.names.remove(clip.row);
     let to = usize::try_from(to).unwrap_or_default().min(clip.names.len());
-    clip.names.insert(to, moved.clone());
+    clip.names.insert(to, moved);
+    let outcome = on_row(&clip.names, to);
     clip.write(scope)?;
-    Ok(Outcome::at(FocusAfter::PageRow(moved)))
+    Ok(outcome)
 }
 
 /// The pattern answered put where it was dropped, the scene and the track made first where it names new ones: a clip
@@ -417,7 +421,15 @@ fn add_to_clip(
         }
         _ => return Ok(Outcome::default()),
     };
-    names.push(name.clone());
+    names.push(name);
+    let outcome = on_row(&names, names.len() - 1);
     write_clip_patterns(scope, index, track, names)?;
-    Ok(Outcome::at(FocusAfter::PageRow(name)))
+    Ok(outcome)
+}
+
+/// The cursor put on the row at a place of a clip's list of patterns, counted from 0, by the row's identity, so that
+/// it stands on that row where the list names its pattern on another row too.
+fn on_row(names: &[String], index: usize) -> Outcome {
+    let row = ListRowId::from_index(names.iter().map(String::as_str), index);
+    row.map_or_else(Outcome::default, |row| Outcome::at(FocusAfter::PageRow(row)))
 }

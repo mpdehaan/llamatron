@@ -141,10 +141,10 @@ pub fn row_columns(
     sidebar: &UiSidebarDescription,
 ) -> Option<String> {
     let mode = shown_mode(state);
-    let Some(Focus::Row(name)) = sidebar.list.cursor_place() else {
+    let Some(Focus::Row(on)) = sidebar.list.cursor_place() else {
         return None;
     };
-    let row = shown_rows(document, state).rows.into_iter().find(|row| row.name == name)?;
+    let row = shown_rows(document, state).rows.into_iter().find(|row| row.name == on.name())?;
     let columns = mode.list().headings.iter().zip(&row.cells).skip(1).map(|(heading, value)| {
         named(
             MSG_WINDOW_ROW_COLUMN,
@@ -166,6 +166,7 @@ mod tests {
     use std::path::Path;
 
     use llamatron_model::file::constants::file_format::SetSectionWords;
+    use llamatron_model::pages::lists::ListRowId;
 
     use super::*;
     use crate::description::list::UiListRow;
@@ -198,7 +199,7 @@ mod tests {
         let on_first_row = |mode: SidebarMode| {
             let mode_rows = mode.rows(document.scope());
             let first = mode_rows.rows.first().expect("the mode lists a row");
-            let cursor = Some(Focus::Row(first.name.clone()));
+            let cursor = Some(Focus::Row(ListRowId::new(&first.name)));
             let mut state = state_of(mode);
             state.cursor = cursor;
             (state, first.clone())

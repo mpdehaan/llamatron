@@ -9,7 +9,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome};
-use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -78,7 +78,9 @@ impl UiWindow {
             FocusAfter::Track(track) => Focus::TrackHeader(track),
             FocusAfter::Clip { scene, track } => Focus::Clip { track, scene },
             FocusAfter::Song => Focus::Corner,
-            FocusAfter::SidebarRow(name) => return self.put_sidebar_cursor(Focus::Row(name)),
+            FocusAfter::SidebarRow(name) => {
+                return self.put_sidebar_cursor(Focus::Row(ListRowId::new(&name)))
+            }
             FocusAfter::NewRow(name) => return self.open_new_row(&name),
             FocusAfter::GroupHeading(group) => {
                 let heading = Focus::Group(ListGroupKind::Named(group));
@@ -89,7 +91,7 @@ impl UiWindow {
                 self.open_with_keys(PageAddress::pattern(&name));
                 return;
             }
-            FocusAfter::PageRow(name) => Focus::Row(name),
+            FocusAfter::PageRow(row) => Focus::Row(row),
             FocusAfter::Voice(number) => Focus::Field(FieldId::KitVoice(number)),
         };
         if UiTargetTable::of(self.describe_page().places()).target(&page_cursor).is_some() {

@@ -11,6 +11,7 @@ use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
@@ -490,7 +491,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     assert_eq!(reader.cursor(), Some(reader.tab_place("Patterns")));
     reader.press(Key::Down);
     let first_pattern = "stabs";
-    assert_eq!(reader.cursor(), Some(Focus::Row(first_pattern.to_string())));
+    assert_eq!(reader.cursor(), Some(Focus::Row(ListRowId::new(first_pattern))));
     reader.press(Key::Enter);
     assert_eq!(reader.caption().as_deref(), Some("PATTERN: stabs"));
 }
@@ -576,7 +577,7 @@ fn escape_from_a_clips_pattern_comes_back_to_the_clip_on_the_patterns_row() {
     reader.press(Key::Down);
     let on_row = reader.cursor();
     let pattern = listed_patterns(&reader).first().cloned().expect("the clip plays a pattern");
-    assert_eq!(on_row, Some(Focus::Row(pattern.clone())));
+    assert_eq!(on_row, Some(Focus::Row(ListRowId::new(&pattern))));
     reader.press(Key::Enter);
     assert_eq!(*reader.window().page_address(), PageAddress::pattern(&pattern));
     reader.press(Key::Escape);
@@ -623,9 +624,9 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let (first, second) = ("bounce", "drive");
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
-    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(second.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(ListRowId::new(second))));
     reader.press(Key::Up);
-    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(first.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(ListRowId::new(first))));
 }
 
 #[test]

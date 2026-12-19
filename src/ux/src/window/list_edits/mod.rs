@@ -19,7 +19,7 @@ use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
-use llamatron_model::pages::lists::{songs_by_name, ListGroupKind};
+use llamatron_model::pages::lists::{songs_by_name, ListGroupKind, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::Focus;
@@ -166,7 +166,7 @@ impl UiWindow {
 
     /// A new item's row of the sidebar's list under its cursor, its page open.
     pub(in crate::window) fn open_new_row(&mut self, name: &str) {
-        self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(name.to_string()));
+        self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(name)));
         let mode = self.shown_mode();
         self.open_with_keys(PageAddress::Item { mode, name: name.to_string() });
     }

@@ -10,7 +10,7 @@ use std::path::Path;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -56,7 +56,7 @@ fn heading(group: ListGroupKind) -> Focus {
 
 /// A pattern's row in the sidebar's list.
 fn row(name: &str) -> Focus {
-    Focus::Row(name.to_string())
+    Focus::Row(ListRowId::new(name))
 }
 
 fn undo(reader: &mut UiDescriptionReader) {

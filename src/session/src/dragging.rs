@@ -25,6 +25,7 @@ use llamatron_model::objects::song::clip_patterns::{
     DROP_PATTERN, INSERT_CLIP_PATTERN, MOVE_CLIP_PATTERN,
 };
 use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -36,13 +37,13 @@ use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
 /// What a drag carries: a scene or a track of Arrange, by its header, an item of the sidebar's list, by its mode and
-/// name, or a row of a clip's Patterns, by its name.
+/// name, or a row of a clip's Patterns, by its identity.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Carried {
     Scene(SceneId),
     Track(TrackId),
     Item { mode: SidebarMode, name: String },
-    Row(String),
+    Row(ListRowId),
 }
 
 /// How a drag would land on a place: a move or an insertion, between the scene, the track or the row there and the one
@@ -221,7 +222,7 @@ impl SetSession {
         let setlist = self.document.setlist();
         let group = match over {
             Focus::Group(group) => group.clone(),
-            Focus::Row(row) => setlist.pattern_group(row)?,
+            Focus::Row(row) => setlist.pattern_group(row.name())?,
             _ => return None,
         };
         let answer = joining_answer(setlist, name, &group)?;
@@ -266,7 +267,7 @@ impl SetSession {
         let song = self.document.song();
         let names = ClipRef { scene: song.scene_index(scene)?, track }.patterns(song)?;
         let at = match &over {
-            Focus::Row(name) => Some(names.iter().position(|each| each == name)?),
+            Focus::Row(row) => Some(row.index(names.iter().map(String::as_str))?),
             Focus::NewItem => None,
             _ => return None,
         };
@@ -363,7 +364,7 @@ fn clip_list_edit(
             (&INSERT_CLIP_PATTERN, row, Answer::Name(name.clone()), LandingKind::Before)
         }
         Carried::Row(moved) => {
-            let from = names.iter().position(|each| each == moved)?;
+            let from = moved.index(names.iter().map(String::as_str))?;
             let to = at.unwrap_or(names.len().saturating_sub(1));
             let kind = if at.is_some_and(|at| from < at) {
                 LandingKind::After

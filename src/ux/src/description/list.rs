@@ -4,7 +4,7 @@
 //! The list look: rows of cells in aligned columns, used by the sidebar, a list page and a picker alike.
 
 use llamatron_core::editing::icon::Icon;
-use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::lists::{row_ids, ListGroupKind};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use serde::{Deserialize, Serialize};
@@ -74,14 +74,16 @@ impl UiListDescription {
     }
 
     /// Every row's target with the place it stands for: a group's heading by its group, the row that adds an item as
-    /// itself, any other row by its name.
+    /// itself, any other row by its identity among those others, so that two rows of one name are two places.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let place = |row: &UiListRow| match &row.group {
-            Some(group) => Focus::Group(group.clone()),
-            None if row.is_new_item => Focus::NewItem,
-            None => Focus::Row(row.name().to_string()),
+        let items = self.rows.iter().filter(|row| row.is_item()).map(UiListRow::name);
+        let mut item_places = row_ids(items).into_iter().map(Focus::Row);
+        let mut place = |row: &UiListRow| match &row.group {
+            Some(group) => Some(Focus::Group(group.clone())),
+            None if row.is_new_item => Some(Focus::NewItem),
+            None => item_places.next(),
         };
-        self.rows.iter().map(|row| (row.target, place(row))).collect()
+        self.rows.iter().filter_map(|row| Some((row.target, place(row)?))).collect()
     }
 
     /// The row the list's own cursor is on.
@@ -128,5 +130,10 @@ impl UiListRow {
     pub fn name(&self) -> &str {
         let first = self.cells.first().map_or("", String::as_str);
         self.item_name.as_deref().unwrap_or(first)
+    }
+
+    /// Whether the row stands for an item of the list, neither a group's heading nor the row that adds one.
+    pub fn is_item(&self) -> bool {
+        self.group.is_none() && !self.is_new_item
     }
 }

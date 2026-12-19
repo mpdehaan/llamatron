@@ -9,6 +9,7 @@ use std::path::Path;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -41,7 +42,7 @@ fn undo(reader: &mut UiDescriptionReader) {
 
 /// A row of the clip's list, by its pattern's name.
 fn row(name: &str) -> Focus {
-    Focus::Row(name.to_string())
+    Focus::Row(ListRowId::new(name))
 }
 
 /// The reader on the tests' clip's page, its Patterns tab shown and the sidebar showing the patterns; the patterns of

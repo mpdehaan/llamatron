@@ -32,6 +32,7 @@ use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{ADD_PATTERN, PUT_IN_GROUP, RENAME_GROUP};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_strings::text::labels::{MSG_NEW_GROUP_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON};
 
 use crate::list_operations::add_track;
@@ -319,7 +320,7 @@ fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen
     let row = choice.rows.iter().find(|row| row.cells.concat() == shown);
     let chosen = vec![row.expect("the arp is offered").answer.clone()];
     let outcome = apply(&mut set, &LIST_GENERATOR, first_scene(), chosen).expect("the arp listed");
-    assert_eq!(outcome.focus_after, Some(FocusAfter::PageRow(shown)));
+    assert_eq!(outcome.focus_after, Some(FocusAfter::PageRow(ListRowId::new(&shown))));
     let Target::Generators(holder) = first_scene() else { panic!("a scene holds generators") };
     let scope = ReadScope::new(&set, SONG).expect("the song");
     assert_eq!(holder.listed(scope), [FIRST_ARP]);

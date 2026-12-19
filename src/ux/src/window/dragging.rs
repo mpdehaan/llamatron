@@ -44,7 +44,7 @@ impl UiPressOrigin {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
             &UiPressOrigin::Page(Focus::TrackHeader(id)) => Some(Carried::Track(id)),
-            UiPressOrigin::Page(Focus::Row(name)) => Some(Carried::Row(name.clone())),
+            UiPressOrigin::Page(Focus::Row(row)) => Some(Carried::Row(row.clone())),
             UiPressOrigin::Sidebar { mode, name, .. } => {
                 let is_named_by_places = matches!(
                     mode,

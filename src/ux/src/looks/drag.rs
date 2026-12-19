@@ -5,6 +5,7 @@
 //! it came from shows the carried thing, that place's target, and where it would land, only where it can.
 
 use llamatron_core::editing::icon::Icon;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::dragging::{Carried, Drag, DragPlace};
 use llamatron_session::navigation::focus::Focus;
 
@@ -50,14 +51,15 @@ pub fn describe_drag(
             described(header.map(|header| header.icon), name, header.map(|header| header.target))
         }
         (Carried::Item { name, .. }, _) => {
-            let from = UiTargetTable::of(sidebar.places()).target(&Focus::Row(name.clone()));
+            let from =
+                UiTargetTable::of(sidebar.places()).target(&Focus::Row(ListRowId::new(name)));
             let row = sidebar.rows.iter().find(|row| Some(row.target) == from);
             let shown = row.and_then(|row| row.cells.first()).unwrap_or(name);
             described(row.and_then(|row| row.icon), shown, from)
         }
-        (Carried::Row(name), _) => {
-            let from = UiTargetTable::of(page.places()).target(&Focus::Row(name.clone()));
-            described(None, name, from)
+        (Carried::Row(row), _) => {
+            let from = UiTargetTable::of(page.places()).target(&Focus::Row(row.clone()));
+            described(None, row.name(), from)
         }
         _ => described(None, "", None),
     }

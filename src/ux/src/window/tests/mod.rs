@@ -36,6 +36,7 @@ use llamatron_model::constants::tabs::{
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
@@ -1128,7 +1129,7 @@ fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
     assert_eq!(drawn_row(&mut window).as_ref(), Some(last), "the cursor is on the open pattern");
     assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "its dot marks it");
     let first = rows.first().expect("the tests' set has patterns");
-    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(first.clone()));
+    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(first)));
     assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "the cursor is on another row");
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(last));
     assert_eq!(dotted_row(&mut window).as_ref(), Some(last), "the open pattern keeps its dot");
@@ -1781,7 +1782,7 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
         window.perform(key(Key::Enter));
         let after = page_rows(&mut window);
         assert_eq!(after.len(), before.len() + 1, "{address:?}: {after:?}");
-        let listed = after.get(before.len() - 1).map(|(name, _)| Focus::Row(name.clone()));
+        let listed = after.get(before.len() - 1).map(|(name, _)| Focus::Row(ListRowId::new(name)));
         assert_eq!(
             window.session.navigation.trail().top().cursor,
             listed,

@@ -9,6 +9,7 @@ use std::path::Path;
 use llamatron_document::Document;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
     MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_PATTERNS_LABEL,
@@ -16,11 +17,15 @@ use llamatron_strings::text::labels::{
 };
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_TRACK_CAPTION};
 
+use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{TEST_SCENE, TEST_SET, TEST_TRACK};
+use crate::testing::constants::{
+    AFTER_PATTERN, BETWEEN_PATTERN, REPEATED_PATTERN, TEST_SCENE, TEST_SET, TEST_TRACK,
+};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
 /// The keys this file presses, each by what it does here.
@@ -28,6 +33,13 @@ const ADD_KEY: Key = Key::Character('a');
 
 /// A name the tests' set has no pattern of.
 const NEW_PATTERN: &str = "added tune";
+
+/// The clip's Patterns the user found the fault with: one pattern named twice, another between and one after.
+const REPEATING_LIST: [&str; 4] =
+    [REPEATED_PATTERN, BETWEEN_PATTERN, REPEATED_PATTERN, AFTER_PATTERN];
+/// The places of that list's rows, counted from 0: the pattern between, and the second row of the repeated one.
+const BETWEEN_ROW: usize = 1;
+const REPEATED_AGAIN_ROW: usize = 2;
 
 /// The rows of the page's list, the row that adds one left out.
 fn listed(reader: &UiDescriptionReader) -> Vec<String> {
@@ -71,6 +83,77 @@ fn a_clips_add_row_and_a_add_a_pattern_chosen_or_new() {
     assert!(reader.type_in_box(NEW_PATTERN), "a new pattern is named in a box");
     reader.press(Key::Enter);
     assert_eq!(listed(&reader).last().map(String::as_str), Some(NEW_PATTERN));
+}
+
+/// The places of the page's list's rows and their targets, the row that adds one left out, in the list's order.
+fn row_places(reader: &UiDescriptionReader) -> Vec<(UiTargetId, Focus)> {
+    let places = reader.page().map(UiPageDescription::places).unwrap_or_default();
+    places.into_iter().filter(|(_, place)| matches!(place, Focus::Row(_))).collect()
+}
+
+/// The reader on the tests' clip's Patterns, the clip playing the list the user found the fault with (2026-12-19), its
+/// own patterns taken out: each new name made in a box, a name already made chosen among the existing ones.
+fn on_clip_repeating_a_pattern() -> UiDescriptionReader {
+    let mut reader = on_clips_patterns();
+    let own = listed(&reader);
+    for name in REPEATING_LIST {
+        let is_made = listed(&reader).iter().any(|each| each == name);
+        reader.press(ADD_KEY);
+        if is_made {
+            assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
+            assert!(reader.click_subwindow_row(name), "{name} is offered");
+        } else {
+            assert!(reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE));
+            assert!(reader.type_in_box(name));
+            reader.press(Key::Enter);
+        }
+    }
+    for name in &own {
+        assert!(reader.click(name, UiClickCount::Single));
+        reader.press(Key::Backspace);
+    }
+    assert_eq!(listed(&reader), REPEATING_LIST);
+    reader
+}
+
+/// On a clip's Patterns naming a pattern twice, Down from the first row reaches every row in turn, the second row of
+/// the repeated pattern and those after it among them, each row a place of its own.
+#[test]
+fn down_reaches_every_row_of_a_clips_patterns_that_names_a_pattern_twice() {
+    let mut reader = on_clip_repeating_a_pattern();
+    let rows = row_places(&reader);
+    let ((_, first), others) = rows.split_first().expect("the list has rows");
+    assert_ne!(first, &rows[REPEATED_AGAIN_ROW].1, "each row is a place of its own");
+    assert!(reader.click_place(first, UiClickCount::Single));
+    for (target, _) in others {
+        reader.press(Key::Down);
+        assert_eq!(reader.page().and_then(UiPageDescription::cursor), Some(*target));
+    }
+}
+
+/// `Bksp` on the second row of a pattern a clip names twice takes out that row, the first left.
+#[test]
+fn backspace_on_a_repeated_pattern_of_a_clip_takes_out_the_row_it_is_on() {
+    let mut reader = on_clip_repeating_a_pattern();
+    let repeated = row_places(&reader)[REPEATED_AGAIN_ROW].1.clone();
+    assert!(reader.click_place(&repeated, UiClickCount::Single));
+    reader.press(Key::Backspace);
+    assert_eq!(listed(&reader), [REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN]);
+}
+
+/// The second row of a pattern a clip names twice, dragged up onto the row before it, takes its place, the cursor on
+/// the row moved.
+#[test]
+fn a_repeated_pattern_of_a_clip_dragged_moves_the_row_it_was_dragged_from() {
+    let mut reader = on_clip_repeating_a_pattern();
+    let rows = row_places(&reader);
+    let (from, onto) = (&rows[REPEATED_AGAIN_ROW].1, &rows[BETWEEN_ROW].1);
+    let letting_go = reader.carry_place(from, onto).expect("both rows are shown");
+    reader.send(letting_go);
+    let moved_up = [REPEATED_PATTERN, REPEATED_PATTERN, BETWEEN_PATTERN, AFTER_PATTERN];
+    assert_eq!(listed(&reader), moved_up);
+    let moved = row_places(&reader)[BETWEEN_ROW].0;
+    assert_eq!(reader.page().and_then(UiPageDescription::cursor), Some(moved), "the cursor on it");
 }
 
 /// `Bksp` on a clip's pattern takes it out of the clip's list, but never its last.

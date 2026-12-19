@@ -49,6 +49,50 @@ impl ListedRow {
     }
 }
 
+/// A row of a list by identity, for a list that may name one thing on several rows, as a clip's Patterns may: the name
+/// it shows and its place among the rows of that name, counted from 0, so that the second of two rows of a name is
+/// told from the first however the rows around them change.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ListRowId {
+    name: String,
+    occurrence: usize,
+}
+
+impl ListRowId {
+    /// The first row of a name, the only one in a list whose names are each shown once.
+    pub fn new(name: &str) -> ListRowId {
+        ListRowId { name: name.to_string(), occurrence: 0 }
+    }
+
+    /// The row at a place of a list of names, counted from 0; none past its last.
+    pub fn from_index<'a>(
+        names: impl IntoIterator<Item = &'a str>,
+        index: usize,
+    ) -> Option<ListRowId> {
+        row_ids(names).into_iter().nth(index)
+    }
+
+    /// The name the row shows.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The row's place in a list of names, counted from 0; none where the list holds no such row.
+    pub fn index<'a>(&self, names: impl IntoIterator<Item = &'a str>) -> Option<usize> {
+        row_ids(names).iter().position(|id| id == self)
+    }
+}
+
+/// The identity of each row of a list of names, in the list's order.
+pub fn row_ids<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<ListRowId> {
+    let mut ids: Vec<ListRowId> = Vec::new();
+    for name in names {
+        let occurrence = ids.iter().filter(|id| id.name == name).count();
+        ids.push(ListRowId { name: name.to_string(), occurrence });
+    }
+    ids
+}
+
 /// The sections of the set a list's items are of: one section; each item its generator kind's; or none, for a list no
 /// list edit changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

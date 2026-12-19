@@ -41,7 +41,7 @@ use crate::addresses::{GeneratorOwner, TrackRef};
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
-use crate::objects::generators::registry::{kind_of, listed_generator};
+use crate::objects::generators::registry::kind_of;
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::kit_rows::kit_rows;
 use crate::objects::pattern::{
@@ -209,8 +209,7 @@ const CLIP_PATTERNS: TabList = TabList {
 /// The generators a track, a scene or a clip lists, each by its kind and name; none for another object.
 fn listed_generators(object: &PageObject, scope: ReadScope<'_>) -> Vec<String> {
     let PageObject::Holder(holder) = object else { return Vec::new() };
-    let name = |name: String| listed_generator(scope.setlist(), &name);
-    holder.listed(scope).into_iter().map(name).collect()
+    holder.listed_rows(scope)
 }
 
 /// A clip's caption: its track and its scene, as Arrange shows them, which name it; none for another object.

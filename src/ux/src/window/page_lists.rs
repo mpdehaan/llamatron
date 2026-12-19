@@ -17,6 +17,7 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
+use crate::description::list::UiListRow;
 use crate::description::page::UiPageDescription;
 use crate::window::UiWindow;
 
@@ -52,9 +53,9 @@ impl UiWindow {
         let page = self.describe_page();
         let UiPageDescription::Details(details) = &*page else { return None };
         let tab = details.chosen_tab()?.name?;
-        let rows = details.list.iter().flat_map(|list| &list.rows).filter(|row| !row.is_new_item);
+        let rows = details.list.iter().flat_map(|list| &list.rows).filter(|row| row.is_item());
         let at = match place {
-            Some(Focus::Row(name)) => rows.clone().position(|row| row.name() == name),
+            Some(Focus::Row(row)) => row.index(rows.map(UiListRow::name)),
             _ => None,
         };
         let list = match self.page_address() {

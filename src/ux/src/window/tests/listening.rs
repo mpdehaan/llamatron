@@ -19,6 +19,7 @@ use llamatron_model::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::input::key::Key;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_strings::messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS;
@@ -117,7 +118,7 @@ impl UiPlayedPattern {
         assert!(window.open(PageAddress::Clip { track, scene: self.scene }), "the clip opens");
         let top = window.session.navigation.trail_mut().top_mut();
         top.tab = Some(PATTERNS);
-        top.cursor = Some(Focus::Row(self.pattern.clone()));
+        top.cursor = Some(Focus::Row(ListRowId::new(&self.pattern)));
         window.perform(key(Key::Enter));
         assert_eq!(*window.page_address(), PageAddress::pattern(&self.pattern), "ENTER opens it");
     }

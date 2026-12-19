@@ -21,7 +21,7 @@ use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL};
@@ -149,7 +149,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
         .into_iter()
         .find(|name| name != RENAMED && !shown_before.contains(name));
     let copy = copy.unwrap_or_else(|| panic!("C copies in {mode:?}"));
-    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(copy.clone())));
+    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(&copy))));
     assert_one_step(window, &before, &format!("copying in {mode:?}"));
     assert_in_name_order(window, mode);
     for name in [copy.as_str(), RENAMED] {
@@ -282,7 +282,11 @@ fn a_pattern_is_grouped_and_its_group_renamed() {
     press_keys(&mut window, &[Key::Enter]);
     assert_eq!(group_of(&window, &pattern).as_deref(), Some(NEW_GROUP));
     let cursor = window.sidebar().list.cursor_place();
-    assert_eq!(cursor, Some(Focus::Row(pattern.clone())), "the cursor stays on the pattern");
+    assert_eq!(
+        cursor,
+        Some(Focus::Row(ListRowId::new(&pattern))),
+        "the cursor stays on the pattern"
+    );
     assert_one_step(&mut window, &before, "grouping a pattern");
 
     let heading = Focus::Group(ListGroupKind::Named(NEW_GROUP.to_string()));
@@ -444,7 +448,7 @@ fn the_foots_copy_stands_after_add_where_the_list_copies_and_copies_the_row_as_c
     let copy = copy.expect("the foot's Copy adds a copy to the list");
     assert!(copy.starts_with(&copied), "{copy} is named from {copied}");
     let cursor = window.session.navigation.sidebar().cursor.clone();
-    assert_eq!(cursor, Some(Focus::Row(copy)), "the list's cursor on the copy");
+    assert_eq!(cursor, Some(Focus::Row(ListRowId::new(&copy))), "the list's cursor on the copy");
     assert_one_step(&mut window, &before, "the foot's Copy");
 }
 
@@ -568,7 +572,7 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: page_scale.clone() };
     click_sidebar_row(&mut window, row_scale);
     assert!(window.open(page.clone()), "the scale's page opens");
-    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(row_scale.clone())));
+    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(row_scale))));
     press_foot_button(&mut window, Command::Delete);
     press_keys(&mut window, &[Key::Enter]);
     let scales =
@@ -578,7 +582,7 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     assert!(window.open(page), "the scale's page opens again");
     let other = shown_names(&window).into_iter().find(|name| name != page_scale);
     let other = other.expect("the set has another scale");
-    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(other.clone()));
+    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(&other)));
     press_page_button(&mut window, Command::Delete);
     press_keys(&mut window, &[Key::Enter]);
     assert!(!scales(&window).contains(page_scale), "the page's Delete deletes the page's scale");
@@ -693,7 +697,11 @@ fn copy_once_from_the_page(window: &mut UiWindow, address: &PageAddress, input: 
     window.perform(input);
     let copy = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
     let copy = copy.unwrap_or_else(|| panic!("Copy on {address:?} copies"));
-    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(copy)), "{address:?}");
+    assert_eq!(
+        window.sidebar().list.cursor_place(),
+        Some(Focus::Row(ListRowId::new(&copy))),
+        "{address:?}"
+    );
     assert_eq!(window.page_address(), address, "the page stays");
     assert_one_step(window, &before, &format!("copying {address:?}"));
     window.session.document.undo();
@@ -705,7 +713,7 @@ fn copy_each(window: &mut UiWindow, names: &[&str]) {
     for (name, copy) in names.iter().zip(names.iter().skip(1)) {
         click_sidebar_row(window, name);
         press_keys(window, &[COPY_KEY]);
-        assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(copy.to_string())));
+        assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(copy))));
         let shown = shown_names(window);
         let place = |name: &str| shown.iter().position(|each| each == name);
         let before = place(name).expect("the row copied stays");

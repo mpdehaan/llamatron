@@ -87,7 +87,7 @@ use llamatron_model::commands::bars::{
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
-use llamatron_model::pages::lists::songs_by_name;
+use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
 use llamatron_session::commands::dispatcher::KeyScope;
@@ -356,7 +356,7 @@ impl UiWindow {
         let PageAddress::Item { mode: shown, name } = self.page_address() else {
             return None;
         };
-        let place = Focus::Row(name.clone());
+        let place = Focus::Row(ListRowId::new(name));
         (*shown == mode).then(|| UiTargetTable::of(sidebar.list.places()).target(&place)).flatten()
     }
 
@@ -893,10 +893,10 @@ impl UiWindow {
     fn sidebar_row(&self) -> Option<PageAddress> {
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
-        let Some(Focus::Row(name)) = sidebar.list.cursor_place() else {
+        let Some(Focus::Row(row)) = sidebar.list.cursor_place() else {
             return None;
         };
-        Some(PageAddress::Item { mode, name })
+        Some(PageAddress::Item { mode, name: row.name().to_string() })
     }
 
     /// The page J opens from what the cursor is on where the keys are: the sidebar's row's, or a clip's pattern; none

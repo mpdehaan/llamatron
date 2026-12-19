@@ -7,6 +7,7 @@
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::song::clip_patterns::DropTrack;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -74,7 +75,7 @@ fn sidebar_rows(reader: &mut UiDescriptionReader, mode: &str) -> Vec<String> {
     assert!(reader.click_mode(mode));
     let places = reader.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
     let names = places.into_iter().filter_map(|(_, place)| match place {
-        Focus::Row(name) => Some(name),
+        Focus::Row(row) => Some(row.name().to_string()),
         _ => None,
     });
     names.collect()
@@ -201,7 +202,7 @@ fn a_pattern_dragged_from_the_sidebar_shows_its_row_and_the_cell_it_would_land_o
     let icon = rows.iter().find(|row| row.name() == melodic).and_then(|row| row.icon);
     let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
     assert_eq!(label, Some((icon, melodic.clone())), "the label is the row's icon and name");
-    assert_eq!(reader.drag_from(), Some(Focus::Row(melodic)));
+    assert_eq!(reader.drag_from(), Some(Focus::Row(ListRowId::new(&melodic))));
     assert_eq!(reader.landing(), Some((onto.clone(), LandingKind::Onto)));
     assert!(reader.sidebar_cursor().is_some(), "the sidebar keeps the keys while the drag goes on");
     reader.press(Key::Escape);

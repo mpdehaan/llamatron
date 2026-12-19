@@ -100,10 +100,12 @@ impl PageAddress {
             (&PageAddress::Clip { track, scene }, _) => {
                 let patterns = patterns(track, scene)?;
                 let under = match cursor {
-                    Some(Focus::Row(name)) if patterns.contains(name) => Some(name),
-                    _ => patterns.first(),
+                    Some(Focus::Row(row)) if patterns.iter().any(|each| each == row.name()) => {
+                        Some(row.name())
+                    }
+                    _ => patterns.first().map(String::as_str),
                 };
-                under.map(|name| PageAddress::pattern(name))
+                under.map(PageAddress::pattern)
             }
             _ => None,
         }

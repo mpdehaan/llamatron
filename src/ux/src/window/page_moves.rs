@@ -182,7 +182,7 @@ pub fn picked(details: &UiDetailsDescription, name: &FieldId) -> Option<UiPageMo
 pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
     let name = match place {
         Focus::NewItem => return adding_row(details),
-        Focus::Row(name) => name,
+        Focus::Row(row) => row.name(),
         _ => return UiPageMove::Nothing,
     };
     let is_patterns = details.chosen_tab().is_some_and(|tab| tab.name == Some(PATTERNS));

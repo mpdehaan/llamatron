@@ -8,6 +8,7 @@ use llamatron_core::editing::refused::Refused;
 
 use crate::commands::dialog::Dialog;
 use crate::objects::ids::{SceneId, TrackId};
+use crate::pages::lists::ListRowId;
 
 /// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, the
 /// item of a list it renamed, which every page open on it follows, and what it asks the program to do, where it gives
@@ -49,7 +50,7 @@ pub enum ProgramRequest {
 /// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange, or
 /// the cell of a scene and a track; the song's own cell there, where no track is left; a row of the sidebar's list, by its item's name; a new item's row
 /// there, its page opened; the heading of a group of patterns in the sidebar's list, by the group's name; Arrange of the song turned to; a new pattern's page opened; a row of the list on
-/// the page shown, by its name; or a kit's voice, counted from 1, by its name as it now stands.
+/// the page shown, by its identity; or a kit's voice, counted from 1, by its name as it now stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
@@ -63,7 +64,7 @@ pub enum FocusAfter {
     GroupHeading(String),
     Arrange,
     Pattern(String),
-    PageRow(String),
+    PageRow(ListRowId),
     Voice(usize),
 }
 

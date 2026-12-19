@@ -20,6 +20,7 @@ use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::objects::generators::registry::{listed_generator, GENERATOR_REGISTRY};
 use crate::objects::naming::name_order;
 use crate::objects::{clip, scene, track};
+use crate::pages::lists::row_ids;
 
 /// Add, on More Generators: a generator chosen among those the holder may list, by its kind and name; refused where the
 /// set has none. The cursor then on its row.
@@ -56,7 +57,10 @@ fn list_chosen(
         return Ok(Outcome::default());
     };
     holder.list_generator(scope, name)?;
-    Ok(Outcome::at(FocusAfter::PageRow(listed_generator(scope.setlist, name))))
+    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
+    let rows = holder.listed_rows(read);
+    let last = row_ids(rows.iter().map(String::as_str)).pop();
+    Ok(last.map_or_else(Outcome::default, |row| Outcome::at(FocusAfter::PageRow(row))))
 }
 
 /// The generator of a row of the holder's list, counted from 0, taken out of it; refused where the holder refuses it.
@@ -81,6 +85,12 @@ impl GeneratorOwner {
         let stored = self.stored_generators(scope);
         let names = stored.as_ref().and_then(Data::as_list).unwrap_or_default();
         names.iter().filter_map(|name| name.as_str().map(str::to_string)).collect()
+    }
+
+    /// The rows of the holder's More Generators: each generator it lists by its kind and name, in its order.
+    pub fn listed_rows(&self, scope: ReadScope<'_>) -> Vec<String> {
+        let row = |name: String| listed_generator(scope.setlist(), &name);
+        self.listed(scope).into_iter().map(row).collect()
     }
 
     /// The names the holder may list: every generator of the set of a kind its track suits, ordered by their kinds'

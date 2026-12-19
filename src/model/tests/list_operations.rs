@@ -38,6 +38,7 @@ use llamatron_model::objects::song::ADD_TRACK;
 use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_model::objects::track::SOLO;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::lists::ListRowId;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
 use llamatron_strings::text::messages::MSG_COPIED_TO;
 use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD, MSG_NEW_SCENE_WORD};
@@ -304,7 +305,11 @@ fn a_pattern_dropped_on_a_clips_patterns_goes_in_at_the_rows_place_or_after_the_
     add_pattern(&mut set, THIRD_RIFF).expect("a third riff");
     let third = || vec![Answer::Name(THIRD_RIFF.to_string())];
     let after = focus_after(&mut set, &INSERT_CLIP_PATTERN, clip_row(cell, SECOND_PLACE), third());
-    assert_eq!(after, Some(FocusAfter::PageRow(THIRD_RIFF.to_string())), "the cursor on its row");
+    assert_eq!(
+        after,
+        Some(FocusAfter::PageRow(ListRowId::new(THIRD_RIFF))),
+        "the cursor on its row"
+    );
     assert_eq!(clip_patterns(&set, scene, track), [RIFF, THIRD_RIFF, SECOND_RIFF]);
     let past_the_last = clip_patterns(&set, scene, track).len();
     apply(&mut set, &INSERT_CLIP_PATTERN, clip_row(cell, past_the_last), third())
@@ -322,7 +327,7 @@ fn a_row_of_a_clips_patterns_moved_down_or_up_takes_the_place_answered() {
     let to = |place: usize| vec![Answer::Number(i64::try_from(place).expect("a small place"))];
     let down =
         focus_after(&mut set, &MOVE_CLIP_PATTERN, clip_row(cell, FIRST_PLACE), to(THIRD_PLACE));
-    assert_eq!(down, Some(FocusAfter::PageRow(RIFF.to_string())), "the cursor on its row");
+    assert_eq!(down, Some(FocusAfter::PageRow(ListRowId::new(RIFF))), "the cursor on its row");
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF, THIRD_RIFF, RIFF]);
     apply(&mut set, &MOVE_CLIP_PATTERN, clip_row(cell, THIRD_PLACE), to(FIRST_PLACE))
         .expect("moved up");

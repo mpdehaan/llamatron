@@ -77,3 +77,8 @@ pub const RENAMED_VOICE: &str = "deep snare";
 /// the tests step onto a MIDI CC.
 pub const MATRIX_TRACK: &str = "lead";
 pub const MATRIX_LANE: usize = 1;
+/// The patterns of the clip's Patterns the user found a fault with (2026-12-19), "pattern-9, pattern-1, pattern-9,
+/// foo": the pattern named twice, the one between and the one after.
+pub const REPEATED_PATTERN: &str = "pattern-9";
+pub const BETWEEN_PATTERN: &str = "pattern-1";
+pub const AFTER_PATTERN: &str = "foo";

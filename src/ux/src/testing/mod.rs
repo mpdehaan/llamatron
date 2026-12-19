@@ -18,7 +18,7 @@ use std::path::Path;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role};
-use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::page::Caption;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
@@ -206,11 +206,19 @@ impl UiDescriptionReader {
         self.carry_from(from, onto)
     }
 
+    /// Press a place of the page and move it over another place of the page, else of the sidebar's list, as a person
+    /// drags it, not yet letting go; the step that lets go there, none where either is not shown.
+    pub fn carry_place(&mut self, from: &Focus, onto: &Focus) -> Option<UiUserInput> {
+        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let from = UiTargetTable::of(places).target(from)?;
+        self.carry_from(from, onto)
+    }
+
     /// Press a row of the sidebar's list by its name, whatever the page shows, and move it over a place of the page,
     /// else of the sidebar's list, not yet letting go; the step that lets go there, none where either is not shown.
     pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) -> Option<UiUserInput> {
         let places = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
-        let from = UiTargetTable::of(places).target(&Focus::Row(name.to_string()))?;
+        let from = UiTargetTable::of(places).target(&Focus::Row(ListRowId::new(name)))?;
         self.carry_from(from, onto)
     }
 
@@ -667,7 +675,7 @@ impl UiDescriptionReader {
                 .map(|row| row.header.name.as_str()),
             Focus::Tab(name) => return name.label(),
             Focus::Section(section) => Some(section.shown_name()),
-            Focus::Row(name) => Some(name.as_str()),
+            Focus::Row(row) => Some(row.name()),
             Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
             Focus::Group(group) => return self.group_title(group),
             Focus::Field(id) => {
