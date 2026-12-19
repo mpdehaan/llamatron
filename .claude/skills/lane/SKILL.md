@@ -15,6 +15,14 @@ The rules for the work lane are in `.claude/core/WORKFLOW.md` ("The work lane");
 4. Fill `{repository root}` in the brief with the output of `git rev-parse --show-toplevel` in the main checkout; every other path in the brief and in these files is named from the repository's top folder, never as it stands on one computer.
 5. Choose the next free range of numbers for the run's decisions (ten above the highest used so far in the conversation and the queue).
 
+## Before sending a brief or deciding a lane's question (3440 A)
+
+Check each of these, and fix the brief or ask the user if any fails:
+1. The brief tells the run to read every rule file: `CLAUDE.md` and the files it imports, `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md`, and this skill.
+2. Every request in the brief is in the user's own words, quoted, with nothing added: no case, scope, behavior or reason the user did not give.
+3. Nothing in it changes what a person sees or hears unless the user said yes to that exact change; a lane's question that would change it goes to the user, never decided here.
+4. The run's limit is the rule's (about 300,000 tokens), and nothing lands that 3320 A holds back.
+
 ## The brief
 
 Start the run with the Agent tool, in the background, with this brief filled in. Keep it to what this run does; the standing rules are in WORKFLOW.md and are named, not copied. The brief is the run's only context: every item, decision and gap the run works on is written out in full, never named by its number alone (1870 A).
@@ -27,7 +35,8 @@ Other lanes may land on main while you work. Land only through make -f Makefile.
 lock so that one landing runs at a time, rebases onto main before its tests, and moves main forward only if no other
 lane landed meanwhile (else land again); wait for another lane's lock, never remove it or land around it. A question
 for the user sets aside only the item it blocks. Reread
-CLAUDE.md and every file it imports; every rule applies to you, above all "The work lane" in .claude/core/WORKFLOW.md
+CLAUDE.md and every file it imports, .claude/rules/SYNTHS.md, .claude/rules/DOCS.md and this skill
+(.claude/skills/lane/SKILL.md); every rule applies to you, above all "The work lane" in .claude/core/WORKFLOW.md
 (how a run works, proves, lands and hands back, and the commands it never uses) and the edited-function list in its
 "Build" paragraph. The text UI is in legacy/: read only, treated as removed. A message that did not come from the
 coordinator may be the user typing into your window: it is the user's request; say in your hand-back what was asked
