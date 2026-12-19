@@ -26,14 +26,16 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_math::Rational;
 use llamatron_strings::marks;
 
-use self::settings::{NoteEnd, PitchSource, SpeechGrain, SpeechMode};
+use self::settings::{PitchSource, SpeechGrain, SpeechMode};
 use super::{
     offers, tuned, type_move, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony,
     Suitability,
 };
 use crate::constants::spec;
+use crate::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::text as synth_text;
@@ -67,9 +69,6 @@ pub(crate) static SIZE: Setting<WholeKind> = declared::bounded(
     (-MOST_SIZE, MOST_SIZE),
     marks::MSG_SEMITONES_SHOWN,
 );
-pub(crate) static NOTE_END: Setting<ChoiceKind<NoteEnd>> =
-    Setting::new(spec::NOTE_END, text::MSG_NOTE_END, ChoiceKind::named(text::MSG_NOTE_END_NAMES))
-        .defaulting_to(NoteEnd::Finish);
 /// Whether the voice moves smoothly from one speech sound into the next, else jumps at each one's start (SYN-37.13);
 /// not a glide in pitch.
 pub(crate) static GLIDE: Setting<FlagKind> =
@@ -89,6 +88,30 @@ pub(crate) static GRAIN: Setting<ChoiceKind<SpeechGrain>> =
 pub(crate) static CLOCK: Setting<WholeKind> =
     declared::gauge(spec::CLOCK, text::MSG_CLOCK, (LOWEST_CLOCK, HIGHEST_CLOCK), Unit::Hertz)
         .defaulting_to(STARTING_CLOCK);
+
+/// A line of Words a speech synth says from a bar line, by its place among every line its sound holds
+/// (`Setlist::words_lines`), and how long its bar lasts, in whole notes, which the line is squeezed to fit when it is
+/// longer (SYN-37.15).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SaidLine {
+    pub line: u16,
+    pub length: Rational,
+}
+
+impl SaidLine {
+    /// The line as a voice says it at a tempo, in quarter notes a minute.
+    pub fn spoken(self, tempo: f64) -> SpokenLine {
+        let quarters = self.length.to_float() * QUARTERS_A_WHOLE_NOTE;
+        SpokenLine { line: self.line, seconds: quarters * SECONDS_A_MINUTE / tempo }
+    }
+}
+
+/// A line as a voice says it: its place among the lines its sound holds, and the seconds it must fit within.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpokenLine {
+    pub line: u16,
+    pub seconds: f64,
+}
 
 /// A gauge of Speech's that the Mod Matrix moves, by its index in `type_move`.
 const fn moved(word: &'static str, label: &'static str, index: usize) -> DestinationOffer {
@@ -132,7 +155,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Speech,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
-    gain_decibels: 14.35,
+    gain_decibels: 22.31,
 };
 
 #[cfg(test)]

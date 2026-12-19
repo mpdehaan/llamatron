@@ -43,6 +43,9 @@ const PREVIEW_SCALE_MARK: char = '\u{2}';
 pub const PREVIEW_SCALE_KEY: &str = "\u{1}chromatic on C";
 const PREVIEW_STEPS: usize = 16;
 const PREVIEW_STEP_SIZE: &str = "1/16";
+/// A speech synth's preview's steps, a quarter each, so that its sixteen steps are four bars, one for each line it
+/// says (SYN-37.15).
+const SPEECH_STEP_SIZE: &str = "1/4";
 /// The octave a melody's preview plays in, middle C's, which a scale listened to starts from too.
 pub const PREVIEW_OCTAVE: i128 = 5;
 /// A run up and down C major, as degrees of the chromatic scale counted from 1.
@@ -244,9 +247,11 @@ fn quarters_row<T>(items: &[T], cell: fn(&T) -> Data) -> Data {
     Data::List(cells)
 }
 
-/// A speech synth's preview: a quarter-note C on each beat, each saying the next line of a countdown.
+/// A speech synth's preview: four bars, each saying the next line of a countdown, a quarter-note C on each bar's first
+/// beat.
 fn speech_preview() -> Data {
     let mut data = sixteenths();
+    data.set(PatternWords::STEP_SIZE, Data::text(SPEECH_STEP_SIZE));
     let words = names::MSG_PREVIEW_WORDS;
     data.set(PatternRowWords::DEGREE, quarters_row(&words, |_| Data::Whole(PREVIEW_DEGREE)));
     data.set(PatternRowWords::OCTAVE, quarters_row(&words, |_| Data::Whole(PREVIEW_OCTAVE)));
@@ -305,9 +310,9 @@ mod tests {
         }
     }
 
-    /// A speech synth's preview says 3, 2, 1 and go, each on a quarter-note C on its beat.
+    /// A speech synth's preview says 3, 2, 1 and go, one a bar, a quarter-note C on each bar's first beat.
     #[test]
-    fn a_speech_preview_counts_down_on_a_quarter_note_c_each_beat() {
+    fn a_speech_preview_counts_down_a_bar_a_line_on_a_quarter_note_c() {
         let preview = Pattern::from_data(&starting_preview(PreviewKind::Speech)).expect("it reads");
         assert_eq!(preview.step_count(), PREVIEW_STEPS as i128);
         let beats = [0, 4, 8, 12];

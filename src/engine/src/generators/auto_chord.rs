@@ -122,7 +122,6 @@ mod tests {
             velocity: WRITTEN_VELOCITY,
             glide: NoteGlide::Off,
             name: NoteName::C,
-            words_line: None,
         }
     }
 

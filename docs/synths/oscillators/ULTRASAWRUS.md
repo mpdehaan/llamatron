@@ -3,6 +3,10 @@
 Ultrasawrus is up to 64 stacked saws in stereo, for wide leads, pads and
 chords.
 
+> [!TIP]
+> Ultrasawrus sounds better with no filter in its chain. Set Type on the
+> Filter tab to (none).
+
 ![Ultrasawrus on the Oscillators tab, with its saws and layers](../../screenshots/osc_ultrasawrus.png)
 
 | Setting | What it does |

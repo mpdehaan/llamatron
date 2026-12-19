@@ -30,7 +30,7 @@ use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polypho
 use llamatron_synthesis::synth::sound::settings::GlideShape;
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
 use llamatron_tests::sounds::{
-    list, modded_only, moved, sent_spec, settings, shown_rows, source_word, SAID_LINE_PLACE,
+    list, modded_only, moved, sent_spec, settings, shown_rows, source_word,
 };
 use llamatron_tests::{set_text, test_names};
 
@@ -129,7 +129,7 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
-        words_line: SAID_LINE_PLACE,
+        words_line: None,
     };
     engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
     engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));
@@ -725,7 +725,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             pitch,
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
-            words_line: SAID_LINE_PLACE,
+            words_line: None,
         };
         engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
         engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));

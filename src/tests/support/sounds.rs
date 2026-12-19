@@ -16,6 +16,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_synthesis::synth::oscillators::speech::SpokenLine;
 
 use crate::test_names::SAID_LINE;
 
@@ -28,8 +29,12 @@ pub fn sent_spec(instrument: &Instrument) -> Data {
     said_spec(instrument, &[SAID_LINE])
 }
 
-/// The place of the line of Words every test's note says (`test_names::SAID_LINE`): the first a sent spec holds.
-pub const SAID_LINE_PLACE: Option<u16> = Some(0);
+/// The line of Words every test's voice says (`test_names::SAID_LINE`), the first a sent spec holds, in a bar longer
+/// than any line a test says, so that it is said at its own pace.
+pub const SAID_LINE_PLACE: Option<SpokenLine> =
+    Some(SpokenLine { line: 0, seconds: ROOMY_BAR_SECONDS });
+/// A bar longer than any line the tests say, in seconds.
+const ROOMY_BAR_SECONDS: f64 = 60.0;
 
 /// The spec playback sends the backend for a built-in instrument in a set whose lines are those given.
 pub fn said_spec(instrument: &Instrument, lines: &[&str]) -> Data {

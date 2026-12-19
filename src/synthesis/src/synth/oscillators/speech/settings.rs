@@ -17,9 +17,7 @@ use super::line::Phrase;
 use super::toy::{Toy, ToyBuild, ToyGlide};
 use super::toy_frames::{toy_frames, Rounding, ToyFraming};
 use super::toy_moves::{ToyGauge, ToyGauges};
-use super::{
-    text, BREATH, BUZZ, CLOCK, CONSONANTS, GLIDE, GRAIN, MODE, NOTE_END, PACE, PITCH, SIZE,
-};
+use super::{text, BREATH, BUZZ, CLOCK, CONSONANTS, GLIDE, GRAIN, MODE, PACE, PITCH, SIZE};
 use crate::constants::{spec, tabs};
 use crate::dsp::PERCENT;
 use crate::registry::part_heading;
@@ -49,20 +47,6 @@ pub(crate) enum PitchSource {
 impl ClosedSet for PitchSource {
     const ALL: &'static [PitchSource] = &[PitchSource::Note, PitchSource::Spoken];
     const WORDS: &'static [&'static str] = &[spec::NOTE, spec::SPOKEN];
-}
-
-/// What the line does as its note ends: stops with it, finishes whole, holds its last vowel, or loops.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum NoteEnd {
-    Stop,
-    Finish,
-    Hold,
-    Loop,
-}
-
-impl ClosedSet for NoteEnd {
-    const ALL: &'static [NoteEnd] = &[NoteEnd::Stop, NoteEnd::Finish, NoteEnd::Hold, NoteEnd::Loop];
-    const WORDS: &'static [&'static str] = &[spec::STOP, spec::FINISH, spec::HOLD, spec::LOOP];
 }
 
 /// How finely the toy's lattice holds its numbers: in its own few bits, or in full.
@@ -103,7 +87,6 @@ impl HasLayout for SpeechOscillators {
             ObjectSetting::of(&MODE),
             ObjectSetting::of(&PITCH),
             ObjectSetting::of(&SIZE),
-            ObjectSetting::of(&NOTE_END),
             ObjectSetting::of(&GLIDE),
         ];
         let words = vec![ObjectSetting::of(&PACE), ObjectSetting::of(&CONSONANTS)];
@@ -181,7 +164,6 @@ impl SpeechOscillators {
             lines: lines.iter().map(frames_of_line).collect(),
             rounding,
             gauges,
-            note_end: self.get(&NOTE_END),
             glide: if self.get(&GLIDE) { ToyGlide::Moves } else { ToyGlide::Steps },
         };
         CompiledOscillators::Speech(Box::new(Toy::new(build, rate)))
@@ -241,7 +223,7 @@ mod tests {
 
     #[test]
     fn the_voice_and_words_columns_hold_their_settings_in_every_mode() {
-        let voice = [spec::MODE, spec::SPEECH_PITCH, spec::SIZE, spec::NOTE_END, spec::SOUND_GLIDE];
+        let voice = [spec::MODE, spec::SPEECH_PITCH, spec::SIZE, spec::SOUND_GLIDE];
         let words_column = [spec::PACE, spec::CONSONANTS];
         for mode in SpeechMode::WORDS {
             let columns = shown_columns(mode);

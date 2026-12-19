@@ -7,6 +7,7 @@
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::objects::choices::guitar::StrumDirection;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::Rendered;
@@ -125,9 +126,9 @@ pub struct NoteEvent {
     pub end: Rational,
     pub midi_number: i64,
     pub velocity: i64,
-    /// The line of its pattern's Words the note says, by its place in the list, which only a speech synth reads; None
-    /// where the pattern has no Words, and for a keyswitch.
-    pub words_line: Option<u16>,
+    /// The line of Words a bar line starts, on the note that says it (`said_lines::line_notes`), which only a speech
+    /// synth hears; None for every note the clip plays and for a keyswitch.
+    pub words_line: Option<SaidLine>,
 }
 
 /// A clip's notes as NoteEvents, and the clip's total length.
@@ -187,7 +188,7 @@ fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational)
                     end,
                     midi_number: *midi_number,
                     velocity: note.velocity,
-                    words_line: note.words_line,
+                    words_line: None,
                 });
             }
         }
@@ -236,7 +237,7 @@ fn strummed_events(
             end: heard.end_of(&note),
             midi_number: note.midi,
             velocity: faded(note.velocity, fading),
-            words_line: note.words_line,
+            words_line: None,
         };
         if event.end > event.start {
             events.push(event);

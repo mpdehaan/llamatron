@@ -375,7 +375,8 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
             midi.push(at(*start, CONTROL_CHANGE, i64::from(PAN_CONTROL), pan));
         }
     }
-    for note in &timed.notes {
+    // A note saying a line of Words is a speech synth's alone.
+    for note in timed.notes.iter().filter(|note| note.words_line.is_none()) {
         let kind = if note.velocity == 0 { NOTE_OFF_STATUS } else { NOTE_ON_STATUS };
         midi.push(at(note.seconds, kind, note.pitch, note.velocity));
     }

@@ -20,8 +20,8 @@ pub(in super::super) const VOICE_BAR: f32 = 47.0;
 /// Klatt's level of frication in a voiceless fricative and in a plosive's burst, in dB.
 const FRICATION: f32 = 60.0;
 /// The level of aspiration in h, WH and a voiceless plosive's release, in dB: Klatt gives no single value, so it is
-/// a starting value tuned by ear.
-const ASPIRATION: f32 = 60.0;
+/// 12 dB under a fricative's frication, so that the breath after p, t, k and h sits under the vowels (3461 A).
+const ASPIRATION: f32 = 48.0;
 /// h's first bandwidth, widened from the next vowel's (Klatt 1980's text), in Hz.
 const ASPIRATE_FIRST_BANDWIDTH: f32 = 300.0;
 const fn formants(

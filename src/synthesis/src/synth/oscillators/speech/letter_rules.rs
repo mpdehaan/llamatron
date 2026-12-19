@@ -157,6 +157,15 @@ mod tests {
         assert_eq!(sound_names_of("GO").concat(), "gOW");
     }
 
+    /// A y ending a word after a vowel and a consonant is IY, as General American says it (3462 A): "body" is bAAdIY,
+    /// where the rule's context, written in the wrong order, never matched and the y fell through to IH; "cry", after
+    /// consonants alone, is still AY.
+    #[test]
+    fn a_final_y_after_a_vowel_and_a_consonant_reads_as_iy() {
+        assert_eq!(sound_names_of("BODY").concat(), "bAAdIY");
+        assert!(sound_names_of("CRY").concat().ends_with("AY"));
+    }
+
     #[test]
     fn a_left_context_reads_every_symbol_so_an_edge_before_consonants_holds() {
         let many = sound_names_of("MANY").concat();

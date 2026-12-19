@@ -11,10 +11,14 @@
 //! its exact fractional period follows Plaits' `plaits/dsp/speech/lpc_speech_synth.cc` (MIT; Emilie Gillet), and the
 //! staircase's steps stmlib's one-sample-delayed BLEP (MIT; Emilie Gillet).
 
+use std::f64::consts::TAU;
+
 use super::constants::chip::{CHIRP, INTERPOLATION_SHIFTS};
-use super::settings::NoteEnd;
-use super::toy_frames::{Rounding, ToyFrame, LOUDEST_ENERGY, ORDER, TABLE_UNIT};
+use super::toy_frames::{
+    Rounding, ToyFrame, LOUDEST_ENERGY, ORDER, TABLE_UNIT, TOY_FRAMES_A_SECOND,
+};
 use super::toy_moves::{ToyGauges, ToyLive, ToyMoves};
+use super::SpokenLine;
 use crate::dsp::blep::{next_sample, this_sample};
 use crate::dsp::Biquad;
 use crate::synth::oscillators::{frequency_of, OscillatorSample, SampledNote};
@@ -82,6 +86,33 @@ pub(super) fn excitation_level(is_voiced: bool) -> f64 {
     }
 }
 
+/// The chirp's power at a frequency, in hertz, as a share of its power where the voice's first formants lie, held above
+/// a floor: the coloring the chirp gives every voiced frame, which a frame's target spectrum is divided by so that the
+/// lattice and the chirp together give the target's shape, not a voice muffled by the chirp's own fall of about 20 dB
+/// from 250 Hz to 3.5 kHz. Taken against the chirp's power at 250 Hz, the low formants keep the level they were heard
+/// at against the consonants' noise, and only the upper formants are raised. The floor keeps the lattice from being
+/// asked for more gain than its fixed-point arithmetic holds where the chirp has next to nothing.
+pub(super) fn chirp_power_at(frequency: f64) -> f64 {
+    (chirp_power(frequency) / chirp_power(CHIRP_REFERENCE_HZ)).max(CHIRP_FLOOR)
+}
+
+/// The chirp's power at a frequency, in hertz: its transform's square, its entries as shares of a full byte.
+fn chirp_power(frequency: f64) -> f64 {
+    let angle = TAU * frequency / CHIRP_CLOCK;
+    let (mut real, mut imaginary) = (0.0, 0.0);
+    for (place, entry) in CHIRP.iter().enumerate() {
+        let share = f64::from(*entry) / BYTE_FULL;
+        real += share * (angle * place as f64).cos();
+        imaginary -= share * (angle * place as f64).sin();
+    }
+    real * real + imaginary * imaginary
+}
+
+/// Where the chirp's power is taken as its own level: 250 Hz, among the voice's first formants, near the chirp's peak.
+const CHIRP_REFERENCE_HZ: f64 = 250.0;
+/// The least of the chirp's power a frame's spectrum is divided by, 20 dB under its power at the reference.
+const CHIRP_FLOOR: f64 = 0.01;
+
 /// The chirp's root-mean-square level a sample, spread over the longest period, as a share of a full byte.
 fn chirp_level() -> f64 {
     (CHIRP_POWER / LONGEST_CHIP_PERIOD).sqrt()
@@ -112,6 +143,8 @@ pub(crate) struct ToyState {
     line: Option<usize>,
     /// How far into its line the voice reads, in frames, and how far the lattice's clock has run into its next sample.
     position: f64,
+    /// How much faster than built the line is read, so that a line longer than its bar fits it; 1 for one that fits.
+    squeeze: f64,
     clock_time: f64,
     /// The frame, counted from the line's start, and the step of its interpolation last worked out.
     step: Option<(u64, usize)>,
@@ -133,12 +166,11 @@ pub(crate) struct ToyState {
     is_started: bool,
 }
 
-/// What Toy is built from: each line's frames, the rounding, the gauges the Mod Matrix moves, Note end and Glide.
+/// What Toy is built from: each line's frames, the rounding, the gauges the Mod Matrix moves, and Glide.
 pub(crate) struct ToyBuild {
     pub(crate) lines: Vec<Vec<ToyFrame>>,
     pub(crate) rounding: Rounding,
     pub(crate) gauges: ToyGauges,
-    pub(crate) note_end: NoteEnd,
     pub(crate) glide: ToyGlide,
 }
 
@@ -162,13 +194,22 @@ impl Toy {
         Toy { built, speaker, rate, breath_scale }
     }
 
-    /// Start a voice saying the line its note says from its first frame, none where the note has none or the line is
-    /// empty. The noise register, the output's staircase and speaker and the Mod Matrix's moves go on as they were, so
-    /// that a note struck on a sounding voice starts without a click.
-    pub(crate) fn begin(&self, state: &mut ToyState, line: Option<u16>) {
-        let line = line
-            .map(usize::from)
-            .filter(|at| self.built.lines.get(*at).is_some_and(|frames| !frames.is_empty()));
+    /// Start a voice saying a line from its first frame, read faster where it is longer than the seconds it must fit;
+    /// none where there is no line or the line is empty. The noise register, the output's staircase and speaker and the
+    /// Mod Matrix's moves go on as they were, so that a line started on a sounding voice starts without a click.
+    pub(crate) fn begin(&self, state: &mut ToyState, spoken: Option<SpokenLine>) {
+        let frames = spoken.and_then(|spoken| {
+            let at = usize::from(spoken.line);
+            self.built.lines.get(at).filter(|frames| !frames.is_empty()).map(|frames| (at, frames))
+        });
+        let line = frames.map(|(at, _)| at);
+        let squeeze = match (frames, spoken) {
+            (Some((_, frames)), Some(spoken)) if spoken.seconds > 0.0 => {
+                let natural = frames.len() as f64 / TOY_FRAMES_A_SECOND;
+                (natural / spoken.seconds).max(1.0)
+            }
+            _ => 1.0,
+        };
         let (speaker, moves) = if state.is_started {
             (state.speaker, state.moves)
         } else {
@@ -176,6 +217,7 @@ impl Toy {
         };
         *state = ToyState {
             line,
+            squeeze,
             noise: state.noise | 1,
             held: state.held,
             next: state.next,
@@ -207,10 +249,10 @@ impl Toy {
         while state.clock_time >= 1.0 {
             state.clock_time -= 1.0;
             let fraction = (state.clock_time / advance).min(1.0);
-            let new = match self.frame_place(frames, state.position, note.released) {
+            let new = match frame_place(frames, state.position) {
                 Some(place) => {
                     let consonant = 1.0 + place.target.noisy * (live.consonant_speed - 1.0);
-                    state.position += live.frames_a_sample * consonant;
+                    state.position += live.frames_a_sample * consonant * state.squeeze;
                     self.clock_sample(state, place, &live)
                 }
                 None => {
@@ -226,38 +268,6 @@ impl Toy {
         state.next += state.held;
         let out = state.speaker.process(value);
         OscillatorSample::ending((out, is_over && state.held == 0.0))
-    }
-
-    /// Which frame a reading position reads, and how far into it: by Note end, past the line's end, the line again
-    /// (Loop) or its last voiced frame (Hold) while the note is held, else nothing.
-    fn frame_place(
-        &self,
-        frames: &[ToyFrame],
-        position: f64,
-        released: Option<f64>,
-    ) -> Option<FramePlace> {
-        let count = position.floor() as u64;
-        let frame = count as usize;
-        let share = position.fract();
-        let is_held = released.is_none();
-        if self.built.note_end == NoteEnd::Stop && !is_held {
-            return None;
-        }
-        let reading = |frame: usize| {
-            let previous = frame.checked_sub(1).map_or(ToyFrame::default(), |at| frames[at]);
-            FramePlace { previous, target: frames[frame], share, count }
-        };
-        if frame < frames.len() {
-            return Some(reading(frame));
-        }
-        match self.built.note_end {
-            NoteEnd::Loop if is_held => Some(reading(frame % frames.len())),
-            NoteEnd::Hold if is_held => {
-                let last = frames[frames.iter().rposition(|frame| frame.is_voiced)?];
-                Some(FramePlace { previous: last, target: last, share: 1.0, count })
-            }
-            _ => None,
-        }
     }
 
     /// One sample of the lattice at its clock.
@@ -378,6 +388,16 @@ struct FramePlace {
     count: u64,
 }
 
+/// Which frame a reading position reads, and how far into it; nothing past the line's end, where the line has been said
+/// whole, whatever the notes do (SYN-37.15).
+fn frame_place(frames: &[ToyFrame], position: f64) -> Option<FramePlace> {
+    let count = position.floor() as u64;
+    let frame = count as usize;
+    let target = *frames.get(frame)?;
+    let previous = frame.checked_sub(1).map_or(ToyFrame::default(), |at| frames[at]);
+    Some(FramePlace { previous, target, share: position.fract(), count })
+}
+
 /// A frame's voicing as a share: 1 voiced, 0 unvoiced.
 fn voicing_of(frame: &ToyFrame) -> f64 {
     if frame.is_voiced {
@@ -475,10 +495,12 @@ mod tests {
     use crate::synth::testing::part_of;
 
     const MIDDLE_C: f64 = 60.0;
-    const FIRST_LINE: Option<u16> = Some(0);
+    /// A bar longer than any line the tests say, in seconds.
+    const ROOMY_BAR: f64 = 10.0;
+    const FIRST_LINE: Option<SpokenLine> = Some(SpokenLine { line: 0, seconds: ROOMY_BAR });
 
-    /// A second of Toy saying the line of a note among some lines, at a Grain.
-    fn said(lines: &[&str], line: Option<u16>, grain: &str) -> Vec<f64> {
+    /// A second of Toy saying a line among some lines, at a Grain.
+    fn said(lines: &[&str], line: Option<SpokenLine>, grain: &str) -> Vec<f64> {
         let mut spec = part_of(spec::SPEECH, &[(spec::SPEECH_GRAIN, Data::text(grain))]);
         spec.set(spec::WORDS, Data::List(lines.iter().map(|line| Data::text(line)).collect()));
         let part = compiled(&spec, RATE);
@@ -512,11 +534,45 @@ mod tests {
     #[test]
     fn a_note_with_no_line_or_an_empty_one_or_past_the_list_sounds_nothing() {
         let hello = "hello";
-        let past_the_list = Some(1);
+        let past_the_list = Some(SpokenLine { line: 1, seconds: ROOMY_BAR });
         for (lines, line) in
             [(&[hello][..], None), (&[""][..], FIRST_LINE), (&[hello][..], past_the_list)]
         {
             assert_eq!(loudness(&said(lines, line, spec::FOUR_BIT)), 0.0, "{lines:?} {line:?}");
         }
+    }
+
+    /// The chirp falls about 20 dB from the voice's first formants to its third, which a voiced frame is divided by so
+    /// that the upper formants are heard where Klatt's targets put them, rather than muffled.
+    #[test]
+    fn the_chirps_fall_toward_the_upper_formants_is_made_up_for() {
+        let (first_formants, third_formant) = (CHIRP_REFERENCE_HZ, 3000.0);
+        assert_eq!(chirp_power_at(first_formants), 1.0);
+        let fallen = 0.1;
+        assert!(chirp_power_at(third_formant) < fallen, "{}", chirp_power_at(third_formant));
+        assert!(chirp_power_at(third_formant) >= CHIRP_FLOOR);
+    }
+
+    /// Where a playing last sounds, in seconds.
+    fn last_sound_seconds(samples: &[f64]) -> f64 {
+        let silent = 1e-4;
+        samples.iter().rposition(|value| value.abs() > silent).unwrap_or(0) as f64 / RATE
+    }
+
+    #[test]
+    fn a_line_longer_than_its_bar_is_said_whole_within_it_and_a_shorter_one_at_its_own_pace() {
+        let line = "hello there";
+        let natural = last_sound_seconds(&said(&[line], FIRST_LINE, spec::FOUR_BIT));
+        let bar = natural / 2.0;
+        let squeezed = Some(SpokenLine { line: 0, seconds: bar });
+        let fitted = last_sound_seconds(&said(&[line], squeezed, spec::FOUR_BIT));
+        // The speaker's roll-off and the lattice ring on for a moment after the last frame.
+        let (ringing, most_of_the_bar) = (0.03, 0.8);
+        assert!(fitted <= bar + ringing, "said in {fitted:.3} s, the bar lasting {bar:.3} s");
+        let said_whole = fitted > bar * most_of_the_bar;
+        assert!(said_whole, "said whole, not cut: {fitted:.3} s of {bar:.3} s");
+        let roomy = Some(SpokenLine { line: 0, seconds: natural * 2.0 });
+        let unsqueezed = last_sound_seconds(&said(&[line], roomy, spec::FOUR_BIT));
+        assert_eq!(unsqueezed, natural, "a line that fits its bar keeps its own pace");
     }
 }

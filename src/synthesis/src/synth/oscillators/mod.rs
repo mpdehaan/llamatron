@@ -151,9 +151,9 @@ pub struct OscillatorState {
     pub(crate) stringy: stringy::StringyState,
     pub(crate) organ: organ::OrganState,
     pub(crate) speech: speech::toy::ToyState,
-    /// The line of its pattern's Words the note says, which only Speech reads: the struck note's own, never carried
-    /// from a voice it takes over.
-    pub words_line: Option<u16>,
+    /// The line of Words the voice says, which only Speech reads: the one its own bar line started, never carried from a
+    /// voice it takes over.
+    pub words_line: Option<speech::SpokenLine>,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -541,9 +541,13 @@ impl CompiledOscillators {
         }
     }
 
-    /// Ready a voice's state as its note begins, with the line of its pattern's Words the note says, which only Speech
-    /// reads.
-    pub fn begin(&self, state: &mut OscillatorState, pitch: f64, words_line: Option<u16>) {
+    /// Ready a voice's state as its note begins, with the line of Words it says, which only Speech reads.
+    pub fn begin(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        words_line: Option<speech::SpokenLine>,
+    ) {
         *state = OscillatorState { words_line, ..OscillatorState::default() };
         if let CompiledOscillators::GlitchComputer(computer) = self {
             computer.begin(state, pitch);
@@ -590,6 +594,11 @@ impl CompiledOscillators {
         if let CompiledOscillators::Organ(organ) = self {
             organ.begin_among(state, keys);
         }
+    }
+
+    /// Whether the type says lines of Words, each started at a bar line, while notes only steer its pitch (SYN-37.15).
+    pub fn says_words(&self) -> bool {
+        matches!(self, CompiledOscillators::Speech(_))
     }
 
     /// Whether a note rings past its end, by an envelope of the oscillator's own.

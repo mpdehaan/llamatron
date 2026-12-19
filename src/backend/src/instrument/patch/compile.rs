@@ -11,7 +11,7 @@ use llamatron_synthesis::constants::spec::{
     AMP, EFFECTS, ENV1, ENV2, ENV3, LFOS, MATRIX, OSCILLATORS,
 };
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
-use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, PERCENT};
+use llamatron_synthesis::dsp::{Random, FIRST_TEMPO, MIDDLE_C, MOST_FRAMES, PERCENT};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
 use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FROM, WORDS};
@@ -254,6 +254,7 @@ impl Patch {
             tail_left: 0,
             controls: [0.0; CONTROL_COUNT],
             tempo_coarse: 0.0,
+            tempo: FIRST_TEMPO,
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: BlockOutcome::Silent,

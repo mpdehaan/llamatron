@@ -23,6 +23,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::MOST_FRAMES;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::audio::clock;
 use crate::constants::audio::STEREO;
@@ -62,7 +63,7 @@ pub enum AudioCommand {
         pitch: f64,
         velocity: f64,
         hit: Option<HitSamples>,
-        words_line: Option<u16>,
+        words_line: Option<SaidLine>,
     },
     Forget {
         when: f64,

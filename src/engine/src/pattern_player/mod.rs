@@ -13,7 +13,6 @@ mod kit;
 mod pass;
 pub(crate) mod step_values;
 pub(crate) mod ties;
-mod words;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -29,7 +28,7 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::rows::{
     DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
 };
-use llamatron_model::objects::pattern::{Pattern, DIRECTION, WORDS};
+use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{self, Track};
@@ -53,7 +52,6 @@ use crate::pattern_player::kit::{HitAdditions, KitNotes};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
-use crate::pattern_player::words::{mark_words_lines, WordsLines};
 use crate::pattern_plays::{played_steps, PlayedStep};
 use crate::registers::{DrawAccess, StepDraws};
 use crate::render_cache::PatternCache;
@@ -148,8 +146,6 @@ struct PlayedPattern {
     drum: bool,
     /// The octave a step plays in where it names none.
     default_octave: i64,
-    /// The pattern's lines of Words among every line a sound holds, which its notes take in turn.
-    words: WordsLines,
 }
 
 /// Plays a track's patterns in one scene, a pass at a time.
@@ -354,10 +350,6 @@ impl<'a> PatternPlayer<'a> {
             direction: pattern.get(&DIRECTION),
             drum: pattern.is_drum(),
             default_octave: self.setlist.pattern_default_octave(pattern),
-            words: WordsLines {
-                first: self.setlist.first_words_line(name),
-                count: pattern.get(&WORDS).len(),
-            },
         });
         self.played.borrow_mut().push(Rc::clone(&played));
         Ok(played)
@@ -429,8 +421,7 @@ impl<'a> PatternPlayer<'a> {
                 break;
             }
         }
-        let mut sounds = in_sequence(&so_far.sounding, pass_length, step_length);
-        mark_words_lines(&mut sounds, pattern.words);
+        let sounds = in_sequence(&so_far.sounding, pass_length, step_length);
         let played = Pass {
             sounds,
             tied_from_before: step_length * Rational::whole(so_far.leading_ties as i128),
@@ -612,7 +603,6 @@ impl<'a> PatternPlayer<'a> {
             velocity,
             glide,
             name: SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
-            words_line: None,
         };
         let scale = if drum { None } else { self.clip_scale.as_ref() };
         let root = along_scale(note, shift, scale).unwrap_or(note);

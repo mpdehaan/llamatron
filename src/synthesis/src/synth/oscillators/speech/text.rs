@@ -17,9 +17,6 @@ pub(crate) const MSG_PITCH: &str = "Pitch";
 pub(crate) static MSG_PITCH_NAMES: &[(&str, &str)] =
     &[(spec::NOTE, "Note"), (spec::SPOKEN, "Spoken")];
 pub(crate) const MSG_SIZE: &str = "Size";
-pub(crate) const MSG_NOTE_END: &str = "Note end";
-pub(crate) static MSG_NOTE_END_NAMES: &[(&str, &str)] =
-    &[(spec::STOP, "Stop"), (spec::FINISH, "Finish"), (spec::HOLD, "Hold"), (spec::LOOP, "Loop")];
 pub(crate) const MSG_GLIDE: &str = "Glide";
 pub(crate) const MSG_PACE: &str = "Pace";
 pub(crate) const MSG_CONSONANTS: &str = "Consonants";

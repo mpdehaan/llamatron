@@ -306,7 +306,7 @@ pub(crate) fn crc32(bytes: &[u8]) -> u32 {
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;
 /// The tempo a song is taken to play at until it says, in quarter notes a minute.
-pub(crate) const FIRST_TEMPO: f64 = 120.0;
+pub const FIRST_TEMPO: f64 = 120.0;
 
 #[cfg(test)]
 mod tests {

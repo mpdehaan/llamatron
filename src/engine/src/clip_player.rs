@@ -20,7 +20,7 @@ use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE, WORDS};
 use llamatron_model::objects::{scene, setlist, track};
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
@@ -46,6 +46,7 @@ use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
 use crate::registers::{draw_place, DrawAccess};
+use crate::said_lines::{line_cues, LineCue, WordsLines};
 use crate::shapes::{
     shape_values, ClipLoudness, ClipShapes, PlacedRamp, PlacedShape, PlacedVelocity, ShapeParts,
     StoredLoudness, PLACED_SHAPES, SHAPES,
@@ -156,6 +157,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
+        let lines = if counting { Vec::new() } else { self.line_cues(&plays, end) };
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
         let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         Ok(Clip {
@@ -170,7 +172,19 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             keyswitches,
             fades,
             plays: PatternPlays(plays),
+            lines,
         })
+    }
+
+    /// The line of Words each of the clip's bar lines says, the song's bars counted from the clip's start.
+    fn line_cues(&self, plays: &[PatternPlay], clip_end: Rational) -> Vec<LineCue> {
+        let bar = self.realizer.time_signature().bar_length();
+        let setlist = self.realizer.setlist();
+        let words_of = |name: &str| WordsLines {
+            first: setlist.first_words_line(name),
+            count: setlist.pattern(name).map_or(0, |pattern| pattern.get(&WORDS).len()),
+        };
+        line_cues(plays, bar, clip_end, words_of)
     }
 
     /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and those of

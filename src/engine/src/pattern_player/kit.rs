@@ -51,7 +51,6 @@ impl KitNotes {
             velocity: velocity.clamp(MIN_VELOCITY, MAX_VELOCITY),
             glide: NoteGlide::Off,
             name: SHARP_NAMES[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
-            words_line: None,
         }
     }
 

@@ -104,6 +104,8 @@ pub struct Patch {
     pub(crate) controls: [f64; CONTROL_COUNT],
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub(crate) tempo_coarse: f64,
+    /// The song's tempo now, in quarter notes a minute, which a speech synth's line is fitted to its bar by.
+    pub(crate) tempo: f64,
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
     pub(crate) playing: VoiceList,
@@ -171,6 +173,15 @@ impl Patch {
         modular.last_resonance = 0.0;
         if let Some(channel) = self.right.as_deref_mut() {
             channel.reset();
+        }
+    }
+
+    /// Whether the instrument says lines of Words, each started at a bar line, its notes only steering its pitch
+    /// (SYN-37.15).
+    pub(crate) fn says_words(&self) -> bool {
+        match &self.sound {
+            CompiledSound::Modular(modular) => modular.oscillator.says_words(),
+            CompiledSound::Drums(..) => false,
         }
     }
 
@@ -661,6 +672,7 @@ impl Patch {
 
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
+        self.tempo = tempo;
         self.lfos.set_tempo(tempo);
         self.effects.set_tempo(tempo);
     }

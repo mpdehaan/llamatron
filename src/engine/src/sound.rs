@@ -44,8 +44,6 @@ pub struct NoteSound {
     pub(crate) velocity: i64,
     pub(crate) glide: NoteGlide,
     pub(crate) name: &'static str,
-    /// The line of its pattern's Words the note says, by its place in the list, or None where the pattern has none.
-    pub(crate) words_line: Option<u16>,
 }
 
 /// Whether a note glides into the note after it.
@@ -87,7 +85,7 @@ impl Playable {
             && (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi)
         {
             let name = spelled(name);
-            return Ok(NoteSound { length, midi, velocity, glide, name, words_line: None });
+            return Ok(NoteSound { length, midi, velocity, glide, name });
         }
         let expression = Expression { velocity: Some(velocity), ..Expression::default() };
         let refusal = Note::new(spelling, expression)
@@ -134,15 +132,6 @@ impl Playable {
     fn parts(&self) -> Option<&[Playable]> {
         match self {
             Playable::Held { sound, .. } => Some(std::slice::from_ref(&**sound)),
-            Playable::Phrase { parts, .. } => Some(parts),
-            Playable::Rest(_) | Playable::Note(_) | Playable::Chord { .. } => None,
-        }
-    }
-
-    /// The sounds a held sound or a phrase plays, to change them, as parts gives them.
-    fn parts_mut(&mut self) -> Option<&mut [Playable]> {
-        match self {
-            Playable::Held { sound, .. } => Some(std::slice::from_mut(&mut **sound)),
             Playable::Phrase { parts, .. } => Some(parts),
             Playable::Rest(_) | Playable::Note(_) | Playable::Chord { .. } => None,
         }
@@ -292,7 +281,6 @@ impl ScaleNote {
             velocity: self.velocity,
             glide: self.glide,
             name: names[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
-            words_line: None,
         })
     }
 }
@@ -323,16 +311,6 @@ pub(crate) fn visit_played<'a>(
             None => visit(start, sound),
         }
         start = start + sound.place();
-    }
-}
-
-/// Visit each rest, note or chord a run of sounds plays, in order, to change it, as visit_played visits them.
-pub(crate) fn visit_played_mut(sounds: &mut [Playable], visit: &mut impl FnMut(&mut Playable)) {
-    for sound in sounds {
-        match sound.parts_mut() {
-            Some(parts) => visit_played_mut(parts, visit),
-            None => visit(sound),
-        }
     }
 }
 

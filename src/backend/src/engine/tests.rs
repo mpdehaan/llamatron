@@ -97,15 +97,18 @@ fn gliding_one_voice() -> Box<Patch> {
     patch
 }
 
-/// The line of Words every test's note says, the first its sound holds, which only a speech synth reads: one vowel,
-/// which Note end's Hold holds, so that its every cycle is alike.
-const SAID_LINE: &str = "/AA/";
-const SAID_LINE_PLACE: Option<u16> = Some(0);
-
 fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
-    let words_line = SAID_LINE_PLACE.filter(|_| kind == NOTE_ON);
     let velocity = VELOCITY;
-    EngineEvent { sample, order: 0, kind, instrument: 0, pitch, velocity, hit: None, words_line }
+    EngineEvent {
+        sample,
+        order: 0,
+        kind,
+        instrument: 0,
+        pitch,
+        velocity,
+        hit: None,
+        words_line: None,
+    }
 }
 
 /// Whether Env 2 reaches the filter's cutoff, as the sound's Disconnect filter says.
@@ -580,21 +583,21 @@ fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize
 const RISE_HAIR: f32 = 2e-4;
 
 /// Every oscillator type that plays one voice where its Voices is one, by its defaults, or at settings whose every cycle
-/// is alike: not a type that plays every key held.
+/// is alike: not a type that plays every key held, nor one that says Words, whose voice a bar line starts and its notes
+/// only steer (its own tests in `src/tests/synths/speech.rs` hold how its notes move it).
 fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
-    use llamatron_synthesis::synth::oscillators::{self, Polyphony};
+    use llamatron_synthesis::synth::oscillators::{self, Polyphony, Suitability};
     oscillators::REGISTRY
         .iter()
         .filter(|entry| entry.plays.has_voices() && entry.plays != Polyphony::Keys)
+        .filter(|entry| entry.range != Suitability::Speech)
         .map(|entry| (entry.name, steady_spec(entry.part)))
         .collect()
 }
 
-/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike, saying the
-/// test's line where it speaks.
+/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     let mut spec = part_of_defaults(part);
-    spec.set(spec::WORDS, Data::List(vec![Data::text(SAID_LINE)]));
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
         let steady = match name {
@@ -602,7 +605,6 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::SPREAD | spec::SUB | spec::BREATH => Data::whole(0),
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
-            spec::NOTE_END => spec::HOLD.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
             _ => continue,
         };

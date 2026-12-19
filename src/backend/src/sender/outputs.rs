@@ -21,6 +21,7 @@ use llamatron_midi::{
     NOTE_ON,
 };
 use llamatron_synthesis::drums::HitSamples;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::audio::clock;
 use crate::audio::player::{self, AudioCommand, Commands};
@@ -189,7 +190,7 @@ impl PortOutput {
 #[derive(Clone, Copy)]
 struct BuiltInMessage<'a> {
     bytes: &'a [u8],
-    words_line: Option<u16>,
+    words_line: Option<SaidLine>,
 }
 
 /// A MIDI message as the built-in instruments take a note: a start, an end, every note of the instrument ending, its
@@ -213,7 +214,8 @@ fn built_in_note(first: usize, shared: &Shared, message: BuiltInMessage<'_>, at:
     let hit = (engine_kind == event::NOTE_ON)
         .then(|| shared.drum_hit(&DrumHitRequest { instrument, pitch, velocity }))
         .flatten();
-    let words_line = words_line.filter(|_| engine_kind == event::NOTE_ON);
+    // A note's end keeps its line too, so that an instrument that says no Words passes it over as it did the start.
+    let words_line = words_line.filter(|_| matches!(engine_kind, event::NOTE_ON | event::NOTE_OFF));
     shared.send(AudioCommand::Note {
         when,
         kind: engine_kind,

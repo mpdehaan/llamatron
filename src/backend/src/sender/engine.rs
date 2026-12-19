@@ -21,6 +21,7 @@ use llamatron_midi::{
     ALL_NOTES_OFF, ALL_SOUND_OFF, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
 };
 use llamatron_synthesis::dsp::HIGHEST_NOTE;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::audio::clock;
 use crate::constants::wire::NO_VELOCITY;
@@ -66,7 +67,7 @@ pub struct TimedEvent {
     pub kind: u8,
     pub number: u8,
     pub value: u8,
-    pub words_line: Option<u16>,
+    pub words_line: Option<SaidLine>,
 }
 
 impl TimedEvent {

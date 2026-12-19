@@ -52,7 +52,7 @@ pub static TUNED_FROM: Setting<WholeKind> = Setting::optional(
     WholeKind::between(0, MAX_MIDI_NUMBER),
 );
 
-/// The lines a speech synth's notes say, each note by its place among them: every line the set's patterns give
+/// The lines a speech synth says, each bar line naming one by its place among them: every line the set's patterns give
 /// (`Setlist::words_lines`); none for a set with no Words.
 pub static WORDS: Setting<TextLinesKind> =
     Setting::new(spec::WORDS, synths::MSG_SAID_LINES_LABEL, TextLinesKind);

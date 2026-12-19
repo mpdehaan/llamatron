@@ -55,7 +55,6 @@ fn c_in(octave: i64) -> NoteSound {
         velocity: WRITTEN_LOUDNESS,
         glide: NoteGlide::Off,
         name: NoteName::C,
-        words_line: None,
     }
 }
 

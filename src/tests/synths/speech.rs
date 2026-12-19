@@ -5,17 +5,21 @@
 //! setting of the Toy's column, and Pitch, Glide and Size, changes what it says; and each gauge the Mod Matrix moves
 //! changes it while it sounds, without a step.
 
+use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
+use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
+use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
+use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY};
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
 use crate::synths::testing::{
     differs, energy_of, first_note, instrument, played, route, sound, text, typed, whole, CHUNK,
-    HELD_SECONDS, RATE,
+    HELD_SECONDS, PITCH, RATE, VELOCITY,
 };
 
 /// Where "hello" is heard: its first 25 ms, the toy's first frame, which lands from silence, and the span of its
@@ -100,6 +104,81 @@ fn a_line_of_words_says_no_burst_between_them() {
     let above = DECIBELS_A_DECADE * (loudest / median).log10();
     let most_above = 12.0;
     assert!(above < most_above, "the loudest span stands {above:.1} dB above the median");
+}
+
+/// How long a line under a melody is played: its whole bar, two whole notes at the song's first tempo; the melody's
+/// notes, one every 50 ms, a fifth apart in turn; and the least a line of words lasts, in seconds.
+const UNDER_A_MELODY_SECONDS: f64 = 4.0;
+const UNDER_A_MELODY_BAR: i128 = 2;
+const MELODY_STEP_SECONDS: f64 = 0.05;
+const FIFTH: f64 = 7.0;
+const PITCHES_IN_TURN: usize = 2;
+const SHORTEST_LINE_SECONDS: f64 = 1.0;
+
+/// Whether notes are struck under a line, or none.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Melody {
+    Busy,
+    Silent,
+}
+
+/// A line said through the engine from its bar line, a bar of four seconds, with a busy melody struck under it or
+/// none: a note every 50 ms, each let go halfway to the next, between the test's pitch and a fifth above.
+fn said_under_a_melody(melody: Melody) -> Vec<f32> {
+    let voice =
+        sound(&[(OSCILLATORS, typed(spec::SPEECH)), (SoundWords::FILTER, typed(spec::NONE))]);
+    let spec = said_spec(&instrument(voice), &[WORDS_LINE]);
+    let mut engine = AudioEngine::new(RATE, None);
+    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    let bar = Rational::whole(UNDER_A_MELODY_BAR);
+    let step = (MELODY_STEP_SECONDS * RATE) as i64;
+    let event = |sample: i64, kind: i64, pitch: f64, words_line: Option<SaidLine>| EngineEvent {
+        sample,
+        order: 0,
+        kind,
+        instrument: 0,
+        pitch,
+        velocity: VELOCITY * MAX_VELOCITY,
+        hit: None,
+        words_line,
+    };
+    engine.schedule(event(0, NOTE_ON, PITCH, Some(SaidLine { line: 0, length: bar })));
+    let played = (UNDER_A_MELODY_SECONDS * RATE) as i64;
+    if melody == Melody::Busy {
+        for (place, start) in (step..played).step_by(step as usize).enumerate() {
+            let pitch = if place % PITCHES_IN_TURN == 0 { PITCH + FIFTH } else { PITCH };
+            engine.schedule(event(start, NOTE_ON, pitch, None));
+            engine.schedule(event(start + step / 2, NOTE_OFF, pitch, None));
+        }
+    }
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut out = Vec::new();
+    for chunk in 0..played as usize / CHUNK {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        out.extend_from_slice(&left);
+    }
+    out
+}
+
+/// Where a playing last sounds, in seconds.
+fn last_sound_seconds(playing: &[f32]) -> f64 {
+    playing.iter().rposition(|value| f64::from(value.abs()) > SOUNDING).unwrap_or(0) as f64 / RATE
+}
+
+/// However busy the notes under a line, they only steer its pitch: the line is said whole, ending where it ends with no
+/// notes at all, never cut or started again by a note, and the notes move it.
+#[test]
+fn a_busy_melody_under_a_line_never_cuts_a_word() {
+    let (alone, steered) = (said_under_a_melody(Melody::Silent), said_under_a_melody(Melody::Busy));
+    let (alone_ends, steered_ends) = (last_sound_seconds(&alone), last_sound_seconds(&steered));
+    let within = 0.02;
+    let is_said = alone_ends > SHORTEST_LINE_SECONDS;
+    assert!(is_said, "the line is said: it ends at {alone_ends:.2} s");
+    assert!(
+        (alone_ends - steered_ends).abs() < within,
+        "the line ends at {steered_ends:.2} s under the melody, at {alone_ends:.2} s alone"
+    );
+    assert!(differs(&alone, &steered), "the melody's notes move the line's pitch");
 }
 
 /// Breath at its default is a hiss under the voice, not as loud as it: through a vowel, the breath alone (Buzz at 0%)

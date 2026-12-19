@@ -1,11 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Each note a pattern plays is marked with the line of its Words it says: the lines in order, looping, notes starting
-//! together sharing one, the count starting again with each pass of the pattern; a pattern with no Words marks none.
+//! Each bar line of a clip says the next line of the Words of the pattern playing there (SYN-37.15): the lines in
+//! order, looping, their count going on as the pattern plays again; however many notes a bar holds, it says one line,
+//! for its bar, at the pitch its notes have steered to, and a bar with no note says its line at the last note's pitch;
+//! a pattern with no Words says none.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
@@ -26,33 +29,26 @@ use llamatron_tests::{test_names, track_id};
 
 const TRACK: &str = test_names::LEAD;
 const FIRST_SCENE: usize = 0;
-/// The notes of a triad, which a chord step plays.
-const TRIAD_NOTES: i64 = 3;
-const DEGREE: i64 = 1;
-/// A quarter note, each step's length.
+/// A quarter note, each step's length, and the steps of a bar of four.
 const STEP_SIZE: (i128, i128) = (1, 4);
+const BAR_STEPS: usize = 4;
+/// A bar of four, in whole notes.
+const BAR: (i128, i128) = (1, 1);
 /// The countdown the tests' patterns say, three lines.
 const COUNTDOWN: [&str; 3] = ["Count from three", "Then two", "Then one"];
-/// Each line of the countdown by its place in the Words.
-const FIRST_LINE: Option<u16> = Some(0);
-const SECOND_LINE: Option<u16> = Some(1);
-const THIRD_LINE: Option<u16> = Some(2);
+/// The degrees a step plays: the key's root, and its fifth, a note the root's pitch is told apart from.
+const ROOT: i64 = 1;
+const FIFTH: i64 = 5;
 
-/// What a step of the tests' patterns plays: one note, or a triad.
-#[derive(Clone, Copy)]
-enum StepContent {
-    Note,
-    Triad,
-}
-
-/// A song whose one track plays, a number of times over in one clip, a pattern of steps with Words.
-fn played(steps: &[StepContent], words: &[&str], repeat: i64) -> Setlist {
+/// A song whose one track plays, a number of times over in one clip, a pattern of steps with Words: each step the
+/// degree it plays, or none.
+fn played(degrees: &[Option<i64>], words: &[&str], repeat: i64) -> Setlist {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
     let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
     set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
         .expect("the scale");
-    let pattern = Item::Pattern(pattern_of(steps, words));
+    let pattern = Item::Pattern(pattern_of(degrees, words));
     set.add_item(SetSectionWords::PATTERNS, TRACK, pattern).expect("the pattern");
     let song = set.song_mut(spec::SONG).expect("the song");
     song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
@@ -67,19 +63,16 @@ fn played(steps: &[StepContent], words: &[&str], repeat: i64) -> Setlist {
     set
 }
 
-/// A pattern whose steps each play a note or a triad on the key's root, and which says some Words.
-fn pattern_of(steps: &[StepContent], words: &[&str]) -> Pattern {
+/// A pattern whose steps each play their degree, or nothing, and which says some Words.
+fn pattern_of(degrees: &[Option<i64>], words: &[&str]) -> Pattern {
     let step_size = Rational::new(STEP_SIZE.0, STEP_SIZE.1);
-    let mut pattern =
-        Pattern::blank(steps.len() as i64, None, TrackType::Normal, step_size).expect("a pattern");
-    for (step, sound) in steps.iter().enumerate() {
-        pattern
-            .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(DEGREE)))
-            .expect("the degree");
-        if let StepContent::Triad = sound {
+    let mut pattern = Pattern::blank(degrees.len() as i64, None, TrackType::Normal, step_size)
+        .expect("a pattern");
+    for (step, degree) in degrees.iter().enumerate() {
+        if let Some(degree) = degree {
             pattern
-                .set_value(PatternRowWords::CHORD, step, Some(Data::whole(TRIAD_NOTES)))
-                .expect("the chord");
+                .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(*degree)))
+                .expect("the degree");
         }
     }
     let lines: Vec<String> = words.iter().map(|line| line.to_string()).collect();
@@ -87,58 +80,99 @@ fn pattern_of(steps: &[StepContent], words: &[&str]) -> Pattern {
     pattern
 }
 
-/// The line each note of the track's clip says, in the order the notes are sent.
-fn lines_said(set: &Setlist) -> Vec<Option<u16>> {
-    let (notes, _) = timed_events(&first_clip(set, TRACK)).expect("the clip's notes");
-    notes.iter().map(|note| note.words_line).collect()
+/// Bars whose first step plays a degree, the others resting, one bar for each degree given.
+fn first_beats(degrees: &[Option<i64>]) -> Vec<Option<i64>> {
+    degrees
+        .iter()
+        .flat_map(|degree| std::iter::once(*degree).chain([None; BAR_STEPS - 1]))
+        .collect()
 }
 
-#[test]
-fn each_note_says_the_next_line_and_the_lines_loop() {
-    let note = StepContent::Note;
-    let steps = [note, note, note, note];
-    let once = 1;
-    let said = lines_said(&played(&steps, &COUNTDOWN, once));
-    assert_eq!(said, vec![FIRST_LINE, SECOND_LINE, THIRD_LINE, FIRST_LINE]);
+/// The lines the clip's bar lines say, each with where it starts, in whole notes, and the pitch and length of the
+/// note it is said on.
+fn lines_said(set: &Setlist) -> Vec<(Rational, u16, i64, Rational)> {
+    let clip = first_clip(set, TRACK);
+    let (notes, _) = timed_events(&clip).expect("the clip's notes");
+    line_notes(&clip.lines, &notes)
+        .iter()
+        .filter_map(|note| {
+            let said = note.words_line?;
+            Some((note.start, said.line, note.midi_number, said.length))
+        })
+        .collect()
 }
 
+fn bar() -> Rational {
+    Rational::new(BAR.0, BAR.1)
+}
+
+fn bars(count: i128) -> Rational {
+    bar() * Rational::whole(count)
+}
+
+/// Bars a test plays: one, two, or four, more than the countdown's lines.
+const ONE_BAR: usize = 1;
+const TWO_BARS: usize = 2;
+const FOUR_BARS: usize = 4;
+
 #[test]
-fn the_notes_of_a_chord_share_one_line() {
-    let steps = [StepContent::Note, StepContent::Triad, StepContent::Note];
+fn each_bar_line_says_the_next_line_and_the_lines_loop() {
     let once = 1;
-    let said = lines_said(&played(&steps, &COUNTDOWN, once));
-    let triad = vec![SECOND_LINE; TRIAD_NOTES as usize];
-    let expected: Vec<Option<u16>> = [vec![FIRST_LINE], triad, vec![THIRD_LINE]].concat();
+    let set = played(&first_beats(&[Some(ROOT); FOUR_BARS]), &COUNTDOWN, once);
+    let said: Vec<(Rational, u16)> =
+        lines_said(&set).iter().map(|(start, line, ..)| (*start, *line)).collect();
+    let expected: Vec<(Rational, u16)> = (0..FOUR_BARS)
+        .map(|place| (bars(place as i128), (place % COUNTDOWN.len()) as u16))
+        .collect();
     assert_eq!(said, expected);
 }
 
 #[test]
-fn the_lines_start_again_with_each_pass_of_the_pattern() {
-    let note = StepContent::Note;
-    let steps = [note, note];
-    let twice = 2;
-    let said = lines_said(&played(&steps, &COUNTDOWN, twice));
-    assert_eq!(said, vec![FIRST_LINE, SECOND_LINE, FIRST_LINE, SECOND_LINE]);
+fn a_line_is_said_for_its_bar() {
+    let once = 1;
+    let set = played(&first_beats(&[Some(ROOT); TWO_BARS]), &COUNTDOWN, once);
+    let lengths: Vec<Rational> = lines_said(&set).iter().map(|(.., length)| *length).collect();
+    assert_eq!(lengths, vec![bar(); TWO_BARS]);
 }
 
 #[test]
-fn a_pattern_with_no_words_marks_no_note() {
-    let note = StepContent::Note;
-    let steps = [note, note, note];
-    let once = 1;
-    let said = lines_said(&played(&steps, &[], once));
-    assert_eq!(said, vec![None; steps.len()]);
+fn the_pattern_looping_says_the_next_line_rather_than_starting_over() {
+    let three_times = 3;
+    let set = played(&first_beats(&[Some(ROOT); ONE_BAR]), &COUNTDOWN, three_times);
+    let lines: Vec<u16> = lines_said(&set).iter().map(|(_, line, ..)| *line).collect();
+    let each_in_turn: Vec<u16> = (0..COUNTDOWN.len() as u16).collect();
+    assert_eq!(lines, each_in_turn);
 }
 
 #[test]
-fn a_blank_line_is_said_by_its_note_as_nothing() {
-    let (ready, go) = ("Ready now", "Go");
-    let words = [ready, "", go];
-    let note = StepContent::Note;
-    let steps = [note, note, note];
+fn a_busy_melody_says_one_line_a_bar() {
     let once = 1;
-    let said = lines_said(&played(&steps, &words, once));
-    let texts: Vec<Option<&str>> =
-        said.iter().map(|line| line.map(|line| words[usize::from(line)])).collect();
-    assert_eq!(texts, vec![Some(ready), Some(""), Some(go)]);
+    let every_step = vec![Some(ROOT); BAR_STEPS * TWO_BARS];
+    let set = played(&every_step, &COUNTDOWN, once);
+    let starts: Vec<Rational> = lines_said(&set).iter().map(|(start, ..)| *start).collect();
+    let bar_lines: Vec<Rational> = (0..TWO_BARS).map(|place| bars(place as i128)).collect();
+    assert_eq!(starts, bar_lines);
+}
+
+#[test]
+fn a_bar_with_no_note_says_its_line_at_the_last_notes_pitch() {
+    let once = 1;
+    let set = played(&first_beats(&[Some(FIFTH), None]), &COUNTDOWN, once);
+    let pitches: Vec<i64> = lines_said(&set).iter().map(|(_, _, pitch, _)| *pitch).collect();
+    let first = pitches.first().copied();
+    assert_eq!(pitches.len(), TWO_BARS, "both bars say a line");
+    assert_eq!(pitches.last().copied(), first, "the silent bar keeps the fifth's pitch");
+    let (fifth_set, root_set) = (
+        played(&first_beats(&[Some(FIFTH)]), &COUNTDOWN, once),
+        played(&first_beats(&[Some(ROOT)]), &COUNTDOWN, once),
+    );
+    let pitch_of = |set: &Setlist| lines_said(set).first().map(|(_, _, pitch, _)| *pitch);
+    assert_ne!(pitch_of(&fifth_set), pitch_of(&root_set), "a line takes its bar's note's pitch");
+}
+
+#[test]
+fn a_pattern_with_no_words_says_no_line() {
+    let once = 1;
+    let set = played(&first_beats(&[Some(ROOT); TWO_BARS]), &[], once);
+    assert!(lines_said(&set).is_empty());
 }

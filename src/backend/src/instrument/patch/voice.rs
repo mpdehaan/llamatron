@@ -11,6 +11,7 @@ use llamatron_synthesis::synth::filters::FilterState;
 use llamatron_synthesis::synth::low_pass_gate::{GateNote, GateState};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
+use llamatron_synthesis::synth::oscillators::speech::SpokenLine;
 use llamatron_synthesis::synth::oscillators::OscillatorState;
 
 /// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
@@ -29,7 +30,7 @@ pub struct NoteStart {
     pub start: i64,
     pub level: f64,
     pub hit: Option<HitSamples>,
-    pub words_line: Option<u16>,
+    pub words_line: Option<SpokenLine>,
 }
 
 /// A sounding note.

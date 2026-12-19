@@ -17,6 +17,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::units;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
@@ -32,6 +33,7 @@ use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
 use crate::constants::commands::SAID_LINE;
@@ -291,7 +293,7 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
     for (place, step) in run().enumerate() {
         let start = place as i64 * note_samples;
         for (sample, kind) in [(start, NOTE_ON), (start + note_samples - 1, NOTE_OFF)] {
-            events.push(EngineEvent {
+            let note = |words_line: Option<SaidLine>| EngineEvent {
                 sample,
                 order: 0,
                 kind,
@@ -299,8 +301,17 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
                 pitch: base + step,
                 velocity: VELOCITY,
                 hit: None,
-                words_line: (kind == NOTE_ON).then_some(SAID_LINE_PLACE),
-            });
+                words_line,
+            };
+            // Each note also starts the line, which only a speech synth says, the note then steering its pitch.
+            if kind == NOTE_ON {
+                let length = Rational::whole(1);
+                events.push(note(Some(SaidLine {
+                    line: SAID_LINE_PLACE,
+                    length,
+                })));
+            }
+            events.push(note(None));
         }
     }
     events

@@ -10,7 +10,7 @@ use std::f64::consts::{PI, TAU};
 use super::constants::chip::{COEFFICIENTS, ENERGIES};
 use super::frames::{Frame, FRAME_LENGTH};
 use super::sounds::FormantTarget;
-use super::toy::excitation_level;
+use super::toy::{chirp_power_at, excitation_level};
 use crate::dsp::{decibel_gain, MILLISECONDS_A_SECOND, OCTAVE, SEMITONES_AN_OCTAVE};
 
 /// The lattice's order: ten reflection coefficients.
@@ -33,12 +33,16 @@ const HIGHEST_SHARE: f64 = 0.45;
 const BYPASS: usize = 5;
 /// The chips' tables' unit, 1/512.
 pub(super) const TABLE_UNIT: f64 = 512.0;
-/// The loudest frame of a line stands at the chip's loudest energy.
+/// The chip's loudest energy, which a frame's energy of 1 stands at.
 pub(super) const LOUDEST_ENERGY: f64 = 114.0;
+/// The share of the chip's loudest energy a line's loudest frame stands at, so that a frame whose filter makes up for
+/// the chirp's fall in the upper formants peaks under the lattice's 12-bit clip rather than breaking up on every loud
+/// vowel.
+const HEADROOM: f64 = 0.4;
 /// Where in its band a spectrum's point stands, as a share of the band: its middle.
 const POINT_MIDDLE: f64 = 0.5;
 
-/// One of Toy's frames: its loudness, 1 the line's loudest, its reflection coefficients, whether it is voiced, its
+/// One of Toy's frames: its loudness, a share of the chip's loudest energy, its reflection coefficients, whether it is voiced, its
 /// pitch in half steps from the note, which Spoken pitch sets and Note leaves at none, and the share of it that is a
 /// noisy consonant, which a move of Consonants lengthens or shortens and makes louder or softer.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -88,7 +92,7 @@ pub(super) fn toy_frames(frames: &[Frame], pitches: &[f64], framing: ToyFraming)
         .collect();
     let loudest = toy.iter().map(|frame| frame.energy).fold(0.0, f64::max);
     for frame in &mut toy {
-        frame.energy = if loudest > 0.0 { frame.energy / loudest } else { 0.0 };
+        frame.energy = if loudest > 0.0 { frame.energy / loudest * HEADROOM } else { 0.0 };
         if framing.rounding == Rounding::ToTables {
             *frame = rounded(*frame);
         }
@@ -145,7 +149,15 @@ fn add_frame(spectrum: &mut Spectrum, frame: &Frame, framing: ToyFraming) {
     let parallel_upper =
         PARALLEL_UPPER.map(|(frequency, bandwidth)| (placed(frequency), bandwidth));
     let parallel: Vec<(f64, f64)> = cascade[1..].iter().copied().chain(parallel_upper).collect();
-    cascade.extend(CASCADE_UPPER.map(|(frequency, bandwidth)| (placed(frequency), bandwidth)));
+    // A fixed upper formant above the band's top is left out of the cascade, as Klatt's synthesizer sounds fewer
+    // cascade formants at a lower rate, rather than piled onto the formants under it at the top of the band.
+    let highest = HIGHEST_SHARE * framing.clock;
+    cascade.extend(
+        CASCADE_UPPER
+            .iter()
+            .map(|&(frequency, bandwidth)| (frequency * scale, bandwidth))
+            .filter(|&(frequency, _)| frequency <= highest),
+    );
     let voicing = power_of(amplitude(frame.source.voicing));
     let aspiration = power_of(amplitude(frame.source.aspiration));
     let frication = power_of(amplitude(frame.source.frication));
@@ -159,7 +171,8 @@ fn add_frame(spectrum: &mut Spectrum, frame: &Frame, framing: ToyFraming) {
             .product();
         let corner = frequency / SOURCE_CORNER_HZ;
         let source = corner * corner / power_of(1.0 + corner * corner);
-        spectrum.voiced[point] += voicing * through_cascade * source;
+        // The chirp that plays a voiced frame colors it by its own spectrum, which the frame's filter makes up for.
+        spectrum.voiced[point] += voicing * through_cascade * source / chirp_power_at(frequency);
         let through_parallel: f64 = parallel
             .iter()
             .zip(&bands)

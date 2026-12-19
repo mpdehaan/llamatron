@@ -21,6 +21,7 @@ use crate::groove::GrooveOffsets;
 use crate::keyswitch::SwitchNote;
 use crate::pattern_plays::PatternPlays;
 use crate::positions::{fit_to_length, piece_of};
+use crate::said_lines::LineCue;
 use crate::sound::{NoteSound, Playable};
 use crate::timing::{NoteEvent, StrumPlan};
 
@@ -57,6 +58,8 @@ pub struct Clip {
     pub fades: Vec<ClipFade>,
     /// Where each pattern played in the clip and the steps it played, which only the pattern editor's play head reads.
     pub plays: PatternPlays,
+    /// The line of Words each bar line of the clip says, in time order, which only a speech synth hears.
+    pub lines: Vec<LineCue>,
 }
 
 /// How a finished clip's notes are timed, which the Realizer works out once the clip's generators are done, so that no
@@ -155,6 +158,7 @@ impl Clip {
             keyswitches: Vec::new(),
             fades: Vec::new(),
             plays: PatternPlays::default(),
+            lines: Vec::new(),
         }
     }
 
@@ -301,6 +305,7 @@ impl Clip {
             keyswitches: Vec::new(),
             fades: Vec::new(),
             plays: PatternPlays::default(),
+            lines: Vec::new(),
             controls: self
                 .controls
                 .iter()
