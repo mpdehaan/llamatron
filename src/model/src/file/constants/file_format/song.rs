@@ -8,8 +8,6 @@ pub struct SongWords;
 impl SongWords {
     pub const TEMPO: &'static str = "tempo";
     pub const TIME_SIGNATURE: &'static str = "time_signature";
-    pub const GROUPING: &'static str = "grouping";
-    pub const ENTRY_SIZE: &'static str = "entry_size";
     pub const SCALE: &'static str = "scale";
     pub const GROOVE: &'static str = "groove";
     pub const DEFAULT_VELOCITY: &'static str = "default_velocity";
@@ -18,9 +16,6 @@ impl SongWords {
     pub const LIVE_RESPONSIVENESS: &'static str = "live_responsiveness";
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";
-    /// The song's four submixers, a list of each one's settings, and the master mixer's settings.
-    pub const MIXERS: &'static str = llamatron_synthesis::constants::spec::MIXERS;
-    pub const MASTER: &'static str = llamatron_synthesis::constants::spec::MASTER;
 }
 
 pub struct LiveResponsivenessWords;

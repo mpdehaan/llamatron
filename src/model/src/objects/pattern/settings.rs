@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of a pattern, each declared once, in the file's order: how long a step is, its time signature and the
-//! grouping of its bars' beats, how far
-//! an entered note reaches, its type (the track's own setting: notes, one drum or a kit), the order its steps play in,
-//! and its group.
+//! The settings of a pattern, each declared once: its type (the track's own setting: notes, one drum or a kit), its
+//! group, how long a step is, its time signature and the grouping of its bars' beats, how far an entered note reaches,
+//! the order its steps play in, and its fades; its layout lists them in the file's order.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -116,6 +115,8 @@ pub struct PatternContext<'a> {
 /// page's Details tab shows those a person changes on the pattern.
 pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> {
     let mut entries = vec![
+        ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
+        ObjectSetting::of(&GROUP),
         ObjectSetting::of(&STEP_SIZE).inherited_from(InheritedFrom::Set, set_step_size),
         ObjectSetting::of(&TIME_SIGNATURE).inherited_from(InheritedFrom::Song, song_time_signature),
         ObjectSetting::of(&GROUPING)
@@ -123,9 +124,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
             .inherited_from(InheritedFrom::Song, song_grouping)
             .defaulting_by(usual_pattern_grouping),
         ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
-        ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
         ObjectSetting::of(&DIRECTION),
-        ObjectSetting::of(&GROUP),
     ];
     entries.extend(FADE_IN.entries());
     entries.push(ObjectSetting::of(&FADE_IN_APPLY));

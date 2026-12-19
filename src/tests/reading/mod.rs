@@ -6,5 +6,6 @@
 mod fixtures;
 mod listening;
 mod opening;
+mod read_back;
 mod refusals;
 mod track_instruments;

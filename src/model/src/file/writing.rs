@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writing a set's data as the text of a set file, line for line as the recorded answers hold it, so that every save of a
-//! set writes the same file: the set's settings, its notes as a block,
+//! set writes the same file: the set's settings, its notes as a block, each object's settings every key its data holds in
+//! the order its layout gives them,
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets; a song's tracks and scenes a line each, its id first, and its clips a line
 //! each, `[scene id, track id, { settings }]`.
@@ -12,8 +13,7 @@ use llamatron_strings::characters::NEWLINE;
 
 use crate::constants::characters;
 use crate::file::constants::file_format::{
-    FileLayout, PatternWords, SetSectionWords, SetlistWords, SongWords, TrackWords,
-    OPEN_GENERATOR_TYPES, PATTERN_ROWS,
+    FileLayout, PatternWords, SetSectionWords, SetlistWords,
 };
 use crate::file::constants::yaml_words;
 use crate::file::data::loading::load;
@@ -29,50 +29,26 @@ const NULL: &str = "~";
 /// How deep a list item's settings stand under a section, in indents.
 const ITEM_DEPTH: usize = 2;
 
-const SETTINGS_ORDER: &[&str] = &[
-    SetlistWords::VERSION,
-    SetlistWords::TITLE,
-    SetlistWords::AUTHOR,
-    SetlistWords::DESCRIPTION,
-    SetlistWords::STEP_SIZE,
-    SetlistWords::DEFAULT_OCTAVE,
-    SetlistWords::DEFAULT_DRUM_OCTAVE,
-    SetlistWords::OCTAVE_LABELS,
-    SetlistWords::DEFAULT_FOLLOW_ACTION,
-    SetlistWords::REAL_TIME,
-    SetlistWords::GENERATOR_ORDER,
-    SetlistWords::PROTECTED,
-    OPEN_GENERATOR_TYPES,
+/// What a set's file lays out after its settings, each section its own way; every other key of the set is a setting.
+const SET_SECTIONS: &[&str] = &[
+    SetSectionWords::SCALES,
+    SetSectionWords::PATTERNS,
+    FileLayout::GENERATORS,
+    SetSectionWords::GROOVES,
+    SetSectionWords::SONGS,
 ];
 
-const BEFORE_NOTES: &[&str] =
-    &[SetlistWords::VERSION, SetlistWords::TITLE, SetlistWords::AUTHOR, SetlistWords::DESCRIPTION];
-
-const SONG_SETTINGS: &[&str] = &[
-    SongWords::TEMPO,
-    SongWords::TIME_SIGNATURE,
-    SongWords::GROUPING,
-    SongWords::ENTRY_SIZE,
-    SongWords::SCALE,
-    SongWords::GROOVE,
-    SongWords::GENRE,
-    SongWords::SUBGENRE,
-    SongWords::LIVE_RESPONSIVENESS,
-    SongWords::PREVIEW_INSTRUMENT,
-    SongWords::WIZARD,
-    SongWords::MIXERS,
-    SongWords::MASTER,
+/// What a song's lines lay out apart from its settings: its name first, then its draws, tracks, scenes and clips.
+const SONG_SECTIONS: &[&str] = &[
+    FileLayout::NAME,
+    SetSectionWords::DRAWS,
+    SetSectionWords::TRACKS,
+    SetSectionWords::SCENES,
+    FileLayout::CLIPS,
 ];
 
-const PATTERN_SETTINGS: &[&str] = &[
-    TrackWords::TRACK_TYPE,
-    PatternWords::GROUP,
-    PatternWords::STEP_SIZE,
-    PatternWords::TIME_SIGNATURE,
-    PatternWords::GROUPING,
-    PatternWords::ENTRY_SIZE,
-    PatternWords::DIRECTION,
-];
+/// What a pattern's lines lay out apart from its settings and rows: its name first, its steps, and its voices last.
+const PATTERN_PARTS: &[&str] = &[FileLayout::NAME, PatternWords::STEPS, PatternWords::VOICES];
 
 /// Whether a value is what Python takes as true: anything but nothing, false, zero, and empty text, lists and mappings.
 fn truthy(value: Option<&Data>) -> bool {
@@ -194,21 +170,12 @@ fn patterns(listed: &[Data]) -> Vec<String> {
     lines
 }
 
-/// A pattern's settings and then its rows, one to a line, leaving out the rows it doesn't have.
+/// A pattern's steps, then its settings and its rows in the order its data holds them, one to a line, then its voices.
 fn pattern_lines(pattern: &Data) -> Vec<String> {
     let steps = pattern.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
     // The steps are written as plain text, not as YAML.
     let mut lines = vec![setting(PatternWords::STEPS, &as_written(&steps))];
-    for key in PATTERN_SETTINGS {
-        if truthy(pattern.get(key)) {
-            lines.push(setting(key, &text(pattern.get(key).unwrap_or(&Data::Null))));
-        }
-    }
-    for row in PATTERN_ROWS {
-        if let Some(value) = pattern.get(row).filter(|value| !value.is_null()) {
-            lines.push(setting(row, &text(value)));
-        }
-    }
+    lines.extend(setting_lines(pattern, PATTERN_PARTS));
     let voices = pattern.get(PatternWords::VOICES).and_then(Data::as_list);
     if let Some(voices) = voices {
         lines.push(heading(PatternWords::VOICES));
@@ -231,27 +198,44 @@ fn as_written(value: &Data) -> String {
     }
 }
 
-fn setting_lines(data: &Data, keys: &[&str]) -> Vec<String> {
-    keys.iter().filter_map(|key| data.get(key).map(|value| setting(key, &text(value)))).collect()
+/// Each key of an object's data but those laid out apart, with its value, in the order the data holds them, leaving out
+/// what holds nothing.
+fn settings_of<'d>(
+    data: &'d Data,
+    apart: &'d [&str],
+) -> impl Iterator<Item = &'d (Data, Data)> + 'd {
+    let is_apart = |key: &Data| key.as_str().is_some_and(|key| apart.contains(&key));
+    data.as_map()
+        .unwrap_or(&[])
+        .iter()
+        .filter(move |(key, value)| !value.is_null() && !is_apart(key))
 }
 
-/// The set's settings, with the notes as a block straight after the title, author and description.
+/// An object's settings, one to a line, in the order its data holds them.
+fn setting_lines(data: &Data, apart: &[&str]) -> Vec<String> {
+    settings_of(data, apart).map(|(key, value)| setting(&text(key), &text(value))).collect()
+}
+
+/// The set's settings in the order its data holds them, the notes as a block where they hold anything.
 fn settings_lines(setlist: &Data) -> Vec<String> {
-    let mut settings = setting_lines(setlist, SETTINGS_ORDER);
-    if let Some(Data::Text(written)) =
-        setlist.get(SetlistWords::NOTES).filter(|value| truthy(Some(value)))
-    {
-        let place = setting_lines(setlist, BEFORE_NOTES).len();
-        let block = notes(written);
-        settings.splice(place..place, block);
+    let mut lines = Vec::new();
+    for (key, value) in settings_of(setlist, SET_SECTIONS) {
+        match value {
+            Data::Text(written) if key.as_str() == Some(SetlistWords::NOTES) => {
+                if truthy(Some(value)) {
+                    lines.extend(notes(written));
+                }
+            }
+            _ => lines.push(setting(&text(key), &text(value))),
+        }
     }
-    settings
+    lines
 }
 
 /// One song's lines in groups: its settings, registers, tracks and scenes, leaving out what it doesn't have.
 fn song_groups(song: &Data) -> Vec<Vec<String>> {
     let mut groups = Vec::new();
-    let settings = setting_lines(song, SONG_SETTINGS);
+    let settings = setting_lines(song, SONG_SECTIONS);
     if !settings.is_empty() {
         groups.push(settings);
     }

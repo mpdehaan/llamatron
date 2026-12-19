@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tests share: where the sets are and a set read from its file, and the built-in sounds made as data.
+//! What the tests share: where the sets are and a set read from its file, the small set every setting is written into,
+//! and the built-in sounds made as data.
 
 use std::path::{Path, PathBuf};
 
@@ -18,6 +19,7 @@ pub mod accompaniments;
 pub mod loudness;
 pub mod scenarios;
 pub mod sets;
+pub mod small_set;
 pub mod sounds;
 pub mod test_names;
 

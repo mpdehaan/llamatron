@@ -37,8 +37,6 @@ impl SetlistWords {
     pub const PROTECTED: &'static str = "protected";
 }
 
-pub const OPEN_GENERATOR_TYPES: &str = "open_generator_types";
-
 pub struct OctaveLabelsWords;
 
 impl OctaveLabelsWords {
