@@ -460,6 +460,18 @@ pub const MSG_VERSION_LABEL: &str = "Version";
 pub const MSG_REAL_TIME_LABEL: &str = "Real time";
 pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
+/// The Set tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is heard
+/// on, whether its keys write into a pattern, and whether written notes sound.
+pub const MSG_MIDI_INPUT_HEADING: &str = "MIDI Input";
+pub const MSG_MIDI_RECORDING_LABEL: &str = "Recording";
+pub const MSG_AUDITION_NOTES_LABEL: &str = "Audition notes";
+pub const MSG_ANY_CHANNEL: &str = "Any";
+pub const MSG_RECORDING_OFF: &str = "Off";
+pub const MSG_STEP_RECORDING: &str = "Step-Recording";
+pub const MSG_CONTINUOUS_STEP_RECORDING: &str = "Step recording (continuous)";
+pub const MSG_CHORDS_ENABLED_LABEL: &str = "Chords enabled";
+pub const MSG_CURSOR_RECORDING: &str = "Cursor";
+pub const MSG_NOT_CONNECTED: &str = "(not connected)";
 pub const MSG_TRANSPOSE_LABEL: &str = "Transpose";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";

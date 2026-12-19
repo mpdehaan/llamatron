@@ -120,11 +120,13 @@ fn clip_plays(clip: &ClipSlot, name: &str) -> bool {
     clip.plays_pattern(name)
 }
 
-fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
+/// The scales each clip of a song that plays a pattern plays it in, in Arrange's order: on one track's clips alone where
+/// a track is given.
+fn scales_in_song(song: &Song, name: &str, track: Option<TrackId>) -> Vec<String> {
     let mut names = Vec::new();
     for scene in song.scenes() {
-        for (_, clip) in scene.clip_slots() {
-            if !clip_plays(clip, name) {
+        for (on, clip) in scene.clip_slots() {
+            if !clip_plays(clip, name) || track.is_some_and(|track| track != *on) {
                 continue;
             }
             let from_song = || song.own(&song::SCALE);
@@ -141,7 +143,7 @@ pub(crate) fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
         let Some(song) = setlist.song(song_name) else {
             continue;
         };
-        names.extend(scales_in_song(song, name));
+        names.extend(scales_in_song(song, name, None));
     }
     names
 }
@@ -181,6 +183,23 @@ pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<Stri
 pub fn pattern_chord_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<ChordScale> {
     let first = scales_of_pattern(setlist, song, name).into_iter().next()?;
     setlist.named_scale(&first)?.chord_scale()
+}
+
+/// The scale a pattern's editor writes a played key in: that of the first clip of the track the editor was opened
+/// through that plays the pattern, else of the song's first clip that plays it, in Arrange's order, else the song's;
+/// None where none is found, as C major spells it (3482 A).
+pub fn played_scale(
+    setlist: &Setlist,
+    song: &Song,
+    name: &str,
+    opened_track: Option<TrackId>,
+) -> Option<ChordScale> {
+    let first = |track| scales_in_song(song, name, track).into_iter().next();
+    let scale = opened_track
+        .and_then(|track| first(Some(track)))
+        .or_else(|| first(None))
+        .or_else(|| song.own(&song::SCALE))?;
+    setlist.named_scale(&scale)?.chord_scale()
 }
 
 pub fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<String> {
@@ -271,7 +290,7 @@ fn set_step_value(
     Ok(pattern.set_value(row, step, value)?)
 }
 
-fn round_down_to_steps(length: Rational, step_size: Rational) -> usize {
+pub(crate) fn round_down_to_steps(length: Rational, step_size: Rational) -> usize {
     let steps = length / step_size;
     (steps.numerator().div_euclid(steps.denominator()) as usize).max(1)
 }

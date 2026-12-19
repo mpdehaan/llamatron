@@ -16,6 +16,7 @@ use llamatron_playback::launches::Playback;
 use crate::clipboard::Clipboard;
 use crate::dragging::Drag;
 use crate::file_chooser::FileChoice;
+use crate::keyboard::MidiKeyboard;
 use crate::launch::LaunchProgress;
 use crate::navigation::Navigation;
 use crate::open_dialog::OpenDialog;
@@ -50,6 +51,8 @@ pub struct SetSession {
     pub(crate) is_quitting: bool,
     /// The launch the command line asked for, under way; none where it asked for none.
     pub(crate) launch: Option<LaunchProgress>,
+    /// The MIDI keyboard: the input opened and the keys held down.
+    pub(crate) keyboard: MidiKeyboard,
 }
 
 impl SetSession {
@@ -68,6 +71,7 @@ impl SetSession {
             choosing: None,
             is_quitting: false,
             launch: None,
+            keyboard: MidiKeyboard::default(),
         }
     }
 

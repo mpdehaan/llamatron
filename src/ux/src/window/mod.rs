@@ -18,6 +18,7 @@ pub mod field_edit;
 pub mod glass;
 pub mod input;
 pub mod instrument_side;
+pub mod keyboard_keys;
 pub mod kit_keys;
 pub mod list_edits;
 pub mod live_page;
@@ -50,6 +51,8 @@ mod dragging_tests;
 mod groove_editor_tests;
 #[cfg(test)]
 mod guitar_bar_editor_tests;
+#[cfg(test)]
+mod keyboard_keys_tests;
 #[cfg(test)]
 mod kit_keys_tests;
 #[cfg(test)]
@@ -87,13 +90,16 @@ use llamatron_model::commands::bars::{
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
+use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::objects::setlist::midi_input::list_midi_inputs_with;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
+use llamatron_playback::realtime::keyboard::input_port_names;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::ARRANGE_PLACE;
@@ -1044,6 +1050,19 @@ impl UiWindow {
         is_shown
     }
 
+    /// A field's picker opened under it, a setting's choices read as it opens, so that a list from outside the set,
+    /// such as the computer's MIDI inputs, is the one that stands now; the page's choices for any other field.
+    fn open_field_picker(&mut self, name: FieldId, choices: FieldPicker) {
+        let subject = self.field_subject(&name);
+        let choices = subject
+            .as_ref()
+            .and_then(|subject| self.field_row(subject))
+            .filter(|row| row.choices.is_some())
+            .map_or(choices, |row| FieldPicker::of(&row));
+        let rows = subject.and_then(|subject| subject.rows);
+        self.session.ask_in_dropdown(Dropdown::Field(name), rows, &choices);
+    }
+
     /// The one place an input reaches a page; whether it did anything there.
     fn perform_on_page(&mut self, input: &UiPageInput) -> bool {
         let page = self.describe_page();
@@ -1069,8 +1088,7 @@ impl UiWindow {
             }
             UiPageMove::Pick(name, choices) => {
                 visit.cursor = Some(Focus::Field(name.clone()));
-                let rows = self.field_subject(&name).and_then(|subject| subject.rows);
-                self.session.ask_in_dropdown(Dropdown::Field(name), rows, &choices);
+                self.open_field_picker(name, choices);
             }
             UiPageMove::Act(place, action) => {
                 visit.cursor = Some(place);
@@ -1117,6 +1135,7 @@ impl UiWindow {
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
         choose_sound_output(sound_output);
+        list_midi_inputs_with(input_port_names);
         Ok(window)
     }
 

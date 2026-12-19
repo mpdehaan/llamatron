@@ -29,6 +29,7 @@ impl UiWindow {
     /// asked for: quitting, where the launch has ended.
     pub fn tick(&mut self) -> Vec<UiEngineRequest> {
         self.forget_context();
+        self.session.open_chosen_keyboard();
         if self.session.playback.take_ended() {
             self.session.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }

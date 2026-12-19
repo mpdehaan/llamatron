@@ -19,6 +19,7 @@ pub mod munge_table;
 mod munges;
 pub mod note_edits;
 pub mod notes;
+pub mod played_keys;
 pub mod roll;
 pub mod rows;
 pub(crate) mod settings;

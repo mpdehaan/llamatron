@@ -21,6 +21,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, labels};
 
+use super::midi_input::midi_input_entries;
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::tabs;
@@ -156,7 +157,9 @@ impl HasLayout for Setlist {
             DEFAULT_OCTAVE.id(),
             STEP_SIZE.id(),
         ];
-        ObjectLayout::filed(vec![
+        let midi_input = midi_input_entries();
+        let keyboard = midi_input.iter().map(ObjectSetting::id).collect();
+        let mut entries = vec![
             ObjectSetting::of(&VERSION),
             ObjectSetting::of(&TITLE),
             ObjectSetting::of(&AUTHOR),
@@ -171,12 +174,14 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&GENERATOR_ORDER),
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),
-        ])
-        .tab(
+        ];
+        entries.extend(midi_input);
+        ObjectLayout::filed(entries).tab(
             tabs::SET,
             vec![
                 (Some(labels::MSG_GENERAL_HEADING), general),
                 (Some(labels::MSG_DEFAULTS_HEADING), starting),
+                (Some(labels::MSG_MIDI_INPUT_HEADING), keyboard),
             ],
         )
     }

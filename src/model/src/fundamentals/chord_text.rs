@@ -260,6 +260,27 @@ fn degree_of_pitch_class(
         .min_by_key(|(degree, sign)| signs_written(*degree, *sign))
 }
 
+/// The degree of a scale a MIDI note number is, with the sign that raises or lowers that degree's note to it and the
+/// octave the scale's root starts it from, as a step writes it; C major's where there is no scale (2703 A); none where
+/// no degree is a half step from it.
+pub fn key_degree(
+    scale: Option<&ChordScale>,
+    key: i64,
+) -> Option<(i64, i64, Option<AccidentalSign>)> {
+    let (degree, sign) = degree_of_pitch_class(scale, key.rem_euclid(HALF_STEPS_PER_OCTAVE))?;
+    let raised = sign.and_then(|sign| lookup(ACCIDENTALS, &sign.word())).copied().unwrap_or(0);
+    let shape = scale_shape(scale);
+    let written = semitones(scale_root(scale)) + shape[degree_place(&shape, degree)] + raised;
+    Some((degree, (key - written).div_euclid(HALF_STEPS_PER_OCTAVE), sign))
+}
+
+/// The letter a MIDI note number is written on, as a drum's step writes its note, with its octave and its sign: C major's
+/// letters, the black keys as C#, Eb, F#, G# and Bb (2703 A).
+pub fn key_letter(key: i64) -> Option<(char, i64, Option<AccidentalSign>)> {
+    let (degree, octave, sign) = key_degree(None, key)?;
+    Some((nth_letter(degree_place(&DEFAULT_SHAPE, degree)), octave, sign))
+}
+
 /// A pitch class's name in a scale: its degree's note, raised or lowered, or its plain name where no degree reaches it.
 pub(crate) fn pitch_class_name(scale: Option<&ChordScale>, pitch_class: i64) -> String {
     match degree_of_pitch_class(scale, pitch_class) {

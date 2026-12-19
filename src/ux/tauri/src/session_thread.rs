@@ -15,6 +15,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use llamatron_ux::window::engine_request::UiEngineRequest;
+use llamatron_ux::window::keyboard_keys::KeyMessage;
 use llamatron_ux::window::UiWindow;
 
 /// How often the window's playing ticks.
@@ -65,6 +66,14 @@ impl UiSessionThread {
             // The session thread gone, the program is ending and nothing waits for the cue.
             let _ = jobs.send(cue);
         })
+    }
+
+    /// The MIDI keyboard's keys sent from now on to a thread of their own, which hands each to `play` as it arrives.
+    pub fn send_keyboard_keys(&self, play: impl Fn(KeyMessage) + Send + 'static) {
+        let (keys, arriving) = channel::<KeyMessage>();
+        // The session thread gone, the program is ending and no key is wanted.
+        let _ = self.run(move |window| window.send_keyboard_keys_to(keys));
+        thread::spawn(move || arriving.iter().for_each(play));
     }
 
     /// Runs `work` on the window and waits for its answer. A panic inside comes back as its message, which the window

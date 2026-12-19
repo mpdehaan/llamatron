@@ -2289,6 +2289,7 @@ dependencies = [
  "llamatron-drawing",
  "llamatron-engine",
  "llamatron-exporters",
+ "llamatron-midi",
  "llamatron-model",
  "llamatron-playback",
  "llamatron-session",

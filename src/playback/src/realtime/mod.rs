@@ -7,6 +7,7 @@
 
 pub mod backend;
 pub(crate) mod clip_notes;
+pub mod keyboard;
 pub mod player;
 pub mod preview;
 pub mod score;

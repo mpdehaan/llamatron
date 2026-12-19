@@ -367,7 +367,7 @@ pub fn choose_sound_output(name: Option<String>) {
 }
 
 /// Where the run's sound goes: silent until the program's start chooses a device.
-fn sound_output() -> SoundOutput {
+pub(crate) fn sound_output() -> SoundOutput {
     SOUND_OUTPUT.get().cloned().unwrap_or(SoundOutput::Silent)
 }
 

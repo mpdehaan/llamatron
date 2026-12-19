@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on
-//! threads of its own.
+//! llamatron's backend: the built-in synths, FluidSynth, the MIDI sender, the MIDI input reader and the sound card,
+//! which llamatron runs on threads of its own.
 
 pub mod audio;
 pub mod constants;
@@ -10,6 +10,8 @@ pub mod daemon;
 pub mod engine;
 pub mod fluid;
 pub mod instrument;
+pub mod key_message;
+pub mod midi_input;
 pub mod mixers;
 pub mod protocol;
 pub mod sender;

@@ -22,7 +22,7 @@ use tauri::{
     WindowEvent,
 };
 
-use crate::commands::push;
+use crate::commands::{play_key, push};
 use crate::constants::{MAIN_WINDOW, SCREEN_SHARE};
 use crate::engine::carry_out;
 use crate::menu_bar::{choose_menu_item, install_menu_bar};
@@ -66,6 +66,8 @@ pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             let engine = app.handle().clone();
             let session = app.state::<UiSessionThread>();
             session.carry_out_ticks_with(move |requests| carry_out(&engine, requests));
+            let keys = app.handle().clone();
+            session.send_keyboard_keys(move |key| play_key(&keys, key));
             let window =
                 app.get_webview_window(MAIN_WINDOW).ok_or(tauri::Error::WebviewNotFound)?;
             // The window bears the program's name, the title of the bar's first menu, which the system makes the

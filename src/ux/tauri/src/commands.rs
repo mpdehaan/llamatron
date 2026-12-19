@@ -2,12 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The three calls the page makes: what the window shows, what an input does, and the lights; and the inputs that
-//! come from outside the page (a menu item chosen, a file chosen in the system's chooser, a file dropped), whose
-//! answer is sent to the page unasked. A description is turned into text on the session thread, so the whole of
+//! come from outside the page (a menu item chosen, a file chosen in the system's chooser, a file dropped, a MIDI
+//! keyboard's key), whose answer is sent to the page unasked. A description is turned into text on the session thread, so the whole of
 //! Rust's part of an answer is spent there.
 
 use llamatron_ux::lights::UiLightReport;
 use llamatron_ux::window::input::UiUserInput;
+use llamatron_ux::window::keyboard_keys::KeyMessage;
 use llamatron_ux::window::UiWindow;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
@@ -50,6 +51,17 @@ pub(crate) fn lights(session: State<'_, UiSessionThread>) -> Result<UiLightRepor
 pub(crate) fn push<R: Runtime>(app: &AppHandle<R>, input: UiUserInput) {
     let session = app.state::<UiSessionThread>();
     if let Ok(text) = answer(app, &session, input) {
+        let _ = app.emit(DESCRIPTION_EVENT, text);
+    }
+}
+
+/// A key of the MIDI keyboard pressed or let go, taken by the window, and what the window then shows sent to the page.
+pub(crate) fn play_key<R: Runtime>(app: &AppHandle<R>, key: KeyMessage) {
+    let session = app.state::<UiSessionThread>();
+    if let Ok(text) = session.run(move |window| {
+        window.take_key(key);
+        described(window)
+    }) {
         let _ = app.emit(DESCRIPTION_EVENT, text);
     }
 }

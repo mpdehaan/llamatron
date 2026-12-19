@@ -22,6 +22,7 @@ use crate::file::set_file::SetFile;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::pattern::hit_edits::KitPlace;
 use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
+use crate::objects::pattern::played_keys::PlayedKeys;
 use crate::objects::pattern::step_rows::StepWrite;
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::song::clip_patterns::DropPlace;
@@ -45,6 +46,7 @@ pub enum Target {
     Pattern(WholePattern),
     Note(NotePlace),
     NoteDrag(Box<NoteDrag>),
+    Played(PlayedKeys),
     Hit(KitPlace),
     Step(StepWrite),
     Arranged { place: ArrangePlace, is_playing: bool },

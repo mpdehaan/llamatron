@@ -125,9 +125,20 @@ pub static GRAB_NOTE: Operation = Operation::immediate(
 pub static DRAG_NOTE: Operation = Operation::on_cell(drag_note);
 
 /// The lengths a note of the roll is put and changed by: the pattern's step, and the entry size a new note lasts.
-struct NoteSizes {
-    step: Rational,
-    entry: Rational,
+pub(crate) struct NoteSizes {
+    pub(crate) step: Rational,
+    pub(crate) entry: Rational,
+}
+
+/// The lengths a note of a pattern's roll is put and changed by; none where the set holds no such pattern.
+pub(crate) fn note_sizes(scope: &mut EditScope<'_>, name: &str) -> Option<NoteSizes> {
+    let held = scope.setlist.pattern(name)?;
+    let (step, own_entry) = (scope.setlist.pattern_step_size(held), held.own(&ENTRY_SIZE));
+    let entry = match own_entry {
+        Some(entry) => entry,
+        None => scope.song().map_or(step, |song| entry_size_above(song, step)),
+    };
+    Some(NoteSizes { step, entry })
 }
 
 /// An edit of the pattern a request's note place names, through the pattern's own methods; nothing for a request of
@@ -138,16 +149,11 @@ fn on_note(
     edit: impl FnOnce(&mut Pattern, &NotePlace, NoteSizes) -> Result<(), Refused>,
 ) -> Result<Outcome, Refused> {
     let Target::Note(place) = &request.target else { return Ok(Outcome::default()) };
-    let Some(held) = scope.setlist.pattern(&place.name) else { return Ok(Outcome::default()) };
-    let (step, own_entry) = (scope.setlist.pattern_step_size(held), held.own(&ENTRY_SIZE));
-    let entry = match own_entry {
-        Some(entry) => entry,
-        None => scope.song().map_or(step, |song| entry_size_above(song, step)),
-    };
+    let Some(sizes) = note_sizes(scope, &place.name) else { return Ok(Outcome::default()) };
     let Some(pattern) = scope.setlist.pattern_mut(&place.name) else {
         return Ok(Outcome::default());
     };
-    edit(pattern, place, NoteSizes { step, entry })?;
+    edit(pattern, place, sizes)?;
     Ok(Outcome::default())
 }
 

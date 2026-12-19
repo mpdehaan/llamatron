@@ -5,6 +5,8 @@
 
 
 pub const MSG_NO_SCALE: &str = "no scale";
+pub const MSG_CHORD_NOT_RECOGNIZED: &str = "chord not recognized";
+pub const MSG_PATTERN_AT_MOST_STEPS: &str = "pattern is at its most steps ({steps})";
 pub const MSG_QUIT_WITHOUT_SAVING_TITLE: &str = "Quit without saving?";
 pub const MSG_DELETE_SCENE_QUESTION: &str = "Delete scene ({name})?";
 pub const MSG_DELETE_TRACK_QUESTION: &str = "Delete track ({name})?";

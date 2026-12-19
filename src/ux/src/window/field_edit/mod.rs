@@ -126,7 +126,7 @@ impl UiWindow {
     }
 
     /// The facts of the setting a field changes; none for a field of no setting.
-    fn field_row(&self, edit: &UiFieldSubject) -> Option<ResolvedRow> {
+    pub(in crate::window) fn field_row(&self, edit: &UiFieldSubject) -> Option<ResolvedRow> {
         let (rows, setting) = edit.row()?;
         rows.row(self.session.document.scope(), setting)
     }
