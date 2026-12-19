@@ -24,7 +24,8 @@ straight in a swung scene.
 | `push` | Plays the off-beat sixteenths early |
 
 Factory grooves cannot be changed. Copy one with `C` or the Copy button under
-its page to make a version that can.
+its page to make a version that can. A copy of `8th swing 58` is named
+`8th swing 58 (2)`, and the next copy `8th swing 58 (3)`.
 
 ## Grooves List
 

@@ -7,6 +7,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::SetSectionWords;
+use crate::objects::naming::CopyMark;
 
 /// A section of a set that holds named items: its songs, patterns, tracks, scales, grooves or draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,5 +50,23 @@ impl SetSection {
             SetSection::Tracks => labels::MSG_TRACKS_ITEM_WORD,
             SetSection::Draws => labels::MSG_DRAWS_ITEM_WORD,
         }
+    }
+
+    /// How a copy of one of the section's items is named: in parentheses for a groove, whose factory names end in a
+    /// number that means its timing, as 8th swing 58 (2); with a hyphen for the rest, as verse-1.
+    pub fn copy_mark(self) -> CopyMark {
+        match self {
+            SetSection::Grooves => CopyMark::Parentheses,
+            SetSection::Scales
+            | SetSection::Patterns
+            | SetSection::Songs
+            | SetSection::Tracks
+            | SetSection::Draws => CopyMark::Hyphen,
+        }
+    }
+
+    /// How a copy of an item of the section a word names is named; with a hyphen for a section that is none of these.
+    pub fn copy_mark_of(section: &str) -> CopyMark {
+        SetSection::from_word(section).map_or_else(CopyMark::default, SetSection::copy_mark)
     }
 }

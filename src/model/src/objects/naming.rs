@@ -15,8 +15,11 @@ use crate::file::constants::file_format;
 
 /// The longest a name typed for a thing a set holds is, in characters.
 pub const MAX_NAME_LENGTH: i64 = 30;
-const FIRST_COPY_NUMBER: i64 = 2;
 const FIRST_NEW_NUMBER: i64 = 1;
+const FIRST_HYPHEN_COPY_NUMBER: i64 = 1;
+const FIRST_PARENTHESES_COPY_NUMBER: i64 = 2;
+/// What comes after a copy's number marked with a hyphen: nothing.
+const NOTHING_AFTER: &str = "";
 
 fn is_separator(character: char) -> bool {
     character.is_whitespace()
@@ -108,25 +111,83 @@ pub fn display_name<S: AsRef<str>>(names: &[S], at: usize) -> String {
     named(names::MSG_DISPLAY_NAME, &[(fill::NAME, name.into()), (fill::NUMBER, place.into())])
 }
 
-/// A name not in use: the name wanted where it is free, else the duplicate's name counted up from it.
-pub fn unique_name<S: AsRef<str>>(base: &str, taken: &[S]) -> String {
-    if !is_taken(base, taken) {
-        return base.to_string();
-    }
-    copy_name(base, taken)
+/// How a copy's name is told apart from the name it copies: a hyphen and a number counted from 1, as verse-1, or a
+/// number in parentheses counted from 2, as 8th swing 58 (2), for a kind whose names end in a number that means
+/// something.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CopyMark {
+    #[default]
+    Hyphen,
+    Parentheses,
 }
 
-/// The name for a duplicate: a dash and 2 after a name with no number, else counting up from the number it ends in.
-pub fn copy_name<S: AsRef<str>>(name: &str, taken: &[S]) -> String {
-    let (base, joint, number) = match split_trailing_number(name) {
-        Some((base, joint, number)) => (base, joint, number),
-        None => (name.to_string(), names::MSG_NUMBER_JOINT.to_string(), FIRST_COPY_NUMBER - 1),
-    };
-    let mut number = FIRST_COPY_NUMBER.max(number + 1);
-    while is_taken(&format!("{base}{joint}{number}"), taken) {
-        number += 1;
+impl CopyMark {
+    /// What comes between the name copied and the number, what comes after the number, and the first number.
+    fn parts(self) -> (&'static str, &'static str, i64) {
+        match self {
+            CopyMark::Hyphen => (names::MSG_NUMBER_JOINT, NOTHING_AFTER, FIRST_HYPHEN_COPY_NUMBER),
+            CopyMark::Parentheses => (
+                names::MSG_COPY_NUMBER_OPEN,
+                names::MSG_COPY_NUMBER_CLOSE,
+                FIRST_PARENTHESES_COPY_NUMBER,
+            ),
+        }
     }
-    format!("{base}{joint}{number}")
+
+    /// The name a copy was made from and its number, as ("verse", 2) for verse-2; none where the name has no such mark.
+    fn split(self, name: &str) -> Option<(String, i64)> {
+        let (open, close, _) = self.parts();
+        let (base, digits) = name.strip_suffix(close)?.rsplit_once(open)?;
+        let is_number =
+            !digits.is_empty() && digits.chars().all(|character| character.is_ascii_digit());
+        if base.is_empty() || !is_number {
+            return None;
+        }
+        Some((base.to_string(), digits.parse().ok()?))
+    }
+
+    /// A name with this mark and a number, its base cut from the end so that the whole is at most the longest a name
+    /// may be.
+    fn marked(self, base: &str, number: i64) -> String {
+        let (open, close, _) = self.parts();
+        let suffix = format!("{open}{number}{close}");
+        let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+        let room = most.saturating_sub(suffix.chars().count());
+        let cut: String = base.chars().take(room).collect();
+        format!("{}{suffix}", cut.trim_end())
+    }
+
+    /// The name for a copy: the next free number after the one a name's mark has, else the first free number after the
+    /// name.
+    pub fn copy_name<S: AsRef<str>>(self, name: &str, taken: &[S]) -> String {
+        let (_, _, first) = self.parts();
+        let (base, mut number) = match self.split(name) {
+            Some((base, number)) => (base, first.max(number + 1)),
+            None => (name.to_string(), first),
+        };
+        while is_taken(&self.marked(&base, number), taken) {
+            number += 1;
+        }
+        self.marked(&base, number)
+    }
+
+    /// A name not in use: the name wanted where it is free, else its copy's name.
+    pub fn unique_name<S: AsRef<str>>(self, wanted: &str, taken: &[S]) -> String {
+        if !is_taken(wanted, taken) {
+            return wanted.to_string();
+        }
+        self.copy_name(wanted, taken)
+    }
+}
+
+/// A name not in use, by the mark most kinds take: the name wanted where it is free, else its copy's name.
+pub fn unique_name<S: AsRef<str>>(wanted: &str, taken: &[S]) -> String {
+    CopyMark::default().unique_name(wanted, taken)
+}
+
+/// The name for a copy, by the mark most kinds take: verse-1 for verse, verse-2 for verse-1.
+pub fn copy_name<S: AsRef<str>>(name: &str, taken: &[S]) -> String {
+    CopyMark::default().copy_name(name, taken)
 }
 
 /// The name for a new thing of a kind: its word, a dash and one more than the highest number any name of that word ends in.
@@ -153,12 +214,18 @@ fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], template: &str) -> Str
     named(template, &[(fill::BASE, word.into()), (fill::NUMBER, (highest + 1).into())])
 }
 
-/// What names sort by everywhere: the words ignoring capitals, then the number a name ends in read as a number.
-pub fn name_order(name: &str) -> (String, i64, i64, String) {
-    match split_trailing_number(name) {
-        None => (name.to_lowercase(), 0, 0, name.to_lowercase()),
-        Some((base, _, number)) => (base.to_lowercase(), 1, number, name.to_lowercase()),
-    }
+/// What names sort by everywhere: the words ignoring capitals, then the number a name ends in read as a number, then
+/// the number of a copy in parentheses, so that x-2 comes before x-10 and x (2) before x (10).
+pub fn name_order(name: &str) -> (String, Option<i64>, Option<i64>, String) {
+    let (copied, copy) = match CopyMark::Parentheses.split(name) {
+        Some((base, number)) => (base, Some(number)),
+        None => (name.to_string(), None),
+    };
+    let (base, number) = match split_trailing_number(&copied) {
+        Some((base, _, number)) => (base, Some(number)),
+        None => (copied, None),
+    };
+    (base.to_lowercase(), number, copy, name.to_lowercase())
 }
 
 #[cfg(test)]
@@ -170,10 +237,17 @@ mod tests {
         pub(super) const A1: &str = "a1";
         pub(super) const FOO: &str = "foo";
         pub(super) const NAME1: &str = "name1";
+        pub(super) const VERSE: &str = "verse";
+        pub(super) const SWING: &str = "8th swing 58";
+        /// One letter, repeated to make a name as long as a name may be.
+        pub(super) const LONG_WORD: &str = "a";
+        pub(super) const X: &str = "x";
+        /// How many characters a space and the suffix -1 take.
+        pub(super) const SPACE_AND_SUFFIX: usize = 3;
     }
 
     #[test]
-    fn names_count_up_keeping_their_joiner() {
+    fn a_name_splits_at_the_number_it_ends_in_and_a_new_name_counts_up_from_the_highest() {
         let second = 2;
         assert_eq!(
             split_trailing_number("bass-2"),
@@ -192,8 +266,73 @@ mod tests {
             split_trailing_number("a1-2"),
             Some((test_names::A1.into(), "-".into(), second))
         );
-        assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-2");
-        assert_eq!(unique_name("bass-2", &["Bass-2", "bass-3"]), "bass-4");
         assert_eq!(new_name(names::MSG_NEW_PATTERN_WORD, &["pattern-3", "other-9"]), "pattern-4");
+    }
+
+    #[test]
+    fn a_copy_takes_a_hyphen_and_the_next_free_number_after_the_hyphen() {
+        let none: [&str; 0] = [];
+        assert_eq!(copy_name(test_names::VERSE, &none), "verse-1");
+        assert_eq!(copy_name("verse-1", &none), "verse-2");
+        assert_eq!(copy_name(test_names::VERSE, &["Verse-1", "verse-2"]), "verse-3");
+        assert_eq!(copy_name("bass-2", &["Bass-3", "bass-4"]), "bass-5");
+        assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-1");
+        assert_eq!(unique_name(test_names::FOO, &none), test_names::FOO);
+    }
+
+    #[test]
+    fn a_number_not_after_a_hyphen_is_part_of_the_name_copied() {
+        let none: [&str; 0] = [];
+        assert_eq!(copy_name(test_names::NAME1, &none), "name1-1");
+        assert_eq!(copy_name("8th swing 58", &none), "8th swing 58-1");
+        assert_eq!(copy_name("12", &none), "12-1");
+        assert_eq!(copy_name("-3", &none), "-3-1");
+    }
+
+    #[test]
+    fn a_copy_in_parentheses_counts_from_2_keeping_the_number_its_name_ends_in() {
+        let none: [&str; 0] = [];
+        let marks = CopyMark::Parentheses;
+        assert_eq!(marks.copy_name(test_names::SWING, &none), "8th swing 58 (2)");
+        assert_eq!(marks.copy_name("8th swing 58 (2)", &none), "8th swing 58 (3)");
+        assert_eq!(marks.copy_name(test_names::SWING, &["8th swing 58 (2)"]), "8th swing 58 (3)");
+        assert_eq!(marks.unique_name(test_names::SWING, &[test_names::SWING]), "8th swing 58 (2)");
+    }
+
+    #[test]
+    fn a_copy_of_a_long_name_cuts_the_name_from_its_end_to_fit() {
+        let none: [&str; 0] = [];
+        let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+        let long = test_names::LONG_WORD.repeat(most);
+        let copied = copy_name(&long, &none);
+        assert_eq!(copied.chars().count(), most);
+        assert!(copied.ends_with("-1"));
+        assert_eq!(copy_name(&copied, &none).chars().count(), most);
+        assert!(copy_name(&copied, &none).ends_with("-2"));
+        let swing = CopyMark::Parentheses.copy_name(&long, &none);
+        assert_eq!(swing.chars().count(), most);
+        assert!(swing.ends_with(" (2)"));
+        // A name cut just after a space leaves no space before the hyphen.
+        let before_space = most - test_names::SPACE_AND_SUFFIX;
+        let spaced =
+            format!("{} {}", test_names::LONG_WORD.repeat(before_space), test_names::LONG_WORD);
+        assert_eq!(
+            copy_name(&spaced, &none),
+            format!("{}-1", test_names::LONG_WORD.repeat(before_space))
+        );
+    }
+
+    #[test]
+    fn names_sort_by_the_number_after_a_hyphen_and_in_parentheses() {
+        let mut hyphens = vec!["x-10", "x-2", test_names::X, "x-1"];
+        hyphens.sort_by_key(|name| name_order(name));
+        assert_eq!(hyphens, [test_names::X, "x-1", "x-2", "x-10"]);
+        let mut grooves =
+            vec!["8th swing 62", "8th swing 58 (10)", "8th swing 58 (2)", test_names::SWING];
+        grooves.sort_by_key(|name| name_order(name));
+        assert_eq!(
+            grooves,
+            [test_names::SWING, "8th swing 58 (2)", "8th swing 58 (10)", "8th swing 62"]
+        );
     }
 }

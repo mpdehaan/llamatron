@@ -128,13 +128,13 @@ pub(super) fn section_edits(
     section: &str,
     taken: &[String],
 ) -> Vec<Data> {
-    use llamatron_model::objects::naming::copy_name;
+    use llamatron_model::objects::choices::set_section::SetSection;
     let mut results = Vec::new();
     let held = names_in(data, section);
     let Some(first) = held.first() else {
         return Vec::new();
     };
-    let new = copy_name(first, taken);
+    let new = SetSection::copy_mark_of(section).copy_name(first, taken);
     let renamed = format!("{first}{RENAMED}");
     let edited = changed_copy(setlist, |copy| copy.rename_item(section, first, &renamed));
     results.push(edit_of(edits::RENAME, section, first, edited));

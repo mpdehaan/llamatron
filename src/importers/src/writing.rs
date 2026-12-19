@@ -19,7 +19,7 @@ use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
-use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
+use llamatron_model::objects::naming::{new_name, unique_name};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::scene::settings::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
@@ -379,14 +379,8 @@ impl ImportedSongBuilder<'_> {
             .flat_map(|(place, scene)| clips_data(place, scene, names.patterns));
         song.push((FileLayout::CLIPS, Data::List(clips.collect())));
         let song_names: Vec<&str> = self.setlist.song_names();
-        let song_name =
-            if song_names.iter().any(|found| found.to_lowercase() == name.to_lowercase()) {
-                copy_name(name, &song_names)
-            } else {
-                name.to_string()
-            };
         ImportedSong {
-            name: song_name,
+            name: unique_name(name, &song_names),
             song: Data::map_of(song),
             patterns,
             scales,

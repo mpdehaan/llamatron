@@ -59,7 +59,7 @@ songs.
 | `ENTER` | Makes the song current |
 | `ENTER` on `+ Add` | Adds a song by the name typed and makes it current |
 | `N` | Renames the song |
-| `C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`. |
+| `C` | Copies the song, with its tracks, scenes and draws. A copy of `verse` is named `verse-1`, and a copy of `verse-1` is named `verse-2`. |
 | `Bksp` | Deletes the song, after asking. A set needs at least one song. |
 
 The Song field at the top of the [Song tab](#song-tab) also chooses the

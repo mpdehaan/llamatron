@@ -63,7 +63,7 @@ const ADDED_EACH: usize = 2;
 const COPIED_FACTORY_GROOVE: usize = 1;
 
 /// Where the cursor goes after an operation applied with its answers; none where it is refused or goes nowhere.
-fn focus_after(
+pub(crate) fn focus_after(
     set: &mut Setlist,
     operation: &Operation,
     target: Target,
@@ -83,7 +83,7 @@ pub(crate) fn add_track(set: &mut Setlist, kind: TrackType) -> Option<TrackId> {
 }
 
 /// A scene added last, by its id.
-fn add_scene(set: &mut Setlist) -> Option<SceneId> {
+pub(crate) fn add_scene(set: &mut Setlist) -> Option<SceneId> {
     match focus_after(set, &INSERT_SCENE, Target::NewScene { after: None }, Vec::new())? {
         FocusAfter::Scene(id) => Some(id),
         _ => None,
@@ -91,7 +91,7 @@ fn add_scene(set: &mut Setlist) -> Option<SceneId> {
 }
 
 /// A pattern of a name added, in no group.
-fn add_pattern(set: &mut Setlist, name: &str) -> Option<()> {
+pub(crate) fn add_pattern(set: &mut Setlist, name: &str) -> Option<()> {
     let typed = vec![Answer::Text(name.to_string())];
     apply(set, &ADD_PATTERN, Target::Group(None), typed).ok().map(|_| ())
 }
@@ -102,7 +102,7 @@ fn arranged(place: ArrangePlace) -> Target {
 }
 
 /// The song's first cell: its first scene and its first track.
-fn first_cell(set: &Setlist) -> Option<(SceneId, TrackId)> {
+pub(crate) fn first_cell(set: &Setlist) -> Option<(SceneId, TrackId)> {
     let song = set.song(SONG)?;
     Some((song.scenes().first()?.id(), *song.track_ids().first()?))
 }
@@ -128,7 +128,7 @@ fn clip_patterns(set: &Setlist, scene: SceneId, track: TrackId) -> Vec<String> {
 }
 
 /// A pattern dragged onto the cell of a scene and a track; whether it was taken.
-fn drop_on(set: &mut Setlist, scene: SceneId, track: TrackId, pattern: &str) -> bool {
+pub(crate) fn drop_on(set: &mut Setlist, scene: SceneId, track: TrackId, pattern: &str) -> bool {
     let place = DropPlace { scene: Some(scene), track: DropTrack::Existing(track) };
     let answers = vec![Answer::Name(pattern.to_string())];
     apply(set, &DROP_PATTERN, Target::Dropped(place), answers).is_ok()

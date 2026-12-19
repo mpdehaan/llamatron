@@ -12,10 +12,10 @@ use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_type::TrackType;
 
 const SONG: &str = "a made song";
-const SECOND_SONG: &str = "a made song-2";
+const SECOND_SONG: &str = "a made song-1";
 const TEMPO: i64 = 128;
 const RIFF: &str = "main riff";
-const SECOND_RIFF: &str = "main riff-2";
+const SECOND_RIFF: &str = "main riff-1";
 const EIGHTHS_IN_A_BAR: i128 = 8;
 
 /// A riff of a bar of eighths, or why a pattern refuses it.

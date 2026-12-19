@@ -18,7 +18,7 @@ use llamatron_model::commands::settings_dialog::{
     AnswerTitles, DialogObject, DialogRemarks, Remark, RemarkWeight,
 };
 use llamatron_model::fields::field_edits::{edit_object, object_rows, SettingEdit};
-use llamatron_model::objects::naming::copy_name;
+use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::named;
 use llamatron_strings::text::window::ActionTitle;
@@ -44,12 +44,7 @@ pub struct ImportDialog {
 impl ImportDialog {
     /// The dialog on a file read, its song named as given, made unique among the set's songs.
     pub fn new(import: MidiImport, song_name: &str, setlist: &Setlist) -> ImportDialog {
-        let taken = setlist.song_names();
-        let name = if taken.contains(&song_name) {
-            copy_name(song_name, &taken)
-        } else {
-            song_name.to_string()
-        };
+        let name = unique_name(song_name, &setlist.song_names());
         let choices = import.choices(&name);
         let imported = Arc::new(import.imported(setlist, &choices));
         ImportDialog { import: Arc::new(import), choices, imported }

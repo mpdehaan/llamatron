@@ -39,6 +39,7 @@ use crate::file::constants::file_format::SetSectionWords;
 use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
+use crate::objects::choices::set_section::SetSection;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
@@ -48,7 +49,7 @@ use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::named_list::{copy_named, sort_named};
-use crate::objects::naming::{is_taken, unique_name};
+use crate::objects::naming::is_taken;
 use crate::objects::pattern::{self, Pattern};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::scale::NamedScale;
@@ -357,9 +358,10 @@ impl Setlist {
         Ok(())
     }
 
-    /// A name free in a section of the set: the name wanted where no item has it, else counted up from it.
+    /// A name free in a section of the set: the name wanted where no item has it, else its copy's name as the section
+    /// marks a copy.
     pub fn free_name(&self, section: &str, wanted: &str) -> String {
-        unique_name(wanted, &self.names_in(section))
+        SetSection::copy_mark_of(section).unique_name(wanted, &self.names_in(section))
     }
 
     /// The names of a section's items.

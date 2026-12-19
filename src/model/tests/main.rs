@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every test of the model crate's tests/ folder, one program, each file a module.
 
+mod copy_names;
 mod defaults_left_out;
 mod fluidsynth_limit;
 mod generator_kinds;

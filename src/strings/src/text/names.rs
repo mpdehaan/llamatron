@@ -6,6 +6,9 @@
 
 pub const MSG_BUILT_IN_NAME: &str = "(built-in)";
 pub const MSG_NUMBER_JOINT: &str = "-";
+/// What opens and closes the number of a copy marked in parentheses, as 8th swing 58 (2).
+pub const MSG_COPY_NUMBER_OPEN: &str = " (";
+pub const MSG_COPY_NUMBER_CLOSE: &str = ")";
 pub const MSG_NUMBERED_NAME: &str = "{base}-{number}";
 pub const MSG_SPLIT_BASE: &str = "{name}-split";
 pub const MSG_DEFAULT_SCALE_NAME: &str = "{root}_{kind}";
