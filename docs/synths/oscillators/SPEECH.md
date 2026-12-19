@@ -1,7 +1,7 @@
 # Speech
 
 Speech says words, one line of them each time a pattern plays, in the voice
-of the talking toys of the late 1970s. A pattern holds the words, so a vocal
+of the talking toys of the late 1970s or of a formant synthesizer. A pattern holds the words, so a vocal
 hook, a countdown or a robot's chant plays in time with the music, and the
 pattern's notes set its pitch.
 
@@ -89,24 +89,28 @@ The names are written exactly as below, the vowels in capitals.
 ## Settings
 
 Speech's settings stand on the Oscillators tab in three columns: VOICE, WORDS
-and TOY. Above them, Pitch glide sets how long the voice takes to slide to
+and the chosen Mode's own, COMPUTER or TOY. Above them, Pitch glide sets how long the voice takes to slide to
 each note's pitch, from 0 to 2000 ms. At 0 ms, the default, it jumps. Speech
 says one line at a time, so it has no Voices setting.
 
 | Setting | What it does |
 | --- | --- |
-| Mode | How the voice is made. Toy, the talking toys' voice, is the one mode. |
+| Mode | How the voice is made. Computer is a formant synthesizer, a clean, smooth voice of resonances moving every sample. Toy is the talking toys' grainy voice. The default is Toy. |
 | Pitch | Note says each line at the pitch of the notes. Spoken gives each line a speaking melody around them, rising on each stressed word and falling toward its end. The default is Note. |
 | Size | Moves the voice's resonances up to an octave either way, in half steps, so that it sounds smaller above +0 and larger below, while the pitch stays the note's. The default is +0. |
 | Glide | On, the voice moves smoothly from each sound into the next. Off, it jumps at the start of each sound, as the toys did. It is not a glide in pitch. The default is on. |
 | Pace | How fast the lines are said, from 25% to 400% of their own speed. The default is 100%. |
 | Consonants | How long and loud the hissing and popping consonants are against the vowels. Lower values shorten and soften them, and at 0% their noise is silent. Higher values make words clearer in a dense mix. The default is 60%. |
-| Buzz | How loud the voice's buzz is in the voiced sounds. The default is 50%. |
-| Breath | How much breath noise sounds under the voiced sounds. At 0% the voice is the toys' own. The default is 20%. |
-| Grain | 4-bit rounds every sound to the few values the toys' chip held, and lets a loud sound break up as theirs did. Fine keeps the same voice smooth. The default is 4-bit. |
-| Clock | How fast the toys' chip runs, from 4 to 16 kHz. Lower is duller and grainier, higher is brighter. The default is 8 kHz. |
+| Buzz | Toy only. How loud the voice's buzz is in the voiced sounds. The default is 50%. |
+| Source | Computer only. What buzzes in the throat: Glottal, a vocal fold's pulse, Saw or Pulse. Saw and Pulse sound more synthetic. The default is Glottal. |
+| Formants | Computer only. How many of the voice's resonances sound, from 3 to 5. Fewer is duller, more is brighter and clearer. The default is 4. |
+| Width | Computer only. How the folds open. Low values are pressed and bright, high values breathy and dark. With Pulse it sets the pulse's width, and with Saw it does nothing. The default is 40%. |
+| Breath | How much breath noise sounds under the voiced sounds, in both modes. At 0% the toy's voice is the toys' own. The default is 20%. |
+| Grain | Toy only. 4-bit rounds every sound to the few values the toys' chip held, and lets a loud sound break up as theirs did. Fine keeps the same voice smooth. The default is 4-bit. |
+| Clock | Toy only. How fast the toys' chip runs, from 4 to 16 kHz. Lower is duller and grainier, higher is brighter. The default is 8 kHz. |
 
-Size, Pace, Consonants, Buzz, Breath and Clock can each be moved by the
-[Mod Matrix](../MOD_MATRIX.md), also while a line is being said. A move of
-Clock speeds the voice up or slows it down as it moves the resonances, as
-turning a real toy's clock does.
+Size, Pace, Consonants and Breath can each be moved by the
+[Mod Matrix](../MOD_MATRIX.md), also while a line is being said, and so can
+Buzz and Clock with Toy, and Width with Computer. A move of Clock speeds the
+voice up or slows it down as it moves the resonances, as turning a real toy's
+clock does.

@@ -240,8 +240,8 @@ fn a_resonant_ladder() -> Data {
 
 /// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
-/// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, and the
-/// Organ's percussion switched on.
+/// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
+/// Organ's percussion switched on, and Speech's Computer chosen for its own settings.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
@@ -265,6 +265,9 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (spec::ADSR, spec::RELEASE) => &[(spec::SUSTAIN, "80")],
         (spec::ACID_GATE, spec::SOFT_ATTACK) => {
             &[(part_values::CIRCUIT, part_values::MODDED), (spec::ACCENT_THRESHOLD, "127")]
+        }
+        (spec::SPEECH, spec::SOURCE | spec::FORMANTS | spec::WIDTH) => {
+            &[(spec::MODE, spec::COMPUTER)]
         }
         (spec::LOW_PASS_GATE, spec::RESONANCE)
         | (part_values::LOW_PASS_GATE_AMP, spec::RESONANCE) => &[(spec::GATE_MODE, spec::LOWPASS)],
@@ -381,7 +384,7 @@ fn unwired_control(part: &str, part_type: &str, setting: &str) -> Option<String>
         return Some(format!("{part} {part_type} {setting}: not shown"));
     };
     let values = moved(&row.facts);
-    // A setting offering one value, such as Speech's Mode while Toy is its one mode, has nothing to move to.
+    // A setting offering one value has nothing to move to.
     let fewest_values = 2;
     if values.len() < fewest_values {
         return None;

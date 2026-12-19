@@ -10,31 +10,32 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::frames::frames_of;
-use super::intonation::spoken_pitch;
+use super::computer::{Computer, ComputerBuild};
+use super::frames::SaidFrames;
+use super::gauges::{SpeechGauge, SpeechGauges};
 use super::lengths::SpeechTiming;
-use super::line::Phrase;
-use super::toy::{Toy, ToyBuild, ToyGlide};
+use super::speaker::Speaker;
+use super::toy::{Toy, ToyBuild};
 use super::toy_frames::{toy_frames, Rounding, ToyFraming};
-use super::toy_moves::{ToyGauge, ToyGauges};
-use super::{text, BREATH, BUZZ, CLOCK, CONSONANTS, GLIDE, GRAIN, MODE, PACE, PITCH, SIZE};
+use super::{
+    text, BREATH, BUZZ, CLOCK, CONSONANTS, FORMANTS, GLIDE, GRAIN, MODE, PACE, PITCH, SIZE, SOURCE,
+    WIDTH,
+};
 use crate::constants::{spec, tabs};
 use crate::dsp::PERCENT;
 use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
-/// The mark ending a line that asks, which Spoken pitch ends rising.
-const QUESTION_MARK: char = '?';
-
-/// The renderer that makes Speech's sound: the toy's lattice, the one built so far.
+/// The renderer that makes Speech's sound: a formant synthesizer, or the toy's lattice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SpeechMode {
+    Computer,
     Toy,
 }
 
 impl ClosedSet for SpeechMode {
-    const ALL: &'static [SpeechMode] = &[SpeechMode::Toy];
-    const WORDS: &'static [&'static str] = &[spec::TOY];
+    const ALL: &'static [SpeechMode] = &[SpeechMode::Computer, SpeechMode::Toy];
+    const WORDS: &'static [&'static str] = &[spec::COMPUTER, spec::TOY];
 }
 
 /// Where the voice's pitch comes from: the note played, or the line's own spoken intonation.
@@ -61,6 +62,28 @@ impl ClosedSet for SpeechGrain {
     const WORDS: &'static [&'static str] = &[spec::FOUR_BIT, spec::FINE];
 }
 
+/// The Computer's buzz: a glottal pulse, a saw, or a pulse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum VoiceSource {
+    Glottal,
+    Saw,
+    Pulse,
+}
+
+impl ClosedSet for VoiceSource {
+    const ALL: &'static [VoiceSource] =
+        &[VoiceSource::Glottal, VoiceSource::Saw, VoiceSource::Pulse];
+    const WORDS: &'static [&'static str] = &[spec::GLOTTAL, spec::SAW, spec::PULSE];
+}
+
+/// How a renderer goes from one speech sound to the next, Glide's choice: moving smoothly, or each sound's landing
+/// at its start, the toy's stepping (SYN-37.13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SpeechGlide {
+    Moves,
+    Steps,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SpeechOscillators {
     settings: Settings,
@@ -81,7 +104,8 @@ impl HasLayout for SpeechOscillators {
         SpeechOscillators { settings }
     }
 
-    /// Three columns: the voice, the words, and the Mode's settings under the Mode's name, Toy being the one Mode built.
+    /// Three columns: the voice, the words, and under the chosen Mode's name its own settings, which no other Mode
+    /// shows; Breath stands in both.
     fn layout() -> ObjectLayout<SpeechOscillators> {
         let voice = vec![
             ObjectSetting::of(&MODE),
@@ -90,17 +114,24 @@ impl HasLayout for SpeechOscillators {
             ObjectSetting::of(&GLIDE),
         ];
         let words = vec![ObjectSetting::of(&PACE), ObjectSetting::of(&CONSONANTS)];
+        let computer = vec![
+            ObjectSetting::of(&SOURCE).when(SpeechOscillators::is_computer),
+            ObjectSetting::of(&FORMANTS).when(SpeechOscillators::is_computer),
+            ObjectSetting::of(&WIDTH).when(SpeechOscillators::is_computer),
+            ObjectSetting::of(&BREATH).again().when(SpeechOscillators::is_computer),
+        ];
         let toy = vec![
-            ObjectSetting::of(&BUZZ),
-            ObjectSetting::of(&BREATH),
-            ObjectSetting::of(&GRAIN),
-            ObjectSetting::of(&CLOCK),
+            ObjectSetting::of(&BUZZ).when(SpeechOscillators::is_toy),
+            ObjectSetting::of(&BREATH).when(SpeechOscillators::is_toy),
+            ObjectSetting::of(&GRAIN).when(SpeechOscillators::is_toy),
+            ObjectSetting::of(&CLOCK).when(SpeechOscillators::is_toy),
         ];
         ObjectLayout::columns(
             tabs::OSCILLATORS,
             vec![
                 (Some(text::MSG_VOICE_HEADING), voice),
                 (Some(text::MSG_WORDS_HEADING), words),
+                (Some(text::MSG_COMPUTER_HEADING), computer),
                 (Some(text::MSG_TOY_HEADING), toy),
             ],
         )
@@ -112,61 +143,84 @@ impl HasLayout for SpeechOscillators {
 }
 
 impl SpeechOscillators {
-    /// A gauge as Toy reads it: its value and limits over a unit, such as a percent's hundred.
-    fn gauge(&self, setting: &Setting<WholeKind>, unit: f64) -> ToyGauge {
+    pub(crate) fn is_computer(&self) -> bool {
+        self.get(&MODE) == SpeechMode::Computer
+    }
+
+    pub(crate) fn is_toy(&self) -> bool {
+        self.get(&MODE) == SpeechMode::Toy
+    }
+
+    /// A gauge as a renderer reads it: its value and limits over a unit, such as a percent's hundred.
+    fn gauge(&self, setting: &Setting<WholeKind>, unit: f64) -> SpeechGauge {
         let (lowest, highest) = setting.kind().limits();
-        ToyGauge::new(
+        SpeechGauge::new(
             self.get(setting) as f64 / unit,
             (lowest as f64 / unit, highest as f64 / unit),
         )
     }
 
+    /// How the voice goes from one speech sound to the next, as Glide says.
+    fn glide(&self) -> SpeechGlide {
+        if self.get(&GLIDE) {
+            SpeechGlide::Moves
+        } else {
+            SpeechGlide::Steps
+        }
+    }
+
     /// The gauges the Mod Matrix moves, as set.
-    fn toy_gauges(&self) -> ToyGauges {
-        ToyGauges {
+    fn gauges(&self) -> SpeechGauges {
+        SpeechGauges {
             size: self.gauge(&SIZE, 1.0),
             pace: self.gauge(&PACE, PERCENT),
             consonants: self.gauge(&CONSONANTS, PERCENT),
             buzz: self.gauge(&BUZZ, PERCENT),
             breath: self.gauge(&BREATH, PERCENT),
             clock: self.gauge(&CLOCK, 1.0),
+            width: self.gauge(&WIDTH, PERCENT),
         }
     }
 
-    /// Speech as Toy's lattice plays the lines it says, each made into frames here, away from the audio thread. A line
-    /// the front end refuses says nothing, as an empty one does.
+    /// Speech as its Mode's renderer says the lines it holds, each laid out in frames here, away from the audio
+    /// thread. A line the front end refuses says nothing, as an empty one does.
     pub(super) fn compiled_saying(&self, lines: &[&str], rate: f64) -> CompiledOscillators {
-        let gauges = self.toy_gauges();
+        let gauges = self.gauges();
         let timing = SpeechTiming {
             pace: gauges.pace.value() as f32,
             consonants: gauges.consonants.value() as f32,
         };
+        let pitch = self.get(&PITCH);
+        let said: Vec<SaidFrames> =
+            lines.iter().map(|line| SaidFrames::of(line, timing, pitch)).collect();
+        let speaker = match self.get(&MODE) {
+            SpeechMode::Toy => Speaker::Toy(self.toy(&said, rate)),
+            SpeechMode::Computer => {
+                let build = ComputerBuild {
+                    lines: said,
+                    source: self.get(&SOURCE),
+                    formants: self.get(&FORMANTS) as usize,
+                    gauges,
+                    glide: self.glide(),
+                };
+                Speaker::Computer(Computer::new(build, rate))
+            }
+        };
+        CompiledOscillators::Speech(Box::new(speaker))
+    }
+
+    /// Toy's lattice saying the lines, each line's frames made into Toy's at its Grain and Clock.
+    fn toy(&self, said: &[SaidFrames], rate: f64) -> Toy {
+        let (gauges, glide) = (self.gauges(), self.glide());
         let rounding = match self.get(&GRAIN) {
             SpeechGrain::FourBit => Rounding::ToTables,
             SpeechGrain::Fine => Rounding::Unrounded,
         };
         let framing =
             ToyFraming { clock: gauges.clock.value(), size: gauges.size.value(), rounding };
-        let is_spoken = self.get(&PITCH) == PitchSource::Spoken;
-        let frames_of_line = |line: &&str| {
-            let Ok(phrase) = Phrase::from_line(line) else {
-                return Vec::new();
-            };
-            let frames = frames_of(&phrase, timing);
-            let pitches = if is_spoken {
-                spoken_pitch(&frames, line.trim_end().ends_with(QUESTION_MARK))
-            } else {
-                vec![0.0; frames.len()]
-            };
-            toy_frames(&frames, &pitches, framing)
-        };
-        let build = ToyBuild {
-            lines: lines.iter().map(frames_of_line).collect(),
-            rounding,
-            gauges,
-            glide: if self.get(&GLIDE) { ToyGlide::Moves } else { ToyGlide::Steps },
-        };
-        CompiledOscillators::Speech(Box::new(Toy::new(build, rate)))
+        let lines =
+            said.iter().map(|line| toy_frames(&line.frames, &line.pitches, framing)).collect();
+        Toy::new(ToyBuild { lines, rounding, gauges, glide }, rate)
     }
 }
 
@@ -190,11 +244,18 @@ mod tests {
     const MODE_COLUMN: usize = 2;
 
     /// Each Mode's word, and the heading and settings of the column of its own.
-    const MODE_COLUMNS: [(&str, &str, &[&str]); 1] = [(
-        spec::TOY,
-        text::MSG_TOY_HEADING,
-        &[spec::BUZZ, spec::BREATH, spec::SPEECH_GRAIN, spec::CLOCK],
-    )];
+    const MODE_COLUMNS: [(&str, &str, &[&str]); 2] = [
+        (
+            spec::COMPUTER,
+            text::MSG_COMPUTER_HEADING,
+            &[spec::SOURCE, spec::FORMANTS, spec::WIDTH, spec::BREATH],
+        ),
+        (
+            spec::TOY,
+            text::MSG_TOY_HEADING,
+            &[spec::BUZZ, spec::BREATH, spec::SPEECH_GRAIN, spec::CLOCK],
+        ),
+    ];
 
     /// The columns Speech's tab shows with a Mode chosen, those with no row shown left out.
     fn shown_columns(mode: &str) -> Vec<VisibleColumn> {

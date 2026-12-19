@@ -18,6 +18,7 @@ use llamatron_synthesis::synth::oscillators::speech::frames::{frames_of, Frame, 
 use llamatron_synthesis::synth::oscillators::speech::lengths::{SpeechTiming, PLAIN_CONSONANTS};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
 use crate::synths::testing::{
@@ -95,18 +96,23 @@ fn said_notes(line: &str, settings: &[(&str, Data)], notes: usize) -> Vec<f32> {
 /// plosive's breath stood 20 dB above it.
 #[test]
 fn a_line_of_words_says_no_burst_between_them() {
-    let playing = said_notes(WORDS_LINE, &[], LINE_NOTES);
-    let span = (SPAN_SECONDS * RATE) as usize;
-    let mut levels: Vec<f64> = playing
-        .chunks(span)
-        .map(|chunk| (energy_of(chunk) / chunk.len() as f64).sqrt())
-        .filter(|level| *level > SOUNDING)
-        .collect();
-    levels.sort_by(f64::total_cmp);
-    let (median, loudest) = (levels[levels.len() / 2], levels[levels.len() - 1]);
-    let above = DECIBELS_A_DECADE * (loudest / median).log10();
-    let most_above = 12.0;
-    assert!(above < most_above, "the loudest span stands {above:.1} dB above the median");
+    for (mode, settings) in [(spec::SPEECH, Vec::new()), (spec::COMPUTER, computer(&[]))] {
+        let playing = said_notes(WORDS_LINE, &settings, LINE_NOTES);
+        let span = (SPAN_SECONDS * RATE) as usize;
+        let mut levels: Vec<f64> = playing
+            .chunks(span)
+            .map(|chunk| (energy_of(chunk) / chunk.len() as f64).sqrt())
+            .filter(|level| *level > SOUNDING)
+            .collect();
+        levels.sort_by(f64::total_cmp);
+        let (median, loudest) = (levels[levels.len() / 2], levels[levels.len() - 1]);
+        let above = DECIBELS_A_DECADE * (loudest / median).log10();
+        let most_above = 12.0;
+        assert!(
+            above < most_above,
+            "{mode}: the loudest span stands {above:.1} dB above the median"
+        );
+    }
 }
 
 /// How long a line under a melody is played: its whole bar, two whole notes at the song's first tempo; the melody's
@@ -282,22 +288,31 @@ fn every_toy_setting_changes_what_it_says() {
 const IN_THE_VOWELS: usize = 28;
 const IN_THE_H: usize = 6;
 
-/// Every gauge of Toy's that the Mod Matrix moves, and the chunk it is moved at.
-const MOVED_GAUGES: [(&str, usize); 6] = [
-    (spec::SIZE, IN_THE_VOWELS),
-    (spec::PACE, IN_THE_VOWELS),
-    (spec::CONSONANTS, IN_THE_H),
-    (spec::BUZZ, IN_THE_VOWELS),
-    (spec::BREATH, IN_THE_VOWELS),
-    (spec::CLOCK, IN_THE_VOWELS),
+/// Every gauge of each Mode's that the Mod Matrix moves, and the chunk it is moved at: Toy's, then the Computer's.
+const MOVED_GAUGES: [(&str, &str, usize); 11] = [
+    (spec::SPEECH, spec::SIZE, IN_THE_VOWELS),
+    (spec::SPEECH, spec::PACE, IN_THE_VOWELS),
+    (spec::SPEECH, spec::CONSONANTS, IN_THE_H),
+    (spec::SPEECH, spec::BUZZ, IN_THE_VOWELS),
+    (spec::SPEECH, spec::BREATH, IN_THE_VOWELS),
+    (spec::SPEECH, spec::CLOCK, IN_THE_VOWELS),
+    (spec::COMPUTER, spec::SIZE, IN_THE_VOWELS),
+    (spec::COMPUTER, spec::PACE, IN_THE_VOWELS),
+    (spec::COMPUTER, spec::CONSONANTS, IN_THE_H),
+    (spec::COMPUTER, spec::BREATH, IN_THE_VOWELS),
+    (spec::COMPUTER, spec::WIDTH, IN_THE_VOWELS),
 ];
 
-/// One held note of Speech with a MIDI CC routed to a gauge, the CC turned from its lowest to its highest at a chunk
-/// while the note sounds, or never.
-fn said_moved(gauge: &str, moved_at: Option<usize>) -> Vec<f32> {
+/// One held note of Speech, Toy's or the Computer's, with a MIDI CC routed to a gauge, the CC turned from its lowest to
+/// its highest at a chunk while the note sounds, or never.
+fn said_moved(mode: &str, gauge: &str, moved_at: Option<usize>) -> Vec<f32> {
     let (cc, amount, highest) = (20, 100, 127.0);
     let control = format!("{}{cc}", spec::CC);
-    let oscillators = sound(&[(spec::TYPE, text(spec::SPEECH))]);
+    let mut pairs = vec![(spec::TYPE, text(spec::SPEECH))];
+    if mode == spec::COMPUTER {
+        pairs = computer(&pairs);
+    }
+    let oscillators = sound(&pairs);
     let voice = sound(&[
         (OSCILLATORS, oscillators),
         (SoundWords::FILTER, typed(spec::NONE)),
@@ -336,12 +351,147 @@ fn difference_over(still: &[f32], moved: &[f32], from: usize, span: (usize, usiz
 fn a_mod_matrix_move_while_a_note_sounds_changes_it_without_a_step() {
     let (first_millisecond, glided_most) = ((0, 48), (480, 528));
     let small_share = 0.2;
-    for (gauge, moved_chunk) in MOVED_GAUGES {
+    for (mode, gauge, moved_chunk) in MOVED_GAUGES {
         let moved_from = moved_chunk * CHUNK;
-        let (still, moved) = (said_moved(gauge, None), said_moved(gauge, Some(moved_chunk)));
-        assert!(differs(&still[moved_from..], &moved[moved_from..]), "{gauge} changes the sound");
+        let still = said_moved(mode, gauge, None);
+        let moved = said_moved(mode, gauge, Some(moved_chunk));
+        let changes = differs(&still[moved_from..], &moved[moved_from..]);
+        assert!(changes, "{mode} {gauge} changes the sound");
         let at_once = difference_over(&still, &moved, moved_from, first_millisecond);
         let later = difference_over(&still, &moved, moved_from, glided_most);
-        assert!(at_once < later * small_share, "{gauge} glides: {at_once} against {later}");
+        assert!(at_once < later * small_share, "{mode} {gauge} glides: {at_once} against {later}");
     }
+}
+
+/// The Computer chosen, with other settings over it.
+fn computer(settings: &[(&'static str, Data)]) -> Vec<(&'static str, Data)> {
+    let mut pairs = vec![(spec::MODE, text(spec::COMPUTER))];
+    pairs.extend(settings.iter().cloned());
+    pairs
+}
+
+/// The integrated loudness of a mono playing, in LUFS.
+fn loudness_of(playing: &[f32]) -> f64 {
+    let stereo: Vec<f64> =
+        playing.iter().flat_map(|value| [f64::from(*value), f64::from(*value)]).collect();
+    integrated_loudness(&stereo, RATE)
+}
+
+/// The vowels of heed, had, hod and who'd, said between h and d, and Klatt's F1 and F2 for each (Table II, the middle
+/// of each glide), in hertz.
+const KLATT_VOWELS: [(&str, f64, f64); 4] = [
+    ("/h IY d/", 300.0, 2045.0),
+    ("/h AE d/", 635.0, 1575.0),
+    ("/h AA d/", 700.0, 1220.0),
+    ("/h UW d/", 335.0, 1075.0),
+];
+
+/// The strength of a frequency in a playing, by its one bin of a Fourier sum.
+fn strength_at(playing: &[f32], frequency: f64) -> f64 {
+    let step = std::f64::consts::TAU * frequency / RATE;
+    let (real, imaginary) = playing.iter().enumerate().fold((0.0, 0.0), |(re, im), (at, value)| {
+        let angle = step * at as f64;
+        (re + f64::from(*value) * angle.cos(), im - f64::from(*value) * angle.sin())
+    });
+    (real * real + imaginary * imaginary).sqrt()
+}
+
+/// The strongest harmonic of a pitch in a playing between two frequencies, in hertz, placed between its neighbors by
+/// a parabola through the three strengths' logarithms.
+fn formant_between(playing: &[f32], pitch_hz: f64, (low, high): (f64, f64)) -> f64 {
+    let first = (low / pitch_hz).ceil() as usize;
+    let last = (high / pitch_hz).floor() as usize;
+    let strengths: Vec<f64> = (first - 1..=last + 1)
+        .map(|harmonic| strength_at(playing, harmonic as f64 * pitch_hz).ln())
+        .collect();
+    let is_peak =
+        |at: &usize| strengths[*at] > strengths[at - 1] && strengths[*at] >= strengths[at + 1];
+    let peak = (1..strengths.len() - 1)
+        .filter(is_peak)
+        .max_by(|a, b| strengths[*a].total_cmp(&strengths[*b]))
+        .unwrap_or(1);
+    let (left, middle, right) = (strengths[peak - 1], strengths[peak], strengths[peak + 1]);
+    let half = 0.5;
+    let shift = ((left - right) / (2.0 * (left - 2.0 * middle + right)).min(-f64::EPSILON))
+        .clamp(-half, half);
+    (first - 1 + peak) as f64 * pitch_hz - shift * pitch_hz
+}
+
+/// Each vowel's F1 and F2 as a mode says it, from the middle 100 ms of the vowel between h and d, each the strongest
+/// harmonic peak within 30% of Klatt's.
+fn vowel_formants(line: &str, settings: &[(&'static str, Data)]) -> (f64, f64) {
+    let (f1, f2) = KLATT_VOWELS
+        .iter()
+        .find(|(vowel, ..)| *vowel == line)
+        .map(|(_, f1, f2)| (*f1, *f2))
+        .expect("a vowel of the table");
+    let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    let frame_seconds = f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
+    let frames = frames_of(&Phrase::from_line(line).expect("the line reads"), timing);
+    let vowel: Vec<usize> = (0..frames.len()).filter(|at| frames[*at].sound == 1).collect();
+    let middle = (vowel[0] + vowel[vowel.len() - 1]) as f64 / 2.0 * frame_seconds;
+    let (one_note, half_span, window) = (1, 0.05, 0.3);
+    let playing = said_notes(line, settings, one_note);
+    let span =
+        &playing[((middle - half_span) * RATE) as usize..((middle + half_span) * RATE) as usize];
+    let pitch_hz = llamatron_synthesis::synth::oscillators::frequency_of(PITCH);
+    let around = |formant: f64| (formant * (1.0 - window), formant * (1.0 + window));
+    (formant_between(span, pitch_hz, around(f1)), formant_between(span, pitch_hz, around(f2)))
+}
+
+/// The Computer's vowels stand where Klatt's targets put them: heed, had, hod and who'd's F1, and heed, hod and who'd's
+/// F2, within 15% at the defaults. Measured at 110 Hz: [i] 275/1956 Hz, [æ] 689/2015, [ɑ] 653/1244, [u] 360/1152;
+/// had's F2 reads at the window's top, its peak at 1575 Hz lost under a dip of the glottal pulse's spectrum (Toy's
+/// reads 1524).
+#[test]
+fn the_computers_vowels_stand_near_klatts_formants() {
+    let within = 0.15;
+    for (line, f1, f2) in KLATT_VOWELS {
+        let (measured_f1, measured_f2) = vowel_formants(line, &computer(&[]));
+        assert!((measured_f1 / f1 - 1.0).abs() < within, "{line}: F1 {measured_f1:.0} for {f1}");
+        if line != KLATT_VOWELS[1].0 {
+            assert!(
+                (measured_f2 / f2 - 1.0).abs() < within,
+                "{line}: F2 {measured_f2:.0} for {f2}"
+            );
+        }
+    }
+}
+
+/// The Computer at its defaults says a line as loud as Toy, within 1 LU, so that it plays as loud as the piano Toy is
+/// matched to (SYNTHS.md). Measured: Toy -25.28 LUFS, the Computer -25.20.
+#[test]
+fn the_computer_says_a_line_as_loud_as_toy() {
+    let (line, one_note, most_apart) = ("la la la", 1, 1.0);
+    let toy = loudness_of(&said_notes(line, &[], one_note));
+    let computer = loudness_of(&said_notes(line, &computer(&[]), one_note));
+    assert!((computer - toy).abs() < most_apart, "the Computer {computer:.2} LUFS, Toy {toy:.2}");
+}
+
+/// Each setting of the Computer's column, and the voice's and the words' settings, at a value away from its start,
+/// changes what the Computer says.
+#[test]
+fn every_computer_setting_changes_what_it_says() {
+    let (fewest, most, narrow, wide, none) = (3, 5, 0, 100, 0);
+    let moved = [
+        (spec::SOURCE, text(spec::SAW)),
+        (spec::SOURCE, text(spec::PULSE)),
+        (spec::FORMANTS, whole(fewest)),
+        (spec::FORMANTS, whole(most)),
+        (spec::WIDTH, whole(narrow)),
+        (spec::WIDTH, whole(wide)),
+        (spec::BREATH, whole(none)),
+    ];
+    let plain = said(&computer(&[]));
+    let shared = moved_settings().into_iter().filter(|(setting, _)| is_shared(setting));
+    for (setting, value) in moved.into_iter().chain(shared) {
+        let changed = said(&computer(&[(setting, value)]));
+        assert!(differs(&plain, &changed), "{setting} changes the Computer's sound");
+    }
+}
+
+/// Whether a setting of Toy's walk is the voice's or the words', which the Computer shares.
+fn is_shared(setting: &str) -> bool {
+    [spec::SPEECH_PITCH, spec::SIZE, spec::SOUND_GLIDE, spec::PACE, spec::CONSONANTS]
+        .contains(&setting)
 }

@@ -6,19 +6,22 @@
 //! chapter's 2 and 3), makes a typed line into speech sounds, each with its formant targets, its source, its lengths
 //! and its stress.
 
+pub(crate) mod computer;
 mod constants;
 pub mod frames;
+mod gauges;
+mod glottal;
 mod intonation;
 pub mod lengths;
 mod letter_rules;
 pub mod line;
 pub(crate) mod settings;
 pub mod sounds;
+pub mod speaker;
 pub mod stress;
 mod text;
 pub(crate) mod toy;
 mod toy_frames;
-mod toy_moves;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
@@ -29,7 +32,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 use llamatron_strings::marks;
 
-use self::settings::{PitchSource, SpeechGrain, SpeechMode};
+use self::settings::{PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, VoiceSource};
 use super::{
     offers, tuned, type_move, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony,
     Suitability,
@@ -54,6 +57,11 @@ const STARTING_BREATH: i64 = 20;
 const LOWEST_CLOCK: i64 = 4000;
 const HIGHEST_CLOCK: i64 = 16000;
 const STARTING_CLOCK: i64 = 8000;
+/// How many of F1 to F5 the Computer's cascade sounds (Klatt's NFC), and its Width, a share from pressed to breathy.
+const FEWEST_FORMANTS: i64 = 3;
+const MOST_FORMANTS: i64 = 5;
+const STARTING_FORMANTS: i64 = 4;
+const STARTING_WIDTH: i64 = 40;
 
 pub(crate) static MODE: Setting<ChoiceKind<SpeechMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
@@ -83,6 +91,17 @@ pub(crate) static BREATH: Setting<WholeKind> =
 pub(crate) static GRAIN: Setting<ChoiceKind<SpeechGrain>> =
     Setting::new(spec::SPEECH_GRAIN, text::MSG_GRAIN, ChoiceKind::named(text::MSG_GRAIN_NAMES))
         .defaulting_to(SpeechGrain::FourBit);
+pub(crate) static SOURCE: Setting<ChoiceKind<VoiceSource>> =
+    Setting::new(spec::SOURCE, text::MSG_SOURCE, ChoiceKind::named(text::MSG_SOURCE_NAMES))
+        .defaulting_to(VoiceSource::Glottal);
+pub(crate) static FORMANTS: Setting<WholeKind> = Setting::new(
+    spec::FORMANTS,
+    text::MSG_FORMANTS,
+    WholeKind::between(FEWEST_FORMANTS, MOST_FORMANTS),
+)
+.defaulting_to(STARTING_FORMANTS);
+pub(crate) static WIDTH: Setting<WholeKind> =
+    declared::percent(spec::WIDTH, text::MSG_WIDTH, STARTING_WIDTH);
 pub(crate) static CLOCK: Setting<WholeKind> =
     declared::gauge(spec::CLOCK, text::MSG_CLOCK, (LOWEST_CLOCK, HIGHEST_CLOCK), Unit::Hertz)
         .defaulting_to(STARTING_CLOCK);
@@ -126,19 +145,30 @@ pub(crate) static SPEECH: Part = Part {
             moved(spec::SIZE, text::MSG_SIZE_OFFER, type_move::SIZE),
             moved(spec::PACE, text::MSG_PACE_OFFER, type_move::PACE),
             moved(spec::CONSONANTS, text::MSG_CONSONANTS_OFFER, type_move::CONSONANTS),
-            moved(spec::BUZZ, text::MSG_BUZZ_OFFER, type_move::BUZZ),
+            moved(spec::BUZZ, text::MSG_BUZZ_OFFER, type_move::BUZZ).offered_when(is_toy),
             moved(spec::BREATH, text::MSG_BREATH_OFFER, type_move::BREATH),
-            moved(spec::CLOCK, text::MSG_CLOCK_OFFER, type_move::CLOCK),
+            moved(spec::CLOCK, text::MSG_CLOCK_OFFER, type_move::CLOCK).offered_when(is_toy),
+            moved(spec::WIDTH, text::MSG_WIDTH_OFFER, type_move::WIDTH).offered_when(is_computer),
         ],
     },
     unhooks: &[],
 };
 
+/// Whether Speech's spec chooses Toy, whose Buzz and Clock the Mod Matrix offers to move only then.
+fn is_toy(spec: &Data) -> bool {
+    SpeechOscillators::from_data(spec).is_toy()
+}
+
+/// Whether Speech's spec chooses the Computer, whose Width the Mod Matrix offers to move only then.
+fn is_computer(spec: &Data) -> bool {
+    SpeechOscillators::from_data(spec).is_computer()
+}
+
 /// Speech built from a sound's spec, saying the lines its Words hold.
 fn built_saying(spec: &Data, rate: f64) -> CompiledOscillators {
     let lines = spec.get(spec::WORDS).and_then(Data::as_list).unwrap_or_default();
     let lines: Vec<&str> = lines.iter().map(|line| line.as_str().unwrap_or_default()).collect();
-    settings::SpeechOscillators::from_data(spec).compiled_saying(&lines, rate)
+    SpeechOscillators::from_data(spec).compiled_saying(&lines, rate)
 }
 
 /// Speech says one line at a time, with one voice (3473 A); its notes slide that voice to their pitch at the sound's
@@ -147,8 +177,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     name: SPEECH.name,
     part: &SPEECH,
     build: built_saying,
-    tuning: tuned::<settings::SpeechOscillators>,
-    editor: SavedObjectAccess::of::<settings::SpeechOscillators>(),
+    tuning: tuned::<SpeechOscillators>,
+    editor: SavedObjectAccess::of::<SpeechOscillators>(),
     plays: Polyphony::OneVoice,
     range: Suitability::Speech,
     glide: GlideSupport::PitchGlide,

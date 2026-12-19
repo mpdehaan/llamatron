@@ -11,8 +11,15 @@ pub(crate) const MSG_SPEECH_NAME: &str = "Speech";
 pub(crate) const MSG_VOICE_HEADING: &str = "VOICE";
 pub(crate) const MSG_WORDS_HEADING: &str = "WORDS";
 /// Each Mode's name, and the heading of the column of its own settings.
-pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] = &[(spec::TOY, "Toy")];
+pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] =
+    &[(spec::COMPUTER, "Computer"), (spec::TOY, "Toy")];
+pub(crate) const MSG_COMPUTER_HEADING: &str = "COMPUTER";
 pub(crate) const MSG_TOY_HEADING: &str = "TOY";
+pub(crate) const MSG_SOURCE: &str = "Source";
+pub(crate) static MSG_SOURCE_NAMES: &[(&str, &str)] =
+    &[(spec::GLOTTAL, "Glottal"), (spec::SAW, "Saw"), (spec::PULSE, "Pulse")];
+pub(crate) const MSG_FORMANTS: &str = "Formants";
+pub(crate) const MSG_WIDTH: &str = "Width";
 pub(crate) const MSG_PITCH: &str = "Pitch";
 pub(crate) static MSG_PITCH_NAMES: &[(&str, &str)] =
     &[(spec::NOTE, "Note"), (spec::SPOKEN, "Spoken")];
@@ -33,6 +40,7 @@ pub(crate) const MSG_CONSONANTS_OFFER: &str = "Osc / Consonants";
 pub(crate) const MSG_BUZZ_OFFER: &str = "Osc / Buzz";
 pub(crate) const MSG_BREATH_OFFER: &str = "Osc / Breath";
 pub(crate) const MSG_CLOCK_OFFER: &str = "Osc / Clock";
+pub(crate) const MSG_WIDTH_OFFER: &str = "Osc / Width";
 
 pub(crate) const MSG_UNKNOWN_SOUND: &str =
     "character {place}: a sound between slashes must be a speech sound's name, got ({value})";

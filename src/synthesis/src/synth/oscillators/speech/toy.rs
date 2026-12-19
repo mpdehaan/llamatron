@@ -14,13 +14,14 @@
 use std::f64::consts::TAU;
 
 use super::constants::chip::{CHIRP, INTERPOLATION_SHIFTS};
+use super::gauges::{MovedGauges, SpeechGauges, SpeechMoves};
+use super::settings::SpeechGlide;
 use super::toy_frames::{
     Rounding, ToyFrame, LOUDEST_ENERGY, ORDER, TABLE_UNIT, TOY_FRAMES_A_SECOND,
 };
-use super::toy_moves::{ToyGauges, ToyLive, ToyMoves};
 use super::SpokenLine;
 use crate::dsp::blep::{next_sample, this_sample};
-use crate::dsp::Biquad;
+use crate::dsp::{Biquad, OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{frequency_of, OscillatorSample, SampledNote};
 
 /// The interpolation's steps in a frame.
@@ -148,7 +149,7 @@ pub(crate) struct ToyState {
     clock_time: f64,
     /// The frame, counted from the line's start, and the step of its interpolation last worked out.
     step: Option<(u64, usize)>,
-    moves: ToyMoves,
+    moves: SpeechMoves,
     /// Clock samples since the voiced pulse last began, unrounded, so that the pitch is exact.
     since_pulse: f64,
     /// The values the lattice reads now: energy then K1 to K10, as the chip holds them (units of 1/512) or unrounded.
@@ -170,16 +171,8 @@ pub(crate) struct ToyState {
 pub(crate) struct ToyBuild {
     pub(crate) lines: Vec<Vec<ToyFrame>>,
     pub(crate) rounding: Rounding,
-    pub(crate) gauges: ToyGauges,
-    pub(crate) glide: ToyGlide,
-}
-
-/// How the lattice's values go from frame to frame: moving, by the chip's interpolation at 4-bit Grain or every
-/// sample at Fine; or each frame's landing at its start, the toy's stepping (SYN-37.13).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ToyGlide {
-    Moves,
-    Steps,
+    pub(crate) gauges: SpeechGauges,
+    pub(crate) glide: SpeechGlide,
 }
 
 /// The highest the speaker's roll-off stands, as a share of the host's rate.
@@ -213,7 +206,7 @@ impl Toy {
         let (speaker, moves) = if state.is_started {
             (state.speaker, state.moves)
         } else {
-            (self.speaker, ToyMoves::at_rest(self.rate))
+            (self.speaker, SpeechMoves::at_rest(self.rate))
         };
         *state = ToyState {
             line,
@@ -242,7 +235,7 @@ impl Toy {
         };
         let mut value = state.next;
         state.next = 0.0;
-        let live = self.built.gauges.live(&mut state.moves, &note);
+        let live = ToyLive::of(self.built.gauges.moved(&mut state.moves, &note));
         let advance = live.lattice_clock / note.rate;
         state.clock_time += advance;
         let mut is_over = false;
@@ -251,7 +244,7 @@ impl Toy {
             let fraction = (state.clock_time / advance).min(1.0);
             let new = match frame_place(frames, state.position) {
                 Some(place) => {
-                    let consonant = 1.0 + place.target.noisy * (live.consonant_speed - 1.0);
+                    let consonant = 1.0 + place.target.noisy * (live.moved.consonant_speed - 1.0);
                     state.position += live.frames_a_sample * consonant * state.squeeze;
                     self.clock_sample(state, place, &live)
                 }
@@ -275,19 +268,19 @@ impl Toy {
         let excitation = self.excitation(state, place, live);
         let FramePlace { previous, target, share, .. } = place;
         match (self.built.rounding, self.built.glide) {
-            (Rounding::ToTables, ToyGlide::Moves) => {
+            (Rounding::ToTables, SpeechGlide::Moves) => {
                 self.interpolate_steps(state, place);
                 fixed_lattice(state, excitation)
             }
-            (Rounding::ToTables, ToyGlide::Steps) => {
+            (Rounding::ToTables, SpeechGlide::Steps) => {
                 state.values = values_of(&target).map(to_table_units);
                 fixed_lattice(state, excitation)
             }
-            (Rounding::Unrounded, ToyGlide::Moves) => {
+            (Rounding::Unrounded, SpeechGlide::Moves) => {
                 state.values = between(&values_of(&previous), &values_of(&target), share);
                 float_lattice(state, excitation)
             }
-            (Rounding::Unrounded, ToyGlide::Steps) => {
+            (Rounding::Unrounded, SpeechGlide::Steps) => {
                 state.values = values_of(&target);
                 float_lattice(state, excitation)
             }
@@ -301,11 +294,11 @@ impl Toy {
     fn voicing(&self, place: FramePlace) -> f64 {
         let FramePlace { previous, target, share, .. } = place;
         match (self.built.rounding, self.built.glide) {
-            (Rounding::ToTables, ToyGlide::Moves) => voicing_of(&previous),
-            (Rounding::Unrounded, ToyGlide::Moves) => {
+            (Rounding::ToTables, SpeechGlide::Moves) => voicing_of(&previous),
+            (Rounding::Unrounded, SpeechGlide::Moves) => {
                 voicing_of(&previous) + (voicing_of(&target) - voicing_of(&previous)) * share
             }
-            (_, ToyGlide::Steps) => voicing_of(&target),
+            (_, SpeechGlide::Steps) => voicing_of(&target),
         }
     }
 
@@ -346,17 +339,18 @@ impl Toy {
         let voicing = self.voicing(place);
         let FramePlace { previous, target: frame, share, .. } = place;
         let spoken = previous.pitch + (frame.pitch - previous.pitch) * share;
-        let period = (live.lattice_clock / frequency_of(live.pitch + spoken)).max(SHORTEST_PERIOD);
+        let period =
+            (live.lattice_clock / frequency_of(live.moved.pitch + spoken)).max(SHORTEST_PERIOD);
         let noise = if clock_noise(&mut state.noise) { NOISE_LEVEL } else { -NOISE_LEVEL };
         state.since_pulse += 1.0;
         if state.since_pulse >= period {
             state.since_pulse -= period;
         }
-        let consonant = 1.0 + frame.noisy * (live.consonant_gain - 1.0);
+        let consonant = 1.0 + frame.noisy * (live.moved.consonant_gain - 1.0);
         let chirp = chirp_at(state.since_pulse * CHIRP_CLOCK / live.lattice_clock);
-        let pulse = chirp * live.buzz / PLAIN_BUZZ * pulse_scale(period, live.lattice_clock);
+        let pulse = chirp * live.moved.buzz / PLAIN_BUZZ * pulse_scale(period, live.lattice_clock);
         let breath = self.breath(state, noise, state.since_pulse / period);
-        let voiced = pulse + breath * live.breath;
+        let voiced = pulse + breath * live.moved.breath;
         (noise + (voiced - noise) * voicing) * consonant
     }
 
@@ -368,6 +362,23 @@ impl Toy {
         state.breath = noise + BREATH_HOLD * state.breath;
         let pulsing = if phase < HALF_PERIOD { 1.0 } else { SECOND_HALF_LEVEL };
         state.breath * pulsing * self.breath_scale
+    }
+}
+
+/// Toy's sound for one host sample: the gauges as moved, the lattice's clock, Clock moved and run faster or slower by
+/// Size's move, which moves the formants, and the line's frames one lattice sample reads, before a noisy consonant's
+/// own speed (SPEECH.md 7.7).
+struct ToyLive {
+    moved: MovedGauges,
+    lattice_clock: f64,
+    frames_a_sample: f64,
+}
+
+impl ToyLive {
+    fn of(moved: MovedGauges) -> ToyLive {
+        let lattice_clock = moved.clock * OCTAVE.powf(moved.size_move / SEMITONES_AN_OCTAVE);
+        let frames_a_second = TOY_FRAMES_A_SECOND * moved.clock_ratio * moved.pace_ratio;
+        ToyLive { moved, lattice_clock, frames_a_sample: frames_a_second / lattice_clock }
     }
 }
 

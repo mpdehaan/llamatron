@@ -11,8 +11,10 @@
 //! formants.
 
 use super::constants::sounds::{BREATH, VOICE_BAR};
+use super::intonation::spoken_pitch;
 use super::lengths::{is_noisy, lengths_of, SpeechTiming};
 use super::line::{Phrase, SpokenSound};
+use super::settings::PitchSource;
 use super::sounds::{
     FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundRow, SoundSource,
     BAND_COUNT, OFF,
@@ -28,6 +30,8 @@ const BURST_FRAMES: usize = 2;
 const ASPIRATION_LENGTH: f32 = 50.0;
 /// Where in its frame a vowel's glide is taken, as a share of the frame.
 const FRAME_MIDDLE: f32 = 0.5;
+/// The mark ending a line that asks, which Spoken pitch ends rising.
+const QUESTION_MARK: char = '?';
 
 /// What sounds during one frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,6 +45,28 @@ pub struct Frame {
     pub stress: Stress,
     /// Whether the frame belongs to a noisy consonant, whose length and noise Consonants sets.
     pub is_noisy: bool,
+}
+
+/// A line of Words as every renderer reads it: its frames, and each frame's pitch in half steps from the note, which
+/// Spoken pitch sets and Note leaves at none; a line the front end refuses has none, and says nothing.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct SaidFrames {
+    pub(crate) frames: Vec<Frame>,
+    pub(crate) pitches: Vec<f64>,
+}
+
+impl SaidFrames {
+    pub(crate) fn of(line: &str, timing: SpeechTiming, pitch: PitchSource) -> SaidFrames {
+        let Ok(phrase) = Phrase::from_line(line) else {
+            return SaidFrames::default();
+        };
+        let frames = frames_of(&phrase, timing);
+        let pitches = match pitch {
+            PitchSource::Spoken => spoken_pitch(&frames, line.trim_end().ends_with(QUESTION_MARK)),
+            PitchSource::Note => vec![0.0; frames.len()],
+        };
+        SaidFrames { frames, pitches }
+    }
 }
 
 /// The frames a phrase lasts at a pace and a balance of consonants.

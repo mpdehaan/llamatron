@@ -150,7 +150,7 @@ pub struct OscillatorState {
     pub(crate) power_cart: power_cart::PowerCartState,
     pub(crate) stringy: stringy::StringyState,
     pub(crate) organ: organ::OrganState,
-    pub(crate) speech: speech::toy::ToyState,
+    pub(crate) speech: speech::speaker::SpeakerState,
     /// The line of Words the voice says, which only Speech reads: the one its own pass started, never carried from a
     /// voice it takes over.
     pub words_line: Option<speech::SpokenLine>,
@@ -205,8 +205,8 @@ pub enum CompiledOscillators {
     PowerCart(Box<power_cart::PowerCart>),
     Stringy(Box<stringy::Stringy>),
     Organ(Box<organ::Organ>),
-    /// Speech's Toy: the lattice reading the frames of each line its sound says (speech/toy.rs).
-    Speech(Box<speech::toy::Toy>),
+    /// Speech: the renderer its Mode chose, saying each line its sound says (speech/speaker.rs).
+    Speech(Box<speech::speaker::Speaker>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -519,6 +519,7 @@ pub(crate) mod type_move {
     pub(crate) const BUZZ: usize = 3;
     pub(crate) const BREATH: usize = 4;
     pub(crate) const CLOCK: usize = 5;
+    pub(crate) const WIDTH: usize = 6;
     pub(crate) const COUNT: usize = 11;
     /// The Organ's drawbars, 16' to 1'.
     pub(crate) const DRAWBARS: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -591,8 +592,8 @@ impl CompiledOscillators {
         if let CompiledOscillators::GlitchDrum(drum) = self {
             drum.strike(state);
         }
-        if let CompiledOscillators::Speech(toy) = self {
-            toy.begin(&mut state.speech, state.words_line);
+        if let CompiledOscillators::Speech(speaker) = self {
+            speaker.begin(&mut state.speech, state.words_line);
         }
     }
 
@@ -645,7 +646,7 @@ impl CompiledOscillators {
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
             CompiledOscillators::Stringy(_) => stringy::Stringy::free_run(state, random),
             CompiledOscillators::Organ(organ) => organ.free_run(state, random),
-            CompiledOscillators::Speech(_) => speech::toy::Toy::free_run(&mut state.speech, random),
+            CompiledOscillators::Speech(speaker) => speaker.free_run(&mut state.speech, random),
             _ => {}
         }
     }
@@ -730,7 +731,7 @@ impl CompiledOscillators {
             }
             CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
             CompiledOscillators::Organ(organ) => organ.sample(state, note),
-            CompiledOscillators::Speech(toy) => toy.sample(&mut state.speech, note),
+            CompiledOscillators::Speech(speaker) => speaker.sample(&mut state.speech, note),
             CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }
