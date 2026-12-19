@@ -95,7 +95,7 @@ says one line at a time, so it has no Voices setting.
 
 | Setting | What it does |
 | --- | --- |
-| Mode | How the voice is made. Computer is a formant synthesizer, a clean, smooth voice of resonances moving every sample. Toy is the talking toys' grainy voice. The default is Toy. |
+| Mode | How the voice is made. Computer is a formant synthesizer, a clean, smooth voice of resonances moving every sample. Toy is the talking toys' grainy voice. The default is Computer. |
 | Pitch | Note says each line at the pitch of the notes. Spoken gives each line a speaking melody around them, rising on each stressed word and falling toward its end. The default is Note. |
 | Size | Moves the voice's resonances up to an octave either way, in half steps, so that it sounds smaller above +0 and larger below, while the pitch stays the note's. The default is +0. |
 | Glide | On, the voice moves smoothly from each sound into the next. Off, it jumps at the start of each sound, as the toys did. It is not a glide in pitch. The default is on. |

@@ -41,6 +41,12 @@ const LEAST_BANDWIDTH: f64 = 20.0;
 /// The nasal pole and zero away from a nasal, where they cancel, and their bandwidths, in hertz (Klatt's Table I).
 const NASAL_AT_REST: f64 = 250.0;
 const NASAL_BANDWIDTH: f64 = 100.0;
+/// The glottal zero every voice source passes, its frequency and bandwidth in hertz (Klatt's Table I, RGZ), which
+/// lifts the voice gently above 1.5 kHz.
+const GLOTTAL_ZERO: (f64, f64) = (1500.0, 6000.0);
+/// Where the frication's second difference, its radiation at the lips, neither lifts nor lowers it, in hertz: near
+/// the hiss's own peak, so that a fricative keeps its loudness while what lies under its hiss falls away.
+const RADIATION_UNITY: f64 = 5_000.0;
 /// The amplitudes a voice follows: voicing, aspiration, frication, then the parallel branch's A2 to A6 and its bypass.
 const VOICING: usize = 0;
 const ASPIRATION: usize = 1;
@@ -68,8 +74,13 @@ const BREATH_LEVEL: f64 = 0.5;
 /// The Pulse's narrowest duty, at Width 0%; at 100% it is a square.
 const NARROWEST_DUTY: f64 = 0.05;
 const SQUARE_DUTY: f64 = 0.5;
-/// The voice's level into the soft guard, which brings the Computer to Toy's loudness at its defaults (SYNTHS.md).
-const LEVEL: f64 = 0.165;
+/// The pitch, in hertz, at which the voice source sounds at its tables' level (A2, 110 Hz). A wave of one height puts
+/// power into a resonance growing as its pitch (each harmonic as tall as the pitch, as many in a band as one over it),
+/// so the source's height falls as the square root of its pitch, and a line is about as loud sung high as low.
+const EVEN_PITCH: f64 = 110.0;
+/// The voice's level into the soft guard, which brings the Computer at its defaults to the piano's loudness under the
+/// entry's gain, as the loudness match measures it (SYNTHS.md).
+const LEVEL: f64 = 0.1134;
 /// The level under which a line said whole has died away.
 const QUIET: f64 = 1e-6;
 
@@ -152,8 +163,8 @@ struct Resonator {
 
 impl Resonator {
     /// Klatt's coefficients for a frequency and bandwidth (his equations 1 and 2).
-    fn tune(&mut self, frequency: f64, rate: f64) {
-        let radius = (-PI * NASAL_BANDWIDTH / rate).exp();
+    fn tune(&mut self, (frequency, bandwidth): (f64, f64), rate: f64) {
+        let radius = (-PI * bandwidth / rate).exp();
         self.c = -radius * radius;
         self.b = 2.0 * radius * (TAU * frequency / rate).cos();
         self.a = 1.0 - self.b - self.c;
@@ -176,6 +187,26 @@ impl Resonator {
     }
 }
 
+/// A first difference, lifting a sound 6 dB an octave, times a gain.
+#[derive(Clone, Copy, Debug, Default)]
+struct Difference {
+    before: f64,
+}
+
+impl Difference {
+    #[inline]
+    fn next(&mut self, input: f64, gain: f64) -> f64 {
+        let out = (input - self.before) * gain;
+        self.before = input;
+        out
+    }
+}
+
+/// The gain that brings a first difference to unity at a frequency.
+fn unity_gain_at(hertz: f64, rate: f64) -> f64 {
+    1.0 / (2.0 * (PI * hertz / rate).sin())
+}
+
 /// What a voice of the Computer holds from sample to sample.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ComputerState {
@@ -189,8 +220,11 @@ pub(crate) struct ComputerState {
     phase: f64,
     noise: u64,
     held_noise: f64,
-    frication_before: f64,
+    /// The frication's two differences, into the parallel branch and out at the lips.
+    frication_into: Difference,
+    frication_out: Difference,
     formants: [MovingFormant; FORMANTS],
+    glottal_zero: Resonator,
     nasal_pole: Resonator,
     nasal_zero: Resonator,
     amplitudes: [(Follower, Ramp); AMPLITUDES],
@@ -255,6 +289,7 @@ impl Computer {
         state.until_control = 0;
         if !state.is_started {
             state.moves = SpeechMoves::at_rest(self.rate);
+            state.glottal_zero.tune(GLOTTAL_ZERO, self.rate);
             if let Some((_, line, _)) = said {
                 let targets =
                     self.targets(line.frames.first(), self.built.gauges.size.value(), 1.0);
@@ -359,8 +394,8 @@ impl Computer {
         }
         let pole = state.nasal_pole.frequency.follow(targets.nasal.0, formant_share);
         let zero = state.nasal_zero.frequency.follow(targets.nasal.1, formant_share);
-        state.nasal_pole.tune(pole, self.rate);
-        state.nasal_zero.tune(zero, self.rate);
+        state.nasal_pole.tune((pole, NASAL_BANDWIDTH), self.rate);
+        state.nasal_zero.tune((zero, NASAL_BANDWIDTH), self.rate);
         for ((follower, ramp), target) in state.amplitudes.iter_mut().zip(targets.amplitudes) {
             ramp.toward(follower.follow(target, amplitude_share));
         }
@@ -399,7 +434,7 @@ impl Computer {
                 (read(&self.sources.saw[band], at) - read(&self.sources.saw[band], shifted)) / 2.0
             }
         };
-        Voiced { pulse, flow }
+        Voiced { pulse: pulse * (EVEN_PITCH / frequency).sqrt(), flow }
     }
 
     /// One sample through the tract: the voice and breath, shaped by the glottal flow, with aspiration, through the
@@ -420,15 +455,16 @@ impl Computer {
         state.held_noise = random + NOISE_HOLD * state.held_noise;
         let noise = state.held_noise * NOISE_SCALE;
         let breath = moved.breath * BREATH_LEVEL * levels[VOICING] * flow;
-        let glottis = levels[VOICING] * pulse + (levels[ASPIRATION] + breath) * noise;
+        let voice = state.glottal_zero.zero(pulse);
+        let glottis = levels[VOICING] * voice + (levels[ASPIRATION] + breath) * noise;
         let mut cascade = state.nasal_pole.pole(state.nasal_zero.zero(glottis));
         let sounding = self.built.formants.min(FORMANTS - 1);
         for place in (0..sounding).rev() {
             cascade = state.cascade[place].process(cascade, &coefficients[place]).low;
         }
-        let frication = levels[FRICATION] * noise;
-        let differenced = frication - state.frication_before;
-        state.frication_before = frication;
+        let radiation = unity_gain_at(RADIATION_UNITY, self.rate);
+        let into = state.frication_into.next(levels[FRICATION] * noise, 1.0);
+        let differenced = state.frication_out.next(into, radiation);
         let mut parallel = levels[BYPASS] * differenced;
         let mut sign = 1.0;
         for (place, filter) in state.parallel.iter_mut().enumerate() {

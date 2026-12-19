@@ -65,7 +65,7 @@ const STARTING_WIDTH: i64 = 40;
 
 pub(crate) static MODE: Setting<ChoiceKind<SpeechMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
-        .defaulting_to(SpeechMode::Toy);
+        .defaulting_to(SpeechMode::Computer);
 pub(crate) static PITCH: Setting<ChoiceKind<PitchSource>> =
     Setting::new(spec::SPEECH_PITCH, text::MSG_PITCH, ChoiceKind::named(text::MSG_PITCH_NAMES))
         .defaulting_to(PitchSource::Note);

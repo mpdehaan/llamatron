@@ -512,7 +512,8 @@ mod tests {
 
     /// A second of Toy saying a line among some lines, at a Grain.
     fn said(lines: &[&str], line: Option<SpokenLine>, grain: &str) -> Vec<f64> {
-        let mut spec = part_of(spec::SPEECH, &[(spec::SPEECH_GRAIN, Data::text(grain))]);
+        let toy = (spec::MODE, Data::text(spec::TOY));
+        let mut spec = part_of(spec::SPEECH, &[toy, (spec::SPEECH_GRAIN, Data::text(grain))]);
         spec.set(spec::WORDS, Data::List(lines.iter().map(|line| Data::text(line)).collect()));
         let part = compiled(&spec, RATE);
         let mut state = OscillatorState::default();

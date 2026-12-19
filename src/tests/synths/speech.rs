@@ -49,7 +49,7 @@ fn energy_between(playing: &[f32], from: f64, to: f64) -> f64 {
 
 #[test]
 fn hello_is_heard_where_its_vowels_are_and_not_before_its_first_frame() {
-    let hello = said(&[]);
+    let hello = said(&toy(&[]));
     let vowels = energy_between(&hello, VOWELS_FROM_SECONDS, VOWELS_TO_SECONDS);
     let first = energy_between(&hello, 0.0, FIRST_FRAME_SECONDS);
     assert!(vowels > 0.0, "hello's vowels sound");
@@ -68,6 +68,11 @@ const SOUNDING: f64 = 0.003;
 /// Notes of Speech one after another, each saying a line with its oscillators' settings those given, held and
 /// released, through no filter.
 fn said_notes(line: &str, settings: &[(&str, Data)], notes: usize) -> Vec<f32> {
+    said_notes_at(line, settings, notes, PITCH)
+}
+
+/// Notes of Speech saying a line, as `said_notes`, at a pitch.
+fn said_notes_at(line: &str, settings: &[(&str, Data)], notes: usize, pitch: f64) -> Vec<f32> {
     let mut pairs = vec![(spec::TYPE, text(spec::SPEECH))];
     pairs.extend(settings.iter().cloned());
     let voice = sound(&[(OSCILLATORS, sound(&pairs)), (SoundWords::FILTER, typed(spec::NONE))]);
@@ -77,7 +82,7 @@ fn said_notes(line: &str, settings: &[(&str, Data)], notes: usize) -> Vec<f32> {
     for number in 0..notes {
         let begins = number as i64 * note_samples;
         let mut voice =
-            Voice::new(NoteStart { id: number as u64 + 1, start: begins, ..first_note() });
+            Voice::new(NoteStart { id: number as u64 + 1, start: begins, pitch, ..first_note() });
         patch.begin(&mut voice);
         voice.release_at = Some(begins + note_samples - CHUNK as i64);
         for start in (begins..begins + note_samples).step_by(CHUNK) {
@@ -96,7 +101,7 @@ fn said_notes(line: &str, settings: &[(&str, Data)], notes: usize) -> Vec<f32> {
 /// plosive's breath stood 20 dB above it.
 #[test]
 fn a_line_of_words_says_no_burst_between_them() {
-    for (mode, settings) in [(spec::SPEECH, Vec::new()), (spec::COMPUTER, computer(&[]))] {
+    for (mode, settings) in [(spec::TOY, toy(&[])), (spec::COMPUTER, computer(&[]))] {
         let playing = said_notes(WORDS_LINE, &settings, LINE_NOTES);
         let span = (SPAN_SECONDS * RATE) as usize;
         let mut levels: Vec<f64> = playing
@@ -214,8 +219,8 @@ fn pitch_glide_slides_the_voice_to_each_notes_pitch() {
 #[test]
 fn breath_at_its_default_hisses_well_under_the_voice() {
     let (vowel, one_note) = ("ah", 1);
-    let level = |settings: &[(&str, Data)]| {
-        let playing = said_notes(vowel, settings, one_note);
+    let level = |settings: &[(&'static str, Data)]| {
+        let playing = said_notes(vowel, &toy(settings), one_note);
         energy_between(&playing, VOWELS_FROM_SECONDS, VOWELS_TO_SECONDS).sqrt()
     };
     let hiss = level(&[(spec::BUZZ, whole(0))]);
@@ -242,7 +247,7 @@ fn the_breath_after_h_p_t_and_k_sits_well_under_the_vowel() {
         let breath_first = frames.iter().position(is_breath).expect("a breath");
         let vowel_first = frames.iter().position(|frame| frame.sound == 1).expect("a vowel");
         let breath_last = frames.iter().rposition(is_breath).expect("a breath");
-        let playing = said_notes(line, &[], one_note);
+        let playing = said_notes(line, &toy(&[]), one_note);
         let level = |from: f64, to: f64| energy_between(&playing, from, to).sqrt();
         let breath =
             level(breath_first as f64 * frame_seconds, (breath_last + 1) as f64 * frame_seconds);
@@ -276,9 +281,9 @@ fn moved_settings() -> Vec<(&'static str, Data)> {
 
 #[test]
 fn every_toy_setting_changes_what_it_says() {
-    let plain = said(&[]);
+    let plain = said(&toy(&[]));
     for (setting, value) in moved_settings() {
-        let changed = said(&[(setting, value)]);
+        let changed = said(&toy(&[(setting, value)]));
         assert!(differs(&plain, &changed), "{setting} changes the sound");
     }
 }
@@ -290,12 +295,12 @@ const IN_THE_H: usize = 6;
 
 /// Every gauge of each Mode's that the Mod Matrix moves, and the chunk it is moved at: Toy's, then the Computer's.
 const MOVED_GAUGES: [(&str, &str, usize); 11] = [
-    (spec::SPEECH, spec::SIZE, IN_THE_VOWELS),
-    (spec::SPEECH, spec::PACE, IN_THE_VOWELS),
-    (spec::SPEECH, spec::CONSONANTS, IN_THE_H),
-    (spec::SPEECH, spec::BUZZ, IN_THE_VOWELS),
-    (spec::SPEECH, spec::BREATH, IN_THE_VOWELS),
-    (spec::SPEECH, spec::CLOCK, IN_THE_VOWELS),
+    (spec::TOY, spec::SIZE, IN_THE_VOWELS),
+    (spec::TOY, spec::PACE, IN_THE_VOWELS),
+    (spec::TOY, spec::CONSONANTS, IN_THE_H),
+    (spec::TOY, spec::BUZZ, IN_THE_VOWELS),
+    (spec::TOY, spec::BREATH, IN_THE_VOWELS),
+    (spec::TOY, spec::CLOCK, IN_THE_VOWELS),
     (spec::COMPUTER, spec::SIZE, IN_THE_VOWELS),
     (spec::COMPUTER, spec::PACE, IN_THE_VOWELS),
     (spec::COMPUTER, spec::CONSONANTS, IN_THE_H),
@@ -308,10 +313,7 @@ const MOVED_GAUGES: [(&str, &str, usize); 11] = [
 fn said_moved(mode: &str, gauge: &str, moved_at: Option<usize>) -> Vec<f32> {
     let (cc, amount, highest) = (20, 100, 127.0);
     let control = format!("{}{cc}", spec::CC);
-    let mut pairs = vec![(spec::TYPE, text(spec::SPEECH))];
-    if mode == spec::COMPUTER {
-        pairs = computer(&pairs);
-    }
+    let pairs = in_mode(mode, &[(spec::TYPE, text(spec::SPEECH))]);
     let oscillators = sound(&pairs);
     let voice = sound(&[
         (OSCILLATORS, oscillators),
@@ -363,11 +365,21 @@ fn a_mod_matrix_move_while_a_note_sounds_changes_it_without_a_step() {
     }
 }
 
-/// The Computer chosen, with other settings over it.
-fn computer(settings: &[(&'static str, Data)]) -> Vec<(&'static str, Data)> {
-    let mut pairs = vec![(spec::MODE, text(spec::COMPUTER))];
+/// A Mode chosen, by its word, with other settings over it.
+fn in_mode(mode: &str, settings: &[(&'static str, Data)]) -> Vec<(&'static str, Data)> {
+    let mut pairs = vec![(spec::MODE, text(mode))];
     pairs.extend(settings.iter().cloned());
     pairs
+}
+
+/// The Computer chosen, with other settings over it.
+fn computer(settings: &[(&'static str, Data)]) -> Vec<(&'static str, Data)> {
+    in_mode(spec::COMPUTER, settings)
+}
+
+/// Toy chosen, with other settings over it.
+fn toy(settings: &[(&'static str, Data)]) -> Vec<(&'static str, Data)> {
+    in_mode(spec::TOY, settings)
 }
 
 /// The integrated loudness of a mono playing, in LUFS.
@@ -458,35 +470,142 @@ fn the_computers_vowels_stand_near_klatts_formants() {
     }
 }
 
-/// The Computer at its defaults says a line as loud as Toy, within 1 LU, so that it plays as loud as the piano Toy is
-/// matched to (SYNTHS.md). Measured: Toy -25.28 LUFS, the Computer -25.20.
+/// Toy at its defaults says a line as loud as the Computer, so that choosing either plays as loud as the piano the
+/// Computer is matched to (SYNTHS.md): over the notes of a tune from A3 to C5, the loudness match's register, the two
+/// stand within 1 LU on average. Measured: the Computer 0.04 LU under Toy, each note within 1.7 LU.
 #[test]
-fn the_computer_says_a_line_as_loud_as_toy() {
+fn toy_says_a_line_as_loud_as_the_computer() {
     let (line, one_note, most_apart) = ("la la la", 1, 1.0);
-    let toy = loudness_of(&said_notes(line, &[], one_note));
-    let computer = loudness_of(&said_notes(line, &computer(&[]), one_note));
-    assert!((computer - toy).abs() < most_apart, "the Computer {computer:.2} LUFS, Toy {toy:.2}");
+    let pitches = [57.0, 60.0, 64.0, 67.0, 72.0];
+    let apart = pitches
+        .iter()
+        .map(|pitch| {
+            let toy = loudness_of(&said_notes_at(line, &toy(&[]), one_note, *pitch));
+            loudness_of(&said_notes_at(line, &computer(&[]), one_note, *pitch)) - toy
+        })
+        .sum::<f64>()
+        / pitches.len() as f64;
+    assert!(apart.abs() < most_apart, "the Computer stands {apart:.2} LU from Toy");
+}
+
+/// What a person hears apart (decision 7161): two sayings whose loudness differs by 1 LU or more, or which, their
+/// levels matched, differ by 3 dB or more in one third of an octave, over the whole saying or in the middle of its
+/// windows, among the bands within 40 dB of the loudest; a listener hears a change of about 1 dB in one band of a
+/// steady sound, so 3 dB is plainly heard, and a band 40 dB under speech's loudest is about as far down as is heard
+/// through it.
+const HEARD_LOUDNESS: f64 = 1.0;
+const HEARD_BAND: f64 = 3.0;
+const BANDS_HEARD_UNDER_LOUDEST: f64 = 40.0;
+/// The third-octave bands measured, from 100 Hz to 8 kHz; the windows their levels are averaged over, in seconds; and
+/// how far apart the frequencies summed in a band stand, in hertz.
+const LOWEST_BAND: f64 = 100.0;
+const BANDS: usize = 20;
+const BANDS_AN_OCTAVE: f64 = 3.0;
+const BAND_WINDOW_SECONDS: f64 = 0.05;
+const BAND_STEP: f64 = 20.0;
+/// A band's edges, half a band either side of its center; an octave's ratio; and the Hann window's half height.
+const HALF_BAND: f64 = 0.5;
+const OCTAVE: f64 = 2.0;
+const HANN_HALF: f64 = 0.5;
+/// A setting moved, with the settings it is heard in company of.
+type MovedSetting = (Vec<(&'static str, Data)>, (&'static str, Data));
+/// What a setting is heard in: the test's line of words, and a held [ɑ], where no consonant covers the vowel's top.
+const HELD_VOWEL: &str = "/AA/";
+
+/// The power of one frequency in a window of samples, Hann-weighted, by Goertzel's recursion.
+fn power_at(samples: &[f32], hertz: f64) -> f64 {
+    let length = samples.len() as f64;
+    let coefficient = 2.0 * (std::f64::consts::TAU * hertz / RATE).cos();
+    let (mut last, mut before) = (0.0, 0.0);
+    for (at, value) in samples.iter().enumerate() {
+        let hann = HANN_HALF - HANN_HALF * (std::f64::consts::TAU * at as f64 / length).cos();
+        let next = f64::from(*value) * hann + coefficient * last - before;
+        before = last;
+        last = next;
+    }
+    (last * last + before * before - coefficient * last * before) / (length * length)
+}
+
+/// A playing's level in each third-octave band, in dB, its power averaged over the windows.
+fn band_levels(playing: &[f32]) -> Vec<f64> {
+    let window = (BAND_WINDOW_SECONDS * RATE) as usize;
+    let windows: Vec<&[f32]> = playing.chunks_exact(window).collect();
+    let edge = OCTAVE.powf(HALF_BAND / BANDS_AN_OCTAVE);
+    (0..BANDS)
+        .map(|band| {
+            let center = LOWEST_BAND * OCTAVE.powf(band as f64 / BANDS_AN_OCTAVE);
+            let mut hertz = (center / edge / BAND_STEP).ceil() * BAND_STEP;
+            let mut power = 0.0;
+            while hertz < center * edge {
+                power += windows.iter().map(|samples| power_at(samples, hertz)).sum::<f64>();
+                hertz += BAND_STEP;
+            }
+            DECIBELS_A_DECADE * (power / windows.len() as f64).max(f64::MIN_POSITIVE).log10()
+        })
+        .collect()
+}
+
+/// The most two playings' band levels differ, their levels matched, over the bands within reach of the loudest.
+fn largest_band_change(first: &[f32], second: &[f32]) -> f64 {
+    let (first, second) = (band_levels(first), band_levels(second));
+    let loudest = first.iter().chain(&second).copied().fold(f64::MIN, f64::max);
+    let heard: Vec<usize> = (0..BANDS)
+        .filter(|band| first[*band].max(second[*band]) > loudest - BANDS_HEARD_UNDER_LOUDEST)
+        .collect();
+    let offset =
+        heard.iter().map(|band| first[*band] - second[*band]).sum::<f64>() / heard.len() as f64;
+    heard.iter().map(|band| (first[*band] - second[*band] - offset).abs()).fold(0.0, f64::max)
+}
+
+/// How much one band of two playings differs, window by window, in the middle of the windows where the first sounds:
+/// a change of how the sound moves, such as Glide's, which the average over the whole playing hides.
+fn middle_window_change(first: &[f32], second: &[f32]) -> f64 {
+    let window = (BAND_WINDOW_SECONDS * RATE) as usize;
+    let mut changes: Vec<f64> = first
+        .chunks_exact(window)
+        .zip(second.chunks_exact(window))
+        .filter(|(samples, _)| (energy_of(samples) / window as f64).sqrt() > SOUNDING)
+        .map(|(first, second)| largest_band_change(first, second))
+        .collect();
+    changes.sort_by(f64::total_cmp);
+    changes.get(changes.len() / 2).copied().unwrap_or_default()
+}
+
+/// Whether a person hears two playings apart: in loudness, in one band over the whole playing, or in one band in the
+/// middle of the windows.
+fn is_heard_apart(first: &[f32], second: &[f32]) -> bool {
+    let louder = (loudness_of(first) - loudness_of(second)).abs();
+    louder >= HEARD_LOUDNESS
+        || largest_band_change(first, second) >= HEARD_BAND
+        || middle_window_change(first, second) >= HEARD_BAND
 }
 
 /// Each setting of the Computer's column, and the voice's and the words' settings, at a value away from its start,
-/// changes what the Computer says.
+/// changes what the Computer says enough for a person to hear, in the test's line or in a held vowel. Formants is
+/// heard with the Saw, whose top it shapes; under the Glottal pulse's darker top it is heard less.
 #[test]
-fn every_computer_setting_changes_what_it_says() {
+fn every_computer_setting_changes_what_it_says_as_a_person_hears() {
     let (fewest, most, narrow, wide, none) = (3, 5, 0, 100, 0);
-    let moved = [
-        (spec::SOURCE, text(spec::SAW)),
-        (spec::SOURCE, text(spec::PULSE)),
-        (spec::FORMANTS, whole(fewest)),
-        (spec::FORMANTS, whole(most)),
-        (spec::WIDTH, whole(narrow)),
-        (spec::WIDTH, whole(wide)),
-        (spec::BREATH, whole(none)),
+    let saw = (spec::SOURCE, text(spec::SAW));
+    let moved: Vec<MovedSetting> = vec![
+        (vec![], (spec::SOURCE, text(spec::SAW))),
+        (vec![], (spec::SOURCE, text(spec::PULSE))),
+        (vec![saw.clone()], (spec::FORMANTS, whole(fewest))),
+        (vec![saw], (spec::FORMANTS, whole(most))),
+        (vec![], (spec::WIDTH, whole(narrow))),
+        (vec![], (spec::WIDTH, whole(wide))),
+        (vec![], (spec::BREATH, whole(none))),
     ];
-    let plain = said(&computer(&[]));
     let shared = moved_settings().into_iter().filter(|(setting, _)| is_shared(setting));
-    for (setting, value) in moved.into_iter().chain(shared) {
-        let changed = said(&computer(&[(setting, value)]));
-        assert!(differs(&plain, &changed), "{setting} changes the Computer's sound");
+    let one_note = 1;
+    for (under, (setting, value)) in moved.into_iter().chain(shared.map(|pair| (vec![], pair))) {
+        let mut changed = under.clone();
+        changed.push((setting, value));
+        let is_heard = [WORDS_LINE, HELD_VOWEL].iter().any(|line| {
+            let plain = said_notes(line, &computer(&under), one_note);
+            is_heard_apart(&plain, &said_notes(line, &computer(&changed), one_note))
+        });
+        assert!(is_heard, "{setting} changes the Computer's sound as a person hears");
     }
 }
 
