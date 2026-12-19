@@ -82,8 +82,8 @@ use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::bars::{
-    Bar, COPY_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
-    TOP_BAR_LEAVING, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    Bar, COPY_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_LEAVING,
+    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -339,7 +339,7 @@ impl UiWindow {
     /// while the keys are on the list, the row whose page is shown having its dot.
     fn described_sidebar(&self) -> UiSidebarDescription {
         let mut sidebar = self.sidebar();
-        sidebar.buttons = bar_buttons(&self.dispatcher(), &[SIDEBAR_FOOT]);
+        sidebar.buttons = self.foot_buttons();
         let region = self.session.navigation.region();
         sidebar.keys_in = region.is_in_sidebar().then_some(region);
         sidebar.foot_cursor =
@@ -445,7 +445,7 @@ impl UiWindow {
     fn bar_actions(&self, region: KeyRegion) -> Vec<Command> {
         let buttons = match region {
             KeyRegion::TopBar => return self.top_bar_actions(),
-            KeyRegion::Foot => bar_buttons(&self.dispatcher(), &[SIDEBAR_FOOT]),
+            KeyRegion::Foot => self.foot_buttons(),
             KeyRegion::PageButtons => bar_buttons(&self.dispatcher(), &self.page_bars()),
             _ => Vec::new(),
         };

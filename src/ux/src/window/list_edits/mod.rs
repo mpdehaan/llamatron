@@ -42,6 +42,12 @@ impl UiWindow {
         if self.has_subwindow() || self.key_scope() == KeyScope::AboveList {
             return None;
         }
+        self.list_row_item()
+    }
+
+    /// The item of the sidebar's list's row under its cursor, wherever the keys are, which the foot's buttons act on.
+    pub(in crate::window) fn list_row_item(&self) -> Option<ListedItem> {
+        let document = &self.session.document;
         let list = self.sidebar().list;
         let row = list.rows.iter().find(|row| Some(row.target) == list.cursor)?;
         let name = row.name().to_string();
@@ -55,15 +61,20 @@ impl UiWindow {
     }
 
     /// Whether the list's edit of a kind is offered on an item, as the set's list offers it.
-    fn offers_on(&self, item: Option<ListedItem>, kind: ListActionKind) -> bool {
+    pub(in crate::window) fn offers_on(
+        &self,
+        item: Option<ListedItem>,
+        kind: ListActionKind,
+    ) -> bool {
         item.is_some_and(|item| item.actions(self.session.document.scope()).contains(&kind))
     }
 
     /// The item the keys are on in a list: the song under the songs' dropdown's cursor, or the sidebar's row while the
-    /// keys are on its list; none on the glass or the top bar.
+    /// keys are on its list or on its foot, whose buttons act on that row; none on the glass or the top bar.
     fn item_in_list(&self) -> Option<ListedItem> {
-        let scope = self.key_scope();
-        let in_list = matches!(scope, KeyScope::SidebarList | KeyScope::Dialog);
+        let is_on_foot = self.session.navigation.region() == KeyRegion::Foot;
+        let in_list =
+            is_on_foot || matches!(self.key_scope(), KeyScope::SidebarList | KeyScope::Dialog);
         self.listed_item().filter(|_| in_list)
     }
 
@@ -72,12 +83,10 @@ impl UiWindow {
         self.session.navigation.trail().top().item(self.session.document.scope())
     }
 
-    /// The item Delete acts on: on the glass, the one the page stands for; on the sidebar's foot, where its Delete
-    /// stands, the list's row's; else the one the keys are on in a list.
+    /// The item Delete acts on: on the glass, the one the page stands for; else the one the keys are on in a list.
     fn deleted_item(&self) -> Option<ListedItem> {
-        match (self.key_scope(), self.session.navigation.region()) {
-            (KeyScope::Page, _) => self.page_item(),
-            (_, KeyRegion::Foot) => self.listed_item(),
+        match self.key_scope() {
+            KeyScope::Page => self.page_item(),
             _ => self.item_in_list(),
         }
     }

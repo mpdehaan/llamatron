@@ -7,6 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
+use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_music_theory::tempo::seconds_at;
 use llamatron_strings::text::labels::ColumnHeadings;
@@ -17,7 +18,7 @@ use llamatron_synthesis::mixers::MixerPlace;
 use crate::addresses::scope::ReadScope;
 use crate::fields::shown_numbers::clock_from_rational;
 use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
-use crate::objects::generators::registry::{kind_of, section_label};
+use crate::objects::generators::registry::{kind_of, section_label, GENERATOR_REGISTRY};
 use crate::objects::groove::choice::groove_label;
 use crate::objects::groove::factory::{groove_cells, is_factory_groove};
 use crate::objects::pattern::Pattern;
@@ -111,6 +112,18 @@ impl ItemList {
             ListedSections::One(section) => Some(section),
             ListedSections::OfKind => kind_of(scope.setlist(), name).map(|kind| kind.section),
             ListedSections::Nothing => None,
+        }
+    }
+
+    /// Whether the list offers an edit of a kind: its one section's list does, or one generator kind's; a list no list
+    /// edit changes never does.
+    pub fn offers(&self, kind: ListActionKind) -> bool {
+        match self.sections {
+            ListedSections::One(section) => Setlist::offers(section, kind),
+            ListedSections::OfKind => {
+                GENERATOR_REGISTRY.iter().any(|entry| Setlist::offers(entry.section, kind))
+            }
+            ListedSections::Nothing => false,
         }
     }
 }

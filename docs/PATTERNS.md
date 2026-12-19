@@ -26,8 +26,9 @@ listed](screenshots/pattern_details.png)
 | `G` | Puts it in a group: `ungrouped`, a group of the set, or a new group by the name typed |
 | `Bksp` | Deletes it, after asking. A pattern in use is refused, and the dialog lists its uses. |
 
-The buttons under the list, Add, Group and Delete, do the same as `A`, `G`
-and `Bksp`.
+The buttons under the list, Add, Copy, Group and Delete, do the same as `A`,
+`C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
+copied.
 Drag a pattern onto a cell of Arrange to play it there. With `(all)` shown,
 drag a pattern onto a group's heading, or among the group's patterns, to put it
 in that group. Drag it under `UNGROUPED` to take it out of its group. While

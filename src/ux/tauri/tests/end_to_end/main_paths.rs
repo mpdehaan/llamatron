@@ -24,7 +24,7 @@ use std::path::Path;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
-use llamatron_model::commands::bars::{TopBarPart, SIDEBAR_FOOT, TOP_BAR_LEAVING, TOP_BAR_ORDER};
+use llamatron_model::commands::bars::{TopBarPart, TOP_BAR_LEAVING, TOP_BAR_ORDER};
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -1030,8 +1030,7 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     walk.tour.click_row(row.as_deref().unwrap_or_default());
     walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
     // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
-    let offered =
-        walk.tour.door_window(|window| bar_buttons(&window.dispatcher(), &[SIDEBAR_FOOT]));
+    let offered = walk.tour.door_window(|window| window.foot_buttons());
     let foot = walk.walk_along(|cursor| cursor.foot.clone());
     let offered: Vec<String> =
         offered.iter().map(|button| format!("{:?}", button.action)).collect();

@@ -425,6 +425,38 @@ fn every_mode_that_adds_shows_add_at_its_foot_and_no_list_has_a_row_that_adds() 
     }
 }
 
+/// Copy stands at the foot right after Add in every mode whose list copies, and in no other mode; ENTER on it, the
+/// keys on the foot, copies the row under the list's cursor as C does, the cursor going to the copy, one step of the
+/// history (the user, 2026-12-18).
+#[test]
+fn the_foots_copy_stands_after_add_where_the_list_copies_and_copies_the_row_as_c_does() {
+    let mut window = wizard_window();
+    for mode in window.modes() {
+        show_mode(&mut window, mode);
+        let copies = mode.list().offers(ListActionKind::Copy);
+        assert_eq!(foot_has(&mut window, Command::Copy), copies, "{mode:?}: Copy at the foot");
+        let foot = window.bar_actions(KeyRegion::Foot);
+        let add_then_copy = [Command::Add, Command::Copy];
+        let after_add = foot.windows(add_then_copy.len()).any(|pair| pair == add_then_copy);
+        assert_eq!(after_add, copies && mode.list().is_added_to, "{mode:?}: {foot:?}");
+    }
+    show_mode(&mut window, SidebarMode::Scales);
+    let before_names = shown_names(&window);
+    let copied = before_names.first().cloned().expect("the set has a scale");
+    click_sidebar_row(&mut window, &copied);
+    let before = setlist(&window);
+    let at = window.bar_actions(KeyRegion::Foot).iter().position(|each| *each == Command::Copy);
+    window.session.navigation.set_bar_cursor(KeyRegion::Foot, at.expect("Copy at the foot"));
+    window.session.navigation.give_keys(KeyRegion::Foot);
+    press_keys(&mut window, &[Key::Enter]);
+    let copy = shown_names(&window).into_iter().find(|name| !before_names.contains(name));
+    let copy = copy.expect("the foot's Copy adds a copy to the list");
+    assert!(copy.starts_with(&copied), "{copy} is named from {copied}");
+    let cursor = window.session.navigation.sidebar().cursor.clone();
+    assert_eq!(cursor, Some(Focus::Row(copy)), "the list's cursor on the copy");
+    assert_one_step(&mut window, &before, "the foot's Copy");
+}
+
 /// The factory groove named none in the file shows as no groove in the Grooves mode's list, on its own page, and as
 /// the song's Groove, whose choices name it so; its row still opens the groove none's page.
 #[test]

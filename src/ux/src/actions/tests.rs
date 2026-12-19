@@ -81,14 +81,14 @@ fn listed() -> Vec<Command> {
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
 /// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269); the Preview pattern, Listen
 /// and Stop under a page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13), as the Save under the set's
-/// page's Set tab does (the user, 2026-12-14).
+/// page's Set tab does (the user, 2026-12-14), and the Copy under a row's page the sidebar's foot's (the user,
+/// 2026-12-18).
 #[test]
 fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
-    let bars: Vec<Command> = all_bars()
-        .filter(|bar| *bar != LISTEN_BUTTONS && *bar != SET_PAGE_BUTTONS)
-        .flat_map(Bar::commands)
-        .collect();
+    let repeats = [LISTEN_BUTTONS, SET_PAGE_BUTTONS, COPY_BUTTONS];
+    let bars: Vec<Command> =
+        all_bars().filter(|bar| !repeats.contains(bar)).flat_map(Bar::commands).collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(Menu::commands).collect();
     for id in &listed {
         for kind in [&bars, &menus] {
@@ -465,15 +465,16 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
     assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
 }
 
-/// Each mode's foot shows its own buttons, Add first in each mode whose list adds.
+/// Each mode's foot shows its own buttons, Add first in each mode whose list adds, then Copy in each mode whose list
+/// copies.
 #[test]
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
-        ("Scales", vec![Command::Add]),
-        ("Patterns", vec![Command::Add, Command::Group]),
-        ("Grooves", vec![Command::Add]),
+        ("Scales", vec![Command::Add, Command::Copy]),
+        ("Patterns", vec![Command::Add, Command::Copy, Command::Group]),
+        ("Grooves", vec![Command::Add, Command::Copy]),
         ("Mixers", vec![]),
-        ("Generators", vec![Command::Add]),
+        ("Generators", vec![Command::Add, Command::Copy]),
         ("Draws", vec![]),
     ];
     let mut reader = UiDescriptionReader::new();
@@ -495,10 +496,11 @@ fn the_foots_group_button_is_group_on_every_list_of_patterns() {
     };
     let group = "chords";
     assert!(reader.click_mode("Patterns"));
-    assert_eq!(foot(&reader), [Command::Add, Command::Group]);
+    let shown = [Command::Add, Command::Copy, Command::Group];
+    assert_eq!(foot(&reader), shown);
     assert!(reader.click_group());
     assert!(reader.click_subwindow_row(group));
-    assert_eq!(foot(&reader), [Command::Add, Command::Group]);
+    assert_eq!(foot(&reader), shown);
 }
 
 #[test]

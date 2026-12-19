@@ -6,6 +6,9 @@
 //! hidden; a command no bar and no menu lists is a key alone, as every page's own command is but a pattern's view
 //! switch. The top bar's parts also stand in the order they leave it as the window narrows.
 
+use llamatron_core::editing::listing::ListActionKind;
+
+use crate::commands::availability::Fact;
 use crate::commands::command::Command;
 
 /// A bar of buttons: its commands in order, group by group.
@@ -92,10 +95,28 @@ pub static TOP_BAR_LEAVING: [&[TopBarPart]; 9] = [
     &[TopBarPart::Button { command: Command::ImportMidi }],
 ];
 
-/// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds, the Patterns
-/// mode's Group, and Delete, acting on what the keys are on, where it can be deleted. The list has no row that adds:
-/// the foot's Add alone does (the user, 2026-12-18).
-pub static SIDEBAR_FOOT: Bar = Bar::new(&[&[Command::Add, Command::Group, Command::Delete]]);
+/// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds; Copy, in
+/// every mode whose list copies, dimmed where the row under the cursor cannot be copied; the Patterns mode's Group;
+/// and Delete, where the row under the cursor can be deleted. The list has no row that adds: the foot's Add alone does
+/// (the user, 2026-12-18).
+pub static SIDEBAR_FOOT: Bar =
+    Bar::new(&[&[Command::Add, Command::Copy, Command::Group, Command::Delete]]);
+
+/// One of the sidebar's foot's buttons that edits the row under the list's cursor, wherever the keys are: its command,
+/// the list's edit it is, and the fact its availability reads, which holds where that row takes the edit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ListRowEdit {
+    pub command: Command,
+    pub kind: ListActionKind,
+    pub fact: Fact,
+}
+
+/// The sidebar's foot's buttons that edit the list's row, each shown only in the modes whose list offers its edit
+/// (5102, 5103).
+pub static FOOT_ROW_EDITS: [ListRowEdit; 2] = [
+    ListRowEdit { command: Command::Copy, kind: ListActionKind::Copy, fact: Fact::CanCopy },
+    ListRowEdit { command: Command::Delete, kind: ListActionKind::Delete, fact: Fact::CanDelete },
+];
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: Bar = Bar::new(&[&[Command::ChooseInDialog, Command::Cancel]]);

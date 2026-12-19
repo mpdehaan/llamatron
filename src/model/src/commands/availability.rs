@@ -98,6 +98,12 @@ impl CommandContext {
     pub fn has(&self, fact: Fact) -> bool {
         self.facts & fact.bit() != 0
     }
+
+    /// The same facts, but one holding or not as given.
+    pub fn with(self, fact: Fact, holds: bool) -> CommandContext {
+        let facts = if holds { self.facts | fact.bit() } else { self.facts & !fact.bit() };
+        CommandContext { facts }
+    }
 }
 
 impl Fact {

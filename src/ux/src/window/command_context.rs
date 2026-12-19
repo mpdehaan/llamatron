@@ -7,13 +7,16 @@
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
+use llamatron_model::commands::bars::{FOOT_ROW_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::{CommandDispatcher, KeyScope};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 
+use crate::description::button_bar::{bar_buttons, UiBarButton};
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::UiWindow;
@@ -28,6 +31,24 @@ impl UiWindow {
     pub(crate) fn page_dispatcher(&self) -> CommandDispatcher {
         let scope = KeyScope::of_region(self.session.navigation.region());
         CommandDispatcher::new(self.context(), scope)
+    }
+
+    /// The sidebar's foot's buttons, which belong to its list: each that edits the row under the list's cursor is shown
+    /// only in the modes whose list offers its edit, and lit, dimmed or hidden by that row wherever the keys are; the
+    /// rest as where the person is.
+    pub fn foot_buttons(&self) -> Vec<UiBarButton> {
+        let row = self.list_row_item();
+        let context = FOOT_ROW_EDITS.iter().fold(self.context(), |context, edit| {
+            context.with(edit.fact, self.offers_on(row.clone(), edit.kind))
+        });
+        let dispatcher = CommandDispatcher::new(context, KeyScope::of_region(KeyRegion::Foot));
+        let list = self.shown_mode().list();
+        let is_offered = |button: &UiBarButton| {
+            FOOT_ROW_EDITS
+                .iter()
+                .all(|edit| edit.command != button.action || list.offers(edit.kind))
+        };
+        bar_buttons(&dispatcher, &[SIDEBAR_FOOT]).into_iter().filter(is_offered).collect()
     }
 
     /// Whether a command can be used where the person is.

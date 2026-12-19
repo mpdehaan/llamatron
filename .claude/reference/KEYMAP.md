@@ -73,7 +73,9 @@ is fixed.
   open, or among its patterns joins that group, and under `ungrouped` leaves its own, the heading outlined heavy while
   it is carried
 - Mixers and Draws: no Add, Rename, Copy or Delete
-- The foot's buttons: Add (every mode that adds), Group (Patterns), Delete
+- The foot's buttons: Add (every mode that adds), Copy (every mode that copies, dimmed on a row that cannot be
+  copied, such as a group's heading), Group (Patterns), Delete; Copy and Delete act on, and are lit by, the list's row
+  under its cursor, wherever the keys are
 - A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
   the list's `C` does, the page staying and the list's cursor going to the copy
 

@@ -10,8 +10,6 @@
 //! on the foot's buttons, where the mode has any; Right from the foot's last button on the glass. Every click and key
 //! checks that only a text box typed into holds the web engine's focus (`tour.rs`).
 
-use llamatron_model::commands::bars::SIDEBAR_FOOT;
-use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;
 
@@ -54,7 +52,7 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
         (None, None) => (track, scene),
     };
     let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    let foot = tour.door_window(|window| bar_buttons(&window.dispatcher(), &[SIDEBAR_FOOT]).len());
+    let foot = tour.door_window(|window| window.foot_buttons().len());
     UiLayoutPlaces {
         top,
         left,
@@ -107,7 +105,7 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
             format!("after {after}, Up {above} from the list's first row: {up:?}"),
         );
     }
-    the_keys_leave_the_lists_last_row_through_the_foot(tour, &last, places.foot, after);
+    the_keys_leave_the_lists_last_row_through_the_foot(tour, &last, after);
     let _: Value = tour.ask(&UiDoorStep::Back);
 }
 
@@ -134,14 +132,10 @@ fn the_keys_pass_a_list_of_no_rows(
 }
 
 /// Down from the list's last row lands on the foot's buttons, where the mode has any, else stays in the list; Right
-/// from the foot's last button lands on the glass.
-fn the_keys_leave_the_lists_last_row_through_the_foot(
-    tour: &mut UiTour,
-    last: &str,
-    foot: usize,
-    after: &str,
-) {
+/// from the foot's last button lands on the glass. The foot's buttons are counted on that row, whose own they are.
+fn the_keys_leave_the_lists_last_row_through_the_foot(tour: &mut UiTour, last: &str, after: &str) {
     tour.click_row(last);
+    let foot = tour.door_window(|window| window.foot_buttons().len());
     let below = cursor_after(tour, &[DOWN]);
     if foot == 0 {
         let is_still = below.sidebar.is_some() && below.foot.is_none();

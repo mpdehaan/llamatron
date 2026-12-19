@@ -20,6 +20,7 @@ mod sidebar_groups;
 mod sound_picker;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
@@ -788,19 +789,21 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<Com
     Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
 }
 
-/// The set's page's Song tab's Delete is the sidebar's foot's: it stands for the current song, refuses the set's last song
-/// in the status, and asks first, NO doing nothing.
+/// Delete chosen on the set's page's Song tab, the keys on the page, stands for the current song: it refuses the set's
+/// last song in the status, and asks first, NO doing nothing. The sidebar's foot's Delete is its list's row's, never
+/// the page's song (5103).
 #[test]
-fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
+fn delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     let mut window = test_window();
     window.perform(choose(Command::SongSettings));
-    let deletes = |window: &mut UiWindow| {
+    let foots_delete_is_the_rows = |window: &mut UiWindow| {
+        let row_deletes = window.offers_on(window.list_row_item(), ListActionKind::Delete);
         window.described.sidebar = None;
         window.description().sidebar.is_some_and(|sidebar| {
-            sidebar.buttons.iter().any(|button| button.action == Command::Delete)
+            sidebar.buttons.iter().any(|button| button.action == Command::Delete) == row_deletes
         })
     };
-    assert!(deletes(&mut window), "the foot's Delete stands for the song the page shows");
+    assert!(foots_delete_is_the_rows(&mut window), "the foot's Delete stands for the list's row");
     window.perform(choose(Command::Delete));
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     let is_refused = window.session.status().is_refusal && !window.has_subwindow();
