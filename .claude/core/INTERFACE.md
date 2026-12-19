@@ -61,8 +61,11 @@ case and kept as typed; the model's naming (`src/model/src/objects/naming.rs`) m
 An action's dialog is one of the prompt kinds: a YES or NO question, a choice among rows, a text to type, or a field,
 each drawn one way. A dialog asks one thing, titled as its question; its answers are buttons, Left and Right moving
 between them; ENTER answers, ESC refuses, and nothing changes until it is answered. Text under the title says only what
-the title does not. A dialog never opens over a dialog. A refusal with a title is a dialog under that title. The
-window refuses to delete anything in use, listing its uses, and otherwise confirms the deletion. It asks before saving
+the title does not. A dialog never opens over a dialog. A refusal with a title is a dialog under that title. Anything
+unused is deleted without a question (3456, the user; for a pattern, unused means not used in the current song and not
+global). A pattern in use is deleted only after a question naming it, whose second line says how many clips use it
+("Used in 3 clips"); YES also takes it out of those clips, as one undo step (3455 A). Anything else in use is refused,
+listing its uses. It asks before saving
 and before quitting with unsaved changes, never saves or exports unasked, and never changes a file by opening it.
 
 ## Wording

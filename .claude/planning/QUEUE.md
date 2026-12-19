@@ -821,6 +821,21 @@ A fault of the tools (run 222, 2026-12-19): record_main.sh leaves its `.making` 
 record-mains at once write into one folder (main_992b1933b held every description twice; removed). Fix: a lock or a
 folder of each run's own, and the `.making` folder removed on failure.
 
+### V. SYN-156's vactrol features first (the user, 2026-12-19)
+"you should read the open source vactrol models right now anyway, do this as a Fable research agent with a mind to
+implementing the Vactrol features of SYN-156 separately from the other parts of SYN-156. We will then discuss, then
+implement these, then do the rest of SYN-156." Research running (read-only, Fable, findings in
+scratch/reviews/vactrol_research.md); then a discussion with the user; then the vactrol features built; then the rest
+of SYN-156. The research is done; the user's answers (2026-12-19): 3446 A: a full and a half strike's tails stay
+about 1.5 times apart (the tail lingers a little less than today). 3447 (the user: "The LPG is the core of the vactrol
+sound I am interested in, and should share most with the vactrol filter / envelopes"): the low-pass gate's own
+circuit is built with the cell, sharing the cell with the vactrol filter and envelopes. 3448 A: Memory sets how much
+the dose and the cell's history lengthen the fall (0 none, 100 full). 3449 B: "accuracy is more important than any
+work you already did that was inaccurate": the bright-end floor changes the level, and the export answers are recorded
+anew. Build on the next free lane, in the research's steps: the cell's law in photocell.rs (two-part rise and fall,
+the dose, the exact hyperbola), one law for every lighting, the resistance curve's series floor, then the gate's own
+circuit (P7); each measured against its source, heard through sound_spec, its cost timed.
+
 ### SP. Speech (SYN-37, 3426 A, the user, 2026-12-19), on the lane "lane"
 The design: SYN-37.1–37.12 in ../llamatron_designs/DESIGNS.md and the code design agreed in the conversation (the
 engine marks each note with its line; each track's phrases compiled away from the audio thread and handed over with the
@@ -949,9 +964,51 @@ unique, "verse", "verse-1", "verse-2" (a hyphen and a number); the parentheses o
 because a factory groove's name ends in a number that means something. 3433 A (copies skip shown names too) is moot
 with hyphens, since shown places use parentheses. NEXT on the sidebar lane, a fault (the user, 2026-12-19; INTERFACE.md's rule 3439): the song's page has no Delete of
 its own since the sidebar's foot acts only on the sidebar. Every page whose shown object can be deleted, copied or
-renamed (list every one first: the set page's Song tab, and any other page that relied on the sidebar's foot) gets
+renamed (only the pages that had such an action through the foot before run 224 and lost it, given back exactly
+what they had: "you don't give it one if it didn't have it before", the user; the set page's Song tab first) gets
 that action in the page's own bar and its keyboard shortcut, acting on what the page shows; the sidebar's actions
 never reach the page, nor the page's the sidebar's selection.
+Next on the interface lane (3445 B, the user, 2026-12-19; landed fdc277a2a built "main1-1"): a copy of a name ending
+in a plain number counts that number up: "main1" copies to "main2", "bass 2" to "bass 3" (as before fdc277a2a); a
+name ending in "-N" counts N up ("verse-1" to "verse-2"); a name with no number takes "-2" ("verse" to "verse-2"),
+and copied again it gives "-3" ("verse" copied again to "verse-3", the next free number; the user's correction);
+grooves keep parentheses. One rule in naming.rs, the next free name.
+A fault, NEXT on the interface lane (the user, 2026-12-19; gap 2 of run 218): in a clip's Patterns box listing one
+pattern twice ("pattern-9, pattern-1, pattern-9, foo"), the arrow keys cannot reach the second "pattern-9" or any row
+after it, because rows are reached by name. Each row of a clip's Patterns is reached by an identity of its own (never
+its name, never a bare index), so the cursor, Bksp, a drag and the cursor after a drop act on the row they stand on.
+Reproduce with a window test first.
+Deleting (the user, 2026-12-19; INTERFACE.md "Dialogs" now says so): an unused item in any sidebar list is deleted
+without a question (3456: for a pattern, unused means not used in the current song and not global); a pattern in use
+asks "Delete pattern (bass)?" with the second line "Used in 3 clips", YES deleting it and taking it out of those clips
+as one undo step (3455 A); anything else in use is refused, listing its uses, as before. Dragging a clip (3457 A): a
+clip dragged onto an empty clip cell of a track of its kind moves there, its old cell left empty, as one undo step;
+a track of another kind refuses with "<kind> patterns cannot be applied to <kind> tracks".
+Deleting a pattern group (the user, 2026-12-19): Bksp on a group's heading in the sidebar asks to delete every
+pattern in the group: titled "DELETE Pattern Group (name)?" (the user's words; the name in parentheses as every
+message shows a name), with the warning line "Warning: patterns are used in N clips" when any of its patterns are;
+YES deletes them all as one undo step (what happens to the clips follows 3455's answer); NO changes nothing.
+A clip's Patterns (the user, 2026-12-19): "+ Add" leaves the clip's Patterns box (setting aside, for this list by the
+user's word, INTERFACE.md's "Every list a page adds to ends in a new-item row"); a pattern dragged from the sidebar may
+be dropped anywhere in the box (below the last row adds it last); an "Add Pattern" button stands below the Patterns box
+and above the button bar with Listen and Stop. Its dialog is at most 15 lines tall (scrolling past them): the
+pattern's group is picked first, at its top, then the patterns of that group listed below it to pick from.
+After a deletion in the sidebar (the user, 2026-12-19): the cursor goes to the next row in the list, if there is one
+(every sidebar list, one rule); with none after it, the row before; with the list empty, the foot's Add (3401 A).
+Global patterns (the user, 2026-12-19; a code design to the user before building): a Global toggle on a pattern's
+Details page. Global means "the pattern is available to the whole set" (today every pattern is, so every existing
+pattern starts Global and old sets are unchanged). 3450 (the user): a pattern with Global off belongs to the song it was
+made in; 3451 A: a new pattern starts with Global off; 3452 B: turning Global off on a pattern other songs use gives
+each of those songs its own copy, keeping the same name ("it doesn't need to be renamed"), the original staying with
+the song it was made in. So a pattern's name is unique within its song and among global patterns, and two songs may
+each have their own pattern of one name. 3453 (the user): older sets need no care ("the program is still in
+development"): no compatibility work for patterns made before Global. 3454 B: turning Global on for a pattern whose
+name another song's own pattern has renames the pattern turned global to the next free name ("bass-2"), with a status
+saying so.
+The sidebar's Group button becomes "Add Group" (the user, 2026-12-19): it asks for a new group's name and makes a new,
+empty pattern group, doing nothing to the selected pattern (patterns join a group by dragging, landed 5f61421c0).
+Today a group exists only as a name on its patterns; an empty group needs the set to hold its groups (the model's
+change, its file key, a set saved and opened again keeping an empty group). Ctrl+J (3404) is the button's key.
 3427 (the user, 2026-12-19): Copy is disabled on a group's heading (the foot's Copy dimmed, C there does nothing), so
 Copy group goes with the group filter; 3437 (the user): N on a group's heading renames it, and a double click on the group's name edits it in place as
 other typed fields do (3417 A); 3438 A (the user): a double click on a group's name edits it in place,
