@@ -7,7 +7,7 @@
 use std::ops::Range;
 
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_model::objects::pattern::kit_hits::{HitStrength, KitHit};
+use llamatron_model::objects::pattern::kit_hits::{HitStrength, HitVelocity, KitHit};
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
 use llamatron_model::objects::pattern::Pattern;
@@ -122,7 +122,8 @@ impl<'a> PatternDrawing<'a> {
         laid
     }
 
-    /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a box.
+    /// The row of the voice under the cursor, whose cell there says its hit's velocity of its own in place of a box; a
+    /// hit at the Default velocity keeps its box, the Velocity lane alone marking that velocity as inherited.
     fn chosen_voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
         let mut drawn = voice_row(voice, pattern, steps);
         if let KitCursorRow::Lane { .. } = self.cursor.kit {
@@ -133,7 +134,8 @@ impl<'a> PatternDrawing<'a> {
         let line = 0;
         let step = self.cursor.step;
         drawn.selected = Some((step, line));
-        if let Some(hit) = pattern.hits().at(voice.sound, step) {
+        let hit = pattern.hits().at(voice.sound, step);
+        if let Some(hit @ KitHit { velocity: HitVelocity::Own(_), .. }) = hit {
             drawn.cells[step - steps.first] = vec![KitLane::Velocity.cell(hit)];
             drawn.filled.retain(|(filled, _)| *filled != step);
         }

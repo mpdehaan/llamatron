@@ -222,6 +222,47 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
 }
 
+/// A hit put at the Default velocity under the cursor keeps the hard hit's box on its voice, the "?" of an inherited
+/// velocity standing only in the Velocity lane.
+#[test]
+fn a_hit_at_the_default_velocity_under_the_cursor_shows_its_box_and_no_question_mark() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY]);
+    assert_eq!(hit(&window).map(|hit| hit.velocity), Some(HitVelocity::Default));
+    let page = window.live_page().expect("the pattern's page");
+    let mut roles =
+        page.grid.iter().flat_map(|grid| grid.drawing.primitives.iter().map(Primitive::role));
+    assert!(roles.any(|role| role == Role::HardHit), "the hit's box under the cursor");
+    let velocity_lane = KitLane::Velocity.label();
+    let marked: Vec<String> = kit_lines(&window)
+        .into_iter()
+        .filter(|line| line.contains(marks::MSG_INHERITED_CELL))
+        .collect();
+    assert!(
+        marked.iter().all(|line| line.contains(&velocity_lane)),
+        "only the Velocity lane shows the mark: {marked:?}"
+    );
+    assert_eq!(marked.len(), 1, "the Velocity lane shows the mark");
+}
+
+/// A hit of a velocity of its own under the cursor shows that velocity on its voice, as in the Velocity lane.
+#[test]
+fn a_hit_of_its_own_velocity_under_the_cursor_shows_the_number_on_its_voice() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY, Key::Character(']')]);
+    let Some(HitVelocity::Own(own)) = hit(&window).map(|hit| hit.velocity) else {
+        panic!("] gives the hit a velocity of its own");
+    };
+    let velocity_lane = KitLane::Velocity.label();
+    let number = own.to_string();
+    let lines = kit_lines(&window);
+    let on_voice = lines
+        .iter()
+        .filter(|line| !line.contains(&velocity_lane))
+        .any(|line| line.contains(&number));
+    assert!(on_voice, "the voice shows {number}: {lines:?}");
+}
+
 /// A hit at the Default velocity shows "?" in the Velocity lane and the hard hit's box on its voice; Space on the
 /// Velocity lane and on the Chance lane of a step with no hit puts one there, as Space on Accent puts an accented one.
 #[test]
