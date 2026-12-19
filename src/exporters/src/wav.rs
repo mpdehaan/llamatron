@@ -2,13 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The WAV export: the current song played offline by playback, written as one 16-bit stereo file and normalized, its
-//! loudest moment 1 dB below full scale, as the demos' WAV files are.
+//! loudest moment 1 dB below full scale, as the demos' WAV files are; one at a time in a process.
 
 use std::path::Path;
+use std::sync::{Mutex, TryLockError};
 
 use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_playback::offline::render_song;
+use llamatron_strings::errors::ERR_WAV_EXPORT_RUNNING;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 use crate::constants::wav::{
@@ -17,8 +19,19 @@ use crate::constants::wav::{
     WAVE_AND_FORMAT_CHUNK,
 };
 
-/// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
+/// Held while a WAV export runs in this process. FluidSynth's library crashes playing two songs at once in one process
+/// (1618), so a second export is refused while one runs (1620 A).
+static RUNNING_EXPORT: Mutex<()> = Mutex::new(());
+
+/// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized;
+/// refused while another WAV export runs.
 pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(), String> {
+    let _running = match RUNNING_EXPORT.try_lock() {
+        Ok(running) => running,
+        // An export that ended in a panic leaves nothing running: the next one goes ahead.
+        Err(TryLockError::Poisoned(ended)) => ended.into_inner(),
+        Err(TryLockError::WouldBlock) => return Err(ERR_WAV_EXPORT_RUNNING.to_string()),
+    };
     let sound = render_song(document, grid)?;
     write_wav(path, sound.rate, &sound.samples)
 }

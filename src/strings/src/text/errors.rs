@@ -245,6 +245,7 @@ pub const ERR_NO_OUTPUT_CALLED: &str = "no sound output device called ({name})";
 pub const ERR_NO_DEFAULT_OUTPUT: &str = "no sound output device";
 pub const ERR_PLAYBACK_ENDED: &str = "Playback ended unexpectedly, which is a bug. Playing again starts it afresh.";
 pub const ERR_WAV_NEEDS_FLUIDSYNTH: &str = "the WAV export plays the song through FluidSynth, which is not installed: run sh user_scripts/install_fluidsynth.sh";
+pub const ERR_WAV_EXPORT_RUNNING: &str = "a WAV export is already running";
 pub const ERR_NO_FLUIDSYNTH_TRACKS: &str = "no track plays through Sampled (FluidSynth) or Synth, so the WAV export would be silent: choose Sampled (FluidSynth) or Synth on an instrument's Engine tab";
 pub const ERR_NO_PORT_HOLDS: &str = "no MIDI output port has ({text}) in its name; the ports are: {names}";
 pub const ERR_TRACK_ASSIGN_COUNT: &str = "--track-assign names {count} channels, and the song has {total} tracks: {names}";

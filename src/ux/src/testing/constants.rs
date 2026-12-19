@@ -33,6 +33,8 @@ pub const EXPORTS_FOLDER: &str = "exports";
 /// tests, run at once, never empty each other's.
 pub const COMMAND_LINE_FOLDER: &str = "command_line";
 pub const DIALOG_FOLDER: &str = "dialog";
+/// The folders under the exports' that two windows exporting at once go to, one each.
+pub const AT_ONCE_FOLDERS: [&str; 2] = ["at_once_first", "at_once_second"];
 /// The folder under it the MIDI files Import MIDI's tests import are written to, one a test.
 pub const IMPORT_FOLDER: &str = "import_midi";
 /// The keys of Undo, Insert step and Remove step.

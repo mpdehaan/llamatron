@@ -5,14 +5,17 @@
 //! receives the current song's export of that kind.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Barrier};
+use std::thread;
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
+use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_WAV_EXPORT_RUNNING};
 
 use crate::testing::constants::{
-    COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, WINDOW_TESTS_FOLDER,
+    AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, WINDOW_TESTS_FOLDER,
 };
 use crate::testing::test_window;
 use crate::window::input::{UiChosenPath, UiUserInput};
@@ -66,6 +69,49 @@ fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
             "no set is opened"
         );
     }
+}
+
+/// A WAV export started while another runs in the same program is refused under the export's title, saying a WAV export
+/// is already running, and writes nothing, while the one running writes its file (1620 A). Two windows export at once,
+/// since one window takes one input at a time.
+#[test]
+fn a_wav_export_started_while_another_runs_is_refused_and_the_one_running_writes_its_file() {
+    let kind = ExportKind::Wav;
+    let place = ExportKind::ALL.iter().position(|each| *each == kind).expect("WAV is an export");
+    let at_once = Arc::new(Barrier::new(AT_ONCE_FOLDERS.len()));
+    let exports: Vec<_> = AT_ONCE_FOLDERS
+        .into_iter()
+        .map(|way| {
+            let mut window = test_window();
+            let folder = empty_folder(way, kind);
+            window.perform(choose(Command::Export));
+            for _ in 0..place {
+                window.perform(key(Key::Down));
+            }
+            window.perform(key(Key::Enter));
+            let at_once = Arc::clone(&at_once);
+            thread::spawn(move || {
+                at_once.wait();
+                let path = Some(folder.display().to_string());
+                window.perform(UiUserInput::Chosen(UiChosenPath { path }));
+                (window, folder)
+            })
+        })
+        .collect();
+    let mut refused = 0;
+    for export in exports {
+        let (window, folder) = export.join().expect("the window's export ends");
+        match window.session.notice() {
+            Some(notice) => {
+                assert_eq!(notice.title, ERR_CANT_EXPORT_TITLE);
+                assert_eq!(notice.message, [ERR_WAV_EXPORT_RUNNING]);
+                assert!(files_in(&folder).is_empty(), "the export refused writes nothing");
+                refused += 1;
+            }
+            None => assert!(!files_in(&folder).is_empty(), "the export running writes its file"),
+        }
+    }
+    assert_eq!(refused, 1, "the second export is refused, the first is not");
 }
 
 /// The command line's export writes every song of the set into the folder named, a line for each; run again, it stops
