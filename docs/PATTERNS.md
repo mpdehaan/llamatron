@@ -60,6 +60,7 @@ click on a tab, shows the next.
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. While the pattern plays in the song's time signature, it is by default the song's, shown with `(from song)`. In a time signature of its own, it is by default the meter's usual grouping. |
 | Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
 | Step direction | The order the steps play in. See [Play Directions](#play-directions). |
+| Words | The lines a [Speech](synths/oscillators/SPEECH.md#words) instrument says, one line to each note |
 
 Over the Roll, the Grid and the Kit stand the pattern's fields in two rows:
 Steps, Step size, Kind and Direction over Time, Scale and Entry. They are

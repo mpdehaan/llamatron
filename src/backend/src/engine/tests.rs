@@ -97,8 +97,15 @@ fn gliding_one_voice() -> Box<Patch> {
     patch
 }
 
+/// The line of Words every test's note says, the first its sound holds, which only a speech synth reads: one vowel,
+/// which Note end's Hold holds, so that its every cycle is alike.
+const SAID_LINE: &str = "/AA/";
+const SAID_LINE_PLACE: Option<u16> = Some(0);
+
 fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
-    EngineEvent { sample, order: 0, kind, instrument: 0, pitch, velocity: VELOCITY, hit: None }
+    let words_line = SAID_LINE_PLACE.filter(|_| kind == NOTE_ON);
+    let velocity = VELOCITY;
+    EngineEvent { sample, order: 0, kind, instrument: 0, pitch, velocity, hit: None, words_line }
 }
 
 /// Whether Env 2 reaches the filter's cutoff, as the sound's Disconnect filter says.
@@ -583,16 +590,19 @@ fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
         .collect()
 }
 
-/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
+/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike, saying the
+/// test's line where it speaks.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     let mut spec = part_of_defaults(part);
+    spec.set(spec::WORDS, Data::List(vec![Data::text(SAID_LINE)]));
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
         let steady = match name {
             spec::TONE => spec::TONE_A.into(),
-            spec::SPREAD | spec::SUB => Data::whole(0),
+            spec::SPREAD | spec::SUB | spec::BREATH => Data::whole(0),
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
+            spec::NOTE_END => spec::HOLD.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
             _ => continue,
         };

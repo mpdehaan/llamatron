@@ -1,0 +1,261 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A phrase laid out in time as frames, every renderer's reading of it: each frame the targets and sources of the
+//! sound sounding then (`.claude/notes/synthesis/SPEECH.md` 4.1).
+//!
+//! A frame lasts 5 ms, the update interval of Klatt's Table I; a renderer moves its formants between frames by its
+//! own followers (SPEECH.md 3.5). A vowel glides from its first formants to its last over its frames; a plosive is a
+//! closure (silence, or the voice bar for b, d and g), a burst and, for p, t and k, aspiration through the next sound's
+//! formants; an affricate is a closure and its frication, half its length each; h breathes through the next sound's
+//! formants.
+
+use super::constants::sounds::{BREATH, VOICE_BAR};
+use super::lengths::{is_noisy, lengths_of, SpeechTiming};
+use super::line::{Phrase, SpokenSound};
+use super::sounds::{
+    FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundRow, SoundSource,
+    BAND_COUNT, OFF,
+};
+use super::stress::Stress;
+
+/// How long a frame lasts, in milliseconds.
+pub const FRAME_LENGTH: f32 = 5.0;
+/// A plosive's burst, in frames (5 to 10 ms in SPEECH.md 4.1).
+const BURST_FRAMES: usize = 2;
+/// A voiceless plosive's aspiration before voicing starts, in milliseconds, the usual English voice onset time: a
+/// starting value tuned by ear (SPEECH.md 4.1).
+const ASPIRATION_LENGTH: f32 = 50.0;
+/// Where in its frame a vowel's glide is taken, as a share of the frame.
+const FRAME_MIDDLE: f32 = 0.5;
+
+/// What sounds during one frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    /// The place in its phrase of the sound the frame belongs to.
+    pub sound: usize,
+    pub formants: FormantTargets,
+    pub nasal: Option<Nasal>,
+    pub bands: [f32; BAND_COUNT],
+    pub source: SoundSource,
+    pub stress: Stress,
+    /// Whether the frame belongs to a noisy consonant, whose length and noise Consonants sets.
+    pub is_noisy: bool,
+}
+
+/// The frames a phrase lasts at a pace and a balance of consonants.
+pub fn frames_of(phrase: &Phrase, timing: SpeechTiming) -> Vec<Frame> {
+    let sounds = phrase.sounds();
+    let lengths = lengths_of(phrase, timing);
+    let mut frames = Vec::new();
+    for (at, length) in lengths.into_iter().enumerate() {
+        let layout = Layout { sounds, at, timing };
+        layout.lay_out(frame_count(length), &mut frames);
+    }
+    frames
+}
+
+/// The frames a length takes, at least one.
+fn frame_count(length: f32) -> usize {
+    ((length / FRAME_LENGTH).round() as usize).max(1)
+}
+
+/// One sound of a phrase being laid out.
+struct Layout<'a> {
+    sounds: &'a [SpokenSound],
+    at: usize,
+    timing: SpeechTiming,
+}
+
+impl Layout<'_> {
+    fn row(&self) -> &'static SoundRow {
+        self.sounds[self.at].sound.row()
+    }
+
+    fn lay_out(&self, count: usize, frames: &mut Vec<Frame>) {
+        let row = self.row();
+        match row.kind {
+            SoundKind::Vowel => {
+                frames.extend((0..count).map(|frame| {
+                    let share = (frame as f32 + FRAME_MIDDLE) / count as f32;
+                    self.frame(glided(&row.start, &row.end, share), row.source)
+                }));
+            }
+            SoundKind::Plosive => self.lay_out_plosive(count, frames),
+            SoundKind::Affricate => {
+                let closure = count / 2;
+                frames.extend((0..closure).map(|_| self.closure()));
+                frames.extend((closure..count).map(|_| self.noise(row.start, row.source)));
+            }
+            _ => frames.extend((0..count).map(|_| self.noise(self.own_formants(), row.source))),
+        }
+    }
+
+    fn lay_out_plosive(&self, count: usize, frames: &mut Vec<Frame>) {
+        let row = self.row();
+        frames.extend((0..count).map(|_| self.closure()));
+        frames.extend((0..BURST_FRAMES).map(|_| self.noise(row.start, row.source)));
+        if row.source.is_voiced() {
+            return;
+        }
+        let stretched = ASPIRATION_LENGTH * self.timing.consonant_stretch();
+        let aspiration = frame_count(self.timing.paced(stretched, 0.0));
+        frames.extend((0..aspiration).map(|_| self.noise(self.following_formants(), BREATH)));
+    }
+
+    /// The closure of a plosive or an affricate: silence, or the voice bar where it is voiced.
+    fn closure(&self) -> Frame {
+        let row = self.row();
+        let voicing = if row.source.is_voiced() { VOICE_BAR } else { OFF };
+        let source = SoundSource { voicing, frication: OFF, aspiration: OFF };
+        Frame { bands: [OFF; BAND_COUNT], ..self.frame(row.start, source) }
+    }
+
+    /// A frame of the sound's own bands, its noise set by Consonants where it is a noisy consonant.
+    fn noise(&self, formants: FormantTargets, source: SoundSource) -> Frame {
+        let row = self.row();
+        let source = if is_noisy(row.kind) { self.consonant_noise(source) } else { source };
+        Frame { bands: row.bands, ..self.frame(formants, source) }
+    }
+
+    fn consonant_noise(&self, source: SoundSource) -> SoundSource {
+        let gain = self.timing.noise_gain();
+        let level = |level: f32| match gain {
+            Some(gain) if level > OFF => (level + gain).max(OFF),
+            _ => OFF,
+        };
+        SoundSource {
+            frication: level(source.frication),
+            aspiration: level(source.aspiration),
+            ..source
+        }
+    }
+
+    fn frame(&self, formants: FormantTargets, source: SoundSource) -> Frame {
+        let row = self.row();
+        let stress = self.sounds[self.at].stress;
+        Frame {
+            sound: self.at,
+            formants,
+            nasal: row.nasal,
+            bands: row.bands,
+            source,
+            stress,
+            is_noisy: is_noisy(row.kind),
+        }
+    }
+
+    /// The sound's formants: its own, or the next sound's where it breathes through them.
+    fn own_formants(&self) -> FormantTargets {
+        match self.row().formants_from {
+            FormantsFrom::Own => self.row().start,
+            FormantsFrom::Following { first_bandwidth } => {
+                let mut formants = self.following_formants();
+                formants[0].bandwidth = first_bandwidth;
+                formants
+            }
+        }
+    }
+
+    /// The first formants of the next sound, the sound's own where none follows.
+    fn following_formants(&self) -> FormantTargets {
+        self.sounds.get(self.at + 1).map_or(self.row().start, |next| next.sound.row().start)
+    }
+}
+
+/// FormantTargets a share of the way from a start to an end.
+fn glided(start: &FormantTargets, end: &FormantTargets, share: f32) -> FormantTargets {
+    let between = |from: f32, to: f32| from + (to - from) * share;
+    let mut formants = *start;
+    for (formant, (from, to)) in formants.iter_mut().zip(start.iter().zip(end)) {
+        *formant = FormantTarget {
+            frequency: between(from.frequency, to.frequency),
+            bandwidth: between(from.bandwidth, to.bandwidth),
+        };
+    }
+    formants
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::synth::oscillators::speech::lengths::PLAIN_CONSONANTS;
+
+    const PLAIN: SpeechTiming = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    const READ: &str = "the line is read";
+
+    fn phrase(line: &str) -> Phrase {
+        Phrase::from_line(line).expect(READ)
+    }
+
+    fn frame_count_of(line: &str, timing: SpeechTiming) -> usize {
+        frames_of(&phrase(line), timing).len()
+    }
+
+    #[test]
+    fn go_lasts_its_closure_its_burst_and_its_lengthened_final_vowel() {
+        // g: (80 - 60) + 60 = 80 ms, 16 frames, and a burst of 2; voiced, so no aspiration. OW, the phrase's last vowel
+        // and its word's end: (220 - 80) x 1.4 x 1.2 + 80 = 315.2 ms, 63 frames.
+        let (go, plain_frames) = ("go", 81);
+        assert_eq!(frame_count_of(go, PLAIN), plain_frames);
+    }
+
+    #[test]
+    fn a_faster_pace_shortens_what_is_above_each_minimum_first() {
+        let (go, pace) = ("go", 2.0);
+        let double = SpeechTiming { pace, ..PLAIN };
+        // g: 20 / 2 + 60 / 2 = 40 ms, 8 frames and the burst's 2. OW: 235.2 / 2 + 80 / 2 = 157.6 ms, 32 frames.
+        let double_frames = 42;
+        assert_eq!(frame_count_of(go, double), double_frames);
+    }
+
+    #[test]
+    fn a_slower_pace_stretches_only_what_is_above_each_minimum() {
+        let (go, pace) = ("go", 0.5);
+        let half = SpeechTiming { pace, ..PLAIN };
+        let slow = lengths_of(&phrase(go), half);
+        let plain = lengths_of(&phrase(go), PLAIN);
+        let minimum_of_g = 60.0;
+        assert_eq!(slow[0] - minimum_of_g, 2.0 * (plain[0] - minimum_of_g));
+    }
+
+    #[test]
+    fn a_word_typed_in_capitals_lasts_longer() {
+        let (shouted, go) = ("GO", "go");
+        assert!(frame_count_of(shouted, PLAIN) > frame_count_of(go, PLAIN));
+    }
+
+    #[test]
+    fn a_voiceless_plosive_is_aspirated_and_consonants_sets_its_noise_and_length() {
+        let to = "to";
+        let full = SpeechTiming { consonants: 1.0, ..PLAIN };
+        let none = SpeechTiming { consonants: 0.0, ..PLAIN };
+        let loudest = |timing: SpeechTiming| {
+            frames_of(&phrase(to), timing)
+                .iter()
+                .filter(|frame| frame.sound == 0)
+                .map(|frame| frame.source.aspiration.max(frame.source.frication))
+                .fold(OFF, f32::max)
+        };
+        let raised_by = 6.0;
+        assert_eq!(loudest(full), loudest(PLAIN) + raised_by);
+        assert_eq!(loudest(none), OFF, "no consonants silences their noise");
+        assert!(frame_count_of(to, full) > frame_count_of(to, PLAIN), "and lengthens them");
+    }
+
+    #[test]
+    fn a_vowel_glides_from_its_first_formants_to_its_last() {
+        let frames = frames_of(&phrase("/AY/"), PLAIN);
+        let first = frames.first().map(|frame| frame.formants[0].frequency);
+        let last = frames.last().map(|frame| frame.formants[0].frequency);
+        let start_of_ay = 660.0;
+        let end_of_ay = 400.0;
+        assert!(first.is_some_and(|first| first < start_of_ay && first > end_of_ay));
+        assert!(last.is_some_and(|last| last > end_of_ay) && last < first);
+    }
+
+    #[test]
+    fn an_empty_line_has_no_frames() {
+        assert_eq!(frame_count_of("", PLAIN), 0);
+    }
+}

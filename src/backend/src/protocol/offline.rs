@@ -34,6 +34,8 @@ pub struct ScheduledNote {
     pub instrument: usize,
     pub pitch: f64,
     pub velocity: f64,
+    /// The line of its pattern's Words a note's start says, which only a speech synth reads.
+    pub words_line: Option<u16>,
 }
 
 /// A MIDI message for FluidSynth, timed in seconds from zero: its status and two data bytes.

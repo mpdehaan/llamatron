@@ -97,6 +97,18 @@ fn each_line_typed_into_words_is_one_line_a_blank_one_among_them() {
 }
 
 #[test]
+fn a_line_with_an_unknown_sound_between_slashes_is_refused_with_its_place_and_nothing_stored() {
+    let mut set = two_patterns().expect(SET);
+    let typed = "three\nsay /hEHQQ/";
+    let refused = type_words(&mut set, PATTERN, typed).expect_err("QQ is no speech sound");
+    let said =
+        "line 2, character 9: a sound between slashes must be a speech sound's name, got (QQ)";
+    assert_eq!(refused.lines, [said]);
+    assert_eq!(words(&set, PATTERN), Some(Vec::new()));
+    type_words(&mut set, PATTERN, "say /hEHlOW/").expect("every sound between slashes is known");
+}
+
+#[test]
 fn words_typed_away_leave_the_pattern_none_and_its_data_writes_none() {
     let mut set = two_patterns().expect(SET);
     type_words(&mut set, PATTERN, TYPED).expect(PUT);

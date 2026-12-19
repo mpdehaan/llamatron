@@ -221,7 +221,8 @@ impl Patch {
                 gate.start(&mut voice.gates[place], &mut modular.gate_memory[place], start);
             }
         }
-        modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
+        let words_line = voice.oscillator.words_line;
+        modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
         modular.newest = voice.id;
@@ -234,7 +235,8 @@ impl Patch {
     pub(crate) fn carry(&self, voice: &mut Voice, from: &Patch) {
         let (new, old) = (self.sound.modular(), from.sound.modular());
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
-            new.oscillator.begin(&mut voice.oscillator, voice.pitch);
+            let words_line = voice.oscillator.words_line;
+            new.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
             let began = voice.start as f64 / self.rate;
             new.oscillator.free_run(&mut voice.oscillator, voice.random, began);
         }

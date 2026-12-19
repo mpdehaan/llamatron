@@ -1,0 +1,418 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every speech sound's declaration, with the levels of its sources: its name, kind, formant targets, source and
+//! lengths. The sources are named in `super::super::sounds`.
+
+use super::super::sounds::{
+    FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundLengths, SoundRow,
+    SoundSource, BAND_COUNT, FORMANT_COUNT, OFF, PAUSE_NAME,
+};
+
+/// The speech sounds: 16 vowels, 4 sonorants, 3 nasals, 8 fricatives, 2 affricates, 6 plosives, 2 aspirates and the
+/// pause.
+const SOUND_COUNT: usize = 42;
+/// Klatt's level of voicing in a vowel, a sonorant or a nasal, in dB.
+const VOICED: f32 = 60.0;
+/// Klatt's levels of a voiced fricative: its frication, and its quasi-sinusoidal voicing.
+const VOICED_FRICATION: f32 = 50.0;
+pub(in super::super) const VOICE_BAR: f32 = 47.0;
+/// Klatt's level of frication in a voiceless fricative and in a plosive's burst, in dB.
+const FRICATION: f32 = 60.0;
+/// The level of aspiration in h, WH and a voiceless plosive's release, in dB: Klatt gives no single value, so it is
+/// a starting value tuned by ear.
+const ASPIRATION: f32 = 60.0;
+/// h's first bandwidth, widened from the next vowel's (Klatt 1980's text), in Hz.
+const ASPIRATE_FIRST_BANDWIDTH: f32 = 300.0;
+const fn formants(
+    frequencies: [f32; FORMANT_COUNT],
+    bandwidths: [f32; FORMANT_COUNT],
+) -> FormantTargets {
+    let mut formants = [FormantTarget { frequency: 0.0, bandwidth: 0.0 }; FORMANT_COUNT];
+    let mut index = 0;
+    while index < FORMANT_COUNT {
+        formants[index] =
+            FormantTarget { frequency: frequencies[index], bandwidth: bandwidths[index] };
+        index += 1;
+    }
+    formants
+}
+
+const fn lengths(inherent: f32, minimum: f32) -> SoundLengths {
+    SoundLengths { inherent, minimum }
+}
+
+const NO_BANDS: [f32; BAND_COUNT] = [OFF; BAND_COUNT];
+const BUZZ: SoundSource = SoundSource { voicing: VOICED, frication: OFF, aspiration: OFF };
+const HISS: SoundSource = SoundSource { voicing: OFF, frication: FRICATION, aspiration: OFF };
+const BUZZ_AND_HISS: SoundSource =
+    SoundSource { voicing: VOICE_BAR, frication: VOICED_FRICATION, aspiration: OFF };
+pub(in super::super) const BREATH: SoundSource =
+    SoundSource { voicing: OFF, frication: OFF, aspiration: ASPIRATION };
+const SILENCE: SoundSource = SoundSource { voicing: OFF, frication: OFF, aspiration: OFF };
+/// A voiced plosive's burst, with the voice bar under it.
+const VOICED_BURST: SoundSource =
+    SoundSource { voicing: VOICE_BAR, frication: FRICATION, aspiration: OFF };
+
+/// A vowel gliding from one set of formants to another.
+const fn vowel(
+    name: &'static str,
+    start: FormantTargets,
+    end: FormantTargets,
+    lengths: SoundLengths,
+) -> SoundRow {
+    SoundRow {
+        name,
+        kind: SoundKind::Vowel,
+        start,
+        end,
+        formants_from: FormantsFrom::Own,
+        nasal: None,
+        bands: NO_BANDS,
+        source: BUZZ,
+        lengths,
+    }
+}
+
+/// A sound that holds one set of formants.
+const fn steady(
+    name: &'static str,
+    kind: SoundKind,
+    shape: FormantTargets,
+    lengths: SoundLengths,
+) -> SoundRow {
+    SoundRow {
+        name,
+        kind,
+        start: shape,
+        end: shape,
+        formants_from: FormantsFrom::Own,
+        nasal: None,
+        bands: NO_BANDS,
+        source: BUZZ,
+        lengths,
+    }
+}
+
+/// A fricative, an affricate or a plosive: noise through the parallel bands.
+const fn noisy(row: SoundRow, bands: [f32; BAND_COUNT], source: SoundSource) -> SoundRow {
+    SoundRow { bands, source, ..row }
+}
+
+const fn nasal(row: SoundRow, pole: f32, zero: f32) -> SoundRow {
+    SoundRow { nasal: Some(Nasal { pole, zero }), ..row }
+}
+
+const fn breathed(row: SoundRow, formants_from: FormantsFrom) -> SoundRow {
+    SoundRow { source: BREATH, formants_from, ..row }
+}
+
+const AX_SHAPE: FormantTargets = formants([500.0, 1500.0, 2500.0], [80.0, 90.0, 150.0]);
+const W_SHAPE: FormantTargets = formants([290.0, 610.0, 2150.0], [50.0, 80.0, 60.0]);
+const SH_SHAPE: FormantTargets = formants([300.0, 1840.0, 2750.0], [200.0, 100.0, 300.0]);
+const SH_BANDS: [f32; BAND_COUNT] = [OFF, 57.0, 48.0, 48.0, 46.0, OFF];
+const CH_BANDS: [f32; BAND_COUNT] = [OFF, 44.0, 60.0, 53.0, 53.0, OFF];
+const LABIAL_BANDS: [f32; BAND_COUNT] = [OFF, OFF, OFF, OFF, OFF, 63.0];
+const VELAR_BANDS: [f32; BAND_COUNT] = [OFF, 53.0, 43.0, 45.0, 45.0, OFF];
+const DENTAL_BANDS: [f32; BAND_COUNT] = [OFF, OFF, OFF, OFF, 28.0, 48.0];
+const LABIODENTAL_BANDS: [f32; BAND_COUNT] = [OFF, OFF, OFF, OFF, OFF, 57.0];
+const ALVEOLAR_BANDS: [f32; BAND_COUNT] = [OFF, OFF, OFF, OFF, 52.0, OFF];
+const M_SHAPE: FormantTargets = formants([480.0, 1270.0, 2130.0], [40.0, 200.0, 200.0]);
+const NASAL_POLE: f32 = 270.0;
+const NASAL_ZERO: f32 = 450.0;
+
+/// Every speech sound. NG is not in Klatt's tables: it takes m's nasal values with the velar locus (k's F2 and F3),
+/// set by ear. ZH is not either: it is SH voiced, its F1 and bandwidths lowered as z's are from s's. WH is w breathed.
+pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
+    vowel(
+        "IY",
+        formants([310.0, 2020.0, 2960.0], [45.0, 200.0, 400.0]),
+        formants([290.0, 2070.0, 2960.0], [60.0, 200.0, 400.0]),
+        lengths(155.0, 55.0),
+    ),
+    vowel(
+        "IH",
+        formants([400.0, 1800.0, 2570.0], [50.0, 100.0, 140.0]),
+        formants([470.0, 1600.0, 2600.0], [50.0, 100.0, 140.0]),
+        lengths(135.0, 40.0),
+    ),
+    vowel(
+        "EY",
+        formants([480.0, 1720.0, 2520.0], [70.0, 100.0, 200.0]),
+        formants([330.0, 2020.0, 2600.0], [55.0, 100.0, 200.0]),
+        lengths(180.0, 100.0),
+    ),
+    vowel(
+        "EH",
+        formants([530.0, 1680.0, 2500.0], [60.0, 90.0, 200.0]),
+        formants([620.0, 1530.0, 2530.0], [60.0, 90.0, 200.0]),
+        lengths(150.0, 70.0),
+    ),
+    vowel(
+        "AE",
+        formants([620.0, 1660.0, 2430.0], [70.0, 150.0, 320.0]),
+        formants([650.0, 1490.0, 2470.0], [70.0, 100.0, 320.0]),
+        lengths(230.0, 80.0),
+    ),
+    vowel(
+        "AA",
+        formants([700.0, 1220.0, 2600.0], [130.0, 70.0, 160.0]),
+        formants([700.0, 1220.0, 2600.0], [130.0, 70.0, 160.0]),
+        lengths(240.0, 100.0),
+    ),
+    vowel(
+        "AO",
+        formants([600.0, 990.0, 2570.0], [90.0, 100.0, 80.0]),
+        formants([630.0, 1040.0, 2600.0], [90.0, 100.0, 80.0]),
+        lengths(240.0, 130.0),
+    ),
+    vowel(
+        "AH",
+        formants([620.0, 1220.0, 2550.0], [80.0, 50.0, 140.0]),
+        formants([620.0, 1220.0, 2550.0], [80.0, 50.0, 140.0]),
+        lengths(160.0, 60.0),
+    ),
+    vowel(
+        "OW",
+        formants([540.0, 1100.0, 2300.0], [80.0, 70.0, 70.0]),
+        formants([450.0, 900.0, 2300.0], [80.0, 70.0, 70.0]),
+        lengths(220.0, 80.0),
+    ),
+    vowel(
+        "UH",
+        formants([450.0, 1100.0, 2350.0], [80.0, 100.0, 80.0]),
+        formants([500.0, 1180.0, 2390.0], [80.0, 100.0, 80.0]),
+        lengths(210.0, 70.0),
+    ),
+    vowel(
+        "UW",
+        formants([350.0, 1250.0, 2200.0], [65.0, 110.0, 140.0]),
+        formants([320.0, 900.0, 2200.0], [65.0, 110.0, 140.0]),
+        lengths(230.0, 150.0),
+    ),
+    vowel(
+        "ER",
+        formants([470.0, 1270.0, 1540.0], [100.0, 60.0, 110.0]),
+        formants([420.0, 1310.0, 1540.0], [100.0, 60.0, 110.0]),
+        lengths(180.0, 80.0),
+    ),
+    vowel(
+        "AY",
+        formants([660.0, 1200.0, 2550.0], [100.0, 70.0, 200.0]),
+        formants([400.0, 1880.0, 2500.0], [70.0, 100.0, 200.0]),
+        lengths(250.0, 150.0),
+    ),
+    vowel(
+        "AW",
+        formants([640.0, 1230.0, 2550.0], [80.0, 70.0, 140.0]),
+        formants([420.0, 940.0, 2350.0], [80.0, 70.0, 80.0]),
+        lengths(240.0, 100.0),
+    ),
+    vowel(
+        "OY",
+        formants([550.0, 960.0, 2400.0], [80.0, 50.0, 130.0]),
+        formants([360.0, 1820.0, 2450.0], [60.0, 50.0, 160.0]),
+        lengths(280.0, 150.0),
+    ),
+    vowel("AX", AX_SHAPE, AX_SHAPE, lengths(120.0, 60.0)),
+    steady("w", SoundKind::Sonorant, W_SHAPE, lengths(80.0, 60.0)),
+    steady(
+        "y",
+        SoundKind::Sonorant,
+        formants([260.0, 2070.0, 3020.0], [40.0, 250.0, 500.0]),
+        lengths(80.0, 40.0),
+    ),
+    steady(
+        "r",
+        SoundKind::Sonorant,
+        formants([310.0, 1060.0, 1380.0], [70.0, 100.0, 120.0]),
+        lengths(80.0, 30.0),
+    ),
+    steady(
+        "l",
+        SoundKind::Sonorant,
+        formants([310.0, 1050.0, 2880.0], [50.0, 100.0, 280.0]),
+        lengths(80.0, 40.0),
+    ),
+    nasal(steady("m", SoundKind::Nasal, M_SHAPE, lengths(70.0, 60.0)), NASAL_POLE, NASAL_ZERO),
+    nasal(
+        steady(
+            "n",
+            SoundKind::Nasal,
+            formants([480.0, 1340.0, 2470.0], [40.0, 300.0, 300.0]),
+            lengths(60.0, 50.0),
+        ),
+        NASAL_POLE,
+        NASAL_ZERO,
+    ),
+    nasal(
+        steady(
+            "NG",
+            SoundKind::Nasal,
+            formants([480.0, 1990.0, 2850.0], [40.0, 200.0, 200.0]),
+            lengths(95.0, 60.0),
+        ),
+        NASAL_POLE,
+        NASAL_ZERO,
+    ),
+    noisy(
+        steady(
+            "f",
+            SoundKind::Fricative,
+            formants([340.0, 1100.0, 2080.0], [200.0, 120.0, 150.0]),
+            lengths(100.0, 80.0),
+        ),
+        LABIODENTAL_BANDS,
+        HISS,
+    ),
+    noisy(
+        steady(
+            "v",
+            SoundKind::Fricative,
+            formants([220.0, 1100.0, 2080.0], [60.0, 90.0, 120.0]),
+            lengths(60.0, 40.0),
+        ),
+        LABIODENTAL_BANDS,
+        BUZZ_AND_HISS,
+    ),
+    noisy(
+        steady(
+            "TH",
+            SoundKind::Fricative,
+            formants([320.0, 1290.0, 2540.0], [200.0, 90.0, 200.0]),
+            lengths(90.0, 60.0),
+        ),
+        DENTAL_BANDS,
+        HISS,
+    ),
+    noisy(
+        steady(
+            "DH",
+            SoundKind::Fricative,
+            formants([270.0, 1290.0, 2540.0], [60.0, 80.0, 170.0]),
+            lengths(50.0, 30.0),
+        ),
+        DENTAL_BANDS,
+        BUZZ_AND_HISS,
+    ),
+    noisy(
+        steady(
+            "s",
+            SoundKind::Fricative,
+            formants([320.0, 1390.0, 2530.0], [200.0, 80.0, 200.0]),
+            lengths(105.0, 60.0),
+        ),
+        ALVEOLAR_BANDS,
+        HISS,
+    ),
+    noisy(
+        steady(
+            "z",
+            SoundKind::Fricative,
+            formants([240.0, 1390.0, 2530.0], [70.0, 60.0, 180.0]),
+            lengths(75.0, 40.0),
+        ),
+        ALVEOLAR_BANDS,
+        BUZZ_AND_HISS,
+    ),
+    noisy(steady("SH", SoundKind::Fricative, SH_SHAPE, lengths(105.0, 80.0)), SH_BANDS, HISS),
+    noisy(
+        steady(
+            "ZH",
+            SoundKind::Fricative,
+            formants([240.0, 1840.0, 2750.0], [70.0, 80.0, 270.0]),
+            lengths(70.0, 40.0),
+        ),
+        SH_BANDS,
+        BUZZ_AND_HISS,
+    ),
+    noisy(
+        steady(
+            "CH",
+            SoundKind::Affricate,
+            formants([350.0, 1800.0, 2820.0], [200.0, 90.0, 300.0]),
+            lengths(70.0, 50.0),
+        ),
+        CH_BANDS,
+        HISS,
+    ),
+    noisy(
+        steady(
+            "j",
+            SoundKind::Affricate,
+            formants([260.0, 1800.0, 2820.0], [60.0, 80.0, 270.0]),
+            lengths(70.0, 50.0),
+        ),
+        CH_BANDS,
+        BUZZ_AND_HISS,
+    ),
+    noisy(
+        steady(
+            "p",
+            SoundKind::Plosive,
+            formants([400.0, 1100.0, 2150.0], [300.0, 150.0, 220.0]),
+            lengths(90.0, 50.0),
+        ),
+        LABIAL_BANDS,
+        HISS,
+    ),
+    noisy(
+        steady(
+            "b",
+            SoundKind::Plosive,
+            formants([200.0, 1100.0, 2150.0], [60.0, 110.0, 130.0]),
+            lengths(85.0, 60.0),
+        ),
+        LABIAL_BANDS,
+        VOICED_BURST,
+    ),
+    noisy(
+        steady(
+            "t",
+            SoundKind::Plosive,
+            formants([400.0, 1600.0, 2600.0], [300.0, 120.0, 250.0]),
+            lengths(75.0, 50.0),
+        ),
+        [OFF, 30.0, 45.0, 57.0, 63.0, OFF],
+        HISS,
+    ),
+    noisy(
+        steady(
+            "d",
+            SoundKind::Plosive,
+            formants([200.0, 1600.0, 2600.0], [60.0, 100.0, 170.0]),
+            lengths(75.0, 50.0),
+        ),
+        [OFF, 47.0, 60.0, 62.0, 60.0, OFF],
+        VOICED_BURST,
+    ),
+    noisy(
+        steady(
+            "k",
+            SoundKind::Plosive,
+            formants([300.0, 1990.0, 2850.0], [250.0, 160.0, 330.0]),
+            lengths(80.0, 60.0),
+        ),
+        VELAR_BANDS,
+        HISS,
+    ),
+    noisy(
+        steady(
+            "g",
+            SoundKind::Plosive,
+            formants([200.0, 1990.0, 2850.0], [60.0, 150.0, 280.0]),
+            lengths(80.0, 60.0),
+        ),
+        VELAR_BANDS,
+        VOICED_BURST,
+    ),
+    breathed(
+        steady("h", SoundKind::Aspirate, AX_SHAPE, lengths(80.0, 20.0)),
+        FormantsFrom::Following { first_bandwidth: ASPIRATE_FIRST_BANDWIDTH },
+    ),
+    breathed(steady("WH", SoundKind::Aspirate, W_SHAPE, lengths(80.0, 60.0)), FormantsFrom::Own),
+    SoundRow {
+        source: SILENCE,
+        ..steady(PAUSE_NAME, SoundKind::Pause, AX_SHAPE, lengths(100.0, 100.0))
+    },
+];

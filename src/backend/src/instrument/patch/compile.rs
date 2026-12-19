@@ -14,7 +14,7 @@ use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, PERCENT};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
-use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FROM};
+use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FROM, WORDS};
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
@@ -63,8 +63,19 @@ fn percussion_cents(tuned_from: Option<f64>, oscillator: &CompiledOscillators) -
     }
 }
 
-pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) -> PartsVoice {
-    let oscillators = sound.part(OSCILLATORS);
+/// The voice of parts a sound plays through, its oscillators given the lines its notes can say, which only a speech
+/// synth reads.
+pub(super) fn modular(
+    sound: &SynthSound,
+    tuned_from: Option<f64>,
+    words: &[String],
+    rate: f64,
+) -> PartsVoice {
+    let mut oscillators = sound.part(OSCILLATORS);
+    if !words.is_empty() {
+        let key = llamatron_synthesis::constants::spec::WORDS;
+        oscillators.set(key, Data::List(words.iter().map(|line| Data::text(line)).collect()));
+    }
     let oscillator = oscillators::compiled(&oscillators, rate);
     let tuning_cents =
         oscillators::tuning_cents(&oscillators) + percussion_cents(tuned_from, &oscillator);
@@ -135,7 +146,7 @@ fn drum_voice(
     rate: f64,
     path: DrumPath,
 ) -> PartsVoice {
-    let mut voice = modular(sound, tuned_from, rate);
+    let mut voice = modular(sound, tuned_from, &[], rate);
     if path == DrumPath::WholeKit {
         voice.envelopes = std::array::from_fn(|_| CompiledEnvelope::Off);
         voice.own_filter = false;
@@ -195,11 +206,14 @@ impl Patch {
                 Drums::kit(&oscillators),
                 Box::new(drum_voice(&synth, tuned_from, rate, DrumPath::WholeKit)),
             ),
-            oscillators::Polyphony::Voices
+            oscillators::Polyphony::Voices(_)
             | oscillators::Polyphony::OneVoice
-            | oscillators::Polyphony::Keys => {
-                CompiledSound::Modular(Box::new(modular(&synth, tuned_from, rate)))
-            }
+            | oscillators::Polyphony::Keys => CompiledSound::Modular(Box::new(modular(
+                &synth,
+                tuned_from,
+                &beside.get(&WORDS),
+                rate,
+            ))),
         };
         // A type that plays every key held plays as many as the instrument has room for.
         let voices = match plays {

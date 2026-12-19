@@ -47,6 +47,7 @@ impl Sound {
             oscillators::Suitability::Bass => PreviewKind::Bass,
             oscillators::Suitability::Chords => PreviewKind::Chords,
             oscillators::Suitability::Any => PreviewKind::Melody,
+            oscillators::Suitability::Speech => PreviewKind::Speech,
         }
     }
 

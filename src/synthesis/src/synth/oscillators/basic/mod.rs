@@ -22,6 +22,7 @@ use super::{
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// How many of its oscillators Basic plays: its first alone, a set from before it had one keeping only that.
@@ -68,7 +69,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: |spec, _rate| compiled(&settings::BasicOscillators::from_data(spec)),
     tuning: untuned,
     editor: settings::EDITOR,
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
     glide: GlideSupport::Offered,
     part_config: Some(&part_config::PART_CONFIG),

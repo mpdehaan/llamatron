@@ -26,6 +26,7 @@ use crate::audio::clock;
 use crate::audio::player::{self, AudioCommand, Commands};
 use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
 use crate::daemon::{DrumHitRequest, HitStore};
+use crate::sender::engine::TimedEvent;
 
 const MIDI_BYTES: usize = 3;
 
@@ -89,6 +90,28 @@ impl PortOutput {
         }
     }
 
+    /// Send a timed event now: to a built-in instrument with its note's line of Words, to any other port as its bytes.
+    pub(crate) fn send_event(&mut self, event: &TimedEvent) {
+        match self {
+            PortOutput::BuiltIn { .. } => self.send_event_at(event, clock::now()),
+            _ => self.send(event.data().as_slice()),
+        }
+    }
+
+    /// Hand a timed event over to be sent at a reading of the clock: to a built-in instrument with its note's line of
+    /// Words, to any other port as its bytes.
+    pub(crate) fn send_event_at(&mut self, event: &TimedEvent, at: f64) {
+        match self {
+            PortOutput::BuiltIn { first, shared } => {
+                let data = event.data();
+                let message =
+                    BuiltInMessage { bytes: data.as_slice(), words_line: event.words_line };
+                built_in_note(*first, shared, message, at);
+            }
+            _ => self.send_at(event.data().as_slice(), at),
+        }
+    }
+
     /// Hand a message over to be sent at a reading of the clock, or at once when that moment has passed.
     pub fn send_at(&mut self, data: &[u8], at: f64) {
         match self {
@@ -96,7 +119,9 @@ impl PortOutput {
                 let moment = if *scheduled { at.max(clock::now()) } else { clock::now() };
                 sent.push((moment, data.to_vec()));
             }
-            PortOutput::BuiltIn { first, shared } => built_in_note(*first, shared, data, at),
+            PortOutput::BuiltIn { first, shared } => {
+                built_in_note(*first, shared, BuiltInMessage { bytes: data, words_line: None }, at);
+            }
             PortOutput::Fluid { shared } => {
                 let [status, first, second] = padded(data);
                 shared.send(AudioCommand::Midi { when: at - shared.delay, status, first, second });
@@ -159,11 +184,20 @@ impl PortOutput {
     }
 }
 
+/// A message to a built-in instrument: its MIDI bytes, and for a note's start the line of Words it says, which no MIDI
+/// message carries.
+#[derive(Clone, Copy)]
+struct BuiltInMessage<'a> {
+    bytes: &'a [u8],
+    words_line: Option<u16>,
+}
+
 /// A MIDI message as the built-in instruments take a note: a start, an end, every note of the instrument ending, its
 /// clip starting, a part of the tempo or of a fade's gain, or a CC's value; any other message, such as a program
-/// change, they do not play.
-fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
-    let [status, number, value] = padded(data);
+/// change, they do not play. A note's start carries the line of Words it says.
+fn built_in_note(first: usize, shared: &Shared, message: BuiltInMessage<'_>, at: f64) {
+    let BuiltInMessage { bytes, words_line } = message;
+    let [status, number, value] = padded(bytes);
     let kind = status & KIND_MASK;
     let instrument = first + (status & CHANNEL_MASK) as usize;
     let when = at - shared.delay;
@@ -179,7 +213,16 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
     let hit = (engine_kind == event::NOTE_ON)
         .then(|| shared.drum_hit(&DrumHitRequest { instrument, pitch, velocity }))
         .flatten();
-    shared.send(AudioCommand::Note { when, kind: engine_kind, instrument, pitch, velocity, hit });
+    let words_line = words_line.filter(|_| engine_kind == event::NOTE_ON);
+    shared.send(AudioCommand::Note {
+        when,
+        kind: engine_kind,
+        instrument,
+        pitch,
+        velocity,
+        hit,
+        words_line,
+    });
 }
 
 /// A CC as the built-in instruments take it: one of llamatron's own controllers as its event, carrying its value

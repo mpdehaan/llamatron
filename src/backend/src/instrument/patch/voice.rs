@@ -21,7 +21,7 @@ pub(super) const AMP_GATE: usize = 1;
 pub(super) const GATE_COUNT: usize = 2;
 
 /// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
-/// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
+/// it starts at, its level from 0 to 1, a drum's hit where it plays one, and the line of its pattern's Words it says.
 pub struct NoteStart {
     pub id: u64,
     pub instrument: usize,
@@ -29,6 +29,7 @@ pub struct NoteStart {
     pub start: i64,
     pub level: f64,
     pub hit: Option<HitSamples>,
+    pub words_line: Option<u16>,
 }
 
 /// A sounding note.
@@ -88,7 +89,10 @@ impl Voice {
     /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
     /// restruck one-voice instrument neither clicks nor restarts its waves.
     pub(crate) fn restrike_from(&mut self, old: &Voice) {
+        // The note says its own line, never the one the voice it takes over was saying.
+        let words_line = self.oscillator.words_line;
         self.oscillator = old.oscillator;
+        self.oscillator.words_line = words_line;
         self.filter = old.filter;
         self.gates = old.gates;
         self.right_filter = old.right_filter;
@@ -117,7 +121,9 @@ impl Voice {
     }
 
     pub fn new(struck: NoteStart) -> Voice {
-        let NoteStart { id, pitch, start, level, hit, .. } = struck;
+        let NoteStart { id, pitch, start, level, hit, words_line, .. } = struck;
+        let mut oscillator = OscillatorState::default();
+        oscillator.words_line = words_line;
         Voice {
             id,
             pitch,
@@ -129,7 +135,7 @@ impl Voice {
             level,
             silent: false,
             hit,
-            oscillator: OscillatorState::default(),
+            oscillator,
             lfo_cycles: [0.0; LFO_COUNT],
             reach: 0.0,
             last_wave: 0.0,

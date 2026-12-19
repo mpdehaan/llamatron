@@ -16,10 +16,12 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::text_lines::TextLinesKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
-use llamatron_strings::{errors, labels, messages};
+use llamatron_strings::{errors, fill, labels, messages, named};
+use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 
 use crate::constants::tabs;
 use crate::file::constants::file_format::{FadeWords, PatternWords, TIME_SIGNATURE_CHOICES};
@@ -79,6 +81,17 @@ pub static GROUP: Setting<TypedTextKind> =
 pub static WORDS: Setting<TextLinesKind> =
     Setting::new(PatternWords::WORDS, labels::MSG_WORDS_LABEL, TextLinesKind)
         .drawn(ControlKind::TextArea(WORDS_AREA));
+/// Why typed Words cannot be stored: the first line Speech cannot read, such as one with an unknown sound between
+/// slashes, with its line and its character's place; None where every line reads.
+fn words_refusal(_: &Pattern, _: &PatternContext<'_>, words: &PlainValue) -> Option<Refused> {
+    let lines = WORDS.kind().value_of(words)?;
+    lines.iter().enumerate().find_map(|(at, line)| {
+        let error = Phrase::from_line(line).err()?;
+        let values = [(fill::NUMBER, (at + 1).into()), (fill::VALUE, error.to_string().into())];
+        Some(Refused::said(named(errors::ERR_WORDS_LINE, &values)))
+    })
+}
+
 /// The area the words are typed in, in characters: a line a word or a phrase.
 const WORDS_AREA: TextArea = TextArea { rows: 8, columns: 30 };
 /// The lines under the Details tab's settings.
@@ -134,7 +147,7 @@ pub(crate) fn pattern_layout<'a>() -> ObjectLayout<Pattern, PatternContext<'a>> 
             .defaulting_by(usual_pattern_grouping),
         ObjectSetting::of(&ENTRY_SIZE).inherited_from(InheritedFrom::Song, song_entry_size),
         ObjectSetting::of(&DIRECTION),
-        ObjectSetting::of(&WORDS),
+        ObjectSetting::of(&WORDS).refusing(words_refusal),
     ];
     entries.extend(FADE_IN.entries());
     entries.push(ObjectSetting::of(&FADE_IN_APPLY));

@@ -262,7 +262,7 @@ impl SynthSound {
     pub(crate) fn plays_one_note(&self) -> bool {
         match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
             Polyphony::OneVoice => true,
-            Polyphony::Voices => self.get(&VOICES) <= 1,
+            Polyphony::Voices(_) => self.get(&VOICES) <= 1,
             Polyphony::Keys | Polyphony::Hits | Polyphony::Kit => false,
         }
     }
@@ -275,7 +275,15 @@ impl SynthSound {
 
     /// Whether its oscillators' type plays as many voices as its Voices says.
     pub(crate) fn has_voices(&self) -> bool {
-        oscillators::plays(&self.part_type(spec::OSCILLATORS)) == Polyphony::Voices
+        matches!(oscillators::plays(&self.part_type(spec::OSCILLATORS)), Polyphony::Voices(_))
+    }
+
+    /// The most voices its oscillators' type plays at once; one for a type with no Voices.
+    pub(crate) fn most_voices(&self) -> i64 {
+        match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
+            Polyphony::Voices(most) => most,
+            Polyphony::OneVoice | Polyphony::Keys | Polyphony::Hits | Polyphony::Kit => 1,
+        }
     }
 
     /// Whether its notes may glide: its oscillators' type offers Glide, and it plays one note at a time, the only time

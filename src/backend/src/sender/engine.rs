@@ -24,6 +24,7 @@ use llamatron_synthesis::dsp::HIGHEST_NOTE;
 
 use crate::audio::clock;
 use crate::constants::wire::NO_VELOCITY;
+use crate::protocol::live::SendTiming;
 use crate::sender::outputs::PortOutput;
 
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
@@ -53,7 +54,9 @@ impl EventBytes {
     }
 }
 
-/// One event: its seconds on the timeline, its play's tag, its port's place, and its channel, kind, number and value.
+/// One event: its seconds on the timeline, its play's tag, its port's place, its channel, kind, number and value, and
+/// for a note's start the line of its pattern's Words it says, which only a built-in speech synth reads and no MIDI
+/// message carries.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimedEvent {
     pub seconds: f64,
@@ -63,6 +66,7 @@ pub struct TimedEvent {
     pub kind: u8,
     pub number: u8,
     pub value: u8,
+    pub words_line: Option<u16>,
 }
 
 impl TimedEvent {
@@ -138,11 +142,11 @@ pub struct SenderLoop {
 }
 
 impl SenderLoop {
-    /// An engine sending through its outputs, scheduled or immediate.
-    pub(crate) fn new(outputs: Vec<PortOutput>, scheduled: bool) -> SenderLoop {
+    /// An engine sending through its outputs, each event stamped ahead of its time or sent at its moment.
+    pub(crate) fn new(outputs: Vec<PortOutput>, timing: SendTiming) -> SenderLoop {
         SenderLoop {
             outputs,
-            scheduled,
+            scheduled: timing != SendTiming::Immediate,
             pending: BinaryHeap::new(),
             count: 0,
             started: None,
@@ -327,12 +331,12 @@ impl SenderLoop {
                 .push(DeliveredEvent { event, before: self.sounding.get(&event.key()).copied() });
             self.note_sounding(&event);
             let at = self.started.unwrap_or(0.0) + event.seconds;
-            self.outputs[event.port].send_at(event.data().as_slice(), at);
+            self.outputs[event.port].send_event_at(&event, at);
             return;
         }
         self.note_sounding(&event);
         self.channels_used.insert((event.port, event.channel));
-        self.outputs[event.port].send(event.data().as_slice());
+        self.outputs[event.port].send_event(&event);
     }
 
     fn note_sounding(&mut self, event: &TimedEvent) {
@@ -384,7 +388,7 @@ impl SenderLoop {
                 && (event.seconds > now + GUARD_SECONDS || event.kind == NOTE_OFF)
             {
                 let at = started + event.seconds;
-                self.outputs[event.port].send_at(event.data().as_slice(), at);
+                self.outputs[event.port].send_event_at(&event, at);
             }
         }
         for handed in dropped.iter().rev() {

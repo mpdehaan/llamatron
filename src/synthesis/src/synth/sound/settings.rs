@@ -4,6 +4,8 @@
 //! The settings of a whole sound, each declared once in its file's order: its volume, its glide, its voices, how its notes share a filter, the two connections it may switch off,
 //! and its parts, each kept as its data for its type's object to read.
 
+use std::ops::RangeInclusive;
+
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -129,6 +131,11 @@ fn connection(setting: &'static Setting<FlagKind>) -> ValueAccess<SynthSound> {
     )
 }
 
+/// The Voices a sound may play: one up to the most its oscillators' type plays.
+fn voice_counts<C>(sound: &SynthSound, _: &C) -> RangeInclusive<i64> {
+    ONE_VOICE..=sound.most_voices()
+}
+
 /// A sound's settings in its file's order, each shown while the sound's type offers it.
 pub(super) fn sound_layout<C>() -> ObjectLayout<SynthSound, C> {
     ObjectLayout::filed(vec![
@@ -136,7 +143,7 @@ pub(super) fn sound_layout<C>() -> ObjectLayout<SynthSound, C> {
         ObjectSetting::of(&GLIDES).when(SynthSound::glides_offered),
         ObjectSetting::of(&GLIDE).when(SynthSound::glides_offered),
         ObjectSetting::of(&GLIDE_SHAPE).when(SynthSound::glides_offered),
-        ObjectSetting::of(&VOICES).when(SynthSound::has_voices),
+        ObjectSetting::of(&VOICES).when(SynthSound::has_voices).ranged(voice_counts),
         ObjectSetting::of(&FILTER_SHARING).when(SynthSound::plays_chords),
         ObjectSetting::with_access(&DISCONNECT_FILTER, || connection(&DISCONNECT_FILTER))
             .when(SynthSound::reaches_filter),

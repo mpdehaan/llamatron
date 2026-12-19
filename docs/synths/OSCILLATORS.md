@@ -55,6 +55,11 @@ An early home console's pulse, triangle and noise. See
 
 An 8-bit sound chip's voice. See [SID](oscillators/SID.md).
 
+## Speech
+
+Words said one line to a note, in a talking toy's voice. See
+[Speech](oscillators/SPEECH.md).
+
 ## Stringy
 
 The 1970s divide-down string ensemble. See [Stringy](oscillators/STRINGY.md).
@@ -70,7 +75,7 @@ Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
 | Mixer No. | Instrument Settings | Which of the four submixers the instrument plays into, from 1 to 4. The default is 1. |
 | Pan | Instrument Settings | Where the instrument is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
 | Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville and Oh3 always play one note at a time and do not have it, nor do drums. Stringy and Organ sound every key held and do not have it. |
-| Glide | Oscillators | Slides between notes, and plays the track's glide steps. It shows only when the synth plays one note at a time. Glitch Computer, Glitch Drum, Pocket, PowerCart and SID have no Glide. It is off by default, and the glide steps are then ignored. |
+| Glide | Oscillators | Slides between notes, and plays the track's glide steps. It shows only when the synth plays one note at a time. Glitch Computer, Glitch Drum, Pocket, PowerCart, SID and Speech have no Glide. It is off by default, and the glide steps are then ignored. |
 | Glide time | Oscillators | How long a slide takes |
 | Glide shape | Oscillators | How the pitch moves. See below. |
 | Filter | Instrument Settings | With more than one voice, "Per note" gives each note its own filter. "Shared" uses one filter, moved by the newest note. |

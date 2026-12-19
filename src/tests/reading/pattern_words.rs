@@ -20,7 +20,7 @@ const SONG: &str = "a song";
 const PATTERN: &str = "a count";
 const STEPS: i64 = 8;
 /// Lines that would read back as other values unquoted: numbers, a word of the file, a blank line, sounds in slashes.
-const TYPED: &str = "3\n2\n1\n\ntrue\n/HH EH L OW/\ngo, now: \"go\"";
+const TYPED: &str = "3\n2\n1\n\ntrue\n/h EH l OW/\ngo, now: \"go\"";
 
 /// A set of one song and one pattern whose Words were typed.
 fn words_typed(typed: &str) -> Setlist {

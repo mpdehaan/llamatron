@@ -23,6 +23,7 @@ use super::{
     Suitability,
 };
 use crate::constants::spec;
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::{declared, Part};
 
 /// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
@@ -76,7 +77,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::PocketOscillators>,
     tuning: tuned::<settings::PocketOscillators>,
     editor: SavedObjectAccess::of::<settings::PocketOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),

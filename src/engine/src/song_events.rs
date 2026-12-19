@@ -41,6 +41,8 @@ pub struct SongEvent {
     pub kind: SongEventKind,
     pub number: i64,
     pub value: i64,
+    /// The line of its pattern's Words a note's start says, which only a speech synth reads.
+    pub words_line: Option<u16>,
 }
 
 /// A fraction of a whole note in ticks, rounding once, so that times never drift.
@@ -54,6 +56,7 @@ pub fn time_signature_event(tick: i128, signature: &TimeSignature) -> SongEvent 
         kind: SongEventKind::TimeSignature,
         number: signature.beats(),
         value: signature.unit(),
+        words_line: None,
     }
 }
 
@@ -64,6 +67,7 @@ pub fn tempo_event(tick: i128, tempo: f64) -> SongEvent {
         kind: SongEventKind::SetTempo,
         number: 0,
         value: microseconds_a_quarter(tempo),
+        words_line: None,
     }
 }
 
@@ -169,12 +173,19 @@ pub fn clip_events(
         let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
         if note_end > note_start {
             let number = note.midi_number;
-            events.push(SongEvent { tick: note_start, kind, number, value: note.velocity });
+            events.push(SongEvent {
+                tick: note_start,
+                kind,
+                number,
+                value: note.velocity,
+                words_line: note.words_line,
+            });
             events.push(SongEvent {
                 tick: note_end,
                 kind: SongEventKind::NoteOff,
                 number,
                 value: 0,
+                words_line: None,
             });
         }
     }
@@ -184,6 +195,7 @@ pub fn clip_events(
             kind: SongEventKind::ControlChange,
             number,
             value,
+            words_line: None,
         });
     }
     Ok(events)
@@ -262,10 +274,10 @@ pub fn track_events(
 }
 
 /// What a track plays, read back in seconds from the song's start through the song's tempo map, as the WAV export renders
-/// a built-in instrument: each note's start, with its pitch and velocity, and its end, with a velocity of 0; the moments
-/// its clips start; and the moments every note of it is ended.
+/// a built-in instrument: each note's start and its end; the moments its clips start; and the moments every note of
+/// it is ended.
 pub struct TimedTrack {
-    pub notes: Vec<(f64, i64, i64)>,
+    pub notes: Vec<TimedNote>,
     pub scene_starts: Vec<f64>,
     pub endings: Vec<f64>,
     /// The track's CCs, the endings and the clip starts' mark aside: seconds, number and value.
@@ -274,6 +286,16 @@ pub struct TimedTrack {
     pub tempos: Vec<(f64, f64)>,
     /// The gain its clips' fades set, at each clip's start and each change: seconds, and the gain.
     pub gains: Vec<(f64, f64)>,
+}
+
+/// A note's start, with its pitch, its velocity and the line of Words it says, or its end, with a velocity of 0 and
+/// no line, in seconds from the song's start.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TimedNote {
+    pub seconds: f64,
+    pub pitch: i64,
+    pub velocity: i64,
+    pub words_line: Option<u16>,
 }
 
 /// The controls that end every note, and the one the real-time player marks a clip's start with.
@@ -311,10 +333,17 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
         let now = tempo_map.seconds(event.tick);
         match event.kind {
             SongEventKind::NoteOn if event.value > 0 => {
-                timed.notes.push((now, event.number, event.value));
+                timed.notes.push(TimedNote {
+                    seconds: now,
+                    pitch: event.number,
+                    velocity: event.value,
+                    words_line: event.words_line,
+                });
             }
             SongEventKind::NoteOn | SongEventKind::NoteOff => {
-                timed.notes.push((now, event.number, 0));
+                let ending =
+                    TimedNote { seconds: now, pitch: event.number, velocity: 0, words_line: None };
+                timed.notes.push(ending);
             }
             SongEventKind::ControlChange if ENDING_CONTROLS.contains(&event.number) => {
                 timed.endings.push(now);

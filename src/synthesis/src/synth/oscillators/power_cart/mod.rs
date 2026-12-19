@@ -23,6 +23,7 @@ use super::{
     built, offers, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability,
 };
 use crate::constants::spec;
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
@@ -78,7 +79,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::PowerCartOscillators>,
     tuning: tuned::<settings::PowerCartOscillators>,
     editor: SavedObjectAccess::of::<settings::PowerCartOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),

@@ -37,6 +37,8 @@ pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
 /// The note a drum plays at its own pitch, which the set's drum octave gives.
 pub const MSG_TUNED_FROM_LABEL: &str = "Drum tuning note";
+/// The lines a speech synth's notes say, which the set's patterns give.
+pub const MSG_SAID_LINES_LABEL: &str = "Words";
 /// The instrument's submixer, shown by its number.
 pub const MSG_MIXER_LABEL: &str = "Mixer No.";
 /// The mixers page's tabs: a submixer by its number, and the master mixer.

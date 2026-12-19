@@ -30,6 +30,7 @@ These play notes, for leads, basses, pads and chords.
 | Keyboards | [Organ](synths/oscillators/ORGAN.md), the tonewheel organ, and [Stringy](synths/oscillators/STRINGY.md), the divide-down string ensemble |
 | Chip | [SID](synths/oscillators/SID.md), [Pocket](synths/oscillators/POCKET.md) and [PowerCart](synths/oscillators/POWERCART.md) |
 | Noise and Glitch | [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) |
+| Voice | [Speech](synths/oscillators/SPEECH.md), words said one line to a note |
 
 These play drums. One whose name ends in (Voice) plays one drum on a drum
 voice track, and the note tunes it. One whose name ends in (Kit) plays a whole

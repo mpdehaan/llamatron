@@ -23,7 +23,7 @@ use super::{
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
-use crate::synth::sound::settings::DISCONNECT_AMP;
+use crate::synth::sound::settings::{DISCONNECT_AMP, MAX_VOICES};
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
@@ -156,7 +156,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::GlitchDrumOscillators>,
     tuning: tuned::<settings::GlitchDrumOscillators>,
     editor: SavedObjectAccess::of::<settings::GlitchDrumOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Drum,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),

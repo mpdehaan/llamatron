@@ -21,6 +21,7 @@ use super::{built, offers, tuned, GlideSupport, OscillatorEntry, Polyphony, SidW
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::{declared, MatrixOffers, Part};
 
 /// The pulse's width it starts on, in percent of a cycle: a square; and the half steps its second oscillator starts
@@ -85,7 +86,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::SidOscillators>,
     tuning: tuned::<settings::SidOscillators>,
     editor: SavedObjectAccess::of::<settings::SidOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),

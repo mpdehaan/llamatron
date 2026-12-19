@@ -311,6 +311,7 @@ impl Sender for BackendSender {
                 kind: event.kind as u8,
                 number: event.number as u8,
                 value: event.value as u8,
+                words_line: event.words_line,
             });
         }
         self.send(LiveRequest::Add(sent));
@@ -413,6 +414,7 @@ mod tests {
             value: velocity,
             tag: tag.clone(),
             switch: false,
+            words_line: None,
         };
         sender.add(vec![event]);
         sender.forget(&tag, crate::realtime::player::BEFORE_EVERYTHING);

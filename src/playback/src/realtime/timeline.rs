@@ -111,6 +111,8 @@ pub struct TimelineEvent {
     pub value: i64,
     pub tag: ClipTag,
     pub switch: bool,
+    /// The line of its pattern's Words a note's start says, which only a speech synth reads.
+    pub words_line: Option<u16>,
 }
 
 impl TimelineEvent {
@@ -185,6 +187,7 @@ pub(crate) fn clip_timeline(
         value,
         tag: tag.clone(),
         switch: false,
+        words_line: None,
     };
     let mut events = Vec::new();
     if let Some(program) = route.program {
@@ -223,7 +226,11 @@ pub(crate) fn clip_timeline(
     }
     for note in notes {
         if note.end > note.start {
-            events.push(at(note.start, NOTE_ON, note.midi_number, note.velocity));
+            let words_line = note.words_line;
+            events.push(TimelineEvent {
+                words_line,
+                ..at(note.start, NOTE_ON, note.midi_number, note.velocity)
+            });
             events.push(at(note.end, NOTE_OFF, note.midi_number, NO_VELOCITY));
         }
     }

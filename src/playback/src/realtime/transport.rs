@@ -40,7 +40,7 @@ use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
 use crate::realtime::score::PlayableSong;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
-use crate::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
+use crate::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels, SetGiven};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
@@ -723,7 +723,6 @@ fn sounds(
     document: &Document,
     routes: &[(TrackId, TrackOutput)],
 ) -> Result<Vec<RouteSound>, ValueError> {
-    let drums_from = llamatron_model::objects::setlist::shown::drums_from(document.setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
         let Some(name) = &route.sound else { continue };
@@ -732,7 +731,7 @@ fn sounds(
         };
         let key = (route.port.clone(), route.channel);
         if !found.iter().any(|(held_key, _): &RouteSound| *held_key == key) {
-            found.push((key, synth_spec(held, drums_from)?));
+            found.push((key, synth_spec(held, SetGiven::of(document.setlist(), held))?));
         }
     }
     Ok(found)
@@ -795,6 +794,7 @@ fn program_changes(
             value: 0,
             tag: ClipTag { scene: EDIT_SCENE, track: *track, play: 0 },
             switch: false,
+            words_line: None,
         });
     }
     changes

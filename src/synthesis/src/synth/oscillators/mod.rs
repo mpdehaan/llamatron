@@ -30,6 +30,7 @@ pub(crate) mod pocket;
 pub(crate) mod power_cart;
 pub mod sid;
 pub mod source;
+pub mod speech;
 pub mod stringy;
 pub(crate) mod tables;
 #[cfg(test)]
@@ -53,6 +54,7 @@ use crate::dsp::{
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::registry::{self, Registered};
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::sound::PartType;
 use crate::synth::text::MSG_PART_HEADINGS;
 use crate::{Part, PartConfig};
@@ -148,6 +150,10 @@ pub struct OscillatorState {
     pub(crate) power_cart: power_cart::PowerCartState,
     pub(crate) stringy: stringy::StringyState,
     pub(crate) organ: organ::OrganState,
+    pub(crate) speech: speech::toy::ToyState,
+    /// The line of its pattern's Words the note says, which only Speech reads: the struck note's own, never carried
+    /// from a voice it takes over.
+    pub words_line: Option<u16>,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -199,6 +205,8 @@ pub enum CompiledOscillators {
     PowerCart(Box<power_cart::PowerCart>),
     Stringy(Box<stringy::Stringy>),
     Organ(Box<organ::Organ>),
+    /// Speech's Toy: the lattice reading the frames of each line its sound says (speech/toy.rs).
+    Speech(Box<speech::toy::Toy>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -273,13 +281,13 @@ fn part_column_heading() -> Option<&'static str> {
     lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied()
 }
 
-/// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says or only ever one, as a
-/// monosynth with no Voices setting does, a voice for every key held, as many as the instrument has room for, each
-/// gated from one source the instrument shares, as a divide-down or tonewheel keyboard plays with no Voices setting,
-/// or in their place one drum's hits or a kit's.
+/// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says up to the most the
+/// type plays, or only ever one, as a monosynth with no Voices setting does, a voice for every key held, as many as the
+/// instrument has room for, each gated from one source the instrument shares, as a divide-down or tonewheel keyboard
+/// plays with no Voices setting, or in their place one drum's hits or a kit's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Polyphony {
-    Voices,
+    Voices(i64),
     OneVoice,
     Keys,
     Hits,
@@ -289,12 +297,12 @@ pub enum Polyphony {
 impl Polyphony {
     /// Whether it plays voices of its oscillators, however many.
     pub fn has_voices(self) -> bool {
-        matches!(self, Polyphony::Voices | Polyphony::OneVoice | Polyphony::Keys)
+        matches!(self, Polyphony::Voices(_) | Polyphony::OneVoice | Polyphony::Keys)
     }
 }
 
-/// Where a type sounds best. Only an instrument of one drum offers those for drums, only a kit offers kits, and neither
-/// offers any other.
+/// Where a type sounds best: Speech's says words, its notes each a line. Only an instrument of one drum offers those
+/// for drums, only a kit offers kits, and neither offers any other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Suitability {
     Any,
@@ -302,6 +310,7 @@ pub enum Suitability {
     Chords,
     Drum,
     Kit,
+    Speech,
 }
 
 impl Suitability {
@@ -361,7 +370,7 @@ impl Registered for OscillatorEntry {
 
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
 pub fn plays(name: &str) -> Polyphony {
-    registry::entry(REGISTRY, name).map_or(Polyphony::Voices, |entry| entry.plays)
+    registry::entry(REGISTRY, name).map_or(Polyphony::Voices(MAX_VOICES), |entry| entry.plays)
 }
 
 /// Where a type sounds best, by its name.
@@ -373,7 +382,7 @@ pub fn range(name: &str) -> Suitability {
 /// drum's, any other on neither's.
 pub fn is_taken(name: &str, takes: Suitability) -> bool {
     let family = |range: Suitability| match range {
-        Suitability::Bass | Suitability::Chords => Suitability::Any,
+        Suitability::Bass | Suitability::Chords | Suitability::Speech => Suitability::Any,
         other => other,
     };
     family(range(name)) == family(takes)
@@ -432,6 +441,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     power_cart::ENTRY,
     stringy::ENTRY,
     organ::ENTRY,
+    speech::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -494,6 +504,13 @@ pub(crate) mod type_move {
     pub(crate) const OCTAVE_DOWN: usize = 4;
     pub(crate) const SUB: usize = 5;
     pub(crate) const DRIVE: usize = 6;
+    /// Speech's gauges.
+    pub(crate) const SIZE: usize = 0;
+    pub(crate) const PACE: usize = 1;
+    pub(crate) const CONSONANTS: usize = 2;
+    pub(crate) const BUZZ: usize = 3;
+    pub(crate) const BREATH: usize = 4;
+    pub(crate) const CLOCK: usize = 5;
     pub(crate) const COUNT: usize = 11;
     /// The Organ's drawbars, 16' to 1'.
     pub(crate) const DRAWBARS: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -524,9 +541,10 @@ impl CompiledOscillators {
         }
     }
 
-    /// Ready a voice's state as its note begins.
-    pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
-        *state = OscillatorState::default();
+    /// Ready a voice's state as its note begins, with the line of its pattern's Words the note says, which only Speech
+    /// reads.
+    pub fn begin(&self, state: &mut OscillatorState, pitch: f64, words_line: Option<u16>) {
+        *state = OscillatorState { words_line, ..OscillatorState::default() };
         if let CompiledOscillators::GlitchComputer(computer) = self {
             computer.begin(state, pitch);
         }
@@ -556,10 +574,13 @@ impl CompiledOscillators {
         }
     }
 
-    /// Fires a type's own envelope.
+    /// Fires a type's own envelope, or starts saying the note's line.
     fn strike(&self, state: &mut OscillatorState) {
         if let CompiledOscillators::GlitchDrum(drum) = self {
             drum.strike(state);
+        }
+        if let CompiledOscillators::Speech(toy) = self {
+            toy.begin(&mut state.speech, state.words_line);
         }
     }
 
@@ -606,6 +627,7 @@ impl CompiledOscillators {
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
             CompiledOscillators::Stringy(_) => stringy::Stringy::free_run(state, random),
             CompiledOscillators::Organ(organ) => organ.free_run(state, random),
+            CompiledOscillators::Speech(_) => speech::toy::Toy::free_run(&mut state.speech, random),
             _ => {}
         }
     }
@@ -690,6 +712,7 @@ impl CompiledOscillators {
             }
             CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
             CompiledOscillators::Organ(organ) => organ.sample(state, note),
+            CompiledOscillators::Speech(toy) => toy.sample(&mut state.speech, note),
             CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }

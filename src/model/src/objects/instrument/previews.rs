@@ -19,6 +19,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::names;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
@@ -52,7 +53,10 @@ const QUARTER_STEPS: usize = 4;
 const HALF_STEPS: usize = 8;
 const BEAT_VELOCITY: i128 = 100;
 const PREVIEW_ROOT: &str = "C";
-const CHORD_GATE: &str = "1/4";
+/// C as a degree of the chromatic scale counted from 1.
+const PREVIEW_DEGREE: i128 = 1;
+/// How long each chord's and each spoken line's note lasts: a quarter.
+const QUARTER_GATE: &str = "1/4";
 
 /// A chord's root, as a degree of the chromatic scale counted from 1, and its symbol.
 struct PreviewChord {
@@ -115,6 +119,7 @@ pub enum PreviewKind {
     Melody,
     Bass,
     Chords,
+    Speech,
 }
 
 /// What an instrument's starting preview is for, by the instrument's key: a kit's beat on a kit track, a drum's on a
@@ -153,7 +158,8 @@ fn open_preview(
 
 /// A new preview pattern's data: a drum's C on each quarter in the set's default drum octave, a beat of a kit's kick,
 /// snare and closed hat, or a sixteenth-note run up
-/// and down C major on the chromatic scale, an octave lower for a bass, or a quarter note of each chord.
+/// and down C major on the chromatic scale, an octave lower for a bass, a quarter note of each chord, or a quarter-note
+/// C on each beat saying a line of a countdown.
 pub fn starting_preview(kind: PreviewKind) -> Data {
     match kind {
         PreviewKind::Drum => drum_preview(),
@@ -161,6 +167,7 @@ pub fn starting_preview(kind: PreviewKind) -> Data {
         PreviewKind::Melody => run_preview(PREVIEW_OCTAVE),
         PreviewKind::Bass => run_preview(PREVIEW_OCTAVE - 1),
         PreviewKind::Chords => chords_preview(),
+        PreviewKind::Speech => speech_preview(),
     }
 }
 
@@ -219,21 +226,33 @@ fn kit_preview() -> Data {
 
 fn chords_preview() -> Data {
     let mut data = sixteenths();
+    let chord_row = |cell: fn(&PreviewChord) -> Data| quarters_row(&PREVIEW_CHORDS, cell);
     data.set(PatternRowWords::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
     data.set(PatternRowWords::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
     data.set(PatternRowWords::CHORD, chord_row(|chord| Data::text(chord.symbol)));
-    data.set(PatternRowWords::GATE, chord_row(|_| Data::text(CHORD_GATE)));
+    data.set(PatternRowWords::GATE, chord_row(|_| Data::text(QUARTER_GATE)));
     data
 }
 
-/// A row whose cells are filled on the first step of each chord, the steps between left empty.
-fn chord_row(cell: fn(&PreviewChord) -> Data) -> Data {
+/// A row whose cells are filled on the first step of each quarter, one for each item, the steps between left empty.
+fn quarters_row<T>(items: &[T], cell: fn(&T) -> Data) -> Data {
     let mut cells = vec![Data::Null; PREVIEW_STEPS];
     let first_steps = cells.iter_mut().step_by(QUARTER_STEPS);
-    for (first_step, chord) in first_steps.zip(&PREVIEW_CHORDS) {
-        *first_step = cell(chord);
+    for (first_step, item) in first_steps.zip(items) {
+        *first_step = cell(item);
     }
     Data::List(cells)
+}
+
+/// A speech synth's preview: a quarter-note C on each beat, each saying the next line of a countdown.
+fn speech_preview() -> Data {
+    let mut data = sixteenths();
+    let words = names::MSG_PREVIEW_WORDS;
+    data.set(PatternRowWords::DEGREE, quarters_row(&words, |_| Data::Whole(PREVIEW_DEGREE)));
+    data.set(PatternRowWords::OCTAVE, quarters_row(&words, |_| Data::Whole(PREVIEW_OCTAVE)));
+    data.set(PatternRowWords::GATE, quarters_row(&words, |_| Data::text(QUARTER_GATE)));
+    data.set(PatternWords::WORDS, Data::List(words.iter().map(|line| Data::text(line)).collect()));
+    data
 }
 
 fn run_preview(octave: i128) -> Data {
@@ -251,8 +270,11 @@ fn run_preview(octave: i128) -> Data {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::described::HasSettings;
+    use llamatron_math::Rational;
+
     use super::*;
-    use crate::objects::pattern::Pattern;
+    use crate::objects::pattern::{notes, Pattern, WORDS};
 
     #[test]
     fn every_starting_preview_has_sixteen_steps() {
@@ -262,6 +284,7 @@ mod tests {
             PreviewKind::Melody,
             PreviewKind::Bass,
             PreviewKind::Chords,
+            PreviewKind::Speech,
         ] {
             let preview = Pattern::from_data(&starting_preview(kind)).expect("it reads");
             assert_eq!(preview.step_count(), PREVIEW_STEPS as i128, "{kind:?}");
@@ -280,5 +303,23 @@ mod tests {
         {
             assert!(Pattern::from_data(&starting_preview(kind)).is_ok());
         }
+    }
+
+    /// A speech synth's preview says 3, 2, 1 and go, each on a quarter-note C on its beat.
+    #[test]
+    fn a_speech_preview_counts_down_on_a_quarter_note_c_each_beat() {
+        let preview = Pattern::from_data(&starting_preview(PreviewKind::Speech)).expect("it reads");
+        assert_eq!(preview.step_count(), PREVIEW_STEPS as i128);
+        let beats = [0, 4, 8, 12];
+        let sounding: Vec<usize> =
+            (0..PREVIEW_STEPS).filter(|step| preview.has_sound(*step)).collect();
+        assert_eq!(sounding, beats);
+        let (one, four) = (1, 4);
+        let quarter = Rational::new(one, four);
+        for beat in beats {
+            assert_eq!(notes::gate_length(&preview, beat), Some(quarter), "step {beat}");
+        }
+        let countdown = ["3", "2", "1", "go"];
+        assert_eq!(preview.get(&WORDS), countdown);
     }
 }

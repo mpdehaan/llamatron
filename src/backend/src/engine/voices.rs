@@ -123,6 +123,7 @@ impl AudioEngine {
             start: event.sample,
             level: event.velocity / MAX_VELOCITY,
             hit: event.hit.take(),
+            words_line: event.words_line,
         });
         voice.keys_down = keys_down_at(playing, event.sample);
         let Some(mut voice) = take_over_voice(patch, playing, voice) else {

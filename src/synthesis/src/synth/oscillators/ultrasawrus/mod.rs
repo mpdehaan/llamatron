@@ -22,6 +22,7 @@ use super::{
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, PartConfig};
 
@@ -91,7 +92,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::UltrasawrusOscillators>,
     tuning: tuned::<settings::UltrasawrusOscillators>,
     editor: SavedObjectAccess::of::<settings::UltrasawrusOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Chords,
     glide: GlideSupport::Offered,
     part_config: Some(&PART_CONFIG),

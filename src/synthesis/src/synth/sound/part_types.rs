@@ -183,6 +183,7 @@ mod tests {
             Suitability::Chords,
             Suitability::Drum,
             Suitability::Kit,
+            Suitability::Speech,
         ];
         let parts =
             VOICE_PARTS.iter().flat_map(|part| ranges.map(|range| offered_types(part, range)));

@@ -22,6 +22,11 @@ impl WholeKind {
     pub const fn between(lowest: i64, highest: i64) -> WholeKind {
         WholeKind { lowest, highest }
     }
+
+    /// Its lowest and highest values.
+    pub const fn limits(&self) -> (i64, i64) {
+        (self.lowest, self.highest)
+    }
 }
 
 impl ValueKind for WholeKind {

@@ -62,6 +62,9 @@ pub struct EngineEvent {
     pub pitch: f64,
     pub velocity: f64,
     pub hit: Option<HitSamples>,
+    /// The line of its pattern's Words a note says, by its place among the lines its sound holds; None for a note
+    /// with none and for every event that is not a note's start.
+    pub words_line: Option<u16>,
 }
 
 impl EngineEvent {

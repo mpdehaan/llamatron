@@ -12,5 +12,6 @@ mod organ;
 mod rotary;
 mod sid;
 mod snail;
+mod speech;
 mod stringy;
 mod testing;

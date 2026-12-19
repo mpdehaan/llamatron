@@ -84,7 +84,7 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
         load_fluid(setup.fluid.as_ref(), player, rate)?;
     }
-    Ok(OpenResult { player, hits, engine: SenderLoop::new(outputs, scheduled), rate, delay })
+    Ok(OpenResult { player, hits, engine: SenderLoop::new(outputs, setup.driver), rate, delay })
 }
 
 /// What turns each opened port into the output the sender sends through: where its sound goes, whether it stamps MIDI
@@ -378,6 +378,7 @@ mod tests {
             kind: NOTE_ON,
             number: PITCH,
             value: VELOCITY,
+            words_line: None,
         };
         for request in [
             LiveRequest::Open(setup),

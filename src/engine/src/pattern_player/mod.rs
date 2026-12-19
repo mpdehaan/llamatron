@@ -53,7 +53,7 @@ use crate::pattern_player::kit::{HitAdditions, KitNotes};
 use crate::pattern_player::pass::{PassPlan, PassSoFar, StepEnd, StepNow};
 use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
-use crate::pattern_player::words::mark_words_lines;
+use crate::pattern_player::words::{mark_words_lines, WordsLines};
 use crate::pattern_plays::{played_steps, PlayedStep};
 use crate::registers::{DrawAccess, StepDraws};
 use crate::render_cache::PatternCache;
@@ -148,8 +148,8 @@ struct PlayedPattern {
     drum: bool,
     /// The octave a step plays in where it names none.
     default_octave: i64,
-    /// How many lines the pattern's Words has, which its notes take in turn.
-    words_line_count: usize,
+    /// The pattern's lines of Words among every line a sound holds, which its notes take in turn.
+    words: WordsLines,
 }
 
 /// Plays a track's patterns in one scene, a pass at a time.
@@ -354,7 +354,10 @@ impl<'a> PatternPlayer<'a> {
             direction: pattern.get(&DIRECTION),
             drum: pattern.is_drum(),
             default_octave: self.setlist.pattern_default_octave(pattern),
-            words_line_count: pattern.get(&WORDS).len(),
+            words: WordsLines {
+                first: self.setlist.first_words_line(name),
+                count: pattern.get(&WORDS).len(),
+            },
         });
         self.played.borrow_mut().push(Rc::clone(&played));
         Ok(played)
@@ -427,7 +430,7 @@ impl<'a> PatternPlayer<'a> {
             }
         }
         let mut sounds = in_sequence(&so_far.sounding, pass_length, step_length);
-        mark_words_lines(&mut sounds, pattern.words_line_count);
+        mark_words_lines(&mut sounds, pattern.words);
         let played = Pass {
             sounds,
             tied_from_before: step_length * Rational::whole(so_far.leading_ties as i128),

@@ -139,7 +139,7 @@ mod tests {
     fn a_stop_silences_a_sounding_note_and_forgets_what_is_still_to_come() {
         let mut engine = SenderLoop::new(
             vec![PortOutput::Recording { sent: Vec::new(), scheduled: false }],
-            false,
+            crate::protocol::live::SendTiming::Immediate,
         );
         engine.start(clock::now() - 1.0);
         engine.add(vec![TimedEvent {
@@ -150,6 +150,7 @@ mod tests {
             kind: NOTE_ON,
             number: PITCH,
             value: VELOCITY,
+            words_line: None,
         }]);
         let long_after = 50.0;
         engine.add(vec![TimedEvent {
@@ -160,6 +161,7 @@ mod tests {
             kind: NOTE_OFF,
             number: PITCH,
             value: 0,
+            words_line: None,
         }]);
         engine.send_due();
         engine.stop_tag(1);

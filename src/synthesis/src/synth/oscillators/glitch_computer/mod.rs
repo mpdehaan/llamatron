@@ -20,6 +20,7 @@ use super::{
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::sound::settings::MAX_VOICES;
 use crate::{MatrixOffers, Part};
 
 pub(crate) static TONE: Setting<ChoiceKind<GlitchTone>> =
@@ -61,7 +62,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::GlitchComputerOscillators>,
     tuning: tuned::<settings::GlitchComputerOscillators>,
     editor: SavedObjectAccess::of::<settings::GlitchComputerOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),

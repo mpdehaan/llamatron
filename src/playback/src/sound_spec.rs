@@ -9,6 +9,8 @@ use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::shown::drums_from;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
@@ -16,13 +18,28 @@ use llamatron_synthesis::instrument_spec::InstrumentSpec;
 use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::oscillators;
 
+/// What the set gives a built-in instrument's sound beside the instrument's own: the note a drum is tuned from, and
+/// every line its notes can say (`Setlist::words_lines`).
+pub struct SetGiven {
+    pub drums_from: i64,
+    pub words: Vec<String>,
+}
+
+impl SetGiven {
+    /// What a set gives an instrument of its own.
+    pub fn of(setlist: &Setlist, instrument: &Instrument) -> SetGiven {
+        SetGiven { drums_from: drums_from(setlist), words: setlist.words_lines(instrument) }
+    }
+}
+
 /// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
-/// drums_from, the set's drum tuning note, refused where that is no MIDI note.
-pub fn synth_spec(instrument: &Instrument, drums_from: i64) -> Result<Data, ValueError> {
+/// the set's drum tuning note, refused where that is no MIDI note; a speech synth says the set's lines.
+pub fn synth_spec(instrument: &Instrument, given: SetGiven) -> Result<Data, ValueError> {
     let sound = Sound::of(instrument);
     let is_drum =
         oscillators::range(&sound.part_type(OSCILLATORS)) == oscillators::Suitability::Drum;
-    InstrumentSpec::written(sound.synth().played(), instrument, is_drum.then_some(drums_from))
+    let tuned_from = is_drum.then_some(given.drums_from);
+    InstrumentSpec::written(sound.synth().played(), instrument, tuned_from, given.words)
 }
 
 /// What each FluidSynth channel, counted from 0, plays into: the submixer its instrument chose, counted from 1, and

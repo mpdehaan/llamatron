@@ -1,6 +1,7 @@
 # llamatron: a set for the loudness match. FluidSynth's General MIDI piano plays a tune and then holds a chord, each
 # for four seconds, then a built-in synth plays the same; the test writes each engine's type over the synth's Basic and
-# its track's type over normal and, for a kit, the groove over the synth's tune and chord.
+# its track's type over normal and, for a kit, the groove over the synth's tune and chord. The tune's and the chord's
+# Words are what a speech synth sings; every other engine leaves them.
 step_size: 1/4
 
 scales:
@@ -9,9 +10,11 @@ scales:
 patterns:
   - name: tune
     steps: 8
+    words: [la]
     degree: [1, 3, 5, 3, 4, 2, 7, 8]
   - name: chord
     steps: 8
+    words: [ah]
     degree: [1, ~, ~, ~, ~, ~, ~, ~]
     gate: [8, ~, ~, ~, ~, ~, ~, ~]
     chord: [M, ~, ~, ~, ~, ~, ~, ~]
