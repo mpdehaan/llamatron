@@ -96,11 +96,11 @@ pub static TOP_BAR_LEAVING: [&[TopBarPart]; 9] = [
 ];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, in every mode whose list adds; Copy, in
-/// every mode whose list copies, dimmed where the row under the cursor cannot be copied; the Patterns mode's Group;
-/// and Delete, where the row under the cursor can be deleted. The list has no row that adds: the foot's Add alone does
-/// (the user, 2026-12-18).
+/// every mode whose list copies, dimmed where the row under the cursor cannot be copied; the Patterns mode's Add
+/// Group; and Delete, where the row under the cursor can be deleted. The list has no row that adds: the foot's Add
+/// alone does (the user, 2026-12-18).
 pub static SIDEBAR_FOOT: Bar =
-    Bar::new(&[&[Command::Add, Command::Copy, Command::Group, Command::Delete]]);
+    Bar::new(&[&[Command::Add, Command::Copy, Command::AddGroup, Command::Delete]]);
 
 /// A button that edits one item of a list, which acts on its own region's item wherever the keys are (3439): the
 /// sidebar's foot's on the list's row under its cursor, a page's on what the page shows. Its command, the list's edit

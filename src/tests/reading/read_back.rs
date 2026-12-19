@@ -137,3 +137,38 @@ fn every_setting_is_whole_after_saving_and_opening_the_set() {
     }
     assert!(lost.is_empty(), "settings not whole after saving:\n{}", lost.join("\n"));
 }
+
+/// Whether the set's data lists its empty groups of patterns.
+fn lists_empty_groups(setlist: &Setlist) -> bool {
+    setlist.to_data().get(SetlistWords::EMPTY_PATTERN_GROUPS).is_some()
+}
+
+/// A group Add Group made, which no pattern stands in, is a group of the set saved and opened again, still empty.
+#[test]
+fn an_empty_group_of_patterns_is_whole_after_saving_and_opening_the_set() {
+    let empty_group = "fills";
+    let mut document = empty_set();
+    document.change_set(|setlist| setlist.add_pattern_group(empty_group).expect("a new group"));
+    let opened = saved_and_opened(&document);
+    assert_eq!(opened.pattern_groups(), [empty_group]);
+    assert!(opened.patterns_in(Some(empty_group)).is_empty(), "still empty");
+}
+
+/// The set's file lists its groups only while one has no pattern: once a pattern joins the empty group, its patterns
+/// alone make it, and the set saved and opened again still has it, the pattern in it.
+#[test]
+fn a_set_lists_its_groups_only_while_one_has_no_pattern() {
+    let empty_group = "fills";
+    let mut document = empty_set();
+    assert!(!lists_empty_groups(document.setlist()), "a new set has no group");
+    document.change_set(|setlist| setlist.add_pattern_group(empty_group).expect("a new group"));
+    assert!(lists_empty_groups(document.setlist()), "the empty group is listed");
+    let pattern = first_pattern(document.setlist());
+    document.change_set(|setlist| {
+        setlist.put_in_group(std::slice::from_ref(&pattern), Some(empty_group));
+    });
+    assert!(!lists_empty_groups(document.setlist()), "its pattern makes it");
+    let opened = saved_and_opened(&document);
+    assert_eq!(opened.pattern_groups(), [empty_group]);
+    assert_eq!(opened.patterns_in(Some(empty_group)), [pattern]);
+}

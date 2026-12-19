@@ -29,11 +29,17 @@ use llamatron_model::objects::instrument::previews::{preview_key, OPEN_PREVIEW};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{ASK_ENTRY_SIZE, ENTRY_SIZE};
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
-use llamatron_model::objects::setlist::pattern_groups::{ADD_PATTERN, PUT_IN_GROUP, RENAME_GROUP};
+use llamatron_model::objects::setlist::pattern_groups::{
+    ADD_GROUP, ADD_PATTERN, DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP,
+};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::lists::ListRowId;
-use llamatron_strings::text::labels::{MSG_NEW_GROUP_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON};
+use llamatron_strings::named;
+use llamatron_strings::text::errors::ERR_NAME_RESERVED;
+use llamatron_strings::text::fill;
+use llamatron_strings::text::labels::MSG_SAVE_THEN_QUIT_BUTTON;
+use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 
 use crate::list_operations::add_track;
 
@@ -195,14 +201,15 @@ fn add_pattern_adds_a_pattern_of_the_name_typed_and_refuses_one_a_pattern_has() 
     assert!(apply(&mut set, &ADD_PATTERN, Target::Song, typed()).is_err());
 }
 
-/// A set of one song and two patterns, each put in a new group of its own by Group.
+/// A set of one song and two patterns, each put in a group of its own that Add Group made.
 fn two_grouped_patterns() -> Option<Setlist> {
     let mut set = one_song_set()?;
     for (pattern, group) in [(RIFF, BEATS), (SECOND_RIFF, BASS_LINES)] {
         apply(&mut set, &ADD_PATTERN, Target::Song, vec![Answer::Text(pattern.to_string())])
             .ok()?;
-        let new_group = vec![Answer::Word(MSG_NEW_GROUP_BUTTON), Answer::Text(group.to_string())];
-        apply(&mut set, &PUT_IN_GROUP, listed_pattern(pattern), new_group).ok()?;
+        apply(&mut set, &ADD_GROUP, Target::Song, vec![Answer::Text(group.to_string())]).ok()?;
+        let joining = vec![Answer::Name(group.to_string())];
+        apply(&mut set, &PUT_IN_GROUP, listed_pattern(pattern), joining).ok()?;
     }
     Some(set)
 }
@@ -213,16 +220,64 @@ pub(crate) fn listed_pattern(name: &str) -> Target {
     Target::Listed { item, is_playing: false }
 }
 
+/// Add Group asks the new group's name and makes the group empty, every pattern left in its own, the list's cursor
+/// then on the group's heading.
 #[test]
-fn group_puts_a_pattern_in_a_new_group_and_shows_the_group_with_the_cursor_on_it() {
-    let set = two_grouped_patterns().expect("two grouped patterns");
+fn add_group_makes_an_empty_group_and_puts_the_cursor_on_its_heading() {
+    let mut set = two_grouped_patterns().expect("two grouped patterns");
+    let asked = first_prompt(&set, &ADD_GROUP, Target::Song).expect("not refused");
+    let input = asked.as_ref().and_then(Dialog::input);
+    assert!(matches!(input, Some(DialogInput::TextInput(_))), "Add Group asks the group's name");
+    let patterns = |set: &Setlist| [set.patterns_in(Some(BEATS)), set.patterns_in(None)];
+    let before = patterns(&set);
+    let typed = vec![Answer::Text(DRUM_LINES.to_string())];
+    let outcome = apply(&mut set, &ADD_GROUP, Target::Song, typed).expect("the group added");
+    assert_eq!(outcome.focus_after, Some(FocusAfter::GroupHeading(DRUM_LINES.to_string())));
+    assert_eq!(set.pattern_groups(), [BASS_LINES, DRUM_LINES, BEATS]);
+    assert!(set.patterns_in(Some(DRUM_LINES)).is_empty(), "the new group is empty");
+    assert_eq!(patterns(&set), before, "every pattern stays where it was");
+}
+
+/// Add Group refuses a name another group has, in any capitals, and the reserved name of the patterns in no group,
+/// adding nothing.
+#[test]
+fn add_group_refuses_a_groups_name_and_the_reserved_name() {
+    let mut set = two_grouped_patterns().expect("two grouped patterns");
+    let groups = set.pattern_groups();
+    for name in [BASS_LINES.to_uppercase(), MSG_WINDOW_UNGROUPED.to_uppercase()] {
+        let typed = vec![Answer::Text(name.clone())];
+        assert!(apply(&mut set, &ADD_GROUP, Target::Song, typed).is_err(), "{name} refused");
+        assert_eq!(set.pattern_groups(), groups);
+    }
+    let reserved = vec![Answer::Text(MSG_WINDOW_UNGROUPED.to_string())];
+    let refused = apply(&mut set, &ADD_GROUP, Target::Song, reserved).err();
+    let said = named(ERR_NAME_RESERVED, &[(fill::NAME, MSG_WINDOW_UNGROUPED.into())]);
+    assert_eq!(refused, Some(Refused::said(said)), "in the user's words (3403 A)");
+}
+
+/// Rename group refuses the reserved name of the patterns in no group too.
+#[test]
+fn rename_group_refuses_the_reserved_name() {
+    let mut set = two_grouped_patterns().expect("two grouped patterns");
+    let reserved = vec![Answer::Text(MSG_WINDOW_UNGROUPED.to_string())];
+    let beats = Target::Group(BEATS.to_string());
+    assert!(apply(&mut set, &RENAME_GROUP, beats, reserved).is_err());
     assert_eq!(set.pattern_groups(), [BASS_LINES, BEATS]);
-    let asked = first_prompt(&set, &PUT_IN_GROUP, listed_pattern(RIFF)).expect("not refused");
-    let Some(DialogInput::Choice(choice)) = asked.as_ref().and_then(Dialog::input) else {
-        panic!("Group asks for a group")
-    };
-    let chosen = choice.chosen.map(|at| choice.rows[at].cells.concat());
-    assert_eq!(chosen.as_deref(), Some(BEATS), "the pattern's own group is marked");
+}
+
+/// An empty group renamed keeps no pattern and takes its new name; deleted, it is gone.
+#[test]
+fn an_empty_group_is_renamed_and_deleted() {
+    let mut set = one_song_set().expect("a set");
+    apply(&mut set, &ADD_GROUP, Target::Song, vec![Answer::Text(BEATS.to_string())])
+        .expect("the group added");
+    let renamed = vec![Answer::Text(DRUM_LINES.to_string())];
+    apply(&mut set, &RENAME_GROUP, Target::Group(BEATS.to_string()), renamed)
+        .expect("the group renamed");
+    assert_eq!(set.pattern_groups(), [DRUM_LINES]);
+    apply(&mut set, &DELETE_GROUP, Target::Group(DRUM_LINES.to_string()), vec![Answer::Yes])
+        .expect("the group deleted");
+    assert!(set.pattern_groups().is_empty());
 }
 
 #[test]

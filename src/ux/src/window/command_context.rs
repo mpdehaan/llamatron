@@ -178,7 +178,6 @@ impl UiWindow {
         vec![
             (Fact::ListAddedTo, mode.list().is_added_to),
             (Fact::InPatternsMode, mode == SidebarMode::Patterns),
-            (Fact::OnPatternRow, self.is_on_pattern_row()),
             (Fact::OnModeIcons, self.is_on_mode_icons()),
             (Fact::OffersRename, self.offers(ListActionKind::Rename)),
             (Fact::OnGroupHeading, self.group_under_cursor().is_some()),

@@ -418,7 +418,6 @@ pub const MSG_DRUM_KIT_KIND: &str = "Drum kit";
 /// The drum voice and drum kit kinds together, as a sentence names the tracks the drum tracks' `+` adds.
 pub const MSG_DRUM_KINDS: &str = "drum";
 pub const MSG_CHANCE_LANE: &str = "Chance";
-pub const MSG_NEW_GROUP_BUTTON: &str = "[ New Pattern Group ]";
 pub const MSG_WHOLE_SPAN: &str = "(whole)";
 pub const MSG_OWN_BAR: &str = "custom";
 pub const MSG_TABS_LABEL: &str = "Tabs";
@@ -460,6 +459,7 @@ pub const MSG_MASTER_LABEL: &str = "Master";
 pub const MSG_VERSION_LABEL: &str = "Version";
 pub const MSG_REAL_TIME_LABEL: &str = "Real time";
 pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
+pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
 pub const MSG_TRANSPOSE_LABEL: &str = "Transpose";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";

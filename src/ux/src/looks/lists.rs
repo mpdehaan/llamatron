@@ -57,7 +57,8 @@ enum UiSidebarLine<'a> {
 }
 
 /// The lines of the sidebar's list from the rows shown: each under its group's heading where the list heads its groups,
-/// a folded group's rows left out and a group none of whose rows is shown left out whole; else the rows alone.
+/// a folded group's rows left out and a group none of whose rows is shown left out whole, an empty group shown by its
+/// heading alone while nothing is searched; else the rows alone.
 fn sidebar_lines<'a>(
     mode_rows: &'a ModeRows,
     shown: Vec<&'a ListedRow>,
@@ -70,7 +71,8 @@ fn sidebar_lines<'a>(
     for heading in &mode_rows.headings {
         let rows: Vec<&ListedRow> =
             shown.iter().copied().filter(|row| heading.names.contains(&row.name)).collect();
-        if rows.is_empty() {
+        let is_shown_empty = heading.names.is_empty() && state.filter.is_empty();
+        if rows.is_empty() && !is_shown_empty {
             continue;
         }
         let section = SectionState::from_is_open(state.is_open(&heading.kind));

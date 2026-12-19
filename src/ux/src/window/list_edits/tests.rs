@@ -25,7 +25,6 @@ use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL};
-use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 
 use crate::looks::lists::shown_mode;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET, WIZARD_SEED};
@@ -40,7 +39,7 @@ use crate::window::*;
 /// The keys this file presses, each by what it does here.
 const ADD_KEY: Key = Key::Character('a');
 const COPY_KEY: Key = Key::Character('c');
-const GROUP_KEY: Key = Key::Character('g');
+const ADD_GROUP_KEY: Key = Key::Character('g');
 const MOVE_KEY: Key = Key::Character('m');
 const RENAME_KEY: Key = Key::Character('n');
 
@@ -264,81 +263,36 @@ fn group_of(window: &UiWindow, pattern: &str) -> Option<String> {
     window.session.document.setlist().pattern(pattern).and_then(|pattern| pattern.own(&GROUP))
 }
 
-/// In the Patterns mode, G puts the pattern under the cursor in a new group by the name asked, under whose heading the
-/// list then shows it, the cursor still on it; on the group's heading N renames it; each one step of the history.
+/// In the Patterns mode, G adds an empty group by the name asked, the pattern under the cursor left in its own group,
+/// the cursor then on the new group's heading, where N renames it; each one step of the history.
 #[test]
-fn a_pattern_is_grouped_and_its_group_renamed() {
+fn a_group_is_added_and_renamed() {
     let mut window = wizard_window();
     let at =
         window.modes().iter().position(|mode| *mode == SidebarMode::Patterns).expect("Patterns");
     window.choose_icon(at);
     let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
     click_sidebar_row(&mut window, &pattern);
+    let own_group = group_of(&window, &pattern);
     let before = setlist(&window);
-    press_keys(&mut window, &[GROUP_KEY]);
-    assert!(window.has_picker_dialog(), "G opens the groups' dialog");
-    for _ in 0..=window.session.document.setlist().pattern_groups().len() {
-        press_keys(&mut window, &[Key::Down]);
-    }
-    press_keys(&mut window, &[Key::Enter]);
+    press_keys(&mut window, &[ADD_GROUP_KEY]);
     type_into_box(&mut window, NEW_GROUP);
     press_keys(&mut window, &[Key::Enter]);
-    assert_eq!(group_of(&window, &pattern).as_deref(), Some(NEW_GROUP));
-    let cursor = window.sidebar().list.cursor_place();
-    assert_eq!(
-        cursor,
-        Some(Focus::Row(ListRowId::new(&pattern))),
-        "the cursor stays on the pattern"
-    );
-    assert_one_step(&mut window, &before, "grouping a pattern");
-
+    let groups = window.session.document.setlist().pattern_groups();
+    assert!(groups.iter().any(|group| group == NEW_GROUP), "{groups:?}");
+    assert_eq!(group_of(&window, &pattern), own_group, "the pattern stays in its group");
     let heading = Focus::Group(ListGroupKind::Named(NEW_GROUP.to_string()));
-    while window.sidebar().list.cursor_place().is_some_and(|place| place != heading) {
-        let place = window.sidebar().list.cursor_place();
-        press_keys(&mut window, &[Key::Up]);
-        assert_ne!(window.sidebar().list.cursor_place(), place, "Up reaches the heading");
-    }
+    assert_eq!(window.sidebar().list.cursor_place(), Some(heading), "the cursor on its heading");
+    assert_one_step(&mut window, &before, "adding a group");
+
     let before = setlist(&window);
     press_keys(&mut window, &[RENAME_KEY]);
     type_into_box(&mut window, RENAMED_GROUP);
     press_keys(&mut window, &[Key::Enter]);
-    assert_eq!(group_of(&window, &pattern).as_deref(), Some(RENAMED_GROUP));
+    let groups = window.session.document.setlist().pattern_groups();
+    assert!(groups.iter().any(|group| group == RENAMED_GROUP), "{groups:?}");
+    assert!(!groups.iter().any(|group| group == NEW_GROUP), "{groups:?}");
     assert_one_step(&mut window, &before, "renaming a group");
-}
-
-/// In a group of patterns, G's first row, ungrouped, takes the pattern under the cursor out of its group: one step of
-/// the history.
-#[test]
-fn group_s_first_row_takes_a_pattern_out_of_its_group() {
-    let mut window = wizard_window();
-    let at =
-        window.modes().iter().position(|mode| *mode == SidebarMode::Patterns).expect("Patterns");
-    window.choose_icon(at);
-    let group =
-        window.session.document.setlist().pattern_groups().first().cloned().expect("a group");
-    let pattern = window
-        .session
-        .document
-        .setlist()
-        .patterns_in(Some(&group))
-        .first()
-        .cloned()
-        .expect("a pattern in it");
-    click_sidebar_row(&mut window, &pattern);
-    let before = setlist(&window);
-    press_keys(&mut window, &[GROUP_KEY]);
-    let UiSubwindowDescription::Open { look, .. } = &window.subwindow() else {
-        panic!("G opens the groups' dialog");
-    };
-    let UiPageDescription::List(list) = look.as_ref() else { panic!("a list of groups") };
-    let first = list.rows.first().map(|row| row.name().to_string());
-    assert_eq!(first.as_deref(), Some(MSG_WINDOW_UNGROUPED), "ungrouped is first");
-    while window.session.picker().is_some_and(|(_, cursor)| cursor > 0) {
-        press_keys(&mut window, &[Key::Up]);
-    }
-    press_keys(&mut window, &[Key::Enter]);
-    assert_eq!(group_of(&window, &pattern), None, "ungrouped takes the pattern out of its group");
-    assert_one_step(&mut window, &before, "taking a pattern out of its group");
 }
 
 /// The songs' dropdown opened, its cursor moved by the arrows onto a song.

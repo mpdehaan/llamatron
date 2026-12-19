@@ -72,7 +72,6 @@ pub enum Fact {
     OnSection,
     ListAddedTo,
     InPatternsMode,
-    OnPatternRow,
     OnModeIcons,
     OffersRename,
     OnGroupHeading,

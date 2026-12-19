@@ -235,6 +235,7 @@ impl Setlist {
             }
             setlist.sections[place].items = Some(items);
         }
+        setlist.list_only_empty_groups();
         Ok(setlist)
     }
 

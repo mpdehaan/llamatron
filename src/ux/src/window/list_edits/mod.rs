@@ -14,7 +14,6 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
@@ -121,12 +120,6 @@ impl UiWindow {
     /// Whether Delete deletes here: the item it acts on, where the set's list deletes it.
     pub(crate) fn can_delete(&self) -> bool {
         self.offers_on(self.edited_item(ListActionKind::Delete), ListActionKind::Delete)
-    }
-
-    /// Whether the sidebar's cursor is on a pattern's row of the Patterns mode.
-    pub(crate) fn is_on_pattern_row(&self) -> bool {
-        let item = self.listed_item();
-        matches!(item, Some(ListedItem::Named { section: SetSectionWords::PATTERNS, .. }))
     }
 
     /// The name of the set's group of patterns whose heading the sidebar's list's cursor is on while the keys are in

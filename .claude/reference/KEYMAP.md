@@ -62,14 +62,16 @@ is fixed.
 
 ## Sidebar Lists
 
-- `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `A` or the
-  foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
+- `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `A`, `Ctrl+N`
+  (3404; in the search box, the box's own) or the foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
   groove; Generators: a generator of the kind chosen) · `N` Rename · `C` Copy · `Bksp` Delete (an item nothing uses
   at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, YES taking it out of them, a clip
   left with no pattern going, 3455 A; a generator in use asks first, listing what it is taken out of; anything else
   in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
   else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
-- Patterns: `G` Group (a picker: `ungrouped`, each group, a new one by the name typed) · on a group's heading in the
+- Patterns: `G` or `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the
+  pattern under the cursor left in its own; a name another group has refused, and `ungrouped`, "the name
+  (ungrouped) is reserved", 3403 A) · on a group's heading in the
   list, `Space` or `ENTER` open/close, as a click on its `-` or `+` mark does, `N` Rename group, as a double click on
   its name does (a click on the name only moves the cursor there), `Bksp` Delete group (asks `DELETE Pattern Group
   (name)?`, warning `Warning: patterns are used in N clips` where clips play them; YES deletes every pattern of the
@@ -78,7 +80,7 @@ is fixed.
   it is carried
 - Mixers and Draws: no Add, Rename, Copy or Delete
 - The foot's buttons: Add (every mode that adds), Copy (every mode that copies, dimmed on a row that cannot be
-  copied, such as a group's heading), Group (Patterns), Delete; Copy and Delete act on, and are lit by, the list's row
+  copied, such as a group's heading), Add Group (Patterns), Delete; Copy and Delete act on, and are lit by, the list's row
   under its cursor, wherever the keys are
 - A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
   the list's `C` does, the page staying and the list's cursor going to the copy

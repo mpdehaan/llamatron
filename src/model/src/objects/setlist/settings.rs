@@ -14,6 +14,7 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::kinds::text_lines::TextLinesKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -101,6 +102,13 @@ pub static GENERATOR_ORDER: Setting<CheckedDataKind> = Setting::optional(
     labels::MSG_GENERATOR_ORDER_LABEL,
     CheckedDataKind::by(accept_anything),
 );
+/// The groups of patterns no pattern stands in, by name, each made by Add Group; a group a pattern stands in is known
+/// by its patterns, so it is not listed.
+pub(crate) static EMPTY_PATTERN_GROUPS: Setting<TextLinesKind> = Setting::optional(
+    SetlistWords::EMPTY_PATTERN_GROUPS,
+    labels::MSG_EMPTY_PATTERN_GROUPS_LABEL,
+    TextLinesKind,
+);
 /// Whether a save under another name is kept from the set's own file.
 pub static PROTECTED: Setting<FlagKind> =
     Setting::new(SetlistWords::PROTECTED, labels::MSG_PROTECTED_LABEL, FlagKind)
@@ -161,6 +169,7 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&DEFAULT_FOLLOW_ACTION),
             ObjectSetting::of(&REAL_TIME),
             ObjectSetting::of(&GENERATOR_ORDER),
+            ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),
         ])
         .tab(

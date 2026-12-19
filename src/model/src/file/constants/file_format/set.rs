@@ -34,6 +34,7 @@ impl SetlistWords {
     pub const DEFAULT_FOLLOW_ACTION: &'static str = "default_follow_action";
     pub const REAL_TIME: &'static str = "real_time";
     pub const GENERATOR_ORDER: &'static str = "generator_order";
+    pub const EMPTY_PATTERN_GROUPS: &'static str = "empty_pattern_groups";
     pub const PROTECTED: &'static str = "protected";
 }
 

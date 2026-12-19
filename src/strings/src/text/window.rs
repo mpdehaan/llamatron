@@ -117,6 +117,7 @@ impl ActionTitle {
     pub const POWER: &'static str = "Power";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
     pub const RENAME: &'static str = "Rename";
+    pub const ADD_GROUP: &'static str = "Add Group";
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const DELETE_GROUP: &'static str = "Delete group";
     pub const TOGGLE: &'static str = "toggle";

@@ -22,6 +22,7 @@ use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::legends::KeyName;
+use llamatron_strings::text::messages::{MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_PROGRAM_NAME, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_EDIT,
     MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
@@ -376,6 +377,40 @@ fn the_keys_list_lists_next_tab_with_pgup_and_pgdn_on_a_page_with_other_tabs() {
     assert!(is_listed, "the scene's page lists Next tab with PgUp/PgDn");
 }
 
+/// In the sidebar's Patterns list, Ctrl+N adds as the foot's Add does and Ctrl+J adds a group as its Add Group does,
+/// each asking the new name; the keys list names both keys beside their titles (3404).
+#[test]
+fn ctrl_n_adds_and_ctrl_j_adds_a_group_in_the_sidebar_and_the_keys_list_names_them() {
+    let pattern_row = "pushes";
+    let add_letter = 'n';
+    let add_group_letter = 'j';
+    let asked = [
+        (Key::Control(add_letter), Command::Add, MSG_NEW_PATTERN_PROMPT),
+        (Key::Control(add_group_letter), Command::AddGroup, MSG_NEW_GROUP_PROMPT),
+    ];
+    for (key, command, prompt) in asked {
+        let mut reader = UiDescriptionReader::new();
+        assert!(reader.click_mode("Patterns"));
+        assert!(reader.click(pattern_row, UiClickCount::Single));
+        reader.press(Key::F1);
+        let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
+            panic!("the keys list opens");
+        };
+        let UiPageDescription::List(list) = look.as_ref() else { panic!("a list") };
+        let keys = shown_keys(command).expect("its keys show");
+        assert!(keys.contains(&key.shown().unwrap_or_default()), "{keys}");
+        let is_listed = list.rows.iter().any(|row| {
+            row.cells
+                .windows(CELLS_A_KEY)
+                .any(|cells| cells == [keys.clone(), title(command).into()])
+        });
+        assert!(is_listed, "the keys list names {keys} for {}", title(command));
+        reader.press(Key::Escape);
+        reader.press(key);
+        assert_eq!(reader.subwindow_title(), Some(prompt), "{keys} asks the new name");
+    }
+}
+
 /// The titles of the keys list's columns, GLOBAL's two and THIS SCREEN's two, each a key's title its last cell.
 fn listed_titles(list: &UiListDescription) -> [Vec<String>; KEY_COLUMNS] {
     std::array::from_fn(|column| {
@@ -471,7 +506,7 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
         ("Scales", vec![Command::Add, Command::Copy]),
-        ("Patterns", vec![Command::Add, Command::Copy, Command::Group]),
+        ("Patterns", vec![Command::Add, Command::Copy, Command::AddGroup]),
         ("Grooves", vec![Command::Add, Command::Copy]),
         ("Mixers", vec![]),
         ("Generators", vec![Command::Add, Command::Copy]),

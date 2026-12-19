@@ -1,31 +1,32 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The groups the set's patterns stand in, and the patterns added to them: what the groups are, a pattern put in one or
-//! taken out, a group renamed or deleted with its patterns, a blank pattern added, and the operations that ask for
-//! each.
+//! The groups the set's patterns stand in, and the patterns added to them: what the groups are, an empty group added, a
+//! pattern put in one or taken out, a group renamed or deleted with its patterns, a blank pattern added, and the
+//! operations that ask for each.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionRequest;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_strings::errors::ERR_NAME_RESERVED;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
 use llamatron_strings::text::messages::{
-    MSG_DELETE_GROUP_QUESTION, MSG_GROUP_TITLE, MSG_GROUP_USED_IN_CLIPS, MSG_NEW_GROUP_PROMPT,
+    MSG_DELETE_GROUP_QUESTION, MSG_GROUP_USED_IN_CLIPS, MSG_NEW_GROUP_PROMPT,
     MSG_NEW_PATTERN_PROMPT, MSG_RENAME_GROUP_PROMPT,
 };
 use llamatron_strings::text::names::{MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_UNGROUPED};
 
+use super::settings::EMPTY_PATTERN_GROUPS;
 use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
+use crate::commands::dialog::{Answer, Check, Dialog};
 use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::naming::{check_name, name_order, new_name};
+use crate::objects::naming::{check_name, name_order, new_name, same_name};
 use crate::objects::pattern::{Pattern, GROUP};
 use crate::objects::setlist::uses::{clips_playing, counted};
 use crate::objects::setlist::{self, Item, Setlist};
@@ -45,14 +46,41 @@ pub struct BlankPattern<'a> {
 }
 
 impl Setlist {
-    /// The groups the patterns stand in, by name, each once, in the order of names.
+    /// The groups of patterns, by name, each once, in the order of names: those the patterns stand in and the empty
+    /// ones.
     pub fn pattern_groups(&self) -> Vec<String> {
         let patterns = self.items(SetSectionWords::PATTERNS);
-        let mut groups: Vec<String> =
-            patterns.iter().filter_map(|(_, item)| group_of(item)).collect();
+        let named = patterns.iter().filter_map(|(_, item)| group_of(item));
+        let mut groups: Vec<String> = named.chain(self.empty_pattern_groups()).collect();
         groups.sort_by_key(|group| name_order(group));
         groups.dedup();
         groups
+    }
+
+    /// The groups no pattern stands in, in the order they were added.
+    fn empty_pattern_groups(&self) -> Vec<String> {
+        self.own(&EMPTY_PATTERN_GROUPS).unwrap_or_default()
+    }
+
+    /// Stores the groups no pattern stands in, the setting left out where there are none.
+    fn store_empty_pattern_groups(&mut self, groups: Vec<String>) {
+        self.put(&EMPTY_PATTERN_GROUPS, (!groups.is_empty()).then_some(groups));
+    }
+
+    /// Takes off the list of empty groups each group a pattern now stands in, which its patterns make from then on.
+    pub(super) fn list_only_empty_groups(&mut self) {
+        let mut groups = self.empty_pattern_groups();
+        groups.retain(|group| self.patterns_in(Some(group)).is_empty());
+        self.store_empty_pattern_groups(groups);
+    }
+
+    /// Adds a group no pattern stands in yet; refused, nothing added, where the name cannot be a new group's.
+    pub fn add_pattern_group(&mut self, name: &str) -> Result<(), Refused> {
+        check_group_name(name, &self.pattern_groups())?;
+        let mut groups = self.empty_pattern_groups();
+        groups.push(name.to_string());
+        self.store_empty_pattern_groups(groups);
+        Ok(())
     }
 
     /// The names of the patterns in a group, or in none, in the set's order.
@@ -76,12 +104,33 @@ impl Setlist {
                 pattern.put(&GROUP, group.map(str::to_string));
             }
         }
+        self.list_only_empty_groups();
     }
 
-    /// Moves every pattern of a group into the group under its new name.
+    /// Renames a group: every pattern of it moved into the group under its new name, or, for an empty group, the group
+    /// itself.
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
         let names = self.patterns_in(Some(old));
         self.put_in_group(&names, Some(new));
+        let renamed = self
+            .empty_pattern_groups()
+            .into_iter()
+            .map(|group| if group == old { new.to_string() } else { group })
+            .collect();
+        self.store_empty_pattern_groups(renamed);
+    }
+
+    /// Deletes a group and every pattern in it; refused, at the pattern it stopped at, where a pattern cannot be
+    /// deleted.
+    pub fn delete_pattern_group(&mut self, group: &str) -> Result<(), Refused> {
+        for name in self.patterns_in(Some(group)) {
+            let delete = ListActionRequest::Delete { name: &name };
+            self.perform(SetSectionWords::PATTERNS, delete)?;
+        }
+        let mut groups = self.empty_pattern_groups();
+        groups.retain(|each| each != group);
+        self.store_empty_pattern_groups(groups);
+        Ok(())
     }
 
     /// Adds a blank pattern; refused, nothing added, where a pattern has its name or the set would name something it
@@ -92,6 +141,7 @@ impl Setlist {
         let mut changed = self.clone();
         changed.add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))?;
         changed.check_references().map_err(Refused::said)?;
+        changed.list_only_empty_groups();
         *self = changed;
         Ok(())
     }
@@ -117,11 +167,25 @@ fn group_of(item: &Item) -> Option<String> {
 pub static ADD_PATTERN: Operation =
     Operation::asks_once(ActionTitle::ADD, new_pattern_box, Change::Edit(add_pattern));
 
-/// Group, of a pattern: the group chosen, none first, then each group, then a new one by the name asked.
-pub static PUT_IN_GROUP: Operation =
-    Operation::asks_each(ActionTitle::GROUP, group_prompt, Change::Edit(put_in_group));
+/// Add Group: a new group's name asked, a name new to the groups first; the group made empty, the patterns left as
+/// they are.
+pub static ADD_GROUP: Operation =
+    Operation::asks_once(ActionTitle::ADD_GROUP, new_group_box, Change::Edit(add_group));
 
-/// The answer to Group that puts a pattern in a group of the Patterns list, or, for the group of those in none, takes it
+/// A pattern dropped on a group, put in the group its answer names, or, for ungrouped, taken out of its own.
+pub static PUT_IN_GROUP: Operation =
+    Operation::immediate(ActionTitle::GROUP, Change::Edit(put_in_group));
+
+/// Refused where a name cannot be a new group's: the name of the patterns in no group's heading, whatever its
+/// capitals, or a name a name check refuses among the groups taken.
+fn check_group_name(name: &str, taken: &[String]) -> Result<(), Refused> {
+    if same_name(name, MSG_WINDOW_UNGROUPED) {
+        return Err(Refused::said(named(ERR_NAME_RESERVED, &[(fill::NAME, name.into())])));
+    }
+    check_name(name, taken)
+}
+
+/// The answer to PUT_IN_GROUP that puts a pattern in a group of the Patterns list, or, for the group of those in none, takes it
 /// out of its own; none for the group it stands in already and for no such pattern.
 pub fn joining_answer(setlist: &Setlist, pattern: &str, group: &ListGroupKind) -> Option<Answer> {
     if setlist.pattern_group(pattern)? == *group {
@@ -201,40 +265,26 @@ fn listed_pattern(request: &Request) -> Option<&str> {
     }
 }
 
-/// First the group chosen, the cursor on the pattern's own: no group, each group, a new group; then, for a new group,
-/// its name asked, a name new to the groups first.
-fn group_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Dialog>, Refused> {
-    let Some(pattern) = listed_pattern(request) else { return Ok(None) };
-    let groups = scope.setlist().pattern_groups();
-    match request.answers.as_slice() {
-        [] => {
-            let own = scope.setlist().pattern(pattern).and_then(|pattern| pattern.own(&GROUP));
-            let current =
-                groups.iter().position(|each| Some(each) == own.as_ref()).map_or(0, |at| at + 1);
-            let named_rows = groups
-                .into_iter()
-                .map(|group| ChoiceRow { cells: vec![group.clone()], answer: Answer::Name(group) });
-            let word_row = |word: &'static str| ChoiceRow {
-                cells: vec![word.to_string()],
-                answer: Answer::Word(word),
-            };
-            let rows = [
-                vec![word_row(MSG_WINDOW_UNGROUPED)],
-                named_rows.collect(),
-                vec![word_row(MSG_NEW_GROUP_BUTTON)],
-            ];
-            Ok(Some(Dialog::choice(MSG_GROUP_TITLE, rows.concat()).with_current(current)))
-        }
-        [Answer::Word(MSG_NEW_GROUP_BUTTON)] => {
-            let name = new_name(MSG_NEW_GROUP_WORD, &groups);
-            Ok(name_box(MSG_NEW_GROUP_PROMPT.to_string(), name))
-        }
-        _ => Ok(None),
-    }
+/// The new group's name asked, a name new to the groups first.
+fn new_group_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
+    let name = new_name(MSG_NEW_GROUP_WORD, &scope.setlist().pattern_groups());
+    Ok(name_box(MSG_NEW_GROUP_PROMPT.to_string(), name))
 }
 
-/// The pattern taken out of its group, or put in the group chosen, or in a new group by the name typed, refused where
-/// the name cannot be taken; the list's cursor then on the pattern.
+/// An empty group of the name typed added, refused where the name cannot be a new group's; the list's cursor then on
+/// its heading.
+fn add_group(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Some(name) = typed(request) else { return Ok(Outcome::default()) };
+    scope.setlist.add_pattern_group(name)?;
+    Ok(Outcome::at(FocusAfter::GroupHeading(name.to_string())))
+}
+
+/// The pattern put in the group its answer names, or, for any other answer, taken out of its group; the list's cursor
+/// then on the pattern.
 fn put_in_group(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -243,11 +293,6 @@ fn put_in_group(
     let Some(pattern) = listed_pattern(request) else { return Ok(Outcome::default()) };
     let group = match request.answers.as_slice() {
         [Answer::Name(group)] => Some(group.as_str()),
-        [Answer::Word(MSG_NEW_GROUP_BUTTON), Answer::Text(typed)] => {
-            let typed = typed.trim();
-            check_name(typed, &scope.setlist.pattern_groups())?;
-            Some(typed)
-        }
         _ => None,
     };
     scope.setlist.put_in_group(&[pattern.to_string()], group);
@@ -279,14 +324,12 @@ fn delete_group(
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let Some(group) = group(request) else { return Ok(Outcome::default()) };
-    for name in scope.setlist.patterns_in(Some(group)) {
-        let delete = ListActionRequest::Delete { name: &name };
-        scope.setlist.perform(SetSectionWords::PATTERNS, delete)?;
-    }
+    scope.setlist.delete_pattern_group(group)?;
     Ok(Outcome::default())
 }
 
-/// The group renamed by the name typed, refused where another group has it; the list's cursor then on its heading.
+/// The group renamed by the name typed, refused where another group has it or a new group could not take it; the
+/// list's cursor then on its heading.
 /// Nothing for the name it has.
 fn rename_group(
     scope: &mut EditScope<'_>,
@@ -301,7 +344,7 @@ fn rename_group(
     }
     let mut others = scope.setlist.pattern_groups();
     others.retain(|each| each != group);
-    check_name(new, &others)?;
+    check_group_name(new, &others)?;
     scope.setlist.rename_pattern_group(group, new);
     Ok(Outcome::at(FocusAfter::GroupHeading(new.to_string())))
 }

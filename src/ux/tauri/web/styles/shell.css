@@ -693,6 +693,12 @@ body {
   letter-spacing: normal;
 }
 
+/* The sidebar's foot gives each button's word half a character of room on each side, so that every mode's buttons
+   fit the sidebar's width (3476 A). */
+.sidebar-foot .bar-button {
+  padding: 0 calc(var(--glass-cell) / 2);
+}
+
 :is(.page-buttons, .sidebar-foot, .subwindow) .bar-button:hover:not(.greyed) {
   background: var(--glass-unlit);
   color: var(--glass-ink);

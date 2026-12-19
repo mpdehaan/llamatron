@@ -46,7 +46,7 @@ use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::instrument::previews::OPEN_PREVIEW;
 use crate::objects::scene::new_scene::INSERT_SCENE;
-use crate::objects::setlist::pattern_groups::{DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP};
+use crate::objects::setlist::pattern_groups::{ADD_GROUP, DELETE_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
 use crate::objects::song::{ADD_TRACK, FRACTURE};
 use crate::objects::track::solo::SOLO_TRACK;
@@ -119,7 +119,7 @@ pub enum Command {
     Yes,
     No,
     Add,
-    Group,
+    AddGroup,
     OpenOrCloseSection,
     ChooseIcon,
     PatternsMode,
@@ -613,14 +613,14 @@ static DEFINITIONS: [(Command, CommandDefinition); 92] = [
             .when(ShownWhen(Fact::ListAddedTo)),
     ),
     (
-        Command::Group,
+        Command::AddGroup,
         CommandDefinition::new(
-            ActionTitle::GROUP,
+            ActionTitle::ADD_GROUP,
             Some(Icon::FolderPlus),
             SidebarList,
-            &Operation(&PUT_IN_GROUP, ListRow),
+            &Operation(&ADD_GROUP, Song),
         )
-        .when(Decided(group)),
+        .when(ShownWhen(Fact::InPatternsMode)),
     ),
     (
         Command::ChooseIcon,
@@ -756,15 +756,5 @@ fn over_arrange(context: &CommandContext) -> Availability {
         Availability::Disabled
     } else {
         Availability::Active
-    }
-}
-
-/// Group's availability: in the Patterns mode, enabled where the sidebar's cursor is on a pattern's row; hidden in
-/// every other mode.
-fn group(context: &CommandContext) -> Availability {
-    if context.has(Fact::InPatternsMode) {
-        Availability::enabled_if(context.has(Fact::OnPatternRow))
-    } else {
-        Availability::Hidden
     }
 }

@@ -35,7 +35,7 @@ mod test_names {
 use test_names::{FIRST_ADDED, GROUP, NEW_GROUP, SECOND_ADDED};
 /// The list's keys that add an item and put a pattern in a group.
 const ADD_KEY: Key = Key::Character('a');
-const GROUP_KEY: Key = Key::Character('g');
+const ADD_GROUP_KEY: Key = Key::Character('g');
 
 /// The set as the window holds it.
 fn setlist(reader: &UiDescriptionReader) -> &Setlist {
@@ -146,14 +146,12 @@ fn bksp_on_a_groups_heading_asks_warning_of_its_clips_and_yes_deletes_its_patter
     assert_eq!(setlist(&reader).patterns_in(Some(GROUP)), patterns, "one undo brings them back");
 }
 
-/// Bksp on the heading of a group no clip plays asks without a warning; ESC deletes nothing.
+/// Bksp on the heading of a group no clip plays, one Add Group made, asks without a warning; ESC deletes nothing.
 #[test]
 fn bksp_on_a_group_no_clip_plays_asks_without_a_warning_and_esc_deletes_nothing() {
     let mut reader = patterns_reader();
     add_pattern(&mut reader, FIRST_ADDED);
-    reader.press(GROUP_KEY);
-    let new_group_row = reader.subwindow_rows().last().cloned().expect("G offers a new group");
-    assert!(reader.click_subwindow_row(&new_group_row));
+    reader.press(ADD_GROUP_KEY);
     assert!(reader.type_in_box(NEW_GROUP), "a new group's name is asked");
     reader.press(Key::Enter);
     assert!(reader.click(&section_heading(NEW_GROUP, SectionState::Open), UiClickCount::Single));

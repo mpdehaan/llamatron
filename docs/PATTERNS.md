@@ -20,15 +20,18 @@ listed](screenshots/pattern_details.png)
 | Key on a pattern | What it does |
 | --- | --- |
 | `ENTER` | Opens the pattern. A click opens it also, and Up and Down then open each pattern they reach. |
-| `A`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
+| `A` or `Ctrl+N`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
 | `N` | Renames it |
 | `C` | Copies it |
-| `G` | Puts it in a group: `ungrouped`, a group of the set, or a new group by the name typed |
+| `G` or `Ctrl+J`, or the Add Group button under the list | Adds an empty group by the name typed, its heading shown in the list. The pattern stays in its own group. |
 | `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. YES also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
 
-The buttons under the list, Add, Copy, Group and Delete, do the same as `A`,
-`C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
-copied.
+The buttons under the list, Add, Copy, Add Group and Delete, do the same as
+`A`, `C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
+copied. A new group's name must differ from every other group's, and
+`ungrouped` is reserved for the patterns in no group. An empty group is saved
+with the set until a pattern joins it. A group whose last pattern leaves it
+goes away.
 Drag a pattern onto a cell of Arrange to play it there. Drag a pattern onto a
 group's heading, or among the group's patterns, to put it in that group. Drag
 it under `UNGROUPED` to take it out of its group. While the pattern is carried,

@@ -2,6 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod adding_groups;
 mod deleting;
 mod exporting;
 mod fades;
