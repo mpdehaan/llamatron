@@ -821,12 +821,21 @@ A fault of the tools (run 222, 2026-12-19): record_main.sh leaves its `.making` 
 record-mains at once write into one folder (main_992b1933b held every description twice; removed). Fix: a lock or a
 folder of each run's own, and the `.making` folder removed on failure.
 
+### SP2. Speech's faults, then Computer mode (the user, 2026-12-19), on the lane "lane" before V
+Toy's faults the user heard: "the intelligibility of the toy synth is pretty terrible, I also had to turn the Breath
+down to 0%. There is a loud noise click that occurs periodically between some of the words." Then 3459 A: Computer
+mode next, before the vactrol work.
+
 ### V. SYN-156's vactrol features first (the user, 2026-12-19)
 "you should read the open source vactrol models right now anyway, do this as a Fable research agent with a mind to
 implementing the Vactrol features of SYN-156 separately from the other parts of SYN-156. We will then discuss, then
 implement these, then do the rest of SYN-156." Research running (read-only, Fable, findings in
 scratch/reviews/vactrol_research.md); then a discussion with the user; then the vactrol features built; then the rest
-of SYN-156. The research is done; the user's answers (2026-12-19): 3446 A: a full and a half strike's tails stay
+of SYN-156. THE VACTROL RESEARCH IS COMPLETE (2026-12-19): scratch/reviews/vactrol_research.md holds the open
+vactrol and low-pass gate models read (the eurorack code, Csound's gate, the 2023 paper, every open VCV Rack plugin;
+AGPL and unclear sources excluded), the comparison with our photocell.rs and low_pass_gate/, and the build's design.
+No later run of SYN-156 (its vactrol features or the rest) researches the vactrols again: it reads that file. The
+user's answers (2026-12-19): 3446 A: a full and a half strike's tails stay
 about 1.5 times apart (the tail lingers a little less than today). 3447 (the user: "The LPG is the core of the vactrol
 sound I am interested in, and should share most with the vactrol filter / envelopes"): the low-pass gate's own
 circuit is built with the cell, sharing the cell with the vactrol filter and envelopes. 3448 A: Memory sets how much
@@ -973,6 +982,14 @@ in a plain number counts that number up: "main1" copies to "main2", "bass 2" to 
 name ending in "-N" counts N up ("verse-1" to "verse-2"); a name with no number takes "-2" ("verse" to "verse-2"),
 and copied again it gives "-3" ("verse" copied again to "verse-3", the next free number; the user's correction);
 grooves keep parentheses. One rule in naming.rs, the next free name.
+A fault of the kit editor (the user, 2026-12-19): a hit added to a voice's lane shows "?" in its cell; the "?" (the
+velocity taken from above) shows only in the Velocity lane, never in a voice's cell, where a hit shows as a hit.
+A fault on Arrange (the user, 2026-12-19): a click anywhere on the song's tile, its empty space included, selects it,
+and a double click opens the song's page, as every other object's tile does; today the tile's empty space takes no
+click. Check every tile of Arrange takes a click over its whole area (one rule for every tile). With it (the user):
+the song page's field that chooses the song is labeled "Active song", not "Song" (the user). And the song's tile
+shows the song's name ("song-1", "foo") in place of the word "SONG", as much of it as the tile has room
+for (cut with "…" as other long names are).
 A fault, NEXT on the interface lane (the user, 2026-12-19; gap 2 of run 218): in a clip's Patterns box listing one
 pattern twice ("pattern-9, pattern-1, pattern-9, foo"), the arrow keys cannot reach the second "pattern-9" or any row
 after it, because rows are reached by name. Each row of a clip's Patterns is reached by an identity of its own (never
