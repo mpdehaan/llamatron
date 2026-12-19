@@ -5,7 +5,7 @@
 //! it came from shows the carried thing, that place's target, and where it would land, only where it can.
 
 use llamatron_core::editing::icon::Icon;
-use llamatron_session::dragging::{Carried, Drag};
+use llamatron_session::dragging::{Carried, Drag, DragPlace};
 use llamatron_session::navigation::focus::Focus;
 
 use crate::description::drag::{UiDragDescription, UiLanding};
@@ -14,15 +14,19 @@ use crate::description::page::UiPageDescription;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// A drag as the page draws it: a scene by its header's name alone, a track by its header's icon and name, an item of
-/// the sidebar's list by its row's icon and first cell, a row of a page's list by its name alone; its landing where the page shows the place and it can land.
+/// the sidebar's list by its row's icon and first cell, a row of a page's list by its name alone; its landing where the
+/// page or the sidebar's list shows the place and it can land.
 pub fn describe_drag(
     drag: &Drag,
     page: &UiPageDescription,
     sidebar: &UiListDescription,
 ) -> UiDragDescription {
     let landing = drag.landing().filter(|landing| landing.can_land()).and_then(|landing| {
-        let target = UiTargetTable::of(page.places()).target(landing.place())?;
-        Some(UiLanding { target, kind: landing.kind() })
+        let target = match landing.place() {
+            DragPlace::Page(place) => UiTargetTable::of(page.places()).target(place),
+            DragPlace::Sidebar(place) => UiTargetTable::of(sidebar.places()).target(place),
+        };
+        Some(UiLanding { target: target?, kind: landing.kind() })
     });
     let described = |icon: Option<Icon>, name: &str, from: Option<UiTargetId>| UiDragDescription {
         icon,

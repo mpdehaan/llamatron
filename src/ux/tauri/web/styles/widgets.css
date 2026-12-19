@@ -1219,6 +1219,12 @@
   outline: var(--landing-line) solid var(--glass-ink);
 }
 
+/* A table's row stands as wide as the box that scrolls it, which cuts off what stands outside it: its outline is drawn
+   inside the row, as the dashed one of the row it came from is. */
+.table-row.drag-onto {
+  outline-offset: calc(-1 * var(--landing-line));
+}
+
 /* A table's row a drag would land before or after holds the bar, along its edge across the row. */
 .table-row:has(> .landing-bar) {
   position: relative;

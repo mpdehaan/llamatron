@@ -30,6 +30,7 @@ use crate::objects::pattern::{Pattern, GROUP};
 use crate::objects::setlist::{self, Item, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TrackType;
+use crate::pages::lists::ListGroupKind;
 
 /// The steps a new pattern has where a bar is not a whole number of steps.
 const NEW_PATTERN_STEPS: i64 = 16;
@@ -58,6 +59,13 @@ impl Setlist {
         let patterns = self.items(SetSectionWords::PATTERNS);
         let found = patterns.iter().filter(|(_, item)| group_of(item).as_deref() == group);
         found.map(|(name, _)| name.clone()).collect()
+    }
+
+    /// The group of the Patterns list a pattern stands in: its own group, else the group of those in none; none where
+    /// the set has no pattern of the name.
+    pub fn pattern_group(&self, name: &str) -> Option<ListGroupKind> {
+        let own = self.pattern(name)?.own(&GROUP);
+        Some(own.map_or(ListGroupKind::Ungrouped, ListGroupKind::Named))
     }
 
     /// Puts patterns in a group, made by putting them there, or, for none, takes them out of theirs.
@@ -143,6 +151,19 @@ pub static ADD_PATTERN: Operation =
 /// Group, of a pattern: the group chosen, none first, then each group, then a new one by the name asked.
 pub static PUT_IN_GROUP: Operation =
     Operation::asks_each(ActionTitle::GROUP, group_prompt, Change::Edit(put_in_group));
+
+/// The answer to Group that puts a pattern in a group of the Patterns list, or, for the group of those in none, takes it
+/// out of its own; none for the group of every pattern, for the group it stands in already and for no such pattern.
+pub fn joining_answer(setlist: &Setlist, pattern: &str, group: &ListGroupKind) -> Option<Answer> {
+    if setlist.pattern_group(pattern)? == *group {
+        return None;
+    }
+    match group {
+        ListGroupKind::Named(name) => Some(Answer::Name(name.clone())),
+        ListGroupKind::Ungrouped => Some(Answer::Word(MSG_WINDOW_UNGROUPED)),
+        ListGroupKind::Every => None,
+    }
+}
 
 /// Rename group: the new name asked, its own first; the list then showing it.
 pub static RENAME_GROUP: Operation =

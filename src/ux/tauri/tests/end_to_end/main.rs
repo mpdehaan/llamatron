@@ -289,6 +289,7 @@ pub enum UiDoorStep {
     ClickPlace { target: UiTargetId, count: u32 },
     Drag { label: String, to: f64, moves: u32 },
     DragOver { from: String, onto: String },
+    DragRowOver { from: String, onto: String },
     LetGo,
     DragDrawing { from: (u32, u32), to: (u32, u32) },
     Boxes,

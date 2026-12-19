@@ -69,7 +69,9 @@ is fixed.
   listing its uses, for an item in use) · typing in the search box narrows the list
 - Patterns: `G` Group (a picker: `ungrouped`, each group, a new one by the name typed) · on the group's name, `ENTER`
   its picker (`(all)`, `ungrouped`, each group), `N` Rename group, `C` Copy group · on a group's heading in the list
-  (under `(all)`), `Space` or `ENTER` open/close, as a click does
+  (under `(all)`), `Space` or `ENTER` open/close, as a click does; a pattern dragged onto a group's heading, folded or
+  open, or among its patterns joins that group, and under `ungrouped` leaves its own, the heading outlined heavy while
+  it is carried
 - Mixers and Draws: no Add, Rename, Copy or Delete
 - The foot's buttons: Add (every mode that adds), Group (Patterns), Delete
 - A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as

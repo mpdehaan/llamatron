@@ -120,7 +120,8 @@ pub(crate) struct UiGridCursor {
 
 /// What the window draws of a drag held over the glass: the label's words, whether the place it came from is marked,
 /// the kind of the move's bar where one stands and whether it stands on the edge of the place dragged onto that its
-/// kind names, whether a box is outlined as where it would be dropped, and whether the pointer says it cannot land.
+/// kind names, whether a box is outlined as where it would be dropped and whether the place dragged onto is drawn so,
+/// and whether the pointer says it cannot land.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiDragShown {
     label: Option<String>,
@@ -128,6 +129,7 @@ pub(crate) struct UiDragShown {
     bar: Option<LandingKind>,
     is_bar_on_edge: bool,
     is_outlined: bool,
+    is_onto_outlined: bool,
     cannot_land: bool,
 }
 
@@ -141,6 +143,17 @@ impl UiDragShown {
             && self.bar == Some(kind)
             && self.is_bar_on_edge
             && !self.is_outlined
+            && !self.cannot_land
+    }
+
+    /// Whether the drag of the thing named is drawn as one dropped onto the place under the pointer: its name alone on
+    /// the label, the place it came from marked, no bar, the place outlined heavy, and the pointer not saying it cannot
+    /// land.
+    pub(crate) fn is_outline_drawn(&self, carried: &str) -> bool {
+        self.label.as_deref() == Some(carried)
+            && self.is_from_marked
+            && self.bar.is_none()
+            && self.is_onto_outlined
             && !self.cannot_land
     }
 }

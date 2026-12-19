@@ -486,6 +486,7 @@ fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
 #[test]
 fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
+    lists::a_pattern_dragged_over_another_groups_heading_is_drawn_outlining_the_heading(&mut tour);
     lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_groups_first_row_opens_its_page(
         &mut tour,
     );

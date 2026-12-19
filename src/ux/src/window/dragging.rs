@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A press of the main button until it is let go. Let go where it was pressed, it is a click: on the sidebar's row it
 //! shows the row's page. Moved off a scene's or a track's header, a row of the sidebar's Patterns, Grooves or Scales, or
-//! a row of a page's list, it starts the session's drag of what it was pressed on, each step telling the session the place of the page under
-//! the pointer, and let go, the session drops it there; called off, the drag is put back. A note of the piano roll moves
-//! or stretches with the pointer; any other drag, such as along a gauge, goes to the page.
+//! a row of a page's list, it starts the session's drag of what it was pressed on, each step telling the session the
+//! place of the page or of the sidebar's list under the pointer, and let go, the session drops it there; called off,
+//! the drag is put back. A note of the piano roll moves or stretches with the pointer; any other drag, such as along a
+//! gauge, goes to the page.
 
 use llamatron_document::GestureStart;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
-use llamatron_session::dragging::Carried;
+use llamatron_session::dragging::{Carried, DragPlace};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
@@ -135,13 +136,19 @@ impl UiWindow {
         if step.phase == UiDragPhase::Cancel {
             return self.session.cancel_drag();
         }
-        let over = step.over.and_then(|over| self.page_place(over));
+        let over = step.over.and_then(|over| self.drag_place(over));
         self.session.drag_over(over);
         if step.phase == UiDragPhase::End {
             if let Some(outcome) = self.session.drop_dragged() {
                 self.follow_outcome(outcome);
             }
         }
+    }
+
+    /// The place of the page, or the row or group's heading of the sidebar's list, a target stands for.
+    fn drag_place(&self, target: UiTargetId) -> Option<DragPlace> {
+        let page = self.page_place(target).map(DragPlace::Page);
+        page.or_else(|| self.sidebar_place(target).map(DragPlace::Sidebar))
     }
 
     /// A step of a drag on the page, such as along a gauge.

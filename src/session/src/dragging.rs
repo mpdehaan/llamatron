@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A drag of a thing onto Arrange or a clip's Patterns: what it carries, where it would land, how, and whether it can
-//! land there; put back by ESC, or dropped there as one undo step.
+//! A drag of a thing onto Arrange, a clip's Patterns or a group of the sidebar's patterns: what it carries, where it
+//! would land, how, and whether it can land there; put back by ESC, or dropped there as one undo step.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
@@ -14,11 +14,13 @@ use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_model::commands::outcome::Outcome;
+use llamatron_model::commands::outcome::{FocusAfter, Outcome};
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::setlist::pattern_groups::{joining_answer, PUT_IN_GROUP};
 use llamatron_model::objects::song::clip_patterns::{
     DROP_PATTERN, INSERT_CLIP_PATTERN, MOVE_CLIP_PATTERN,
 };
@@ -53,10 +55,17 @@ pub enum LandingKind {
     Onto,
 }
 
+/// A place a drag can be over or land on: a place of the page, or a row or a group's heading of the sidebar's list.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DragPlace {
+    Page(Focus),
+    Sidebar(Focus),
+}
+
 /// Where a drag would land: the place, how, what letting it go there changes, refused where it cannot land there, and
 /// whether it can, the refusal shown only once it is let go there.
 pub struct Landing {
-    place: Focus,
+    place: DragPlace,
     kind: LandingKind,
     edit: Result<DropEdit, Refused>,
     can_land: bool,
@@ -64,7 +73,7 @@ pub struct Landing {
 
 impl Landing {
     /// The place the drag would land on.
-    pub fn place(&self) -> &Focus {
+    pub fn place(&self) -> &DragPlace {
         &self.place
     }
 
@@ -79,9 +88,11 @@ impl Landing {
     }
 }
 
-/// A drag under way: what it carries, and where it would land, none while it is over no place of Arrange.
+/// A drag under way: what it carries, the place it is over, and where it would land, none while it is over no place it
+/// can land on.
 pub struct Drag {
     carried: Carried,
+    over: Option<DragPlace>,
     landing: Option<Landing>,
 }
 
@@ -91,7 +102,7 @@ impl Drag {
         &self.carried
     }
 
-    /// Where the drag would land, none while it is over no place of Arrange.
+    /// Where the drag would land, none while it is over no place it can land on.
     pub fn landing(&self) -> Option<&Landing> {
         self.landing.as_ref()
     }
@@ -128,7 +139,7 @@ impl SetSession {
         if matches!(carried, Carried::Row(_)) && self.shown_clip_list().is_none() {
             return;
         }
-        self.drag = Some(Drag { carried, landing: None });
+        self.drag = Some(Drag { carried, over: None, landing: None });
     }
 
     /// The drag under way, none where nothing is dragged.
@@ -141,15 +152,16 @@ impl SetSession {
         self.drag.is_some()
     }
 
-    /// The drag under way over a place of the page, or over none: where it would land there, worked out again only
-    /// where the place is another than before.
-    pub fn drag_over(&mut self, over: Option<Focus>) {
+    /// The drag under way over a place of the page or the sidebar's list, or over none: where it would land there,
+    /// worked out again only where the place is another than before.
+    pub fn drag_over(&mut self, over: Option<DragPlace>) {
         let Some(drag) = self.drag.as_ref() else { return };
-        if drag.landing.as_ref().map(|landing| &landing.place) == over.as_ref() {
+        if drag.over == over {
             return;
         }
-        let landing = over.and_then(|over| self.landing(&drag.carried, over));
+        let landing = over.clone().and_then(|over| self.landing(&drag.carried, over));
         if let Some(drag) = self.drag.as_mut() {
+            drag.over = over;
             drag.landing = landing;
         }
     }
@@ -159,26 +171,66 @@ impl SetSession {
         self.drag = None;
     }
 
-    /// The drag let go where it would land: the cursor there, the keys on the page, and the carried thing dropped as one
-    /// undo step, a refusal shown, saying why; what the change asks of the window next, none where nothing was dropped
-    /// or it was refused.
+    /// The drag let go where it would land: the cursor there, the keys there, and the carried thing dropped as one undo
+    /// step, a refusal shown, saying why; what the change asks of the window next, none where nothing was dropped or it
+    /// was refused. In the sidebar's list the cursor then goes to the carried item's row where the list shows it, the
+    /// list showing what it showed.
     pub fn drop_dragged(&mut self) -> Option<Outcome> {
-        let landing = self.drag.take()?.landing?;
-        self.navigation.trail_mut().top_mut().cursor = Some(landing.place.cursor_place());
-        self.navigation.give_keys(KeyRegion::Page);
+        let Drag { carried, landing, .. } = self.drag.take()?;
+        let landing = landing?;
+        self.put_cursor_on(&landing.place);
         let was_live = self.live_pages();
         let result =
             landing.edit.and_then(|edit| self.edit(|scope, random| edit.apply(scope, random)));
-        self.apply_result(result, &was_live)
+        let mut outcome = self.apply_result(result, &was_live)?;
+        if let (DragPlace::Sidebar(_), Carried::Item { name, .. }) = (&landing.place, carried) {
+            outcome.focus_after = Some(FocusAfter::SidebarRow(name));
+        }
+        Some(outcome)
     }
 
-    /// Where a thing carried over a place of the page on top would land: on Arrange, or on a clip's Patterns; none
-    /// elsewhere.
-    fn landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
-        match self.navigation.trail().top().address {
-            PageAddress::Arrange => self.arrange_landing(carried, over),
-            _ => self.clip_list_landing(carried, over),
+    /// The cursor of the page or of the sidebar's list put on a place a drag lands on, the keys given there.
+    fn put_cursor_on(&mut self, place: &DragPlace) {
+        match place {
+            DragPlace::Page(place) => {
+                self.navigation.trail_mut().top_mut().cursor = Some(place.cursor_place());
+                self.navigation.give_keys(KeyRegion::Page);
+            }
+            DragPlace::Sidebar(place) => {
+                self.navigation.sidebar_mut().cursor = Some(place.clone());
+                self.navigation.give_keys(KeyRegion::List);
+            }
         }
+    }
+
+    /// Where a thing carried over a place would land: on Arrange, on a clip's Patterns, or on a group of the sidebar's
+    /// patterns; none elsewhere.
+    fn landing(&self, carried: &Carried, over: DragPlace) -> Option<Landing> {
+        match (over, &self.navigation.trail().top().address) {
+            (DragPlace::Sidebar(over), _) => self.group_landing(carried, &over),
+            (DragPlace::Page(over), PageAddress::Arrange) => self.arrange_landing(carried, over),
+            (DragPlace::Page(over), _) => self.clip_list_landing(carried, over),
+        }
+    }
+
+    /// Where a pattern of the sidebar's list carried over the list would land: onto the heading of the group it would
+    /// join, by the heading or a row of a pattern of the group. None where it stands in that group already, over any
+    /// other row, and for anything else carried.
+    fn group_landing(&self, carried: &Carried, over: &Focus) -> Option<Landing> {
+        let Carried::Item { mode: SidebarMode::Patterns, name } = carried else { return None };
+        let setlist = self.document.setlist();
+        let group = match over {
+            Focus::Group(group) => group.clone(),
+            Focus::Row(row) => setlist.pattern_group(row)?,
+            _ => return None,
+        };
+        let answer = joining_answer(setlist, name, &group)?;
+        let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };
+        let is_playing = self.playback.transport().is_playing();
+        let target = Target::Listed { item, is_playing };
+        let edit = DropEdit::Operation(&PUT_IN_GROUP, Request { target, answers: vec![answer] });
+        let place = DragPlace::Sidebar(Focus::Group(group));
+        Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
     }
 
     /// Where a thing carried over a place of Arrange would land: a scene between scenes, by a scene's header or a cell
@@ -198,7 +250,7 @@ impl SetSession {
             }
             Carried::Item { mode, name } => {
                 let edit = self.item_drop(*mode, name, &over);
-                self.checked_landing(over, LandingKind::Onto, edit)
+                self.checked_landing(DragPlace::Page(over), LandingKind::Onto, edit)
             }
             Carried::Row(_) => return None,
         })
@@ -221,7 +273,7 @@ impl SetSession {
         let is_playing = self.playback.transport().is_playing();
         let list = Box::new(Target::Arranged { place: cell, is_playing });
         let (edit, kind) = clip_list_edit(carried, list, &names, at)?;
-        Some(self.checked_landing(over, kind, Ok(edit)))
+        Some(self.checked_landing(DragPlace::Page(over), kind, Ok(edit)))
     }
 
     /// The cell of the clip whose Patterns the page on top shows; none on any other page or tab.
@@ -241,13 +293,13 @@ impl SetSession {
             LandingKind::Before
         };
         let request = Request::new(Target::Moving { item, onto });
-        self.checked_landing(place, kind, Ok(DropEdit::Operation(&MOVE, request)))
+        self.checked_landing(DragPlace::Page(place), kind, Ok(DropEdit::Operation(&MOVE, request)))
     }
 
     /// A landing whose edit is tried on a copy of the set, so that it can land where the set takes the edit.
     fn checked_landing(
         &self,
-        place: Focus,
+        place: DragPlace,
         kind: LandingKind,
         edit: Result<DropEdit, Refused>,
     ) -> Landing {

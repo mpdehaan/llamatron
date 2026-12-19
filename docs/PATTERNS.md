@@ -28,7 +28,11 @@ listed](screenshots/pattern_details.png)
 
 The buttons under the list, Add, Group and Delete, do the same as `A`, `G`
 and `Bksp`.
-Drag a pattern onto a cell of Arrange to play it there. The Copy
+Drag a pattern onto a cell of Arrange to play it there. With `(all)` shown,
+drag a pattern onto a group's heading, or among the group's patterns, to put it
+in that group. Drag it under `UNGROUPED` to take it out of its group. While
+the pattern is carried, the heading of the group it would join has a heavy
+outline. The Copy
 button under a pattern's page, or `C` there, copies the pattern shown, and
 the page stays open.
 

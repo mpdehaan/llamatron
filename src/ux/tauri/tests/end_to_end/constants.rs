@@ -50,6 +50,8 @@ pub(crate) const LISTEN: &str = "l";
 pub(crate) const ADD: &str = "a";
 /// ENTER, by the web engine's name, which answers a dialog with the answer the cursor is on.
 pub(crate) const ENTER: &str = "Enter";
+/// ESC, by the web engine's name, which puts a drag back.
+pub(crate) const ESCAPE: &str = "Escape";
 /// The arrows that move the cursor, by the web engine's names.
 pub(crate) const UP: &str = "ArrowUp";
 pub(crate) const DOWN: &str = "ArrowDown";

@@ -69,6 +69,8 @@ mod pattern_keys_tests;
 #[cfg(test)]
 mod roll_keys_tests;
 #[cfg(test)]
+mod sidebar_group_dragging_tests;
+#[cfg(test)]
 mod step_dialog_tests;
 #[cfg(test)]
 mod tests;

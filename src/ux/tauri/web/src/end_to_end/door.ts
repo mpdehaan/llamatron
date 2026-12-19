@@ -39,6 +39,7 @@ const STEP = {
   ClickPlace: 'ClickPlace',
   Drag: 'Drag',
   DragOver: 'DragOver',
+  DragRowOver: 'DragRowOver',
   LetGo: 'LetGo',
   DragDrawing: 'DragDrawing',
   Boxes: 'Boxes',
@@ -89,6 +90,7 @@ type DoorStep =
   | { step: typeof STEP.ClickPlace; target: number; count: number }
   | { step: typeof STEP.Drag; label: string; to: number; moves: number }
   | { step: typeof STEP.DragOver; from: string; onto: string }
+  | { step: typeof STEP.DragRowOver; from: string; onto: string }
   | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
   | { step: typeof STEP.Boxes }
@@ -154,6 +156,9 @@ const FRAME = 16;
 const NINETY_FIFTH = 0.95;
 /** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell or a name. */
 const WORDS = '.tab-title, .label, .cell, .name';
+/** The style of an outline drawn as a solid line, and the overflow of a box that cuts off nothing. */
+const OUTLINE_SOLID = 'solid';
+const OVERFLOW_SHOWN = 'visible';
 
 type Box = { left: number; top: number; width: number; height: number };
 
@@ -331,9 +336,10 @@ let heldDrag: { element: HTMLElement; at: [number, number] } | null = null;
 /** The named thing pressed and moved over another named thing, as a person drags it, not yet let go: what the window
  * then draws of the drag: the label's words, whether the place it came from is marked, the kind of the move's bar
  * where one stands and whether it stands on the edge of the place dragged onto that its kind names, whether a box is
- * outlined as where it would be dropped, and whether the pointer says it cannot land. */
-async function dragOver(from: string, onto: string): Promise<object> {
-  const [start, end] = [named(from), named(onto)];
+ * outlined as where it would be dropped and whether the place dragged onto is drawn so, its outline seen, and whether
+ * the pointer says it cannot land. Each named thing is looked for on the glass first, or in the sidebar first. */
+async function dragOver(from: string, onto: string, first: 'glass' | 'sidebar' = 'glass'): Promise<object> {
+  const [start, end] = [named(from, first), named(onto, first)];
   if (!start || !end) {
     return { error: `nothing on the glass is named ${from} or ${onto}` };
   }
@@ -350,8 +356,35 @@ async function dragOver(from: string, onto: string): Promise<object> {
     bar: Object.values(LandingKindValues).find((kind) => bar?.classList.contains(kind)) ?? null,
     is_bar_on_edge: bar !== null && isBarOnEdge(bar, end),
     is_outlined: document.querySelector(`.${DRAG_ONTO}`) !== null,
+    is_onto_outlined: isOutlineDrawn(end),
     cannot_land: document.documentElement.hasAttribute(CANNOT_LAND),
   };
+}
+
+/** Whether a place is marked as where a drag would be dropped and its outline is drawn: a solid line of some width,
+ * standing whole inside every box around the place that cuts off what overflows it. */
+function isOutlineDrawn(place: HTMLElement): boolean {
+  const style = getComputedStyle(place);
+  const width = Number.parseFloat(style.outlineWidth);
+  const isSolid = style.outlineStyle === OUTLINE_SOLID && width > 0;
+  const reach = width + Number.parseFloat(style.outlineOffset);
+  const box = place.getBoundingClientRect();
+  const isInside = (around: Element) => {
+    const room = around.getBoundingClientRect();
+    return (
+      box.left - reach >= room.left &&
+      box.right + reach <= room.right &&
+      box.top - reach >= room.top &&
+      box.bottom + reach <= room.bottom
+    );
+  };
+  const cutting: Element[] = [];
+  for (let around = place.parentElement; around; around = around.parentElement) {
+    if (getComputedStyle(around).overflow !== OVERFLOW_SHOWN) {
+      cutting.push(around);
+    }
+  }
+  return place.classList.contains(DRAG_ONTO) && isSolid && cutting.every(isInside);
 }
 
 /** Whether a move's bar stands on the edge of the place dragged onto that its kind names, after it or before it: its
@@ -1498,6 +1531,7 @@ const POINTER_STEPS = [
   STEP.PressInSidebar,
   STEP.Drag,
   STEP.DragOver,
+  STEP.DragRowOver,
   STEP.LetGo,
   STEP.DragDrawing,
   STEP.DoubleClick,
@@ -1528,6 +1562,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return drag(step.label, step.to, step.moves);
     case STEP.DragOver:
       return dragOver(step.from, step.onto);
+    case STEP.DragRowOver:
+      return dragOver(step.from, step.onto, 'sidebar');
     case STEP.LetGo:
       return letGo();
     case STEP.DragDrawing:

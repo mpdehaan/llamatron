@@ -4,12 +4,14 @@
 //! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; the first row of
 //! every group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern
 //! group beside it in the Patterns mode alone; the pattern group's name opens a picker of the groups; the list keeps
-//! its cursor in view as it moves down.
+//! its cursor in view as it moves down; a pattern dragged over another group's heading outlines the heading.
 
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
-use crate::constants::{ADD, DOWN, ENTER, LEFT, RIGHT, UNDO, UP};
+use crate::arrange::UiDragShown;
+use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, RIGHT, UNDO, UP};
 use crate::menus::longest_name;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
@@ -195,6 +197,32 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     tour.expect(shown.rows == *second_names, format!("{second_name} shows {:?}", shown.rows));
     let after = tour.stop().shown.text;
     tour.expect(after == glass, "choosing a pattern group changes the glass");
+}
+
+/// The Patterns mode's list as the window opens, every pattern under its group's heading: the second group's first
+/// pattern dragged over the first group's heading and not let go is drawn as joining that group, the heading outlined
+/// heavy; ESC puts it back.
+pub(crate) fn a_pattern_dragged_over_another_groups_heading_is_drawn_outlining_the_heading(
+    tour: &mut UiTour,
+) {
+    let groups = crate::pattern_groups(PATTERNS);
+    let [(first_name, _), (_, second_names), ..] = groups.as_slice() else {
+        panic!("the set has two pattern groups")
+    };
+    let moved = second_names.first().expect("the second group holds a pattern").clone();
+    let joined = ListGroupKind::Named(first_name.clone());
+    let sidebar = crate::first_sidebar();
+    let heading = sidebar.list.rows.iter().find(|row| row.group.as_ref() == Some(&joined));
+    let heading =
+        heading.expect("every pattern shows under its group's heading").name().to_string();
+    choose_mode(tour, PATTERNS);
+    let dragged = UiDoorStep::DragRowOver { from: moved.clone(), onto: heading };
+    let shown: UiDragShown = tour.ask(&dragged);
+    tour.expect(
+        shown.is_outline_drawn(&moved),
+        format!("the drag of {moved} over the heading of {first_name} is drawn: {shown:?}"),
+    );
+    tour.press(&[ESCAPE]);
 }
 
 /// Where the cursor stands after keys pressed in turn.

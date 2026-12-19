@@ -199,11 +199,25 @@ impl UiDescriptionReader {
     }
 
     /// Press a thing by its name, on the page first, then in the sidebar's list, and move it over a place of the page,
-    /// as a person drags it, not yet letting go; the step that lets go there, none where either is not shown.
+    /// else of the sidebar's list, as a person drags it, not yet letting go; the step that lets go there, none where
+    /// either is not shown.
     pub fn carry(&mut self, name: &str, onto: &Focus) -> Option<UiUserInput> {
         let from = self.target(name)?;
-        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
-        let over = UiTargetTable::of(places).target(onto)?;
+        self.carry_from(from, onto)
+    }
+
+    /// Press a row of the sidebar's list by its name, whatever the page shows, and move it over a place of the page,
+    /// else of the sidebar's list, not yet letting go; the step that lets go there, none where either is not shown.
+    pub fn carry_sidebar_row(&mut self, name: &str, onto: &Focus) -> Option<UiUserInput> {
+        let places = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
+        let from = UiTargetTable::of(places).target(&Focus::Row(name.to_string()))?;
+        self.carry_from(from, onto)
+    }
+
+    /// Press a target and move it over a place of the page, else of the sidebar's list, as a person drags it, not yet
+    /// letting go; the step that lets go there, none where the place is not shown.
+    fn carry_from(&mut self, from: UiTargetId, onto: &Focus) -> Option<UiUserInput> {
+        let over = UiTargetTable::of(self.page_and_sidebar_places()).target(onto)?;
         self.send(press_on(from, UiClickCount::Single));
         self.send(drag_step(from, UiDragPhase::Start, from));
         self.send(drag_step(from, UiDragPhase::Move, over));
@@ -480,6 +494,12 @@ impl UiDescriptionReader {
         self.page()?.cursor_place()
     }
 
+    /// The names of the sidebar's list's rows as they show, headings by their marked titles.
+    pub fn sidebar_rows(&self) -> Vec<String> {
+        let rows = self.sidebar().into_iter().flat_map(|sidebar| &sidebar.list.rows);
+        rows.map(|row| row.name().to_string()).collect()
+    }
+
     /// The row the sidebar's cursor is on.
     pub fn sidebar_cursor(&self) -> Option<Focus> {
         self.sidebar.as_ref()?.list.cursor_place()
@@ -490,19 +510,26 @@ impl UiDescriptionReader {
         self.drag.as_ref()
     }
 
-    /// The place of the page the drag under way would land on, and how; none where it cannot land.
+    /// The place of the page or of the sidebar's list the drag under way would land on, and how; none where it cannot
+    /// land.
     pub fn landing(&self) -> Option<(Focus, LandingKind)> {
         let landing = self.dragged()?.landing?;
-        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
-        Some((UiTargetTable::of(places).place(landing.target)?.clone(), landing.kind))
+        let place =
+            UiTargetTable::of(self.page_and_sidebar_places()).place(landing.target)?.clone();
+        Some((place, landing.kind))
     }
 
     /// The place the drag under way came from: a place of the page, or a row of the sidebar's list.
     pub fn drag_from(&self) -> Option<Focus> {
         let from = self.dragged()?.from?;
+        UiTargetTable::of(self.page_and_sidebar_places()).place(from).cloned()
+    }
+
+    /// Every target of the page with the place it stands for, then every one of the sidebar's list.
+    fn page_and_sidebar_places(&self) -> Vec<(UiTargetId, Focus)> {
         let page = self.page().map(UiPageDescription::places).unwrap_or_default();
         let sidebar = self.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
-        UiTargetTable::of(page.into_iter().chain(sidebar).collect()).place(from).cloned()
+        page.into_iter().chain(sidebar).collect()
     }
 
     /// The subwindow over the page, as last shown.
