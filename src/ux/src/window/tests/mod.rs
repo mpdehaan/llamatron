@@ -1680,10 +1680,10 @@ fn enter_on_the_more_generators_add_row(
     window.session.navigation.trail_mut().top_mut().tab = Some(MORE_GENERATORS);
     window.session.navigation.give_keys(KeyRegion::Page);
     let before = page_rows(window);
-    let Some((add, true)) = before.last().cloned() else {
+    let Some((_, true)) = before.last() else {
         panic!("{address:?}: the list ends in the row that adds: {before:?}");
     };
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Row(add));
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::NewItem);
     window.perform(key(Key::Enter));
     before
 }

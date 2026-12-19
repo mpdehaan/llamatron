@@ -78,6 +78,39 @@ pub enum DropTrack {
 /// pattern, since a clip must play something.
 pub static REMOVE_CLIP_PATTERN: Operation = Operation::on_cell(remove_clip_pattern);
 
+/// A pattern dragged onto a row of a clip's Patterns, the pattern given as the answer: put in the clip's list at the
+/// row's place, the row a place past its last putting it after them, the cursor then on its row; refused for a pattern
+/// of another kind than the track's.
+pub static INSERT_CLIP_PATTERN: Operation = Operation::on_cell(insert_clip_pattern);
+
+/// A row of a clip's Patterns dragged to another place of the list, the place it takes given as the answer, counted
+/// from 0, the rows between closing up behind it; the cursor then on its row.
+pub static MOVE_CLIP_PATTERN: Operation = Operation::on_cell(move_clip_pattern);
+
+/// A row of a clip's Patterns a request acts on: the clip's cell, by its scene's place and its track, the patterns the
+/// clip plays, and the row's place among them.
+struct ClipRow {
+    index: usize,
+    track: TrackId,
+    names: Vec<String>,
+    row: usize,
+}
+
+impl ClipRow {
+    /// The row of the clip's list a request's target names, with the set read as it stands; none for another target.
+    fn of(scope: &EditScope<'_>, request: &Request) -> Option<ClipRow> {
+        let Target::Row { list, row } = &request.target else { return None };
+        let (index, track) = placed_cell(scope, list)?;
+        let names = clip_patterns(scope.read_scope()?, index, track);
+        Some(ClipRow { index, track, names, row: *row })
+    }
+
+    /// Writes the patterns the clip plays as the row's list now holds them; refused for none.
+    fn write(self, scope: &mut EditScope<'_>) -> Result<(), Refused> {
+        write_clip_patterns(scope, self.index, self.track, self.names)
+    }
+}
+
 /// The cell a request acts on: its scene and its track.
 fn cell(target: &Target) -> Option<(SceneId, TrackId)> {
     match target {
@@ -130,18 +163,55 @@ fn remove_clip_pattern(
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let Target::Row { list, row } = &request.target else { return Ok(Outcome::default()) };
-    let Some((index, track)) = placed_cell(scope, list) else { return Ok(Outcome::default()) };
-    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
-    let mut names = clip_patterns(read, index, track);
-    if names.len() <= 1 {
+    let Some(mut clip) = ClipRow::of(scope, request) else { return Ok(Outcome::default()) };
+    if clip.names.len() <= 1 {
         return Err(Refused::said(errors::ERR_CLIP_NEEDS_A_PATTERN.to_string()));
     }
-    if *row < names.len() {
-        names.remove(*row);
+    if clip.row < clip.names.len() {
+        clip.names.remove(clip.row);
     }
-    write_clip_patterns(scope, index, track, names)?;
+    clip.write(scope)?;
     Ok(Outcome::default())
+}
+
+/// The pattern answered put in the clip's list at the row's place, or after its last; refused for a pattern of another
+/// kind than the track's.
+fn insert_clip_pattern(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let (Some(mut clip), Some(Answer::Name(pattern))) =
+        (ClipRow::of(scope, request), request.answers.first())
+    else {
+        return Ok(Outcome::default());
+    };
+    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
+    read.song().check_clip_kind(read.setlist(), &ClipSlot::playing(pattern)?, clip.track)?;
+    clip.names.insert(clip.row.min(clip.names.len()), pattern.clone());
+    clip.write(scope)?;
+    Ok(Outcome::at(FocusAfter::PageRow(pattern.clone())))
+}
+
+/// The pattern of the row moved to the place answered, or to the last place where the answer is past it.
+fn move_clip_pattern(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let (Some(mut clip), Some(&Answer::Number(to))) =
+        (ClipRow::of(scope, request), request.answers.first())
+    else {
+        return Ok(Outcome::default());
+    };
+    if clip.row >= clip.names.len() {
+        return Ok(Outcome::default());
+    }
+    let moved = clip.names.remove(clip.row);
+    let to = usize::try_from(to).unwrap_or_default().min(clip.names.len());
+    clip.names.insert(to, moved.clone());
+    clip.write(scope)?;
+    Ok(Outcome::at(FocusAfter::PageRow(moved)))
 }
 
 /// The pattern answered put where it was dropped, the scene and the track made first where it names new ones: a clip

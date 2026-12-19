@@ -10,7 +10,7 @@
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
 // do, each shown whole or hidden whole, a chevron at each end with more past it (3920). A row a drag touches takes its
-// marks.
+// marks, and the heavy bar of a drag landing before it or after it stands along that edge of the row.
 import type {
   UiDragDescription,
   UiListDescription,
@@ -21,7 +21,7 @@ import type {
 import { UiGroupStyleValues } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 import { ColumnRow } from './ColumnRow';
-import { dragMarks } from './dragMarks';
+import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from './dragMarks';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
@@ -78,8 +78,10 @@ function Row({
     row.group !== null && 'group-heading',
     ...dragMarks(row.target, drag),
   ].filter(Boolean);
+  const beside = landingBeside(row.target, drag);
   return (
     <div class={['table-row', ...marks].join(' ')} data-target={row.target}>
+      {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
       {part.isFirst && <span class="cursor-mark" />}
       {row.cells.slice(part.start, part.end).map((cell, at) => (
         <span class={headings[part.start + at]?.is_ruled ? RULED_CELL : CELL}>{cell}</span>

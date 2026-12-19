@@ -1219,7 +1219,13 @@
   outline: var(--landing-line) solid var(--glass-ink);
 }
 
-.arrange-grid > .landing-bar {
+/* A table's row a drag would land before or after holds the bar, along its edge across the row. */
+.table-row:has(> .landing-bar) {
+  position: relative;
+}
+
+.arrange-grid > .landing-bar,
+.table-row > .landing-bar {
   position: absolute;
   z-index: 3;
   padding: 0;

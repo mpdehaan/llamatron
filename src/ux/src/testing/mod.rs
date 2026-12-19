@@ -26,6 +26,7 @@ use llamatron_session::launch::LaunchOptions;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
+use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
@@ -650,6 +651,7 @@ impl UiDescriptionReader {
             Focus::Tab(name) => return name.label(),
             Focus::Section(section) => Some(section.shown_name()),
             Focus::Row(name) => Some(name.as_str()),
+            Focus::NewItem => Some(MSG_WINDOW_ADD_ROW),
             Focus::Group(group) => return self.group_title(group),
             Focus::Field(id) => {
                 return self

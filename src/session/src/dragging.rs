@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A drag of a thing onto Arrange: what it carries, where it would land, how, and whether it can land there; put back
-//! by ESC, or dropped there as one undo step.
+//! A drag of a thing onto Arrange or a clip's Patterns: what it carries, where it would land, how, and whether it can
+//! land there; put back by ESC, or dropped there as one undo step.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
@@ -15,10 +15,14 @@ use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::Outcome;
+use llamatron_model::constants::tabs;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::ids::{SceneId, TrackId};
-use llamatron_model::objects::song::clip_patterns::DROP_PATTERN;
+use llamatron_model::objects::song::clip_patterns::{
+    DROP_PATTERN, INSERT_CLIP_PATTERN, MOVE_CLIP_PATTERN,
+};
+use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -29,17 +33,18 @@ use crate::navigation::page_address::PageAddress;
 use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
-/// What a drag carries: a scene or a track of Arrange, by its header, or an item of the sidebar's list, by its mode and
-/// name.
+/// What a drag carries: a scene or a track of Arrange, by its header, an item of the sidebar's list, by its mode and
+/// name, or a row of a clip's Patterns, by its name.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Carried {
     Scene(SceneId),
     Track(TrackId),
     Item { mode: SidebarMode, name: String },
+    Row(String),
 }
 
-/// How a drag would land on a place: a move, between the scene or the track there and the one before it or after it;
-/// or a drop onto the place.
+/// How a drag would land on a place: a move or an insertion, between the scene, the track or the row there and the one
+/// before it or after it; or a drop onto the place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum LandingKind {
@@ -117,8 +122,12 @@ impl DropEdit {
 }
 
 impl SetSession {
-    /// A drag begins, carrying a thing, over no place yet.
+    /// A drag begins, carrying a thing, over no place yet; a row of a page's list only where the page shows a clip's
+    /// Patterns, the one list whose rows move.
     pub fn start_drag(&mut self, carried: Carried) {
+        if matches!(carried, Carried::Row(_)) && self.shown_clip_list().is_none() {
+            return;
+        }
         self.drag = Some(Drag { carried, landing: None });
     }
 
@@ -163,13 +172,19 @@ impl SetSession {
         self.apply_result(result, &was_live)
     }
 
+    /// Where a thing carried over a place of the page on top would land: on Arrange, or on a clip's Patterns; none
+    /// elsewhere.
+    fn landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
+        match self.navigation.trail().top().address {
+            PageAddress::Arrange => self.arrange_landing(carried, over),
+            _ => self.clip_list_landing(carried, over),
+        }
+    }
+
     /// Where a thing carried over a place of Arrange would land: a scene between scenes, by a scene's header or a cell
     /// of its row, and a track between tracks, by a track's header or a cell of its column; an item of the sidebar's
-    /// list onto the place. None off Arrange, and for a scene or a track over a place of no scene or track.
-    fn landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
-        if self.navigation.trail().top().address != PageAddress::Arrange {
-            return None;
-        }
+    /// list onto the place. None for a scene or a track over a place of no scene or track, and for a row of a list.
+    fn arrange_landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
         Some(match carried {
             &Carried::Scene(id) => {
                 let scene = over.row_scene()?;
@@ -185,7 +200,36 @@ impl SetSession {
                 let edit = self.item_drop(*mode, name, &over);
                 self.checked_landing(over, LandingKind::Onto, edit)
             }
+            Carried::Row(_) => return None,
         })
+    }
+
+    /// Where a thing carried over a row of a clip's Patterns would land, the row that adds one standing for the place
+    /// after the last: a pattern of the sidebar's list put in at the row's place, before it; a row of the list moved
+    /// to the row's place, after it where it moves down, else before it. None off a clip's Patterns, over a row the
+    /// list no longer shows, and for anything else carried.
+    fn clip_list_landing(&self, carried: &Carried, over: Focus) -> Option<Landing> {
+        let cell = self.shown_clip_list()?;
+        let ArrangePlace::Cell { scene, track } = cell else { return None };
+        let song = self.document.song();
+        let names = ClipRef { scene: song.scene_index(scene)?, track }.patterns(song)?;
+        let at = match &over {
+            Focus::Row(name) => Some(names.iter().position(|each| each == name)?),
+            Focus::NewItem => None,
+            _ => return None,
+        };
+        let is_playing = self.playback.transport().is_playing();
+        let list = Box::new(Target::Arranged { place: cell, is_playing });
+        let (edit, kind) = clip_list_edit(carried, list, &names, at)?;
+        Some(self.checked_landing(over, kind, Ok(edit)))
+    }
+
+    /// The cell of the clip whose Patterns the page on top shows; none on any other page or tab.
+    fn shown_clip_list(&self) -> Option<ArrangePlace> {
+        let visit = self.navigation.trail().top();
+        let PageAddress::Clip { track, scene } = visit.address else { return None };
+        let is_shown = visit.shown_tab(self.document.scope()) == Some(tabs::PATTERNS);
+        is_shown.then_some(ArrangePlace::Cell { scene, track })
     }
 
     /// A scene or a track landing on the header of another of its kind, its place, taking its place: before it or
@@ -249,4 +293,35 @@ impl SetSession {
         };
         Some(rows)
     }
+}
+
+/// What letting a thing go on a row of a clip's Patterns changes, by the row's place among the clip's patterns, none
+/// for the row that adds one, and how it lands there: a pattern of the sidebar's list put in at the row's place, or
+/// after the last, before the row; a row of the list moved to the row's place, after it where it moves down, else
+/// before it, or to the last place. None for anything else carried, and for a row the list no longer shows.
+fn clip_list_edit(
+    carried: &Carried,
+    list: Box<Target>,
+    names: &[String],
+    at: Option<usize>,
+) -> Option<(DropEdit, LandingKind)> {
+    let (operation, row, answer, kind) = match carried {
+        Carried::Item { mode: SidebarMode::Patterns, name } => {
+            let row = at.unwrap_or(names.len());
+            (&INSERT_CLIP_PATTERN, row, Answer::Name(name.clone()), LandingKind::Before)
+        }
+        Carried::Row(moved) => {
+            let from = names.iter().position(|each| each == moved)?;
+            let to = at.unwrap_or(names.len().saturating_sub(1));
+            let kind = if at.is_some_and(|at| from < at) {
+                LandingKind::After
+            } else {
+                LandingKind::Before
+            };
+            (&MOVE_CLIP_PATTERN, from, Answer::Number(i64::try_from(to).ok()?), kind)
+        }
+        _ => return None,
+    };
+    let request = Request { target: Target::Row { list, row }, answers: vec![answer] };
+    Some((DropEdit::Operation(operation, request), kind))
 }

@@ -479,6 +479,7 @@ fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_s
 fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     details::the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_and_scene(&mut tour);
+    details::a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(&mut tour);
     tour.finish();
 }
 

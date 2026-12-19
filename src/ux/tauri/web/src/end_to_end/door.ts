@@ -9,12 +9,11 @@ import { onDoorStep } from '../bridge';
 import type { Role } from '../generated/descriptions';
 import { LandingKindValues, RoleValues, UiUserInputKinds } from '../generated/descriptions';
 import { lastAnswer, send, targetElement } from '../input';
-import { ACROSS, LANDING_BAR } from '../looks/Arrange';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { CANNOT_LAND, DRAG_LABEL } from '../shell/DragLabel';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
-import { DRAG_FROM, DRAG_ONTO } from '../widgets/dragMarks';
+import { ACROSS, DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_FRAME } from '../widgets/scrolling';
 import {

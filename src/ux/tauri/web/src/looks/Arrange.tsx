@@ -16,7 +16,6 @@
 // under way, the box it came from and the box it would be dropped on take every drag's marks, and a move's heavy bar
 // stands along the edge of the scene's row or the track's column it would land before or after, across the grid.
 import {
-  LandingKindValues,
   type UiArrangeCell,
   type UiArrangeDescription,
   type UiDragDescription,
@@ -25,7 +24,7 @@ import {
   type UiTrackGroup,
 } from '../generated/descriptions';
 import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
-import { dragMarks } from '../widgets/dragMarks';
+import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
 import { BoxPlayHead } from '../widgets/PlayHead';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
@@ -267,9 +266,7 @@ const HEADERS_LINE = 1;
 const FIRST_SCENE_LINE = 2;
 const FIRST_TRACK_LINE = 2;
 const EVERY_LINE = '1 / -1';
-/** The class of a move's bar; and of a bar across a scene's row, and down a track's column. */
-export const LANDING_BAR = 'landing-bar';
-export const ACROSS = 'across';
+/** The class of a bar down a track's column. */
 const DOWN = 'down';
 
 /** The grid's lines round one row or one column, by its first line: both written, since a box placed on the grid out
@@ -298,12 +295,13 @@ function barPlace(arrange: UiArrangeDescription, target: UiTargetId): UiBarPlace
 /** A move's heavy bar, along the edge before or after the scene's row or the track's column it would land by, across
  * the whole grid. */
 function LandingBar({ arrange, drag }: { arrange: UiArrangeDescription; drag: UiDragDescription | null }) {
-  const landing = drag?.landing;
-  const place = landing && landing.kind !== LandingKindValues.Onto ? barPlace(arrange, landing.target) : null;
-  if (!landing || !place) {
+  const target = drag?.landing?.target;
+  const kind = target === undefined ? null : landingBeside(target, drag);
+  const place = target === undefined || kind === null ? null : barPlace(arrange, target);
+  if (kind === null || place === null) {
     return null;
   }
-  return <div class={`${LANDING_BAR} ${place.way} ${landing.kind}`} style={place.lines} />;
+  return <div class={`${LANDING_BAR} ${place.way} ${kind}`} style={place.lines} />;
 }
 
 export function Arrange({ arrange, drag }: { arrange: UiArrangeDescription; drag: UiDragDescription | null }) {

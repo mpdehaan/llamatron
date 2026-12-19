@@ -73,10 +73,12 @@ impl UiListDescription {
         self.rows.get(row).map(|picked| picked.target)
     }
 
-    /// Every row's target with the place it stands for: a group's heading by its group, any other row by its name.
+    /// Every row's target with the place it stands for: a group's heading by its group, the row that adds an item as
+    /// itself, any other row by its name.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let place = |row: &UiListRow| match &row.group {
             Some(group) => Focus::Group(group.clone()),
+            None if row.is_new_item => Focus::NewItem,
             None => Focus::Row(row.name().to_string()),
         };
         self.rows.iter().map(|row| (row.target, place(row))).collect()

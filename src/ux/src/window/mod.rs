@@ -43,6 +43,8 @@ mod arrange_edits_tests;
 #[cfg(test)]
 mod chords_editor_tests;
 #[cfg(test)]
+mod clip_patterns_dragging_tests;
+#[cfg(test)]
 mod dragging_tests;
 #[cfg(test)]
 mod groove_editor_tests;
@@ -1071,8 +1073,8 @@ impl UiWindow {
             }
             UiPageMove::Nothing => {}
             UiPageMove::Edit(name, input) => self.edit_field(name, input),
-            UiPageMove::AddRow(place) => {
-                visit.cursor = Some(place);
+            UiPageMove::AddRow => {
+                visit.cursor = Some(Focus::NewItem);
                 self.add_on_page();
             }
             UiPageMove::OpenRow(place) => self.open_listed(&place),

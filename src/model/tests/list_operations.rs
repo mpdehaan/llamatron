@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The operations on Arrange's scenes, tracks and cells and on the lists' items, applied as a front end runs them: Insert
 //! scene, Solo, a pattern dropped on a cell, a scene or a track dragged onto another, Add on the Scales and Grooves
-//! lists, Copy, `Bksp` on a clip's Patterns and on More Generators, and a kit's voice renamed; each outcome and each
+//! lists, Copy, `Bksp` on a clip's Patterns and on More Generators, a pattern dropped on and a row moved along a clip's
+//! Patterns, and a kit's voice renamed; each outcome and each
 //! refusal.
 
 use llamatron_core::editing::described::HasSettings as _;
@@ -29,7 +30,8 @@ use llamatron_model::objects::scene::new_scene::INSERT_SCENE;
 use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
-    DropPlace, DropTrack, ADD_CLIP_HERE, ADD_TO_CLIP, DROP_PATTERN, REMOVE_CLIP_PATTERN,
+    DropPlace, DropTrack, ADD_CLIP_HERE, ADD_TO_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
+    MOVE_CLIP_PATTERN, REMOVE_CLIP_PATTERN,
 };
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::ADD_TRACK;
@@ -43,6 +45,8 @@ use llamatron_strings::{fill, named};
 
 use crate::operations::{apply, listed_pattern, one_song_set, RIFF, SECOND_RIFF, SONG};
 
+/// A third pattern a clip's Patterns takes.
+const THIRD_RIFF: &str = "high riff";
 /// The name a kit's first voice is given.
 const SNARE_NAME: &str = "snare crack";
 /// A voice's name typed as nothing, which gives it back its slot's.
@@ -298,6 +302,43 @@ fn bksp_on_a_clips_pattern_takes_it_out_and_its_last_pattern_is_refused() {
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF], "the last stays");
 }
 
+/// A row of a clip's Patterns, by its place, counted from 0.
+fn clip_row(cell: ArrangePlace, row: usize) -> Target {
+    Target::Row { list: Box::new(arranged(cell)), row }
+}
+
+#[test]
+fn a_pattern_dropped_on_a_clips_patterns_goes_in_at_the_rows_place_or_after_the_last() {
+    let (mut set, cell) = clip_of_two_patterns().expect("a clip of two patterns");
+    let (scene, track) = first_cell(&set).expect("the first cell");
+    add_pattern(&mut set, THIRD_RIFF).expect("a third riff");
+    let third = || vec![Answer::Name(THIRD_RIFF.to_string())];
+    let after = focus_after(&mut set, &INSERT_CLIP_PATTERN, clip_row(cell, SECOND_PLACE), third());
+    assert_eq!(after, Some(FocusAfter::PageRow(THIRD_RIFF.to_string())), "the cursor on its row");
+    assert_eq!(clip_patterns(&set, scene, track), [RIFF, THIRD_RIFF, SECOND_RIFF]);
+    let past_the_last = clip_patterns(&set, scene, track).len();
+    apply(&mut set, &INSERT_CLIP_PATTERN, clip_row(cell, past_the_last), third())
+        .expect("put in after the last");
+    assert_eq!(clip_patterns(&set, scene, track), [RIFF, THIRD_RIFF, SECOND_RIFF, THIRD_RIFF]);
+}
+
+#[test]
+fn a_row_of_a_clips_patterns_moved_down_or_up_takes_the_place_answered() {
+    let (mut set, cell) = clip_of_two_patterns().expect("a clip of two patterns");
+    let (scene, track) = first_cell(&set).expect("the first cell");
+    add_pattern(&mut set, THIRD_RIFF).expect("a third riff");
+    let third = vec![Answer::Name(THIRD_RIFF.to_string())];
+    apply(&mut set, &INSERT_CLIP_PATTERN, clip_row(cell, THIRD_PLACE), third).expect("a third row");
+    let to = |place: usize| vec![Answer::Number(i64::try_from(place).expect("a small place"))];
+    let down =
+        focus_after(&mut set, &MOVE_CLIP_PATTERN, clip_row(cell, FIRST_PLACE), to(THIRD_PLACE));
+    assert_eq!(down, Some(FocusAfter::PageRow(RIFF.to_string())), "the cursor on its row");
+    assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF, THIRD_RIFF, RIFF]);
+    apply(&mut set, &MOVE_CLIP_PATTERN, clip_row(cell, THIRD_PLACE), to(FIRST_PLACE))
+        .expect("moved up");
+    assert_eq!(clip_patterns(&set, scene, track), [RIFF, SECOND_RIFF, THIRD_RIFF]);
+}
+
 #[test]
 fn bksp_on_more_generators_takes_the_generator_of_the_row_out_of_the_list() {
     let mut set = one_song_set().expect("a set of one song");
@@ -348,6 +389,8 @@ fn each_operation_of_a_target_it_does_not_take_changes_nothing() {
         &MOVE,
         &COPY,
         &REMOVE_CLIP_PATTERN,
+        &INSERT_CLIP_PATTERN,
+        &MOVE_CLIP_PATTERN,
         &UNLIST_GENERATOR,
         &RENAME_VOICE,
     ];

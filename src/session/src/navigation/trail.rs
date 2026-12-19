@@ -102,6 +102,14 @@ impl PageVisit {
         }
     }
 
+    /// The tab the page shows: the one chosen, else its first; none for a page of no tabs.
+    pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<TabName> {
+        self.tab.or_else(|| {
+            let object = self.address.page_object(scope)?;
+            Page::of(&object).tabs(&object, scope).first().map(|tab| tab.name)
+        })
+    }
+
     /// Whether the page is the set's page on a tab of a name, its first, Set, where it names none.
     pub fn is_set_page_tab(&self, name: TabName) -> bool {
         self.address == PageAddress::SetFile && self.tab.unwrap_or(tabs::SET) == name

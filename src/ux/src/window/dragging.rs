@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A press of the main button until it is let go. Let go where it was pressed, it is a click: on the sidebar's row it
-//! shows the row's page. Moved off a scene's or a track's header, or a row of the sidebar's Patterns, Grooves or Scales,
-//! it starts the session's drag of what it was pressed on, each step telling the session the place of the page under
+//! shows the row's page. Moved off a scene's or a track's header, a row of the sidebar's Patterns, Grooves or Scales, or
+//! a row of a page's list, it starts the session's drag of what it was pressed on, each step telling the session the place of the page under
 //! the pointer, and let go, the session drops it there; called off, the drag is put back. A note of the piano roll moves
 //! or stretches with the pointer; any other drag, such as along a gauge, goes to the page.
 
@@ -36,12 +36,14 @@ pub enum UiPressOrigin {
 }
 
 impl UiPressOrigin {
-    /// What a drag of what was pressed carries onto Arrange: a scene or a track by its header, or a row of a list whose
-    /// items a place names; none for anything else.
+    /// What a drag of what was pressed carries: a scene or a track by its header, a row of the sidebar's list whose
+    /// items a place names, or a row of a page's list, which the session carries only on a clip's Patterns; none for
+    /// anything else.
     fn carried(&self) -> Option<Carried> {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
             &UiPressOrigin::Page(Focus::TrackHeader(id)) => Some(Carried::Track(id)),
+            UiPressOrigin::Page(Focus::Row(name)) => Some(Carried::Row(name.clone())),
             UiPressOrigin::Sidebar { mode, name, .. } => {
                 let is_named_by_places = matches!(
                     mode,

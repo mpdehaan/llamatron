@@ -23,6 +23,17 @@ its settings.
 | `Bksp` | Removes the pattern from the clip. A clip needs at least one. |
 | `L` | Listens to the clip, over and over, until `L` is pressed again |
 
+| Where | Mouse | What it does |
+| --- | --- | --- |
+| A pattern in the sidebar | Drag onto a row | Puts the pattern in the clip's list at that row's place |
+| A pattern in the sidebar | Drag onto `+ Add` | Puts the pattern last in the clip's list |
+| A row of the list | Drag onto another row | Moves the pattern to that row's place |
+| A row of the list | Drag onto `+ Add` | Moves the pattern last |
+
+While a pattern is dragged, a heavy bar between two rows shows where it would
+go. A pattern of another kind than the track's cannot go in. `ESC` puts the
+pattern back.
+
 The Listen and Stop buttons under the tabs do the same as `L`. Listen plays
 the clip as it sounds in its scene. If no track of the song can sound, it
 plays through FluidSynth.

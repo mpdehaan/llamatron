@@ -77,10 +77,10 @@ fn move_of(
         UiPageInput::Click(Focus::Field(name), UiClickCount::Double) => {
             field_key(details, name, Key::Enter)
         }
-        UiPageInput::Click(place @ Focus::Row(_), clicks) => {
+        UiPageInput::Click(place @ (Focus::Row(_) | Focus::NewItem), clicks) => {
             match opened_from_list(details, place) {
                 // One click on the row that adds to the list adds, as a `+` of Arrange does; two open any other row.
-                adding @ UiPageMove::AddRow(_) => adding,
+                UiPageMove::AddRow => UiPageMove::AddRow,
                 opening if *clicks == UiClickCount::Double => opening,
                 _ => UiPageMove::Cursor(place.clone()),
             }
@@ -182,7 +182,9 @@ fn press(
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
         (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
             .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
-        (Key::Enter, Some(place @ Focus::Row(_))) => opened_from_list(details, place),
+        (Key::Enter, Some(place @ (Focus::Row(_) | Focus::NewItem))) => {
+            opened_from_list(details, place)
+        }
         (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         _ if details.list.is_some() && command_keys(Command::Add).keys.contains(&key) => {
             adding_row(details)

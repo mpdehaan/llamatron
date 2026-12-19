@@ -33,10 +33,10 @@ pub(crate) struct UiSidebarShown {
 /// What the pattern group says under the pointer, and the title of the picker it opens.
 const PATTERN_GROUP: &str = "Pattern group";
 /// The mode whose list has groups, the mode with no items, and two places this close are one place.
-const PATTERNS: &str = "Patterns";
+pub(crate) const PATTERNS: &str = "Patterns";
 /// The keys that choose the Scales mode and the Patterns mode.
 const SCALES_KEY: &str = "Control+l";
-const PATTERNS_KEY: &str = "Control+p";
+pub(crate) const PATTERNS_KEY: &str = "Control+p";
 const GENERATORS: &str = "Generators";
 const SAME_PLACE: f64 = 0.5;
 /// The most a scroll mark's block stands from where it belongs, its place and height rounded to whole pixels.

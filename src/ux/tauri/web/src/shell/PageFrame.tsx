@@ -78,7 +78,7 @@ export function PageFrame({ path, color, page, subwindow, drag }: Frame) {
         <div class="glass">{under.current && <Look page={under.current} drag={drag} />}</div>
         {details && (
           <div class="glass arriving" key="details">
-            <Details details={details} />
+            <Details details={details} drag={drag} />
           </div>
         )}
         {leaving.current && (

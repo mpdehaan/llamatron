@@ -49,9 +49,12 @@ use llamatron_model::commands::menus::SystemMenuItem;
 use llamatron_session::input::key::Key;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
+use llamatron_ux::description::list::UiListRow;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
-use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
+use llamatron_ux::testing::constants::{
+    ENGINE_FIELD, INSTRUMENT_SIDE, PATTERNS_TAB, TEST_SCENE, TEST_TRACK,
+};
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
@@ -175,6 +178,28 @@ pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
         (engine, tab_titles(&reader))
     };
     others.map(tabs).collect()
+}
+
+/// The patterns the tests' clip plays, by name, and the first pattern the sidebar's Patterns mode lists that the clip
+/// does not play, of the clip's kind: one shown with the icon its first pattern's row shows.
+#[cfg(test)]
+pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double), "the clip opens");
+    assert!(reader.click(PATTERNS_TAB, UiClickCount::Single), "the clip has a Patterns tab");
+    let rows = reader.details().and_then(|page| page.list.clone()).map(|list| list.rows);
+    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
+    let played: Vec<String> = rows.map(|row| row.name().to_string()).collect();
+    assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
+    let listed = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let first = listed.iter().find(|row| played.first().is_some_and(|name| name == row.name()));
+    let icon = first.and_then(|row| row.icon);
+    let is_another = |row: &&UiListRow| {
+        row.icon.is_some() && row.icon == icon && !played.iter().any(|name| name == row.name())
+    };
+    let another =
+        listed.iter().find(is_another).expect("the set has another pattern of the clip's kind");
+    (played, another.name().to_string())
 }
 
 /// The tests' set's pattern groups as the sidebar's Patterns mode offers them, each by its name with its patterns'

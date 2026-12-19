@@ -4,14 +4,20 @@
 // The details look on the glass, its caption standing above the glass on a strip of its own: first the object's sides
 // and tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
-// a drawing over the rest, such as a dialog's remarks above its fields; a list such as a clip's patterns, its column groups top to bottom from the left, an effect block's or a Modulators
+// a drawing over the rest, such as a dialog's remarks above its fields; a list such as a clip's patterns, with the
+// marks of the drag under way, its column groups top to bottom from the left, an effect block's or a Modulators
 // slot's columns in a box of their own, a table of fields such as the Mod Matrix's, as tall as the page's tallest
 // tab's so that nothing under them moves from tab to tab; two blank lines under them a drawing as the terminal draws
 // it, as a scale's keyboard, or directly under a header of fields, as a pattern's piano roll; and under the drawing, sections that open and close, as a
 // pattern's steps', and over them the one line of the moment playing; two blank lines under the tab box, the page's own buttons,
 // drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
-import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
+import type {
+  UiColumnDescription,
+  UiDetailsDescription,
+  UiDragDescription,
+  UiTargetId,
+} from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { Drawing } from '../widgets/Drawing';
 import { ColumnRow } from '../widgets/ColumnRow';
@@ -64,7 +70,7 @@ function hasPlayHead(details: UiDetailsDescription): boolean {
   return drawings.some((drawing) => drawing?.drawing.play_head);
 }
 
-export function Details({ details }: { details: UiDetailsDescription }) {
+export function Details({ details, drag = null }: { details: UiDetailsDescription; drag?: UiDragDescription | null }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
   useGlassRoom(box, details.grid?.drawing.line_kind ?? null);
@@ -80,7 +86,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
           {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
           {(details.list || details.groups.length > 0 || details.table) && (
             <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
-              {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
+              {details.list && <GlassTable list={details.list} cursor={details.cursor} drag={drag} />}
               {details.groups.map((group) => (
                 <ColumnRow style={group.style}>
                   {boxes(group.columns).map((run) =>

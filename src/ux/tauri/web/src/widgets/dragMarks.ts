@@ -4,12 +4,28 @@
 // The marks a drag under way puts on the boxes it touches, one look for every drag (3356 A): the box it came from
 // dashed and dim, and a heavy outline on the box it would be dropped on; a move's heavy bar between two boxes is drawn
 // by the look that lays the boxes out.
-import { LandingKindValues, type UiDragDescription, type UiTargetId } from '../generated/descriptions';
+import {
+  type LandingKind,
+  LandingKindValues,
+  type UiDragDescription,
+  type UiTargetId,
+} from '../generated/descriptions';
 
 /** The class of the box a drag came from. */
 export const DRAG_FROM = 'drag-from';
 /** The class of the box a drag would be dropped on. */
 export const DRAG_ONTO = 'drag-onto';
+
+/** The class of a move's or an insertion's bar; and of a bar across a row. */
+export const LANDING_BAR = 'landing-bar';
+export const ACROSS = 'across';
+
+/** How a drag would land beside the box of a target, before it or after it, where its bar stands on the box's edge;
+ * none where it would land elsewhere or onto the box. */
+export function landingBeside(target: UiTargetId, drag: UiDragDescription | null): LandingKind | null {
+  const landing = drag?.landing;
+  return landing?.target === target && landing.kind !== LandingKindValues.Onto ? landing.kind : null;
+}
 
 /** The classes a box of a target takes from the drag under way, none where nothing is dragged. */
 export function dragMarks(target: UiTargetId, drag: UiDragDescription | null): string[] {

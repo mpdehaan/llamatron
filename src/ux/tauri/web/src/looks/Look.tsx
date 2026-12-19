@@ -15,6 +15,6 @@ export function Look({ page, drag = null }: { page: UiPageDescription; drag?: Ui
     case UiPageDescriptionLooks.List:
       return <List list={page} />;
     case UiPageDescriptionLooks.Details:
-      return <Details details={page} />;
+      return <Details details={page} drag={drag} />;
   }
 }

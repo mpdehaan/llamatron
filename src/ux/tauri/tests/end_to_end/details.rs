@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
-//! pages naming them, and a clip's pattern opens over it; every tab of both sides of a track's page shows its own rows;
+//! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's Patterns is drawn landing
+//! before the row under the pointer; every tab of both sides of a track's page shows its own rows;
 //! a tab's columns move in blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box,
 //! a drag on a gauge changes its value, a double click on a gauge or a stepped number opens its box, a stepped value
 //! moves no field, a click where nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab
@@ -11,16 +12,20 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_ux::description::details::UiDetailsDescription;
-use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
+use llamatron_ux::testing::constants::{
+    ENGINE_FIELD, INSTRUMENT_SIDE, PATTERNS_TAB, TEST_SCENE, TEST_TRACK,
+};
 use serde::Deserialize;
 
-use crate::constants::{DOWN, DROPDOWN_PICTURE, LEFT, RIGHT, UNDO, UP};
+use crate::arrange::UiDragShown;
+use crate::constants::{DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, LEFT, RIGHT, UNDO, UP};
 use crate::lists::UiSidebarShown;
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
-use crate::{menus, UiDoorStep, UiPageDoor};
+use crate::{lists, menus, UiDoorStep, UiPageDoor};
 
 /// How the caption of a pattern's page opened from a clip names what it edits.
 const PATTERN_CAPTION: &str = "PATTERN:";
@@ -484,6 +489,36 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
         opened.caption.contains(PATTERN_CAPTION),
         format!("the clip's pattern opens {opened:?}"),
     );
+    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// The tests' clip opened from Arrange on its Patterns tab, the sidebar on its Patterns mode: a pattern of the clip's
+/// kind it does not play, dragged from the sidebar over the clip's first pattern and not let go, is drawn landing
+/// before that row; ESC puts it back, then Back to Arrange.
+pub(crate) fn a_pattern_dragged_over_a_clips_patterns_is_drawn_landing_before_the_row(
+    tour: &mut UiTour,
+) {
+    let (played, another) = crate::clip_patterns_and_another(lists::PATTERNS);
+    let first = played.first().expect("the tests' clip plays a pattern").clone();
+    let arrange = crate::test_arrange();
+    let scene = arrange.scenes.iter().position(|row| row.header.name == TEST_SCENE);
+    let track = arrange.tracks().find(|each| each.name == TEST_TRACK).map(|each| each.id);
+    let (Some(scene), Some(track)) = (scene, track) else {
+        panic!("Arrange shows the tests' track and scene");
+    };
+    let place = Focus::Clip { track, scene: arrange.scenes[scene].header.id };
+    let mut cells = arrange.grid().into_iter().flatten().flatten();
+    let target = cells.find(|(_, at)| *at == place).map(|(target, _)| target);
+    tour.click_place(target.expect("Arrange shows the tests' clip"), DOUBLE_CLICK);
+    tour.click(PATTERNS_TAB);
+    tour.press(&[lists::PATTERNS_KEY]);
+    let dragged = UiDoorStep::DragOver { from: another.clone(), onto: first.clone() };
+    let shown: UiDragShown = tour.ask(&dragged);
+    tour.expect(
+        shown.is_bar_drawn(&another, LandingKind::Before),
+        format!("the drag of {another} over {first} on the clip's Patterns is drawn: {shown:?}"),
+    );
+    tour.press(&[ESCAPE_KEY]);
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 

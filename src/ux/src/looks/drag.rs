@@ -14,7 +14,7 @@ use crate::description::page::UiPageDescription;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// A drag as the page draws it: a scene by its header's name alone, a track by its header's icon and name, an item of
-/// the sidebar's list by its row's icon and first cell; its landing where the page shows the place and it can land.
+/// the sidebar's list by its row's icon and first cell, a row of a page's list by its name alone; its landing where the page shows the place and it can land.
 pub fn describe_drag(
     drag: &Drag,
     page: &UiPageDescription,
@@ -50,6 +50,10 @@ pub fn describe_drag(
             let row = sidebar.rows.iter().find(|row| Some(row.target) == from);
             let shown = row.and_then(|row| row.cells.first()).unwrap_or(name);
             described(row.and_then(|row| row.icon), shown, from)
+        }
+        (Carried::Row(name), _) => {
+            let from = UiTargetTable::of(page.places()).target(&Focus::Row(name.clone()));
+            described(None, name, from)
         }
         _ => described(None, "", None),
     }

@@ -122,13 +122,27 @@ pub(crate) struct UiGridCursor {
 /// the kind of the move's bar where one stands and whether it stands on the edge of the place dragged onto that its
 /// kind names, whether a box is outlined as where it would be dropped, and whether the pointer says it cannot land.
 #[derive(Deserialize, Debug)]
-struct UiDragShown {
+pub(crate) struct UiDragShown {
     label: Option<String>,
     is_from_marked: bool,
     bar: Option<LandingKind>,
     is_bar_on_edge: bool,
     is_outlined: bool,
     cannot_land: bool,
+}
+
+impl UiDragShown {
+    /// Whether the drag of the thing named is drawn as one landing before or after the place under the pointer: its
+    /// name alone on the label, the place it came from marked, the bar of that kind on that edge of the place, no box
+    /// outlined, and the pointer not saying it cannot land.
+    pub(crate) fn is_bar_drawn(&self, carried: &str, kind: LandingKind) -> bool {
+        self.label.as_deref() == Some(carried)
+            && self.is_from_marked
+            && self.bar == Some(kind)
+            && self.is_bar_on_edge
+            && !self.is_outlined
+            && !self.cannot_land
+    }
 }
 
 /// The scenes' names after a drag was let go.
@@ -343,12 +357,7 @@ pub(crate) fn a_scene_dragged_onto_another_takes_its_place(tour: &mut UiTour) {
         crate::test_arrange().scenes.iter().map(|row| row.header.name.clone()).collect();
     let (from, onto) = (before[0].clone(), before[DROPPED_ON].clone());
     let shown: UiDragShown = tour.ask(&UiDoorStep::DragOver { from: from.clone(), onto });
-    let is_drawn = shown.label.as_ref() == Some(&from)
-        && shown.is_from_marked
-        && shown.bar == Some(LandingKind::After)
-        && shown.is_bar_on_edge
-        && !shown.is_outlined
-        && !shown.cannot_land;
+    let is_drawn = shown.is_bar_drawn(&from, LandingKind::After);
     tour.expect(is_drawn, format!("the drag of {from} over the third scene is drawn: {shown:?}"));
     tour.stop_named(SCENE_DRAGGED);
     let dropped: UiDroppedScenes = tour.ask(&UiDoorStep::LetGo);
