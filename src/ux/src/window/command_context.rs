@@ -154,7 +154,7 @@ impl UiWindow {
             (Fact::OnPatternRow, self.is_on_pattern_row()),
             (Fact::OnModeIcons, self.is_on_mode_icons()),
             (Fact::OffersRename, self.offers(ListActionKind::Rename)),
-            (Fact::OnGroupName, self.is_on_group_name()),
+            (Fact::OnGroupHeading, self.group_under_cursor().is_some()),
         ]
     }
 

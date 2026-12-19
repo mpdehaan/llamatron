@@ -9,8 +9,7 @@
 // starting on the line the page's glass starts on, holding at its top the box its list is filtered by, an outlined
 // field on the glass which has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
-// width but where the group's field stands beside it, in a mode with groups, the group filtering the list as the
-// text does; and under them the list, scrolling inside the pane, its scroll mark at its right edge standing only where
+// width; and under it the list, scrolling inside the pane, its scroll mark at its right edge standing only where
 // it holds more than it shows (LCD.8); and at the glass's foot the mode's buttons, drawn on the glass by their words as
 // every button on the glass is, the one under the keys' cursor inverted while the keys are there. A row dragged from
 // the list is marked as every drag's starting place is.
@@ -95,16 +94,6 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
                 data-keys="Filter"
                 ref={box}
               />
-              {sidebar.group && (
-                <span
-                  class={keysIn === 'Group' ? 'group cursor' : 'group'}
-                  data-target={sidebar.group.target}
-                  title={sidebar.group.hint}
-                >
-                  <span class="group-name">{sidebar.group.title}</span>
-                  <span class="picker-mark" />
-                </span>
-              )}
             </div>
             <div class="sidebar-list" ref={frame}>
               <div class={SCROLL_AREA} ref={area}>

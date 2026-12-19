@@ -100,66 +100,41 @@ impl SidebarMode {
     }
 }
 
-/// A group of a mode's rows: its title where the mode has groups, its rows, and the groups its rows stand under, each
-/// under its heading, where it shows them so.
+/// A mode's rows, and the groups they stand under, each under its heading, where it shows them so.
 pub struct ModeRows {
-    pub title: Option<String>,
     pub rows: Vec<ListedRow>,
     pub headings: Vec<ListGroup>,
 }
 
-/// The groups the rows of every item stand under, each under its heading (LCD.8): the set's named groups in order, then
-/// the group of the items in none where it holds any; none where another group is shown or the set has no named group.
-fn headed_groups(groups: &[ListGroup], shown: &ListGroup) -> Vec<ListGroup> {
-    if shown.kind != ListGroupKind::Every {
-        return Vec::new();
-    }
-    let parts = groups.iter().filter(|group| group.kind != ListGroupKind::Every);
-    let (ungrouped, named): (Vec<&ListGroup>, Vec<&ListGroup>) =
-        parts.partition(|group| group.kind == ListGroupKind::Ungrouped);
+/// The groups the rows stand under, each under its heading (LCD.8): the set's named groups in order, then the group of
+/// the items in none where it holds any; none where the set has no named group.
+fn headed_groups(groups: Vec<ListGroup>) -> Vec<ListGroup> {
+    let (ungrouped, named): (Vec<ListGroup>, Vec<ListGroup>) =
+        groups.into_iter().partition(|group| group.kind == ListGroupKind::Ungrouped);
     if named.is_empty() {
         return Vec::new();
     }
     let held = ungrouped.into_iter().filter(|group| !group.names.is_empty());
-    named.into_iter().chain(held).cloned().collect()
-}
-
-/// The group at a place among groups, taken round; none where there are none.
-pub fn group_at(groups: &[ListGroup], place: usize) -> Option<&ListGroup> {
-    groups.get(place % groups.len().max(1))
+    named.into_iter().chain(held).collect()
 }
 
 impl SidebarMode {
-    /// The groups of the mode's rows in the set, in order, as its list declares them; none in a mode of one group.
-    pub fn groups(self, scope: ReadScope<'_>) -> Vec<ListGroup> {
-        match self.list().rows {
-            ListRows::Grouped { groups, .. } => groups(scope),
-            ListRows::Every(_) => Vec::new(),
-        }
-    }
-
-    /// The group of the mode's rows its list shows, its place among the mode's groups taken round, else the one group
-    /// of every row; only that group's rows are built. The rows of a list a person adds to stand in the order of the
-    /// names it shows, whatever their letters' case, the file's order left as it is.
-    pub fn rows_of_group(self, scope: ReadScope<'_>, place: usize) -> ModeRows {
+    /// The mode's rows, under their groups' headings where its list has groups. The rows of a list a person adds to
+    /// stand in the order of the names it shows, whatever their letters' case, the file's order left as it is.
+    pub fn rows(self, scope: ReadScope<'_>) -> ModeRows {
         let list = self.list();
-        let mut group = match list.rows {
-            ListRows::Every(rows) => {
-                ModeRows { title: None, rows: rows(scope), headings: Vec::new() }
-            }
+        let mut shown = match list.rows {
+            ListRows::Every(rows) => ModeRows { rows: rows(scope), headings: Vec::new() },
             ListRows::Grouped { groups, rows } => {
                 let groups = groups(scope);
-                let shown = group_at(&groups, place);
-                ModeRows {
-                    title: shown.map(|shown| shown.title.clone()),
-                    rows: shown.map_or_else(Vec::new, |shown| rows(scope, &shown.names)),
-                    headings: shown.map_or_else(Vec::new, |shown| headed_groups(&groups, shown)),
-                }
+                let names: Vec<String> =
+                    groups.iter().flat_map(|group| group.names.clone()).collect();
+                ModeRows { rows: rows(scope, &names), headings: headed_groups(groups) }
             }
         };
         if list.is_added_to {
-            group.rows.sort_by_key(|row| name_order((list.label)(&row.name)));
+            shown.rows.sort_by_key(|row| name_order((list.label)(&row.name)));
         }
-        group
+        shown
     }
 }

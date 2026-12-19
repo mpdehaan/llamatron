@@ -441,13 +441,11 @@ body {
   padding: var(--gap);
 }
 
-/* The box the sidebar's list is filtered by and, beside it where the mode has groups, the group's field: the box
-   takes the row's whole width where the mode has no groups, so that only its right edge differs from mode to mode,
-   never its left edge, its height or its row. Both are fields drawn on the glass, outlined in its ink (LCD.8); the
-   one the keys are in takes the cursor's heavy outline inside its own, as the list's row under the keys' cursor takes
-   it inside its edges, the main glass's cursor (LCD.8). */
-.filter,
-.group {
+/* The box the sidebar's list is filtered by, taking the row's whole width in every mode, so that nothing of it moves
+   from mode to mode. It is a field drawn on the glass, outlined in its ink (LCD.8); while the keys are in it, it takes
+   the cursor's heavy outline inside its own, as the list's row under the keys' cursor takes it inside its edges, the
+   main glass's cursor (LCD.8). */
+.filter {
   box-sizing: border-box;
   border: var(--heavy-line) solid var(--glass-ink);
   background: none;
@@ -456,7 +454,6 @@ body {
 }
 
 .filter:focus,
-.group.cursor,
 .sidebar-list .table-row.cursor {
   box-shadow: inset 0 0 0 var(--cursor-outline) var(--glass-ink);
 }
@@ -467,22 +464,6 @@ body {
   gap: var(--gap);
   height: var(--filter-height);
   flex-shrink: 0;
-}
-
-.group {
-  display: flex;
-  flex: 0 0 var(--group-width);
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap);
-  padding: 0 var(--gap);
-  cursor: pointer;
-}
-
-.group-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* The field whose text is typed. */

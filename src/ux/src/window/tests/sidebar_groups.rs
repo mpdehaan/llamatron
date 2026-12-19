@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a person folds and opens the groups of the sidebar's Patterns list under their headings (LCD.8): ENTER or a
-//! click on a heading, the cursor standing on the heading as on a row, which nothing copies.
+//! How a person meets the groups of the sidebar's Patterns list under their headings (LCD.8): each of the set's groups
+//! headed, the search box alone above the list; ENTER or a click on a heading folding and opening it, the cursor
+//! standing on the heading as on a row, which nothing copies and N renames.
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -11,20 +12,27 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::shown::{section_heading, SectionState};
+use llamatron_strings::text::messages::MSG_RENAME_GROUP_PROMPT;
+use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
+use llamatron_strings::{fill, named};
 
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiClickCount, UiRegionClick, UiUserInput};
 
-/// A group of the tests' set's patterns, and its first pattern by name.
+/// A group of the tests' set's patterns, its first pattern by name, and the group's new name once renamed.
 mod test_names {
     pub(super) const GROUP: &str = "chords";
     pub(super) const FIRST_OF_GROUP: &str = "pushes";
+    pub(super) const RENAMED: &str = "harmony";
 }
-use test_names::{FIRST_OF_GROUP, GROUP};
+use test_names::{FIRST_OF_GROUP, GROUP, RENAMED};
 /// The most rows Up passes on its way to a heading.
 const MOST_ROWS: usize = 100;
-/// The list's key that copies the row under its cursor.
+/// The list's keys that copy the row under its cursor, rename it and add an item, and the key that undoes.
 const COPY_KEY: Key = Key::Character('c');
+const RENAME_KEY: Key = Key::Character('n');
+const ADD_KEY: Key = Key::Character('a');
+const UNDO_KEY: Key = Key::Control('z');
 
 /// The place of the group's heading in the sidebar's list.
 fn heading_place() -> Focus {
@@ -158,16 +166,97 @@ fn a_cleared_search_folds_a_folded_group_again() {
     assert!(!rows.iter().any(|row| row == FIRST_OF_GROUP), "folded again: {rows:?}");
 }
 
+/// The Patterns list as the window opens heads each of the set's named groups, open, in the order of their names, then
+/// the patterns in no group where the set has any.
 #[test]
-fn a_group_chosen_in_the_group_filter_shows_its_patterns_with_no_heading() {
+fn the_patterns_list_heads_each_of_the_sets_groups_as_the_window_opens() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Patterns"));
-    assert!(reader.click_group());
-    assert!(reader.click_subwindow_row(GROUP));
-    let has_heading = |reader: &UiDescriptionReader| {
-        let mut rows = reader.sidebar().into_iter().flat_map(|sidebar| &sidebar.list.rows);
-        rows.any(|row| row.group.is_some())
-    };
-    assert!(!has_heading(&reader), "{:?}", reader.sidebar_rows());
-    assert_eq!(reader.sidebar_rows().first().map(String::as_str), Some(FIRST_OF_GROUP));
+    let setlist = reader.window().session.document.setlist();
+    let mut titles = setlist.pattern_groups();
+    if !setlist.patterns_in(None).is_empty() {
+        titles.push(MSG_WINDOW_UNGROUPED.to_string());
+    }
+    let expected: Vec<String> =
+        titles.iter().map(|title| section_heading(title, SectionState::Open)).collect();
+    let headings: Vec<String> = reader
+        .sidebar()
+        .into_iter()
+        .flat_map(|sidebar| sidebar.list.rows.iter())
+        .filter(|row| row.group.is_some())
+        .map(|row| row.name().to_string())
+        .collect();
+    assert!(!headings.is_empty(), "the tests' set has groups");
+    assert_eq!(headings, expected);
+}
+
+/// The search box stands alone above the list: Up from the list's top reaches the search box, and Up from it the mode
+/// keys, nothing between them.
+#[test]
+fn up_from_the_lists_top_reaches_the_search_box_then_the_mode_keys() {
+    let mut reader = reader_on_heading();
+    for _ in 0..MOST_ROWS {
+        if reader.window().session.navigation.region() != KeyRegion::List {
+            break;
+        }
+        reader.press(Key::Up);
+    }
+    assert_eq!(reader.window().session.navigation.region(), KeyRegion::Filter);
+    reader.press(Key::Up);
+    assert_eq!(reader.window().session.navigation.region(), KeyRegion::Modes);
+}
+
+/// N on a group's heading asks the group's new name, its own first; the name typed renames the group, its patterns
+/// under the heading of the new name with the cursor on it; one Undo gives the group its old name back.
+#[test]
+fn n_on_a_groups_heading_renames_the_group_as_one_undo_step() {
+    let mut reader = reader_on_heading();
+    reader.press(RENAME_KEY);
+    let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
+    assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
+    assert!(reader.type_in_box(RENAMED));
+    reader.press(Key::Enter);
+    let groups =
+        |reader: &UiDescriptionReader| reader.window().session.document.setlist().pattern_groups();
+    assert!(groups(&reader).iter().any(|group| group == RENAMED), "{:?}", groups(&reader));
+    assert!(!groups(&reader).iter().any(|group| group == GROUP));
+    let renamed = Focus::Group(ListGroupKind::Named(RENAMED.to_string()));
+    assert_eq!(reader.sidebar_cursor(), Some(renamed), "the cursor on the renamed heading");
+    let rows = reader.sidebar_rows();
+    let heading = rows.iter().position(|row| *row == section_heading(RENAMED, SectionState::Open));
+    let first = rows.iter().position(|row| row == FIRST_OF_GROUP);
+    assert!(heading.is_some_and(|heading| first == Some(heading + 1)), "{rows:?}");
+    reader.press(UNDO_KEY);
+    assert!(groups(&reader).iter().any(|group| group == GROUP), "{:?}", groups(&reader));
+    assert!(!groups(&reader).iter().any(|group| group == RENAMED));
+}
+
+/// A double click on a group's heading asks the group's new name, as N does (3438 A).
+#[test]
+fn a_double_click_on_a_groups_heading_asks_its_new_name() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode("Patterns"));
+    let heading = section_heading(GROUP, SectionState::Open);
+    assert!(reader.click(&heading, UiClickCount::Single));
+    let folded = section_heading(GROUP, SectionState::Closed);
+    assert!(reader.click(&folded, UiClickCount::Double));
+    let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
+    assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
+}
+
+/// N on the heading of the patterns in no group, a pattern added there by A, renames nothing and asks nothing.
+#[test]
+fn n_on_the_heading_of_the_patterns_in_no_group_asks_nothing() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode("Patterns"));
+    assert!(reader.click(FIRST_OF_GROUP, UiClickCount::Single));
+    reader.press(ADD_KEY);
+    reader.press(Key::Enter);
+    let ungrouped = section_heading(MSG_WINDOW_UNGROUPED, SectionState::Open);
+    assert!(reader.click(&ungrouped, UiClickCount::Single), "{:?}", reader.sidebar_rows());
+    assert_eq!(reader.sidebar_cursor(), Some(Focus::Group(ListGroupKind::Ungrouped)));
+    let groups = reader.window().session.document.setlist().pattern_groups();
+    reader.press(RENAME_KEY);
+    assert_eq!(reader.subwindow_title(), None, "nothing asked");
+    assert_eq!(reader.window().session.document.setlist().pattern_groups(), groups);
 }

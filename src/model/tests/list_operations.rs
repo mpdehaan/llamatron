@@ -93,7 +93,7 @@ pub(crate) fn add_scene(set: &mut Setlist) -> Option<SceneId> {
 /// A pattern of a name added, in no group.
 pub(crate) fn add_pattern(set: &mut Setlist, name: &str) -> Option<()> {
     let typed = vec![Answer::Text(name.to_string())];
-    apply(set, &ADD_PATTERN, Target::Group(None), typed).ok().map(|_| ())
+    apply(set, &ADD_PATTERN, Target::Song, typed).ok().map(|_| ())
 }
 
 /// What Arrange's cursor is on, the song stopped.
@@ -385,7 +385,7 @@ fn each_operation_of_a_target_it_does_not_take_changes_nothing() {
         &RENAME_VOICE,
     ];
     for operation in operations {
-        let outcome = apply(&mut set, operation, Target::Group(None), Vec::new());
+        let outcome = apply(&mut set, operation, Target::Group(String::new()), Vec::new());
         assert_eq!(outcome.map(|outcome| outcome.focus_after), Ok(None));
     }
     assert_eq!(set, before);

@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; the first row of
-//! every group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern
-//! group beside it in the Patterns mode alone; the pattern group's name opens a picker of the groups; the list keeps
-//! its cursor in view as it moves down; a pattern dragged over another group's heading outlines the heading.
+//! each list opens its page on ENTER, which names it; the search box stands still from mode to mode, alone in its row;
+//! a click on a group's heading folds it; the list keeps its cursor in view as it moves down; a pattern dragged over
+//! another group's heading outlines the heading.
 
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_ux::description::sidebar::MODES_A_ROW;
@@ -14,26 +14,24 @@ use crate::arrange::UiDragShown;
 use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, RIGHT, UNDO, UP};
 use crate::menus::longest_name;
 use crate::tour::UiTour;
-use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
+use crate::{UiDoorStep, UiPageBox};
 
 /// The sidebar's heading, its rows' words, how many group headings stand above its first row, the boxes of its
-/// filter box, of the pattern group's dropdown, and of its scroll mark's track and block where the mark shows, how far
-/// right its rows' pictures reach, and how far the page's glass ends below the sidebar's.
+/// filter box, of the filter box's row, and of its scroll mark's track and block where the mark shows, how far right
+/// its rows' pictures reach, and how far the page's glass ends below the sidebar's.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiSidebarShown {
     heading: String,
     pub(crate) rows: Vec<String>,
     pub(crate) headings_above: usize,
     filter: Option<UiPageBox>,
-    pub(crate) group: Option<UiPageBox>,
+    filter_row: Option<UiPageBox>,
     track: Option<UiPageBox>,
     block: Option<UiPageBox>,
     icons_right: Option<f64>,
     glass_gap: Option<f64>,
 }
 
-/// What the pattern group says under the pointer, and the title of the picker it opens.
-const PATTERN_GROUP: &str = "Pattern group";
 /// The mode whose list has groups, the mode with no items, and two places this close are one place.
 pub(crate) const PATTERNS: &str = "Patterns";
 /// The keys that choose the Scales mode and the Patterns mode.
@@ -50,14 +48,13 @@ const ADDED_ITEMS: usize = 24;
 
 /// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
 /// what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
-/// are on the group's name or in the filter box, and the action of the top bar's or the foot's button they are on.
+/// are in the filter box, and the action of the top bar's or the foot's button they are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 pub(crate) struct UiCursorWords {
     pub(crate) text: Option<String>,
     pub(crate) sidebar: Option<String>,
     is_sidebar_in_view: bool,
     pub(crate) mode: Option<String>,
-    pub(crate) is_on_group: bool,
     pub(crate) is_in_box: bool,
     pub(crate) top_bar: Option<String>,
     pub(crate) foot: Option<String>,
@@ -66,11 +63,6 @@ pub(crate) struct UiCursorWords {
 /// The sidebar's modes with what each says under the pointer.
 pub(crate) fn modes() -> Vec<(String, String)> {
     crate::first_sidebar().modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
-}
-
-/// The names of the Patterns mode's groups.
-fn pattern_groups() -> Vec<String> {
-    crate::pattern_groups(PATTERNS).into_iter().map(|(name, _)| name).collect()
 }
 
 /// A mode's icon clicked, by what it says under the pointer: the sidebar it then shows.
@@ -85,13 +77,7 @@ pub(crate) fn choose_mode(tour: &mut UiTour, title: &str) -> Vec<String> {
     click_mode(tour, &hint.unwrap_or_default()).rows
 }
 
-/// A group of the Patterns mode chosen by its picker.
-fn choose_group(tour: &mut UiTour, group: &str) {
-    let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: PATTERN_GROUP.into() });
-    tour.click(group);
-}
-
-pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_groups_first_row_opens_its_page(
+pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_first_row_opens_its_page(
     tour: &mut UiTour,
 ) {
     let mut first_box = None;
@@ -109,27 +95,15 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
             has_rows != (title == GENERATORS),
             format!("{hint} shows {} rows", shown.rows.len()),
         );
-        the_filter_box_stands_still_filling_its_row_but_where_the_pattern_group_stands_beside_it(
-            tour,
-            &shown,
-            &title,
-            &mut first_box,
-        );
-        let groups = if title == PATTERNS { pattern_groups() } else { vec![String::new()] };
-        for group in groups {
-            if !group.is_empty() {
-                choose_group(tour, &group);
-            }
-            let rows: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-            if let Some(row) = rows.rows.first() {
-                the_first_row_opens_its_page_on_enter(tour, &title, row);
-                click_mode(tour, &hint);
-            }
+        the_filter_box_stands_still_alone_in_its_row(tour, &shown, &mut first_box);
+        if let Some(row) = shown.rows.first() {
+            the_first_row_opens_its_page_on_enter(tour, &title, row);
+            click_mode(tour, &hint);
         }
     }
 }
 
-/// A group's first row clicked and ENTER pressed: the row's own page, walked, which names it; every other row opens the
+/// A list's first row clicked and ENTER pressed: the row's own page, walked, which names it; every other row opens the
 /// page of its kind, which the window's tests hold.
 fn the_first_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &str) {
     tour.click_row(row);
@@ -138,29 +112,19 @@ fn the_first_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &st
     tour.expect(opened.names(row), format!("the row {row} opens a page that does not name it"));
 }
 
-/// The filter box in the same place in every mode, its row's end too, the pattern group beside it in the Patterns
-/// mode alone.
-fn the_filter_box_stands_still_filling_its_row_but_where_the_pattern_group_stands_beside_it(
+/// The filter box in the same place in every mode, alone in its row, which it fills from end to end.
+fn the_filter_box_stands_still_alone_in_its_row(
     tour: &mut UiTour,
     shown: &UiSidebarShown,
-    title: &str,
     first_box: &mut Option<(f64, f64, f64, f64)>,
 ) {
-    let is_beside = match (shown.filter, shown.group) {
-        (Some(filter), Some(group)) => {
-            (group.top - filter.top).abs() < SAME_PLACE && group.left > filter.left
-        }
-        _ => false,
-    };
-    tour.expect(
-        is_beside == (title == PATTERNS),
-        format!("the pattern group beside the filter box is {is_beside}"),
-    );
-    let Some(filter) = shown.filter else {
+    let (Some(filter), Some(row)) = (shown.filter, shown.filter_row) else {
         return tour.fault("the sidebar has no filter box");
     };
-    let row_end = shown.group.unwrap_or(filter);
-    let standing = (filter.left, filter.top, filter.height, row_end.left + row_end.width);
+    let is_alone = (filter.left - row.left).abs() < SAME_PLACE
+        && (filter.left + filter.width - (row.left + row.width)).abs() < SAME_PLACE;
+    tour.expect(is_alone, format!("the filter box {filter:?} fills its row {row:?}"));
+    let standing = (filter.left, filter.top, filter.height, filter.left + filter.width);
     let first = *first_box.get_or_insert(standing);
     tour.expect(
         first == standing,
@@ -170,33 +134,21 @@ fn the_filter_box_stands_still_filling_its_row_but_where_the_pattern_group_stand
     );
 }
 
-pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_groups_patterns_and_closes_it(
-    tour: &mut UiTour,
-) {
+/// The Patterns mode's list heading every group of the set's: a click on the first group's heading folds its patterns
+/// under it (LCD.8), the glass left as it is.
+pub(crate) fn a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(tour: &mut UiTour) {
     let groups = crate::pattern_groups(PATTERNS);
-    let [(first_name, _), (second_name, second_names), ..] = groups.as_slice() else {
-        panic!("the set has two pattern groups")
-    };
+    let [(_, first_names), ..] = groups.as_slice() else { panic!("the set has a pattern group") };
     choose_mode(tour, PATTERNS);
     let glass = tour.stop().shown.text;
-    // A click on the first group's heading folds its patterns under it (LCD.8).
     let sidebar = crate::first_sidebar();
     let heading = sidebar.list.rows.iter().find(|row| row.group.is_some());
     tour.click_row(heading.map(|row| row.name().to_string()).unwrap_or_default().as_str());
-    tour.stop_named("a folded pattern group");
-    let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: PATTERN_GROUP.into() });
-    let picker: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
-    let is_groups = picker.as_ref().is_some_and(|picker| {
-        picker.is_in_place && picker.rows.iter().any(|row| row.trim() == first_name)
-    });
-    tour.expect(is_groups, format!("the pattern group opens {picker:?}"));
-    tour.click(second_name);
-    let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
-    tour.expect(closed.is_none(), "a click on a group leaves its picker open");
+    let folded = tour.stop_named("a folded pattern group");
+    tour.expect(folded.shown.text == glass, "folding a pattern group changes the glass");
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    tour.expect(shown.rows == *second_names, format!("{second_name} shows {:?}", shown.rows));
-    let after = tour.stop().shown.text;
-    tour.expect(after == glass, "choosing a pattern group changes the glass");
+    let is_folded = !first_names.iter().any(|name| shown.rows.contains(name));
+    tour.expect(is_folded, format!("the folded group still shows {:?}", shown.rows));
 }
 
 /// The Patterns mode's list as the window opens, every pattern under its group's heading: the second group's first
@@ -234,8 +186,8 @@ pub(crate) fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
 /// A click on a mode's icon, at the top bar's left, gives the icons the keys, whose arrows move among them; Right past
 /// the icons' row goes on to the top bar, Down from it to the glass, and Left past the glass's left edge goes to the
 /// sidebar's list, never the icons, the glass keeping its cursor (1454 A, the user's rule of 2026-12-14); Down from the icons goes to the sidebar's list, and Up from the list's
-/// top to the filter box, which has the caret, to the group's name, whose ENTER opens its picker, and to the icons.
-pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
+/// top to the filter box, which has the caret, and from it to the icons.
+pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_and_search_box(
     tour: &mut UiTour,
 ) {
     choose_mode(tour, PATTERNS);
@@ -272,13 +224,8 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
     );
     let in_box = cursor_after(tour, &[UP]);
     tour.expect(in_box.is_in_box, format!("Up from the list's top: {in_box:?}"));
-    let on_group = cursor_after(tour, &[UP]);
-    tour.expect(on_group.is_on_group, format!("Up from the filter box: {on_group:?}"));
-    tour.press(&["Enter"]);
-    let picker: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
-    tour.expect(picker.is_some(), "ENTER on the group's name opens no picker");
-    let up = cursor_after(tour, &["Escape", UP]);
-    tour.expect(up.mode.is_some(), format!("Up from the group's name to the icons: {up:?}"));
+    let up = cursor_after(tour, &[UP]);
+    tour.expect(up.mode.is_some(), format!("Up from the filter box to the icons: {up:?}"));
     tour.stop();
 }
 

@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 /// A region last described, with the set's revision and what the region showed: the page's visit, or the sidebar's
-/// mode, group and filter.
+/// mode, filter and folded groups.
 pub struct UiDescriptionCache<Shown, Description> {
     last: RefCell<Option<(u64, Shown, Arc<Description>)>>,
 }

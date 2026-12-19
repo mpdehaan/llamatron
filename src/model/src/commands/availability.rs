@@ -75,7 +75,7 @@ pub enum Fact {
     OnPatternRow,
     OnModeIcons,
     OffersRename,
-    OnGroupName,
+    OnGroupHeading,
 }
 
 /// The facts that hold where the person is, which a front end gathers once for every command it asks of.

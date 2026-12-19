@@ -184,22 +184,21 @@ fn new_song_refuses_an_empty_name_and_one_a_song_has() {
 #[test]
 fn add_pattern_adds_a_pattern_of_the_name_typed_and_refuses_one_a_pattern_has() {
     let mut set = one_song_set().expect("a set of one song");
-    let asked = first_prompt(&set, &ADD_PATTERN, Target::Group(None)).expect("not refused");
+    let asked = first_prompt(&set, &ADD_PATTERN, Target::Song).expect("not refused");
     let input = asked.as_ref().and_then(Dialog::input);
     assert!(matches!(input, Some(DialogInput::TextInput(_))), "Add asks the new pattern's name");
     let typed = || vec![Answer::Text(RIFF.to_string())];
-    let outcome =
-        apply(&mut set, &ADD_PATTERN, Target::Group(None), typed()).expect("a pattern added");
+    let outcome = apply(&mut set, &ADD_PATTERN, Target::Song, typed()).expect("a pattern added");
     assert_eq!(outcome.focus_after, Some(FocusAfter::NewRow(RIFF.to_string())));
     assert!(set.pattern(RIFF).is_some());
-    assert!(apply(&mut set, &ADD_PATTERN, Target::Group(None), typed()).is_err());
+    assert!(apply(&mut set, &ADD_PATTERN, Target::Song, typed()).is_err());
 }
 
 /// A set of one song and two patterns, each put in a new group of its own by Group.
 fn two_grouped_patterns() -> Option<Setlist> {
     let mut set = one_song_set()?;
     for (pattern, group) in [(RIFF, BEATS), (SECOND_RIFF, BASS_LINES)] {
-        apply(&mut set, &ADD_PATTERN, Target::Group(None), vec![Answer::Text(pattern.to_string())])
+        apply(&mut set, &ADD_PATTERN, Target::Song, vec![Answer::Text(pattern.to_string())])
             .ok()?;
         let new_group = vec![Answer::Word(MSG_NEW_GROUP_BUTTON), Answer::Text(group.to_string())];
         apply(&mut set, &PUT_IN_GROUP, listed_pattern(pattern), new_group).ok()?;
@@ -228,13 +227,13 @@ fn group_puts_a_pattern_in_a_new_group_and_shows_the_group_with_the_cursor_on_it
 #[test]
 fn rename_group_renames_it_and_refuses_another_groups_name() {
     let mut set = two_grouped_patterns().expect("two grouped patterns");
-    let beats = || Target::Group(Some(BEATS.to_string()));
+    let beats = || Target::Group(BEATS.to_string());
     let taken = vec![Answer::Text(BASS_LINES.to_string())];
     assert!(apply(&mut set, &RENAME_GROUP, beats(), taken).is_err());
     let renamed = vec![Answer::Text(DRUM_LINES.to_string())];
     let outcome = apply(&mut set, &RENAME_GROUP, beats(), renamed).expect("the group renamed");
-    let group = Some(DRUM_LINES.to_string());
-    assert_eq!(outcome.focus_after, Some(FocusAfter::PatternGroup { group, pattern: None }));
+    let heading = FocusAfter::GroupHeading(DRUM_LINES.to_string());
+    assert_eq!(outcome.focus_after, Some(heading));
     assert_eq!(set.pattern_groups(), [BASS_LINES, DRUM_LINES]);
 }
 
@@ -329,8 +328,7 @@ fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen
 /// A set of one song and one pattern, and the pattern as its page stands, the cursor on its first step.
 fn one_pattern() -> Option<(Setlist, Target)> {
     let mut set = one_song_set()?;
-    apply(&mut set, &ADD_PATTERN, Target::Group(None), vec![Answer::Text(RIFF.to_string())])
-        .ok()?;
+    apply(&mut set, &ADD_PATTERN, Target::Song, vec![Answer::Text(RIFF.to_string())]).ok()?;
     let first_step = 0;
     let pattern = WholePattern::new(ReadScope::new(&set, SONG)?, RIFF, first_step)?;
     Some((set, Target::Pattern(pattern)))

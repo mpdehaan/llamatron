@@ -23,9 +23,7 @@ use llamatron_strings::labels::{
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
-use llamatron_strings::text::window::{
-    MSG_WINDOW_ADD_ROW, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED,
-};
+use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiFieldControl;
@@ -354,37 +352,6 @@ fn opening_a_page_already_open_adds_no_page_to_the_trail() {
         matches!(reader.page(), Some(UiPageDescription::Arrange(_))),
         "one Escape reaches Arrange"
     );
-}
-
-#[test]
-fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_the_groups() {
-    let mut reader = UiDescriptionReader::new();
-    let group = |reader: &UiDescriptionReader| {
-        reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
-    };
-    let (chords, first_of_chords) = ("chords", "pushes");
-    assert_eq!(group(&reader).as_deref(), Some(MSG_WINDOW_ALL_PATTERNS), "every pattern first");
-    assert!(reader.click_group());
-    let picked = reader.subwindow_rows();
-    let first_two = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED].map(String::from);
-    assert_eq!(picked.get(..first_two.len()), Some(first_two.as_slice()), "{picked:?}");
-    assert!(picked.iter().any(|name| name == chords), "{picked:?}");
-    assert!(reader.click_subwindow_row(chords));
-    assert!(reader.subwindow_rows().is_empty());
-    assert_eq!(group(&reader).as_deref(), Some(chords));
-    let first_row =
-        reader.sidebar().and_then(|sidebar| Some(sidebar.list.rows.first()?.name().to_string()));
-    assert_eq!(first_row.as_deref(), Some(first_of_chords));
-    assert!(reader.click_group());
-    reader.press(Key::Down);
-    reader.press(Key::Enter);
-    let chords_at = picked.iter().position(|name| name == chords);
-    let after_chords = chords_at.and_then(|at| picked.get(at + 1));
-    assert_eq!(group(&reader).as_ref(), after_chords);
-    assert!(reader.click_group());
-    assert!(reader.click_group());
-    assert!(reader.subwindow_rows().is_empty(), "a click outside the picker closes it");
-    assert_eq!(group(&reader).as_ref(), after_chords, "and chooses nothing");
 }
 
 #[test]

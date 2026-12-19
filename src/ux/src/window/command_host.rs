@@ -49,7 +49,7 @@ impl CommandHost for UiWindow {
             TargetKind::NewTrack => self.new_track_place(),
             TargetKind::ArrangeHeader => Some(self.listed_target(self.cursor_item()?)),
             TargetKind::ListRow => Some(self.listed_target(self.listed_item()?)),
-            TargetKind::ShownGroup => Some(Target::Group(Some(self.shown_named_group()?))),
+            TargetKind::GroupHeading => Some(Target::Group(self.group_under_cursor()?)),
             TargetKind::PartUnderCursor => self.reset_under_cursor().map(Target::Reset),
             TargetKind::ShownInstrument => {
                 self.session.sounding_instrument().map(Target::Instrument)

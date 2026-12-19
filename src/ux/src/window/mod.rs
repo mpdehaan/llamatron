@@ -121,9 +121,7 @@ use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern;
 use crate::looks::drag::describe_drag;
-use crate::looks::lists::{
-    describe_sidebar, group_choices, group_target, mode_of, place_cursors, row_columns,
-};
+use crate::looks::lists::{describe_sidebar, mode_of, place_cursors, row_columns};
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::path::{describe_path, path_place};
 use crate::looks::stress_table::describe_stress_table;
@@ -144,6 +142,8 @@ use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 /// A step to the sidebar's region above, or below.
 const UPWARD: isize = -1;
 const DOWNWARD: isize = 1;
+/// The sidebar's regions from its top: its mode icons, its filter box and its list.
+const SIDEBAR_REGIONS: [KeyRegion; 3] = [KeyRegion::Modes, KeyRegion::Filter, KeyRegion::List];
 
 /// What reaches a page: a key by its name, a click on a place, a click on a place with the secondary
 /// button, or a step of a drag on a place.
@@ -568,8 +568,7 @@ impl UiWindow {
     }
 
     /// The sidebar as it shows now, filtered, its cursors on its row and its mode icon; its foot's buttons are the
-    /// description's. Its rows are built again only once the set, the mode, the group, the filter or a folded group
-    /// changes.
+    /// description's. Its rows are built again only once the set, the mode, the filter or a folded group changes.
     pub(crate) fn sidebar(&self) -> UiSidebarDescription {
         let state = self.session.navigation.sidebar();
         let revision = self.session.document.revision();
@@ -637,17 +636,9 @@ impl UiWindow {
         place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
     }
 
-    /// The sidebar's regions from its top: its mode icons, its group's name where its mode has groups, its filter box
-    /// and its list.
-    fn sidebar_regions(&self) -> Vec<KeyRegion> {
-        let has_group = self.sidebar().group.is_some();
-        let regions = [KeyRegion::Modes, KeyRegion::Group, KeyRegion::Filter, KeyRegion::List];
-        regions.into_iter().filter(|region| has_group || *region != KeyRegion::Group).collect()
-    }
-
     /// Give the keys to the sidebar's region above or below the one they are in, where there is one.
     fn step_sidebar_region(&mut self, by: isize) {
-        let regions = self.sidebar_regions();
+        let regions = SIDEBAR_REGIONS;
         let at = regions.iter().position(|region| *region == self.session.navigation.region());
         let stepped = at.and_then(|at| at.checked_add_signed(by)).and_then(|at| regions.get(at));
         if let Some(region) = stepped.copied() {
@@ -713,7 +704,7 @@ impl UiWindow {
                 }
             }
             KeyScope::Bar => self.press_on_bar(key),
-            KeyScope::AboveList => self.press_above_list(key, crossing),
+            KeyScope::AboveList => self.press_above_list(key),
             KeyScope::SidebarList if key == Key::Enter => self.open_sidebar_row(),
             KeyScope::SidebarList => match sidebar_step(&self.sidebar().list, key) {
                 UiPageMove::Cursor(place) => self.browse_sidebar(place),
@@ -752,21 +743,14 @@ impl UiWindow {
 
     /// A key on the sidebar's mode keys, at the top bar's left, or in the sidebar above its list: the arrows on the mode
     /// keys move their cursor, Down going on to the sidebar's list and Right from the last on to the top bar's first
-    /// button; Up and Down on the
-    /// group's name and the filter box go to the region above or below, and Right on the group's name, pressed fresh,
-    /// to the page; ENTER on the group's name opens its picker.
-    fn press_above_list(&mut self, key: Key, crossing: UiEdgeCrossing) {
-        let crosses = crossing == UiEdgeCrossing::Crosses;
+    /// button; Up and Down on the filter box go to the region above or below.
+    fn press_above_list(&mut self, key: Key) {
         match (self.session.navigation.region(), key) {
             (KeyRegion::Modes, Key::Right) if self.is_at_row_end() => {
                 self.session.navigation.set_bar_cursor(KeyRegion::TopBar, 0);
                 self.session.navigation.give_keys(KeyRegion::TopBar);
             }
-            (KeyRegion::Group, Key::Right) if crosses => {
-                self.session.navigation.give_keys(KeyRegion::Page);
-            }
             (KeyRegion::Modes, _) => self.move_mode_cursor(key),
-            (KeyRegion::Group, Key::Enter) => self.open_group_picker(),
             (_, Key::Up) => self.step_sidebar_region(UPWARD),
             (_, Key::Down) => {
                 self.step_sidebar_region(DOWNWARD);
@@ -787,8 +771,7 @@ impl UiWindow {
     /// A click with the main button while a dialog is shown goes to the session's dialog at the place of it under the
     /// pointer (`dialog_spot`), any reply it gives answering the prompt; with the secondary button it does nothing.
     /// A click with the main button: on a part of the path over the page it shows that part's page, every page over it
-    /// closed; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
-    /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
+    /// closed; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked. On a cell of a pattern's
     /// drawing either button does what the session says a press there does; on a place of the page the secondary
@@ -818,9 +801,6 @@ impl UiWindow {
         } else if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
-        } else if press.target == group_target() {
-            self.session.navigation.click_sidebar(KeyRegion::Group);
-            self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
             self.press_sidebar_row(place, press.clicks);
         } else if let Some(place) = self.play_button_place(press.target) {
@@ -847,14 +827,16 @@ impl UiWindow {
     }
 
     /// A press on a row of the sidebar's list: its cursor goes there, and the row's page shows once the press is let
-    /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page. One click on a group's heading folds or opens it, as ENTER does, as on a section's
-    /// heading of the page; the second of a double click is let be.
+    /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page. One click on a
+    /// group's heading folds or opens it, as ENTER does, as on a section's heading of the page; a double click there
+    /// renames the group, as N does (3438 A).
     fn press_sidebar_row(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.click_sidebar(KeyRegion::List);
         self.session.navigation.sidebar_mut().cursor = Some(place.clone());
         if matches!(place, Focus::Group(_)) {
-            if clicks == UiClickCount::Single {
-                self.act(Command::OpenOrCloseSection);
+            match clicks {
+                UiClickCount::Single => self.act(Command::OpenOrCloseSection),
+                UiClickCount::Double => self.act(Command::RenameGroup),
             }
             return;
         }
@@ -962,16 +944,12 @@ impl UiWindow {
         self.sidebar().modes.iter().map(|mode| mode.id).collect()
     }
 
-    /// Show a sidebar's mode, the cursor of its icons on it; the keys stay where they are, but on the group's name of
-    /// a mode with groups, which they leave for the filter box below it.
+    /// Show a sidebar's mode, the cursor of its icons on it; the keys stay where they are.
     fn show_mode(&mut self, mode: SidebarMode) {
         if let Some(at) = self.modes().iter().position(|shown| *shown == mode) {
             self.session.navigation.sidebar_mut().mode_cursor = at;
         }
         self.session.navigation.sidebar_mut().choose_mode(mode);
-        if self.session.navigation.region() == KeyRegion::Group && self.sidebar().group.is_none() {
-            self.session.navigation.give_keys(KeyRegion::Filter);
-        }
     }
 
     /// Whether the keys are on the sidebar's mode icons.
@@ -1041,12 +1019,6 @@ impl UiWindow {
             }
             None => {}
         }
-    }
-
-    /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
-    fn open_group_picker(&mut self) {
-        let groups = group_choices(&self.session.document, self.session.navigation.sidebar());
-        self.session.ask_in_dropdown(Dropdown::Group, None, &groups);
     }
 
     /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on

@@ -486,23 +486,6 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     }
 }
 
-/// The Patterns mode's foot's button reads Group wherever the list shows patterns, a group of them or every one.
-#[test]
-fn the_foots_group_button_is_group_on_every_list_of_patterns() {
-    let mut reader = UiDescriptionReader::new();
-    let foot = |reader: &UiDescriptionReader| -> Vec<Command> {
-        let buttons = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
-        buttons.iter().map(|button| button.action).collect()
-    };
-    let group = "chords";
-    assert!(reader.click_mode("Patterns"));
-    let shown = [Command::Add, Command::Copy, Command::Group];
-    assert_eq!(foot(&reader), shown);
-    assert!(reader.click_group());
-    assert!(reader.click_subwindow_row(group));
-    assert_eq!(foot(&reader), shown);
-}
-
 #[test]
 fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_list_as_it_is() {
     let mut reader = UiDescriptionReader::new();
@@ -559,7 +542,6 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
     let sidebar = reader.sidebar().expect("the sidebar is described");
     assert!(sidebar.modes.iter().any(|mode| mode.is_chosen && mode.title == "Grooves"));
     assert!(sidebar.list.rows.iter().any(|row| row.name() == "swing 54"));
-    assert!(sidebar.group.is_none());
 }
 
 /// The titles of a menu's entries, in order: an item's its action's, a system item's its action's.

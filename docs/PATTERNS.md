@@ -6,11 +6,10 @@ play patterns, and many clips can play the same one.
 ## Patterns List
 
 Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
-pattern's icon shows its kind. The box beside the search box chooses which
-group the list shows: `(all)`, the default, `ungrouped`, or one group.
-Under `(all)`, each group's patterns stand under its shaded heading, such as
-`- BASS`, the patterns in no group last under `- UNGROUPED`. `ENTER` or a
-click on a heading folds its group, shown `+ BASS`, and again opens it. While
+pattern's icon shows its kind. Where the set has groups, each group's patterns
+stand under its shaded heading, such as `- BASS`, the patterns in no group last
+under `- UNGROUPED`. `ENTER` or a click on a heading folds its group, shown
+`+ BASS`, and again opens it. While
 the search box has text, every group shows the patterns that match it, folded
 groups included. Clearing the search folds those groups again.
 
@@ -20,7 +19,7 @@ listed](screenshots/pattern_details.png)
 | Key on a pattern | What it does |
 | --- | --- |
 | `ENTER` | Opens the pattern. A click opens it also, and Up and Down then open each pattern they reach. |
-| `A`, or the Add button under the list | Adds a melodic pattern by the name typed, into the group shown, and opens it. By default it is one bar long. |
+| `A`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
 | `N` | Renames it |
 | `C` | Copies it |
 | `G` | Puts it in a group: `ungrouped`, a group of the set, or a new group by the name typed |
@@ -29,19 +28,17 @@ listed](screenshots/pattern_details.png)
 The buttons under the list, Add, Copy, Group and Delete, do the same as `A`,
 `C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
 copied.
-Drag a pattern onto a cell of Arrange to play it there. With `(all)` shown,
-drag a pattern onto a group's heading, or among the group's patterns, to put it
-in that group. Drag it under `UNGROUPED` to take it out of its group. While
+Drag a pattern onto a cell of Arrange to play it there. Drag a pattern onto a
+group's heading, or among the group's patterns, to put it in that group. Drag it under `UNGROUPED` to take it out of its group. While
 the pattern is carried, the heading of the group it would join has a heavy
 outline. The Copy
 button under a pattern's page, or `C` there, copies the pattern shown, and
 the page stays open.
 
-| Key on the group's name | What it does |
+| Key on a group's heading | What it does |
 | --- | --- |
-| `ENTER` | Chooses the group shown |
-| `N` | Renames the group |
-| `C` | Copies the group and its patterns |
+| `ENTER` or `Space` | Folds the group, or opens it again |
+| `N` | Renames the group. A double click on the heading does the same. |
 
 A pattern made on Arrange or on a clip's page goes in a group named after its
 track. A drum pattern is made on Arrange, from a drum track's empty cell.

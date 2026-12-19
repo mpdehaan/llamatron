@@ -25,7 +25,6 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
 use llamatron_document::testing::found::{scene_named, track_named};
-use llamatron_document::testing::test_names::LEAD;
 use llamatron_document::Document;
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::PatternRef;
@@ -37,7 +36,6 @@ use llamatron_model::constants::tabs::{
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
-use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
@@ -49,7 +47,6 @@ use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::description::subwindow::UiDropdownAnchor;
 use crate::lights::{UiLightId, UiLightState};
-use crate::looks::lists::pattern_group_place;
 use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
@@ -65,9 +62,8 @@ use crate::window::input::{
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
-/// The group of the tests' set's patterns the sidebar's walks browse, shown alone, so that its rows stand under no
-/// heading.
-const BROWSED_GROUP: &str = LEAD;
+/// The mode whose list the sidebar's walks browse, its rows standing under no heading.
+const BROWSED_MODE: SidebarMode = SidebarMode::Draws;
 
 /// A key as the web engine sends it.
 pub(super) fn key(key: Key) -> UiUserInput {
@@ -506,8 +502,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
     let keys_button = || UiUserInput::Action(UiChosenAction { action: Command::KeysList });
     let click_round = UiUserInput::Action(UiChosenAction { action: Command::Back });
     let closers = [key(Key::Escape), key(Key::F1), keys_button(), click_round];
-    let regions =
-        [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::Modes, KeyRegion::Group];
+    let regions = [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::Modes];
     for region in regions {
         let openers = [key(Key::F1), keys_button()].into_iter().cycle();
         for (opener, closer) in openers.zip(closers.clone()) {
@@ -648,13 +643,10 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
         KeyScope::SidebarList,
         "Left past the glass goes to the sidebar's list"
     );
-    for _ in [KeyRegion::List, KeyRegion::Filter, KeyRegion::Group] {
+    for _ in [KeyRegion::List, KeyRegion::Filter] {
         window.perform(key(Key::Up));
     }
-    assert!(
-        window.is_on_mode_icons(),
-        "Up from the list's top passes the filter box and the group"
-    );
+    assert!(window.is_on_mode_icons(), "Up from the list's top passes the filter box");
     for _ in 1..MODES_A_ROW {
         window.perform(key(Key::Right));
     }
@@ -1058,12 +1050,15 @@ pub(crate) fn type_and_answer(window: &mut UiWindow, text: &str) {
     window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
 }
 
-/// The Patterns mode shown on one group's patterns, and their names.
+/// The mode the browsing tests walk shown, and its rows' names: a list of rows alone, no group heading among them.
+fn browsed_rows(window: &mut UiWindow) -> Vec<String> {
+    click_mode(window, BROWSED_MODE);
+    item_names(&window.sidebar().list)
+}
+
+/// The Patterns mode shown, and its patterns' names.
 fn pattern_rows(window: &mut UiWindow) -> Vec<String> {
     click_mode(window, SidebarMode::Patterns);
-    let group = ListGroupKind::Named(BROWSED_GROUP.to_string());
-    let place = pattern_group_place(&window.session.document, &group).expect("the group is shown");
-    window.session.navigation.sidebar_mut().show_group(place);
     item_names(&window.sidebar().list)
 }
 
@@ -1077,6 +1072,11 @@ fn drawn_row(window: &mut UiWindow) -> Option<String> {
 
 fn pattern_page(name: &str) -> PageAddress {
     PageAddress::Item { mode: SidebarMode::Patterns, name: name.to_string() }
+}
+
+/// The page a row of the mode the browsing tests walk opens.
+fn browsed_page(name: &str) -> PageAddress {
+    PageAddress::Item { mode: BROWSED_MODE, name: name.to_string() }
 }
 
 #[test]
@@ -1137,31 +1137,31 @@ fn the_sidebars_dot_marks_the_open_patterns_row_wherever_the_cursor_stands() {
 #[test]
 fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_shows_it() {
     let mut window = test_window();
-    let rows = pattern_rows(&mut window);
+    let rows = browsed_rows(&mut window);
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     assert_eq!(drawn_row(&mut window), None, "a mode just chosen draws no row chosen");
     window.perform(key(Key::Down));
-    assert_eq!(window.session.navigation.trail().top().address, pattern_page(&rows[0]));
+    assert_eq!(window.session.navigation.trail().top().address, browsed_page(&rows[0]));
     assert_eq!(drawn_row(&mut window).as_ref(), rows.first());
     click_mode(&mut window, SidebarMode::Scales);
     assert_eq!(drawn_row(&mut window), None, "a new mode draws no row chosen");
-    click_mode(&mut window, SidebarMode::Patterns);
+    click_mode(&mut window, BROWSED_MODE);
     assert_eq!(drawn_row(&mut window), None, "coming back draws none either");
 }
 
 #[test]
 fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
     let mut window = test_window();
-    let rows = pattern_rows(&mut window);
+    let rows = browsed_rows(&mut window);
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
     let walked = 3;
     for row in &rows[..walked] {
         window.perform(key(Key::Down));
-        assert_eq!(window.session.navigation.trail().top().address, pattern_page(row));
+        assert_eq!(window.session.navigation.trail().top().address, browsed_page(row));
         assert_eq!(drawn_row(&mut window).as_ref(), Some(row));
     }
     window.perform(key(Key::Up));
-    assert_eq!(window.session.navigation.trail().top().address, pattern_page(&rows[1]));
+    assert_eq!(window.session.navigation.trail().top().address, browsed_page(&rows[1]));
     assert_eq!(window.key_scope(), KeyScope::SidebarList);
     window.perform(key(Key::Escape));
     assert_eq!(
@@ -1698,9 +1698,9 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
 #[test]
 fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     let mut window = test_window();
-    let rows = pattern_rows(&mut window);
+    let rows = browsed_rows(&mut window);
     let [first, second, third, fourth, ..] = rows.as_slice() else {
-        panic!("the tests' set has four patterns: {rows:?}");
+        panic!("the browsed mode has four rows: {rows:?}");
     };
     window.show_arrange();
     window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
@@ -1708,7 +1708,7 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "Left lands on the first row");
     assert_eq!(*window.page_address(), PageAddress::Arrange, "the page worked on stays");
     window.perform(key(Key::Enter));
-    assert_eq!(*window.page_address(), pattern_page(first), "ENTER opens the row's page");
+    assert_eq!(*window.page_address(), browsed_page(first), "ENTER opens the row's page");
     assert_eq!(
         window.session.navigation.region(),
         KeyRegion::Page,
@@ -1717,15 +1717,15 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     assert!(press_until(&mut window, Key::Left, KeyRegion::List));
     window.perform(key(Key::Down));
     assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
-    assert_eq!(*window.page_address(), pattern_page(first), "the opened page stays");
+    assert_eq!(*window.page_address(), browsed_page(first), "the opened page stays");
     click_sidebar_row(&mut window, third);
-    assert_eq!(*window.page_address(), pattern_page(third), "a click shows the row's page");
+    assert_eq!(*window.page_address(), browsed_page(third), "a click shows the row's page");
     window.perform(key(Key::Down));
-    assert_eq!(*window.page_address(), pattern_page(fourth), "after a click, Down browses");
+    assert_eq!(*window.page_address(), browsed_page(fourth), "after a click, Down browses");
     assert!(press_until(&mut window, Key::Right, KeyRegion::Page));
     assert!(press_until(&mut window, Key::Left, KeyRegion::List));
     window.perform(key(Key::Up));
-    assert_eq!(*window.page_address(), pattern_page(fourth), "back from the glass, no browsing");
+    assert_eq!(*window.page_address(), browsed_page(fourth), "back from the glass, no browsing");
 }
 
 /// The names of the rows of the page's list, the row that adds one last; none on a page of no list.

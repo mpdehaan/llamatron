@@ -24,18 +24,18 @@ const DRAGGED_TO: f64 = 0.3;
 const DRAG_MOVES: u32 = 3;
 /// Fewer kinds of field than a track's page shows (a choice, a gauge, a switch, a number among them).
 const FEWEST_FIELD_KINDS: usize = 2;
+/// How many controls stand between the sidebar's list and its mode keys: the search box alone.
+const ABOVE_LIST: usize = 1;
 
 /// The places of the window the moves start from, read from what it shows: the glass's top and left places, the
-/// sidebar's first and last rows, how many group headings stand above its first row, how many controls stand above the
-/// list (the filter box, and the group's name where the
-/// mode has one), and how many buttons stand in the foot.
+/// sidebar's first and last rows, how many group headings stand above its first row, and how many buttons stand in the
+/// foot.
 struct UiLayoutPlaces {
     top: String,
     left: String,
     first_row: Option<String>,
     last_row: Option<String>,
     headings_above: usize,
-    above_list: usize,
     foot: usize,
 }
 
@@ -59,7 +59,6 @@ fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
         first_row: sidebar.rows.first().cloned(),
         last_row: sidebar.rows.last().cloned(),
         headings_above: sidebar.headings_above,
-        above_list: 1 + usize::from(sidebar.group.is_some()),
         foot,
     }
 }
@@ -78,10 +77,8 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     tour.expect(back.top_bar.is_none(), format!("after {after}, Down from the top bar: {back:?}"));
     tour.click(&places.left);
     let in_sidebar = cursor_after(tour, &[LEFT]);
-    let is_in_sidebar = in_sidebar.sidebar.is_some()
-        || in_sidebar.foot.is_some()
-        || in_sidebar.is_on_group
-        || in_sidebar.is_in_box;
+    let is_in_sidebar =
+        in_sidebar.sidebar.is_some() || in_sidebar.foot.is_some() || in_sidebar.is_in_box;
     tour.expect(
         in_sidebar.mode.is_none() && is_in_sidebar,
         format!("after {after}, Left from the glass's left edge: {in_sidebar:?}"),
@@ -91,14 +88,14 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
     };
     tour.click_row(&first);
     let headings = places.headings_above;
-    for above in 1..=headings + places.above_list + 1 {
+    for above in 1..=headings + ABOVE_LIST + 1 {
         let up = cursor_after(tour, &[UP]);
         let is_right = if above <= headings {
             up.sidebar.is_some()
-        } else if above > headings + places.above_list {
+        } else if above > headings + ABOVE_LIST {
             up.mode.is_some()
         } else {
-            up.is_in_box || up.is_on_group
+            up.is_in_box
         };
         tour.expect(
             is_right,
@@ -126,7 +123,7 @@ fn the_keys_pass_a_list_of_no_rows(
     );
     let up = cursor_after(tour, &[UP]);
     tour.expect(
-        up.is_in_box || up.is_on_group,
+        up.is_in_box,
         format!("after {after}, Up from the foot past a list of no rows: {up:?}"),
     );
 }

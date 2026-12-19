@@ -17,8 +17,7 @@ use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
 /// cursor is on; the box its list is filtered by and what that box shows while it is empty, the list, and at its foot
-/// the group its list shows where the mode has groups and the mode's buttons, the one the keys' cursor is on while the
-/// keys are there.
+/// the mode's buttons, the one the keys' cursor is on while the keys are there.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarDescription {
@@ -28,7 +27,6 @@ pub struct UiSidebarDescription {
     pub filter: UiTargetId,
     pub filter_placeholder: String,
     pub list: UiListDescription,
-    pub group: Option<UiButtonDescription>,
     pub buttons: Vec<UiBarButton>,
     pub foot_cursor: Option<Command>,
 }
@@ -50,13 +48,4 @@ pub struct UiSidebarMode {
     pub hint: String,
     pub is_chosen: bool,
     pub color: PageGroup,
-}
-
-/// A button: what it says, and what it says under the pointer.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiButtonDescription {
-    pub target: UiTargetId,
-    pub title: String,
-    pub hint: String,
 }

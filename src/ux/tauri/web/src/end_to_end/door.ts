@@ -511,7 +511,6 @@ function cursor(): object {
     sidebar: words(row),
     is_sidebar_in_view: isInView,
     mode,
-    is_on_group: document.querySelector('.group.cursor') !== null,
     is_in_box: document.activeElement?.classList.contains('filter') ?? false,
     top_bar: topBarCursor(),
     foot: document.querySelector<HTMLElement>('.sidebar-foot .cursor')?.dataset.action ?? null,
@@ -911,7 +910,7 @@ function topBarShown(): object {
 }
 
 /** The sidebar's heading, the words of its list's rows, its groups' headings left out, and the boxes of its filter box
- * and of the group's dropdown. */
+ * and of the filter box's row. */
 function sidebar(): object {
   const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
   const lines = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')];
@@ -923,7 +922,7 @@ function sidebar(): object {
     0,
   );
   const filter = boxOf(document.querySelector('.sidebar .filter'));
-  const group = boxOf(document.querySelector('.sidebar .group'));
+  const filterRow = boxOf(document.querySelector('.sidebar .filter-row'));
   // The scroll mark's track and block where the mark shows, none where it is not drawn.
   const shownBox = (element: Element | null) => (element?.getClientRects().length ? boxOf(element) : null);
   const track = shownBox(document.querySelector(`.sidebar .${SCROLL_MARK}`));
@@ -942,7 +941,7 @@ function sidebar(): object {
     rows,
     headings_above: headingsAbove,
     filter,
-    group,
+    filter_row: filterRow,
     track,
     block,
     icons_right: iconsRight,

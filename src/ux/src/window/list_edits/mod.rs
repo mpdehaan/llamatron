@@ -4,7 +4,7 @@
 //! The lists' edits, each through the session and one step of the set's
 //! history: the sidebar's rows added, renamed, copied, deleted (refused with its uses where anything uses the item, and
 //! asked first otherwise), moved and sorted; the Patterns mode's patterns put in a group, new or not, and its groups
-//! renamed and copied; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit that asks
+//! renamed; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit that asks
 //! first is the model's operation, run by the session's prompt state machine.
 
 #[cfg(test)]
@@ -27,7 +27,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::prompts::{Dropdown, PromptState};
 
-use crate::looks::lists::{pattern_group_place, shown_mode, shown_named_group};
+use crate::looks::lists::shown_mode;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -127,16 +127,16 @@ impl UiWindow {
         matches!(item, Some(ListedItem::Named { section: SetSectionWords::PATTERNS, .. }))
     }
 
-    /// Whether the keys are on the name of the group of patterns the sidebar shows, with nothing open over it.
-    pub(crate) fn is_on_group_name(&self) -> bool {
-        self.session.navigation.region() == KeyRegion::Group
-            && !self.has_subwindow()
-            && self.shown_named_group().is_some()
-    }
-
-    /// The name of the group of patterns the sidebar shows, where it shows one of the set's named groups.
-    pub(crate) fn shown_named_group(&self) -> Option<String> {
-        shown_named_group(&self.session.document, self.session.navigation.sidebar())
+    /// The name of the set's group of patterns whose heading the sidebar's list's cursor is on while the keys are in
+    /// the list, nothing open over it; none on the heading of the patterns in no group and on anything else.
+    pub(crate) fn group_under_cursor(&self) -> Option<String> {
+        if self.key_scope() != KeyScope::SidebarList {
+            return None;
+        }
+        match self.sidebar().list.cursor_place() {
+            Some(Focus::Group(ListGroupKind::Named(name))) => Some(name),
+            _ => None,
+        }
     }
 
     /// The sidebar's mode shown.
@@ -145,15 +145,12 @@ impl UiWindow {
     }
 
     /// Add an item to the sidebar's list, as its Add and its last row do: a scale or a groove at once, named as new;
-    /// a pattern of the group shown, by the name asked; a generator of the kind chosen in a dialog of every kind.
+    /// a pattern in no group, by the name asked; a generator of the kind chosen in a dialog of every kind.
     pub(crate) fn add_to_list(&mut self) {
         match self.shown_mode() {
             SidebarMode::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
             SidebarMode::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
-            SidebarMode::Patterns => {
-                let group = Target::Group(self.shown_named_group());
-                self.run_operation(&ADD_PATTERN, Request::new(group));
-            }
+            SidebarMode::Patterns => self.run_operation(&ADD_PATTERN, Request::new(Target::Song)),
             SidebarMode::Generators => {
                 self.run_operation(&ADD_GENERATOR, Request::new(Target::Song));
             }
@@ -198,22 +195,6 @@ impl UiWindow {
     pub(crate) fn delete_row(&mut self) {
         if let Some(item) = self.deleted_item() {
             self.run_on_listed(&DELETE, item);
-        }
-    }
-    /// Show a group of patterns in the Patterns mode's list, where the set has it, or the patterns in no group; the
-    /// cursor on a pattern's row where one is named.
-    pub(in crate::window) fn show_patterns_of(
-        &mut self,
-        group: Option<&str>,
-        pattern: Option<String>,
-    ) {
-        let kind =
-            group.map_or(ListGroupKind::Ungrouped, |group| ListGroupKind::Named(group.into()));
-        if let Some(at) = pattern_group_place(&self.session.document, &kind) {
-            self.session.navigation.sidebar_mut().show_group(at);
-        }
-        if let Some(pattern) = pattern {
-            self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(pattern));
         }
     }
 }

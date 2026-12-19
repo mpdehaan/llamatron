@@ -33,9 +33,8 @@ is fixed.
 
 - The page: Left from its left edge goes to the sidebar; Up from its top to the top bar's buttons; Down from its
   bottom to the page's own buttons (the Set tab's New, Open…, Save, Save As, Copy, Listen and Stop).
-- The sidebar, from the top: its mode icons (reached by Up), the pattern group's name (Patterns mode), the search box,
-  the list, the foot's buttons. Up and Down step between them, passing a list of no rows; Right from the list, and
-  Right on the group's name, go to the page.
+- The sidebar, from the top: its mode icons (reached by Up), the search box, the list, the foot's buttons. Up and Down
+  step between them, passing a list of no rows; Right from the list goes to the page.
 - The mode icons: Left and Right move, `ENTER` or `Space` chooses, `[` and `]` the previous and next mode, Down goes to
   the list, Right from the last goes to the top bar.
 - A bar of buttons: Left and Right move, `ENTER` presses.
@@ -64,12 +63,11 @@ is fixed.
 ## Sidebar Lists
 
 - `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `A` or the
-  foot's Add adds (Patterns: a melodic pattern by the name typed, into the group shown; Scales: a scale; Grooves: a
+  foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
   groove; Generators: a generator of the kind chosen) · `N` Rename · `C` Copy · `Bksp` Delete (asks first; refused,
   listing its uses, for an item in use) · typing in the search box narrows the list
-- Patterns: `G` Group (a picker: `ungrouped`, each group, a new one by the name typed) · on the group's name, `ENTER`
-  its picker (`(all)`, `ungrouped`, each group), `N` Rename group, `C` Copy group · on a group's heading in the list
-  (under `(all)`), `Space` or `ENTER` open/close, as a click does; a pattern dragged onto a group's heading, folded or
+- Patterns: `G` Group (a picker: `ungrouped`, each group, a new one by the name typed) · on a group's heading in the
+  list, `Space` or `ENTER` open/close, as a click does, `N` Rename group, as a double click does; a pattern dragged onto a group's heading, folded or
   open, or among its patterns joins that group, and under `ungrouped` leaves its own, the heading outlined heavy while
   it is carried
 - Mixers and Draws: no Add, Rename, Copy or Delete

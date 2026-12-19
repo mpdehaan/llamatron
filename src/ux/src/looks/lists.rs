@@ -7,49 +7,31 @@
 //! the set's songs, which the top bar's song button drops down.
 
 use llamatron_document::Document;
-use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
-use llamatron_model::pages::lists::{ListGroup, ListGroupKind, ListedRow};
-use llamatron_model::pages::sidebar_modes::{group_at, ModeRows, SidebarMode};
+use llamatron_model::pages::lists::{ListGroup, ListedRow};
+use llamatron_model::pages::sidebar_modes::{ModeRows, SidebarMode};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::sidebar::SidebarState;
 use llamatron_strings::shown::SectionState;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
-use llamatron_strings::text::window::{
-    MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_PATTERN_GROUP, MSG_WINDOW_ROW_COLUMN,
-};
+use llamatron_strings::text::window::{MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_ROW_COLUMN};
 use llamatron_strings::{fill, named, shown};
 
 use crate::actions::hint;
 use crate::description::list::UiListDescription;
-use crate::description::sidebar::{UiButtonDescription, UiSidebarDescription, UiSidebarMode};
+use crate::description::sidebar::{UiSidebarDescription, UiSidebarMode};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The mode shown before one is chosen.
 const FIRST_SHOWN_MODE: SidebarMode = SidebarMode::Patterns;
-
-/// The name of the set's group of items the shown mode's list shows, where it shows one of the set's named groups; none
-/// for every item, those in no group, and a mode of one group.
-pub fn shown_named_group(document: &Document, state: &SidebarState) -> Option<String> {
-    let groups = shown_mode(state).groups(document.scope());
-    match &group_at(&groups, state.group)?.kind {
-        ListGroupKind::Named(name) => Some(name.clone()),
-        ListGroupKind::Every | ListGroupKind::Ungrouped => None,
-    }
-}
-
-/// The place among the Patterns mode's groups of the group of a kind.
-pub fn pattern_group_place(document: &Document, kind: &ListGroupKind) -> Option<usize> {
-    SidebarMode::Patterns.groups(document.scope()).iter().position(|group| group.kind == *kind)
-}
 
 /// The mode shown: the one chosen, else the first shown.
 pub fn shown_mode(state: &SidebarState) -> SidebarMode {
     state.mode.unwrap_or(FIRST_SHOWN_MODE)
 }
 
-/// The group of the mode shown that its list shows.
-fn shown_group(document: &Document, state: &SidebarState) -> ModeRows {
-    shown_mode(state).rows_of_group(document.scope(), state.group)
+/// The rows of the mode shown.
+fn shown_rows(document: &Document, state: &SidebarState) -> ModeRows {
+    shown_mode(state).rows(document.scope())
 }
 
 /// The sidebar's mode icons in the model's order, each with its icon, title, its command's hint under the pointer and
@@ -77,15 +59,15 @@ enum UiSidebarLine<'a> {
 /// The lines of the sidebar's list from the rows shown: each under its group's heading where the list heads its groups,
 /// a folded group's rows left out and a group none of whose rows is shown left out whole; else the rows alone.
 fn sidebar_lines<'a>(
-    group: &'a ModeRows,
+    mode_rows: &'a ModeRows,
     shown: Vec<&'a ListedRow>,
     state: &SidebarState,
 ) -> Vec<UiSidebarLine<'a>> {
-    if group.headings.is_empty() {
+    if mode_rows.headings.is_empty() {
         return shown.into_iter().map(UiSidebarLine::Item).collect();
     }
     let mut lines = Vec::new();
-    for heading in &group.headings {
+    for heading in &mode_rows.headings {
         let rows: Vec<&ListedRow> =
             shown.iter().copied().filter(|row| heading.names.contains(&row.name)).collect();
         if rows.is_empty() {
@@ -100,15 +82,15 @@ fn sidebar_lines<'a>(
     lines
 }
 
-/// The sidebar as it shows now: the mode chosen, its group's rows whose name holds the filter's text whatever its
-/// letters' case, under their groups' headings where it heads them, and its cursors placed.
+/// The sidebar as it shows now: the mode chosen, its rows whose name holds the filter's text whatever its letters'
+/// case, under their groups' headings where it heads them, and its cursors placed.
 pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarDescription {
     let mode = shown_mode(state);
-    let group = shown_group(document, state);
+    let mode_rows = shown_rows(document, state);
     let filter = state.filter.to_lowercase();
     let item_list = mode.list();
     let is_shown = |row: &&ListedRow| (item_list.label)(&row.name).to_lowercase().contains(&filter);
-    let lines = sidebar_lines(&group, group.rows.iter().filter(is_shown).collect(), state);
+    let lines = sidebar_lines(&mode_rows, mode_rows.rows.iter().filter(is_shown).collect(), state);
     let labels: Vec<Vec<String>> = lines
         .iter()
         .map(|line| match line {
@@ -128,11 +110,6 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
             }
         }
     }
-    let group_button = group.title.map(|title| UiButtonDescription {
-        target: group_target(),
-        title,
-        hint: MSG_WINDOW_PATTERN_GROUP.to_string(),
-    });
     let mut sidebar = UiSidebarDescription {
         keys_in: None,
         modes: sidebar_modes(mode),
@@ -140,7 +117,6 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
         filter: UiTargetId(UiTargetRange::SidebarFilter.first()),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
         list,
-        group: group_button,
         buttons: Vec::new(),
         foot_cursor: None,
     };
@@ -168,8 +144,7 @@ pub fn row_columns(
     let Some(Focus::Row(name)) = sidebar.list.cursor_place() else {
         return None;
     };
-    let group = shown_group(document, state);
-    let row = group.rows.into_iter().find(|row| row.name == name)?;
+    let row = shown_rows(document, state).rows.into_iter().find(|row| row.name == name)?;
     let columns = mode.list().headings.iter().zip(&row.cells).skip(1).map(|(heading, value)| {
         named(
             MSG_WINDOW_ROW_COLUMN,
@@ -180,29 +155,10 @@ pub fn row_columns(
     (!columns.is_empty()).then(|| columns.join(MSG_LIST_JOIN))
 }
 
-/// The target of the button that names the group shown, the one past the modes'.
-pub fn group_target() -> UiTargetId {
-    UiTargetId(
-        UiTargetRange::SidebarModes.first()
-            + u32::try_from(SidebarMode::ALL.len()).unwrap_or_default(),
-    )
-}
-
 /// The mode a target stands for.
 pub fn mode_of(target: UiTargetId) -> Option<SidebarMode> {
     let at = target.0.checked_sub(UiTargetRange::SidebarModes.first())?;
     SidebarMode::ALL.get(usize::try_from(at).ok()?).copied()
-}
-
-/// The choices of the mode's groups, by their titles, the group shown current.
-pub fn group_choices(document: &Document, state: &SidebarState) -> FieldPicker {
-    let groups = shown_mode(state).groups(document.scope());
-    let choices: Vec<PickerChoice> = groups
-        .into_iter()
-        .map(|group| PickerChoice { name: group.title, description: None })
-        .collect();
-    let current = state.group % choices.len().max(1);
-    FieldPicker { choices, current, keys: Vec::new() }
 }
 
 #[cfg(test)]
@@ -240,8 +196,8 @@ mod tests {
     fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {
         let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         let on_first_row = |mode: SidebarMode| {
-            let group = mode.rows_of_group(document.scope(), 0);
-            let first = group.rows.first().expect("the mode lists a row");
+            let mode_rows = mode.rows(document.scope());
+            let first = mode_rows.rows.first().expect("the mode lists a row");
             let cursor = Some(Focus::Row(first.name.clone()));
             let mut state = state_of(mode);
             state.cursor = cursor;
@@ -269,7 +225,7 @@ mod tests {
         use llamatron_model::objects::pattern::Pattern;
         use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
         let mut document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let names = SidebarMode::Patterns.rows_of_group(document.scope(), 0).rows;
+        let names = SidebarMode::Patterns.rows(document.scope()).rows;
         for (kind, row) in TrackType::ALL.iter().zip(&names) {
             let set_kind = |pattern: &mut Pattern| {
                 pattern.set(&TRACK_TYPE, Some(*kind)).map_err(Refused::from)
@@ -294,7 +250,7 @@ mod tests {
         }
     }
 
-    /// Under every pattern, the Patterns list heads each group of the set's by its name, open, and the patterns in no
+    /// The Patterns list heads each group of the set's by its name, open, and the patterns in no
     /// group last under a heading of their own; a pattern taken out of its group stands there.
     #[test]
     fn every_patterns_group_stands_under_its_heading_and_the_patterns_in_no_group_last() {
@@ -327,7 +283,7 @@ mod tests {
     fn a_patterns_uses_column_counts_each_clip_that_plays_it_once() {
         use llamatron_model::objects::setlist::uses::uses_of;
         let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let every = SidebarMode::Patterns.rows_of_group(document.scope(), 0);
+        let every = SidebarMode::Patterns.rows(document.scope());
         assert!(!every.rows.is_empty(), "the tests' set has patterns");
         for row in every.rows {
             let uses = uses_of(document.setlist(), SetSectionWords::PATTERNS, &row.name).len();

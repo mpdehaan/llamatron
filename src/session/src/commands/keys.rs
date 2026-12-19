@@ -24,7 +24,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 78] = [
+static KEY_TABLE: [(Command, CommandKeys); 77] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -102,7 +102,6 @@ static KEY_TABLE: [(Command, CommandKeys); 78] = [
     (Command::ChooseIcon, CommandKeys::new(&[Key::Enter, Key::Space])),
     (Command::PreviousMode, CommandKeys::new(&[Key::Character('[')])),
     (Command::NextMode, CommandKeys::new(&[Key::Character(']')])),
-    (Command::CopyGroup, CommandKeys::new(&[Key::Character('c')])),
 ];
 
 /// The keys a command is pressed with; none for a command given only by its button or menu item.

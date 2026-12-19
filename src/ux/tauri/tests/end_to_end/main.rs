@@ -46,7 +46,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_model::commands::menus::SystemMenuItem;
-use llamatron_session::input::key::Key;
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::list::UiListRow;
@@ -80,8 +80,6 @@ const CALL_MARK: &str = "CALL ";
 const RESULT_MARK: &str = "RESULT ";
 /// What the test runtime panics with as it refuses to quit, as it refuses anything it has not built.
 const NOT_BUILT_IN_TEST_RUNTIME: &str = "not implemented";
-/// The rows of the pattern group's picker before the groups: every pattern, and those in no group.
-const LISTS_BEFORE_GROUPS: usize = 2;
 
 /// Arrange as the window first shows it, on the tests' set.
 #[cfg(test)]
@@ -203,21 +201,28 @@ pub fn clip_patterns_and_another(patterns: &str) -> (Vec<String>, String) {
 }
 
 /// The tests' set's pattern groups as the sidebar's Patterns mode offers them, each by its name with its patterns'
-/// names, the rows that list every pattern and those in no group left out.
+/// names in the list's order, as their headings stand in the list; the patterns in no group left out.
 #[cfg(test)]
 pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
-    assert!(reader.click_group(), "the Patterns mode has groups");
-    let offered = reader.subwindow_rows();
-    reader.press(Key::Escape);
-    let mut groups = Vec::new();
-    for name in offered.into_iter().skip(LISTS_BEFORE_GROUPS) {
-        reader.click_group();
-        reader.click_subwindow_row(&name);
-        let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        let names = rows.into_iter().map(|row| row.name().to_string());
-        groups.push((name, names.collect()));
+    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    let mut is_named = false;
+    for row in rows.iter().filter(|row| !row.is_new_item) {
+        match &row.group {
+            Some(ListGroupKind::Named(name)) => {
+                groups.push((name.clone(), Vec::new()));
+                is_named = true;
+            }
+            Some(ListGroupKind::Ungrouped) => is_named = false,
+            None if is_named => {
+                if let Some((_, names)) = groups.last_mut() {
+                    names.push(row.name().to_string());
+                }
+            }
+            None => {}
+        }
     }
     groups
 }

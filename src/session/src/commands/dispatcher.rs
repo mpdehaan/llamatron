@@ -21,8 +21,7 @@ pub const TAB_BEFORE: isize = -1;
 pub const TAB_AFTER: isize = 1;
 
 /// Where the keys go: to a dialog open over the page, where only the program's own commands and the lists' take them;
-/// to the page; to the sidebar's list; to the sidebar above its list (its mode icons, its group's name, its filter
-/// box); or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
+/// to the page; to the sidebar's list; to the sidebar above its list (its mode icons, its filter box); or to a bar of buttons: the top bar's, the page's or the sidebar's foot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyScope {
     Dialog,
@@ -44,7 +43,7 @@ impl KeyScope {
     /// Where the keys go from the region that has them, as if no dialog were open: what the page under a dialog offers.
     pub fn of_region(region: KeyRegion) -> KeyScope {
         match region {
-            KeyRegion::Modes | KeyRegion::Group | KeyRegion::Filter => KeyScope::AboveList,
+            KeyRegion::Modes | KeyRegion::Filter => KeyScope::AboveList,
             KeyRegion::List => KeyScope::SidebarList,
             KeyRegion::Page => KeyScope::Page,
             KeyRegion::TopBar | KeyRegion::Foot | KeyRegion::PageButtons => KeyScope::Bar,

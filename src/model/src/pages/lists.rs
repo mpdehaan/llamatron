@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set's lists, each declared once for every front end: the sections of the set its items are of, its columns'
 //! headings, its rows as the set holds them, each by its name and the text of each column, how a row's name shows,
-//! whether a person adds to it, and its groups where it shows its rows a group at a time.
+//! whether a person adds to it, and its groups where it shows its rows under their groups' headings.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
@@ -11,7 +11,7 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_music_theory::tempo::seconds_at;
 use llamatron_strings::text::labels::ColumnHeadings;
-use llamatron_strings::text::window::{MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED};
+use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
 
@@ -68,8 +68,8 @@ pub struct ItemList {
     pub is_added_to: bool,
 }
 
-/// A list's rows as the set holds them: every row at once; or a group at a time, its groups as the set holds them, in
-/// order, and the rows of a group's items by name.
+/// A list's rows as the set holds them: every row at once; or every row under the groups its items stand in, its
+/// groups as the set holds them, in order, and the rows of items by name.
 #[derive(Clone, Copy)]
 pub enum ListRows {
     Every(fn(ReadScope<'_>) -> Vec<ListedRow>),
@@ -87,11 +87,10 @@ pub struct ListGroup {
     pub names: Vec<String>,
 }
 
-/// Which items a group of a list's rows holds: every item, those in no group of the set's, or those in one by name.
+/// Which items a group of a list's rows holds: those in no group of the set's, or those in one by name.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub enum ListGroupKind {
-    Every,
     Ungrouped,
     Named(String),
 }
@@ -142,7 +141,7 @@ pub static SCALES: ItemList = ItemList {
     is_added_to: true,
 };
 
-/// The set's patterns, a group at a time: each one's kind, steps, time at the song's tempo and how many things use it.
+/// The set's patterns under their groups: each one's kind, steps, time at the song's tempo and how many things use it.
 pub static PATTERNS: ItemList = ItemList {
     sections: ListedSections::One(SetSectionWords::PATTERNS),
     headings: &[
@@ -255,23 +254,19 @@ fn scale_rows(scope: ReadScope<'_>) -> Vec<ListedRow> {
     scales.map(row).collect()
 }
 
-/// The groups the Patterns list shows in turn: every pattern, group by group and then those in no group; those in no
-/// group; then each group of the set's by name.
+/// The groups the Patterns list's patterns stand in: each group of the set's by name, then those in no group.
 fn pattern_groups(scope: ReadScope<'_>) -> Vec<ListGroup> {
     let setlist = scope.setlist();
-    let group = |title: &str, kind, names| ListGroup { title: title.to_string(), kind, names };
     let named = |name: String| {
         let names = setlist.patterns_in(Some(&name));
-        group(&name, ListGroupKind::Named(name.clone()), names)
+        ListGroup { title: name.clone(), kind: ListGroupKind::Named(name), names }
     };
-    let named: Vec<ListGroup> = setlist.pattern_groups().into_iter().map(named).collect();
-    let ungrouped = setlist.patterns_in(None);
-    let every = named.iter().flat_map(|group| group.names.clone()).chain(ungrouped.clone());
-    let first = [
-        group(MSG_WINDOW_ALL_PATTERNS, ListGroupKind::Every, every.collect()),
-        group(MSG_WINDOW_UNGROUPED, ListGroupKind::Ungrouped, ungrouped),
-    ];
-    first.into_iter().chain(named).collect()
+    let ungrouped = ListGroup {
+        title: MSG_WINDOW_UNGROUPED.to_string(),
+        kind: ListGroupKind::Ungrouped,
+        names: setlist.patterns_in(None),
+    };
+    setlist.pattern_groups().into_iter().map(named).chain([ungrouped]).collect()
 }
 
 /// The rows of patterns by name: each one's kind, steps, time at the song's tempo and how many things use it.

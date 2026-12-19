@@ -305,16 +305,6 @@ impl UiDescriptionReader {
         true
     }
 
-    /// Click the name of the group the sidebar's list shows; false where it shows none.
-    pub fn click_group(&mut self) -> bool {
-        let target = self
-            .sidebar
-            .as_ref()
-            .and_then(|sidebar| sidebar.group.as_ref())
-            .map(|group| group.target);
-        self.click_target(target, UiClickCount::Single)
-    }
-
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
     pub fn subwindow_rows(&self) -> Vec<String> {
         self.subwindow.as_ref().map(subwindow_rows).unwrap_or_default()

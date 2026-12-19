@@ -23,7 +23,6 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::dialog_values::DialogValues;
 use crate::navigation::focus::FieldId;
-use crate::navigation::KeyRegion;
 use crate::open_dialog::{AnswerButton, OpenDialog};
 use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
@@ -52,12 +51,11 @@ enum Asking {
     Dropdown(Dropdown, Option<SharedRows>),
 }
 
-/// What a dropdown opened from: a choice field of the page, the song's button, or the sidebar's group.
+/// What a dropdown opened from: a choice field of the page, or the song's button.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Dropdown {
     Field(FieldId),
     Songs,
-    Group,
 }
 
 /// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
@@ -320,15 +318,6 @@ impl SetSession {
             }
             Asking::Dropdown(Dropdown::Songs, _) => {
                 Some(Answered::Field(FieldId::CurrentSong, answer))
-            }
-            Asking::Dropdown(Dropdown::Group, _) => {
-                if let Answer::Number(group) = answer {
-                    self.navigation.give_keys(KeyRegion::List);
-                    self.navigation
-                        .sidebar_mut()
-                        .show_group(usize::try_from(group).unwrap_or_default());
-                }
-                None
             }
         }
     }

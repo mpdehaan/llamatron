@@ -13,7 +13,6 @@ use llamatron_session::open_dialog::{DialogSpot, OpenDialog};
 use llamatron_session::prompts::{Dropdown, PromptState};
 
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
-use crate::looks::lists::group_target;
 use crate::subwindows::chord::chord_subwindow;
 use crate::subwindows::confirmation::{confirmation_subwindow, notice_subwindow};
 use crate::subwindows::dialog_tab_at;
@@ -97,7 +96,6 @@ impl UiWindow {
         let anchor = match prompt.dropdown() {
             None => None,
             Some(Dropdown::Songs) => Some(UiDropdownAnchor::TopBarButton(Command::SongSettings)),
-            Some(Dropdown::Group) => Some(UiDropdownAnchor::Target(group_target())),
             Some(Dropdown::Field(name)) => {
                 let table = UiTargetTable::of(self.describe_page().places());
                 Some(UiDropdownAnchor::Target(table.target(&Focus::Field(name.clone()))?))

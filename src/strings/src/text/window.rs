@@ -23,13 +23,8 @@ pub const MSG_BOARD_DISPLAY: &str = "DS";
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 /// What a button says under the pointer, and the info bar when it is pressed, where its action does nothing yet.
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
-/// What the sidebar's pattern group says under the pointer, and the title of the picker a click on it opens.
-pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
-/// The pattern group filter's first choice: every pattern (the default).
-pub const MSG_WINDOW_ALL_PATTERNS: &str = "(all)";
-/// The patterns in no group, wherever they are named: the pattern group filter's second choice, their heading in the
-/// sidebar's list (in capitals there), and the first row of Group's dialog, which takes a pattern out of its group
-/// (3393 A).
+/// The patterns in no group, wherever they are named: their heading in the sidebar's list (in capitals there), and the
+/// first row of Group's dialog, which takes a pattern out of its group (3393 A).
 pub const MSG_WINDOW_UNGROUPED: &str = "ungrouped";
 /// The last row of every list of the window that adds to it, the sidebar's, a clip's patterns' and the top bar's
 /// dropdown of songs: ENTER on it adds as Add does.
@@ -123,7 +118,6 @@ impl ActionTitle {
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
     pub const RENAME: &'static str = "Rename";
     pub const RENAME_GROUP: &'static str = "Rename group";
-    pub const COPY_GROUP: &'static str = "Copy group";
     pub const TOGGLE: &'static str = "toggle";
     pub const ADD_CLIP: &'static str = "Add clip";
     pub const ADD_PATTERN: &'static str = "Add pattern";

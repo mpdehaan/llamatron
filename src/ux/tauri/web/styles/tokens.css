@@ -271,7 +271,6 @@
   --path-gap: 0.6em;
   /* The circle before the path and the sidebar's heading, a little smaller than their capitals (3394). */
   --color-dot-size: 0.6em;
-  --group-width: 45%;
   --placeholder-tint: 50%;
   /* The light tint of the ink the scroll mark's track is drawn in (LCD.8). */
   --thin-rule-ink: color-mix(in srgb, var(--glass-ink) 35%, transparent);

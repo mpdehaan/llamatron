@@ -9,6 +9,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome};
+use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -61,8 +62,8 @@ impl UiWindow {
     }
 
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header,
-    /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, the
-    /// patterns of a group, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
+    /// a cell or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, a
+    /// group's heading in the sidebar's list, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
     /// voice. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
     /// so that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
@@ -77,16 +78,11 @@ impl UiWindow {
             FocusAfter::Track(track) => Focus::TrackHeader(track),
             FocusAfter::Clip { scene, track } => Focus::Clip { track, scene },
             FocusAfter::Song => Focus::Corner,
-            FocusAfter::SidebarRow(name) => {
-                let row = Focus::Row(name);
-                if UiTargetTable::of(self.sidebar().list.places()).target(&row).is_some() {
-                    self.session.navigation.sidebar_mut().cursor = Some(row);
-                }
-                return;
-            }
+            FocusAfter::SidebarRow(name) => return self.put_sidebar_cursor(Focus::Row(name)),
             FocusAfter::NewRow(name) => return self.open_new_row(&name),
-            FocusAfter::PatternGroup { group, pattern } => {
-                return self.show_patterns_of(group.as_deref(), pattern);
+            FocusAfter::GroupHeading(group) => {
+                let heading = Focus::Group(ListGroupKind::Named(group));
+                return self.put_sidebar_cursor(heading);
             }
             FocusAfter::Arrange => return self.show_arrange_of_song(),
             FocusAfter::Pattern(name) => {
@@ -98,6 +94,13 @@ impl UiWindow {
         };
         if UiTargetTable::of(self.describe_page().places()).target(&page_cursor).is_some() {
             self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);
+        }
+    }
+
+    /// The sidebar's list's cursor put on a place, a row or a group's heading, where the list shows it.
+    fn put_sidebar_cursor(&mut self, place: Focus) {
+        if UiTargetTable::of(self.sidebar().list.places()).target(&place).is_some() {
+            self.session.navigation.sidebar_mut().cursor = Some(place);
         }
     }
 

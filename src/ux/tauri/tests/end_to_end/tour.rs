@@ -487,17 +487,15 @@ fn a_tour_of_the_clip_pages_keeps_every_rule_of_the_window_at_every_stop() {
 fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     lists::a_pattern_dragged_over_another_groups_heading_is_drawn_outlining_the_heading(&mut tour);
-    lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_groups_first_row_opens_its_page(
+    lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_whose_first_row_opens_its_page(
         &mut tour,
     );
-    lists::the_pattern_groups_name_opens_a_picker_whose_click_shows_that_groups_patterns_and_closes_it(
-        &mut tour,
-    );
+    lists::a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(&mut tour);
     lists::the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(&mut tour);
     lists::the_sidebars_scroll_mark_shows_where_a_long_list_stands_and_none_beside_a_short_one(
         &mut tour,
     );
-    lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
+    lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_and_search_box(
         &mut tour,
     );
     lists::a_control_key_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
