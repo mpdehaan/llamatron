@@ -11,7 +11,7 @@ import { LandingKindValues, RoleValues, UiUserInputKinds } from '../generated/de
 import { lastAnswer, send, targetElement } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { CANNOT_LAND, DRAG_LABEL } from '../shell/DragLabel';
-import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
+import { UNSEEN_TAB, anchorBox, anchorOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
@@ -1186,7 +1186,7 @@ function subwindow(): SubwindowShown | null {
     const isBoxed = !frame.dataset.anchor && !!stack && isInside(box, stack) && !!frame.closest('.subwindow-shade');
     return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', is_in_place: isBoxed, ...shown };
   }
-  const under = anchor.getBoundingClientRect();
+  const under = anchorBox(anchor);
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
   const isLinedUp = Math.abs(box.left - under.left) < EDGE_GRAIN && box.width > under.width - EDGE_GRAIN;

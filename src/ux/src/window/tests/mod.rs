@@ -58,7 +58,9 @@ use crate::testing::{
     key_stroke, press_on, test_window,
 };
 use crate::window::engine_request::FileChoice;
-use crate::window::input::{UiChosenAction, UiChosenPath, UiKeyStroke, UiModifiers};
+use crate::window::input::{
+    UiChosenAction, UiChosenPath, UiHiddenButtons, UiKeyStroke, UiModifiers,
+};
 
 /// The keys this file presses, each by what it does here.
 const OPEN_KEY: Key = Key::Control('o');
@@ -1242,6 +1244,66 @@ fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     assert!(press_until(&mut window, Key::Left, KeyRegion::Foot), "Left from the glass's edge");
     window.perform(key(Key::Up));
     assert_eq!(window.session.navigation.region(), KeyRegion::List, "Up from the foot");
+}
+
+/// The top bar's buttons the page left off a narrow window, in the model's leaving order, as the page tells them: the
+/// leaving order's first places, Back to Arrange's included.
+fn hidden_through_back_to_arrange() -> Vec<Command> {
+    let through = TOP_BAR_LEAVING
+        .iter()
+        .position(|place| place.contains(&TopBarPart::Button { command: Command::BackToArrange }));
+    let places = &TOP_BAR_LEAVING[..=through.expect("Back to Arrange leaves the bar")];
+    let parts = places.iter().flat_map(|place| place.iter());
+    parts
+        .filter_map(|part| match part {
+            TopBarPart::Stripe => None,
+            TopBarPart::Button { command } => Some(*command),
+        })
+        .collect()
+}
+
+/// In a window too narrow for some of the top bar's buttons (3414 A), Left and Right along the bar reach only the
+/// buttons still shown, in their order, skipping Back to Arrange and the others left off, and never stand on one; once
+/// the window is wide again they reach every button.
+#[test]
+fn left_and_right_skip_the_top_bar_buttons_left_off_a_narrow_window() {
+    let mut window = test_window();
+    let every = window.top_bar_actions();
+    let hidden = hidden_through_back_to_arrange();
+    window.perform(UiUserInput::HiddenButtons(UiHiddenButtons { actions: hidden.clone() }));
+    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the glass");
+    let along = walked_along(&mut window, KeyRegion::TopBar);
+    let shown: Vec<Command> =
+        every.iter().copied().filter(|action| !hidden.contains(action)).collect();
+    assert_eq!(along, shown, "Left and Right reach the buttons shown");
+    assert!(!along.contains(&Command::BackToArrange), "Back to Arrange, left off, is skipped");
+    assert_eq!(
+        top_bar(&mut window).cursor,
+        along.last().copied(),
+        "the cursor is described on a button shown"
+    );
+    window.perform(UiUserInput::HiddenButtons(UiHiddenButtons { actions: Vec::new() }));
+    let along = walked_along(&mut window, KeyRegion::TopBar);
+    assert_eq!(along, every, "at full width Left and Right reach every button");
+}
+
+/// The keys' cursor stays on the top-bar button it stands on as other buttons leave the bar.
+#[test]
+fn the_top_bar_cursor_stays_on_its_button_as_others_leave_the_bar() {
+    let mut window = test_window();
+    let hidden = hidden_through_back_to_arrange();
+    let staying =
+        window.top_bar_actions().into_iter().rev().find(|action| !hidden.contains(action));
+    assert!(press_until(&mut window, Key::Up, KeyRegion::TopBar), "Up from the glass");
+    for _ in 0..PRESSES_TO_AN_EDGE {
+        if window.top_bar_action() == staying {
+            break;
+        }
+        window.perform(key(Key::Right));
+    }
+    assert_eq!(window.top_bar_action(), staying, "the cursor on the last button that stays");
+    window.perform(UiUserInput::HiddenButtons(UiHiddenButtons { actions: hidden }));
+    assert_eq!(window.top_bar_action(), staying, "the cursor stays on its button");
 }
 
 /// A mode's list of no rows, such as Generators in a set of none, never holds the keys: Left from the glass lands on

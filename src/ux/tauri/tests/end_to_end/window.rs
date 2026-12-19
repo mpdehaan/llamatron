@@ -99,6 +99,11 @@ impl UiTopBarShown {
     pub(crate) fn shows(&self, name: &str) -> bool {
         self.things.iter().any(|thing| thing.name == name)
     }
+
+    /// The names of the things shown, from the bar's left.
+    pub(crate) fn names(&self) -> Vec<String> {
+        self.things.iter().map(|thing| thing.name.clone()).collect()
+    }
 }
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers

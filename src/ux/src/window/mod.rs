@@ -248,11 +248,12 @@ impl UiWindow {
         // A press let go and the glass measured leave the status as the press before set it, so that a refusal of a row
         // clicked in a picker stays in sight.
         let is_let_go = matches!(&input, UiUserInput::Drag(step) if step.phase == UiDragPhase::End);
-        if !is_let_go && !matches!(input, UiUserInput::Room(_)) {
+        if !is_let_go && !input.is_measure() {
             self.session.clear_status();
         }
-        // A second click follows its first's letting go at once; any other input between them makes it a click alone.
-        if !is_let_go && !matches!(input, UiUserInput::Pointer(_)) {
+        // A second click follows its first's letting go at once; any other input a person makes between them makes it
+        // a click alone.
+        if !is_let_go && !input.is_measure() && !matches!(input, UiUserInput::Pointer(_)) {
             self.first_click = None;
         }
         match input {
@@ -275,6 +276,7 @@ impl UiWindow {
             UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
             UiUserInput::Room(room) => self.room = Some(room),
+            UiUserInput::HiddenButtons(hidden) => self.hide_top_bar_buttons(hidden.actions),
             UiUserInput::Closing => self.quit(),
         }
     }
@@ -396,10 +398,30 @@ impl UiWindow {
         }
     }
 
-    /// Every button of the top bar, from its left.
+    /// Every button the top bar shows, from its left: those the window is too narrow for left out, so that the keys'
+    /// cursor never stands on a button not drawn (3414 A).
     fn top_bar_actions(&self) -> Vec<Command> {
         let buttons = bar_buttons(&self.dispatcher(), &TOP_BAR_ORDER);
-        buttons.into_iter().map(|button| button.action).collect()
+        let navigation = &self.session.navigation;
+        buttons
+            .into_iter()
+            .map(|button| button.action)
+            .filter(|action| navigation.is_on_top_bar(*action))
+            .collect()
+    }
+
+    /// The top bar's buttons the window is too narrow to show, as the page measured them; while the keys are on the bar,
+    /// their cursor stays on the button it was on where that button still shows, and elsewhere it keeps its place from
+    /// the bar's left, where Up from the page comes back to.
+    fn hide_top_bar_buttons(&mut self, hidden: Vec<Command>) {
+        let is_on_bar = self.session.navigation.region() == KeyRegion::TopBar;
+        let on = self.top_bar_action().filter(|_| is_on_bar);
+        self.session.navigation.hide_top_bar_buttons(hidden);
+        let at =
+            on.and_then(|action| self.top_bar_actions().iter().position(|shown| *shown == action));
+        if let Some(at) = at {
+            self.session.navigation.set_bar_cursor(KeyRegion::TopBar, at);
+        }
     }
 
     /// The action of the top bar's button the keys' cursor is on, the last where fewer buttons show than when it was
@@ -643,10 +665,12 @@ impl UiWindow {
     /// What an input does while the box is off, the power button being only a cosmetic simulation: the power button
     /// chosen again, as the page chooses it on a person's key or click, switches the box back on, the page playing its
     /// boot; the window's close button closes as it always does, the box switched on so that a question about unsaved
-    /// changes is seen; every other input does nothing, so that the box never switches on by itself.
+    /// changes is seen; the top bar's buttons hidden are noted, as the page tells them once; every other input does
+    /// nothing, so that the box never switches on by itself.
     fn perform_while_off(&mut self, input: &UiUserInput) {
         match input {
             UiUserInput::Action(UiChosenAction { action: Command::Power }) => self.is_off = false,
+            UiUserInput::HiddenButtons(hidden) => self.hide_top_bar_buttons(hidden.actions.clone()),
             UiUserInput::Closing => {
                 self.is_off = false;
                 self.quit();

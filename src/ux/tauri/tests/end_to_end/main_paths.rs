@@ -15,7 +15,7 @@
 //! button holding the web engine's focus;
 //! the keys list opened and closed, Help's two tabs whole at the least size and a large one, its keys list reached
 //! whole by its chevrons at the least size; the top bar's parts leaving in their order as the window narrows, the rest
-//! whole at the least size; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
+//! whole at the least size, and the arrows along it there reaching only the buttons it shows; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
 //! opened.
 
@@ -343,6 +343,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
+    the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
     the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
@@ -785,8 +786,8 @@ impl UiMainPaths<'_> {
 
 /// The layout rules that hold the top bar whole, by the start of their problems: nothing of it runs past the bar or
 /// over another (3), its first part after the mode keys stands over the glass's left edge (13), and its clock ends where
-/// the glass does (14).
-const WHOLE_TOP_BAR_RULES: [&str; 3] = [NOTHING_RUNS_PAST_RULE, "13:", "14:"];
+/// the glass does (14), and its buttons are one height on one line (33).
+const WHOLE_TOP_BAR_RULES: [&str; 4] = [NOTHING_RUNS_PAST_RULE, "13:", "14:", "33:"];
 /// How much narrower the window grows at each step from the pictures' width to its least, in the page's pixels.
 const NARROWING_STEP: usize = 8;
 
@@ -846,6 +847,34 @@ fn the_top_bars_parts_leave_in_their_order_as_the_window_narrows(walk: &mut UiMa
     }
     walk.tour.at_least_size(|tour| the_rest_of_the_top_bar_stands_whole(tour, &offered));
     walk.leave();
+}
+
+/// At the window's least size, on Arrange, Left and Right along the top bar reach exactly the buttons it shows, in
+/// their order, skipping those left off it (3414 A), so that the keys' cursor never stands on a button not drawn; at
+/// the pictures' size they reach every button again.
+fn the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(walk: &mut UiMainPaths<'_>) {
+    let offered = top_bar_actions(walk);
+    let (least, height) = least_window();
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width: least, height });
+    let shown: UiTopBarShown = walk.tour.ask(&UiDoorStep::TopBar);
+    let drawn: Vec<String> =
+        shown.names().into_iter().filter(|name| offered.contains(name)).collect();
+    walk.tour
+        .expect(drawn.len() < offered.len(), format!("at {least} wide every top-bar button shows"));
+    walk.press_times(UP, PRESSES_TO_AN_EDGE);
+    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
+    walk.tour.expect(
+        walked == drawn,
+        format!("at {least} wide the arrows reach {walked:?}, not {drawn:?}"),
+    );
+    let (widest, height) = PICTURES_WINDOW;
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width: widest, height });
+    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
+    walk.tour.expect(
+        walked == offered,
+        format!("at {widest} wide the arrows reach {walked:?}, not {offered:?}"),
+    );
+    walk.tour.press(&[DOWN]);
 }
 
 /// At the window's least size: every button the window offers that is not in the leaving order shows, the bar holds

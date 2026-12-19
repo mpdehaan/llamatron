@@ -13,7 +13,8 @@ use crate::window::targets::UiTargetId;
 
 /// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
 /// into a target, an action chosen from the menu bar or a button, a file dropped on the window, a file chosen in the
-/// system's chooser, the room the page's glass has for a drawing, or the window's close button.
+/// system's chooser, the room the page's glass has for a drawing, the top bar's buttons the window is too narrow to
+/// show, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
@@ -26,7 +27,24 @@ pub enum UiUserInput {
     Dropped(UiDroppedFile),
     Chosen(UiChosenPath),
     Room(UiGlassRoom),
+    HiddenButtons(UiHiddenButtons),
     Closing,
+}
+
+impl UiUserInput {
+    /// Whether the input is the page's measure of itself, the glass's room or the top bar's buttons hidden, which no
+    /// person made, so that it leaves the status and a first click as they were.
+    pub fn is_measure(&self) -> bool {
+        matches!(self, UiUserInput::Room(_) | UiUserInput::HiddenButtons(_))
+    }
+}
+
+/// The actions of the top bar's buttons that have left it as the window narrowed (3414 A), measured by the page whenever
+/// they change, so that the keys' cursor skips them.
+#[derive(Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiHiddenButtons {
+    pub actions: Vec<Command>,
 }
 
 /// The room the page's glass has for a drawing, such as the piano roll, in its cells: the lines and the characters of

@@ -251,20 +251,20 @@
   /* 20% wider than its first 260px (the user, 2026-12-18). */
   --sidebar-width: 312px;
   --stripe-margin: var(--gap);
-  --stripe-inset: calc((var(--top-bar-height) - var(--bar-button-height)) / 2);
+  --stripe-inset: calc((var(--top-bar-height) - var(--clock-line)) / 2);
   /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
 
-  /* The bars of buttons: their height on the top bar and the info bar, the gap between buttons and the wider one
-     before a group, and the ink of a button greyed. */
-  --bar-button-height: var(--clock-line);
+  /* The bars of buttons: their height on the top bar and the info bar, their outlines included, which every button of
+     the top bar, the mode keys, the set's file name and the song's button take, so that all stand on one line; the gap
+     between buttons and the wider one before a group, and the ink of a button greyed. */
+  --bar-button-height: calc(var(--clock-line) + 2 * var(--hairline));
   --bar-gap: var(--gap);
   --bar-group-gap: calc(var(--gap) * 2);
   --greyed-ink: #5a6068;
   /* The sidebar's six modes in rows of three, their icons larger than the text's; the box its list is filtered by, and
      the group's field beside it where the mode has groups; the tint of the box's words while it is empty. */
   --modes-a-row: 6;
-  --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
   /* The room between the words of the path over the page, a space of its type (3381 A). */

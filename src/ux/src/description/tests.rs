@@ -51,8 +51,8 @@ use crate::looks::measures::{
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
-    UiGlassRoom, UiGridCell, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
-    UiRegionClick, UiTextEntry, UiUserInput,
+    UiGlassRoom, UiGridCell, UiHiddenButtons, UiKeyStroke, UiModifiers, UiPointerButton,
+    UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -65,7 +65,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 92] = [
+const DECLARATIONS: [fn(&Config) -> String; 93] = [
     UiWindowDescription::decl,
     UiDragDescription::decl,
     UiLanding::decl,
@@ -158,6 +158,7 @@ const DECLARATIONS: [fn(&Config) -> String; 92] = [
     UiDroppedFile::decl,
     UiChosenPath::decl,
     UiGlassRoom::decl,
+    UiHiddenButtons::decl,
 ];
 
 /// Every type the page reads or sends, after the file's header, each union tagged by a field followed by its tags'

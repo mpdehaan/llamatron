@@ -12,6 +12,7 @@ pub mod sidebar;
 pub mod trail;
 
 use llamatron_document::history::Renames;
+use llamatron_model::commands::command::Command;
 
 use crate::navigation::page_address::PageAddress;
 use crate::navigation::sidebar::SidebarState;
@@ -40,17 +41,20 @@ impl KeyRegion {
     }
 }
 
-/// Where the person is: the pages open, the sidebar, the region the keys go to, and which of the top bar's buttons and
-/// of the page's own buttons the keys' cursor is on there, each counted from the left.
+/// Where the person is: the pages open, the sidebar, the region the keys go to, which of the top bar's buttons and of
+/// the page's own buttons the keys' cursor is on there, each counted from the left of those shown, and the top bar's
+/// buttons the window is too narrow to show, which the cursor skips (3414 A).
 pub struct Navigation {
     trail: PageTrail,
     sidebar: SidebarState,
     region: KeyRegion,
     top_bar_cursor: usize,
     page_button_cursor: usize,
+    hidden_top_bar_buttons: Vec<Command>,
 }
 
-/// Arrange alone, the sidebar with no mode chosen, the keys on the page, every bar's cursor on its first button.
+/// Arrange alone, the sidebar with no mode chosen, the keys on the page, every bar's cursor on its first button, every
+/// top-bar button shown.
 impl Default for Navigation {
     fn default() -> Navigation {
         Navigation {
@@ -59,6 +63,7 @@ impl Default for Navigation {
             region: KeyRegion::Page,
             top_bar_cursor: 0,
             page_button_cursor: 0,
+            hidden_top_bar_buttons: Vec::new(),
         }
     }
 }
@@ -133,6 +138,16 @@ impl Navigation {
             KeyRegion::PageButtons => self.page_button_cursor = at,
             _ => self.top_bar_cursor = at,
         }
+    }
+
+    /// Whether the top bar shows the button of an action, the window wide enough for it.
+    pub fn is_on_top_bar(&self, action: Command) -> bool {
+        !self.hidden_top_bar_buttons.contains(&action)
+    }
+
+    /// The top bar's buttons the window is too narrow to show, as the page measured them.
+    pub fn hide_top_bar_buttons(&mut self, actions: Vec<Command>) {
+        self.hidden_top_bar_buttons = actions;
     }
 
     /// Open a page over the others, as the trail opens it; a pattern's page opened with the keys on a clip, on its page

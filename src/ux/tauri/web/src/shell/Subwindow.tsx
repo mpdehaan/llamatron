@@ -131,10 +131,40 @@ export function anchorOf(selector: string): Element | null {
   return last?.closest('.song-button') ?? last ?? null;
 }
 
+/** Whether an element is drawn, not left off the top bar as the window narrowed (leaving.ts). */
+function isDrawn(element: Element): boolean {
+  return element.getClientRects().length > 0;
+}
+
+/** The nearest thing drawn before an element on the top bar, at its own level or the levels round it. */
+function drawnBefore(element: Element): Element | null {
+  for (let at: Element | null = element; at && !at.classList.contains('top-bar'); at = at.parentElement) {
+    for (let before = at.previousElementSibling; before; before = before.previousElementSibling) {
+      if (isDrawn(before)) {
+        return before;
+      }
+    }
+  }
+  return null;
+}
+
+/** Where the thing a dropdown opened from stands: its own box, or, for a button left off the top bar, the place it
+ * would take, a gap after the nearest thing drawn before it, such as the set's file name. */
+export function anchorBox(anchor: Element): DOMRect {
+  const before = isDrawn(anchor) ? null : drawnBefore(anchor);
+  if (!before) {
+    return anchor.getBoundingClientRect();
+  }
+  const bar = anchor.closest('.top-bar');
+  const gap = bar ? Number.parseFloat(getComputedStyle(bar).columnGap) : 0;
+  const box = before.getBoundingClientRect();
+  return new DOMRect(box.right + gap, box.top, 0, box.height);
+}
+
 /** The anchor's box handed to the style sheet, which places the dropdown from it; the dropdown goes above where the
  * room below cannot hold it and the room above is larger. */
 function place(dropdown: HTMLElement, anchor: Element): void {
-  const box = anchor.getBoundingClientRect();
+  const box = anchorBox(anchor);
   const below = window.innerHeight - box.bottom;
   const isAbove = dropdown.scrollHeight > below && box.top > below;
   dropdown.dataset.side = isAbove ? 'above' : 'below';

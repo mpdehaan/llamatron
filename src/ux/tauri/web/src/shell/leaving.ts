@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The top bar's parts leaving it as the window narrows, in the order Rust declares (TOP_BAR_LEAVING): every part shows
 // while the bar holds them all, and while it does not, the parts of each place in turn leave until the bar's last, the
-// clock, ends inside it. Fitted again whenever the bar is drawn, its width changes or the type has loaded.
+// clock, ends inside it. Fitted again whenever the bar is drawn, its width changes or the type has loaded; the buttons
+// left off are told to Rust whenever they change, so that the keys' cursor skips them (3414 A).
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { type TopBarPart, TopBarPartKinds } from '../generated/descriptions';
+import { type Command, type TopBarPart, TopBarPartKinds } from '../generated/descriptions';
+import { send } from '../input';
 
 /** The class of the stripe that holds the status (TopBar.tsx). */
 const STRIPE = 'stripe';
@@ -29,16 +31,33 @@ function isFitting(bar: HTMLElement): boolean {
   return !last || last.right <= room + ROUNDING;
 }
 
-/** Show every leaving part, then take away place after place in order while the bar does not fit. */
-function fitBar(bar: HTMLElement, order: TopBarPart[][]): void {
+/** Show every leaving part, then take away place after place in order while the bar does not fit; the places taken
+ * away. */
+function fitBar(bar: HTMLElement, order: TopBarPart[][]): TopBarPart[][] {
   const places = order.map((parts) => parts.flatMap((part) => partElements(bar, part)));
   places.flat().forEach((element) => (element.hidden = false));
+  let gone = 0;
   for (const place of places) {
     if (isFitting(bar)) {
-      return;
+      break;
     }
     place.forEach((element) => (element.hidden = true));
+    gone += 1;
   }
+  return order.slice(0, gone);
+}
+
+/** The actions of the buttons last told to Rust as left off the bar, so that the same ones are told once. */
+let told: Command[] = [];
+
+/** Tells Rust the actions of the buttons among the places taken away, where they differ from those last told. */
+function tellHidden(gone: TopBarPart[][]): void {
+  const actions = gone.flat().flatMap((part) => (part.kind === TopBarPartKinds.Button ? [part.command] : []));
+  if (actions.length === told.length && actions.every((action, at) => action === told[at])) {
+    return;
+  }
+  told = actions;
+  send({ kind: 'HiddenButtons', actions });
 }
 
 /** The reference for the top bar, whose parts leave in the order given while it does not fit. */
@@ -50,7 +69,7 @@ export function useLeavingParts<Bar extends HTMLElement>(order: TopBarPart[][] |
       return undefined;
     }
     const fit = () => {
-      fitBar(shown, order);
+      tellHidden(fitBar(shown, order));
     };
     fit();
     void document.fonts.ready.then(fit);

@@ -90,6 +90,22 @@ function pickerMarksAlign(glass: HTMLElement): string[] {
   });
 }
 
+/** Rule 33: every button of the top bar shown, the sidebar's mode keys, the song's button and every other, stands on
+ * one top and one bottom, so that all are one height on one line. */
+function topBarButtonsLevel(bar: HTMLElement): string[] {
+  const buttons = all(bar, '.mode, .bar-button, .song-button').filter((button) => button.getClientRects().length > 0);
+  const first = buttons.at(0)?.getBoundingClientRect();
+  if (!first) {
+    return [];
+  }
+  return buttons
+    .filter((button) => {
+      const box = button.getBoundingClientRect();
+      return !isOneEdge([first.top, box.top]) || !isOneEdge([first.bottom, box.bottom]);
+    })
+    .map((button) => `33: ${button.dataset.action ?? button.className} is not as tall as the top bar's other buttons`);
+}
+
 /** Rule 2: each settings page's column is as wide as its measure in cells says, and what it holds fits inside. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
@@ -979,7 +995,9 @@ export function brokenRules(): string[] {
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const topBar = document.querySelector<HTMLElement>('.top-bar');
   const onTopBar = topBar
-    ? [...nothingOverlapsOrRunsPast(topBar), ...cutNamesCarryTheirWhole(topBar)].map((problem) => `top bar: ${problem}`)
+    ? [...nothingOverlapsOrRunsPast(topBar), ...cutNamesCarryTheirWhole(topBar), ...topBarButtonsLevel(topBar)].map(
+        (problem) => `top bar: ${problem}`,
+      )
     : [];
   const drawn = [
     ...drawingsSitInOneGrid(glass),

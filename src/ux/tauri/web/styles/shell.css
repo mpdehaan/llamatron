@@ -279,6 +279,7 @@ body {
   gap: calc(var(--gap) / 2);
   height: var(--bar-button-height);
   padding: 0 var(--clock-padding);
+  box-sizing: border-box;
   border: var(--hairline) solid var(--button-outline);
   color: var(--label-ink);
   font-size: var(--heading-size);
@@ -342,16 +343,21 @@ body {
   gap: var(--gap);
 }
 
+/* A mode's key as tall as every other button of the top bar, its tops and bottoms on theirs; six keys to a row leave
+   it room for its icon alone. */
 .mode {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: var(--mode-height);
-}
-
-/* Six keys to a row leave a mode's key room for its icon alone. */
-.modes .mode {
-  padding-inline: 0;
+  height: var(--bar-button-height);
+  padding: 0;
+  box-sizing: border-box;
+  border: var(--hairline) solid var(--button-outline);
+  color: var(--label-ink);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-spacing);
+  cursor: pointer;
 }
 
 .mode .icon {
@@ -362,16 +368,6 @@ body {
 /* Each mode's icon in the color of the pages it lists. */
 .mode[data-page-color] .icon {
   color: var(--page-color);
-}
-
-.mode {
-  padding: calc(var(--gap) / 2) var(--gap);
-  border: var(--hairline) solid var(--button-outline);
-  color: var(--label-ink);
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-spacing);
-  cursor: pointer;
 }
 
 .mode:hover {
