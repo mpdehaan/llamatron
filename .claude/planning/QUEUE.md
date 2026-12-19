@@ -800,11 +800,6 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
 - Gap 1575: D (74f722357) hides "Playing from scene N" by comparing the status text with SetSession::playing_from(index);
   G replaces that with a typed message and removes the comparison.
 
-### H. Bug: Arrange leaves out the drums' "+" column
-On examples/by_genre/video_game/incoming_message.yml, whose drum tracks come first; likely byGroup in
-web/src/looks/Arrange.tsx. Test with UiDoorStep::Pluses over every example and test set, failing on incoming_message
-first. Picture after.
-
 ### I. Arrange
 - ∞ and repeat counts right-justified in each clip cell, with extra space before them.
 - A muted track shows the icon font's red "ban" icon instead of the red light.
@@ -816,6 +811,28 @@ No page of the port is built by hand before the design's N5 (the model declaring
 modes, bars and menus) has landed; each page of E, I, J, L, M, N and the wiring plan's steps is then built on those
 declarations. The design's N9 is dropped (the text UI is not built; legacy/ is deleted in Z) and N11 is folded into
 LCD.
+
+URGENT, next on the interface lane (found by Speech run 2, 2026-12-19, unchecked): a pattern's fades may never be
+saved. The file writer's pattern keys are a hand-written list (PATTERN_SETTINGS in src/model/src/file/writing.rs)
+holding no fade keys. Reproduce first: a pattern with Fade in set, saved and opened again (a files test reading it
+back). If lost: the writer's keys derived from the pattern's one settings list (CODE.md: reading, writing, checking and
+rows derive from that list), not a second hand-written list, and every object checked for the same fault.
+A fault of the tools (run 222, 2026-12-19): record_main.sh leaves its `.making` folder when a record fails, and two
+record-mains at once write into one folder (main_992b1933b held every description twice; removed). Fix: a lock or a
+folder of each run's own, and the `.making` folder removed on failure.
+
+### SP. Speech (SYN-37, 3426 A, the user, 2026-12-19), on the lane "lane"
+The design: SYN-37.1–37.12 in ../llamatron_designs/DESIGNS.md and the code design agreed in the conversation (the
+engine marks each note with its line; each track's phrases compiled away from the audio thread and handed over with the
+instrument's sound; the audio thread only plays frames). Runs, one item each: 1 research of open-source speech
+synthesizers' code and the notes chapter .claude/notes/synthesis/SPEECH.md (the user: "research (code) first but
+where you can be better, do better"); 2 Words on the pattern; 3 the line on each note; 4 the front end; 5 Toy mode end
+to end (runs 2–5 land together, once it can be heard); 6 Computer; 8 Vocoder (7, Sine, removed by the user, 3429:
+sine-wave speech has no pitch of its own; Speech's Mode is Toy, Computer, Vocoder).
+Its documents (the user, 2026-12-19): the docs page for Speech explains how words are put into a pattern (the Words
+field on Details, one line per note, looping, chords sharing a line, restarting with the pattern, a blank line
+silent), how spelling is turned into speech and its exceptions, how to type sounds between slashes (the list of
+sounds, with an example of each), and what Pace, Consonants, the bends and each mode's settings do.
 
 ### N. The port's items not yet working (a read-only scan of 2026-12-19; the rest of the old list is built), right after the bug fixes (the user)
 Each run checks its item against the code first; "unchecked" ones may be built already.
@@ -897,9 +914,6 @@ list can copy (for Patterns: Add, Copy, Group, Delete); dimmed where the row und
 what the list's C does; declared in the model's SIDEBAR_FOOT.
 The top bar's buttons (the user, 2026-12-18): every top-bar button is one height; the mode buttons above the sidebar
 are drawn as tall as the others, such as Back to Arrange.
-On the interface lane (the user, 2026-12-18): check whether H (Arrange leaves out the drums' "+" column on
-incoming_message) and bug 1618 (two WAV exports at once crash; 1620 A refuses a second while one runs) are still
-open; reproduce each first, fix any that remains as its entry says, and drop each that is fixed, naming the commit.
 3418 (the user): the refusal of a pattern dropped or pasted on a clip of another kind reads "<kind> patterns
 cannot be applied to <kind> tracks", the pattern's kind and the track's kind from the kinds' own names, no
 parentheses (the user), e.g. "melodic patterns cannot be applied to drum tracks"; one text for Arrange's paste and drop and a
@@ -929,8 +943,26 @@ more board is drawn for larger windows, up to the largest, a full screen of a 6K
 adapter stands centered across the sidebar's width. The board has one button battery, no more (the user, for realism).
 A fault of copying (the user, 2026-12-18): copying the groove "8th swing 58" makes "8th swing 59", changing a number
 that means something (its swing); a copy is named with a number in parentheses, "8th swing 58 (2)", then
-"8th swing 58 (3)"; the model's naming (src/model/src/objects/naming.rs) makes it; 3396 A: every copy of every
-kind is named so ("verse 2" copies to "verse 2 (2)").
+"8th swing 58 (3)"; the model's naming (src/model/src/objects/naming.rs) makes it. Corrected by the user
+(2026-12-19, 3434; it replaces 3396 A, which the coordinator's question had widened): everywhere a name is made
+unique, "verse", "verse-1", "verse-2" (a hyphen and a number); the parentheses only for grooves, an exemption
+because a factory groove's name ends in a number that means something. 3433 A (copies skip shown names too) is moot
+with hyphens, since shown places use parentheses. NEXT on the sidebar lane, a fault (the user, 2026-12-19; INTERFACE.md's rule 3439): the song's page has no Delete of
+its own since the sidebar's foot acts only on the sidebar. Every page whose shown object can be deleted, copied or
+renamed (list every one first: the set page's Song tab, and any other page that relied on the sidebar's foot) gets
+that action in the page's own bar and its keyboard shortcut, acting on what the page shows; the sidebar's actions
+never reach the page, nor the page's the sidebar's selection.
+3427 (the user, 2026-12-19): Copy is disabled on a group's heading (the foot's Copy dimmed, C there does nothing), so
+Copy group goes with the group filter; 3437 (the user): N on a group's heading renames it, and a double click on the group's name edits it in place as
+other typed fields do (3417 A); 3438 A (the user): a double click on a group's name edits it in place,
+replacing the earlier "a double click also folds or opens the group"; folding is a click on the ▸ or ▾ mark, ENTER or
+Space. 3432 (the user): the sidebar's Delete only
+pertains to the sidebar's selection, never the page. 3430 A: Words stays
+in its own second column of Details.
+3435 (the user, 2026-12-19): a copy of "verse" is "verse-1"; a copy of "verse-1" is "verse-2" (the number after the
+hyphen counts up); the only special case is grooves, whose factory names end in a number that means their timing, so a
+groove's copy takes parentheses ("8th swing 58 (2)"). 3436 B: the refusal on the drum tracks' "+" reads "melodic
+patterns cannot be applied to drum tracks".
 Patterns dragged between groups (the user, 2026-12-18), with the drag look (3369 A): a pattern dragged in the sidebar
 and dropped on a group's heading or among its patterns joins that group; dropped under UNGROUPED it leaves its group;
 the heading's outline shows where it would land; one undo step.
@@ -1234,9 +1266,6 @@ When a question waits on the user, do synth work that needs no mockup.
 - GEN-24 A note pushed before its clip's start (discussed with the user first).
 - OTH-114 A test of controller sweeps through MIDI.
 - UX-72 Icons of llamatron's own.
-- Bug (1618): two WAV exports at once in one process crash (SIGSEGV), cause unknown (found in run 13). The user: "just
-  make it so that only one wav file can be exported at once." 1620 A: a second WAV export started while one runs is
-  refused, and the status says a WAV export is already running.
 - FluidSynth tracks (the user): adding a melodic FluidSynth track beyond the 15 that have channels
   (MOST_FLUIDSYNTH_TRACKS) is refused with a dialog saying why, wherever a track is added or its sound engine changed.
 - FluidSynth's limit in the documents (2064 A, the user): docs/INSTRUMENTS.md's sentence "A song can have at most 15

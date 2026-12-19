@@ -10,7 +10,10 @@ confirming; buttons and on-screen choices before remembered keys. Every thing of
 other thing of its kind, defined once where the kind is defined. A composing screen arrives filled with choices that
 sound good untouched and still lets a person choose anything; an option never makes the plain case harder. The window
 prevents an error rather than refusing it: it offers only what can be done where the cursor is, and holds a value to
-its range; a refusal is the exception.
+its range; a refusal is the exception. Each region acts on itself: the sidebar's buttons and keys act only on the
+sidebar's selection, and the page's buttons and keys act only on what the page shows. Anything a page shows that can
+be deleted, copied or renamed is done with an action in that page's own bar or a keyboard shortcut; it is not affected
+by actions in the sidebar, and the sidebar's selection is not affected by the page's actions (3439).
 
 ## The glass
 
