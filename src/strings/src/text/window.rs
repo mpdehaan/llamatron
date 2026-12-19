@@ -118,6 +118,7 @@ impl ActionTitle {
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
     pub const RENAME: &'static str = "Rename";
     pub const RENAME_GROUP: &'static str = "Rename group";
+    pub const DELETE_GROUP: &'static str = "Delete group";
     pub const TOGGLE: &'static str = "toggle";
     pub const ADD_CLIP: &'static str = "Add clip";
     pub const ADD_PATTERN: &'static str = "Add pattern";

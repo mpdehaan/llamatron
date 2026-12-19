@@ -46,7 +46,7 @@ use crate::file::exports::EXPORT;
 use crate::file::set_file::{NEW_SET, QUIT, SAVE};
 use crate::objects::instrument::previews::OPEN_PREVIEW;
 use crate::objects::scene::new_scene::INSERT_SCENE;
-use crate::objects::setlist::pattern_groups::{PUT_IN_GROUP, RENAME_GROUP};
+use crate::objects::setlist::pattern_groups::{DELETE_GROUP, PUT_IN_GROUP, RENAME_GROUP};
 use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
 use crate::objects::song::{ADD_TRACK, FRACTURE};
 use crate::objects::track::solo::SOLO_TRACK;
@@ -132,6 +132,7 @@ pub enum Command {
     NextMode,
     RenameRow,
     RenameGroup,
+    DeleteGroup,
     Toggle,
     AddClip,
     AddPattern,
@@ -229,7 +230,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 91] = [
+static DEFINITIONS: [(Command, CommandDefinition); 92] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
     // quitting the program, asking about saving or changing the set.
@@ -651,6 +652,16 @@ static DEFINITIONS: [(Command, CommandDefinition); 91] = [
             None,
             Lists,
             &Operation(&RENAME_GROUP, GroupHeading),
+        )
+        .when(ShownWhen(Fact::OnGroupHeading)),
+    ),
+    (
+        Command::DeleteGroup,
+        CommandDefinition::new(
+            ActionTitle::DELETE_GROUP,
+            None,
+            Lists,
+            &Operation(&DELETE_GROUP, GroupHeading),
         )
         .when(ShownWhen(Fact::OnGroupHeading)),
     ),

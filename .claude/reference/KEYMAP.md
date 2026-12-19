@@ -64,10 +64,16 @@ is fixed.
 
 - `ENTER` opens the row's page · Up and Down move, after a click showing each row's page as they go · `A` or the
   foot's Add adds (Patterns: a melodic pattern by the name typed, in no group; Scales: a scale; Grooves: a
-  groove; Generators: a generator of the kind chosen) · `N` Rename · `C` Copy · `Bksp` Delete (asks first; refused,
-  listing its uses, for an item in use) · typing in the search box narrows the list
+  groove; Generators: a generator of the kind chosen) · `N` Rename · `C` Copy · `Bksp` Delete (an item nothing uses
+  at once, 3456; a pattern clips play asks first, its second line `Used in N clips`, YES taking it out of them, a clip
+  left with no pattern going, 3455 A; a generator in use asks first, listing what it is taken out of; anything else
+  in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
+  else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
 - Patterns: `G` Group (a picker: `ungrouped`, each group, a new one by the name typed) · on a group's heading in the
-  list, `Space` or `ENTER` open/close, as a click does, `N` Rename group, as a double click does; a pattern dragged onto a group's heading, folded or
+  list, `Space` or `ENTER` open/close, as a click on its `-` or `+` mark does, `N` Rename group, as a double click on
+  its name does (a click on the name only moves the cursor there), `Bksp` Delete group (asks `DELETE Pattern Group
+  (name)?`, warning `Warning: patterns are used in N clips` where clips play them; YES deletes every pattern of the
+  group, taking each out of its clips); a pattern dragged onto a group's heading, folded or
   open, or among its patterns joins that group, and under `ungrouped` leaves its own, the heading outlined heavy while
   it is carried
 - Mixers and Draws: no Add, Rename, Copy or Delete
@@ -77,7 +83,8 @@ is fixed.
 - A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
   the list's `C` does, the page staying and the list's cursor going to the copy
 - A page whose item can be deleted (a pattern's, a scale's, a groove's, a generator's, the Song tab's song): a Delete
-  button under the page deletes what the page shows, asking first; the page's buttons never act on the sidebar's row,
+  button under the page deletes what the page shows, as the list's `Bksp` does (the song always asking first); the
+  page's buttons never act on the sidebar's row,
   nor the foot's on the page's item (3439)
 
 ## Settings Pages

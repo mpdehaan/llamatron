@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a person meets the groups of the sidebar's Patterns list under their headings (LCD.8): each of the set's groups
-//! headed, the search box alone above the list; ENTER or a click on a heading folding and opening it, the cursor
-//! standing on the heading as on a row, which nothing copies and N renames.
+//! headed, the search box alone above the list; ENTER or a click on a heading's mark folding and opening it, the
+//! cursor standing on the heading as on a row, which nothing copies, N renames and Bksp deletes with its patterns.
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
@@ -130,17 +130,32 @@ fn enter_on_a_groups_heading_folds_its_patterns_and_enter_again_shows_them() {
     assert!(rows.iter().any(|row| row == FIRST_OF_GROUP), "open again: {rows:?}");
 }
 
+/// A click on a group's heading's mark folds its patterns, the cursor going to the heading, and a second click there
+/// shows them (3438 A).
 #[test]
-fn a_click_on_a_groups_heading_folds_its_patterns_and_a_second_click_shows_them() {
+fn a_click_on_a_groups_mark_folds_its_patterns_and_a_second_click_shows_them() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(&section_heading(GROUP, SectionState::Open), UiClickCount::Single));
+    let open = section_heading(GROUP, SectionState::Open);
+    assert!(reader.click_group_mark(&open, UiClickCount::Single));
     let rows = reader.sidebar_rows();
     assert!(!rows.iter().any(|row| row == FIRST_OF_GROUP), "folded: {rows:?}");
     assert_eq!(reader.sidebar_cursor(), Some(heading_place()), "the cursor goes to the heading");
-    assert!(reader.click(&section_heading(GROUP, SectionState::Closed), UiClickCount::Single));
+    let folded = section_heading(GROUP, SectionState::Closed);
+    assert!(reader.click_group_mark(&folded, UiClickCount::Single));
     let rows = reader.sidebar_rows();
     assert!(rows.iter().any(|row| row == FIRST_OF_GROUP), "open again: {rows:?}");
+}
+
+/// A click on a group's heading's name puts the cursor on the heading and folds nothing (3438 A).
+#[test]
+fn a_click_on_a_groups_name_puts_the_cursor_there_and_folds_nothing() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode("Patterns"));
+    assert!(reader.click(&section_heading(GROUP, SectionState::Open), UiClickCount::Single));
+    assert_eq!(reader.sidebar_cursor(), Some(heading_place()), "the cursor goes to the heading");
+    let rows = reader.sidebar_rows();
+    assert!(rows.iter().any(|row| row == FIRST_OF_GROUP), "still open: {rows:?}");
 }
 
 #[test]
@@ -231,15 +246,15 @@ fn n_on_a_groups_heading_renames_the_group_as_one_undo_step() {
     assert!(!groups(&reader).iter().any(|group| group == RENAMED));
 }
 
-/// A double click on a group's heading asks the group's new name, as N does (3438 A).
+/// A double click on a group's heading's name asks the group's new name, as N does, its first click folding nothing
+/// (3438 A).
 #[test]
 fn a_double_click_on_a_groups_heading_asks_its_new_name() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Patterns"));
     let heading = section_heading(GROUP, SectionState::Open);
     assert!(reader.click(&heading, UiClickCount::Single));
-    let folded = section_heading(GROUP, SectionState::Closed);
-    assert!(reader.click(&folded, UiClickCount::Double));
+    assert!(reader.click(&heading, UiClickCount::Double), "the first click folds nothing");
     let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
 }

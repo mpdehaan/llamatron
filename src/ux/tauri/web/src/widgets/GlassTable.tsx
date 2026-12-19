@@ -5,7 +5,7 @@
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // each row's picture at the table's right edge, the table then as wide as its room, and the row that adds an item; a
-// group's heading, its rows under it. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
+// group's heading, its rows under it, its mark a target of its own. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
 // line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it. A
 // column whose heading says so has a line at its left, as a settings page's column has, and starts a column of the
 // table's own, standing further from the one before it (3105): such columns stand side by side as a column group's
@@ -15,6 +15,7 @@ import type {
   UiDragDescription,
   UiListDescription,
   UiListHeading,
+  UiListMark,
   UiListRow,
   UiTargetId,
 } from '../generated/descriptions';
@@ -56,6 +57,22 @@ function parts(headings: UiListHeading[]): UiTablePart[] {
   }));
 }
 
+/** A row's first cell, a group heading's mark at its start a target of its own, so that a click on the mark folds or
+ * opens the group and a click on the rest only moves the cursor there (3438 A). */
+function MarkedCell({ text, mark }: { text: string; mark: UiListMark | null }) {
+  if (mark === null || !text.startsWith(mark.text)) {
+    return <>{text}</>;
+  }
+  return (
+    <>
+      <span class="group-mark" data-target={mark.target}>
+        {mark.text}
+      </span>
+      {text.slice(mark.text.length)}
+    </>
+  );
+}
+
 function Row({
   row,
   cursor,
@@ -84,7 +101,9 @@ function Row({
       {beside !== null && <span class={`${LANDING_BAR} ${ACROSS} ${beside}`} />}
       {part.isFirst && <span class="cursor-mark" />}
       {row.cells.slice(part.start, part.end).map((cell, at) => (
-        <span class={headings[part.start + at]?.is_ruled ? RULED_CELL : CELL}>{cell}</span>
+        <span class={headings[part.start + at]?.is_ruled ? RULED_CELL : CELL}>
+          {part.start + at === 0 ? <MarkedCell text={cell} mark={row.mark} /> : cell}
+        </span>
       ))}
       {part.isLast && row.light !== null && <Light light={row.light} />}
       {part.isLast && row.icon !== null && (

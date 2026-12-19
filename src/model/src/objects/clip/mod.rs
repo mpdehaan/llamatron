@@ -29,7 +29,7 @@ use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::TrackId;
-use crate::objects::rename::Rename;
+use crate::objects::rename::{step_kind, Rename};
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
 use crate::schema::validation::KnownNames;
@@ -73,7 +73,7 @@ impl ClipSlot {
         leave_out_unnamed(&mut settings, &GRAB_TRACK, names);
         let mut clip = ClipSlot { settings };
         clip.forget_grab(track);
-        if clip.own(&PATTERNS).is_none() {
+        if !clip.has_patterns() {
             return Err(NearestValueError::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
         clip.leave_out_unplayable_morph();
@@ -252,9 +252,24 @@ impl ClipSlot {
         }
     }
 
-    /// Takes a generator out of the clip's generators.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
-        leave_out_listed(&mut self.settings, &GENERATORS, name)
+    /// Takes an item of a section that goes out of the clip: a pattern out of its patterns, with the morph into it,
+    /// and a generator out of its generators.
+    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
+        if section == SetSectionWords::PATTERNS {
+            leave_out_listed(&mut self.settings, &PATTERNS, name)?;
+            if self.own(&MORPH_TO).as_deref() == Some(name) {
+                self.set_morph_to(None)?;
+            }
+        }
+        if step_kind(section).is_some() {
+            leave_out_listed(&mut self.settings, &GENERATORS, name)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the clip has a pattern of its own to play, without which it cannot stand.
+    pub(crate) fn has_patterns(&self) -> bool {
+        self.own(&PATTERNS).is_some()
     }
 
     /// Stops grabbing from a track that goes.

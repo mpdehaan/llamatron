@@ -24,7 +24,7 @@ use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::naming::check_name;
-use crate::objects::setlist::uses::uses_of;
+use crate::objects::setlist::uses::{clips_playing, counted, uses_of};
 use crate::objects::setlist::{Setlist, UsedItemDeletion};
 use crate::objects::song::clipboard::{take_out, ArrangePlace};
 use crate::objects::song::Song;
@@ -326,14 +326,17 @@ fn apply_move(
     Ok(item.header().map_or_else(Outcome::default, Outcome::at))
 }
 
-/// Asked first, saying what else goes, of an item a list shows or what Arrange's cursor is on; refused where the set
-/// refuses it, and under the title of a deletion refused where it cannot go for reasons it lists, such as the things
-/// still using it or a scene's being the song's last.
+/// Asked first, saying what else goes, of an item a list shows or what Arrange's cursor is on, an item of a section
+/// nothing uses deleted without a question; refused where the set refuses it, and under the title of a deletion refused
+/// where it cannot go for reasons it lists, such as the things still using it or a scene's being the song's last.
 fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
     let song = scope.song();
     let (title, lines) = match target {
         Target::Listed { item: ListedItem::Named { section, name }, .. } => {
-            named_question(scope.setlist(), section, name)?
+            let Some(question) = named_question(scope.setlist(), section, name)? else {
+                return Ok(None);
+            };
+            question
         }
         Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing)?,
         Target::Arranged { place: ArrangePlace::Cell { track, .. }, .. } => {
@@ -399,29 +402,38 @@ fn arranged_question(
     })
 }
 
-/// Refused where the set refuses it, or where things use it and the set refuses deleting a used item; else the
-/// question, naming the uses it is taken out of where the set takes it out.
+/// Refused where the set refuses it, or where things use it and the set refuses deleting a used item; none where
+/// nothing uses it, so that it goes without a question (3456), but for a song; else the question, naming the uses it
+/// is taken out of, or for a pattern counting the clips that play it (3455 A).
 fn named_question(
     setlist: &Setlist,
     section: &str,
     name: &str,
-) -> Result<(String, Vec<String>), Refused> {
+) -> Result<Option<(String, Vec<String>)>, Refused> {
     if let Some(refusal) = setlist.refusal(section, ListActionKind::Delete, Some(name)) {
         return Err(refusal.into());
     }
-    let what = named(&section_words(section).1, &[(fill::NAME, name.into())]);
     let uses = uses_of(setlist, section, name);
-    if !uses.is_empty() && Setlist::deletion_of_used(section) == UsedItemDeletion::Refused {
-        let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
-        return Err(cannot_delete(uses_lines(heading, &uses)));
+    if uses.is_empty() && !Setlist::asks_before_deleting(section) {
+        return Ok(None);
     }
-    let lines = if uses.is_empty() {
-        Vec::new()
-    } else {
-        uses_lines(messages::MSG_TAKEN_OUT_OF.to_string(), &uses)
+    let what = named(&section_words(section).1, &[(fill::NAME, name.into())]);
+    let lines = match (uses.is_empty(), Setlist::deletion_of_used(section)) {
+        (true, _) => Vec::new(),
+        (false, UsedItemDeletion::Refused) => {
+            let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
+            return Err(cannot_delete(uses_lines(heading, &uses)));
+        }
+        (false, UsedItemDeletion::TakenOut) => {
+            uses_lines(messages::MSG_TAKEN_OUT_OF.to_string(), &uses)
+        }
+        (false, UsedItemDeletion::TakenOutOfClips) => {
+            let clips = clips_playing(setlist, &[name.to_string()]);
+            vec![counted(clips, messages::MSG_USED_IN_CLIPS)]
+        }
     };
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-    Ok((question, lines))
+    Ok(Some((question, lines)))
 }
 
 /// A line saying what the uses are, then the first of them, then how many more there are.

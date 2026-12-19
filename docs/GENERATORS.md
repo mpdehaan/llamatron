@@ -43,7 +43,7 @@ each with its kind. Typing in the search box above the list narrows it.
 | `A`, or the Add button under the list | Adds a generator. Choose its kind. |
 | `N` | Renames it |
 | `C` | Copies it |
-| `Bksp` | Deletes it, after asking. A generator in use is refused, and the dialog lists its uses. |
+| `Bksp` | Deletes it at once. For a generator in use, a dialog asks first and lists the tracks, scenes and clips it is taken out of. |
 
 The Copy button under a generator's page, or `C` there, copies the generator
 shown.

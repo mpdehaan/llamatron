@@ -2,6 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod deleting;
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;

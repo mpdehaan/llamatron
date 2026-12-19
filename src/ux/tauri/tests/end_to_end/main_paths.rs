@@ -1370,8 +1370,8 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
 }
 
 /// In the Scales mode, a click on the foot's Add adds a scale and opens its page; back on the list, N asks its new
-/// name, typed into the dialog's box, ENTER renames it; Backspace asks to delete it, ENTER deletes it. Arrange still
-/// opens a track after.
+/// name, typed into the dialog's box, ENTER renames it; Backspace deletes it, nothing using it, without a question,
+/// the list's cursor going to the next scale, whose page shows. Arrange still opens a track after.
 fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<'_>) {
     let sidebar = crate::first_sidebar();
     let scales = sidebar.modes.into_iter().find(|mode| mode.id == SidebarMode::Scales);
@@ -1392,9 +1392,12 @@ fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<
     walk.tour
         .expect(rows.iter().any(|row| row == RENAMED), format!("N leaves the scales {rows:?}"));
     walk.tour.click_row(RENAMED);
-    walk.tour.press(&[DELETE, ENTER]);
+    walk.tour.press(&[DELETE]);
     let rows = sidebar_rows_shown(walk);
-    walk.tour.expect(rows == before, format!("Backspace and ENTER leave the scales {rows:?}"));
+    walk.tour.expect(rows == before, format!("Backspace leaves the scales {rows:?}"));
+    let caption = walk.caption();
+    walk.tour.expect(!caption.is_empty(), "the cursor on the next scale shows no page");
+    walk.leave();
     walk.arrange_still_opens("a scale added, renamed and deleted");
 }
 

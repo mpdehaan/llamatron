@@ -32,11 +32,12 @@ pub enum UiTargetRange {
     DialogFields,
     SidebarRows,
     PickerRows,
+    SidebarMarks,
 }
 
 /// Each range's first number, in the ranges' order.
-const FIRSTS: [u32; 15] =
-    [1, 900, 929, 5000, 7000, 7900, 8500, 8600, 8680, 8681, 8690, 8700, 19000, 20000, 21000];
+const FIRSTS: [u32; 16] =
+    [1, 900, 929, 5000, 7000, 7900, 8500, 8600, 8680, 8681, 8690, 8700, 19000, 20000, 21000, 40000];
 
 impl UiTargetRange {
     /// The range's first number.
@@ -81,7 +82,7 @@ mod tests {
     #[test]
     fn each_range_of_target_numbers_starts_past_the_one_before_so_that_no_two_overlap() {
         assert_eq!(
-            UiTargetRange::PickerRows as usize + 1,
+            UiTargetRange::SidebarMarks as usize + 1,
             FIRSTS.len(),
             "each range has its first number"
         );

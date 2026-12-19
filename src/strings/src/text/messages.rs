@@ -28,6 +28,10 @@ pub const MSG_ADD_GENERATOR_TITLE: &str = "Add a generator";
 pub const MSG_DELETE_QUESTION: &str = "Delete {what}?";
 pub const MSG_RESET_QUESTION: &str = "Reset {what}?";
 pub const MSG_TAKEN_OUT_OF: &str = "It is taken out of:";
+pub static MSG_USED_IN_CLIPS: &[&str] = &["Used in {count} clip", "Used in {count} clips"];
+pub const MSG_DELETE_GROUP_QUESTION: &str = "DELETE Pattern Group ({name})?";
+pub static MSG_GROUP_USED_IN_CLIPS: &[&str] =
+    &["Warning: patterns are used in {count} clip", "Warning: patterns are used in {count} clips"];
 pub const MSG_ALSO_DELETES_CLIPS: &str = "This also deletes its {count} clip(s).";
 pub const MSG_SONG_SCALE_TITLE: &str = "Song scale";
 pub const MSG_UNSAVED_TITLE: &str = "Continue without saving?";

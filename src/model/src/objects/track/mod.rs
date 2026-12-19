@@ -28,7 +28,7 @@ use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::ids::{item_id, with_id, TrackId};
 use crate::objects::instrument::Instrument;
-use crate::objects::rename::Rename;
+use crate::objects::rename::{step_kind, Rename};
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
@@ -175,9 +175,12 @@ impl Track {
         self.set(&BUILT_IN, changed)
     }
 
-    /// Takes a generator out of the track's generators.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
-        leave_out_listed(&mut self.settings, &GENERATORS, name)
+    /// Takes an item of a section that goes out of the track: a generator out of its generators.
+    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
+        match step_kind(section) {
+            Some(_) => leave_out_listed(&mut self.settings, &GENERATORS, name),
+            None => Ok(()),
+        }
     }
 
     /// Gives the track an instrument of its own, as when the track it played through goes, its sound fitted to the

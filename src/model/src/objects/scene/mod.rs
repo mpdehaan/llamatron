@@ -25,7 +25,7 @@ use crate::file::constants::file_format::SetSectionWords;
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{item_id, with_id, SceneId, TrackId};
-use crate::objects::rename::Rename;
+use crate::objects::rename::{step_kind, Rename};
 use crate::schema::validation::KnownNames;
 
 /// A scene: its id, its settings, and its clips, each on a track by the track's id.
@@ -165,12 +165,16 @@ impl Scene {
         Ok(())
     }
 
-    /// Takes a generator out of the scene's generators and its clips', the list left out where none is left.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
-        leave_out_listed(&mut self.settings, &GENERATORS, name)?;
-        for (_, clip) in &mut self.clip_slots {
-            clip.forget_generator(name)?;
+    /// Takes an item of a section that goes out of the scene and its clips: a generator out of every list of
+    /// generators, the list left out where none is left; a pattern out of its clips, a clip left with no pattern going.
+    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
+        if step_kind(section).is_some() {
+            leave_out_listed(&mut self.settings, &GENERATORS, name)?;
         }
+        for (_, clip) in &mut self.clip_slots {
+            clip.forget(section, name)?;
+        }
+        self.clip_slots.retain(|(_, clip)| clip.has_patterns());
         Ok(())
     }
 

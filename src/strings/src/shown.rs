@@ -131,11 +131,16 @@ impl SectionState {
 
 /// The heading of a part that opens and closes, with its open or closed mark: "- Basics", "+ chords".
 pub fn section_heading(name: &str, state: SectionState) -> String {
-    let mark = match state {
+    let mark = section_mark(state);
+    named(labels::MSG_SECTION_LABEL, &[(fill::MARK, mark.into()), (fill::NAME, name.into())])
+}
+
+/// The mark a section's heading starts with: open or closed.
+pub fn section_mark(state: SectionState) -> &'static str {
+    match state {
         SectionState::Open => marks::MSG_SECTION_OPEN_MARK,
         SectionState::Closed => marks::MSG_SECTION_CLOSED_MARK,
-    };
-    named(labels::MSG_SECTION_LABEL, &[(fill::MARK, mark.into()), (fill::NAME, name.into())])
+    }
 }
 
 /// A flyout's row with no choice made inside it: "[ Common ]".

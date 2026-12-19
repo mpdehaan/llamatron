@@ -20,18 +20,25 @@ use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Run an operation on a request: its prompt shown, or its result applied, the window then doing its part of it.
+    /// Run an operation on a request: its prompt shown, or its result applied, the window then doing its part of it and
+    /// keeping the sidebar's cursor in its list.
     pub(crate) fn run_operation(&mut self, operation: &'static Operation, request: Request) {
+        let neighbours = self.sidebar_neighbours();
         if let Some(outcome) = self.session.run(operation, request) {
             self.follow_outcome(outcome);
+            self.keep_sidebar_cursor(&neighbours);
         }
     }
 
-    /// Answer the prompt shown: an operation's result applied once it asks nothing more; a pattern page's question's
-    /// edit made.
+    /// Answer the prompt shown: an operation's result applied once it asks nothing more, the sidebar's cursor kept in
+    /// its list; a pattern page's question's edit made.
     pub(crate) fn answer_prompt(&mut self, reply: Reply) {
+        let neighbours = self.sidebar_neighbours();
         match self.session.answer(reply) {
-            Some(Answered::Operation(outcome)) => self.follow_outcome(outcome),
+            Some(Answered::Operation(outcome)) => {
+                self.follow_outcome(outcome);
+                self.keep_sidebar_cursor(&neighbours);
+            }
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
             Some(Answered::Field(field, answer)) => self.answer_field(&field, answer),
             None => {}

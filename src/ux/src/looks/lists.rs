@@ -17,7 +17,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_FILTER_PLACEHOLDER, MSG_WINDOW_
 use llamatron_strings::{fill, named, shown};
 
 use crate::actions::hint;
-use crate::description::list::UiListDescription;
+use crate::description::list::{UiListDescription, UiListMark};
 use crate::description::sidebar::{UiSidebarDescription, UiSidebarMode};
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
@@ -101,9 +101,14 @@ pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarD
         })
         .collect();
     let mut list = UiListDescription::of_rows(labels, UiTargetRange::SidebarRows.first());
-    for (row, line) in list.rows.iter_mut().zip(&lines) {
+    let marks = (UiTargetRange::SidebarMarks.first()..).map(UiTargetId);
+    for ((row, line), mark) in list.rows.iter_mut().zip(&lines).zip(marks) {
         match line {
-            UiSidebarLine::Heading(heading, _) => row.group = Some(heading.kind.clone()),
+            UiSidebarLine::Heading(heading, section) => {
+                row.group = Some(heading.kind.clone());
+                let text = shown::section_mark(*section).to_string();
+                row.mark = Some(UiListMark { target: mark, text });
+            }
             UiSidebarLine::Item(listed) => {
                 row.item_name = (row.name() != listed.name).then(|| listed.name.clone());
                 row.icon = listed.icon;

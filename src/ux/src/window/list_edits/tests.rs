@@ -109,10 +109,9 @@ fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
 }
 
 /// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
-/// (refused a name too long or taken), copied and deleted, each one step of the history, the list in name order all
-/// along, and
-/// an item something uses is refused deletion with its uses listed; where it edits none, as the draws and the mixers,
-/// no key of the lists changes the set.
+/// (refused a name too long or taken), copied and deleted without a question, nothing using it, each one step of the
+/// history, the list in name order all along, and an item something uses is refused deletion with its uses listed,
+/// but a pattern; where it edits none, as the draws and the mixers, no key of the lists changes the set.
 #[test]
 fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
@@ -133,7 +132,11 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
             refused.push(mode);
         }
     }
-    assert!(refused.contains(&SidebarMode::Patterns), "a pattern a clip plays is refused deletion");
+    assert!(
+        refused.contains(&SidebarMode::Scales),
+        "a scale the song plays in is refused deletion"
+    );
+    assert!(!refused.contains(&SidebarMode::Patterns), "a pattern a clip plays is asked about");
 }
 
 /// One mode's walk, as the test above says.
@@ -156,7 +159,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
         click_sidebar_row(window, name);
         let before = setlist(window);
         press_keys(window, &[Key::Backspace]);
-        press_keys(window, &[Key::Enter]);
+        assert!(!window.has_subwindow(), "{name}, which nothing uses, goes unasked in {mode:?}");
         let is_gone = window.session.document.setlist().item(section, name).is_none();
         assert!(is_gone, "{name} in {mode:?}");
         assert_one_step(window, &before, &format!("deleting {name} in {mode:?}"));
@@ -505,9 +508,9 @@ fn foot_has(window: &mut UiWindow, command: Command) -> bool {
 }
 
 /// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
-/// item; on a scale's page the keys go to the page, and the page's own Delete, asking first, deletes
-/// the scale the page stands for and closes its page, one step of the history; a pattern something uses is refused
-/// with its uses listed, from the button as from the key.
+/// item; on a scale's page the keys go to the page, and the page's own Delete deletes the scale the page stands for,
+/// nothing using it, without a question, and closes its page, one step of the history; a scale something uses is
+/// refused with its uses listed, from the button as from the key.
 #[test]
 fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_item_on_the_glass() {
     let mut window = wizard_window();
@@ -530,20 +533,19 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     assert!(page_deletes, "the page's scale can be deleted by the page's own Delete");
     let before = setlist(&window);
     press_page_button(&mut window, Command::Delete);
-    assert!(window.has_answer(), "Delete asks first");
-    press_keys(&mut window, &[Key::Enter]);
-    assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
+    assert!(!window.has_answer(), "a scale nothing uses goes unasked");
+    assert!(window.session.document.setlist().named_scale(&scale).is_none(), "Delete deletes it");
     assert_eq!(*window.page_address(), PageAddress::Arrange, "its page closes");
     assert_one_step(&mut window, &before, "deleting the page's scale");
 
-    show_mode(&mut window, SidebarMode::Patterns);
+    show_mode(&mut window, SidebarMode::Scales);
     let used = shown_names(&window).into_iter().find(|name| {
         let document = &window.session.document;
-        let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };
+        let item = ListedItem::Named { section: SetSectionWords::SCALES, name: name.clone() };
         let is_playing = window.session.playback.transport().is_playing();
         is_refused_in_dialog(document, item, is_playing)
     });
-    let used = used.expect("a clip plays a pattern");
+    let used = used.expect("the song plays in a scale");
     click_sidebar_row(&mut window, &used);
     press_keys(&mut window, &[Key::Enter]);
     press_page_button(&mut window, Command::Delete);
@@ -554,7 +556,8 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
 }
 
 /// Each region acts on itself (3439): with a scale's page shown and the sidebar's cursor on another scale, the page's
-/// own Delete deletes the page's scale and the foot's Delete the row's, each asking first, wherever the keys were.
+/// own Delete deletes the page's scale and the foot's Delete the row's, each unasked, nothing using them, wherever the
+/// keys were.
 #[test]
 fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     let mut window = wizard_window();
@@ -574,7 +577,6 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     assert!(window.open(page.clone()), "the scale's page opens");
     assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(ListRowId::new(row_scale))));
     press_foot_button(&mut window, Command::Delete);
-    press_keys(&mut window, &[Key::Enter]);
     let scales =
         |window: &UiWindow| window.session.document.setlist().names_of(SetSectionWords::SCALES);
     assert!(!scales(&window).contains(row_scale), "the foot's Delete deletes the row's scale");
@@ -584,7 +586,6 @@ fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
     let other = other.expect("the set has another scale");
     window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(ListRowId::new(&other)));
     press_page_button(&mut window, Command::Delete);
-    press_keys(&mut window, &[Key::Enter]);
     assert!(!scales(&window).contains(page_scale), "the page's Delete deletes the page's scale");
     assert!(scales(&window).contains(&other), "and leaves the row's");
 }

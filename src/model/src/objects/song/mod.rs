@@ -710,13 +710,14 @@ impl Song {
         Ok(())
     }
 
-    /// Takes a generator out of every list of generators of the song: its tracks', its scenes' and its clips'.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
+    /// Takes an item of a section that goes out of everything of the song that uses it: its tracks, its scenes and
+    /// their clips.
+    pub(crate) fn forget(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
         for track in &mut self.tracks {
-            track.forget_generator(name)?;
+            track.forget(section, name)?;
         }
         for scene in &mut self.scenes {
-            scene.forget_generator(name)?;
+            scene.forget(section, name)?;
         }
         Ok(())
     }

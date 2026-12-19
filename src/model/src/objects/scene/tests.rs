@@ -105,7 +105,7 @@ fn forgetting_the_last_generator_leaves_the_generators_out() {
     let generators = Data::List(vec![Data::text(ARP)]);
     let mut scene =
         read(vec![(SceneWords::CHAINS, generators)]).expect("a scene of a generator the set holds");
-    assert!(scene.forget_generator(ARP).is_ok());
+    assert!(scene.forget(generators::ARPS, ARP).is_ok());
     assert_eq!(scene.own(&GENERATORS), None);
     assert_eq!(scene.to_data(), Data::map_of(vec![(FileLayout::ID, SCENE_ID.to_data())]));
 }

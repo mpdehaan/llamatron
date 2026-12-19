@@ -17,8 +17,10 @@ use crate::objects::rename::step_kind;
 pub enum UsedItemDeletion {
     /// Refused until nothing uses the item.
     Refused,
-    /// The item is taken out of everything that uses it.
+    /// The item is taken out of everything that uses it, the question listing what it is taken out of.
     TakenOut,
+    /// The item is taken out of every clip that plays it, the question counting the clips (3455 A).
+    TakenOutOfClips,
 }
 
 /// Every action, in the order a page offers them: a list adds at its end, and renames, copies, deletes, moves and
@@ -79,13 +81,22 @@ impl Setlist {
         Setlist::actions(section).iter().map(|action| action.kind).filter(offered).collect()
     }
 
-    /// What deleting an item of a section that something uses does: a generator is taken out of the lists of generators
-    /// and songs that use it, and anything else is refused until nothing uses it.
+    /// What deleting an item of a section that something uses does: a pattern is taken out of the clips that play it,
+    /// a generator out of the lists of generators and songs that use it, and anything else is refused until nothing
+    /// uses it. An item nothing uses is deleted without a question (3456). A pattern is used where a clip of any song
+    /// plays it: the patterns every song shares (Global) are not built yet, so no pattern is used by being global.
     pub fn deletion_of_used(section: &str) -> UsedItemDeletion {
-        match step_kind(section) {
-            Some(_) => UsedItemDeletion::TakenOut,
-            None => UsedItemDeletion::Refused,
+        match (section, step_kind(section)) {
+            (SetSectionWords::PATTERNS, _) => UsedItemDeletion::TakenOutOfClips,
+            (_, Some(_)) => UsedItemDeletion::TakenOut,
+            (_, None) => UsedItemDeletion::Refused,
         }
+    }
+
+    /// Whether deleting an item of a section that nothing uses asks first: a song's does, being no item of the
+    /// sidebar's lists, whose unused items go without a question (3456), and holding a whole arrangement.
+    pub fn asks_before_deleting(section: &str) -> bool {
+        section == SetSectionWords::SONGS
     }
 
     /// Whether a list of a section offers an action.

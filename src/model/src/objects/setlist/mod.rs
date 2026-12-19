@@ -440,22 +440,23 @@ impl Setlist {
         })
     }
 
-    /// Takes an item out of a section; a generator goes out of the Generators page's order and every song's lists of
-    /// generators as well.
+    /// Takes an item out of a section, and, where the section's deletion takes a used item out of its uses, out of
+    /// everything of every song that uses it; a generator goes out of the Generators page's order as well.
     pub fn remove_item(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
             items.retain(|(each, _)| each != name);
         }
+        if Setlist::deletion_of_used(section) != UsedItemDeletion::Refused {
+            for item in self.items_mut(SetSectionWords::SONGS) {
+                if let Item::Song(song) = item {
+                    song.forget(section, name)?;
+                }
+            }
+        }
         let Some(kind) = step_kind(section) else {
             return Ok(());
         };
-        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)))?;
-        for item in self.items_mut(SetSectionWords::SONGS) {
-            if let Item::Song(song) = item {
-                song.forget_generator(name)?;
-            }
-        }
-        Ok(())
+        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)))
     }
 
     /// Renames a track of a song, refused where the name is empty or too long; the patterns grouped under its old name

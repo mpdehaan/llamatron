@@ -48,6 +48,7 @@ impl UiListDescription {
                 item_name: None,
                 icon: None,
                 group: None,
+                mark: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -90,6 +91,15 @@ impl UiListDescription {
     pub fn cursor_place(&self) -> Option<Focus> {
         UiTargetTable::of(self.places()).place(self.cursor?).cloned()
     }
+
+    /// The group's heading whose mark a target stands for; none for any other target.
+    pub fn marked_group(&self, target: UiTargetId) -> Option<Focus> {
+        let row = self
+            .rows
+            .iter()
+            .find(|row| row.mark.as_ref().map(|mark| mark.target) == Some(target))?;
+        row.group.clone().map(Focus::Group)
+    }
 }
 
 /// A column's heading, its width in character cells, the widest of its contents, and whether a line stands at the
@@ -112,7 +122,7 @@ impl UiListHeading {
 /// A row: its cells, its light, whether it is the row that adds an item to the list, the name of the item it stands
 /// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove,
 /// the picture at its end, such as a pattern's kind, and the group of rows whose heading it is, its first cell the
-/// heading marked open or folded, where it is one.
+/// heading marked open or folded, where it is one, with the mark a person clicks to fold or open it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -123,6 +133,16 @@ pub struct UiListRow {
     pub item_name: Option<String>,
     pub icon: Option<Icon>,
     pub group: Option<ListGroupKind>,
+    pub mark: Option<UiListMark>,
+}
+
+/// The mark at the start of a group's heading, open or folded, which a click on folds or opens the group (3438 A), a
+/// click on the rest of the heading only moving the cursor there: its own target and its text, the first cell's start.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiListMark {
+    pub target: UiTargetId,
+    pub text: String,
 }
 
 impl UiListRow {

@@ -152,6 +152,16 @@ impl UiDescriptionReader {
         self.click_target(target, clicks)
     }
 
+    /// Click the mark of a group's heading in the sidebar's list, by the heading as it shows, once or twice; false
+    /// where the list shows no such heading.
+    pub fn click_group_mark(&mut self, heading: &str, clicks: UiClickCount) -> bool {
+        let rows =
+            self.sidebar.as_ref().map(|sidebar| sidebar.list.rows.as_slice()).unwrap_or_default();
+        let row = rows.iter().find(|row| row.group.is_some() && row.name() == heading);
+        let target = row.and_then(|row| row.mark.as_ref()).map(|mark| mark.target);
+        self.click_target(target, clicks)
+    }
+
     /// Click the cell in a track's column on a scene's row of Arrange, once or twice; false where Arrange is not shown.
     pub fn click_cell(&mut self, track: &str, scene: &str, clicks: UiClickCount) -> bool {
         let Some(cell) = self.cell(track, scene) else { return false };

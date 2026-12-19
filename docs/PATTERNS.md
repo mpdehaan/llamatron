@@ -8,8 +8,9 @@ play patterns, and many clips can play the same one.
 Click the first sidebar mode, or press `Ctrl+P`, to list the set's patterns. A
 pattern's icon shows its kind. Where the set has groups, each group's patterns
 stand under its shaded heading, such as `- BASS`, the patterns in no group last
-under `- UNGROUPED`. `ENTER` or a click on a heading folds its group, shown
-`+ BASS`, and again opens it. While
+under `- UNGROUPED`. `ENTER`, or a click on the `-` at a heading's left, folds
+its group, shown `+ BASS`, and again opens it. A click on the group's name
+only moves the cursor to the heading. While
 the search box has text, every group shows the patterns that match it, folded
 groups included. Clearing the search folds those groups again.
 
@@ -23,7 +24,7 @@ listed](screenshots/pattern_details.png)
 | `N` | Renames it |
 | `C` | Copies it |
 | `G` | Puts it in a group: `ungrouped`, a group of the set, or a new group by the name typed |
-| `Bksp` | Deletes it, after asking. A pattern in use is refused, and the dialog lists its uses. |
+| `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. YES also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
 
 The buttons under the list, Add, Copy, Group and Delete, do the same as `A`,
 `C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
@@ -34,13 +35,16 @@ it under `UNGROUPED` to take it out of its group. While the pattern is carried,
 the heading of the group it would join has a heavy outline. The Copy button
 under a pattern's page, or `C` there, copies the pattern shown, and the page
 stays open. The Delete button under a pattern's page deletes the pattern shown,
-after asking. The buttons under the list act on the list's pattern, and the
-buttons under the page act on the page's pattern.
+as `Bksp` does in the list. The buttons under the list act on the list's
+pattern, and the buttons under the page act on the page's pattern. After a
+row is deleted, the cursor goes to the next row of the list, or to the row
+before where none follows. Once the list is empty, it goes to the Add button.
 
 | Key on a group's heading | What it does |
 | --- | --- |
 | `ENTER` or `Space` | Folds the group, or opens it again |
-| `N` | Renames the group. A double click on the heading does the same. |
+| `N` | Renames the group. A double click on the group's name does the same. |
+| `Bksp` | Deletes the group and every pattern in it, after asking. Where clips play them, the dialog warns how many, such as `Warning: patterns are used in 4 clips`, and YES also takes the patterns out of those clips. |
 
 A pattern made on Arrange or on a clip's page goes in a group named after its
 track. A drum pattern is made on Arrange, from a drum track's empty cell.

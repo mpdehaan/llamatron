@@ -2,16 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The lists' edits, each through the session and one step of the set's
-//! history: the sidebar's rows added, renamed, copied, deleted (refused with its uses where anything uses the item, and
-//! asked first otherwise), moved and sorted; the Patterns mode's patterns put in a group, new or not, and its groups
-//! renamed; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit that asks
-//! first is the model's operation, run by the session's prompt state machine.
+//! history: the sidebar's rows added, renamed, copied, deleted (as the model's Delete asks or refuses), moved and
+//! sorted, its cursor kept in the list where an edit takes its row away; the Patterns mode's patterns put in a group,
+//! new or not, and its groups renamed; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit
+//! that asks first is the model's operation, run by the session's prompt state machine.
 
 #[cfg(test)]
 mod tests;
 
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE};
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
@@ -28,6 +29,7 @@ use llamatron_session::navigation::KeyRegion;
 use llamatron_session::prompts::{Dropdown, PromptState};
 
 use crate::looks::lists::shown_mode;
+use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -195,6 +197,49 @@ impl UiWindow {
     pub(crate) fn delete_row(&mut self) {
         if let Some(item) = self.edited_item(ListActionKind::Delete) {
             self.run_on_listed(&DELETE, item);
+        }
+    }
+
+    /// The places of the sidebar's list its cursor goes to where a change takes away what it is on, nearest first:
+    /// the items' rows after it, then those before it, then the groups' headings after and before it; none where the
+    /// cursor is on none.
+    pub(in crate::window) fn sidebar_neighbours(&self) -> Vec<Focus> {
+        let places: Vec<Focus> =
+            self.sidebar().list.places().into_iter().map(|(_, at)| at).collect();
+        let cursor = self.session.navigation.sidebar().cursor.as_ref();
+        let Some(at) = cursor.and_then(|cursor| places.iter().position(|place| place == cursor))
+        else {
+            return Vec::new();
+        };
+        let nearest = places[at + 1..].iter().chain(places[..at].iter().rev());
+        let (rows, headings): (Vec<&Focus>, Vec<&Focus>) =
+            nearest.partition(|place| matches!(place, Focus::Row(_)));
+        rows.into_iter().chain(headings).cloned().collect()
+    }
+
+    /// The sidebar's cursor kept in its list where a change took away the row or heading it stood on, such as a
+    /// deletion: on the first of its neighbours the list still shows, as the arrows put it there, the keys in the
+    /// sidebar going to the list; else, the list showing none of them, on the foot's Add, the keys in the sidebar
+    /// going there (3401 A).
+    pub(in crate::window) fn keep_sidebar_cursor(&mut self, neighbours: &[Focus]) {
+        let Some(cursor) = self.session.navigation.sidebar().cursor.clone() else { return };
+        let places = UiTargetTable::of(self.sidebar().list.places());
+        if places.target(&cursor).is_some() {
+            return;
+        }
+        let is_in_sidebar = self.session.navigation.region().is_in_sidebar();
+        if let Some(next) = neighbours.iter().find(|place| places.target(place).is_some()) {
+            if is_in_sidebar {
+                self.session.navigation.give_keys(KeyRegion::List);
+            }
+            self.browse_sidebar(next.clone());
+            return;
+        }
+        self.session.navigation.sidebar_mut().cursor = None;
+        let add = self.bar_actions(KeyRegion::Foot).iter().position(|each| *each == Command::Add);
+        if let Some(at) = add.filter(|_| is_in_sidebar) {
+            self.session.navigation.set_bar_cursor(KeyRegion::Foot, at);
+            self.session.navigation.give_keys(KeyRegion::Foot);
         }
     }
 }

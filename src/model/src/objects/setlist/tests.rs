@@ -86,11 +86,14 @@ fn a_deleted_generator_leaves_the_generators_order() {
 }
 
 #[test]
-fn a_used_generator_is_taken_out_of_its_uses_and_anything_else_used_is_refused() {
+fn a_used_pattern_or_generator_is_taken_out_of_its_uses_and_anything_else_used_is_refused() {
     for section in setlist_sections() {
         let is_generators = generator_sections().any(|each| each == section);
-        let expected =
-            if is_generators { UsedItemDeletion::TakenOut } else { UsedItemDeletion::Refused };
+        let expected = match (section, is_generators) {
+            (SetSectionWords::PATTERNS, _) => UsedItemDeletion::TakenOutOfClips,
+            (_, true) => UsedItemDeletion::TakenOut,
+            (_, false) => UsedItemDeletion::Refused,
+        };
         assert_eq!(Setlist::deletion_of_used(section), expected, "{section}");
     }
 }

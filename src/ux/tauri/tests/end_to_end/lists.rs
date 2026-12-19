@@ -11,7 +11,7 @@ use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, RIGHT, UNDO, UP};
+use crate::constants::{ADD, DOWN, ENTER, ESCAPE, LEFT, RIGHT, SINGLE_CLICK, UNDO, UP};
 use crate::menus::longest_name;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox};
@@ -134,8 +134,8 @@ fn the_filter_box_stands_still_alone_in_its_row(
     );
 }
 
-/// The Patterns mode's list heading every group of the set's: a click on the first group's heading folds its patterns
-/// under it (LCD.8), the glass left as it is.
+/// The Patterns mode's list heading every group of the set's: a click on the mark of the first group's heading folds
+/// its patterns under it (LCD.8, 3438 A), the glass left as it is.
 pub(crate) fn a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(tour: &mut UiTour) {
     let groups = crate::pattern_groups(PATTERNS);
     let [(_, first_names), ..] = groups.as_slice() else { panic!("the set has a pattern group") };
@@ -143,7 +143,8 @@ pub(crate) fn a_click_on_a_groups_heading_folds_it_leaving_the_glass_as_it_is(to
     let glass = tour.stop().shown.text;
     let sidebar = crate::first_sidebar();
     let heading = sidebar.list.rows.iter().find(|row| row.group.is_some());
-    tour.click_row(heading.map(|row| row.name().to_string()).unwrap_or_default().as_str());
+    let mark = heading.and_then(|row| row.mark.as_ref()).map(|mark| mark.target);
+    tour.click_place(mark.expect("a group's heading has its mark"), SINGLE_CLICK);
     let folded = tour.stop_named("a folded pattern group");
     tour.expect(folded.shown.text == glass, "folding a pattern group changes the glass");
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);

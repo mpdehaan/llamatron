@@ -104,7 +104,8 @@ a clip, a pattern, a scale or an instrument.
   choices it opens the picker of choices.
 - `[` and `]` step a value down and up.
 - `Space` turns a toggle on or off. Elsewhere it plays or stops.
-- `Bksp` clears a field, or deletes the item under the cursor, asking first.
+- `Bksp` clears a field, or deletes the item under the cursor. A deletion
+  asks first where it takes more with it, such as a pattern clips play.
 - `Tab` shows the next tab of a pattern's page. On any other page with tabs,
   `PgUp` and `PgDn` show the tab before and after.
 - `ESC` closes a dialog or goes back one page. It never quits.

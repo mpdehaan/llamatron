@@ -2,16 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The groups the set's patterns stand in, and the patterns added to them: what the groups are, a pattern put in one or
-//! taken out, a group renamed, a blank pattern added, and the operations that ask for each.
+//! taken out, a group renamed or deleted with its patterns, a blank pattern added, and the operations that ask for
+//! each.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::listing::ListActionRequest;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
 use llamatron_strings::text::messages::{
-    MSG_GROUP_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT, MSG_RENAME_GROUP_PROMPT,
+    MSG_DELETE_GROUP_QUESTION, MSG_GROUP_TITLE, MSG_GROUP_USED_IN_CLIPS, MSG_NEW_GROUP_PROMPT,
+    MSG_NEW_PATTERN_PROMPT, MSG_RENAME_GROUP_PROMPT,
 };
 use llamatron_strings::text::names::{MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_UNGROUPED};
@@ -24,6 +27,7 @@ use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::naming::{check_name, name_order, new_name};
 use crate::objects::pattern::{Pattern, GROUP};
+use crate::objects::setlist::uses::{clips_playing, counted};
 use crate::objects::setlist::{self, Item, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TrackType;
@@ -132,6 +136,14 @@ pub fn joining_answer(setlist: &Setlist, pattern: &str, group: &ListGroupKind) -
 /// Rename group: the new name asked, its own first; the list's cursor then on its heading.
 pub static RENAME_GROUP: Operation =
     Operation::asks_once(ActionTitle::RENAME_GROUP, rename_group_box, Change::Edit(rename_group));
+
+/// Delete group: asked first, warning of the clips its patterns play in; YES deletes every pattern of the group, each
+/// taken out of the clips that play it.
+pub static DELETE_GROUP: Operation = Operation::asks_once(
+    ActionTitle::DELETE_GROUP,
+    delete_group_question,
+    Change::Edit(delete_group),
+);
 
 /// The group a request acts on, by its name; none for a request of anything else.
 fn group(request: &Request) -> Option<&str> {
@@ -247,6 +259,31 @@ fn rename_group_box(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>,
     let Target::Group(group) = target else { return Ok(None) };
     let title = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, group.as_str().into())]);
     Ok(name_box(title, group.clone()))
+}
+
+/// Whether to delete the group and every pattern in it, a second line warning of how many clips play them where any
+/// does.
+fn delete_group_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    let Target::Group(group) = target else { return Ok(None) };
+    let setlist = scope.setlist();
+    let clips = clips_playing(setlist, &setlist.patterns_in(Some(group)));
+    let title = named(MSG_DELETE_GROUP_QUESTION, &[(fill::NAME, group.as_str().into())]);
+    let warning = (clips > 0).then(|| counted(clips, MSG_GROUP_USED_IN_CLIPS));
+    Ok(Some(Dialog::yes_no(title, warning.into_iter().collect())))
+}
+
+/// Every pattern of the group deleted, each taken out of the clips that play it.
+fn delete_group(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Some(group) = group(request) else { return Ok(Outcome::default()) };
+    for name in scope.setlist.patterns_in(Some(group)) {
+        let delete = ListActionRequest::Delete { name: &name };
+        scope.setlist.perform(SetSectionWords::PATTERNS, delete)?;
+    }
+    Ok(Outcome::default())
 }
 
 /// The group renamed by the name typed, refused where another group has it; the list's cursor then on its heading.

@@ -127,7 +127,8 @@ fn a_pattern_dragged_among_a_groups_patterns_joins_the_group() {
 #[test]
 fn a_pattern_dragged_onto_a_folded_groups_heading_joins_the_group() {
     let mut reader = on_every_pattern();
-    assert!(reader.click(&section_heading(JOINED, SectionState::Open), UiClickCount::Single));
+    let open = section_heading(JOINED, SectionState::Open);
+    assert!(reader.click_group_mark(&open, UiClickCount::Single));
     let letting_go = reader.carry_sidebar_row(MOVED, &heading(named(JOINED))).expect(BOTH_SHOWN);
     assert_eq!(reader.landing(), Some((heading(named(JOINED)), LandingKind::Onto)));
     reader.send(letting_go);

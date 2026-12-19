@@ -802,6 +802,8 @@ impl UiWindow {
         } else if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
+        } else if let Some(heading) = self.sidebar().list.marked_group(press.target) {
+            self.press_sidebar_mark(heading, press.clicks);
         } else if let Some(place) = self.sidebar_place(press.target) {
             self.press_sidebar_row(place, press.clicks);
         } else if let Some(place) = self.play_button_place(press.target) {
@@ -829,15 +831,13 @@ impl UiWindow {
 
     /// A press on a row of the sidebar's list: its cursor goes there, and the row's page shows once the press is let
     /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page. One click on a
-    /// group's heading folds or opens it, as ENTER does, as on a section's heading of the page; a double click there
-    /// renames the group, as N does (3438 A).
+    /// group's heading's name only puts the cursor there, and a double click renames the group, as N does (3438 A).
     fn press_sidebar_row(&mut self, place: Focus, clicks: UiClickCount) {
         self.session.navigation.click_sidebar(KeyRegion::List);
         self.session.navigation.sidebar_mut().cursor = Some(place.clone());
         if matches!(place, Focus::Group(_)) {
-            match clicks {
-                UiClickCount::Single => self.act(Command::OpenOrCloseSection),
-                UiClickCount::Double => self.act(Command::RenameGroup),
+            if clicks == UiClickCount::Double {
+                self.act(Command::RenameGroup);
             }
             return;
         }
@@ -849,6 +849,16 @@ impl UiWindow {
                 self.browse_sidebar(place);
                 self.open_sidebar_row();
             }
+        }
+    }
+
+    /// A press on the mark of a group's heading: the cursor goes to the heading, which one click folds or opens, as
+    /// ENTER does there (3438 A), the second click of a double click let be.
+    fn press_sidebar_mark(&mut self, heading: Focus, clicks: UiClickCount) {
+        self.session.navigation.click_sidebar(KeyRegion::List);
+        self.session.navigation.sidebar_mut().cursor = Some(heading);
+        if clicks == UiClickCount::Single {
+            self.act(Command::OpenOrCloseSection);
         }
     }
 

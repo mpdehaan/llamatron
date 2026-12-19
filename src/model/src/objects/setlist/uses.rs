@@ -208,6 +208,13 @@ pub fn pattern_use_counts(setlist: &Setlist) -> HashMap<String, usize> {
     counts
 }
 
+/// How many clips of every song play any of some patterns or morph into one, each clip counted once.
+pub fn clips_playing(setlist: &Setlist, patterns: &[String]) -> usize {
+    let songs = setlist.song_names().into_iter().filter_map(|name| setlist.song(name));
+    let clips = songs.flat_map(Song::scenes).flat_map(|scene| scene.clip_slots().iter());
+    clips.filter(|(_, clip)| patterns.iter().any(|pattern| clip.plays_pattern(pattern))).count()
+}
+
 pub fn counted(count: usize, words: &[&str]) -> String {
     named(if count == 1 { words[0] } else { words[1] }, &[(fill::COUNT, count.into())])
 }

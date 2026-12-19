@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The operations on Arrange's scenes, tracks and cells and on the lists' items, applied as a front end runs them: Insert
 //! scene, Solo, a pattern dropped on a cell, a scene or a track dragged onto another, Add on the Scales and Grooves
-//! lists, Copy, `Bksp` on a clip's Patterns and on More Generators, a pattern dropped on and a row moved along a clip's
-//! Patterns, and a kit's voice renamed; each outcome and each
+//! lists, Copy, Delete on a pattern, `Bksp` on a clip's Patterns and on More Generators, a pattern dropped on and a row
+//! moved along a clip's Patterns, and a kit's voice renamed; each outcome and each
 //! refusal.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
-use llamatron_model::addresses::listed_item::{ListedItem, COPY, MOVE};
+use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE, MOVE};
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner, RENAME_VOICE};
 use llamatron_model::addresses::{GeneratorOwner, SceneRef};
@@ -28,6 +28,7 @@ use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::new_scene::INSERT_SCENE;
 use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
+use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::{
     DropPlace, DropTrack, ADD_CLIP_HERE, ADD_TO_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
@@ -40,11 +41,14 @@ use llamatron_model::objects::track::SOLO;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_strings::text::labels::MSG_EXISTING_PATTERN_CHOICE;
-use llamatron_strings::text::messages::MSG_COPIED_TO;
+use llamatron_strings::text::legends::MSG_PATTERN_WHAT;
+use llamatron_strings::text::messages::{MSG_COPIED_TO, MSG_DELETE_QUESTION, MSG_USED_IN_CLIPS};
 use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD, MSG_NEW_SCENE_WORD};
 use llamatron_strings::{fill, named};
 
-use crate::operations::{apply, listed_pattern, one_song_set, RIFF, SECOND_RIFF, SONG};
+use crate::operations::{
+    apply, first_prompt, listed_pattern, one_song_set, RIFF, SECOND_RIFF, SONG,
+};
 
 /// A third pattern a clip's Patterns takes.
 const THIRD_RIFF: &str = "high riff";
@@ -291,6 +295,30 @@ fn bksp_on_a_clips_pattern_takes_it_out_and_its_last_pattern_is_refused() {
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF]);
     assert!(apply(&mut set, &REMOVE_CLIP_PATTERN, row(), Vec::new()).is_err());
     assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF], "the last stays");
+}
+
+/// Delete on a pattern no clip plays asks nothing; on a pattern clips play it asks, naming it and counting the clips,
+/// and YES takes it out of each: a clip of two patterns keeps the other, a clip of it alone goes.
+#[test]
+fn deleting_a_pattern_counts_its_clips_and_takes_it_out_a_clip_of_it_alone_going() {
+    let (mut set, _) = clip_of_two_patterns().expect("a clip of two patterns");
+    let (scene, track) = first_cell(&set).expect("the first cell");
+    add_pattern(&mut set, THIRD_RIFF).expect("a pattern no clip plays");
+    let unasked = first_prompt(&set, &DELETE, listed_pattern(THIRD_RIFF)).expect("not refused");
+    assert!(unasked.is_none(), "a pattern no clip plays is deleted without a question");
+    let second = add_scene(&mut set).expect("a second scene");
+    assert!(drop_on(&mut set, second, track, RIFF), "a clip of the riff alone");
+    let asked = first_prompt(&set, &DELETE, listed_pattern(RIFF)).expect("not refused");
+    let asked = asked.expect("a pattern clips play is asked about");
+    let what = named(MSG_PATTERN_WHAT, &[(fill::NAME, RIFF.into())]);
+    assert_eq!(asked.title, named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]));
+    let two_clips = 2;
+    assert_eq!(asked.message, [counted(two_clips, MSG_USED_IN_CLIPS)]);
+    apply(&mut set, &DELETE, listed_pattern(RIFF), vec![Answer::Yes]).expect("YES deletes it");
+    assert!(set.pattern(RIFF).is_none());
+    assert_eq!(clip_patterns(&set, scene, track), [SECOND_RIFF], "the other pattern stays");
+    assert!(clip_patterns(&set, second, track).is_empty(), "the clip of the riff alone goes");
+    assert_eq!(set.check_references(), Ok(()), "nothing names the riff");
 }
 
 /// A row of a clip's Patterns, by its place, counted from 0.
