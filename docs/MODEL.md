@@ -70,7 +70,8 @@ current song, and its last choice, `+ New Song`, adds one.
 Click the song's name in the top bar, or the gear in Arrange's top left
 corner. The tab shows the current song. The settings that change the music
 stand in the left column, and Genre and Subgenre, which describe it, in the
-right.
+right. The Delete button under the tab deletes the song shown, after asking. A
+set needs at least one song.
 
 ![The Song tab of the file settings](screenshots/song.png)
 

@@ -29,11 +29,13 @@ The buttons under the list, Add, Copy, Group and Delete, do the same as `A`,
 `C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
 copied.
 Drag a pattern onto a cell of Arrange to play it there. Drag a pattern onto a
-group's heading, or among the group's patterns, to put it in that group. Drag it under `UNGROUPED` to take it out of its group. While
-the pattern is carried, the heading of the group it would join has a heavy
-outline. The Copy
-button under a pattern's page, or `C` there, copies the pattern shown, and
-the page stays open.
+group's heading, or among the group's patterns, to put it in that group. Drag
+it under `UNGROUPED` to take it out of its group. While the pattern is carried,
+the heading of the group it would join has a heavy outline. The Copy button
+under a pattern's page, or `C` there, copies the pattern shown, and the page
+stays open. The Delete button under a pattern's page deletes the pattern shown,
+after asking. The buttons under the list act on the list's pattern, and the
+buttons under the page act on the page's pattern.
 
 | Key on a group's heading | What it does |
 | --- | --- |

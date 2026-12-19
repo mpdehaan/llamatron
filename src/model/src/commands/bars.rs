@@ -102,20 +102,21 @@ pub static TOP_BAR_LEAVING: [&[TopBarPart]; 9] = [
 pub static SIDEBAR_FOOT: Bar =
     Bar::new(&[&[Command::Add, Command::Copy, Command::Group, Command::Delete]]);
 
-/// One of the sidebar's foot's buttons that edits the row under the list's cursor, wherever the keys are: its command,
-/// the list's edit it is, and the fact its availability reads, which holds where that row takes the edit.
+/// A button that edits one item of a list, which acts on its own region's item wherever the keys are (3439): the
+/// sidebar's foot's on the list's row under its cursor, a page's on what the page shows. Its command, the list's edit
+/// it is, and the fact its availability reads, which holds where that item takes the edit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ListRowEdit {
+pub struct ItemEdit {
     pub command: Command,
     pub kind: ListActionKind,
     pub fact: Fact,
 }
 
-/// The sidebar's foot's buttons that edit the list's row, each shown only in the modes whose list offers its edit
-/// (5102, 5103).
-pub static FOOT_ROW_EDITS: [ListRowEdit; 2] = [
-    ListRowEdit { command: Command::Copy, kind: ListActionKind::Copy, fact: Fact::CanCopy },
-    ListRowEdit { command: Command::Delete, kind: ListActionKind::Delete, fact: Fact::CanDelete },
+/// The buttons that edit one item: on the sidebar's foot each shown only in the modes whose list offers its edit
+/// (5102, 5103), under a page only where the page's item takes it.
+pub static ITEM_EDITS: [ItemEdit; 2] = [
+    ItemEdit { command: Command::Copy, kind: ListActionKind::Copy, fact: Fact::CanCopy },
+    ItemEdit { command: Command::Delete, kind: ListActionKind::Delete, fact: Fact::CanDelete },
 ];
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
@@ -139,6 +140,7 @@ pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 pub static LISTEN_BUTTONS: Bar =
     Bar::new(&[&[Command::PreviewPattern, Command::KeyswitchMap, Command::Listen, Command::Stop]]);
 
-/// The button under a page opened from the sidebar whose item its list copies: Copy, doing what the list's Copy does
-/// (3254, 3259).
-pub static COPY_BUTTONS: Bar = Bar::new(&[&[Command::Copy]]);
+/// The buttons under a page that stands for an item of a list, acting on that item alone (3439): Copy, under a page a
+/// sidebar mode's row opened whose item its list copies, doing what the list's Copy does (3254, 3259); Delete, where
+/// the page's item can be deleted, the song on the song's page included.
+pub static ITEM_BUTTONS: Bar = Bar::new(&[&[Command::Copy, Command::Delete]]);

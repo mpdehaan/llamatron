@@ -76,6 +76,9 @@ is fixed.
   under its cursor, wherever the keys are
 - A row's page, where its list copies it: a Copy button under the page, and `C` there, copy what the page shows as
   the list's `C` does, the page staying and the list's cursor going to the copy
+- A page whose item can be deleted (a pattern's, a scale's, a groove's, a generator's, the Song tab's song): a Delete
+  button under the page deletes what the page shows, asking first; the page's buttons never act on the sidebar's row,
+  nor the foot's on the page's item (3439)
 
 ## Settings Pages
 

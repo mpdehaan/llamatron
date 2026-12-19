@@ -51,7 +51,8 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
     );
 }
 
-/// The set's page shows its Set tab, then its Song tab, New, Open, Save and Save As standing under the Set tab alone.
+/// The set's page shows its Set tab, then its Song tab, New, Open, Save and Save As standing under the Set tab alone,
+/// the song's Delete under the Song tab.
 #[test]
 fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     let mut reader = UiDescriptionReader::new();
@@ -62,7 +63,8 @@ fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     assert_eq!(page_buttons(&reader), buttons);
     assert!(reader.click(MSG_SONG_TAB, UiClickCount::Single));
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
-    assert!(page_buttons(&reader).is_empty(), "the set's buttons stand under the Set tab alone");
+    let song_buttons = [Command::Delete];
+    assert_eq!(page_buttons(&reader), song_buttons, "the Song tab's own Delete alone, of the song");
 }
 
 /// The set's page closed by the top bar's gear while the keys are on its Save button gives the keys to the page now

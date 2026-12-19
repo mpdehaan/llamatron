@@ -7,7 +7,7 @@
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
-use llamatron_model::commands::bars::{FOOT_ROW_EDITS, SIDEBAR_FOOT};
+use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -20,6 +20,13 @@ use crate::description::button_bar::{bar_buttons, UiBarButton};
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::UiWindow;
+
+/// For a region's buttons that edit one item: whether the region's item takes an edit of a kind, which lights its
+/// button, and whether the region offers that edit at all, which shows it.
+struct UiItemEdits<'a> {
+    takes: &'a dyn Fn(ListActionKind) -> bool,
+    offers: &'a dyn Fn(ListActionKind) -> bool,
+}
 
 impl UiWindow {
     /// The dispatcher where the person is.
@@ -38,17 +45,37 @@ impl UiWindow {
     /// rest as where the person is.
     pub fn foot_buttons(&self) -> Vec<UiBarButton> {
         let row = self.list_row_item();
-        let context = FOOT_ROW_EDITS.iter().fold(self.context(), |context, edit| {
-            context.with(edit.fact, self.offers_on(row.clone(), edit.kind))
-        });
-        let dispatcher = CommandDispatcher::new(context, KeyScope::of_region(KeyRegion::Foot));
+        let takes = |kind| self.offers_on(row.clone(), kind);
         let list = self.shown_mode().list();
+        let edits = UiItemEdits { takes: &takes, offers: &|kind| list.offers(kind) };
+        self.region_buttons(&[SIDEBAR_FOOT], KeyScope::of_region(KeyRegion::Foot), &edits)
+    }
+
+    /// The page's own buttons under its tab box, which belong to the page: each that edits the page's item is shown
+    /// only where that item takes its edit, and lit by that item wherever the keys are (3439); the rest as where the
+    /// person is.
+    pub(crate) fn page_buttons(&self) -> Vec<UiBarButton> {
+        let takes = |kind| self.page_offers(kind);
+        let edits = UiItemEdits { takes: &takes, offers: &takes };
+        self.region_buttons(&self.page_bars(), self.key_scope(), &edits)
+    }
+
+    /// A region's bars of buttons: each button that edits the region's item shown only where the region offers its
+    /// edit, and lit where that item takes it; the rest as where the person is.
+    fn region_buttons(
+        &self,
+        bars: &[Bar],
+        scope: KeyScope,
+        edits: &UiItemEdits<'_>,
+    ) -> Vec<UiBarButton> {
+        let context = ITEM_EDITS.iter().fold(self.context(), |context, edit| {
+            context.with(edit.fact, (edits.takes)(edit.kind))
+        });
+        let dispatcher = CommandDispatcher::new(context, scope);
         let is_offered = |button: &UiBarButton| {
-            FOOT_ROW_EDITS
-                .iter()
-                .all(|edit| edit.command != button.action || list.offers(edit.kind))
+            ITEM_EDITS.iter().all(|edit| edit.command != button.action || (edits.offers)(edit.kind))
         };
-        bar_buttons(&dispatcher, &[SIDEBAR_FOOT]).into_iter().filter(is_offered).collect()
+        bar_buttons(&dispatcher, bars).into_iter().filter(is_offered).collect()
     }
 
     /// Whether a command can be used where the person is.

@@ -475,10 +475,22 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     assert_eq!(groove.value_text, MSG_NO_GROOVE_LABEL, "the song plays straight");
 }
 
-/// The sidebar's foot's Delete button stands where the keys are on an item that can be deleted: in the sidebar the
-/// row's, on the glass the page's.
+/// Whether the sidebar's foot's Delete button stands, where the list's row can be deleted.
 fn foot_deletes(window: &mut UiWindow) -> bool {
     foot_has(window, Command::Delete)
+}
+
+/// A button under the page pressed as a person presses it: the click gives the page the keys, then the button acts.
+fn press_page_button(window: &mut UiWindow, command: Command) {
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::Page }));
+    window.perform(UiUserInput::Action(UiChosenAction { action: command }));
+}
+
+/// A button of the sidebar's foot pressed as a person presses it: the click gives the sidebar's list the keys, then
+/// the button acts.
+fn press_foot_button(window: &mut UiWindow, command: Command) {
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    window.perform(UiUserInput::Action(UiChosenAction { action: command }));
 }
 
 /// Whether the sidebar's foot, as the page is sent it, shows the command's button.
@@ -489,7 +501,7 @@ fn foot_has(window: &mut UiWindow, command: Command) -> bool {
 }
 
 /// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
-/// item; on a scale's page the keys go to the page, and the foot's Delete, asking first, deletes
+/// item; on a scale's page the keys go to the page, and the page's own Delete, asking first, deletes
 /// the scale the page stands for and closes its page, one step of the history; a pattern something uses is refused
 /// with its uses listed, from the button as from the key.
 #[test]
@@ -510,9 +522,10 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
     assert_ne!(keyed(&window, Key::Backspace), Some(Command::Delete), "Backspace is the page's");
-    assert!(foot_deletes(&mut window), "the page's scale can be deleted");
+    let page_deletes = page_buttons(&mut window).contains(&Command::Delete);
+    assert!(page_deletes, "the page's scale can be deleted by the page's own Delete");
     let before = setlist(&window);
-    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
+    press_page_button(&mut window, Command::Delete);
     assert!(window.has_answer(), "Delete asks first");
     press_keys(&mut window, &[Key::Enter]);
     assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
@@ -529,11 +542,74 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let used = used.expect("a clip plays a pattern");
     click_sidebar_row(&mut window, &used);
     press_keys(&mut window, &[Key::Enter]);
-    window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
+    press_page_button(&mut window, Command::Delete);
     let UiSubwindowDescription::Open { title, .. } = &window.subwindow() else {
         panic!("deleting {used} from its page opens no refusal");
     };
     assert_eq!(title, ERR_CANT_DELETE_TITLE);
+}
+
+/// Each region acts on itself (3439): with a scale's page shown and the sidebar's cursor on another scale, the page's
+/// own Delete deletes the page's scale and the foot's Delete the row's, each asking first, wherever the keys were.
+#[test]
+fn the_pages_delete_deletes_the_pages_item_and_the_foots_the_lists_row() {
+    let mut window = wizard_window();
+    show_mode(&mut window, SidebarMode::Scales);
+    let shown_before = shown_names(&window);
+    let scales_added = 2;
+    for _ in 0..scales_added {
+        show_mode(&mut window, SidebarMode::Scales);
+        press_keys(&mut window, &[ADD_KEY]);
+        window.show_arrange();
+    }
+    let added: Vec<String> =
+        shown_names(&window).into_iter().filter(|name| !shown_before.contains(name)).collect();
+    let [page_scale, row_scale] = added.as_slice() else { panic!("A adds two scales: {added:?}") };
+    let page = PageAddress::Item { mode: SidebarMode::Scales, name: page_scale.clone() };
+    click_sidebar_row(&mut window, row_scale);
+    assert!(window.open(page.clone()), "the scale's page opens");
+    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(row_scale.clone())));
+    press_foot_button(&mut window, Command::Delete);
+    press_keys(&mut window, &[Key::Enter]);
+    let scales =
+        |window: &UiWindow| window.session.document.setlist().names_of(SetSectionWords::SCALES);
+    assert!(!scales(&window).contains(row_scale), "the foot's Delete deletes the row's scale");
+    assert!(scales(&window).contains(page_scale), "and leaves the page's");
+    assert!(window.open(page), "the scale's page opens again");
+    let other = shown_names(&window).into_iter().find(|name| name != page_scale);
+    let other = other.expect("the set has another scale");
+    window.session.navigation.sidebar_mut().cursor = Some(Focus::Row(other.clone()));
+    press_page_button(&mut window, Command::Delete);
+    press_keys(&mut window, &[Key::Enter]);
+    assert!(!scales(&window).contains(page_scale), "the page's Delete deletes the page's scale");
+    assert!(scales(&window).contains(&other), "and leaves the row's");
+}
+
+/// The song's page has its own Delete, which deletes the song it shows, asking first, one step of the history, the
+/// sidebar's row left as it is; the foot's Delete stays the row's.
+#[test]
+fn the_songs_page_deletes_its_song_by_its_own_delete() {
+    let mut window = wizard_window();
+    let songs = window.session.document.setlist().song_names().len();
+    window.add_song();
+    press_keys(&mut window, &[Key::Enter]);
+    let added = window.session.document.current_song_name().to_string();
+    assert_eq!(window.session.document.setlist().song_names().len(), songs + 1);
+    show_mode(&mut window, SidebarMode::Patterns);
+    let pattern = shown_names(&window).first().cloned().expect("the set has patterns");
+    click_sidebar_row(&mut window, &pattern);
+    window.perform(choose(Command::SongSettings));
+    assert!(page_buttons(&mut window).contains(&Command::Delete), "the song's page has Delete");
+    let before = setlist(&window);
+    press_page_button(&mut window, Command::Delete);
+    assert!(window.has_answer(), "Delete asks first");
+    press_keys(&mut window, &[Key::Enter]);
+    assert!(window.session.document.setlist().song(&added).is_none(), "YES deletes the song");
+    assert!(
+        window.session.document.setlist().pattern(&pattern).is_some(),
+        "the row's pattern stays"
+    );
+    assert_one_step(&mut window, &before, "deleting the song from its page");
 }
 
 /// A generator's page renames the generator by its Name field, as a scale's page does: ENTER opens the box holding its

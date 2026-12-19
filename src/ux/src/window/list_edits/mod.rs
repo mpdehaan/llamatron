@@ -83,42 +83,42 @@ impl UiWindow {
         self.session.navigation.trail().top().item(self.session.document.scope())
     }
 
-    /// The item Delete acts on: on the glass, the one the page stands for; else the one the keys are on in a list.
-    fn deleted_item(&self) -> Option<ListedItem> {
-        match self.key_scope() {
-            KeyScope::Page => self.page_item(),
-            _ => self.item_in_list(),
+    /// The item a list's edit of a kind acts on where the keys are (3439): on the glass or its buttons, the page's own
+    /// item of that edit; else the one the keys are on in a list.
+    fn edited_item(&self, kind: ListActionKind) -> Option<ListedItem> {
+        let is_on_page = self.key_scope() == KeyScope::Page
+            || self.session.navigation.region() == KeyRegion::PageButtons;
+        match is_on_page {
+            true => self.page_edited_item(kind),
+            false => self.item_in_list(),
         }
     }
 
-    /// The item Copy acts on: on the glass or its buttons, the one the page a sidebar mode's row opened stands for,
-    /// which its Copy button copies; else the one the keys are on in a list.
-    fn copied_item(&self) -> Option<ListedItem> {
-        match (self.key_scope(), self.session.navigation.region()) {
-            (KeyScope::Page, _) | (_, KeyRegion::PageButtons) => self.listed_page_item(),
-            _ => self.item_in_list(),
-        }
-    }
-
-    /// The item the page shown stands for, where a row of a sidebar mode's list opened it.
-    fn listed_page_item(&self) -> Option<ListedItem> {
+    /// The page's own item a list's edit of a kind acts on: Copy the item of a page a sidebar mode's row opened; any
+    /// other edit the item the page stands for, the song on the song's page included.
+    fn page_edited_item(&self, kind: ListActionKind) -> Option<ListedItem> {
         let is_listed = matches!(self.page_address(), PageAddress::Item { .. });
-        self.page_item().filter(|_| is_listed)
+        let item = self.page_item();
+        match kind {
+            ListActionKind::Copy => item.filter(|_| is_listed),
+            _ => item,
+        }
     }
 
     /// Whether Copy copies here: the item it acts on, where the set's list copies it.
     pub(crate) fn can_copy(&self) -> bool {
-        self.offers_on(self.copied_item(), ListActionKind::Copy)
+        self.offers_on(self.edited_item(ListActionKind::Copy), ListActionKind::Copy)
     }
 
-    /// Whether the page shown stands for an item a sidebar mode's list copies, so that its Copy button shows.
-    pub(in crate::window) fn is_page_copied(&self) -> bool {
-        self.offers_on(self.listed_page_item(), ListActionKind::Copy)
+    /// Whether the page shown has its own item a list's edit of a kind acts on, so that the page's button of that edit
+    /// shows.
+    pub(in crate::window) fn page_offers(&self, kind: ListActionKind) -> bool {
+        self.offers_on(self.page_edited_item(kind), kind)
     }
 
     /// Whether Delete deletes here: the item it acts on, where the set's list deletes it.
     pub(crate) fn can_delete(&self) -> bool {
-        self.offers_on(self.deleted_item(), ListActionKind::Delete)
+        self.offers_on(self.edited_item(ListActionKind::Delete), ListActionKind::Delete)
     }
 
     /// Whether the sidebar's cursor is on a pattern's row of the Patterns mode.
@@ -184,16 +184,16 @@ impl UiWindow {
 
     /// Copy the item Copy acts on under a name made from its own, the list's cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
-        let Some(item @ ListedItem::Named { .. }) = self.copied_item() else {
+        let Some(item @ ListedItem::Named { .. }) = self.edited_item(ListActionKind::Copy) else {
             return;
         };
         self.session.close_prompt();
         self.run_on_listed(&COPY, item);
     }
 
-    /// Delete the item Delete acts on in a list.
+    /// Delete the item Delete acts on where the keys are: the page's own on the glass or its buttons, else in a list.
     pub(crate) fn delete_row(&mut self) {
-        if let Some(item) = self.deleted_item() {
+        if let Some(item) = self.edited_item(ListActionKind::Delete) {
             self.run_on_listed(&DELETE, item);
         }
     }

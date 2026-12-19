@@ -82,8 +82,8 @@ use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandContext;
 use llamatron_model::commands::bars::{
-    Bar, COPY_BUTTONS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_LEAVING,
-    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    Bar, ITEM_BUTTONS, ITEM_EDITS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ARRANGE,
+    TOP_BAR_LEAVING, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
@@ -290,7 +290,7 @@ impl UiWindow {
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
-                details.buttons = bar_buttons(&self.dispatcher(), &self.page_bars());
+                details.buttons = self.page_buttons();
                 details.button_cursor = (self.session.navigation.region()
                     == KeyRegion::PageButtons)
                     .then(|| self.bar_action(KeyRegion::PageButtons))
@@ -430,14 +430,15 @@ impl UiWindow {
         self.bar_action(KeyRegion::TopBar)
     }
 
-    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, Copy where
-    /// the page stands for an item its list copies, then Listen and Stop where the page has something of its own to
-    /// listen to.
+    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, Copy and
+    /// Delete where the page stands for an item that takes either, then Listen and Stop where the page has something
+    /// of its own to listen to.
     fn page_bars(&self) -> Vec<Bar> {
         let listens = self.session.is_listened_to().then_some(LISTEN_BUTTONS);
         let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
-        let copies = self.is_page_copied().then_some(COPY_BUTTONS);
-        saves.into_iter().chain(copies).chain(listens).collect()
+        let is_edited = ITEM_EDITS.iter().any(|edit| self.page_offers(edit.kind));
+        let items = is_edited.then_some(ITEM_BUTTONS);
+        saves.into_iter().chain(items).chain(listens).collect()
     }
 
     /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the
@@ -446,7 +447,7 @@ impl UiWindow {
         let buttons = match region {
             KeyRegion::TopBar => return self.top_bar_actions(),
             KeyRegion::Foot => self.foot_buttons(),
-            KeyRegion::PageButtons => bar_buttons(&self.dispatcher(), &self.page_bars()),
+            KeyRegion::PageButtons => self.page_buttons(),
             _ => Vec::new(),
         };
         buttons.into_iter().map(|button| button.action).collect()
