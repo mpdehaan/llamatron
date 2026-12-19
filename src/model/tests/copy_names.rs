@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How every copy is named: a copy of verse is verse-1 and a copy of verse-1 is verse-2, for a list's Copy, a scene or
-//! a track pasted as a copy and the patterns a song's clips are given of their own; a groove's copy takes its number in
-//! parentheses, 8th swing 58 (2), since a factory groove's name ends in a number that means its timing.
+//! How every copy is named: a copy of verse is verse-2, a copy of verse-2 is verse-3 and a copy of main1 is main2, for
+//! a list's Copy, a scene or a track pasted as a copy and the patterns a song's clips are given of their own; a groove's
+//! copy takes its number in parentheses, 8th swing 58 (2), since a factory groove's name ends in a number that means
+//! its timing.
 
 use llamatron_model::addresses::listed_item::{ListedItem, COPY};
 use llamatron_model::commands::dialog::Answer;
@@ -19,14 +20,16 @@ use llamatron_model::objects::song::clipboard::{
     ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
 };
 use llamatron_model::objects::track::Track;
+use llamatron_strings::text::fill;
+use llamatron_strings::{named, names};
 
 use crate::list_operations::{add_pattern, add_scene, drop_on, first_cell, focus_after};
 use crate::operations::{apply, one_song_set, RIFF, SONG};
 
 /// The names a copy of the riff and a copy of that copy take.
-const FIRST_RIFF_COPY: &str = "main riff-1";
-const SECOND_RIFF_COPY: &str = "main riff-2";
-const THIRD_RIFF_COPY: &str = "main riff-3";
+const FIRST_RIFF_COPY: &str = "main riff-2";
+const SECOND_RIFF_COPY: &str = "main riff-3";
+const THIRD_RIFF_COPY: &str = "main riff-4";
 /// The first scale and generator Add makes, and their copies.
 const SCALE: &str = "scale-1";
 const SCALE_COPY: &str = "scale-2";
@@ -45,8 +48,17 @@ const SCENE: &str = "scene-1";
 const SCENE_COPY: &str = "scene-2";
 /// A track's name, and the names its copies pasted take.
 const BASS: &str = "low line";
-const BASS_COPY: &str = "low line-1";
-const BASS_SECOND_COPY: &str = "low line-2";
+const BASS_COPY: &str = "low line-2";
+const BASS_SECOND_COPY: &str = "low line-3";
+
+/// The name of the starting song's melodic track with a number, as the model makes it: main1 for 1.
+fn main_track_name(number: i64) -> String {
+    let word = names::MSG_NEW_MAIN_TRACK_WORD;
+    named(
+        names::MSG_JOINED_NUMBERED_NAME,
+        &[(fill::BASE, word.into()), (fill::NUMBER, number.into())],
+    )
+}
 
 /// An item of a section copied by a list's Copy; the copy's name, where the cursor goes.
 fn copied(set: &mut Setlist, section: &'static str, name: &str) -> Option<String> {
@@ -67,7 +79,7 @@ fn pasted_copy(set: &mut Setlist, place: ArrangePlace) -> Option<FocusAfter> {
 }
 
 #[test]
-fn a_patterns_copy_takes_a_hyphen_and_the_next_free_number() {
+fn a_patterns_copy_takes_a_hyphen_and_the_next_free_number_from_2() {
     let mut set = one_song_set().expect("a set of one song");
     add_pattern(&mut set, RIFF).expect("a riff");
     let section = SetSectionWords::PATTERNS;
@@ -117,6 +129,21 @@ fn a_scene_and_a_track_pasted_as_copies_take_a_hyphen_and_the_next_free_number()
         let name = set.song(SONG).and_then(|song| song.track(copy)).map(Track::name);
         assert_eq!(name.as_deref(), Some(expected));
     }
+}
+
+#[test]
+fn a_track_pasted_as_a_copy_counts_up_the_number_its_name_ends_in() {
+    let first = 1;
+    let next = 2;
+    let mut set = one_song_set().expect("a set of one song");
+    let (_, track) = first_cell(&set).expect("the first cell");
+    let name = set.song(SONG).and_then(|song| song.track(track)).map(Track::name);
+    assert_eq!(name.as_deref(), Some(main_track_name(first).as_str()));
+    let Some(FocusAfter::Track(copy)) = pasted_copy(&mut set, ArrangePlace::Track(track)) else {
+        panic!("the cursor goes to the track's copy");
+    };
+    let name = set.song(SONG).and_then(|song| song.track(copy)).map(Track::name);
+    assert_eq!(name.as_deref(), Some(main_track_name(next).as_str()));
 }
 
 #[test]

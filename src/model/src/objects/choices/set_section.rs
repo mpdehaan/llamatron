@@ -53,7 +53,8 @@ impl SetSection {
     }
 
     /// How a copy of one of the section's items is named: in parentheses for a groove, whose factory names end in a
-    /// number that means its timing, as 8th swing 58 (2); with a hyphen for the rest, as verse-1.
+    /// number that means its timing, as 8th swing 58 (2); by the number a name ends in counted up for the rest, as
+    /// verse-2 for verse and verse-3 for verse-2.
     pub fn copy_mark(self) -> CopyMark {
         match self {
             SetSection::Grooves => CopyMark::Parentheses,
@@ -61,11 +62,11 @@ impl SetSection {
             | SetSection::Patterns
             | SetSection::Songs
             | SetSection::Tracks
-            | SetSection::Draws => CopyMark::Hyphen,
+            | SetSection::Draws => CopyMark::TrailingNumber,
         }
     }
 
-    /// How a copy of an item of the section a word names is named; with a hyphen for a section that is none of these.
+    /// How a copy of an item of the section a word names is named; by the number a name ends in for a section that is none of these.
     pub fn copy_mark_of(section: &str) -> CopyMark {
         SetSection::from_word(section).map_or_else(CopyMark::default, SetSection::copy_mark)
     }

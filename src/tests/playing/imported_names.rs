@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song imported under a name a song of the set has, in any capitals, takes its copy's name: a hyphen and the next
-//! free number, as song-1.
+//! free number from 2, as song-2.
 
 use llamatron_exporters::midi::SongFileKind;
 use llamatron_importers::import::MidiImport;
@@ -17,9 +17,9 @@ use super::midi_file;
 const SCENARIO: &str = "playing/glides_on_and_off.yml";
 /// The song's name in capitals, and the names the song's imports take.
 const SONG_IN_CAPITALS: &str = "SONG";
-const FIRST_COPY: &str = "song-1";
-const FIRST_COPY_IN_CAPITALS: &str = "SONG-1";
-const SECOND_COPY: &str = "song-2";
+const FIRST_COPY: &str = "song-2";
+const FIRST_COPY_IN_CAPITALS: &str = "SONG-2";
+const SECOND_COPY: &str = "song-3";
 
 /// The set's song exported as a MIDI file and imported back under a name.
 fn import_of(set: &Setlist, name: &str) -> llamatron_importers::writing::ImportedSong {

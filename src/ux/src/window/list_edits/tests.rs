@@ -48,8 +48,8 @@ const RENAME_KEY: Key = Key::Character('n');
 const RENAMED: &str = "renamed by the walk";
 const TOO_LONG: &str = "a name longer than thirty letters";
 /// The names a copy of the renamed item and a copy of that copy take.
-const RENAMED_COPY: &str = "renamed by the walk-1";
-const RENAMED_SECOND_COPY: &str = "renamed by the walk-2";
+const RENAMED_COPY: &str = "renamed by the walk-2";
+const RENAMED_SECOND_COPY: &str = "renamed by the walk-3";
 /// A factory groove whose name ends in its swing, and the names its copies take.
 const SWING_GROOVE: &str = "8th swing 58";
 const SWING_GROOVE_COPY: &str = "8th swing 58 (2)";
@@ -723,7 +723,7 @@ fn copy_each(window: &mut UiWindow, names: &[&str]) {
 }
 
 /// C on a groove names its copy with its number in parentheses, 8th swing 58 (2) then 8th swing 58 (3), keeping the
-/// swing its name ends in; C on a pattern names its copy with a hyphen, then counts up the number after the hyphen.
+/// swing its name ends in; C on a pattern names its copy with a hyphen and 2, then counts up the number it ends in.
 #[test]
 fn c_names_a_grooves_copy_in_parentheses_and_a_patterns_with_a_hyphen() {
     let mut window = wizard_window();

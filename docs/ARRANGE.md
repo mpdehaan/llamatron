@@ -152,8 +152,8 @@ song sounds the same afterward. Fracture asks first, and the status stripe
 then says how many patterns were copied.
 
 The first clip to play a pattern keeps it, and later clips play numbered
-copies. A pattern `bass` used by three clips becomes `bass`, `bass-1` and
-`bass-2`. `Ctrl+Z` undoes it.
+copies. A pattern `bass` used by three clips becomes `bass`, `bass-2` and
+`bass-3`. `Ctrl+Z` undoes it.
 
 ## Details View
 

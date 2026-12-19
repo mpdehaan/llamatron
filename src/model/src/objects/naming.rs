@@ -16,9 +16,9 @@ use crate::file::constants::file_format;
 /// The longest a name typed for a thing a set holds is, in characters.
 pub const MAX_NAME_LENGTH: i64 = 30;
 const FIRST_NEW_NUMBER: i64 = 1;
-const FIRST_HYPHEN_COPY_NUMBER: i64 = 1;
-const FIRST_PARENTHESES_COPY_NUMBER: i64 = 2;
-/// What comes after a copy's number marked with a hyphen: nothing.
+/// The number a copy of a name ending in no number takes.
+const FIRST_COPY_NUMBER: i64 = 2;
+/// What comes after a copy's number counted up from the number a name ends in: nothing.
 const NOTHING_AFTER: &str = "";
 
 fn is_separator(character: char) -> bool {
@@ -52,6 +52,19 @@ pub fn split_trailing_number(name: &str) -> Option<(String, String, i64)> {
         }
     }
     None
+}
+
+/// A name's words, what opens the number in parentheses it ends in and that number, like ("8th swing 58", " (", 2) for
+/// 8th swing 58 (2), or None where it ends in no number in parentheses.
+fn split_number_in_parentheses(name: &str) -> Option<(String, String, i64)> {
+    let open = names::MSG_COPY_NUMBER_OPEN;
+    let (base, digits) = name.strip_suffix(names::MSG_COPY_NUMBER_CLOSE)?.rsplit_once(open)?;
+    let is_number =
+        !digits.is_empty() && digits.chars().all(|character| character.is_ascii_digit());
+    if base.is_empty() || !is_number {
+        return None;
+    }
+    Some((base.to_string(), open.to_string(), digits.parse().ok()?))
 }
 
 /// Whether two names are one name, without regard to capitals.
@@ -111,46 +124,40 @@ pub fn display_name<S: AsRef<str>>(names: &[S], at: usize) -> String {
     named(names::MSG_DISPLAY_NAME, &[(fill::NAME, name.into()), (fill::NUMBER, place.into())])
 }
 
-/// How a copy's name is told apart from the name it copies: a hyphen and a number counted from 1, as verse-1, or a
-/// number in parentheses counted from 2, as 8th swing 58 (2), for a kind whose names end in a number that means
-/// something.
+/// How a copy's name is told apart from the name it copies: the number the name ends in counted up, after what joins
+/// it to the name, as main1 to main2, bass 2 to bass 3 and verse-2 to verse-3, or a hyphen and a number counted from 2
+/// after a name ending in no number, as verse-2; or a number in parentheses counted from 2, as 8th swing 58 (2), for a
+/// kind whose names end in a number that means something.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CopyMark {
     #[default]
-    Hyphen,
+    TrailingNumber,
     Parentheses,
 }
 
 impl CopyMark {
-    /// What comes between the name copied and the number, what comes after the number, and the first number.
-    fn parts(self) -> (&'static str, &'static str, i64) {
+    /// What joins a first copy's number to the name copied, and what comes after the number.
+    fn parts(self) -> (&'static str, &'static str) {
         match self {
-            CopyMark::Hyphen => (names::MSG_NUMBER_JOINT, NOTHING_AFTER, FIRST_HYPHEN_COPY_NUMBER),
-            CopyMark::Parentheses => (
-                names::MSG_COPY_NUMBER_OPEN,
-                names::MSG_COPY_NUMBER_CLOSE,
-                FIRST_PARENTHESES_COPY_NUMBER,
-            ),
+            CopyMark::TrailingNumber => (names::MSG_NUMBER_JOINT, NOTHING_AFTER),
+            CopyMark::Parentheses => (names::MSG_COPY_NUMBER_OPEN, names::MSG_COPY_NUMBER_CLOSE),
         }
     }
 
-    /// The name a copy was made from and its number, as ("verse", 2) for verse-2; none where the name has no such mark.
-    fn split(self, name: &str) -> Option<(String, i64)> {
-        let (open, close, _) = self.parts();
-        let (base, digits) = name.strip_suffix(close)?.rsplit_once(open)?;
-        let is_number =
-            !digits.is_empty() && digits.chars().all(|character| character.is_ascii_digit());
-        if base.is_empty() || !is_number {
-            return None;
+    /// A name's words, what joins its number to them and the number, as ("verse", "-", 2) for verse-2; none where the
+    /// name has no such mark.
+    fn split(self, name: &str) -> Option<(String, String, i64)> {
+        match self {
+            CopyMark::TrailingNumber => split_trailing_number(name),
+            CopyMark::Parentheses => split_number_in_parentheses(name),
         }
-        Some((base.to_string(), digits.parse().ok()?))
     }
 
-    /// A name with this mark and a number, its base cut from the end so that the whole is at most the longest a name
-    /// may be.
-    fn marked(self, base: &str, number: i64) -> String {
-        let (open, close, _) = self.parts();
-        let suffix = format!("{open}{number}{close}");
+    /// A name of words, a joint and a number with this mark, its words cut from the end so that the whole is at most
+    /// the longest a name may be.
+    fn marked(self, base: &str, joint: &str, number: i64) -> String {
+        let (_, close) = self.parts();
+        let suffix = format!("{joint}{number}{close}");
         let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
         let room = most.saturating_sub(suffix.chars().count());
         let cut: String = base.chars().take(room).collect();
@@ -160,15 +167,15 @@ impl CopyMark {
     /// The name for a copy: the next free number after the one a name's mark has, else the first free number after the
     /// name.
     pub fn copy_name<S: AsRef<str>>(self, name: &str, taken: &[S]) -> String {
-        let (_, _, first) = self.parts();
-        let (base, mut number) = match self.split(name) {
-            Some((base, number)) => (base, first.max(number + 1)),
-            None => (name.to_string(), first),
+        let (open, _) = self.parts();
+        let (base, joint, mut number) = match self.split(name) {
+            Some((base, joint, number)) => (base, joint, FIRST_COPY_NUMBER.max(number + 1)),
+            None => (name.to_string(), open.to_string(), FIRST_COPY_NUMBER),
         };
-        while is_taken(&self.marked(&base, number), taken) {
+        while is_taken(&self.marked(&base, &joint, number), taken) {
             number += 1;
         }
-        self.marked(&base, number)
+        self.marked(&base, &joint, number)
     }
 
     /// A name not in use: the name wanted where it is free, else its copy's name.
@@ -185,7 +192,7 @@ pub fn unique_name<S: AsRef<str>>(wanted: &str, taken: &[S]) -> String {
     CopyMark::default().unique_name(wanted, taken)
 }
 
-/// The name for a copy, by the mark most kinds take: verse-1 for verse, verse-2 for verse-1.
+/// The name for a copy, by the mark most kinds take: verse-2 for verse, verse-3 for verse-2, main2 for main1.
 pub fn copy_name<S: AsRef<str>>(name: &str, taken: &[S]) -> String {
     CopyMark::default().copy_name(name, taken)
 }
@@ -217,8 +224,8 @@ fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], template: &str) -> Str
 /// What names sort by everywhere: the words ignoring capitals, then the number a name ends in read as a number, then
 /// the number of a copy in parentheses, so that x-2 comes before x-10 and x (2) before x (10).
 pub fn name_order(name: &str) -> (String, Option<i64>, Option<i64>, String) {
-    let (copied, copy) = match CopyMark::Parentheses.split(name) {
-        Some((base, number)) => (base, Some(number)),
+    let (copied, copy) = match split_number_in_parentheses(name) {
+        Some((base, _, number)) => (base, Some(number)),
         None => (name.to_string(), None),
     };
     let (base, number) = match split_trailing_number(&copied) {
@@ -237,12 +244,14 @@ mod tests {
         pub(super) const A1: &str = "a1";
         pub(super) const FOO: &str = "foo";
         pub(super) const NAME1: &str = "name1";
+        pub(super) const MAIN1: &str = "main1";
+        pub(super) const MAIN2: &str = "main2";
         pub(super) const VERSE: &str = "verse";
         pub(super) const SWING: &str = "8th swing 58";
         /// One letter, repeated to make a name as long as a name may be.
         pub(super) const LONG_WORD: &str = "a";
         pub(super) const X: &str = "x";
-        /// How many characters a space and the suffix -1 take.
+        /// How many characters a space and the suffix -2 take.
         pub(super) const SPACE_AND_SUFFIX: usize = 3;
     }
 
@@ -270,23 +279,30 @@ mod tests {
     }
 
     #[test]
-    fn a_copy_takes_a_hyphen_and_the_next_free_number_after_the_hyphen() {
+    fn a_copy_of_a_name_with_no_number_takes_a_hyphen_and_the_next_free_number_from_2() {
         let none: [&str; 0] = [];
-        assert_eq!(copy_name(test_names::VERSE, &none), "verse-1");
-        assert_eq!(copy_name("verse-1", &none), "verse-2");
-        assert_eq!(copy_name(test_names::VERSE, &["Verse-1", "verse-2"]), "verse-3");
-        assert_eq!(copy_name("bass-2", &["Bass-3", "bass-4"]), "bass-5");
-        assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-1");
+        assert_eq!(copy_name(test_names::VERSE, &none), "verse-2");
+        assert_eq!(copy_name(test_names::VERSE, &["Verse-2"]), "verse-3");
+        assert_eq!(copy_name(test_names::VERSE, &["Verse-2", "verse-3"]), "verse-4");
+        assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-2");
         assert_eq!(unique_name(test_names::FOO, &none), test_names::FOO);
     }
 
     #[test]
-    fn a_number_not_after_a_hyphen_is_part_of_the_name_copied() {
+    fn a_copy_counts_up_the_number_a_name_ends_in_keeping_its_joint() {
         let none: [&str; 0] = [];
-        assert_eq!(copy_name(test_names::NAME1, &none), "name1-1");
-        assert_eq!(copy_name("8th swing 58", &none), "8th swing 58-1");
-        assert_eq!(copy_name("12", &none), "12-1");
-        assert_eq!(copy_name("-3", &none), "-3-1");
+        assert_eq!(copy_name(test_names::MAIN1, &none), test_names::MAIN2);
+        assert_eq!(copy_name("bass 2", &none), "bass 3");
+        assert_eq!(copy_name("verse-2", &none), "verse-3");
+        assert_eq!(copy_name("verse-2", &["Verse-3", "verse-4"]), "verse-5");
+        assert_eq!(copy_name("a1-2", &none), "a1-3");
+    }
+
+    #[test]
+    fn a_name_of_only_a_number_or_a_separator_and_a_number_is_copied_whole() {
+        let none: [&str; 0] = [];
+        assert_eq!(copy_name("12", &none), "12-2");
+        assert_eq!(copy_name("-3", &none), "-3-2");
     }
 
     #[test]
@@ -306,9 +322,9 @@ mod tests {
         let long = test_names::LONG_WORD.repeat(most);
         let copied = copy_name(&long, &none);
         assert_eq!(copied.chars().count(), most);
-        assert!(copied.ends_with("-1"));
+        assert!(copied.ends_with("-2"));
         assert_eq!(copy_name(&copied, &none).chars().count(), most);
-        assert!(copy_name(&copied, &none).ends_with("-2"));
+        assert!(copy_name(&copied, &none).ends_with("-3"));
         let swing = CopyMark::Parentheses.copy_name(&long, &none);
         assert_eq!(swing.chars().count(), most);
         assert!(swing.ends_with(" (2)"));
@@ -318,7 +334,7 @@ mod tests {
             format!("{} {}", test_names::LONG_WORD.repeat(before_space), test_names::LONG_WORD);
         assert_eq!(
             copy_name(&spaced, &none),
-            format!("{}-1", test_names::LONG_WORD.repeat(before_space))
+            format!("{}-2", test_names::LONG_WORD.repeat(before_space))
         );
     }
 
