@@ -4,6 +4,7 @@
 //! The Fades tab of a scene's and a pattern's page: where it stands among the tabs, its fade in and fade out with their
 //! parts, a pattern's Apply, and the line under them saying what fades leave alone.
 
+use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
@@ -14,7 +15,7 @@ use llamatron_strings::labels::{
 };
 use llamatron_strings::text::window::{MSG_WINDOW_GRID_TAB, MSG_WINDOW_ROLL_TAB};
 
-use crate::description::details::UiColumnDescription;
+use crate::description::details::{UiColumnDescription, UiColumnMeasure};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::{field_named, test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -109,6 +110,46 @@ fn apply_offers_once_and_each_time_for_each_fade_on_its_own() {
     reader.press(STEP_UP);
     assert_eq!(apply(&reader, MSG_FADE_IN_HEADING).as_deref(), Some(MSG_EACH_TIME_FADE_APPLY));
     assert_eq!(apply(&reader, MSG_FADE_OUT_HEADING).as_deref(), Some(MSG_ONCE_FADE_APPLY));
+}
+
+/// The measure of the column under a heading on the page shown.
+fn column_measure(reader: &UiDescriptionReader, heading: &str) -> Option<UiColumnMeasure> {
+    let columns = columns(reader);
+    let headed = columns.iter().find(|column| column.heading.as_deref() == Some(heading));
+    headed.map(|column| column.measure)
+}
+
+/// The fade in's Over as its field shows it.
+fn fade_in_over(reader: &UiDescriptionReader) -> Option<String> {
+    let details = reader.details()?;
+    let id = field_named(details, Some(MSG_FADE_IN_HEADING), MSG_OVER_RAMP_PART)?;
+    details.fields().find(|field| field.id() == Some(&id)).map(|field| field.value_text.clone())
+}
+
+/// A gauge's column takes the room of its widest choice: as `]` steps a scene's fade in's Over from none through every
+/// length to the longest, the fade in's column keeps its measure, so the fade out's column beside it never moves.
+#[test]
+fn a_fades_column_keeps_its_width_as_its_over_steps_through_every_length() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+    assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
+    assert!(reader.move_to(MSG_OVER_RAMP_PART));
+    let measure = column_measure(&reader, MSG_FADE_IN_HEADING);
+    assert!(measure.is_some(), "the Fades tab shows the fade in's column");
+    let mut shown = vec![fade_in_over(&reader)];
+    loop {
+        reader.press(STEP_UP);
+        let over = fade_in_over(&reader);
+        assert_eq!(column_measure(&reader, MSG_FADE_IN_HEADING), measure, "at {over:?}");
+        if shown.contains(&over) {
+            break;
+        }
+        shown.push(over);
+    }
+    assert!(
+        shown.len() > LONGEST_BARS as usize,
+        "the Over stepped through every length: {shown:?}"
+    );
 }
 
 /// A clip's page has no Fades tab: fades are a scene's and a pattern's (4280 B).

@@ -114,6 +114,19 @@ fn number_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
     own_text(held.and_then(shown).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string()))
 }
 
+/// The texts a gauge shows at the values where they are widest, so that its column can take the room of any: each of
+/// its choices by both its names, else its number at each of its format's widest numbers, with its measure as now.
+pub fn gauge_texts(row: &ResolvedRow, setlist: &Setlist) -> Vec<String> {
+    if let Some(keys) = row.choice_values() {
+        let names = |key: &String| [row.cell_name(key), row.value_label(key)];
+        return keys.iter().flat_map(names).flatten().collect();
+    }
+    let range = row.range.unwrap_or_default();
+    let shown =
+        |held| shown_measured(&row.format, ReadoutNumber { held, measured: row.measured }, setlist);
+    row.format.widest_numbers(range).into_iter().map(shown).collect()
+}
+
 /// A gauge's number as its format shows it, with its measure: the level above's where the object leaves it out, else
 /// the one in effect.
 fn gauge_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {

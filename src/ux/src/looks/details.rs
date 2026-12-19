@@ -19,7 +19,7 @@ use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::fields::shown_numbers::whole_part;
-use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
+use llamatron_model::fields::shown_rows::{gauge_texts, shown_row, ShownValue};
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::page::{PageGroup, PageSide};
 use llamatron_model::pages::page_tab::{
@@ -444,7 +444,7 @@ pub(crate) fn field_of(
         target,
         label,
         value_text: text,
-        control: control_of(row),
+        control: control_of(row, document),
         source_text: source.map(|source| source.source_text()),
         is_locked: row.locked.is_some(),
         subject: None,
@@ -452,7 +452,7 @@ pub(crate) fn field_of(
 }
 
 /// How a row's field is changed, as its row draws it.
-fn control_of(row: &ResolvedRow) -> UiFieldControl {
+fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
     if row.locked.is_some() {
         return UiFieldControl::Fixed;
     }
@@ -461,7 +461,7 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::Prompted => UiFieldControl::Prompted,
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
-        _ if row.gauge().is_some() => gauge_of(row),
+        _ if row.gauge().is_some() => gauge_of(row, document),
         ControlKind::TextArea(area) => UiFieldControl::TextArea(area),
         _ if row.choices.is_some() => {
             UiFieldControl::Choice { choices: Some(FieldPicker::of(row)) }
@@ -474,8 +474,8 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
 /// A gauge's segments, each lit or not: those between where it fills from and its number, the level above's where the
 /// object leaves it out, else the one in effect, else what it shows while left out, as far along as its growth puts it.
 /// It fills from zero where its range runs either side of zero, else from its lowest; a number off that place lights
-/// one segment at least (the user, 2026-12-14).
-fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
+/// one segment at least (the user, 2026-12-14); with the cells of the widest text it can show.
+fn gauge_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
     let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
     let (number, (lowest, highest)) = row.choice_place().unwrap_or_else(|| gauge_number(row));
     let origin = if lowest < 0 && highest > 0 { 0 } else { lowest };
@@ -486,7 +486,9 @@ fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
         let segments = f64::from(GAUGE_SEGMENTS);
         from < to && from < end / segments && to > start / segments
     });
-    UiFieldControl::Gauge { lit: lit.collect() }
+    let texts = gauge_texts(row, document.setlist());
+    let widest_cells = texts.iter().map(|text| cells(text)).max().unwrap_or(0);
+    UiFieldControl::Gauge { lit: lit.collect(), widest_cells }
 }
 
 /// A gauge's number and its range: the level above's where the object leaves it out, else the one in effect, else
@@ -507,7 +509,7 @@ pub(crate) fn column_of(
     let widest =
         |each: &dyn Fn(&UiFieldDescription) -> u32| fields.iter().map(each).max().unwrap_or(0);
     // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.
-    // An area of text takes its own columns, whatever its lines hold; a switch its square; a gauge its segments too.
+    // An area of text takes its own columns, whatever its lines hold; a switch its square; a gauge its widest text and its segments.
     let widest_value = |field: &UiFieldDescription| {
         let shown = shown_value_cells(field);
         match &field.control {
@@ -517,7 +519,9 @@ pub(crate) fn column_of(
             }
             UiFieldControl::TextArea(area) => area.columns,
             UiFieldControl::Toggle { .. } => shown.max(toggle_cells()),
-            UiFieldControl::Gauge { .. } => shown + GAUGE_SEGMENTS + VALUE_GAP_CELLS,
+            UiFieldControl::Gauge { widest_cells, .. } => {
+                shown.max(*widest_cells) + GAUGE_SEGMENTS + VALUE_GAP_CELLS
+            }
             _ => shown,
         }
     };

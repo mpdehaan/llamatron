@@ -81,6 +81,15 @@ function rowsAlign(glass: HTMLElement): string[] {
   return [...misaligned(SETTINGS_COLUMNS, ['label', 'value']), ...misaligned(HEADER_COLUMNS, ['label'])];
 }
 
+/** Rule 32: every picker mark of a settings page's column stands at one place, the column's right, whatever other mark
+ * stands before it. */
+function pickerMarksAlign(glass: HTMLElement): string[] {
+  return all(glass, SETTINGS_COLUMNS).flatMap((column, at) => {
+    const rights = all(column, '.field .picker-mark').map((mark) => mark.getBoundingClientRect().right);
+    return isOneEdge(rights) ? [] : [`32: the picker marks of column ${at + 1} stand at different places`];
+  });
+}
+
 /** Rule 2: each settings page's column is as wide as its measure in cells says, and what it holds fits inside. */
 function columnsMeasure(glass: HTMLElement): string[] {
   const cell = cellWidth(glass);
@@ -991,6 +1000,7 @@ export function brokenRules(): string[] {
   ];
   return [
     ...rowsAlign(glass),
+    ...pickerMarksAlign(glass),
     ...columnsMeasure(glass),
     ...firstRowOnFirstLine(glass),
     ...fieldsAboveDrawing(glass),

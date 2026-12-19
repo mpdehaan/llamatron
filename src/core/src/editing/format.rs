@@ -203,4 +203,57 @@ impl Format {
     pub fn measure(&self) -> Option<ReadoutField> {
         self.measure
     }
+
+    /// The numbers of a range among which stand those its texts are widest at: each end of the range, of each zone in
+    /// it and of zero's word, with the numbers either side, since a number's text widens with its digits away from zero
+    /// and with a fraction where it is divided; every number where a list gives each number its measure.
+    pub fn widest_numbers(&self, (lowest, highest): (i64, i64)) -> Vec<i64> {
+        if matches!(self.measure, Some(ReadoutField { kind: ReadoutKind::Listed(_), .. })) {
+            return (lowest..=highest).collect();
+        }
+        let zone_ends = self.zones.iter().flat_map(|zone| [zone.from - 1, zone.from]);
+        let ends = [lowest, highest, 0].into_iter().chain(zone_ends);
+        let mut numbers: Vec<i64> = ends
+            .flat_map(|end| [end - 1, end, end + 1])
+            .filter(|number| (lowest..=highest).contains(number))
+            .collect();
+        numbers.sort_unstable();
+        numbers.dedup();
+        numbers
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RANGE: (i64, i64) = (0, 100);
+    const TENTHS: i64 = 10;
+    const SECOND_ZONE: i64 = 50;
+    static ZONES: [Zone; 2] = [Zone::from(0, fill::NUMBER), Zone::from(SECOND_ZONE, fill::NUMBER)];
+    static LISTED: [i64; 3] = [5, 50, 500];
+
+    #[test]
+    fn a_divided_numbers_widest_numbers_hold_its_ends_and_the_fraction_beside_its_highest() {
+        let (lowest, highest) = RANGE;
+        let tenths = Format::filled(fill::NUMBER, fill::NUMBER).divided_by(TENTHS);
+        let numbers = tenths.widest_numbers(RANGE);
+        assert!(numbers.contains(&lowest) && numbers.contains(&highest), "{numbers:?}");
+        assert!(numbers.contains(&(highest - 1)), "{numbers:?}");
+    }
+
+    #[test]
+    fn a_zoned_numbers_widest_numbers_hold_each_end_of_each_zone() {
+        let numbers = Format::zoned(&ZONES, fill::NUMBER).widest_numbers(RANGE);
+        let ends = [SECOND_ZONE - 1, SECOND_ZONE];
+        assert!(ends.iter().all(|end| numbers.contains(end)), "{numbers:?}");
+    }
+
+    #[test]
+    fn a_number_measured_by_a_list_takes_every_number_of_its_range() {
+        let range = (0, LISTED.len() as i64 - 1);
+        let format = Format::plain().measured(fill::NUMBER, ReadoutKind::Listed(&LISTED));
+        let every: Vec<i64> = (range.0..=range.1).collect();
+        assert_eq!(format.widest_numbers(range), every);
+    }
 }

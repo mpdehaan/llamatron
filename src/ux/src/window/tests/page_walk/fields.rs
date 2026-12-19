@@ -410,7 +410,7 @@ fn light_gauge(
             return;
         }
         let lit = match walk.control(&field.name) {
-            UiFieldControl::Gauge { lit } => lit.iter().filter(|segment| **segment).count(),
+            UiFieldControl::Gauge { lit, .. } => lit.iter().filter(|segment| **segment).count(),
             _ => 0,
         };
         if (lit > 0) != is_lit {

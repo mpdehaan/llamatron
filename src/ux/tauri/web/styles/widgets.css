@@ -609,6 +609,11 @@
   background: currentColor;
 }
 
+/* A field's picker mark stands at its column's right, after any other mark, so that every one of a column lines up. */
+.field .marks > .picker-mark {
+  margin-left: auto;
+}
+
 .picker-mark {
   border-top: calc(var(--mark-size) * 0.7) solid currentColor;
   border-left: calc(var(--mark-size) / 2) solid transparent;

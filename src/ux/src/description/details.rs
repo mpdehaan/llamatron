@@ -317,9 +317,11 @@ impl UiFieldDescription {
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiFieldControl {
-    /// Its segments in order, each lit or not.
+    /// Its segments in order, each lit or not, and the cells of the widest text it can show, which its column measures.
     Gauge {
         lit: Vec<bool>,
+        #[serde(skip)]
+        widest_cells: u32,
     },
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read.
