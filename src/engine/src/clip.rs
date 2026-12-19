@@ -58,7 +58,7 @@ pub struct Clip {
     pub fades: Vec<ClipFade>,
     /// Where each pattern played in the clip and the steps it played, which only the pattern editor's play head reads.
     pub plays: PatternPlays,
-    /// The line of Words each bar line of the clip says, in time order, which only a speech synth hears.
+    /// The line of Words each pass of a pattern in the clip says, in time order, which only a speech synth hears.
     pub lines: Vec<LineCue>,
 }
 

@@ -1,9 +1,9 @@
 # Speech
 
-Speech says words, one line of them in each bar, in the voice of the talking
-toys of the late 1970s. A pattern holds the words, so a vocal hook, a
-countdown or a robot's chant plays in time with the music, and the pattern's
-notes set its pitch.
+Speech says words, one line of them each time a pattern plays, in the voice
+of the talking toys of the late 1970s. A pattern holds the words, so a vocal
+hook, a countdown or a robot's chant plays in time with the music, and the
+pattern's notes set its pitch.
 
 > [!TIP]
 > Speech sounds better with no filter in its chain. Set Type on the Filter
@@ -12,27 +12,29 @@ notes set its pitch.
 ## Words
 
 Type the lines into Words, on the Details tab of the
-[pattern](../../PATTERNS.md#pattern-page), one line to each row. Each bar
-the pattern plays says the next line. "3", "2", "1" and "go" on four rows,
-played over four bars, count down one word to a bar.
+[pattern](../../PATTERNS.md#pattern-page), one line to each row. Each time
+the pattern plays, Speech says its next line, spread over the whole pattern.
+"lorem ipsum dolor sit amet" in a long pattern is likely said whole, and
+the next time round the pattern says the line written after it.
 
-- After the last line, the next bar says the first line again.
-- When the pattern plays again, the next line follows on, rather than the
-  first line starting over.
-- A line is said at its own speed, set by Pace. A line too long for its bar
-  is said faster to fit it, and a shorter one ends early, the rest of the bar
-  silent.
+- Each repeat says the next line, both the clip's repeats and the scene's.
+- After the last line, the next repeat says the first line again.
+- Launching a scene again starts its voices from the first line.
+- A line is said at its own speed, set by Pace. A line too long for the
+  pattern is said faster to fit it, and a shorter one ends early, silence
+  until the pattern plays again.
 - The notes only steer the pitch. While a note sounds, the voice moves to its
-  pitch, mid-word where it falls there. Between notes the voice stays on the
-  last note's pitch, and a bar with no note says its line at that pitch.
+  pitch, mid-word where it falls there, as fast as Pitch glide sets. Between
+  notes the voice stays on the last note's pitch.
 - No note cuts a word or starts a line again, however busy the pattern.
-- A blank line says nothing, so its bar is silent.
+- A blank line says nothing, so the pattern is silent that time round.
 - A pattern with no lines is silent on Speech.
 
 Only Speech says the words. Another instrument playing the same pattern plays
 its notes and ignores them. A new Speech instrument's
 [preview pattern](../../INSTRUMENTS.md#preview-pattern) plays four bars, a
-quarter-note C on the first beat of each, saying "3", "2", "1" and "go".
+quarter-note C on the first beat of each, saying "danger danger will
+robinson" over them.
 
 ## Spelling
 
@@ -87,7 +89,9 @@ The names are written exactly as below, the vowels in capitals.
 ## Settings
 
 Speech's settings stand on the Oscillators tab in three columns: VOICE, WORDS
-and TOY.
+and TOY. Above them, Pitch glide sets how long the voice takes to slide to
+each note's pitch, from 0 to 2000 ms. At 0 ms, the default, it jumps. Speech
+says one line at a time, so it has no Voices setting.
 
 | Setting | What it does |
 | --- | --- |
@@ -95,7 +99,6 @@ and TOY.
 | Pitch | Note says each line at the pitch of the notes. Spoken gives each line a speaking melody around them, rising on each stressed word and falling toward its end. The default is Note. |
 | Size | Moves the voice's resonances up to an octave either way, in half steps, so that it sounds smaller above +0 and larger below, while the pitch stays the note's. The default is +0. |
 | Glide | On, the voice moves smoothly from each sound into the next. Off, it jumps at the start of each sound, as the toys did. It is not a glide in pitch. The default is on. |
-| Voices | How many lines sound at once, from 1 to 4. The default is 1. |
 | Pace | How fast the lines are said, from 25% to 400% of their own speed. The default is 100%. |
 | Consonants | How long and loud the hissing and popping consonants are against the vowels. Lower values shorten and soften them, and at 0% their noise is silent. Higher values make words clearer in a dense mix. The default is 60%. |
 | Buzz | How loud the voice's buzz is in the voiced sounds. The default is 50%. |

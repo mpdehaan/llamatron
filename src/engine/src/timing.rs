@@ -126,7 +126,7 @@ pub struct NoteEvent {
     pub end: Rational,
     pub midi_number: i64,
     pub velocity: i64,
-    /// The line of Words a bar line starts, on the note that says it (`said_lines::line_notes`), which only a speech
+    /// The line of Words a pass of a pattern starts, on the note that says it (`said_lines::line_notes`), which only a speech
     /// synth hears; None for every note the clip plays and for a keyswitch.
     pub words_line: Option<SaidLine>,
 }

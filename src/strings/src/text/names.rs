@@ -34,5 +34,5 @@ pub const MSG_UNNAMED_SCENE: &str = "Scene {number}";
 pub const MSG_SCENE_DESCRIPTION: &str = "scene {number} ({name})";
 pub const MSG_INSTRUMENT_PREVIEW_NAME: &str = "preview ({instrument})";
 pub const MSG_PREVIEW_SCALE_NAME: &str = "chromatic on C";
-/// The Words of a speech synth's preview pattern, one line each note, a countdown.
-pub const MSG_PREVIEW_WORDS: [&str; 4] = ["3", "2", "1", "go"];
+/// The Words of a speech synth's preview pattern: one line, said over the whole pattern.
+pub const MSG_PREVIEW_WORDS: [&str; 1] = ["danger danger will robinson"];

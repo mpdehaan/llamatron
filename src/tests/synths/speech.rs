@@ -13,7 +13,10 @@ use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY};
+use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, MILLISECONDS_A_SECOND};
+use llamatron_synthesis::synth::oscillators::speech::frames::{frames_of, Frame, FRAME_LENGTH};
+use llamatron_synthesis::synth::oscillators::speech::lengths::{SpeechTiming, PLAIN_CONSONANTS};
+use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
 use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
@@ -114,6 +117,8 @@ const MELODY_STEP_SECONDS: f64 = 0.05;
 const FIFTH: f64 = 7.0;
 const PITCHES_IN_TURN: usize = 2;
 const SHORTEST_LINE_SECONDS: f64 = 1.0;
+/// Pitch glide at none, its default, in milliseconds.
+const NO_GLIDE: i128 = 0;
 
 /// Whether notes are struck under a line, or none.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -122,11 +127,15 @@ enum Melody {
     Silent,
 }
 
-/// A line said through the engine from its bar line, a bar of four seconds, with a busy melody struck under it or
-/// none: a note every 50 ms, each let go halfway to the next, between the test's pitch and a fifth above.
-fn said_under_a_melody(melody: Melody) -> Vec<f32> {
-    let voice =
-        sound(&[(OSCILLATORS, typed(spec::SPEECH)), (SoundWords::FILTER, typed(spec::NONE))]);
+/// A line said through the engine from the start of its pass, a pass of four seconds, with a busy melody struck under
+/// it or none: a note every 50 ms, each let go halfway to the next, between the test's pitch and a fifth above; the
+/// sound's Pitch glide, in milliseconds, slides the voice to each note's pitch.
+fn said_under_a_melody(melody: Melody, pitch_glide: i128) -> Vec<f32> {
+    let voice = sound(&[
+        (OSCILLATORS, typed(spec::SPEECH)),
+        (SoundWords::FILTER, typed(spec::NONE)),
+        (spec::GLIDE, whole(pitch_glide)),
+    ]);
     let spec = said_spec(&instrument(voice), &[WORDS_LINE]);
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
@@ -169,7 +178,10 @@ fn last_sound_seconds(playing: &[f32]) -> f64 {
 /// notes at all, never cut or started again by a note, and the notes move it.
 #[test]
 fn a_busy_melody_under_a_line_never_cuts_a_word() {
-    let (alone, steered) = (said_under_a_melody(Melody::Silent), said_under_a_melody(Melody::Busy));
+    let (alone, steered) = (
+        said_under_a_melody(Melody::Silent, NO_GLIDE),
+        said_under_a_melody(Melody::Busy, NO_GLIDE),
+    );
     let (alone_ends, steered_ends) = (last_sound_seconds(&alone), last_sound_seconds(&steered));
     let within = 0.02;
     let is_said = alone_ends > SHORTEST_LINE_SECONDS;
@@ -179,6 +191,16 @@ fn a_busy_melody_under_a_line_never_cuts_a_word() {
         "the line ends at {steered_ends:.2} s under the melody, at {alone_ends:.2} s alone"
     );
     assert!(differs(&alone, &steered), "the melody's notes move the line's pitch");
+}
+
+/// Pitch glide sets how the notes under a line move its pitch: at 0 ms the voice jumps to each note, and at 200 ms it
+/// slides, which sounds different (3472 A).
+#[test]
+fn pitch_glide_slides_the_voice_to_each_notes_pitch() {
+    let sliding = 200;
+    let (jumping, slid) =
+        (said_under_a_melody(Melody::Busy, NO_GLIDE), said_under_a_melody(Melody::Busy, sliding));
+    assert!(differs(&jumping, &slid), "Pitch glide changes how the notes move the line");
 }
 
 /// Breath at its default is a hiss under the voice, not as loud as it: through a vowel, the breath alone (Buzz at 0%)
@@ -195,6 +217,38 @@ fn breath_at_its_default_hisses_well_under_the_voice() {
     let under = DECIBELS_A_DECADE * (voice / hiss).log10();
     let least_under = 8.0;
     assert!(under > least_under, "the breath stands {under:.1} dB under the voice");
+}
+
+/// The breath after h, p, t and k sits well under the vowel it leads into (3471 A): said before [ɑ], its level over
+/// the frames the front end gives it stands between 5 and 11 dB under the vowel's, the vowel's first 50 ms left out,
+/// where it moves from the breath; at 48 dB it stood 2 to 6 dB under.
+#[test]
+fn the_breath_after_h_p_t_and_k_sits_well_under_the_vowel() {
+    let one_note = 1;
+    let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    let frame_seconds = f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
+    let vowel_settles = 0.05;
+    let mut measured: Vec<(&str, f64)> = Vec::new();
+    for line in ["/h AA/", "/p AA/", "/t AA/", "/k AA/"] {
+        let frames = frames_of(&Phrase::from_line(line).expect("the line reads"), timing);
+        let is_breath =
+            |frame: &Frame| frame.source.aspiration > 0.0 && frame.source.voicing == 0.0;
+        let breath_first = frames.iter().position(is_breath).expect("a breath");
+        let vowel_first = frames.iter().position(|frame| frame.sound == 1).expect("a vowel");
+        let breath_last = frames.iter().rposition(is_breath).expect("a breath");
+        let playing = said_notes(line, &[], one_note);
+        let level = |from: f64, to: f64| energy_between(&playing, from, to).sqrt();
+        let breath =
+            level(breath_first as f64 * frame_seconds, (breath_last + 1) as f64 * frame_seconds);
+        let vowel_from = vowel_first as f64 * frame_seconds + vowel_settles;
+        let vowel = level(vowel_from, frames.len() as f64 * frame_seconds);
+        measured.push((line, DECIBELS_A_DECADE * (vowel / breath).log10()));
+    }
+    let (least, most) = (5.0, 11.0);
+    for (line, under) in measured {
+        let is_under = under > least && under < most;
+        assert!(is_under, "{line}: the breath stands {under:.1} dB under the vowel");
+    }
 }
 
 /// Each setting of Toy's column, and the voice's Pitch, Size and Glide and the words' Pace and Consonants, at a value

@@ -151,7 +151,7 @@ pub struct OscillatorState {
     pub(crate) stringy: stringy::StringyState,
     pub(crate) organ: organ::OrganState,
     pub(crate) speech: speech::toy::ToyState,
-    /// The line of Words the voice says, which only Speech reads: the one its own bar line started, never carried from a
+    /// The line of Words the voice says, which only Speech reads: the one its own pass started, never carried from a
     /// voice it takes over.
     pub words_line: Option<speech::SpokenLine>,
 }
@@ -338,16 +338,24 @@ pub struct OscillatorEntry {
     pub(crate) gain_decibels: f64,
 }
 
-/// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
+/// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time; or, as a speech
+/// synth does, slides its sounding voice to every note's pitch, always, at the glide time alone, shown as Pitch glide
+/// (3472 A).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GlideSupport {
     Offered,
+    PitchGlide,
     Never,
 }
 
 /// Whether the oscillator type of a name offers Glide; a name no registry holds offers none.
 pub fn offers_glide(name: &str) -> bool {
-    registry::entry(REGISTRY, name).is_some_and(|entry| entry.glide == GlideSupport::Offered)
+    glide_support(name) == GlideSupport::Offered
+}
+
+/// How the oscillator type of a name glides; a name no registry holds never does.
+pub(crate) fn glide_support(name: &str) -> GlideSupport {
+    registry::entry(REGISTRY, name).map_or(GlideSupport::Never, |entry| entry.glide)
 }
 
 impl Registered for OscillatorEntry {
@@ -596,7 +604,8 @@ impl CompiledOscillators {
         }
     }
 
-    /// Whether the type says lines of Words, each started at a bar line, while notes only steer its pitch (SYN-37.15).
+    /// Whether the type says lines of Words, each started by a pass of a pattern, while notes only steer its pitch
+    /// (SYN-37.16).
     pub fn says_words(&self) -> bool {
         matches!(self, CompiledOscillators::Speech(_))
     }

@@ -46,7 +46,7 @@ use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
 use crate::registers::{draw_place, DrawAccess};
-use crate::said_lines::{line_cues, LineCue, WordsLines};
+use crate::said_lines::{count_passes, line_cues, LineCue, PassCounts, WordsLines};
 use crate::shapes::{
     shape_values, ClipLoudness, ClipShapes, PlacedRamp, PlacedShape, PlacedVelocity, ShapeParts,
     StoredLoudness, PLACED_SHAPES, SHAPES,
@@ -157,7 +157,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
-        let lines = if counting { Vec::new() } else { self.line_cues(&plays, end) };
+        let lines = if counting { Vec::new() } else { self.line_cues(&plays, end)? };
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
         let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         Ok(Clip {
@@ -176,15 +176,19 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         })
     }
 
-    /// The line of Words each of the clip's bar lines says, the song's bars counted from the clip's start.
-    fn line_cues(&self, plays: &[PatternPlay], clip_end: Rational) -> Vec<LineCue> {
-        let bar = self.realizer.time_signature().bar_length();
+    /// The line of Words each pass of the clip says, the count going on from the passes the track played in the
+    /// scene's plays before this one since the scene was launched.
+    fn line_cues(&self, plays: &[PatternPlay], clip_end: Rational) -> Rendered<Vec<LineCue>> {
         let setlist = self.realizer.setlist();
         let words_of = |name: &str| WordsLines {
             first: setlist.first_words_line(name),
             count: setlist.pattern(name).map_or(0, |pattern| pattern.get(&WORDS).len()),
         };
-        line_cues(plays, bar, clip_end, words_of)
+        let mut before = PassCounts::new();
+        for clip in self.realizer.clips_since_launch(self.scene, self.track)? {
+            count_passes(&mut before, &clip.plays.0);
+        }
+        Ok(line_cues(plays, clip_end, words_of, &before))
     }
 
     /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and those of

@@ -4,10 +4,12 @@
 //! The whole sound's tests: what it plays where it leaves a setting or a part out, and what a part's type and a value
 //! set over its part config leave behind.
 
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting::SettingId;
 
 use super::block::EffectBlock;
-use super::settings::VOLUME;
+use super::settings::{GLIDE, GLIDES, GLIDE_SHAPE, VOLUME};
 use super::*;
 
 /// A sound of a type of oscillators and nothing else.
@@ -161,6 +163,24 @@ fn a_sound_of_each_type_of_oscillators_plays_the_voices_its_entry_gives() {
         let given = in_part_config(entry.name, spec::VOICES).as_i64();
         let voices = given.unwrap_or_else(|| VOICES.default_value());
         assert_eq!(sound_of(entry.name).get(&VOICES), voices, "{}", entry.name);
+    }
+}
+
+/// Speech shows its glide time a second time, as Pitch glide, and neither Voices nor Glide, which it does not play
+/// (3472 A, 3473 A); a type that offers Glide, playing one voice, shows Voices, Glide and its time, and no Pitch glide.
+#[test]
+fn speech_shows_pitch_glide_and_neither_voices_nor_glide() {
+    let layout = SynthSound::layout();
+    let row = |id: SettingId| layout.setting(id).expect("the sound lays the setting out");
+    let pitch_glide = row(GLIDE.id().again());
+    let (speech, mut basic) = (sound_of(spec::SPEECH), sound_of(spec::BASIC));
+    let one_voice = 1;
+    basic.set(&VOICES, Some(one_voice)).expect("one voice, which glides");
+    assert!(pitch_glide.can_show(&speech), "speech shows Pitch glide");
+    assert!(!pitch_glide.can_show(&basic), "Basic shows no Pitch glide");
+    for id in [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()] {
+        assert!(!row(id).can_show(&speech), "speech shows no {}", row(id).file_key());
+        assert!(row(id).can_show(&basic), "Basic shows {}", row(id).file_key());
     }
 }
 

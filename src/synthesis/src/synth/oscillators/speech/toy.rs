@@ -143,7 +143,7 @@ pub(crate) struct ToyState {
     line: Option<usize>,
     /// How far into its line the voice reads, in frames, and how far the lattice's clock has run into its next sample.
     position: f64,
-    /// How much faster than built the line is read, so that a line longer than its bar fits it; 1 for one that fits.
+    /// How much faster than built the line is read, so that a line longer than its pass fits it; 1 for one that fits.
     squeeze: f64,
     clock_time: f64,
     /// The frame, counted from the line's start, and the step of its interpolation last worked out.
@@ -389,7 +389,7 @@ struct FramePlace {
 }
 
 /// Which frame a reading position reads, and how far into it; nothing past the line's end, where the line has been said
-/// whole, whatever the notes do (SYN-37.15).
+/// whole, whatever the notes do (SYN-37.16).
 fn frame_place(frames: &[ToyFrame], position: f64) -> Option<FramePlace> {
     let count = position.floor() as u64;
     let frame = count as usize;

@@ -43,7 +43,7 @@ pub struct SongEvent {
     pub kind: SongEventKind,
     pub number: i64,
     pub value: i64,
-    /// The line of Words a bar line starts, which only a speech synth says, on the note that says it.
+    /// The line of Words a pass of a pattern starts, which only a speech synth says, on the note that says it.
     pub words_line: Option<SaidLine>,
 }
 
@@ -168,7 +168,7 @@ fn note_events(note: &NoteEvent, kind: SongEventKind, start: i128) -> Vec<SongEv
     ]
 }
 
-/// The notes a clip's bar lines say its lines of Words on, as events from a start tick, which only what a track sounds
+/// The notes a clip's passes say its lines of Words on, as events from a start tick, which only what a track sounds
 /// reads: a file a DAW opens never holds them.
 fn line_events(clip: &FinishedClip, start: i128) -> Rendered<Vec<SongEvent>> {
     let (notes, _) = timed_events(clip)?;

@@ -54,8 +54,6 @@ const STARTING_BREATH: i64 = 20;
 const LOWEST_CLOCK: i64 = 4000;
 const HIGHEST_CLOCK: i64 = 16000;
 const STARTING_CLOCK: i64 = 8000;
-/// The most voices Speech says at once (SYN-37.9), the most its sound's Voices allows.
-const MOST_VOICES: i64 = 4;
 
 pub(crate) static MODE: Setting<ChoiceKind<SpeechMode>> =
     Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
@@ -89,9 +87,9 @@ pub(crate) static CLOCK: Setting<WholeKind> =
     declared::gauge(spec::CLOCK, text::MSG_CLOCK, (LOWEST_CLOCK, HIGHEST_CLOCK), Unit::Hertz)
         .defaulting_to(STARTING_CLOCK);
 
-/// A line of Words a speech synth says from a bar line, by its place among every line its sound holds
-/// (`Setlist::words_lines`), and how long its bar lasts, in whole notes, which the line is squeezed to fit when it is
-/// longer (SYN-37.15).
+/// A line of Words a speech synth says from the start of a pass of a pattern, by its place among every line its sound
+/// holds (`Setlist::words_lines`), and how long the pass lasts, in whole notes, which the line is squeezed to fit when
+/// it is longer (SYN-37.16).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SaidLine {
     pub line: u16,
@@ -143,17 +141,17 @@ fn built_saying(spec: &Data, rate: f64) -> CompiledOscillators {
     settings::SpeechOscillators::from_data(spec).compiled_saying(&lines, rate)
 }
 
-/// Speech plays as many voices as its sound's Voices says, up to four, starting on one; it offers no glide in pitch,
-/// its Glide moving between speech sounds.
+/// Speech says one line at a time, with one voice (3473 A); its notes slide that voice to their pitch at the sound's
+/// Pitch glide, while its own Glide moves between speech sounds.
 pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     name: SPEECH.name,
     part: &SPEECH,
     build: built_saying,
     tuning: tuned::<settings::SpeechOscillators>,
     editor: SavedObjectAccess::of::<settings::SpeechOscillators>(),
-    plays: Polyphony::Voices(MOST_VOICES),
+    plays: Polyphony::OneVoice,
     range: Suitability::Speech,
-    glide: GlideSupport::Never,
+    glide: GlideSupport::PitchGlide,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 22.31,
 };

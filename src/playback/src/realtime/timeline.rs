@@ -113,7 +113,7 @@ pub struct TimelineEvent {
     pub value: i64,
     pub tag: ClipTag,
     pub switch: bool,
-    /// The line of Words a bar line starts, which only a speech synth says, on the note that says it.
+    /// The line of Words a pass of a pattern starts, which only a speech synth says, on the note that says it.
     pub words_line: Option<SaidLine>,
 }
 
@@ -247,7 +247,7 @@ pub(crate) fn clip_timeline(
     Ok(events)
 }
 
-/// The notes a clip's bar lines say their lines of Words on, which only a speech synth says: heard by a built-in
+/// The notes a clip's passes say their lines of Words on, which only a speech synth says: heard by a built-in
 /// instrument alone, since a MIDI device or FluidSynth would sound them as notes.
 fn heard_line_notes(
     clip: &FinishedClip,
