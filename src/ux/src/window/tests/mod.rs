@@ -5,6 +5,7 @@
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
+mod head_fields;
 mod import_midi;
 mod instrument_side;
 mod keyswitch_map;

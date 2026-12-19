@@ -126,6 +126,7 @@ pub fn describe_sourced_page(
     let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
     let mut groups: Vec<_> = head.map(|head| head_group(&head, &mut numbers)).into_iter().collect();
     groups.extend(tab_groups(shown, document, &mut numbers));
+    align_labels_above(&mut groups);
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut described = UiDetailsDescription {
@@ -334,6 +335,23 @@ fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGr
         .with_value(head.name.clone());
     let fields = songs.into_iter().chain(std::iter::once(name)).collect();
     UiColumnGroupDescription::new(vec![column_of(None, fields)])
+}
+
+/// The groups of a page's columns, its labeled columns last: each group above them (the page's name, the rows above its
+/// columns) takes the room of their first column's labels at least, so that its values start where that column's do and
+/// run on to the right of it.
+fn align_labels_above(groups: &mut [UiColumnGroupDescription]) {
+    let Some((columns, above)) = groups.split_last_mut() else {
+        return;
+    };
+    let first = columns.columns.first().filter(|_| columns.style == UiGroupStyle::Columns);
+    let Some(label_cells) = first.map(|column| column.measure.label_cells) else {
+        return;
+    };
+    let spanning = above.iter_mut().filter(|group| group.style == UiGroupStyle::Columns);
+    for column in spanning.flat_map(|group| group.columns.iter_mut()) {
+        column.measure.label_cells = column.measure.label_cells.max(label_cells);
+    }
 }
 
 /// The fields of rows, each that shows for its object as it is, in order.
