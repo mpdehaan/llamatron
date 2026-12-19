@@ -5,12 +5,13 @@
 //! setting of the Toy's column, and Pitch, Glide and Size, changes what it says; and each gauge the Mod Matrix moves
 //! changes it while it sounds, without a step.
 
-use llamatron_backend::instrument::patch::voice::Voice;
+use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_tests::sounds::{list, sent_spec};
+use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
+use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
 use crate::synths::testing::{
     differs, energy_of, first_note, instrument, played, route, sound, text, typed, whole, CHUNK,
@@ -45,6 +46,76 @@ fn hello_is_heard_where_its_vowels_are_and_not_before_its_first_frame() {
     let first = energy_between(&hello, 0.0, FIRST_FRAME_SECONDS);
     assert!(vowels > 0.0, "hello's vowels sound");
     assert!(first < vowels * QUIET_SHARE, "the first frame is quiet: {first} against {vowels}");
+}
+
+/// A line of several words, with word-final plosives before a consonant ("fox", "jumps") and plosives meeting across
+/// words ("quick brown", "big dog"); how long each note of it is held, and how many notes play one after another.
+const WORDS_LINE: &str = "the quick brown fox jumps over the big dog";
+const LINE_HELD_SECONDS: f64 = 2.8;
+const LINE_NOTES: usize = 3;
+/// The span a level is measured over, 10 ms, and the quietest span counted as sounding, as a share of full.
+const SPAN_SECONDS: f64 = 0.01;
+const SOUNDING: f64 = 0.003;
+
+/// Notes of Speech one after another, each saying a line with its oscillators' settings those given, held and
+/// released, through no filter.
+fn said_notes(line: &str, settings: &[(&str, Data)], notes: usize) -> Vec<f32> {
+    let mut pairs = vec![(spec::TYPE, text(spec::SPEECH))];
+    pairs.extend(settings.iter().cloned());
+    let voice = sound(&[(OSCILLATORS, sound(&pairs)), (SoundWords::FILTER, typed(spec::NONE))]);
+    let mut patch = Patch::compiled(&said_spec(&instrument(voice), &[line]), RATE);
+    let note_samples = (LINE_HELD_SECONDS * RATE) as i64;
+    let mut out = Vec::new();
+    for number in 0..notes {
+        let begins = number as i64 * note_samples;
+        let mut voice =
+            Voice::new(NoteStart { id: number as u64 + 1, start: begins, ..first_note() });
+        patch.begin(&mut voice);
+        voice.release_at = Some(begins + note_samples - CHUNK as i64);
+        for start in (begins..begins + note_samples).step_by(CHUNK) {
+            patch.ready(CHUNK);
+            patch.buffer[..CHUNK].fill(0.0);
+            patch.play(&mut voice, start, CHUNK);
+            patch.finish(CHUNK);
+            out.extend_from_slice(&patch.buffer[..CHUNK]);
+        }
+    }
+    out
+}
+
+/// Saying a line of words at the defaults, note after note, no consonant bursts out between the words: the loudest
+/// 10 ms span stands within 12 dB of the median sounding span, where an unreleased plosive's burst and a word-final
+/// plosive's breath stood 20 dB above it.
+#[test]
+fn a_line_of_words_says_no_burst_between_them() {
+    let playing = said_notes(WORDS_LINE, &[], LINE_NOTES);
+    let span = (SPAN_SECONDS * RATE) as usize;
+    let mut levels: Vec<f64> = playing
+        .chunks(span)
+        .map(|chunk| (energy_of(chunk) / chunk.len() as f64).sqrt())
+        .filter(|level| *level > SOUNDING)
+        .collect();
+    levels.sort_by(f64::total_cmp);
+    let (median, loudest) = (levels[levels.len() / 2], levels[levels.len() - 1]);
+    let above = DECIBELS_A_DECADE * (loudest / median).log10();
+    let most_above = 12.0;
+    assert!(above < most_above, "the loudest span stands {above:.1} dB above the median");
+}
+
+/// Breath at its default is a hiss under the voice, not as loud as it: through a vowel, the breath alone (Buzz at 0%)
+/// stands at least 8 dB under the voice alone (Breath at 0%), where it once stood level with it.
+#[test]
+fn breath_at_its_default_hisses_well_under_the_voice() {
+    let (vowel, one_note) = ("ah", 1);
+    let level = |settings: &[(&str, Data)]| {
+        let playing = said_notes(vowel, settings, one_note);
+        energy_between(&playing, VOWELS_FROM_SECONDS, VOWELS_TO_SECONDS).sqrt()
+    };
+    let hiss = level(&[(spec::BUZZ, whole(0))]);
+    let voice = level(&[(spec::BREATH, whole(0))]);
+    let under = DECIBELS_A_DECADE * (voice / hiss).log10();
+    let least_under = 8.0;
+    assert!(under > least_under, "the breath stands {under:.1} dB under the voice");
 }
 
 /// Each setting of Toy's column, and the voice's Pitch, Size and Glide and the words' Pace and Consonants, at a value

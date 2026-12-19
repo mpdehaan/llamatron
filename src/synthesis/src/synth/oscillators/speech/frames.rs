@@ -94,13 +94,38 @@ impl Layout<'_> {
     fn lay_out_plosive(&self, count: usize, frames: &mut Vec<Frame>) {
         let row = self.row();
         frames.extend((0..count).map(|_| self.closure()));
+        if self.is_before_closure() {
+            return;
+        }
         frames.extend((0..BURST_FRAMES).map(|_| self.noise(row.start, row.source)));
-        if row.source.is_voiced() {
+        if !self.is_aspirated() {
             return;
         }
         let stretched = ASPIRATION_LENGTH * self.timing.consonant_stretch();
         let aspiration = frame_count(self.timing.paced(stretched, 0.0));
         frames.extend((0..aspiration).map(|_| self.noise(self.following_formants(), BREATH)));
+    }
+
+    /// Whether the next sound starts with a closure of its own (a plosive or an affricate), so that a plosive before it
+    /// is held shut into it and never released: the k of "quick brown", which would otherwise burst between the words.
+    fn is_before_closure(&self) -> bool {
+        self.sounds.get(self.at + 1).is_some_and(|next| {
+            matches!(next.sound.kind(), SoundKind::Plosive | SoundKind::Affricate)
+        })
+    }
+
+    /// Whether a plosive is released into aspiration: a voiceless one before a vowel or a sonorant, never after a
+    /// voiceless fricative (the t of "stop"), and never before another consonant, a pause or the line's end, where
+    /// English releases it unaspirated (Klatt 1980's text; "fox" and "jumps" would otherwise end in 50 ms of breath).
+    fn is_aspirated(&self) -> bool {
+        let is_after_hiss = self.at.checked_sub(1).is_some_and(|before| {
+            let row = self.sounds[before].sound.row();
+            row.kind == SoundKind::Fricative && !row.source.is_voiced()
+        });
+        let is_before_voice = self.sounds.get(self.at + 1).is_some_and(|next| {
+            matches!(next.sound.kind(), SoundKind::Vowel | SoundKind::Sonorant)
+        });
+        !self.row().source.is_voiced() && is_before_voice && !is_after_hiss
     }
 
     /// The closure of a plosive or an affricate: silence, or the voice bar where it is voiced.

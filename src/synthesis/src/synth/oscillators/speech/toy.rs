@@ -6,7 +6,7 @@
 //! (`.claude/notes/synthesis/SPEECH.md` 7.1, 7.4 and 7.5).
 //!
 //! The lattice, its 14-bit wrap and 12-bit clip, the chirp, the noise register and the interpolation's steps and
-//! withholding follow MAME's `src/devices/sound/tms5220.cpp` (BSD-3-Clause; Frank Palazzolo, Aaron Giles, Jonathan
+//! withholding follow MAME's sound devices, `src/devices/sound/` (BSD-3-Clause; Frank Palazzolo, Aaron Giles, Jonathan
 //! Gevaryahu, Raphael Nabet, Couriersud, Michael Zapf), as the chapter describes them. The voiced pulse restarting at
 //! its exact fractional period follows Plaits' `plaits/dsp/speech/lpc_speech_synth.cc` (MIT; Emilie Gillet), and the
 //! staircase's steps stmlib's one-sample-delayed BLEP (MIT; Emilie Gillet).
@@ -49,17 +49,61 @@ const LONGEST_CHIP_PERIOD: f64 = 159.0;
 /// The shortest pitch period, in clock samples.
 const SHORTEST_PERIOD: f64 = 2.0;
 
+/// The breath's one-pole: how much of its last value each new noise value adds to, and the level of its second half
+/// of each pitch period, from where it starts (eSpeak NG, GPL-3.0-or-later; SPEECH.md 5.4).
+const BREATH_HOLD: f64 = 0.75;
+const HALF_PERIOD: f64 = 0.5;
+const SECOND_HALF_LEVEL: f64 = 0.5;
+/// The breath's power against the noise's: the one-pole's gain over the whole band, `1 / (1 - 0.75^2)`, times the mean
+/// of a full first half and a halved second half, `(1 + 0.25) / 2`.
+const BREATH_POWER: f64 =
+    1.0 / (1.0 - BREATH_HOLD * BREATH_HOLD) * (1.0 + SECOND_HALF_LEVEL * SECOND_HALF_LEVEL) / 2.0;
+
+/// The chirp's power over one period, its signed bytes' squares summed as shares of full.
+const CHIRP_POWER: f64 = {
+    let mut sum = 0.0;
+    let mut at = 0;
+    while at < CHIRP.len() {
+        let share = CHIRP[at] as f64 / BYTE_FULL;
+        sum += share * share;
+        at += 1;
+    }
+    sum
+};
+
+/// The root-mean-square level of the lattice's excitation, as a share of a full byte, at Buzz's plain level: the
+/// chirp's for a voiced frame, scaled to its period (`pulse_scale`) so the same at every pitch; the noise's for an
+/// unvoiced one, about three times the chirp's.
+pub(super) fn excitation_level(is_voiced: bool) -> f64 {
+    if is_voiced {
+        chirp_level()
+    } else {
+        NOISE_SHARE
+    }
+}
+
+/// The chirp's root-mean-square level a sample, spread over the longest period, as a share of a full byte.
+fn chirp_level() -> f64 {
+    (CHIRP_POWER / LONGEST_CHIP_PERIOD).sqrt()
+}
+
+/// The noise's level, as a share of a full byte.
+const NOISE_SHARE: f64 = NOISE_LEVEL / BYTE_FULL;
+
 /// The fixed-point lattice's gain as a share of full: the loudest energy times a full byte of excitation, shifted as
 /// the chip shifts it, over the 12-bit output's half range.
 const FLOAT_GAIN: f64 = LOUDEST_ENERGY * BYTE_FULL * (1 << EXCITATION_SHIFT) as f64
     / (1 << PRODUCT_SHIFT) as f64
     / (OUTPUT_HIGHEST + 1) as f64;
 
-/// The Toy renderer as compiled: what it is built from, the speaker's filter at rest, and the host's rate.
+/// The Toy renderer as compiled: what it is built from, the speaker's filter at rest, the host's rate, and the breath
+/// noise's scale, which brings the noise to the chirp's level at Buzz's plain 50%, so that Breath at 100% hisses as
+/// loud as the voice buzzes and 20% stands 14 dB under it.
 pub struct Toy {
     built: ToyBuild,
     speaker: Biquad,
     rate: f64,
+    breath_scale: f64,
 }
 
 /// What a voice of Toy holds from sample to sample.
@@ -76,10 +120,11 @@ pub(crate) struct ToyState {
     since_pulse: f64,
     /// The values the lattice reads now: energy then K1 to K10, as the chip holds them (units of 1/512) or unrounded.
     values: [f64; ORDER + 1],
-    voiced: bool,
     withheld: bool,
     lattice: [f64; ORDER + 1],
     noise: u32,
+    /// The breath's one-pole, in signed bytes.
+    breath: f64,
     /// The staircase's held value and its band-limited corrections owed to the next host sample.
     held: f64,
     next: f64,
@@ -113,7 +158,8 @@ impl Toy {
         let clock = built.gauges.clock.value();
         let cutoff = (SPEAKER_SHARE * clock).min(rate * HIGHEST_CUTOFF_SHARE);
         let speaker = Biquad::low_pass(cutoff, SPEAKER_QUALITY, rate);
-        Toy { built, speaker, rate }
+        let breath_scale = chirp_level() / (NOISE_SHARE * BREATH_POWER.sqrt());
+        Toy { built, speaker, rate, breath_scale }
     }
 
     /// Start a voice saying the line its note says from its first frame, none where the note has none or the line is
@@ -238,6 +284,21 @@ impl Toy {
         }
     }
 
+    /// The voicing played, from 0 (unvoiced) to 1 (voiced): that of the values the lattice reads. At 4-bit Grain with
+    /// Glide on, the frame before's until the chip's interpolation lands, since a change of voicing withholds it, so
+    /// that a vowel going into a closure is never played as noise at the vowel's energy; at Fine a share moving from one
+    /// frame's to the next's with the values; with Glide off, the frame's own.
+    fn voicing(&self, place: FramePlace) -> f64 {
+        let FramePlace { previous, target, share, .. } = place;
+        match (self.built.rounding, self.built.glide) {
+            (Rounding::ToTables, ToyGlide::Moves) => voicing_of(&previous),
+            (Rounding::Unrounded, ToyGlide::Moves) => {
+                voicing_of(&previous) + (voicing_of(&target) - voicing_of(&previous)) * share
+            }
+            (_, ToyGlide::Steps) => voicing_of(&target),
+        }
+    }
+
     /// The chip's interpolation: at a frame's first step its values land on the frame before's, and each later step
     /// moves them toward the frame's by its shift, unless the frame withholds it: a change between voiced and
     /// unvoiced, speech starting from silence, or unvoiced speech going silent.
@@ -253,7 +314,6 @@ impl Toy {
         let wanted = values_of(&target).map(to_table_units);
         if is_new_frame {
             state.values = values_of(&previous).map(to_table_units);
-            state.voiced = target.is_voiced;
             state.withheld = previous.is_voiced != target.is_voiced
                 || previous.energy == 0.0
                 || (target.energy == 0.0 && !previous.is_voiced);
@@ -269,10 +329,11 @@ impl Toy {
     }
 
     /// The excitation, in signed bytes: the chirp restarted at each exact pitch period, at Buzz's level, with Breath's
-    /// noise under it; or the noise alone for an unvoiced frame. The pitch is the note's moved by the frame's own, which
-    /// moves smoothly between frames. A frame's share of noisy consonant is made louder or softer by a move of
-    /// Consonants.
+    /// noise under it, at the voicing's share from 0 (unvoiced) to 1 (voiced); and the noise alone at the rest. The pitch
+    /// is the note's moved by the frame's own, which moves smoothly between frames. A frame's share of noisy consonant is
+    /// made louder or softer by a move of Consonants.
     fn excitation(&self, state: &mut ToyState, place: FramePlace, live: &ToyLive) -> f64 {
+        let voicing = self.voicing(place);
         let FramePlace { previous, target: frame, share, .. } = place;
         let spoken = previous.pitch + (frame.pitch - previous.pitch) * share;
         let period = (live.lattice_clock / frequency_of(live.pitch + spoken)).max(SHORTEST_PERIOD);
@@ -282,12 +343,21 @@ impl Toy {
             state.since_pulse -= period;
         }
         let consonant = 1.0 + frame.noisy * (live.consonant_gain - 1.0);
-        if !frame.is_voiced {
-            return noise * consonant;
-        }
         let chirp = chirp_at(state.since_pulse * CHIRP_CLOCK / live.lattice_clock);
         let pulse = chirp * live.buzz / PLAIN_BUZZ * pulse_scale(period, live.lattice_clock);
-        (pulse + noise * live.breath) * consonant
+        let breath = self.breath(state, noise, state.since_pulse / period);
+        let voiced = pulse + breath * live.breath;
+        (noise + (voiced - noise) * voicing) * consonant
+    }
+
+    /// The breath under a voiced frame's chirp, from the noise register, at a share of the way through the pitch
+    /// period: Klatt's noise, falling about 6 dB an octave, and halved in the second half of each period so that it
+    /// pulses with the voice (eSpeak NG's `noise = random + 0.75 x previous` and its halving, SPEECH.md 5.4), at the
+    /// chirp's level at Breath's full 100%.
+    fn breath(&self, state: &mut ToyState, noise: f64, phase: f64) -> f64 {
+        state.breath = noise + BREATH_HOLD * state.breath;
+        let pulsing = if phase < HALF_PERIOD { 1.0 } else { SECOND_HALF_LEVEL };
+        state.breath * pulsing * self.breath_scale
     }
 }
 
@@ -306,6 +376,15 @@ struct FramePlace {
     target: ToyFrame,
     share: f64,
     count: u64,
+}
+
+/// A frame's voicing as a share: 1 voiced, 0 unvoiced.
+fn voicing_of(frame: &ToyFrame) -> f64 {
+    if frame.is_voiced {
+        1.0
+    } else {
+        0.0
+    }
 }
 
 /// A frame's energy and coefficients as one list, energy first.

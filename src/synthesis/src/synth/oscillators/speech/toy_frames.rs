@@ -10,6 +10,7 @@ use std::f64::consts::{PI, TAU};
 use super::constants::chip::{COEFFICIENTS, ENERGIES};
 use super::frames::{Frame, FRAME_LENGTH};
 use super::sounds::FormantTarget;
+use super::toy::excitation_level;
 use crate::dsp::{decibel_gain, MILLISECONDS_A_SECOND, OCTAVE, SEMITONES_AN_OCTAVE};
 
 /// The lattice's order: ten reflection coefficients.
@@ -108,12 +109,15 @@ fn toy_frame(frames: &[Frame], framing: ToyFraming) -> ToyFrame {
     }
     let voiced: f64 = spectrum.voiced.iter().sum();
     let noise: f64 = spectrum.noise.iter().sum();
+    let is_voiced = voiced > noise;
     let total: Vec<f64> = spectrum.voiced.iter().zip(&spectrum.noise).map(|(a, b)| a + b).collect();
     let (coefficients, error) = reflection_coefficients(&autocorrelation(&total));
+    // The recursion's gain is for an excitation of unit power: divided by the excitation's own level, every frame is
+    // heard at its spectrum's level whichever excitation plays it.
     ToyFrame {
-        energy: error.max(0.0).sqrt(),
+        energy: error.max(0.0).sqrt() / excitation_level(is_voiced),
         coefficients,
-        is_voiced: voiced > noise,
+        is_voiced,
         ..ToyFrame::default()
     }
 }
@@ -147,8 +151,7 @@ fn add_frame(spectrum: &mut Spectrum, frame: &Frame, framing: ToyFraming) {
     let frication = power_of(amplitude(frame.source.frication));
     let bands = frame.bands.map(|band| power_of(amplitude(band)));
     for point in 0..SPECTRUM_POINTS {
-        let frequency =
-            (point as f64 + POINT_MIDDLE) / SPECTRUM_POINTS as f64 * framing.clock / 2.0;
+        let frequency = point_frequency(point, framing.clock);
         let angle = TAU * frequency / framing.clock;
         let through_cascade: f64 = cascade
             .iter()
@@ -167,6 +170,11 @@ fn add_frame(spectrum: &mut Spectrum, frame: &Frame, framing: ToyFraming) {
         spectrum.noise[point] +=
             aspiration * through_cascade + frication * (through_parallel + bands[BYPASS]);
     }
+}
+
+/// The frequency of a point of a spectrum, in Hz, at the middle of its band up to half the clock.
+fn point_frequency(point: usize, clock: f64) -> f64 {
+    (point as f64 + POINT_MIDDLE) / SPECTRUM_POINTS as f64 * clock / 2.0
 }
 
 /// An amplitude's power: its square.

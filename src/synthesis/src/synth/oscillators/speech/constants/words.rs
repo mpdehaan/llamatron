@@ -5,18 +5,48 @@
 //! prefixes and words the stress rule passes over (`.claude/notes/synthesis/SPEECH.md` 2.2).
 
 /// Whole words the letter rules say wrongly, each with the names of its sounds, looked up before the rules: the
-/// misses found by running the rules over about 150 of the commonest English words and the words of songs, the
-/// digits' words among them.
-pub(in super::super) static EXCEPTIONS: [(&str, &str); 11] = [
+/// misses found by running the rules over about 400 of the commonest English words and the words of songs, the
+/// digits' words among them, each written as General American says it.
+pub(in super::super) static EXCEPTIONS: [(&str, &str); 41] = [
     ("ABOUT", "AXbAWt"),
+    ("BEAUTIFUL", "byUWtIHfAXl"),
+    ("BUSINESS", "bIHznAXs"),
+    ("CITY", "sIHtIY"),
+    ("COLOR", "kAHlER"),
+    ("COMPANY", "kAHmpAXnIY"),
+    ("COUNTRY", "kAHntrIY"),
+    ("DEATH", "dEHTH"),
     ("DONE", "dAHn"),
+    ("EYE", "AY"),
+    ("FAMILY", "fAEmAXlIY"),
+    ("FRIEND", "frEHnd"),
     ("GONE", "gAOn"),
     ("HEART", "hAArt"),
+    ("HEAVEN", "hEHvAXn"),
     ("HEY", "hEY"),
+    ("HOUSE", "hAWs"),
+    ("HUSBAND", "hAHzbAXnd"),
+    ("JUST", "jAHst"),
+    ("LAUGH", "lAEf"),
+    ("MACHINE", "mAXSHIYn"),
+    ("MAYBE", "mEYbIY"),
+    ("MONEY", "mAHnIY"),
     ("NUMBER", "nAHmbER"),
+    ("OCEAN", "OWSHAXn"),
     ("OH", "OW"),
     ("PEOPLE", "pIYpAXl"),
+    ("RIVER", "rIHvER"),
+    ("SAYS", "sEHz"),
     ("SEVEN", "sEHvAXn"),
+    ("SON", "sAHn"),
+    ("SOUL", "sOWl"),
+    ("SUCH", "sAHCH"),
+    ("TOGETHER", "tAXgEHDHER"),
+    ("TOMORROW", "tAXmAArOW"),
+    ("TONIGHT", "tAXnAYt"),
+    ("TOUCH", "tAHCH"),
+    ("VERY", "vEHrIY"),
+    ("WOMAN", "wUHmAXn"),
     ("YEAH", "yAE"),
     ("ZERO", "zIYrOW"),
 ];

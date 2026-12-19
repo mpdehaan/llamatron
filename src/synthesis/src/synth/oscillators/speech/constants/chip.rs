@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The talking toys' chip's number tables, which Toy's 4-bit Grain rounds every frame to and reads its voice from.
 //!
-//! From MAME's `src/devices/sound/tms5110r.hxx` (BSD-3-Clause; Frank Palazzolo, Couriersud, Jonathan Gevaryahu): the
+//! From MAME's sound devices, `src/devices/sound/` (BSD-3-Clause; Frank Palazzolo, Couriersud, Jonathan Gevaryahu): the
 //! later chips' energy table, the coefficient tables K1 to K10 shared by the two chips, the later chirp and the
 //! interpolation shifts (`.claude/notes/synthesis/SPEECH.md` 7.1). Every value is in units of 1/512 but the chirp's,
 //! which are signed bytes.
