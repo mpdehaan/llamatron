@@ -85,7 +85,7 @@ numbers over their switches. `ESC` goes back.
 | Key | What it does |
 | --- | --- |
 | Left, Right, `Home`, `End` | Move along the steps |
-| `Space` or `ENTER` | Turns the cursor's step on or off. A click on the cursor's step does the same. |
+| `Space` or `ENTER` | Turns the cursor's step on or off. A click on any step does the same and moves the cursor there. |
 | `I` | Inserts a step, up to 16 |
 | `D` | Removes a step, down to 1 |
 

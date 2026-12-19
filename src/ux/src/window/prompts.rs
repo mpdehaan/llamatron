@@ -38,7 +38,8 @@ impl UiWindow {
         }
     }
 
-    /// A pattern page's question answered: the row's edit made, or refused; the number typed into the kit's lane.
+    /// A page's question of a step answered: the row's edit made, or refused; the number typed into the kit's lane; the
+    /// chord's part set to the choice made.
     fn answer_on_page(&mut self, question: PageQuestion, answer: &Answer) {
         match (question, answer) {
             (PageQuestion::Row { at, question }, answer) => match question.answered(answer) {
@@ -46,7 +47,12 @@ impl UiWindow {
                 Err(refusal) => self.session.show_refusal(refusal),
             },
             (PageQuestion::Lane, Answer::Text(text)) => self.type_lane_number(text),
-            (PageQuestion::Lane, _) => {}
+            (PageQuestion::Part(place), &Answer::Number(choice)) => {
+                if let Ok(choice) = usize::try_from(choice) {
+                    self.choose_own_part(place, choice);
+                }
+            }
+            (PageQuestion::Lane | PageQuestion::Part(_), _) => {}
         }
     }
 

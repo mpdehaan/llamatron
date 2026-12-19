@@ -1,20 +1,23 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern page's question waiting on its answer before its edit is made: a row's, which the model asks, and a kit
-//! lane's number.
+//! A page's question of a step waiting on its answer before its edit is made: a pattern's row's, which the model asks,
+//! a kit lane's number, and the choice of a chord's part on a setting's own editor, whose lines take a pattern's rows'
+//! keys.
 
 use llamatron_model::commands::dialog::{Check, Dialog};
+use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::pattern_rows::edits::RowQuestion;
 
 use crate::pattern_page::PatternPage;
 
-/// A question of a pattern's page waiting on its prompt: a row of a step's, or the number in the lane under a kit's
-/// cursor.
+/// A question of a page of steps waiting on its prompt: a row of a pattern's step's, the number in the lane under a
+/// kit's cursor, or a chord's part of a setting's own editor chosen among its choices, by its place.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageQuestion {
     Row { at: StepRowPlace, question: RowQuestion },
     Lane,
+    Part(StepPlace),
 }
 
 /// Where a row of a pattern's step stands: the pattern by name, the step, counted from 0, and the row by its word.

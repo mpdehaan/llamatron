@@ -13,7 +13,9 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use crate::addresses::scope::ReadScope;
-use crate::file::constants::file_format::{ChordQualityWords, TENSIONS as TENSION_NAMES};
+use crate::file::constants::file_format::{
+    ChordQualityWords, PatternRowWords, TENSIONS as TENSION_NAMES,
+};
 use crate::fundamentals::chord_text::{borrowed, own_half_steps, ChordInWords, ChordScale};
 use crate::fundamentals::numerals::triad_quality;
 use crate::kinds::checked::CheckedDataKind;
@@ -88,6 +90,29 @@ impl ChordPart {
     /// The part on a line of the editor, by its place from 0; none past the last.
     pub fn on_line(line: usize) -> Option<ChordPart> {
         ChordPart::ALL.get(line).copied()
+    }
+
+    /// The word of a pattern's row holding the same part of a chord, whose keys, clicks and shown values the part's
+    /// line takes.
+    pub fn pattern_row(self) -> &'static str {
+        match self {
+            ChordPart::Degree => PatternRowWords::DEGREE,
+            ChordPart::Accidental => PatternRowWords::ACCIDENTAL,
+            ChordPart::Quality => PatternRowWords::CHORD,
+            ChordPart::Tensions => PatternRowWords::TENSION,
+            ChordPart::Scale => PatternRowWords::CHORD_SCALE,
+            ChordPart::Inversion => PatternRowWords::INVERSION,
+        }
+    }
+
+    /// The values a part is chosen among in the list under its cell, in the order they step: the accidentals and the
+    /// inversions; none for a part typed or chosen in the Chord dialog.
+    pub fn choices(self) -> Vec<Data> {
+        match self {
+            ChordPart::Accidental => values_of(ACCIDENTAL_VALUES),
+            ChordPart::Inversion => values_of(INVERSION_VALUES),
+            _ => Vec::new(),
+        }
     }
 
     /// The label of the part's line.
@@ -263,6 +288,37 @@ impl ProgressionChord {
             (ChordPart::Tensions, None) => chord.tensions.clear(),
             (ChordPart::Scale, None) => chord.scale = None,
             (ChordPart::Inversion, None) => chord.inversion = None,
+            _ => {}
+        }
+        chord
+    }
+
+    /// The place among a part's choices of the value the chord names, none first, so that none is 0.
+    pub fn choice_place(&self, part: ChordPart) -> usize {
+        let held = match part {
+            ChordPart::Accidental => self.accidental.as_deref().map(Data::text),
+            ChordPart::Inversion => self.inversion.map(Data::whole),
+            _ => None,
+        };
+        let at = held.and_then(|held| part.choices().iter().position(|choice| *choice == held));
+        at.map_or(0, |at| at + 1)
+    }
+
+    /// The chord with a part set to the choice at a place among its choices, none first; the chord as it is for a
+    /// place past them.
+    pub fn chosen(&self, part: ChordPart, place: usize) -> ProgressionChord {
+        let choices = part.choices();
+        let choice = match place.checked_sub(1) {
+            None => None,
+            Some(at) if at < choices.len() => choices.get(at),
+            Some(_) => return self.clone(),
+        };
+        let mut chord = self.clone();
+        match part {
+            ChordPart::Accidental => {
+                chord.accidental = choice.and_then(Data::as_str).map(str::to_string);
+            }
+            ChordPart::Inversion => chord.inversion = choice.and_then(Data::as_i64),
             _ => {}
         }
         chord

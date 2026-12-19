@@ -4,12 +4,14 @@
 //! A Chords generator's progression editor as a person uses it: ENTER on Chords opens it on the first degree, a line
 //! for each part of the chords; `[` and `]` step the cursor's part and digits type a degree or an inversion, each one
 //! undo step; Down
-//! moves to the next part; `Bksp` clears a part; Insert step puts in a chord; ENTER on a quality opens the Chord dialog
+//! moves to the next part; `Bksp` clears a part; a click on an accidental or an inversion opens its choices in the list
+//! under the cell; Insert step puts in a chord; ENTER on a quality opens the Chord dialog
 //! on the chord, which the chord follows and ESC puts back; Pick progression offers the named progressions in a tab for
 //! each group and writes the one chosen.
 
 use std::path::Path;
 
+use llamatron_core::data::Data;
 use llamatron_document::Document;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::file::constants::file_format::Accidental;
@@ -22,6 +24,7 @@ use llamatron_model::objects::generators::ready_progressions::{
     ProgressionGroup, MSG_GOSPEL_PROGRESSION,
 };
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -30,7 +33,10 @@ use llamatron_session::set_session::SetSession;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
 use crate::testing::live_pages::with_every_generator;
-use crate::testing::{subwindow_tabs, UiDescriptionReader};
+use crate::testing::{cell_dropdown, subwindow_tabs, UiDescriptionReader};
+use crate::window::input::{
+    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
+};
 use crate::window::UiWindow;
 
 /// The keys of Undo, `[`, `]`, Insert step and Pick progression.
@@ -158,6 +164,65 @@ fn a_digit_typed_on_the_inversion_chooses_it_and_0_chooses_none_each_one_undo_st
     assert_eq!(progression(&reader), vec![first_on(1)], "0 is no inversion");
     reader.press(UNDO_KEY);
     assert_eq!(progression(&reader), vec![inverted], "the digit is one undo step");
+}
+
+/// A press of the main button on the first chord's cell of a part's line, once or twice.
+fn click_first_chords_part(
+    reader: &mut UiDescriptionReader,
+    part: ChordPart,
+    clicks: UiClickCount,
+) {
+    let grid = reader.details().and_then(|page| page.grid.clone()).expect("the editor's drawing");
+    let part_line = line(reader, part.label());
+    let at_line = grid.drawing.lines.iter().position(|each| *each == part_line);
+    let at_line = at_line.expect("the part's line is drawn") as u32;
+    let degrees = line(reader, ChordPart::Degree.label());
+    let numeral = degrees.find(FIRST_NUMERAL).expect("the first chord's numeral");
+    let column = degrees[..numeral].chars().count() as u32 + 1;
+    let target = grid.target.expect("the drawing is a target");
+    let cell = Some(UiGridCell::new(at_line, column));
+    let button = UiPointerButton::Main;
+    reader.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell }));
+}
+
+/// A choice of a part as its row in the list under the cell shows it, as a pattern's row of the part shows it.
+fn shown_choice(part: ChordPart, choice: &Data) -> String {
+    PatternRows::value_shown(part.pattern_row(), Some(choice))
+}
+
+/// One click on a chord's accidental moves the cursor there and opens its choices in the list under the cell, none
+/// first, changing nothing (6109 A); the choice clicked is written, one undo step.
+#[test]
+fn a_click_on_the_accidental_opens_its_choices_under_the_cell_and_writes_the_one_clicked() {
+    let mut reader = on_progression();
+    click_first_chords_part(&mut reader, ChordPart::Accidental, UiClickCount::Single);
+    assert_eq!(cursor_part(&reader), Some(ChordPart::Accidental), "the cursor moves there");
+    assert_eq!(progression(&reader), vec![first_on(1)], "nothing changes until a choice is made");
+    let rows = cell_dropdown(reader.window()).expect("the list stands under the cell");
+    assert_eq!(rows.len(), ChordPart::Accidental.choices().len() + 1, "none, then each choice");
+    let flat = shown_choice(ChordPart::Accidental, &Data::text(Accidental::FLAT));
+    assert!(reader.click_subwindow_row(&flat), "flat is offered");
+    let flat_chord =
+        ProgressionChord { accidental: Some(Accidental::FLAT.to_string()), ..first_on(1) };
+    assert_eq!(progression(&reader), vec![flat_chord]);
+    assert!(cell_dropdown(reader.window()).is_none(), "the list closes once chosen");
+    reader.press(UNDO_KEY);
+    assert_eq!(progression(&reader), vec![first_on(1)], "one undo step");
+}
+
+/// Two clicks on a chord's inversion leave its choices open in the list under the cell, the second click let be, and
+/// the inversion clicked is written.
+#[test]
+fn a_double_click_on_the_inversion_leaves_its_choices_open_and_writes_the_one_clicked() {
+    let mut reader = on_progression();
+    click_first_chords_part(&mut reader, ChordPart::Inversion, UiClickCount::Single);
+    click_first_chords_part(&mut reader, ChordPart::Inversion, UiClickCount::Double);
+    let rows = cell_dropdown(reader.window()).expect("the list stands open under the cell");
+    assert_eq!(rows.len(), ChordPart::Inversion.choices().len() + 1, "none, then each choice");
+    let second = shown_choice(ChordPart::Inversion, &Data::whole(SECOND_INVERSION));
+    assert!(reader.click_subwindow_row(&second), "the second inversion is offered");
+    let inverted = ProgressionChord { inversion: Some(SECOND_INVERSION), ..first_on(1) };
+    assert_eq!(progression(&reader), vec![inverted]);
 }
 
 #[test]

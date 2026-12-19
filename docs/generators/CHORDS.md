@@ -82,6 +82,7 @@ each part of a chord: the degree, `#/b`, Quality, Tens., Scale and Inv.
 | A digit | Types a degree. On Inv., chooses that inversion, and `0` none. |
 | `[`, `]` | Step the part. The sharp or flat and the inversion go from the last choice round to the first, and the other parts stop at their ends. |
 | `Space` | Steps the part on |
+| A click | On `#/b` or Inv., opens the part's choices in a list under the cell. Clicking a choice writes it. |
 | `ENTER` | On Quality, Tens. or Scale, opens the [Chord dialog](../PATTERNS.md#chord-dialog) on the chord. OK keeps the choice, and `ESC` puts the chord back. A double click does the same. |
 | `Bksp` | Clears the part |
 | `I` | Inserts a chord |

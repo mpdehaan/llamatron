@@ -20,6 +20,7 @@ use llamatron_synthesis::synth::oscillators::sid;
 use crate::addresses::addressed::SharedRows;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::command::Command;
+use crate::commands::dialog::Dialog;
 use crate::commands::operation::Operation;
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::guitar_stroke::GuitarStroke;
@@ -39,6 +40,8 @@ use crate::objects::generators::timing::{
     self, DRAG_STEPS, GLIDE_STEPS, MAX_STEP_ROW, MIN_STEP_ROW, RUSH_STEPS, SHORTEN_STEPS,
 };
 use crate::objects::groove::{self, CELLS, CELL_LENGTH, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS};
+use crate::pages::pattern_rows::edits::choice_prompt;
+use crate::pages::pattern_rows::PatternRows;
 
 /// How many steps a row of switches has where its setting holds none, every one off.
 const NEW_SWITCH_STEPS: usize = 4;
@@ -148,14 +151,15 @@ pub struct StepCounts {
 }
 
 /// A person's edit of a row of steps, each on a step's line: a switch flipped, or a number switched between blank and
-/// none; a number set, blank by none; a number stepped by an amount; a step put in before a step, or a step taken out;
-/// and of the length its cells last, made the next it may be, after the last the first, or put back to what it plays
-/// left out.
+/// none; a number set, blank by none; a number stepped by an amount; a chord's part set to its choice at a place among
+/// its choices, none first; a step put in before a step, or a step taken out; and of the length its cells last, made
+/// the next it may be, after the last the first, or put back to what it plays left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepRowEdit {
     Flip(StepPlace),
     Set(StepPlace, Option<i64>),
     Step(StepPlace, i64),
+    Choose(StepPlace, usize),
     Insert(usize),
     Remove(usize),
     NextCellLength,
@@ -536,8 +540,8 @@ impl OwnEditor {
     }
 }
 
-/// A progression's chords with an edit made: a part of a chord, the one on the edit's line, stepped, typed or
-/// cleared, a chord put in naming nothing.
+/// A progression's chords with an edit made: a part of a chord, the one on the edit's line, stepped, typed, cleared
+/// or set to one of its choices, a chord put in naming nothing.
 fn edited_chords(
     chords: &[ProgressionChord],
     counts: StepCounts,
@@ -550,6 +554,9 @@ fn edited_chords(
         }
         (Some(chord), StepRowEdit::Set(place, number)) => {
             Some(chord.set(ChordPart::on_line(place.line)?, number))
+        }
+        (Some(chord), StepRowEdit::Choose(place, at)) => {
+            Some(chord.chosen(ChordPart::on_line(place.line)?, at))
         }
         _ => None,
     };
@@ -629,6 +636,23 @@ impl HeldSteps {
             HeldSteps::Switches(_) | HeldSteps::Bar(_) | HeldSteps::Progression(_) => None,
         }
     }
+
+    /// The list a chord's part on a place offers under its cell, as a pattern's row of the part offers its own: titled
+    /// by the part, none first, then each of the part's choices, each as the pattern's row shows it, answered by its
+    /// place and opening on the chord's own; none for a part with no such choices, a step past the chords, or another
+    /// row.
+    pub fn choice_dialog(&self, place: StepPlace) -> Option<Dialog> {
+        let HeldSteps::Progression(held) = self else { return None };
+        let (part, chord) = (ChordPart::on_line(place.line)?, held.chords.get(place.step)?);
+        let choices = part.choices();
+        if choices.is_empty() {
+            return None;
+        }
+        let row = part.pattern_row();
+        let values = std::iter::once(None).chain(choices.iter().map(Some));
+        let shown = values.map(|value| PatternRows::value_shown(row, value)).collect();
+        Some(choice_prompt(part.label(), shown, chord.choice_place(part)))
+    }
 }
 
 impl StepCounts {
@@ -636,9 +660,10 @@ impl StepCounts {
     /// an edit of its cells' length, whatever its count.
     pub fn allows(&self, count: usize, edit: StepRowEdit) -> bool {
         match edit {
-            StepRowEdit::Flip(place) | StepRowEdit::Set(place, _) | StepRowEdit::Step(place, _) => {
-                place.step < count
-            }
+            StepRowEdit::Flip(place)
+            | StepRowEdit::Set(place, _)
+            | StepRowEdit::Step(place, _)
+            | StepRowEdit::Choose(place, _) => place.step < count,
             StepRowEdit::Insert(step) => count < self.most && step <= count,
             StepRowEdit::Remove(step) => count > self.fewest && step < count,
             StepRowEdit::NextCellLength | StepRowEdit::ClearCellLength => true,
@@ -670,7 +695,10 @@ fn edited_steps<T: Clone + PartialEq>(
         StepRowEdit::Remove(step) => {
             edited.remove(step);
         }
-        StepRowEdit::Flip(place) | StepRowEdit::Set(place, _) | StepRowEdit::Step(place, _) => {
+        StepRowEdit::Flip(place)
+        | StepRowEdit::Set(place, _)
+        | StepRowEdit::Step(place, _)
+        | StepRowEdit::Choose(place, _) => {
             edited[place.step] = changed(Some(&edited[place.step]))?;
         }
         StepRowEdit::NextCellLength | StepRowEdit::ClearCellLength => return None,

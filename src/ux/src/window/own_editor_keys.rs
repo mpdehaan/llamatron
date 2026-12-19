@@ -17,6 +17,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::own_editor::{EditorAct, EditorPage};
+use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::own_editor::{level_toward, place_on_cell};
 use crate::window::dragging::UiPressOrigin;
@@ -155,11 +156,15 @@ impl UiWindow {
         EditorPage { document: &self.session.document, edited, place }.step_edit(edit)
     }
 
-    /// A key's or a press's act on a setting's own editor: the Chord dialog opened on a progression's chord; or the
-    /// digits it types noted, the later digits of a number joining its first's undo step, and the edit made.
+    /// A key's or a press's act on a setting's own editor: the Chord dialog opened on a progression's chord; a chord's
+    /// part asked among its choices in the list under its cell; or the digits it types noted, the later digits of a
+    /// number joining its first's undo step, and the edit made.
     fn make_own_act(&mut self, edited: &EditedSetting, act: EditorAct) {
         let (edit, typed) = match act {
             EditorAct::Choose { home, opens_on } => return self.session.pick_chord(home, opens_on),
+            EditorAct::Pick { place, dialog } => {
+                return self.session.ask_on_page(PageQuestion::Part(place), dialog)
+            }
             EditorAct::Edit { edit, typed } => (edit, typed),
         };
         let now = self.session.document.gesture_start();
@@ -172,6 +177,14 @@ impl UiWindow {
             self.session.document.continue_gesture(start);
         }
         self.edit_own(edited, edit);
+    }
+
+    /// The choice made in the list under a chord's part's cell on the setting's own editor on top, written as one undo
+    /// step.
+    pub(crate) fn choose_own_part(&mut self, place: StepPlace, choice: usize) {
+        if let Some(edited) = self.own_editor() {
+            self.edit_own(&edited, StepRowEdit::Choose(place, choice));
+        }
     }
 
     /// An edit of a setting's own editor made as one undo step, a refusal lit in the status.

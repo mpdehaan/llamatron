@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
-use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::commands::dialog::Dialog;
 use llamatron_model::objects::generators::progression::ChordPart;
 use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::chord_lists::ChordList;
@@ -37,11 +37,13 @@ pub struct EditorPage<'a> {
 }
 
 /// What a key or a press does on an editor's place: an edit, with the digits typed on the step so far where it types
-/// one; or a progression's chord asked in the Chord dialog, opened on the list of the cursor's part.
+/// one; a progression's chord asked in the Chord dialog, opened on the list of the cursor's part; or a chord's part
+/// asked among its choices in the list under its cell, by its place.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditorAct {
     Edit { edit: StepRowEdit, typed: Option<String> },
     Choose { home: ChordHome, opens_on: ChordList },
+    Pick { place: StepPlace, dialog: Dialog },
 }
 
 /// An editor's row with its cursor on a place, its lines taking the keys and clicks a pattern's row of their kind
@@ -72,7 +74,7 @@ impl EditorCells<'_> {
                     ChordHome::Progression { edited: self.edited.clone(), chord: place.step };
                 match part_kind(ChordPart::on_line(place.line)?) {
                     RowKind::Chord(opens_on) => Some(EditorAct::Choose { home, opens_on }),
-                    _ => plain(StepRowEdit::Step(place, 1)),
+                    _ => Some(EditorAct::Pick { place, dialog: self.held.choice_dialog(place)? }),
                 }
             }
             (HeldSteps::Progression(_), Some(RowAct::Digit)) => {
@@ -115,18 +117,13 @@ impl EditorCells<'_> {
 }
 
 /// The kind of a pattern's row holding the same part of a chord, whose keys a progression's line of the part takes:
-/// the degree types its digit, the accidental and the inversion step round, the inversion typing its digit too, and the
-/// quality, the tensions and the scale open the Chord dialog.
+/// the degree types its digit, the accidental and the inversion step round and open their list under the cell on a
+/// click, the inversion typing its digit too, and the quality, the tensions and the scale open the Chord dialog.
 fn part_kind(part: ChordPart) -> RowKind {
-    let row = match part {
-        ChordPart::Degree => return RowKind::Number,
-        ChordPart::Accidental => PatternRowWords::ACCIDENTAL,
-        ChordPart::Quality => PatternRowWords::CHORD,
-        ChordPart::Tensions => PatternRowWords::TENSION,
-        ChordPart::Scale => PatternRowWords::CHORD_SCALE,
-        ChordPart::Inversion => PatternRowWords::INVERSION,
-    };
-    RowKind::of(row)
+    match part {
+        ChordPart::Degree => RowKind::Number,
+        _ => RowKind::of(part.pattern_row()),
+    }
 }
 
 impl Grid for EditorCells<'_> {
@@ -160,7 +157,7 @@ impl Grid for EditorCells<'_> {
     }
 
     /// A click on a place, wherever the cursor stood, does what it does on a pattern's row of the same kind: it flips a
-    /// switch or a cell's accent, and steps a chord's accidental or inversion on, which have no picker here yet.
+    /// switch or a cell's accent, and opens a chord's accidental's or inversion's choices in the list under the cell.
     fn click(&self, click: CellClick) -> Option<EditorAct> {
         self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
     }

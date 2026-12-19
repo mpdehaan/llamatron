@@ -27,9 +27,9 @@ use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::prompts::Reply;
 
 use super::*;
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
-use crate::testing::UiDescriptionReader;
+use crate::testing::{cell_dropdown, UiDescriptionReader};
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
@@ -545,19 +545,6 @@ fn a_double_click_on_a_toggle_flips_it_once() {
     assert_eq!(set(&window), flipped, "the second click flips nothing");
 }
 
-/// The row of choices' picker, where one is open in the dropdown under the cell the grid's cursor outlines: its rows.
-fn cell_dropdown(window: &mut UiWindow) -> Option<Vec<Vec<String>>> {
-    let cursor = window.describe_page().cursor();
-    match window.subwindow() {
-        UiSubwindowDescription::Dropdown { anchor, list, .. }
-            if Some(anchor) == cursor.map(UiDropdownAnchor::DrawingCursor) =>
-        {
-            Some(list.rows.iter().map(|row| row.cells.clone()).collect())
-        }
-        _ => None,
-    }
-}
-
 /// One click on a row of choices away from the cursor opens its choices in the dropdown under the cell, changing
 /// nothing, and moves the cursor onto it (3373 B); the choice clicked is written to the step.
 #[test]
@@ -568,7 +555,7 @@ fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell() {
     click_step(&mut window, accidental, step, UiClickCount::Single);
     assert_eq!(set(&window), before, "nothing changes until a choice is made");
     assert_eq!(cursor_row(&window), (RowName::Row(accidental), step), "the cursor moves there");
-    let rows = cell_dropdown(&mut window).expect("the picker stands under the cell");
+    let rows = cell_dropdown(&window).expect("the picker stands under the cell");
     let sharp = Accidental::SHARP;
     let place = rows.iter().position(|row| row.first().map(String::as_str) == Some(sharp));
     let place = place.expect("sharp offered");
@@ -599,7 +586,7 @@ fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
     click_step(&mut window, accidental, step, UiClickCount::Single);
     click_step(&mut window, accidental, step, UiClickCount::Double);
     assert_eq!(set(&window), before, "nothing changes until a choice is made");
-    assert!(cell_dropdown(&mut window).is_some(), "the picker stands open under the cell");
+    assert!(cell_dropdown(&window).is_some(), "the picker stands open under the cell");
 }
 
 /// A statement's part of choices, such as a Mute When's draw, asked by two clicks, stands in the dropdown under its
@@ -622,7 +609,7 @@ fn a_double_click_on_a_statements_part_opens_its_picker_under_the_cell() {
     let asked = window.session.prompt().map(|state| state.dialog().clone());
     let Some(dialog) = asked else { panic!("no picker") };
     assert!(matches!(dialog.input(), Some(DialogInput::Choice(_))), "a choice: {dialog:?}");
-    assert!(cell_dropdown(&mut window).is_some(), "the picker stands under the cell");
+    assert!(cell_dropdown(&window).is_some(), "the picker stands under the cell");
 }
 
 /// One click on a chord's row only moves the cursor, and two open the Chord dialog, as before (3373 B leaves it).

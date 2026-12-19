@@ -181,7 +181,7 @@ impl RowQuestion {
 }
 
 /// A picker under a title, a row each choice as shown, answered by the choice's place, opening on the current one.
-fn choice_prompt(title: &str, shown: Vec<String>, current: usize) -> Dialog {
+pub(crate) fn choice_prompt(title: &str, shown: Vec<String>, current: usize) -> Dialog {
     let rows = (0..)
         .zip(shown)
         .map(|(at, shown)| ChoiceRow { cells: vec![shown], answer: Answer::Number(at) });

@@ -35,7 +35,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
-use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
@@ -714,6 +714,20 @@ impl UiDescriptionReader {
 impl Default for UiDescriptionReader {
     fn default() -> UiDescriptionReader {
         UiDescriptionReader::new()
+    }
+}
+
+/// The choices' list open in the dropdown under the cell a drawing's cursor outlines, such as a pattern's row of
+/// choices': its rows' cells; none where no such dropdown is open.
+pub fn cell_dropdown(window: &UiWindow) -> Option<Vec<Vec<String>>> {
+    let cursor = window.describe_page().cursor();
+    match window.subwindow() {
+        UiSubwindowDescription::Dropdown { anchor, list, .. }
+            if Some(anchor) == cursor.map(UiDropdownAnchor::DrawingCursor) =>
+        {
+            Some(list.rows.iter().map(|row| row.cells.clone()).collect())
+        }
+        _ => None,
     }
 }
 
