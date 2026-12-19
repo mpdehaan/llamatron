@@ -59,33 +59,39 @@ impl UiPressOrigin {
     }
 }
 
-/// What a place of the page clicked once showed as it was clicked: its target, the page, whether something stood open
-/// over it, and the place the target stood for.
+/// What a target clicked once showed as it was clicked: the target, the page, whether something stood open over it,
+/// and the place of the page the target stood for, none where it stood for none, as a drawing of the steps the cursor
+/// was not in.
 #[derive(Clone, PartialEq)]
 pub struct UiClickedPlace {
     target: UiTargetId,
     address: PageAddress,
     has_subwindow: bool,
-    place: Focus,
+    place: Option<Focus>,
 }
 
 impl UiWindow {
-    /// Whether a press is the second of two clicks on a place of the page whose first acted there, opening something
-    /// over the page, showing another page or putting something else in the place, as a `+` of Arrange adds a track
-    /// where the `+` stood: it is let be, so that two clicks do what ENTER does. A first click on a place is noted.
+    /// Whether a press is the second of two clicks on a target whose first acted there: opening something over the
+    /// page, as a row of choices' cell opens its picker under it; or, on a place of the page, showing another page or
+    /// putting something else in the place, as a `+` of Arrange adds a track where the `+` stood. It is let be, so that
+    /// two clicks do what ENTER does. A first click is noted.
     pub(crate) fn is_second_click_let_be(&mut self, press: &UiPointerPress) -> bool {
-        let shown = self.page_place(press.target).map(|place| UiClickedPlace {
+        let shown = UiClickedPlace {
             target: press.target,
             address: self.page_address().clone(),
             has_subwindow: self.has_subwindow(),
-            place,
-        });
+            place: self.page_place(press.target),
+        };
         let first = std::mem::take(&mut self.first_click);
         if press.clicks == UiClickCount::Single {
-            self.first_click = shown;
+            self.first_click = Some(shown);
             return false;
         }
-        first.is_some_and(|first| first.target == press.target && Some(first) != shown)
+        first.is_some_and(|first| {
+            let has_opened = !first.has_subwindow && shown.has_subwindow;
+            let has_acted = first.place.is_some() && first != shown;
+            first.target == press.target && (has_opened || has_acted)
+        })
     }
 
     /// A press on a place of the page or a row of the sidebar begins.

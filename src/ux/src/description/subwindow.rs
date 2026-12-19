@@ -131,11 +131,11 @@ pub struct UiTextBox {
     pub is_on_last_line: bool,
 }
 
-/// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; or one of the
-/// top bar's buttons, by its action.
-
+/// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; the cell a
+/// drawing's cursor outlines, by the drawing's target; or one of the top bar's buttons, by its action.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiDropdownAnchor {
     Target(UiTargetId),
+    DrawingCursor(UiTargetId),
     TopBarButton(Command),
 }

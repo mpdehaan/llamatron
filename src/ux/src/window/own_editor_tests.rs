@@ -152,18 +152,18 @@ fn the_arrows_stop_at_either_end_of_the_row() {
 }
 
 #[test]
-fn a_click_moves_the_cursor_and_a_click_on_the_cursors_step_flips_it() {
+fn a_click_on_a_step_away_from_the_cursor_flips_it_and_moves_the_cursor_there() {
     let mut reader = on_rush_steps();
     let step = 2;
     let column = column_of(&reader, step);
     click_switch(&mut reader, column, UiClickCount::Single);
     assert_eq!(cursor_step(&reader), step, "a click moves the cursor");
-    assert_eq!(rush_steps(&reader), None, "and flips nothing");
-    click_switch(&mut reader, column, UiClickCount::Single);
+    assert_eq!(rush_steps(&reader), Some(vec![false, false, true, false]), "and flips the step");
+    click_switch(&mut reader, column, UiClickCount::Double);
     assert_eq!(
         rush_steps(&reader),
         Some(vec![false, false, true, false]),
-        "a click on the cursor flips"
+        "the second of two clicks flips nothing more"
     );
 }
 

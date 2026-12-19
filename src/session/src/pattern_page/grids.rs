@@ -90,18 +90,20 @@ pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> 
     })
 }
 
-/// The act a click makes on a row of a kind, the click having put the cursor on the cell: a click on a cell the cursor
-/// already stood on flips a toggle or steps a row of choices on, as Space does (2472 B); any other single click only
-/// moves the cursor. Two clicks do what ENTER does (2480, 2553), a row of choices opening its picker, and nothing more
-/// where ENTER does what the first click did.
+/// The act a click makes on a row of a kind, the click having put the cursor on the cell, wherever the cursor stood
+/// before: one click flips a toggle as Space does (3374 A) and opens a row of choices' picker under the cell (3373 B);
+/// any other single click only moves the cursor. Two clicks do what ENTER does (2480, 2553), and nothing more where the
+/// first click acted, so that a toggle flips once and a picker opened stays open.
 pub(crate) fn row_click_act(kind: RowKind, is_drum: bool, click: CellClick) -> Option<RowAct> {
-    let cycles = matches!(kind, RowKind::Cycle | RowKind::NumberedCycle);
-    let flips = cycles || matches!(kind, RowKind::Toggle | RowKind::KeyswitchSlot);
-    let first = flips.then(|| row_act(kind, is_drum, Key::Space)).flatten();
-    match (click.is_double, kind) {
-        (false, _) => first.filter(|_| click.is_on_cursor),
-        (true, _) if cycles => Some(RowAct::Choose),
-        (true, _) => row_act(kind, is_drum, Key::Enter).filter(|act| Some(*act) != first),
+    let first = match kind {
+        RowKind::Cycle | RowKind::NumberedCycle => Some(RowAct::Choose),
+        RowKind::Toggle | RowKind::KeyswitchSlot => row_act(kind, is_drum, Key::Space),
+        _ => None,
+    };
+    match click {
+        CellClick::Single => first,
+        CellClick::Double if first.is_some() => None,
+        CellClick::Double => row_act(kind, is_drum, Key::Enter),
     }
 }
 
@@ -232,10 +234,10 @@ impl Grid for RollCells<'_> {
     /// on a note only moves the cursor, where a drag of the note may begin.
     fn click(&self, click: CellClick) -> Option<CellAct> {
         let has_note = self.0.note_place().note_under_cursor.is_some();
-        match (click.is_double, has_note) {
+        match (click, has_note) {
             (_, false) => self.act(Key::Space, ""),
-            (true, true) => Some(CellAct::PickChord),
-            (false, true) => None,
+            (CellClick::Double, true) => Some(CellAct::PickChord),
+            (CellClick::Single, true) => None,
         }
     }
 }
@@ -297,10 +299,10 @@ impl Grid for KitCells<'_> {
     /// asking a lane's number, and nothing more where Space and ENTER do the same, so that a hit put stays (2553).
     fn click(&self, click: CellClick) -> Option<CellAct> {
         let first = self.act(Key::Space, "");
-        match (click.is_double, first) {
-            (false, first) => first,
-            (true, Some(_)) => None,
-            (true, None) => self.act(Key::Enter, ""),
+        match (click, first) {
+            (CellClick::Single, first) => first,
+            (CellClick::Double, Some(_)) => None,
+            (CellClick::Double, None) => self.act(Key::Enter, ""),
         }
     }
 }
@@ -331,13 +333,11 @@ impl<'a> PatternPage<'a> {
 
     /// A press of the pointer on a cell of the grid the page shows, at the cursor's place a front end found under the
     /// pointer, with the level of the gauge it stands at where it found one: the cursor put there, and what the press
-    /// does there, by whether the cursor already stood on it.
+    /// does there, wherever the cursor stood before (3374 A).
     pub fn press(&self, at: PatternCursor, press: PointerPress, level: Option<i64>) -> CellPress {
         let mut view = self.view.clone();
         view.go_to(at);
-        let page = PatternPage { view: &view, ..*self };
-        let is_on_cursor = page.grid().place() == self.grid().place();
-        let act = page.grid().press(press, is_on_cursor, level);
+        let act = PatternPage { view: &view, ..*self }.grid().press(press, level);
         CellPress { view, act }
     }
 

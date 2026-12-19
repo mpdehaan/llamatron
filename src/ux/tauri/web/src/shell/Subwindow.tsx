@@ -17,10 +17,12 @@ import {
   type UiSubwindowStyle,
   UiSubwindowStyleValues,
   type UiTextBox,
+  RoleValues,
 } from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
+import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { keepInView } from '../widgets/scrolling';
 
@@ -116,10 +118,16 @@ function DialogBox({ box }: { box: UiTextBox }) {
   );
 }
 
-/** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, or one of
- * the top bar's buttons by its action. */
+/** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, the
+ * outline of a drawing's cursor among the drawing's shapes, or one of the top bar's buttons by its action. */
 function anchorSelector(anchor: UiDropdownAnchor): string {
-  return 'Target' in anchor ? `[data-target="${anchor.Target}"]` : `.top-bar [data-action="${anchor.TopBarButton}"]`;
+  if ('Target' in anchor) {
+    return `[data-target="${anchor.Target}"]`;
+  }
+  if ('DrawingCursor' in anchor) {
+    return `[data-target="${anchor.DrawingCursor}"] .${SHAPES_CLASS} .${roleClass(RoleValues.Cursor)}`;
+  }
+  return `.top-bar [data-action="${anchor.TopBarButton}"]`;
 }
 
 /** The thing a dropdown opened from, by where the page finds it: the last drawn so, as the page shown stands over
@@ -196,7 +204,7 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
   }
   return (
     <div
-      class={'Target' in subwindow.anchor ? 'dropdown' : 'dropdown top-bar-dropdown'}
+      class={'TopBarButton' in subwindow.anchor ? 'dropdown top-bar-dropdown' : 'dropdown'}
       ref={frame}
       data-anchor={anchor}
       data-leaving-closes={subwindow.leaving_closes ?? undefined}

@@ -46,12 +46,12 @@ pub enum PointerPress {
     SecondaryClick,
 }
 
-/// A click of the main button on a cell of a grid: whether it is the second in quick succession, and whether the
-/// cursor already stood on the cell.
+/// A click of the main button on a cell of a grid: the first, or the second in quick succession. What it does never
+/// hangs on where the cursor stood before it (3374 A).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CellClick {
-    pub is_double: bool,
-    pub is_on_cursor: bool,
+pub enum CellClick {
+    Single,
+    Double,
 }
 
 /// A grid of cells the cursor stands on one of, steps across and lines down.
@@ -84,8 +84,8 @@ pub trait Grid {
         None
     }
 
-    /// What a click of the main button does on the cell under the cursor, the click having put the cursor there; none
-    /// where it only moves the cursor.
+    /// What a click of the main button does on the cell under the cursor, the click having put the cursor there,
+    /// wherever it stood before; none where it only moves the cursor.
     fn click(&self, _click: CellClick) -> Option<Self::Act> {
         None
     }
@@ -100,20 +100,15 @@ pub trait Grid {
     /// level of the gauge it stands at where it stands on one: the secondary button does what `Bksp` does, on every
     /// grid (2550 B, 2552 B); the main button on a gauge sets the level there (2571 A, 2572 A); any other click is
     /// each grid's own.
-    fn press(
-        &self,
-        press: PointerPress,
-        is_on_cursor: bool,
-        level: Option<i64>,
-    ) -> Option<Self::Act> {
-        let is_double = match press {
+    fn press(&self, press: PointerPress, level: Option<i64>) -> Option<Self::Act> {
+        let click = match press {
             PointerPress::SecondaryClick => return self.act(Key::Backspace, ""),
-            PointerPress::Click => false,
-            PointerPress::DoubleClick => true,
+            PointerPress::Click => CellClick::Single,
+            PointerPress::DoubleClick => CellClick::Double,
         };
         match level {
             Some(level) => self.level_act(level),
-            None => self.click(CellClick { is_double, is_on_cursor }),
+            None => self.click(click),
         }
     }
 

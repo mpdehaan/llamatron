@@ -26,6 +26,8 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::{TopBarPart, TOP_BAR_LEAVING, TOP_BAR_ORDER};
 use llamatron_model::commands::command::Command;
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_ux::actions::hint;
@@ -98,8 +100,9 @@ const LARGER_PATTERN_WINDOWS: [(u32, u32); 3] = [PICTURES_WINDOW, LARGE_WINDOW, 
 /// The keys that make the glass's type a size smaller and a size larger, by the web engine's names.
 const SMALLER_TYPE: &str = "Control+-";
 const LARGER_TYPE: &str = "Control+=";
-/// The pictures of a pattern's Grid tab, and of F1's keys list over it.
+/// The pictures of a pattern's Grid tab, of its Accidental's picker open under a cell, and of F1's keys list over it.
 const GRID_PICTURE: &str = "pattern_grid.png";
+const CHOICES_PICTURE: &str = "pattern_grid_choices.png";
 const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid.png";
 /// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
 const CUT_RULE: &str = "16:";
@@ -506,12 +509,42 @@ fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[UNDO]);
     let undone = shown(walk);
     walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");
+    a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk);
     let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
     let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_PICTURE) });
     walk.tour.press(&[KEYS_LIST]);
     let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_KEYS_PICTURE) });
     walk.tour.press(&[KEYS_LIST]);
     walk.leave();
+}
+
+/// On a pattern's Grid tab, the cursor on the first step's Degree, which `]` gives a note so that its Accidental can be
+/// chosen: one click on the Accidental row's first cell opens its choices in a dropdown standing just under the cell,
+/// lined up with it (3373 B), its picture saved; ESC closes it, and Undo takes the note away.
+fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell(walk: &mut UiMainPaths<'_>) {
+    walk.tour.press(&[STEP_UP]);
+    let label = row_label(PatternRowWords::ACCIDENTAL).to_string();
+    let clicked: UiRowCellClicked = walk.tour.ask(&UiDoorStep::ClickRowCell { label });
+    if let Some(error) = clicked.error {
+        return walk.tour.fault(error);
+    }
+    let shown = clicked.subwindow;
+    let is_under = shown.as_ref().is_some_and(|shown| shown.is_in_place && !shown.rows.is_empty());
+    walk.tour.expect(is_under, format!("the Accidental's picker stands under no cell: {shown:?}"));
+    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
+    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(CHOICES_PICTURE) });
+    walk.tour.press(&[ESC]);
+    let closed: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    walk.tour
+        .expect(closed.is_none(), format!("ESC leaves the Accidental's picker open: {closed:?}"));
+    walk.tour.press(&[UNDO]);
+}
+
+/// What a click on a row's cell left open: the subwindow, none where it opened none; or why no cell was clicked.
+#[derive(Deserialize)]
+struct UiRowCellClicked {
+    subwindow: Option<crate::UiSubwindowShown>,
+    error: Option<String>,
 }
 
 /// The Patterns mode's hint under the pointer, and its patterns' names, in the tests' set.

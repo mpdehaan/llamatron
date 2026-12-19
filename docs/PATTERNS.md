@@ -223,9 +223,11 @@ Type digits to enter a number. The other keys depend on the row. A row shows
 | On or off | `Space` or `ENTER`, `Bksp` for off |
 | Choice | `Space` or `ENTER` for the next, `[`, `]`, `Bksp` for none; on Inversion a digit, `0` for none |
 
-A click moves the cursor. A second click on the cell the cursor is on turns a
-row that is on or off, or steps a choice on, as `Space` does. A double click
-does what `ENTER` does, and on a choice opens a picker of its values. A right
+A click moves the cursor to the cell clicked, wherever the cursor was. A click
+on a row that is on or off turns it, as `Space` does. A click on a choice opens
+a list of its values right under the cell, and a click on a value there
+chooses it. On any other row a double click does what `ENTER` does, and a
+statement's part with choices also opens its list under the cell. A right
 click clears the value, as `Bksp` does.
 
 A click at a height of the Degree gauge puts the step's note at that degree.

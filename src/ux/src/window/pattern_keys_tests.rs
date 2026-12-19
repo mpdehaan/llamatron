@@ -618,6 +618,10 @@ fn click_and_edit(
         is_moved.then_some(column)
     })?;
     let (RowName::Row(row), _) = cursor_row(window) else { return None };
+    if window.has_subwindow() {
+        // A row of choices' click opens its picker under the cell (3373 B), which ESC closes before the key.
+        press(window, &[Key::Escape]);
+    }
     assert!(
         is_cursor_at(window, &section.title, line, clicked),
         "{row}'s cursor is drawn where clicked"

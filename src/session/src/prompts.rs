@@ -51,11 +51,13 @@ enum Asking {
     Dropdown(Dropdown, Option<SharedRows>),
 }
 
-/// What a dropdown opened from: a choice field of the page, or the song's button.
+/// What a dropdown opened from: a choice field of the page, the song's button, or the cell under a pattern's grid's
+/// cursor, with the question its choice answers.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Dropdown {
     Field(FieldId),
     Songs,
+    Cell(PageQuestion),
 }
 
 /// What a reply to the prompt led to: the operation's outcome, its result applied, a pattern page's question with its
@@ -241,9 +243,14 @@ impl SetSession {
         self.prompt = Some(PromptState::new(asking, dialog, area));
     }
 
-    /// Ask a pattern page's question by its dialog, waiting on the answer.
+    /// Ask a pattern page's question by its dialog, waiting on the answer: a choice in a dropdown under the cell under
+    /// the grid's cursor, as a choice field's stands under the field (3373 B); a text in its dialog's box.
     pub fn ask_on_page(&mut self, question: PageQuestion, dialog: Dialog) {
-        self.ask(Asking::Page(question), dialog, None);
+        let asking = match dialog.input() {
+            Some(DialogInput::Choice(_)) => Asking::Dropdown(Dropdown::Cell(question), None),
+            _ => Asking::Page(question),
+        };
+        self.ask(asking, dialog, None);
     }
 
     /// Ask a page's field by the box its value is typed in, the box in an area where it has several lines, waiting on
@@ -312,7 +319,9 @@ impl SetSession {
                 request.answers.push(answer);
                 self.run(operation, request).map(Answered::Operation)
             }
-            Asking::Page(question) => Some(Answered::Page(question, answer)),
+            Asking::Page(question) | Asking::Dropdown(Dropdown::Cell(question), _) => {
+                Some(Answered::Page(question, answer))
+            }
             Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field), _) => {
                 Some(Answered::Field(field, answer))
             }

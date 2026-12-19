@@ -100,6 +100,9 @@ impl UiWindow {
                 let table = UiTargetTable::of(self.describe_page().places());
                 Some(UiDropdownAnchor::Target(table.target(&Focus::Field(name.clone()))?))
             }
+            Some(Dropdown::Cell(_)) => {
+                Some(UiDropdownAnchor::DrawingCursor(self.describe_page().cursor()?))
+            }
         };
         let frame = anchor.map_or_else(|| UiPickerFrame::dialog(title), UiPickerFrame::Dropdown);
         Some(UiPicker::new(frame, &FieldPicker::of(&row), prompt).subwindow())

@@ -5,6 +5,7 @@
 //! click on an empty cell of the roll puts a note there as Space does and plays it, a click on a note only moves the
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
 //! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
+//! On the steps one click, wherever the cursor stood, flips a toggle and opens a row of choices' picker under its cell.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
@@ -15,7 +16,7 @@ use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::rows::row_label;
+use llamatron_model::objects::pattern::rows::RowKind;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
@@ -26,7 +27,7 @@ use llamatron_session::open_dialog::OpenDialog;
 use llamatron_session::prompts::Reply;
 
 use super::*;
-use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
@@ -508,42 +509,73 @@ fn is_box_open(window: &UiWindow) -> bool {
     matches!(window.subwindow(), UiSubwindowDescription::Open { text_box: Some(_), .. })
 }
 
-#[test]
-fn a_click_on_a_toggle_away_from_the_cursor_only_moves_the_cursor() {
-    let (mut window, name, step) = on_grid_note();
-    let before = set(&window);
-    click_step(&mut window, PatternRowWords::ACCENT, step, UiClickCount::Single);
-    assert_eq!(cursor_row(&window), (RowName::Row(PatternRowWords::ACCENT), step));
-    assert_eq!(set(&window), before, "the toggle is left as it was");
-    assert!(held(&window, &name, PatternRowWords::ACCENT, step).is_none_or(|on| !on.is_true()));
+/// The window with its cursor put by the keys on a row's cell of a step, as the click put another window's.
+fn by_keys_on(window: &UiWindow) -> UiWindow {
+    let mut by_keys = on_grid_note().0;
+    by_keys.session.navigation.trail_mut().top_mut().pattern =
+        window.session.navigation.trail().top().pattern.clone();
+    by_keys
 }
 
+/// One click on a toggle away from the cursor flips it as Space does there, as one undo step, and moves the cursor
+/// onto it (3374 A).
 #[test]
-fn a_click_on_the_toggle_under_the_cursor_flips_it_as_space_does() {
-    let (mut window, _, step) = on_grid_note();
-    click_step(&mut window, PatternRowWords::ACCENT, step, UiClickCount::Single);
-    let mut by_key = on_grid_note().0;
-    by_key.session.navigation.trail_mut().top_mut().pattern =
-        window.session.navigation.trail().top().pattern.clone();
-    press(&mut by_key, &[SPACE_KEY]);
+fn a_click_on_a_toggle_away_from_the_cursor_flips_it_and_moves_the_cursor_there() {
+    let (mut window, name, step) = on_grid_note();
+    let accent = PatternRowWords::ACCENT;
+    assert!(held(&window, &name, accent, step).is_none_or(|on| !on.is_true()), "off to begin");
     let steps = window.session.document.undo_step_count();
-    click_step(&mut window, PatternRowWords::ACCENT, step, UiClickCount::Single);
-    assert_eq!(set(&window), set(&by_key), "the click flips the toggle as Space does");
+    click_step(&mut window, accent, step, UiClickCount::Single);
+    assert_eq!(cursor_row(&window), (RowName::Row(accent), step), "the cursor moves there");
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
+    let mut by_keys = by_keys_on(&window);
+    press(&mut by_keys, &[SPACE_KEY]);
+    assert_eq!(set(&window), set(&by_keys), "the click flips the toggle as Space does");
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
 }
 
+/// Two clicks on a toggle flip it once, the second doing nothing more.
 #[test]
-fn a_click_on_the_accidental_under_the_cursor_steps_it_as_space_does() {
+fn a_double_click_on_a_toggle_flips_it_once() {
     let (mut window, _, step) = on_grid_note();
-    click_step(&mut window, PatternRowWords::ACCIDENTAL, step, UiClickCount::Single);
-    let mut by_key = on_grid_note().0;
-    by_key.session.navigation.trail_mut().top_mut().pattern =
-        window.session.navigation.trail().top().pattern.clone();
-    press(&mut by_key, &[SPACE_KEY]);
+    let accent = PatternRowWords::ACCENT;
+    click_step(&mut window, accent, step, UiClickCount::Single);
+    let flipped = set(&window);
+    click_step(&mut window, accent, step, UiClickCount::Double);
+    assert_eq!(set(&window), flipped, "the second click flips nothing");
+}
+
+/// The row of choices' picker, where one is open in the dropdown under the cell the grid's cursor outlines: its rows.
+fn cell_dropdown(window: &mut UiWindow) -> Option<Vec<Vec<String>>> {
+    let cursor = window.describe_page().cursor();
+    match window.subwindow() {
+        UiSubwindowDescription::Dropdown { anchor, list, .. }
+            if Some(anchor) == cursor.map(UiDropdownAnchor::DrawingCursor) =>
+        {
+            Some(list.rows.iter().map(|row| row.cells.clone()).collect())
+        }
+        _ => None,
+    }
+}
+
+/// One click on a row of choices away from the cursor opens its choices in the dropdown under the cell, changing
+/// nothing, and moves the cursor onto it (3373 B); the choice clicked is written to the step.
+#[test]
+fn a_click_on_a_row_of_choices_opens_its_picker_under_the_cell() {
+    let (mut window, name, step) = on_grid_note();
+    let accidental = PatternRowWords::ACCIDENTAL;
     let before = set(&window);
-    click_step(&mut window, PatternRowWords::ACCIDENTAL, step, UiClickCount::Single);
-    assert_ne!(set(&window), before, "the click steps the accidental");
-    assert_eq!(set(&window), set(&by_key), "as Space steps it");
+    click_step(&mut window, accidental, step, UiClickCount::Single);
+    assert_eq!(set(&window), before, "nothing changes until a choice is made");
+    assert_eq!(cursor_row(&window), (RowName::Row(accidental), step), "the cursor moves there");
+    let rows = cell_dropdown(&mut window).expect("the picker stands under the cell");
+    let sharp = Accidental::SHARP;
+    let place = rows.iter().position(|row| row.first().map(String::as_str) == Some(sharp));
+    let place = place.expect("sharp offered");
+    let (choices, _) = window.session.picker().expect("the picker is open");
+    window.answer_prompt(Reply::Choice(choices.keys[place].clone()));
+    assert_eq!(held(&window, &name, accidental, step), Some(Data::text(sharp)));
+    assert!(window.session.prompt().is_none(), "the picker closes once chosen");
 }
 
 #[test]
@@ -558,23 +590,53 @@ fn a_double_click_on_a_velocity_asks_its_number_in_a_box() {
     assert_eq!(held(&window, &name, velocity, step), Some(Data::whole(answered)));
 }
 
+/// Two clicks on a row of choices leave its picker open under the cell, the second click let be.
 #[test]
-fn a_double_click_on_a_row_of_choices_opens_its_picker() {
-    let (mut window, name, step) = on_grid_note();
+fn a_double_click_on_a_row_of_choices_leaves_its_picker_open_under_the_cell() {
+    let (mut window, _, step) = on_grid_note();
     let accidental = PatternRowWords::ACCIDENTAL;
-    click_step(&mut window, accidental, step, UiClickCount::Single);
     let before = set(&window);
+    click_step(&mut window, accidental, step, UiClickCount::Single);
     click_step(&mut window, accidental, step, UiClickCount::Double);
     assert_eq!(set(&window), before, "nothing changes until a choice is made");
+    assert!(cell_dropdown(&mut window).is_some(), "the picker stands open under the cell");
+}
+
+/// A statement's part of choices, such as a Mute When's draw, asked by two clicks, stands in the dropdown under its
+/// cell, as every row of choices' picker does.
+#[test]
+fn a_double_click_on_a_statements_part_opens_its_picker_under_the_cell() {
+    let (mut window, _, step) = on_grid_note();
+    let rows = shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern")
+        .page(&window.session.document)
+        .rows()
+        .reachable_rows();
+    let part = rows.iter().find_map(|row| match row {
+        RowName::Row(name) if RowKind::of(name) == RowKind::Statement => Some(name.to_string()),
+        _ => None,
+    });
+    let part = part.expect("a statement's row");
+    click_step(&mut window, &part, step, UiClickCount::Single);
+    click_step(&mut window, &part, step, UiClickCount::Double);
     let asked = window.session.prompt().map(|state| state.dialog().clone());
     let Some(dialog) = asked else { panic!("no picker") };
-    let Some(DialogInput::Choice(choice)) = dialog.input() else { panic!("no picker: {dialog:?}") };
-    assert_eq!(dialog.title, row_label(accidental), "the picker is titled as the row");
-    let sharp = Accidental::SHARP;
-    let place = choice.rows.iter().position(|row| row.cells == [sharp]).expect("sharp offered");
-    let (choices, _) = window.session.picker().expect("the picker is open");
-    window.answer_prompt(Reply::Choice(choices.keys[place].clone()));
-    assert_eq!(held(&window, &name, accidental, step), Some(Data::text(sharp)));
+    assert!(matches!(dialog.input(), Some(DialogInput::Choice(_))), "a choice: {dialog:?}");
+    assert!(cell_dropdown(&mut window).is_some(), "the picker stands under the cell");
+}
+
+/// One click on a chord's row only moves the cursor, and two open the Chord dialog, as before (3373 B leaves it).
+#[test]
+fn a_click_on_a_chords_row_moves_the_cursor_and_a_double_click_opens_the_chord_dialog() {
+    let (mut window, _, step) = on_grid_note();
+    let chord = PatternRowWords::CHORD;
+    let before = set(&window);
+    click_step(&mut window, chord, step, UiClickCount::Single);
+    assert_eq!(cursor_row(&window), (RowName::Row(chord), step), "the cursor moves there");
+    assert!(!window.has_subwindow(), "one click opens nothing");
+    click_step(&mut window, chord, step, UiClickCount::Double);
+    assert!(matches!(window.session.dialog(), Some(OpenDialog::Chord(_))), "the Chord dialog");
+    assert_eq!(set(&window), before, "nothing changes");
 }
 
 #[test]
@@ -744,6 +806,24 @@ fn a_double_click_on_a_kits_velocity_lane_asks_its_number_in_a_box() {
     let answered = 90;
     type_and_answer(&mut window, &answered.to_string());
     assert_eq!(cursor_hit(&window).map(|hit| hit.velocity), Some(HitVelocity::Own(answered)));
+}
+
+/// One click on a kit's Accent lane, the cursor on the voice above it, flips the hit's accent and moves the cursor onto
+/// the lane (3374 A); a second click of two flips nothing more.
+#[test]
+fn a_click_on_a_kits_accent_lane_away_from_the_cursor_flips_the_accent() {
+    let mut window = on_kit();
+    press(&mut window, &[SPACE_KEY]);
+    assert_eq!(cursor_hit(&window).map(|hit| hit.accent), Some(false), "an unaccented hit");
+    let voice = window.session.navigation.trail().top().pattern.kit().voice();
+    let lane = KitCursorRow::Lane { voice, lane: KitLane::Accent };
+    let (target, cell) = kit_cell(&mut window, lane);
+    for clicks in [UiClickCount::Single, UiClickCount::Double] {
+        window.perform(pressed_by(target, cell, UiPointerButton::Main, clicks));
+        window.perform(dragged(target, UiDragPhase::End, cell));
+    }
+    assert_eq!(window.session.navigation.trail().top().pattern.kit(), lane, "the cursor moves");
+    assert_eq!(cursor_hit(&window).map(|hit| hit.accent), Some(true), "the accent flips once");
 }
 
 /// A click on the Velocity lane of a step with no hit puts a hit at the Default velocity there, as Space does.

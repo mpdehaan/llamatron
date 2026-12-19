@@ -42,6 +42,7 @@ const STEP = {
   DragRowOver: 'DragRowOver',
   LetGo: 'LetGo',
   DragDrawing: 'DragDrawing',
+  ClickRowCell: 'ClickRowCell',
   Boxes: 'Boxes',
   Cursor: 'Cursor',
   ScrollGrid: 'ScrollGrid',
@@ -93,6 +94,7 @@ type DoorStep =
   | { step: typeof STEP.DragRowOver; from: string; onto: string }
   | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
+  | { step: typeof STEP.ClickRowCell; label: string }
   | { step: typeof STEP.Boxes }
   | { step: typeof STEP.Cursor }
   | { step: typeof STEP.ScrollGrid }
@@ -415,16 +417,11 @@ async function letGo(): Promise<object> {
 /** The glass's drawing pressed on a character, by its line and column, moved to another and let go there, as a person
  * clicks or drags on it, a click where the two are one: the drawing's lines after. */
 async function dragDrawing(from: [number, number], to: [number, number]): Promise<object> {
-  const drawing = shownGlass()?.querySelector<HTMLElement>('.character-grid[data-target]');
+  const drawing = shownGlass()?.querySelector<HTMLElement>(DRAWING);
   if (!drawing) {
     return { error: 'the glass shows no drawing' };
   }
-  const character = ([line, column]: [number, number]): [number, number] => {
-    const [box, cell, style] = [drawing.getBoundingClientRect(), characterSize(drawing), getComputedStyle(drawing)];
-    const left = box.left + Number.parseFloat(style.paddingLeft) - drawing.scrollLeft + column * cell.width;
-    const top = box.top + Number.parseFloat(style.paddingTop) - drawing.scrollTop + line * cell.height;
-    return middleOf({ left, top, width: cell.width, height: cell.height });
-  };
+  const character = (at: [number, number]) => characterMiddle(drawing, at);
   pointer('pointerdown', drawing, ...character(from));
   if (from[0] !== to[0] || from[1] !== to[1]) {
     pointer('pointermove', drawing, ...character(to));
@@ -435,6 +432,39 @@ async function dragDrawing(from: [number, number], to: [number, number]): Promis
   await lastAnswer;
   await painted();
   return { lines: drawing.textContent.split('\n'), notes: drawnNotes(drawing), edges: drawnStepLines(drawing) };
+}
+
+/** A drawing on the glass that takes the pointer. */
+const DRAWING = '.character-grid[data-target]';
+
+/** The middle of a character of a drawing, by its line and column, where a click on it lands. */
+function characterMiddle(drawing: HTMLElement, [line, column]: [number, number]): [number, number] {
+  const [box, cell, style] = [drawing.getBoundingClientRect(), characterSize(drawing), getComputedStyle(drawing)];
+  const left = box.left + Number.parseFloat(style.paddingLeft) - drawing.scrollLeft + column * cell.width;
+  const top = box.top + Number.parseFloat(style.paddingTop) - drawing.scrollTop + line * cell.height;
+  return middleOf({ left, top, width: cell.width, height: cell.height });
+}
+
+/** A click on the first step's cell of the row a label names, in whichever of the glass's drawings draws it, the cell
+ * found right of the first line drawn at the left of a step down that row: the subwindow open after, none where none
+ * is. */
+async function clickRowCell(label: string): Promise<object> {
+  const drawings = [...(shownGlass()?.querySelectorAll<HTMLElement>(DRAWING) ?? [])];
+  for (const drawing of drawings) {
+    const line = drawing.textContent.split('\n').findIndex((text) => text.includes(label));
+    const edges = drawnStepLines(drawing).filter((edge) => edge.top <= line && line <= edge.bottom);
+    if (line < 0 || edges.length === 0) {
+      continue;
+    }
+    const column = Math.min(...edges.map((edge) => edge.column)) + 1;
+    const [x, y] = characterMiddle(drawing, [line, column]);
+    pointer('pointerdown', drawing, x, y);
+    pointer('pointerup', drawing, x, y);
+    await lastAnswer;
+    await painted();
+    return { subwindow: subwindow() };
+  }
+  return { error: `no drawing on the glass draws a row of steps named ${label}` };
 }
 
 /** The roles of the lines a drawing draws down at the left of its steps. */
@@ -1533,6 +1563,7 @@ const POINTER_STEPS = [
   STEP.DragRowOver,
   STEP.LetGo,
   STEP.DragDrawing,
+  STEP.ClickRowCell,
   STEP.DoubleClick,
   STEP.ClickToggle,
   STEP.ClickShade,
@@ -1567,6 +1598,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return letGo();
     case STEP.DragDrawing:
       return dragDrawing(step.from, step.to);
+    case STEP.ClickRowCell:
+      return clickRowCell(step.label);
     case STEP.DoubleClick:
       return doubleClick(step.text);
     case STEP.ClickToggle:

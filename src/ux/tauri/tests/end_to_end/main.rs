@@ -297,6 +297,7 @@ pub enum UiDoorStep {
     DragRowOver { from: String, onto: String },
     LetGo,
     DragDrawing { from: (u32, u32), to: (u32, u32) },
+    ClickRowCell { label: String },
     Boxes,
     Cursor,
     ScrollGrid,

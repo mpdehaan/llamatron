@@ -70,10 +70,10 @@ impl EditorCells<'_> {
             (HeldSteps::Progression(_), Some(RowAct::Choose)) => {
                 let home =
                     ChordHome::Progression { edited: self.edited.clone(), chord: place.step };
-                let RowKind::Chord(opens_on) = part_kind(ChordPart::on_line(place.line)?) else {
-                    return None;
-                };
-                Some(EditorAct::Choose { home, opens_on })
+                match part_kind(ChordPart::on_line(place.line)?) {
+                    RowKind::Chord(opens_on) => Some(EditorAct::Choose { home, opens_on }),
+                    _ => plain(StepRowEdit::Step(place, 1)),
+                }
             }
             (HeldSteps::Progression(_), Some(RowAct::Digit)) => {
                 let digit = key.character()?.to_digit(DECIMAL)?;
@@ -159,7 +159,8 @@ impl Grid for EditorCells<'_> {
         self.edit_of(row_act(self.kind(), IS_DRUM, key), key, typed)
     }
 
-    /// A click on the place the cursor stands on flips a switch or a cell's accent, as on a pattern's switch row.
+    /// A click on a place, wherever the cursor stood, does what it does on a pattern's row of the same kind: it flips a
+    /// switch or a cell's accent, and steps a chord's accidental or inversion on, which have no picker here yet.
     fn click(&self, click: CellClick) -> Option<EditorAct> {
         self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
     }
@@ -221,9 +222,8 @@ impl EditorPage<'_> {
     /// A press of the pointer on a place, at the level of its gauge where it stands on one: the cursor put there, and
     /// what the press does there as the row's grid says.
     pub fn press(&self, place: StepPlace, level: Option<i64>, press: PointerPress) -> EditorPress {
-        let is_on_cursor = place == self.cursor();
         let pressed = EditorPage { place, ..*self };
-        let act = pressed.cells().and_then(|cells| cells.press(press, is_on_cursor, level));
+        let act = pressed.cells().and_then(|cells| cells.press(press, level));
         EditorPress { place, act }
     }
 
