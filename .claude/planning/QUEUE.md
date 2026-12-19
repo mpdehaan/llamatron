@@ -788,57 +788,6 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
 
-### B. Velocity (1530 A, 1531 A), its own commit
-- The song gets a "Default velocity" setting, default 100, declared beside the song. A track's Default velocity is
-  blank unless set, meaning "from the song".
-- The instrument has no velocity or accent settings of its own (the user: the merged track and instrument must not have
-  two places for them): the instrument's Default velocity, Accent and Velocity (%) go, with their readers
-  (Song::default_velocity_of, Song::accent_of and the velocity percentage's), leaving the track's alone. Every set that
-  sets them on an instrument is moved by a one-time program, no migration code; 1588 A: 26_accents' bass track gets Default
-  velocity 84 and Accent 35 (25 + 10). Any other set found setting them on an instrument is reported to the coordinator
-  before it is moved.
-- A step with no velocity of its own, played in a clip, plays at its track's Default velocity, else the song's. A
-  pattern heard by Listen with no track (unattached) plays at the song's.
-- 1586 A: Listen on a pattern's page reached from a clip or a track plays at that track's Default velocity; the song's
-  only where no track is known.
-  note::DEFAULT_VELOCITY (127) stops being the fallback; remove it where only that fallback used it, and check what the
-  importers and the engine's shapes use it for.
-- Record the new answers with --record-approved-export-change in the same commit; report how many sets changed.
-- On the Grid, Bksp clears a step's velocity; a blank velocity shows "?" in light gray.
-- New patterns and new steps never store a literal velocity. Check every path that makes one (new-pattern, clip and
-  track paths, munges, the song wizard) and report any that store one.
-- Unset never means 0, off or silent; a velocity of 0 behaves as it does today. Check every reader: the engine,
-  exports, munges, shapes, accent, importers, the Grid's gauge, the Roll.
-- Tests: Bksp shows "?"; an unset step plays at the song's default, not silently; changing the song's default is heard
-  through the export; a step at 0 still behaves as 0.
-- First read the velocity part of .claude/notes/music_theory/ and name one musical risk. Done; answered 1572 A: the
-  song's default is 100; when recording the new answers, list every set with typed-in velocities between 100 and 127.
-
-### C. The dead-code target (1534 A) and its removals
-Done: the target (d2b3cfcb9) and the removals (b04ff2cd9). The items only tests use stay, built for tests only
-(1589 B), and Setlist::empty stays (1590 B); the rule calling them obsolete is deleted. Left on purpose: NamedProgressionWords::POP (the screenshots use it); Text::is_empty (clippy wants it beside len()); the copies
-steps_window and window_of_steps go with the text UI.
-
-### E. The Roll's and the Grid's header (1526 A, 1527 A, 1525 B)
-- The pattern's own fields in one row above the drawing: Kind and Scale (shown, not editable), Steps, Step size, Time,
-  Direction and Entry. Scale length stays on Details only.
-- A click puts the cursor on a field; Up from the drawing's top row goes onto the fields; each edits as on Details.
-  The text UI keeps its text header.
-- Kind's labels become "Melodic", "Drum voice" and "Drum kit" (labels.rs MSG_NORMAL_KIND, MSG_DRUM_KIND,
-  MSG_KIT_KIND; the user, with item I's 2302, which lane3 builds now, every error message and shown text naming a
-  kind consistent with them; 2302b A: the pattern editor's "Kit" tab stays "Kit"; 2303 B: a clip cell's marks go to
-  the right edge together), with a lock rule and a reason text.
-- The session's drawing needs a way to leave out the header lines (roll_body, steps_drawn, kit_body;
-  LINES_AROUND_ROWS). The fields are built in looks/bespoke/pattern.rs describe(); the drawing's room subtracts them.
-- The "steps 1-12 ›" line (1574 A): on its own line directly under the field row, right-aligned over the drawing.
-- Test clicking and editing each field on each tab; pictures.
-
-### F. The Roll's play head (built with LCD, not before)
-A thin vertical beam of light across the roll's height, like a fine laser, moving smoothly with the playing position,
-built so the glow (K) reuses it. The user: "be sure the playback head works on listening to patterns consistently as
-well, where currently it does not in piano roll": the play head shows whenever the pattern sounds, by Listen as by the
-song playing, on the Roll as on the Grid and the Kit, one rule for every view.
-
 ### G. Status messages on the page's title bar (the user, 3272, replacing the flash of 1529)
 - "we don't need the flash. We can print everything on the status bar one space after the part that normally would
   say things like "EDITING Scene: foo" like "EDITING Scene: foo | status message" if there ever was a status message.
@@ -862,58 +811,29 @@ first. Picture after.
 - "Drum" and "Drum kit" everywhere a drum voice track or kit track is named or offered; send the list of places.
 - Pictures of Arrange.
 
-### J. The scale page's keyboard
-An octave before and after the scale's octave, each starting at C; only the middle octave's scale notes lit; the root
-marked once. Pictures for C major and G major.
-
-### K. The glow (built with LCD, not before)
-Built once; pictures on green, blue, red and white glass sent before landing.
-- The playing step lights as if a white LED glowed beneath the glass under its cells (bleeding a little past their
-  edges, through the scanlines), on an instrument's preview pattern, the Grid and the Roll; calm, never strobing; never
-  like an unavailable cell's gray or the cursor.
-- The Roll's play head (F) in the same glow.
-- Chords on the Roll: every note a step's chord sounds drawn on its pitch row, as the text UI's roll does.
-- Arrange: the playing scene's header and playing clips glow slightly from underneath (no glow for queued clips, no
-  pulsing); a laser scan line moves across each playing clip's cell and the playing scene at how far through it is,
-  starting over when it restarts, under all the text.
-
-### L. The pattern's kind in the sidebar's Patterns list
-- An icon at each row's far right edge, in one column: a small piano keyboard (melodic), the drum (drum), the steel
-  drum (drum kit), as on the pattern page's tabs.
-- A new pattern made where its kind isn't known ("+ Add", A) asks melodic, drum or drum kit, then its name; from a clip
-  or track it doesn't ask. Tests for both paths and every icon.
-
-### M. A pattern dropped on Arrange's "+" places
-- On its side's "+" track column: a track of the fitting kind (melodic; drum voice for a drum pattern; kit for a drum
-  kit pattern), named and set up as "+" does, with the clip on the row dropped on. The other side's column refuses,
-  with its reason.
-- On the "+" scene row under a track: a new scene, with the clip. Where both cross: both.
-- One undo step; the drop place drawn as for other drops; each case tested as a person drags it, with undo.
-
 ### Order of the port's pages (1908 A)
 No page of the port is built by hand before the design's N5 (the model declaring pages, tabs, blocks, tables, lists,
 modes, bars and menus) has landed; each page of E, I, J, L, M, N and the wiring plan's steps is then built on those
 declarations. The design's N9 is dropped (the text UI is not built; legacy/ is deleted in Z) and N11 is folded into
 LCD.
 
-### N. Smaller items
-1. A test that [ and ] step through the bar lengths a shape's Over and a generator's Every offer.
-2. Labels that read as raw text (e.g. Multitap's "FX {number} tap {tap} time"), fixed with the text UI's words; one test
-   over every registry.
-3. Multitap's per-tap settings in a second column.
-4. Step 19's rest: modulators; the keyswitch map (FieldTable); the sound picker with listening; the session's gaps
-   between a sound tab's rows; a Preview pattern button left of Listen, with its feature.
-5. Step 12's gaps: the window title "llamatron" from a named constant (1501 C); remembered folders.
-6. Step 7's gaps: export from the command line, the listings, choosing the sound output.
-7. The wiring plan's steps 21, 22, 23, 25, 26, 29, 30 and 31 from scratch/UX_WIRING_PLAN.md, in that order (24 was
-   cancelled; 27, the song wizard, comes after LCD; 28 moved after LCD; 32 to 34 at the end). Each step's design is
-   brought to the coordinator before it is built. The user (3260): "Import MIDI should be whatever the previous version
-   did, nothing extra, if anything is extra, move that after the LCD glass project. Export can be synchronous like it
-   did before, and progress bar and where files went and other upgrades can come after the LCD glass project." So 25
-   is the export as the text UI did it, synchronous; 26 is the import as the text UI did it, nothing more.
-8. The Offsets editor (1517 A) and the SID's Arpeggio: a strip of slots like the draws page. Send Q-c (a page or a
-   dialog), Q-d (one strip for Offsets and the draw page) and Q-e (keys to add and remove a step; the text UI uses I
-   and D) when you get here. Leave the PowerCart's and Pocket's arps alone (SYN-175).
+### N. The port's items not yet working (a read-only scan of 2026-12-19; the rest of the old list is built), right after the bug fixes (the user)
+Each run checks its item against the code first; "unchecked" ones may be built already.
+1. A test that [ and ] step through the bar lengths a generator's Every offers (Over's is built).
+2. Labels that read as raw text, one test over every registry (Multitap's are fixed; the rest unchecked).
+3. The sound picker heard as its cursor moves (today `L` must be pressed for each sound); the gaps between a sound
+   tab's rows (unchecked).
+4. The window title "llamatron" from a named constant (1501 C; unchecked).
+5. A scale's page with its pickers (step 22; the keyboard is built, the pickers unchecked).
+6. Reconfigure (step 23): the text UI's Reconfiguration picker has no match in the window; bring the user what it
+   offered before building, since Details and the S and O keys now cover part of it.
+7. A MIDI file dropped on the window opens it in Import MIDI (step 26; today a drop opens only a set file).
+8. Step 31: the zoom and the sidebar's width remembered between runs; the startup and shutdown sounds (silent in every
+   test); the audit of keys (a table of every key beside the window's action).
+Built and removed (2026-12-19): modulators, Preview pattern, the generators' editors (21), a groove's cells, the
+draws' slots, the Notes, Munge and its tabs, Size, Load over, Export (25), Import MIDI's dialog (26), recording (30),
+Multitap's labels and second column, remembered folders, export from the command line, choosing the sound output, the
+Offsets and Arpeggio strips, Help wider and sorted; 29 (visualizers) dropped by the user.
 9. Rework every demo per EX33 (.claude/format/EXAMPLES.md), starting with 05_voice_leading on its Chords tab's Voice
    leading; compare exports and report any difference before recording; send 05's new sentence first; report which
    examples still use "More Generators", and why.
@@ -963,43 +883,50 @@ Order of what is left (the user, 2026-12-17: "arrange and the sidebar sooner tha
 before the sidebar also"): the time signature's lines and Grouping (building); the Roll's taller rows (3316 A); step 6,
 Arrange; step 8, the sidebar; then step 5's batch 3 (the keyboards) and batch 4 (dialogs, pickers, tables); the
 keyswitch lights and the step dialogs' tour pictures; step 7, the curves (its details to the user first).
-NEXT, before all else (3402 A, the user, 2026-12-18): the power button is only a cosmetic simulation (DESIGNS.md
-LCD.17): it plays the power-down animation and leaves the glass dark, the program running and nothing lost; any key or
-click plays the boot and brings the box back; it never quits, never asks about saving. Undo a533f4858's quitting
-(ux/src/window/mod.rs power_off, the page's close request after the shutdown, its tests and the boot tour). The
-power button's command, power_off and the boot's files (ux/src/description/boot.rs, web/src/shell/Boot.tsx) each say
-in their first comment that the power button is only a cosmetic simulation. Every brief touching the boot or the
-power button repeats this.
-FIRST after the sidebar (3381 A, the user, 2026-12-18: "implement all of this next"): (a) every page's header shows
-the path from Arrange in place of "EDITING SCENE: intro", pages only, never a tab (the user), worded as the user
-wrote it: `ARRANGE > Clip for (Track: chords, Scene: intro) > PATTERN: bounce`, where ARRANGE, the clip's part in
-parentheses "(Track: chords, Scene: intro)" (one link, to the clip's page, since a clip has no name; an optional clip
-name may come later) and bounce are each underlined and clickable, the page already shown included (3383, the user);
-The first part reads ARRANGE (the user changed HOME back, 2026-12-18), opens Arrange, and starts every page's path,
-a page opened from the sidebar or the top bar included (3388, the user). 3389 B: a field's own editor page adds a part
-named for the setting, e.g. `ARRANGE > … > GROOVE: swing > Cells`; a click on "swing" leaves the Cells page back to
-the groove's page. 3391 A: the path is the whole trail of open pages, e.g. on chords, bounce opened from the
-sidebar reads `ARRANGE > TRACK: chords > PATTERN: bounce`, and ESC goes back to chords as today. 3390 A: sideways scrolling shows the same scroll mark along the bottom edge. 3384 A: every page reads one way, `ARRANGE > SCENE: intro`, `ARRANGE > TRACK: chords`, a pattern from the sidebar
-`PATTERN: bounce`, each name underlined; each part a person can click is underlined, and a click
-goes there; (b) the top bar's Back button (3314 A) right after Back to Arrange, its face "← Esc" (one arrow
-character), doing what ESC does; (c) Arrange's button stays lit while another page is shown.
-The top bar's save (the user, 2026-12-18): the "unsaved set" mark is removed; the Save button is dimmed while
-everything is saved, and lit once there is something to save; dimmed, it is still clickable and still saves (the
-user), unlike a dimmed button elsewhere, which does nothing.
-The top bar in a narrow window (the user, 2026-12-18): every button shows while there is room; as the window narrows,
-these leave in this order: the color strip, the power button, the paint roller, Back to Arrange, Back (the header's
-path now does their work), the file's settings, the song picker, the wizard, Import MIDI. This sets aside, for the
-top bar by the user's word, INTERFACE.md's "nothing is cut off or hidden, however small the window" (2932 A); each
-one's key still works. 3397 B (the user): the least width goes to about 1024 if that works with only the listed
-buttons leaving (the rest of the top bar whole, every page holding the layout rules there); if it does not, measure
-the least width that does and bring it to the user.
-3395 A (the user): "← Esc"'s arrow is drawn as the same arrow icon "←A" uses, so the two back buttons match; the
-window's least width grows by the few pixels it needs.
-The header's path (the user, 2026-12-18): a small filled circle and a space at the very start of the path, in the
-color of the kind of page shown (Patterns red), tying the path to the sidebar's modes and the top bar's color strip
-(a color on the glass by the user's word, as INTERFACE.md's glass rule allows when the user suggests it; 3394 (the
-user): the path's circle, on the page side, takes the color the top bar's strip shows on that page. The same circle and a space stand before the sidebar's heading, in its mode's color
-(e.g. "● GROOVES" orange, "● PATTERNS" red) (the user).
+Typing in place (the user, 2026-12-18): a double click on a sidebar row (a pattern, and every other sidebar object
+that can be renamed) renames it right there in the list, not in a dialog. Every field a person types text or a number
+into is typed into in place, without a dialog (as 3375 for a grid's cells), shown so that it is obvious a value can be
+typed there. 3417 A (the user): at rest a faint dotted line under a typed field's value; while typing it is boxed with
+the cursor's heavy outline and shows a blinking caret; ENTER or a double click starts typing, ENTER keeps the value,
+ESC puts it back.
+The sidebar's group filter removed (the user, 2026-12-18): the group headings do its work, so the filter beside the
+search box goes, with everything only it used; the search box takes the row; the headings always show where the set
+has a named group (they showed only under "(all)").
+The sidebar's Copy button (the user, 2026-12-18): the sidebar's foot gains Copy, right after Add, in every mode whose
+list can copy (for Patterns: Add, Copy, Group, Delete); dimmed where the row under the cursor cannot be copied; it does
+what the list's C does; declared in the model's SIDEBAR_FOOT.
+The top bar's buttons (the user, 2026-12-18): every top-bar button is one height; the mode buttons above the sidebar
+are drawn as tall as the others, such as Back to Arrange.
+On the interface lane (the user, 2026-12-18): check whether H (Arrange leaves out the drums' "+" column on
+incoming_message) and bug 1618 (two WAV exports at once crash; 1620 A refuses a second while one runs) are still
+open; reproduce each first, fix any that remains as its entry says, and drop each that is fixed, naming the commit.
+3418 (the user): the refusal of a pattern dropped or pasted on a clip of another kind reads "<kind> patterns
+cannot be applied to <kind> tracks", the pattern's kind and the track's kind from the kinds' own names, no
+parentheses (the user), e.g. "melodic patterns cannot be applied to drum tracks"; one text for Arrange's paste and drop and a
+clip's Patterns list, replacing MSG_PASTE_CLIP_AMONG_ITS_KIND.
+3414 A (the user): a top-bar button removed in a narrow window is skipped by keyboard navigation; a person cannot
+select a button that is not drawn (the page tells the session which buttons are shown).
+3413 A (the user): a group line is plainly heavier than a beat line (e.g. 3 px), the bar's double line above it;
+the same groupings show on the pattern grid (rows view) and the kit editor as on the Roll. 3415 A: the whole song
+button is removed at its place in the order. 3416 (the user): the color strip's least width is about 7 characters,
+and nothing is printed on it any more (its status text is noise; errors are dialogs); a later display on the
+glass's foot only on the user's word.
+The Grouping fault, again (the user, 2026-12-18, after run 212 could not reproduce it): the user started from a 4/4
+pattern and switched to 7/8 or a more unusual meter; "sometimes it would change the grouping and sometimes it
+wouldn't". Next run after the clip Patterns list drag, at high effort: from 4/4, set each meter the Time signature
+offers (5/8, 7/8, 9/8, 11/8, 5/4, 7/4 and the rest) on patterns of several step sizes, in both orders (meter then
+Grouping, Grouping then meter, and the meter changed twice), and see what Grouping becomes and what the Roll and Grid
+draw each time; find the cases where the shown Grouping and the drawn lines disagree, or where a meter change leaves a
+Grouping that no longer fits.
+The chassis metal (3409 A, the user, 2026-12-18): the black faceplate and the button bars stay exactly as drawn; only
+the metal between the glass and the circuit board changes. It is the groovebox's one chassis, drawn once as one
+continuous piece attached to the box's outer rim: coming out of the top bar, the same unbroken edge all along the right
+side, possibly passing under the main nav; never repeated as an inset around each pane (the sidebar, its search box,
+the captions). The glass is seen through the faceplate's openings onto that one assembly.
+The circuit board (the user, 2026-12-18): a larger window reveals more of the groovebox to the right and down; the
+board's parts never move as the window's size changes. Every part drawn today is visible at the least window size, and
+more board is drawn for larger windows, up to the largest, a full screen of a 6K display (6016 by 3384). The serial
+adapter stands centered across the sidebar's width. The board has one button battery, no more (the user, for realism).
 A fault of copying (the user, 2026-12-18): copying the groove "8th swing 58" makes "8th swing 59", changing a number
 that means something (its swing); a copy is named with a number in parentheses, "8th swing 58 (2)", then
 "8th swing 58 (3)"; the model's naming (src/model/src/objects/naming.rs) makes it; 3396 A: every copy of every
@@ -1022,32 +949,9 @@ the name (ungrouped) is reserved (parentheses, as INTERFACE.md's wording rule ha
 pattern opened from the sidebar while a pattern's page is on top replaces that page (the path stays
 `ARRANGE > … > PATTERN: pattern-2`; ESC goes to what was under the first). 3400 A: a dimmed button shows in the
 lighter ink on every page and dialog (the lane's 4932).
-The sidebar, again (the user, 2026-12-18), next after the header path lands:
-- "+ Add" leaves the sidebar's list in every mode that can add (Patterns, Scales and every other); Add is a button at
-  the sidebar's foot again in each of those modes, and only there (this sets aside, for the sidebar's
-  list, INTERFACE.md's "Every list a page adds to ends in a new-item row", by the user's word, and undoes LCD.8's
-  removal of the foot's Add).
-- The sidebar's foot buttons are drawn on the glass as text buttons in every mode, for Patterns in order "Add",
-  "Group", "Delete". The sidebar's glass then ends on the same line as the page's glass at the bottom (the user).
-- A new set's first pattern is in no group (today it is placed in a group, MAIN1): organizing is left to the person.
-- The heading over the patterns in no group reads UNGROUPED, still last; 3393 A: one word everywhere, the group filter's
-  and G's pickers' choice reading "ungrouped" (replacing "(no group)" of 3378 A).
-- At least one more row of space between one group and the next heading.
-- A group's heading is shaded in the lighter shade Arrange's track and scene headers use, in place of its rule.
-- The sidebar is 20% wider.
-- A fault (the user): clicking quickly on one pattern after another in the sidebar, a click sometimes only moves the
-  list's cursor and does not open the pattern clicked on; every click on a row opens its pattern, however quickly
-  clicks follow (a likely lead, unchecked: two clicks on different rows read as one double click).
-- A fault (the user): the scroll mark is drawn over the kind icons at the rows' right (keyboard, drum, steel drum),
-  cutting them off; the mark stands to the right of the icons' column, which is never covered.
 3387 A (the user): the scroll mark replaces the ▲ and ▼ arrows on every list and tab box that scrolls, not only the
 sidebar's list, and on every drawing that scrolls (the pattern grid's rows view shows arrows with no mark of where it
 stands: the user, 2026-12-18); after the header path; horizontal scrolling waits on 3390.
-Second, the builds (the user, 2026-12-18): 3385 A: measure the release with its debug information moved to a separate
-file beside the program (size before and after, exports and sound unchanged), opt-level kept for speed; 3386 A: the
-outside libraries' debug information dropped in every profile (our crates keep theirs), and sccache (installed with
-Homebrew, /opt/homebrew/bin/sccache) as the compiler's wrapper with its cache in scratch/sccache, 10 GB at most; a
-fresh worktree's build time and the build folders' sizes measured before and after.
 Then, after the sidebar's run now going (the user, 2026-12-18), in this order:
 1. A fault: a pattern's lines do not follow a change of Grouping. Set a pattern's time signature to 7/8, open the Roll
    (its lines change), go back to Details, set Grouping to 2+3+2, open the Roll again: its lines have not changed.
@@ -1184,13 +1088,6 @@ wants improved verses.
 The wiring plan's steps 32 (the review of the whole window, brought to the user; nothing deleted before the user's
 yes), 33 (the text UI deleted) and 34 (documents and rules).
 
-### End of the port's list (the user moved these here)
-- The Help dialog wider and its keys sorted by description (3098, 3099), and the Munge dialog in tabs (3100 A, being
-  landed anyway, being built already), as their items above say. With them (the user, 3105): "previously we broke up
-  the key help into extra columns for this page. We now need to have an extra column as well for global keys. Please
-  draw the line at the left of each column like we do in some of the config panels": the keys list's global keys in
-  two columns as this page's are (four columns in all), each column with the vertical line at its left that a
-  settings page's column group has.
 
 ### P2. Errors prevented instead of refused (1834: after all the window's port work completes)
 Run 30's list, each changed so the error cannot happen (a choice greyed or left out, a value held to its range, a key
