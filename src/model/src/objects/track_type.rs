@@ -56,9 +56,23 @@ impl TrackType {
     /// The kinds a track added among the drum tracks may be, in the order its question lists them.
     pub const DRUM_KINDS: [TrackType; 2] = [TrackType::Drum, TrackType::Kit];
 
+    /// The tracks the drum tracks' `+`, or the melodic tracks', adds, as a sentence names them: "drum" for both drum
+    /// kinds, "melodic".
+    pub fn added_at_name(is_drums: bool) -> String {
+        match is_drums {
+            true => labels::MSG_DRUM_KINDS.to_string(),
+            false => TrackType::Normal.name_in_text(),
+        }
+    }
+
     /// What a person sees the kind called, such as "Drum voice".
     pub fn label(self) -> &'static str {
         lookup(TRACK_TYPE_NAMES, &self.word()).copied().unwrap_or_default()
+    }
+
+    /// The kind's name as a sentence words it, such as "drum voice".
+    pub fn name_in_text(self) -> String {
+        self.label().to_lowercase()
     }
 
     pub fn is_drum(self) -> bool {

@@ -15,14 +15,12 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     PageName, MSG_GROOVES_ITEM_WORD, MSG_GROOVE_LABEL, MSG_SCALES_ITEM_WORD, MSG_SCALE_LABEL,
 };
-use llamatron_strings::text::messages::{
-    MSG_PASTE_CLIP_AMONG_ITS_KIND, MSG_PASTE_TRACK_AMONG_ITS_KIND,
-};
+use llamatron_strings::text::messages::MSG_PASTE_TRACK_AMONG_ITS_KIND;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::page::UiPageDescription;
-use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{KIT_ON_MELODIC_REFUSED, KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 
@@ -239,7 +237,7 @@ fn a_pattern_dragged_from_the_sidebar_plays_in_the_cell_it_is_dropped_on() {
     assert!(reader.drag_onto(&kit_pattern, &onto));
     assert!(reader.clip(TEST_TRACK, &empty).is_none());
     let status = reader.status().expect("the status says why");
-    assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+    assert_eq!((status.is_refusal, status.text.as_str()), (true, KIT_ON_MELODIC_REFUSED));
 }
 
 /// A melodic pattern the tests' track does not play and the kit track's pattern, by name, with the sidebar's Patterns
@@ -299,7 +297,7 @@ fn a_pattern_dropped_on_the_other_kinds_plus_cell_is_refused() {
     assert!(reader.drag_onto(&kit, &onto));
     assert_eq!(tracks(&reader), before, "no track added");
     let status = reader.status().expect("the status says why");
-    assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+    assert_eq!((status.is_refusal, status.text.as_str()), (true, KIT_ON_MELODIC_REFUSED));
 }
 
 /// A pattern dropped under a track on the row that adds a scene, its cell outlined while carried there, adds a scene
@@ -357,7 +355,7 @@ fn the_new_scene_rows_cells_take_only_a_drop_and_a_refused_one_leaves_the_cursor
     assert!(reader.drag_onto(&kit, &onto));
     assert_eq!(scenes(&reader), before, "no scene added");
     let status = reader.status().expect("the status says why");
-    assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+    assert_eq!((status.is_refusal, status.text.as_str()), (true, KIT_ON_MELODIC_REFUSED));
     assert_eq!(reader.cursor(), Some(Focus::AddScene));
 }
 

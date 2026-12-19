@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_strings::errors;
+use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     MSG_ADD_PATTERN_TITLE, MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE,
 };
@@ -15,6 +15,7 @@ use llamatron_strings::text::messages::{
     MSG_NEW_PATTERN_CHOICE, MSG_NEW_PATTERN_PROMPT, MSG_PATTERN_FOR_CLIP_TITLE,
 };
 use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::{errors, named};
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::ClipRef;
@@ -29,8 +30,8 @@ use crate::objects::setlist::pattern_groups::BlankPattern;
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Item;
 use crate::objects::song::add_starting_track;
-use crate::objects::song::clipboard::{clip_among_its_kind, ArrangePlace};
-use crate::objects::track_type::TRACK_TYPE;
+use crate::objects::song::clipboard::{pattern_kind_refused, ArrangePlace};
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 
 /// Add clip (ENTER on an empty cell): the clip's pattern chosen, a new blank one first, then those of the track's kind;
 /// a new pattern's page then opened.
@@ -236,7 +237,13 @@ fn drop_pattern(
         (DropTrack::New { is_drums }, Some(kind)) if kind.is_drum() == is_drums => {
             add_starting_track(song, kind, None)
         }
-        (DropTrack::New { .. }, _) => return Err(clip_among_its_kind()),
+        (DropTrack::New { is_drums }, Some(kind)) => {
+            return Err(pattern_kind_refused(kind, &TrackType::added_at_name(is_drums)))
+        }
+        (DropTrack::New { .. }, None) => {
+            let name = [(fill::NAME, pattern.as_str().into())];
+            return Err(Refused::said(named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &name)));
+        }
     };
     let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     let Some(index) = read.song().scene_index(scene) else { return Ok(Outcome::default()) };

@@ -181,16 +181,6 @@ fn a_pattern_dropped_on_an_empty_cell_makes_a_clip_of_it_and_on_a_clip_plays_alo
 }
 
 #[test]
-fn a_pattern_dropped_on_a_track_of_the_other_kind_is_refused() {
-    let mut set = one_song_set().expect("a set of one song");
-    add_pattern(&mut set, RIFF).expect("a riff");
-    let drums = add_track(&mut set, TrackType::Drum).expect("a drum track");
-    let (scene, _) = first_cell(&set).expect("the first cell");
-    assert!(!drop_on(&mut set, scene, drums, RIFF));
-    assert!(clip_patterns(&set, scene, drums).is_empty(), "nothing put in the cell");
-}
-
-#[test]
 fn a_scene_or_a_track_dragged_onto_another_takes_its_place_with_the_cursor_on_it() {
     let mut set = one_song_set().expect("a set of one song");
     let added = add_track(&mut set, TrackType::Normal).expect("a second track");

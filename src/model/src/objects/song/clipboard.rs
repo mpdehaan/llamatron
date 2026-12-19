@@ -26,7 +26,7 @@ use crate::objects::scene::{self, Scene};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track::{self, Track};
-use crate::objects::track_type::TRACK_TYPE;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 
 /// Cut: the scene, track or clip taken out at once, refused for a scene or a track as its deletion is.
 pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, Change::Edit(apply_cut));
@@ -59,9 +59,11 @@ pub enum ArrangePlace {
     Cell { scene: SceneId, track: TrackId },
 }
 
-/// The refusal of a clip put among tracks of the other kind than its pattern's.
-pub(crate) fn clip_among_its_kind() -> Refused {
-    Refused::said(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string())
+/// The refusal of a pattern put on a track of another kind, or on the `+` of tracks of other kinds, naming the
+/// pattern's kind and the tracks' name in a sentence, such as "melodic patterns cannot be applied to drum kit tracks".
+pub(crate) fn pattern_kind_refused(pattern: TrackType, tracks: &str) -> Refused {
+    let fills = [(fill::PATTERN, pattern.name_in_text().into()), (fill::TRACK, tracks.into())];
+    Refused::said(named(messages::MSG_PATTERN_KIND_REFUSED, &fills))
 }
 
 /// What a copied scene's or track's clips play: the same patterns as the original's, or copies of their own.
@@ -168,10 +170,15 @@ impl Song {
         clip: &ClipSlot,
         track: TrackId,
     ) -> Result<(), Refused> {
-        let pattern = setlist.pattern(&clip.first_pattern_name());
-        let suits =
-            pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == self.track_type(track));
-        suits.then_some(()).ok_or_else(clip_among_its_kind)
+        let kind =
+            setlist.pattern(&clip.first_pattern_name()).map(|pattern| pattern.get(&TRACK_TYPE));
+        let track_kind = self.track_type(track);
+        match kind {
+            Some(kind) if kind != track_kind => {
+                Err(pattern_kind_refused(kind, &track_kind.name_in_text()))
+            }
+            _ => Ok(()),
+        }
     }
 
     /// A clip as it lands in a cell, by its scene's place: its grab dropped where it would go round in a circle there,

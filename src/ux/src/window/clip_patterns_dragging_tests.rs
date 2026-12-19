@@ -14,9 +14,10 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{PageName, MSG_PATTERNS_LABEL, MSG_USER_TAB};
-use llamatron_strings::text::messages::MSG_PASTE_CLIP_AMONG_ITS_KIND;
 
-use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_SET, TEST_TRACK};
+use crate::testing::constants::{
+    KIT_ON_MELODIC_REFUSED, KIT_TRACK, TEST_SCENE, TEST_SET, TEST_TRACK,
+};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
@@ -158,7 +159,7 @@ fn a_pattern_of_the_other_kind_dragged_onto_a_clips_patterns_is_refused() {
     reader.send(letting_go);
     assert_eq!(listed(&reader), before, "nothing put in");
     let status = reader.status().expect("the status says why");
-    assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
+    assert_eq!((status.is_refusal, status.text.as_str()), (true, KIT_ON_MELODIC_REFUSED));
 }
 
 /// ESC while a row of a clip's Patterns is dragged puts it back: the drag gone, and letting go after moves nothing.

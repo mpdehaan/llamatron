@@ -7,6 +7,7 @@ mod defaults_left_out;
 mod fluidsynth_limit;
 mod generator_kinds;
 mod generator_saving;
+mod kind_refusals;
 mod list_operations;
 mod operations;
 mod pattern_edits;

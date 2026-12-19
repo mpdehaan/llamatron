@@ -16,14 +16,14 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::{ERR_CANT_DELETE_TITLE, ERR_FLUIDSYNTH_LIMIT_TITLE};
-use llamatron_strings::text::messages::{
-    MSG_NEW_PATTERN_CHOICE, MSG_PASTE_CLIP_AMONG_ITS_KIND, MSG_PASTE_TRACK_AMONG_ITS_KIND,
-};
+use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PASTE_TRACK_AMONG_ITS_KIND};
 use llamatron_strings::text::names::MSG_DISPLAY_NAME;
 use llamatron_strings::{fill, named};
 
 use super::*;
-use crate::testing::constants::{RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED};
+use crate::testing::constants::{
+    MELODIC_ON_DRUM_VOICE_REFUSED, RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED,
+};
 use crate::testing::press_keys;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 use crate::window::tests::type_and_answer;
@@ -362,7 +362,7 @@ fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cel
     put(&mut window, place);
     press_keys(&mut window, &[PASTE_KEY]);
     assert!(window.session.status().is_refusal);
-    assert_eq!(window.session.status().text, MSG_PASTE_CLIP_AMONG_ITS_KIND);
+    assert_eq!(window.session.status().text, MELODIC_ON_DRUM_VOICE_REFUSED);
     assert_eq!(set(&window), before);
     let place = cell(&window, with_clip, track);
     put(&mut window, place);

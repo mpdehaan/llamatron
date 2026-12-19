@@ -1,0 +1,154 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Tests of the refusal of a pattern put where tracks of another kind play: pasted or dropped on Arrange, or dropped on
+//! a clip's Patterns, for every pair of kinds, naming the pattern's kind and the tracks'.
+
+use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::commands::dialog::Answer;
+use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::commands::outcome::FocusAfter;
+use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::clip_patterns::{
+    DropPlace, DropTrack, BLANK_CLIP, DROP_PATTERN, INSERT_CLIP_PATTERN,
+};
+use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, PASTE};
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_strings::text::labels::MSG_DRUM_KINDS;
+use llamatron_strings::text::messages::MSG_PATTERN_KIND_REFUSED;
+use llamatron_strings::{fill, named};
+
+use crate::list_operations::add_track;
+use crate::operations::{apply, one_song_set, SONG};
+
+/// The first row of a clip's Patterns, counted from 0.
+const FIRST_ROW: usize = 0;
+
+/// A track of a kind, with a clip on the song's first scene playing a pattern of the kind.
+struct KindTrack {
+    kind: TrackType,
+    track: TrackId,
+    pattern: String,
+}
+
+/// An operation, what it acts on and its answers: a pattern put somewhere.
+type Putting = (&'static Operation, Target, Vec<Answer>);
+
+/// A set of one song with a track of every kind, each playing its own pattern of its kind on the first scene.
+struct EveryKind {
+    set: Setlist,
+    scene: SceneId,
+    tracks: Vec<KindTrack>,
+}
+
+/// A set of one song with a track of every kind, each playing its own pattern of its kind on the first scene.
+fn set_of_every_kind() -> Option<EveryKind> {
+    let mut set = one_song_set()?;
+    let scene = set.song(SONG)?.scenes().first()?.id();
+    let mut tracks = Vec::new();
+    for &kind in TrackType::ALL {
+        let track = add_track(&mut set, kind)?;
+        let cell = arranged(ArrangePlace::Cell { scene, track });
+        let made = apply(&mut set, &BLANK_CLIP, cell, Vec::new()).ok()?;
+        let Some(FocusAfter::Pattern(pattern)) = made.focus_after else { return None };
+        tracks.push(KindTrack { kind, track, pattern });
+    }
+    Some(EveryKind { set, scene, tracks })
+}
+
+/// What Arrange's cursor is on, the song stopped.
+fn arranged(place: ArrangePlace) -> Target {
+    Target::Arranged { place, is_playing: false }
+}
+
+/// A pattern's name as an answer.
+fn named_answer(pattern: &str) -> Vec<Answer> {
+    vec![Answer::Name(pattern.to_string())]
+}
+
+/// Where a pattern is dropped on Arrange: on a scene's row, on a track or a `+`.
+fn dropped(scene: SceneId, track: DropTrack) -> Target {
+    Target::Dropped(DropPlace { scene: Some(scene), track })
+}
+
+/// A kind's name as a sentence words it, such as "drum voice".
+fn in_text(kind: TrackType) -> String {
+    kind.label().to_lowercase()
+}
+
+/// The refusal a person reads, naming the pattern's kind and the tracks.
+fn refusal(pattern: TrackType, tracks: &str) -> Refused {
+    let fills = [(fill::PATTERN, in_text(pattern).into()), (fill::TRACK, tracks.into())];
+    Refused::said(named(MSG_PATTERN_KIND_REFUSED, &fills))
+}
+
+/// Each kind's pattern put, as a putting of it says, on each track of another kind: refused, naming the pattern's kind
+/// and the track's, nothing changed.
+fn assert_every_pair_refused(
+    every: EveryKind,
+    putting: impl Fn(&KindTrack, &KindTrack, SceneId) -> Putting,
+) {
+    let EveryKind { mut set, scene, tracks } = every;
+    for from in &tracks {
+        for onto in tracks.iter().filter(|onto| onto.kind != from.kind) {
+            let before = set.clone();
+            let (operation, target, answers) = putting(from, onto, scene);
+            let refused = apply(&mut set, operation, target, answers);
+            let pair = (from.kind, onto.kind);
+            assert_eq!(refused.err(), Some(refusal(from.kind, &in_text(onto.kind))), "{pair:?}");
+            assert_eq!(set, before, "{pair:?}: nothing changed");
+        }
+    }
+}
+
+#[test]
+fn a_clip_pasted_on_a_track_of_another_kind_is_refused_naming_both_kinds() {
+    let every = set_of_every_kind().expect("a track of every kind");
+    assert_every_pair_refused(every, |from, onto, scene| {
+        let clip = ClipSlot::playing(&from.pattern).expect("a clip of the pattern");
+        let after = ArrangePlace::Cell { scene, track: onto.track };
+        let item = ArrangeItem::Clip(clip);
+        (&PASTE, Target::Paste { item, taking: Taking::Copy, after }, Vec::new())
+    });
+}
+
+#[test]
+fn a_pattern_dropped_on_a_track_of_another_kind_is_refused_naming_both_kinds() {
+    let every = set_of_every_kind().expect("a track of every kind");
+    assert_every_pair_refused(every, |from, onto, scene| {
+        let onto = dropped(scene, DropTrack::Existing(onto.track));
+        (&DROP_PATTERN, onto, named_answer(&from.pattern))
+    });
+}
+
+#[test]
+fn a_pattern_dropped_on_a_clips_patterns_of_another_kind_is_refused_naming_both_kinds() {
+    let every = set_of_every_kind().expect("a track of every kind");
+    assert_every_pair_refused(every, |from, onto, scene| {
+        let cell = ArrangePlace::Cell { scene, track: onto.track };
+        let row = Target::Row { list: Box::new(arranged(cell)), row: FIRST_ROW };
+        (&INSERT_CLIP_PATTERN, row, named_answer(&from.pattern))
+    });
+}
+
+/// A pattern dropped on the `+` of the tracks of other kinds is refused, naming its kind and theirs, no track added:
+/// a melodic pattern on the drum tracks' `+` ("drum tracks"), a drum voice's or a drum kit's on the melodic tracks'.
+#[test]
+fn a_pattern_dropped_on_the_plus_of_other_kinds_is_refused_naming_them() {
+    let EveryKind { mut set, scene, tracks } = set_of_every_kind().expect("a track of every kind");
+    for from in &tracks {
+        let is_drums = !from.kind.is_drum();
+        let onto = dropped(scene, DropTrack::New { is_drums });
+        let before = set.clone();
+        let refused = apply(&mut set, &DROP_PATTERN, onto, named_answer(&from.pattern));
+        let others = match is_drums {
+            true => MSG_DRUM_KINDS.to_string(),
+            false => in_text(TrackType::Normal),
+        };
+        assert_eq!(refused.err(), Some(refusal(from.kind, &others)), "{:?}", from.kind);
+        assert_eq!(set, before, "{:?}: no track added", from.kind);
+    }
+}

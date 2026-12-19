@@ -413,6 +413,8 @@ impl ExportWord {
 pub const MSG_MELODIC_KIND: &str = "Melodic";
 pub const MSG_DRUM_VOICE_KIND: &str = "Drum voice";
 pub const MSG_DRUM_KIT_KIND: &str = "Drum kit";
+/// The drum voice and drum kit kinds together, as a sentence names the tracks the drum tracks' `+` adds.
+pub const MSG_DRUM_KINDS: &str = "drum";
 pub const MSG_CHANCE_LANE: &str = "Chance";
 pub const MSG_NEW_GROUP_BUTTON: &str = "[ New Pattern Group ]";
 pub const MSG_WHOLE_SPAN: &str = "(whole)";
