@@ -40,11 +40,11 @@ pub(crate) fn perform<R: Runtime>(
     }
 }
 
-/// Each light's state and the clock.
+/// What moves at the screen's rate: the drawing following the play head, each light's state and the clock.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
 pub(crate) fn lights(session: State<'_, UiSessionThread>) -> Result<UiLightReport, String> {
-    session.run(|window| window.lights())
+    session.run(UiWindow::frame)
 }
 
 /// An input from outside the page performed, and what the window then shows sent to the page.

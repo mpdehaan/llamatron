@@ -6,8 +6,8 @@
 // each description applied, writing only what changed since the last frame; and it moves each play head to where the
 // report places it, where playback stands at that moment, so that the line moves each frame by the time gone by: the
 // pattern's to the dot across its drawing, each of Arrange's boxes' to the share across the box its light's reading
-// gives.
-import { lights } from './bridge';
+// gives. Where the report says the drawing scrolled to follow the play head, it asks for the description again first.
+import { describeAgain, lights } from './bridge';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
 import {
   PLAY_HEAD_CLASS,
@@ -84,6 +84,9 @@ function show(report: UiLightReport): void {
 
 async function frame(): Promise<void> {
   const report = await lights();
+  if (report.is_page_scrolled) {
+    await describeAgain();
+  }
   show(report);
   isRunning = report.is_playing || report.lights.some((reading) => MOVING.includes(reading.state));
   if (isRunning) {

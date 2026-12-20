@@ -473,6 +473,18 @@ impl UiDescriptionReader {
         lines.join("\n")
     }
 
+    /// The steps the pattern's drawing has on screen, from the first to before the last.
+    pub fn steps_on_screen(&self) -> Option<std::ops::Range<usize>> {
+        self.details()?.steps_on_screen()
+    }
+
+    /// One frame of the screen while something plays: the window's tick, then its frame, then what it shows read.
+    pub fn frame(&mut self) {
+        self.window.tick();
+        let _ = self.window.frame();
+        self.read();
+    }
+
     /// The shapes the details page's drawing draws in a role, such as the piano roll's notes or its cursor's outline.
     pub fn drawn_shapes(&self, role: Role) -> Vec<&Primitive> {
         let grid = self.details().and_then(|details| details.grid.as_ref());

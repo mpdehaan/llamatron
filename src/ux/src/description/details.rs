@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The details look: any object's tabs of column groups of columns of fields.
 
+use std::ops::Range;
+
 use llamatron_core::editing::control::TextArea;
 use llamatron_core::editing::icon::Icon;
 use llamatron_core::editing::setting::SettingId;
@@ -108,6 +110,14 @@ impl UiDetailsDescription {
         let drawn = grids.filter(|grid| is_only || grid.drawing.has_cursor());
         places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::GridCell))));
         places
+    }
+
+    /// The steps a pattern's drawing has on screen, from the first to before the last, as the first of its grids where
+    /// the play head can stand says; none on a page with no drawing of steps.
+    pub fn steps_on_screen(&self) -> Option<Range<usize>> {
+        let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
+        let span = grids.into_iter().find_map(|grid| grid.drawing.play_head)?;
+        Some(span.first_step as usize..span.last_step as usize)
     }
 
     /// Every field of the chosen tab, group by group and column by column, then the table's, row by row.

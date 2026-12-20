@@ -37,6 +37,11 @@ export async function perform(input: UiUserInput): Promise<number> {
   return performance.now();
 }
 
+/** Asks for the window's description again and applies it, as after the drawing scrolled between inputs. */
+export async function describeAgain(): Promise<void> {
+  receive(await invoke<UiWindowDescription>('describe'));
+}
+
 export function lights(): Promise<UiLightReport> {
   return invoke<UiLightReport>('lights');
 }

@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's drawing by keys, on its Roll, Grid and Kit tabs. Down from the lowest of the pattern's fields over the
 //! drawing puts the cursor in the drawing; there the arrows move it (Up from its top going back to those fields, Left
-//! from its first step on to the sidebar), Home and End go to the first and last step, and on the steps PgUp and PgDn
+//! from its first step on to the sidebar; Left and Right where following the play head left the cursor off screen as
+//! `play_head` says), Home and End go to the first and last step, and on the steps PgUp and PgDn
 //! go to the section before and after. On a row of the steps each key does what the row's kind does with it: `[` and
 //! `]` step its value, `Bksp` clears it, digits type a number (all of a number's digits one undo step), Space and ENTER
 //! flip a switch, step a choice or put a note, ENTER asks a number or a length in a box or a statement's part in a
@@ -131,7 +132,7 @@ impl UiWindow {
                 true
             }
             Some(Focus::GridCell | Focus::Section(_)) => match move_of(key) {
-                Some(way) => self.move_on_pattern(&shown, way),
+                Some(way) => self.press_off_screen(way) || self.move_on_pattern(&shown, way),
                 None => self.press_on_cell(&shown, key),
             },
             _ => false,

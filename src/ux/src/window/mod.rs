@@ -33,6 +33,7 @@ pub mod pattern_edits;
 pub mod pattern_keys;
 pub mod pattern_mouse;
 pub mod picker;
+mod play_head;
 pub mod playing;
 mod prompts;
 pub mod roll_keys;
@@ -74,6 +75,8 @@ mod page_lists_tests;
 mod pattern_edits_tests;
 #[cfg(test)]
 mod pattern_keys_tests;
+#[cfg(test)]
+mod play_head_tests;
 #[cfg(test)]
 mod roll_keys_tests;
 #[cfg(test)]

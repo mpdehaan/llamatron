@@ -319,6 +319,13 @@ place of the first, from its first step. A double click on Stop puts the
 cursor on the pattern's first step. On the piano roll the view also centers
 on the note there, where the first step holds one.
 
+While Listen plays, the piano roll, the Grid and the Kit scroll to keep the
+play head in sight, and the cursor stays on its step. Where this scrolling
+leaves the cursor off screen, Left puts the cursor on the step the play head
+is on, or on the first step once Listen has stopped. Right instead scrolls the
+view back to the cursor. While Listen goes on playing, the view then follows
+the play head again, so it scrolls away from the cursor once more.
+
 | The pattern | What it plays through |
 | --- | --- |
 | Opened from a clip | That clip's track |

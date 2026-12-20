@@ -24,12 +24,15 @@ use crate::text::cell_width;
 use crate::LABEL_GAP;
 
 /// How far a pattern's drawing is scrolled: the first step on screen, which the roll and the steps share, the roll's
-/// highest pitch on screen (none until the roll first places it), and a kit's first line of voices on screen.
+/// highest pitch on screen (none until the roll first places it), a kit's first line of voices on screen, and the
+/// play head's step the steps on screen follow in place of the cursor's, where they follow the play head (none where
+/// they follow the cursor).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PatternScroll {
     pub first_step: usize,
     pub top_pitch: Option<i64>,
     pub first_line: usize,
+    pub play_head_step: Option<usize>,
 }
 
 /// A pattern of the set by name, read on the song of a scope, with its page's cursor, the kit's voice whose hits its
@@ -76,9 +79,10 @@ impl<'a> PatternDrawing<'a> {
     }
 
     /// The first step on screen and the step after the last, of a count of steps with room for a number of them,
-    /// scrolled only to keep the cursor's step in sight.
+    /// scrolled only to keep in sight the play head's step where the steps follow it, else the cursor's.
     fn shown_steps(&self, count: usize, shown: usize) -> (usize, usize) {
-        let steps = steps_window(count, shown, self.scroll.first_step, self.cursor.step);
+        let followed = self.scroll.play_head_step.unwrap_or(self.cursor.step);
+        let steps = steps_window(count, shown, self.scroll.first_step, followed);
         (steps.start, steps.end)
     }
 }

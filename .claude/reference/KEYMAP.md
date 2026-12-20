@@ -150,6 +150,9 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
 `End` the first and last step; `PgUp`, `PgDn` the section before and after.
 
 - Every drawing: `S` Size · `M` Munge · `O` Load over · `L` Listen
+- Every drawing while Listen plays: the view follows the play head; where that leaves the cursor off screen, Left puts
+  it on the play head's step (the first step once Listen has stopped) and Right scrolls the view to it, the view then
+  following the play head again while Listen plays
 - **Roll**: arrows move · `Space` or `ENTER` puts a note of the entry size, heard once (while Listen plays, from its
   next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step · `X`
   Split · `.` sharp/flat · `G` Grab · `E` Entry size · `H` Chord dialog (a note put first where there is none) · `K`

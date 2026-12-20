@@ -1,0 +1,91 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A pattern's drawing following the play head while the pattern's Listen plays (3565 A): its steps on screen keep
+//! the play head's step in sight as they keep the cursor's (7333), and where that leaves the cursor off screen, Left
+//! puts the cursor on the play head's step, the first step once the Listen has stopped (3548 A), and Right brings the
+//! view back to the cursor and does nothing more, the view following the play head again while the Listen plays
+//! (3564, 7331 B).
+
+use std::ops::Range;
+
+use llamatron_drawing::pattern::PatternScroll;
+use llamatron_session::navigation::grid::GridMove;
+
+use crate::description::page::UiPageDescription;
+use crate::lights::UiLightReport;
+use crate::window::UiWindow;
+
+/// The step the cursor goes to by Left once the Listen has stopped.
+const FIRST_STEP: usize = 0;
+
+impl UiWindow {
+    /// What moves at the screen's rate, once a frame: the drawing shown following the play head, then the lights,
+    /// which say whether the drawing scrolled, so that the page asks for it again.
+    pub fn frame(&mut self) -> UiLightReport {
+        let is_page_scrolled = self.follow_play_head();
+        UiLightReport { is_page_scrolled, ..self.lights() }
+    }
+
+    /// The drawing's steps on screen follow the step the pattern's Listen plays; once it has stopped they follow it
+    /// no further, the view staying where the play head left it while the cursor is off screen. Whether the steps on
+    /// screen changed.
+    fn follow_play_head(&mut self) -> bool {
+        let scroll = self.pattern_scroll();
+        let followed = match self.listened_step() {
+            Some(step) => Some(step),
+            None if self.is_cursor_off_screen() => scroll.play_head_step,
+            None => None,
+        };
+        if followed == scroll.play_head_step {
+            return false;
+        }
+        let before = self.steps_on_screen();
+        self.store_pattern_scroll(PatternScroll { play_head_step: followed, ..scroll });
+        self.lay_out_roll();
+        self.steps_on_screen() != before
+    }
+
+    /// The step the pattern of the page shown plays in its Listen; none where its Listen does not play. Read from the
+    /// page's address alone, once a frame, as the lights read it.
+    fn listened_step(&self) -> Option<usize> {
+        let name = self.page_address().pattern_name()?;
+        Some(self.session.playback.preview().playing_place(name)?.step)
+    }
+
+    /// The steps the drawing shown has on screen, from the first to before the last; none on a page with no drawing of
+    /// steps.
+    fn steps_on_screen(&self) -> Option<Range<usize>> {
+        let UiPageDescription::Details(details) = &*self.describe_page() else { return None };
+        details.steps_on_screen()
+    }
+
+    /// Whether the drawing's following of the play head has left the cursor's step off screen.
+    fn is_cursor_off_screen(&self) -> bool {
+        if self.pattern_scroll().play_head_step.is_none() {
+            return false;
+        }
+        let step = self.session.navigation.trail().top().pattern.cursor().step;
+        self.steps_on_screen().is_some_and(|steps| !steps.contains(&step))
+    }
+
+    /// Left or Right on a drawing whose following of the play head has left the cursor off screen: Left puts the
+    /// cursor on the play head's step, the first step once the Listen has stopped; Right brings the view to the cursor.
+    /// False where the cursor is on screen, or for another move, which then moves the cursor as ever.
+    pub(crate) fn press_off_screen(&mut self, way: GridMove) -> bool {
+        if !self.is_cursor_off_screen() {
+            return false;
+        }
+        match way {
+            GridMove::Left => {
+                let step = self.listened_step().unwrap_or(FIRST_STEP);
+                self.session.navigation.trail_mut().top_mut().pattern.go_to_step(step);
+            }
+            GridMove::Right => {}
+            _ => return false,
+        }
+        let scroll = self.pattern_scroll();
+        self.store_pattern_scroll(PatternScroll { play_head_step: None, ..scroll });
+        true
+    }
+}

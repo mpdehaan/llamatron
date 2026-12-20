@@ -35,8 +35,9 @@ pub enum UiLightState {
     Soloed,
 }
 
-/// The clock's text, every light's state, whether anything plays, and the dot across the page's drawing, a part of a
-/// dot carried, where its play head stands.
+/// The clock's text, every light's state, whether anything plays, the dot across the page's drawing, a part of a
+/// dot carried, where its play head stands, and whether the drawing scrolled to follow the play head, so that the
+/// page asks for its description again.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiLightReport {
@@ -44,6 +45,7 @@ pub struct UiLightReport {
     pub lights: Vec<UiLightReading>,
     pub is_playing: bool,
     pub play_head: Option<f64>,
+    pub is_page_scrolled: bool,
 }
 
 /// The pattern a page shows, where it shows one, and where its drawing's play head can stand, where it has one.
@@ -106,7 +108,7 @@ impl UiLightReport {
             .and_then(|(span, place)| span.dot(u32::try_from(place.step).ok()?, place.across()));
         let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
         let is_playing = session.playback.is_playing();
-        UiLightReport { clock_text, lights, is_playing, play_head }
+        UiLightReport { clock_text, lights, is_playing, play_head, is_page_scrolled: false }
     }
 }
 
