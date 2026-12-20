@@ -17,27 +17,19 @@ probably indicates live editing on most every part of the system doesn't work ri
 matrix. Found with MIDI input and a long held note while adjusting the drawbars on the organ with a mouse though."); then Audition velocity (the
 user, 2026-12-20: "on the MIDI input settings, I would like a setting called audition velocity, where it defaults to
 100 but can be cleared (Backspace) to set it to zero which would use the keyboards velocity. Clicking still plays as
-normal."; its field named "Audition velocity"; questions open); then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
+normal."; its field named "Audition velocity"; it sets only how loud the keyboard's keys sound, since a key's velocity is never
+written (3555, the user); cleared, the field shows "(keyboard)" (3556 A)); then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
 2026-12-20: "effects Reverb 1 and Reverb 2 appear to need either a makeup gain, volume compensation, or seperate
 wet/dry levels as the volume goes way down as the mix is increased. I'm not sure what is best but we need to
 discuss"); then at once the vactrol work (V below; the user: "after that, then immediately do the
 Vactrol work"); then the interface items below, in their order.
 
-Listen follows the sidebar (the user, 2026-12-19): "if listen is playing and you change the pattern in the sidebar that
-pattern should start playing instead and listen should continue working on the new pattern": while a pattern's Listen
-plays, choosing another pattern in the sidebar (its page then shown) plays that pattern's Listen in its place, at once
-from its first step (3550 A).
-A double click on Stop in a pattern editor (the user, 2026-12-19, 3549 A) puts the cursor on the first step; on the
-piano roll the view also centers up and down on the note at the first step where there is one. Stop is never grayed
-out (the user, 2026-12-20: "there is no need to disable stop to gray, we can keep it enabled making it easy to double
-click any time").
-The MIDI port mark keeps its width (the user, 2026-12-19): "the step sequencer icon and text on the pattern page should
-reserve it's widest width so the button does not change size when changing step sequencer modes": the mark at the
-pattern editor's upper right takes the room of its widest word (OFF, STEP, STEP+, CURSOR) whatever it shows, as a field
-takes the room of its widest value; by one rule for every mark whose word changes.
-MIDI keys on Arrange (the user, 2026-12-19): "if I'm on arrange and have a track or clip selected (my cursor is on it),
-midi input should play notes on that instrument": with Arrange's cursor on a track's header or a clip, the MIDI
-keyboard's keys sound that track's instrument as on the track's page (SetSession::keys_instrument), writing nothing.
+Lane run 17 landed Listen following the sidebar (cc212bc4d), the double click on Stop (7fa24d509), the MIDI mark's width
+(0092357b9), MIDI keys on Arrange (690b41e22) and Munge's Clear all (c405b4fe1); decisions 7300 to 7303. A part's
+columns keeping the tab's height (3513 A) is committed on the lane branch (9c5f0976f), waiting on question 3567 (the drum
+voices' Oscillators tab grows a line); then rebase and land. Waiting on the user: following the play head (3564, 3565);
+Home's title (3566). Home and End in a pattern editor's drawing already go to the first and last step.
+
 Pattern editors' Home, End and following the play head (the user, 2026-12-19): "when we press 'home' on a pattern page
 if it's on an editor it should move the cursor to the first step. end should go to the last step. the pattern should
 scroll with the playhead on listen. if the cursor is off screen when this happens the cursor should reset to on screen
@@ -45,9 +37,6 @@ if someone presses left arrow or the screen should jump to the cursor if they pr
 off screen because of this scrolling with the playhead." Left puts the cursor on the step the play head is on; once the
 Listen has stopped, the play head counts as on the first step (3548 A, the user: "I had already stopped the play head so
 it could be thought of as on 0").
-Munge's Clear all (the user, 2026-12-19): "add a 'clear all' to munge that deletes all notes in the current pattern but
-does not change the pattern length": a row "Clear all" on Munge's Clear tab, taking away every step's sound, the
-pattern's length unchanged, as one undo step.
 Home (the user, 2026-12-19, 3536 B): Home moves the cursor to the first thing of the region the keys are in, the one
 closest to its upper left: the sidebar's first row in the sidebar, Arrange's corner cell on Arrange, a page's first
 field on a settings page; one rule for every region, in the one key table.
