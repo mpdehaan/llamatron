@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone: one held voice that keeps moving by itself, a ring of two to six oscillators pulling on each other through
-//! an overdriven band-pass that a slow saw and a pulse sweep, a howl at the band's frequency, a clean low-pass a
+//! Drone: one held voice that keeps moving by itself, a ring of two to six oscillators, roughened each cycle and Osc 2
+//! bending Osc 1, pulling on each other through an overdriven band-pass that a slow saw and a pulse sweep, a howl at the band's frequency, a clean low-pass a
 //! free-running envelope opens and closes, a sub, and a slow wander (`.claude/notes/synthesis/DRONE.md`).
 
 pub mod constants;
+mod dirt;
 mod drift;
 mod motion;
 pub(crate) mod settings;
@@ -19,7 +20,9 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
-use self::settings::{DroneMode, DroneTuning, DroneWave, PulseMultiple, SubOctaves};
+use self::settings::{
+    DroneBand, DroneDirt, DroneMode, DroneTuning, DroneWave, PulseMultiple, SubOctaves,
+};
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
@@ -52,6 +55,8 @@ const STARTING_SPEED_TENTHS: i64 = 40;
 /// Where each share starts, in percent.
 const STARTING_BALANCE: i64 = 50;
 const STARTING_PULL: i64 = 35;
+const STARTING_RASP: i64 = 20;
+const STARTING_CROSS_MOD: i64 = 0;
 const STARTING_DIRT: i64 = 60;
 const STARTING_RESO: i64 = 55;
 const STARTING_HOWL: i64 = 20;
@@ -61,6 +66,7 @@ const STARTING_SWEEP: i64 = -40;
 const STARTING_PULSE_AMOUNT: i64 = 50;
 const STARTING_SLIDE: i64 = 25;
 const STARTING_WANDER: i64 = 35;
+const STARTING_PARAMETER_DRIFT: i64 = 35;
 
 pub(crate) static MODE: Setting<ChoiceKind<DroneMode>> = Setting::new(
     constants::MODE,
@@ -119,8 +125,21 @@ pub(crate) static SPREAD: Setting<WholeKind> = declared::bounded(
     text::MSG_SPREAD_CENTS,
 )
 .defaulting_to(STARTING_SPREAD);
+pub(crate) static CROSS_MOD: Setting<WholeKind> =
+    declared::percent(constants::CROSS_MOD, text::MSG_CROSS_MOD, STARTING_CROSS_MOD);
+pub(crate) static RASP: Setting<WholeKind> =
+    declared::percent(constants::RASP, text::MSG_RASP, STARTING_RASP);
+pub(crate) static DIRT_TYPE: Setting<ChoiceKind<DroneDirt>> = Setting::new(
+    constants::DIRT_TYPE,
+    text::MSG_DIRT_TYPE,
+    ChoiceKind::named(text::MSG_DIRT_TYPE_NAMES),
+)
+.defaulting_to(DroneDirt::Hard);
 pub(crate) static DIRT: Setting<WholeKind> =
     declared::percent(constants::DIRT, text::MSG_DIRT, STARTING_DIRT);
+pub(crate) static BAND: Setting<ChoiceKind<DroneBand>> =
+    Setting::new(constants::BAND, text::MSG_BAND, ChoiceKind::named(text::MSG_BAND_NAMES))
+        .defaulting_to(DroneBand::Growl);
 pub(crate) static FREQ: Setting<WholeKind> =
     declared::gauge(constants::FREQ, text::MSG_FREQ, FREQ_HERTZ, Unit::Hertz)
         .defaulting_to(STARTING_FREQ);
@@ -152,6 +171,11 @@ pub(crate) static SLIDE: Setting<WholeKind> =
     declared::percent(constants::SLIDE, text::MSG_SLIDE, STARTING_SLIDE);
 pub(crate) static WANDER: Setting<WholeKind> =
     declared::percent(constants::WANDER, text::MSG_WANDER, STARTING_WANDER);
+pub(crate) static PARAMETER_DRIFT: Setting<WholeKind> = declared::percent(
+    constants::PARAMETER_DRIFT,
+    text::MSG_PARAMETER_DRIFT,
+    STARTING_PARAMETER_DRIFT,
+);
 
 /// What each gauge the Mod Matrix moves is called and where in `OscillatorModulation::of_type` its move lands.
 const fn offer(name: &'static str, label: &'static str, index: usize) -> DestinationOffer {

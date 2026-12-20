@@ -17,24 +17,28 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::constants::units::PAIR;
 
-use super::drift::{DriftState, DriftUnit, Drifted};
+use super::dirt::DirtStage;
+use super::drift::{DriftAmounts, DriftState, DriftUnit, Drifted, DroneGauge, Roughness};
 use super::motion::{MotionPace, MotionSettings, MotionState, MotionValues};
-use super::settings::{DroneOscillators, DroneWave, SubOctaves};
+use super::settings::{DroneBand, DroneDirt, DroneOscillators, DroneWave, SubOctaves};
 use super::swarm::{group, slot, StereoLevels, Swarm, COMPANION_SLOT, MOST_VOICES, OSC2_GROUP};
 use super::{
-    BALANCE, DETUNE, DIRT, ENV_AMOUNT, ENV_TIME, FREQ, FREQ_HERTZ, GATE, GLIDE, HOWL, INTERVAL,
-    MOST_DETUNE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SPREAD,
-    STARTING_PULL, SUB, SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
+    BALANCE, BAND, CROSS_MOD, DETUNE, DIRT, DIRT_TYPE, ENV_AMOUNT, ENV_TIME, FREQ, FREQ_HERTZ,
+    GATE, GLIDE, HOWL, INTERVAL, MOST_DETUNE, MOST_SPREAD, OSC1_WAVE, OSC2_WAVE, PARAMETER_DRIFT,
+    PULL, PULSE, PULSE_AMOUNT, RASP, RESO, SLIDE, SPEED, SPREAD, STARTING_PULL, SUB, SUB_LEVEL,
+    SWEEP, TUNING, VOICES, WANDER,
 };
 use crate::dsp::blep::{pulse, saw, sine, triangle};
 use crate::dsp::one_pole::OnePoleAllpass;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::saturation::{soft_limit, SmoothTanh};
+use crate::dsp::saturation::soft_limit;
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
 use crate::dsp::{
     BUTTERWORTH_FOUR_Q, CENTS_A_SEMITONE, HALF, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT,
     TWICE,
 };
+use crate::synth::filters::growl::{CompiledGrowl, GrowlPeak, GrowlState, UNEVEN};
+use crate::synth::filters::{CutoffAndResonance, FilterInput, FilterMode};
 use crate::synth::oscillators::{
     free_phase, frequency_of, type_move, OscillatorModulation, OscillatorSample, OscillatorState,
     SampledNote,
@@ -63,6 +67,11 @@ const LOWEST_BAND: f64 = 20.0;
 const HIGHEST_BAND: f64 = 18_000.0;
 /// The howl's level at full Howl.
 const HOWL_GAIN: f64 = 0.5;
+/// Growl's band-pass level against the clean band-pass's, so that the voice keeps the piano's loudness on either.
+const GROWL_LEVEL: f64 = 3.8;
+/// How far Osc 2 at full Cross mod bends each step of Osc 1's: by its wave's height, up to twice the step and down to a
+/// standstill.
+const CROSS_DEPTH: f64 = 1.0;
 /// The low-pass's two-pole stages, the Butterworth fourth order's.
 const LOW_PASS_STAGES: usize = BUTTERWORTH_FOUR_Q.len();
 /// How many samples the band runs a sample at, twice the rate.
@@ -93,8 +102,15 @@ pub struct Drone {
     interval: f64,
     detune: f64,
     balance: f64,
+    /// Spread, in cents.
+    spread: f64,
+    cross_mod: f64,
+    rasp: f64,
     pull: f64,
     dirt: f64,
+    path: BandPath,
+    growl_uneven: f64,
+    growl_seed: u64,
     freq: f64,
     reso: f64,
     howl: f64,
@@ -108,6 +124,7 @@ pub struct Drone {
     pulse_amount: f64,
     slide: f64,
     wander: f64,
+    parameter_drift: f64,
     glide_seconds: f64,
     joins_notes: bool,
     unit: DriftUnit,
@@ -123,23 +140,84 @@ struct Controls {
     low_coefficients: [SvfCoefficients; LOW_PASS_STAGES],
     /// How far a wrap nudges a neighbor at the top of its ramp, in cycles.
     nudge: f64,
+    /// How far Osc 2's wave bends Osc 1's step, as a share of it, and how rough each cycle is.
+    cross: f64,
+    roughness: Roughness,
+    /// The share of the way to a new pitch the glide moves each sample.
+    glide: f64,
     drive: f64,
     bias: f64,
+    /// What the Dirt curve gives at the bias alone, taken away so that silence stays silent.
+    rest: f64,
+    /// The band's center in hertz and Reso from 0 to 1, as Growl reads them, and Growl at Dirt's Drive.
+    band_hertz: f64,
+    resonance: f64,
+    growl: DroneGrowl,
     howl: f64,
     sub_level: f64,
-    wander: f64,
     detune_cents: f64,
     damping: f64,
     drifted: Drifted,
     pace: MotionPace,
 }
 
-/// The band and the low-pass of one side, which the ring's mix for that side runs through.
+/// What moves the settings over a span: the Mod Matrix's moves, each a share of a setting's whole range, and where the
+/// drift stands.
+struct Moved<'a> {
+    of_type: &'a [f64],
+    drifted: Drifted,
+}
+
+impl Moved<'_> {
+    /// How far Parameter drift has moved a gauge, as a share of its whole range.
+    fn drift(&self, gauge: DroneGauge) -> f64 {
+        self.drifted.gauge(gauge)
+    }
+
+    /// A share moved by the Mod Matrix and by its gauge's drift, held from 0 to 1.
+    fn share(&self, base: f64, index: usize, gauge: DroneGauge) -> f64 {
+        (base + self.of_type[index] + self.drift(gauge)).clamp(0.0, 1.0)
+    }
+
+    /// A share the Mod Matrix does not move, moved by its gauge's drift, held from 0 to 1.
+    fn unmoved_share(&self, base: f64, gauge: DroneGauge) -> f64 {
+        (base + self.drift(gauge)).clamp(0.0, 1.0)
+    }
+
+    /// A time in seconds drifted by its gauge's share of itself, as a timing part's tolerance moves it: a share of a
+    /// time's whole range would move a short time by more than its length.
+    fn time(&self, seconds: f64, gauge: DroneGauge) -> f64 {
+        seconds * (1.0 + self.drift(gauge))
+    }
+}
+
+/// Which curve Dirt drives through and which band-pass follows it, and the rate the voice plays at.
+#[derive(Clone, Copy)]
+struct BandPath {
+    dirt: DroneDirt,
+    band: DroneBand,
+    rate: f64,
+}
+
+/// The Growl filter's circuit as Drone drives it: its band-pass, at Drone's Dirt, seeded by the instrument.
+#[derive(Clone, Copy)]
+struct DroneGrowl(CompiledGrowl);
+
+impl Default for DroneGrowl {
+    fn default() -> DroneGrowl {
+        DroneGrowl(CompiledGrowl::new(0.0, 0.0, GrowlPeak::default(), FilterMode::Band))
+    }
+}
+
+/// The Dirt stage, the band and the low-pass of one side, which the ring's mix for that side runs through; Growl's
+/// circuit, made the first time it plays, runs at the voice's rate between a halfband down and back up.
 #[derive(Clone, Copy, Default)]
 struct DroneChannel {
     halfband: Halfband,
-    dirt: SmoothTanh,
+    dirt: DirtStage,
     band: Svf,
+    growl_halfband: Halfband,
+    growl: Option<GrowlState>,
     lows: [Svf; LOW_PASS_STAGES],
 }
 
@@ -151,6 +229,8 @@ pub(crate) struct DroneState {
     pitch: f64,
     phases: [f64; MOST_VOICES],
     owed: [f64; MOST_VOICES],
+    /// Each oscillator's wave at the last sample, which Cross mod bends Osc 1's by.
+    shapes: [f64; MOST_VOICES],
     howl_phase: f64,
     howl_owed: f64,
     /// How many of Osc 1's cycles have passed, counted round the sub's division.
@@ -201,8 +281,14 @@ impl Drone {
             interval: settings.get(&INTERVAL) as f64,
             detune: settings.get(&DETUNE) as f64,
             balance: share(settings.get(&BALANCE)),
+            spread: settings.get(&SPREAD) as f64,
+            cross_mod: share(settings.get(&CROSS_MOD)),
+            rasp: share(settings.get(&RASP)),
             pull: share(settings.get(&PULL)),
             dirt: share(settings.get(&DIRT)),
+            path: BandPath { dirt: settings.get(&DIRT_TYPE), band: settings.get(&BAND), rate },
+            growl_uneven: share(UNEVEN.default_value()),
+            growl_seed: 0,
             freq: settings.get(&FREQ) as f64,
             reso: share(settings.get(&RESO)),
             howl: share(settings.get(&HOWL)),
@@ -216,6 +302,7 @@ impl Drone {
             pulse_amount: share(settings.get(&PULSE_AMOUNT)),
             slide: share(settings.get(&SLIDE)),
             wander: share(settings.get(&WANDER)),
+            parameter_drift: share(settings.get(&PARAMETER_DRIFT)),
             glide_seconds: settings.get(&GLIDE) as f64 / MILLISECONDS_A_SECOND,
             joins_notes: settings.get(&GATE),
             unit: DriftUnit::default(),
@@ -231,6 +318,15 @@ impl Drone {
     /// Set the instrument's parts apart from another's by its number.
     pub(crate) fn seed(&mut self, number: u64) {
         self.unit = DriftUnit::seeded(number);
+        self.growl_seed = number;
+    }
+
+    /// The Growl circuit's band-pass at a Dirt from 0 to 1 as its Drive, its unit the instrument's.
+    fn growl(&self, dirt: f64) -> DroneGrowl {
+        let mut growl =
+            CompiledGrowl::new(dirt, self.growl_uneven, GrowlPeak::default(), FilterMode::Band);
+        growl.seed(self.growl_seed);
+        DroneGrowl(growl)
     }
 
     /// Whether notes that touch are one held note (DroneGate).
@@ -249,37 +345,54 @@ impl Drone {
         drone.sides = SIDE_CUTOFFS.map(|cutoff| OnePoleAllpass::new(cutoff, self.rate));
     }
 
-    /// The settings moved by the Mod Matrix, each by a share of its whole range, the drift seconds into the note, and
+    /// The settings moved by the Mod Matrix and by Parameter drift, each by a share of its whole range, the drift, and
     /// the motion's pace.
-    fn controls(&self, drone: &DroneState, moves: &OscillatorModulation, seconds: f64) -> Controls {
-        let of_type = &moves.of_type;
-        let moved = |base: f64, index: usize| (base + of_type[index]).clamp(0.0, 1.0);
-        let dirt = moved(self.dirt, type_move::DRONE_DIRT);
-        let reso = moved(self.reso, type_move::DRONE_RESO);
-        let slide = moved(self.slide, type_move::DRONE_SLIDE);
-        let wander = moved(self.wander, type_move::DRONE_WANDER);
+    fn controls(&self, moved: &Moved<'_>, wander: f64) -> Controls {
+        let dirt = moved.share(self.dirt, type_move::DRONE_DIRT, DroneGauge::Dirt);
+        let reso = moved.share(self.reso, type_move::DRONE_RESO, DroneGauge::Reso);
         let motion = MotionSettings {
-            saw_seconds: self.speed_seconds,
+            saw_seconds: moved.time(self.speed_seconds, DroneGauge::Speed),
             pulses: self.pulses,
-            slide,
-            envelope_seconds: self.envelope_seconds,
+            slide: moved.share(self.slide, type_move::DRONE_SLIDE, DroneGauge::Slide),
+            envelope_seconds: moved.time(self.envelope_seconds, DroneGauge::EnvTime),
         };
-        let pace = MotionPace::new(motion, self.rate);
         let whole_detune = TWICE * MOST_DETUNE as f64;
-        let detune_cents = self.detune + of_type[type_move::DRONE_DETUNE] * whole_detune;
+        let detune_move = moved.of_type[type_move::DRONE_DETUNE] + moved.drift(DroneGauge::Detune);
+        let detune_cents = self.detune + detune_move * whole_detune;
+        let spread_cents =
+            (self.spread + moved.drift(DroneGauge::Spread) * MOST_SPREAD as f64).max(0.0);
+        let bias = DIRT_BIAS * dirt;
+        let glide_seconds = moved.time(self.glide_seconds, DroneGauge::Glide);
         Controls {
-            levels: self.swarm.levels(moved(self.balance, type_move::DRONE_BALANCE)),
-            semitones: self.swarm.semitones(detune_cents),
-            nudge: nudge(moved(self.pull, type_move::DRONE_PULL)),
+            levels: self.swarm.levels(moved.share(
+                self.balance,
+                type_move::DRONE_BALANCE,
+                DroneGauge::Balance,
+            )),
+            semitones: self.swarm.semitones(detune_cents, spread_cents),
+            nudge: nudge(moved.share(self.pull, type_move::DRONE_PULL, DroneGauge::Pull)),
+            cross: moved.unmoved_share(self.cross_mod, DroneGauge::CrossMod) * CROSS_DEPTH,
+            roughness: Roughness { wander, rasp: moved.unmoved_share(self.rasp, DroneGauge::Rasp) },
+            glide: if glide_seconds > 0.0 {
+                1.0 - (-GLIDE_CONSTANTS / (glide_seconds * self.rate)).exp()
+            } else {
+                1.0
+            },
             drive: 1.0 + DIRT_MOST * dirt,
-            bias: DIRT_BIAS * dirt,
-            howl: moved(self.howl, type_move::DRONE_HOWL) * HOWL_GAIN,
-            sub_level: moved(self.sub_level, type_move::DRONE_SUB_LEVEL) * SUB_GAIN,
-            wander,
+            bias,
+            rest: self.path.dirt.value(bias),
+            resonance: reso,
+            growl: self.growl(dirt),
+            howl: moved.share(self.howl, type_move::DRONE_HOWL, DroneGauge::Howl) * HOWL_GAIN,
+            sub_level: moved.share(
+                self.sub_level,
+                type_move::DRONE_SUB_LEVEL,
+                DroneGauge::SubLevel,
+            ) * SUB_GAIN,
             detune_cents,
             damping: 1.0 / (Q_LEAST * (Q_MOST / Q_LEAST).powf(reso)),
-            drifted: drone.drift.drifted(seconds, wander, &self.unit),
-            pace,
+            drifted: moved.drifted,
+            pace: MotionPace::new(motion, self.rate),
             // The filters' coefficients follow from these, worked out by `update_controls`.
             ..Controls::default()
         }
@@ -288,13 +401,17 @@ impl Drone {
     /// Work out the moved settings, the drift and the filters' coefficients for the span ahead, from where the motion
     /// stands.
     fn update_controls(&self, drone: &mut DroneState, moves: &OscillatorModulation, seconds: f64) {
-        let mut controls = self.controls(drone, moves, seconds);
         let of_type = &moves.of_type;
+        let wander = (self.wander + of_type[type_move::DRONE_WANDER]).clamp(0.0, 1.0);
+        let amounts = DriftAmounts { wander, parameters: self.parameter_drift };
+        let moved = Moved { of_type, drifted: drone.drift.drifted(seconds, amounts, &self.unit) };
+        let mut controls = self.controls(&moved, wander);
         let freq_octaves = (FREQ_HERTZ.1 as f64 / FREQ_HERTZ.0 as f64).log2();
-        let moved = |base: f64, index: usize| (base + of_type[index]).clamp(0.0, 1.0);
         // Sweep's whole range runs from full one way to full the other.
-        let sweep = (self.sweep + TWICE * of_type[type_move::DRONE_SWEEP]).clamp(-1.0, 1.0);
-        let pulse_amount = moved(self.pulse_amount, type_move::DRONE_PULSE_AMOUNT);
+        let sweep_move = of_type[type_move::DRONE_SWEEP] + moved.drift(DroneGauge::Sweep);
+        let sweep = (self.sweep + TWICE * sweep_move).clamp(-1.0, 1.0);
+        let pulse_amount =
+            moved.share(self.pulse_amount, type_move::DRONE_PULSE_AMOUNT, DroneGauge::PulseAmount);
         let values = drone.values;
         let octaves = self.freq.log2()
             + of_type[type_move::DRONE_FREQ] * freq_octaves
@@ -302,11 +419,13 @@ impl Drone {
             + pulse_amount * PULSE_OCTAVES * values.pulse
             + controls.drifted.octaves;
         let band = octaves.exp2().clamp(LOWEST_BAND, HIGHEST_BAND);
+        controls.band_hertz = band;
         controls.band_coefficients =
             SvfCoefficients::new(integrator_gain(band, self.band_rate()), controls.damping);
         // The band is held within hearing and under half the rate, as every oscillator is, so the howl at it is too.
         drone.howl_step = band.min(HIGHEST_SHARE * self.rate) / self.rate;
-        let env_amount = moved(self.env_amount, type_move::DRONE_ENV_AMOUNT);
+        let env_amount =
+            moved.share(self.env_amount, type_move::DRONE_ENV_AMOUNT, DroneGauge::EnvAmount);
         let closed = (1.0 - values.envelope) * env_amount * LOW_PASS_OCTAVES;
         let low = integrator_gain(LOW_PASS_OPEN * (-closed).exp2(), self.rate);
         controls.low_coefficients = BUTTERWORTH_FOUR_Q.map(|q| SvfCoefficients::new(low, 1.0 / q));
@@ -314,20 +433,28 @@ impl Drone {
     }
 
     /// Each oscillator of the ring's step a sample at its drifted pitch: its distance from its place in the first pair,
-    /// and Osc 2's Interval and Detune where it takes Osc 2's pitch.
+    /// and Osc 2's Interval and Detune where it takes Osc 2's pitch; each of Osc 1's bent by its pair's Osc 2 as Cross
+    /// mod sets, held between a standstill and under half the rate.
     #[inline]
     fn ring_steps(&self, drone: &DroneState, pitch: f64) -> [f64; MOST_VOICES] {
         let controls = &drone.controls;
+        let voices = self.swarm.voices();
         let mut steps = [0.0; MOST_VOICES];
-        for (oscillator, step) in steps.iter_mut().enumerate().take(self.swarm.voices()) {
+        for (oscillator, step) in steps.iter_mut().enumerate().take(voices) {
+            let is_osc2 = group(oscillator) == OSC2_GROUP;
             let tuned = pitch + controls.semitones[oscillator];
-            let tuned = if group(oscillator) == OSC2_GROUP {
+            let tuned = if is_osc2 {
                 tuned + self.interval + controls.detune_cents / CENTS_A_SEMITONE
             } else {
                 tuned
             };
             let drifted = tuned + controls.drifted.semitones[oscillator];
             *step = frequency_of(drifted) / self.rate * (1.0 - drone.drift.stray(oscillator));
+            let partner = oscillator + OSC2_GROUP;
+            if !is_osc2 && partner < voices {
+                let bent = *step * (1.0 + controls.cross * drone.shapes[partner]);
+                *step = bent.clamp(0.0, HIGHEST_SHARE);
+            }
         }
         steps
     }
@@ -352,7 +479,7 @@ impl Drone {
         let nudge = drone.controls.nudge;
         let nearness = |phase: f64| (-(1.0 - phase) / PULL_REACH).exp();
         for source in (0..voices).filter(|source| wrapped[*source]) {
-            drone.drift.begin_cycle(source, drone.controls.wander);
+            drone.drift.begin_cycle(source, drone.controls.roughness);
             for place in self.swarm.neighbors(source) {
                 drone.owed[place] += nudge * nearness(drone.phases[place]);
             }
@@ -376,13 +503,20 @@ impl Drone {
         pulse(place, osc1_step / division, HALF)
     }
 
-    /// The ring's mix on each side, Balance crossfading Osc 1's oscillators into Osc 2's.
+    /// The ring's mix on each side, Balance crossfading Osc 1's oscillators into Osc 2's; each oscillator's wave stored
+    /// in its shape for Cross mod to read.
     #[inline]
-    fn mix(&self, levels: &StereoLevels, ring: &RingWaves) -> [f64; PAIR] {
+    fn mix(
+        &self,
+        levels: &StereoLevels,
+        ring: &RingWaves,
+        shapes: &mut [f64; MOST_VOICES],
+    ) -> [f64; PAIR] {
         let (mut left, mut right) = (0.0, 0.0);
         for oscillator in 0..self.swarm.voices() {
             let kind = self.waves[group(oscillator)];
             let shape = wave(kind, ring.phases[oscillator], ring.steps[oscillator]);
+            shapes[oscillator] = shape;
             let heard = ring.heights[oscillator] * shape;
             left += levels.left[oscillator] * heard;
             right += levels.right[oscillator] * heard;
@@ -403,30 +537,26 @@ impl Drone {
             drone.is_started = true;
             drone.pitch = target;
         }
-        let glide = if self.glide_seconds > 0.0 {
-            1.0 - (-GLIDE_CONSTANTS / (self.glide_seconds * self.rate)).exp()
-        } else {
-            1.0
-        };
-        drone.pitch += (target - drone.pitch) * glide;
         if drone.countdown == 0 {
             self.update_controls(drone, &note.moves, note.seconds);
             drone.countdown = CONTROL_SPAN;
         }
         drone.countdown -= 1;
+        drone.pitch += (target - drone.pitch) * drone.controls.glide;
         drone.values = drone.motion.advance(&drone.controls.pace);
         let phases = drone.phases;
         let howl = sine(drone.howl_phase);
         let heights = std::array::from_fn(|oscillator| drone.drift.height(oscillator));
         let steps = self.advance_phases(drone, drone.pitch);
         let controls = drone.controls;
-        let mixes = self.mix(&controls.levels, &RingWaves { phases, heights, steps });
+        let ring = RingWaves { phases, heights, steps };
+        let mixes = self.mix(&controls.levels, &ring, &mut drone.shapes);
         let howls = [HALF * (drone.last_howl + howl), howl];
         let channels = self.swarm.channels();
         let mut lows = [0.0; PAIR];
         let sides = drone.channels.iter_mut().zip(mixes).zip(lows.iter_mut()).take(channels);
         for ((channel, mix), low) in sides {
-            *low = channel.process(mix, howls, &controls);
+            *low = channel.process(SideInput { mix, howls }, &controls, &self.path);
         }
         drone.last_howl = howl;
         // Where every oscillator sits in the middle, the one side worked out is both.
@@ -439,6 +569,13 @@ impl Drone {
         let right = OUTPUT_GAIN * (right_low - side + sub);
         OscillatorSample::stereo(left, right)
     }
+}
+
+/// What one side takes in at a sample: the ring's mix for it, and the howl at the two moments of twice the rate.
+#[derive(Clone, Copy)]
+struct SideInput {
+    mix: f64,
+    howls: [f64; OVERSAMPLING],
 }
 
 /// The ring's oscillators at a sample: each one's phase, its height this cycle and its step.
@@ -464,22 +601,47 @@ fn advance_phase(phase: &mut f64, owed: &mut f64, step: &mut f64) -> bool {
 }
 
 impl DroneChannel {
-    /// One side's mix overdriven into the band-pass with the howl, soft limited, at twice the rate, then through the
-    /// low-pass.
+    /// One side's mix overdriven through its Dirt curve into the band-pass with the howl, soft limited, at twice the
+    /// rate, then through the low-pass.
     #[inline]
-    fn process(&mut self, mix: f64, howls: [f64; OVERSAMPLING], controls: &Controls) -> f64 {
-        let offset = controls.bias.tanh();
+    fn process(&mut self, side: SideInput, controls: &Controls, path: &BandPath) -> f64 {
+        let SideInput { mix, howls } = side;
         let (first, second) = self.halfband.up(mix);
+        let driven = [first, second].map(|input| {
+            self.dirt.process(path.dirt, controls.drive * input + controls.bias) - controls.rest
+        });
+        let bands = match path.band {
+            DroneBand::Clean => driven.map(|driven| {
+                controls.damping * self.band.process(driven, &controls.band_coefficients).band
+            }),
+            DroneBand::Growl => self.growl_band(driven, controls, path.rate),
+        };
         let mut out = [0.0; OVERSAMPLING];
-        for ((input, howl), out) in [first, second].into_iter().zip(howls).zip(out.iter_mut()) {
-            let driven = self.dirt.process(controls.drive * input + controls.bias) - offset;
-            let band = self.band.process(driven, &controls.band_coefficients).band;
-            *out = soft_limit(controls.damping * band + controls.howl * howl);
+        for ((band, howl), out) in bands.into_iter().zip(howls).zip(out.iter_mut()) {
+            *out = soft_limit(band + controls.howl * howl);
         }
         let banded = self.halfband.down(out[0], out[1]);
         let [first, second] = controls.low_coefficients;
         let low = self.lows[0].process(banded, &first).low;
         self.lows[1].process(low, &second).low
+    }
+
+    /// Two driven samples at twice the rate through the Growl circuit's band-pass: brought down to the voice's rate,
+    /// which the circuit runs at eight times on its own, and back up.
+    #[inline]
+    fn growl_band(
+        &mut self,
+        driven: [f64; OVERSAMPLING],
+        controls: &Controls,
+        rate: f64,
+    ) -> [f64; OVERSAMPLING] {
+        let input = self.growl_halfband.down(driven[0], driven[1]);
+        let growl = self.growl.get_or_insert_with(|| GrowlState::new(rate));
+        let tuned =
+            CutoffAndResonance { cutoff: controls.band_hertz, resonance: controls.resonance };
+        let banded = growl.process(&controls.growl.0, tuned, FilterInput { input, rate });
+        let (first, second) = self.growl_halfband.up(GROWL_LEVEL * banded);
+        [first, second]
     }
 }
 
@@ -524,12 +686,21 @@ mod tests {
     /// Full Pull, in percent, where neighbors lock.
     const FULL_PULL: i64 = crate::FULL_PERCENT;
 
-    /// A Drone at its defaults but for the settings given.
+    /// A Drone at its defaults but for the settings given, and Rasp and Parameter drift at none.
     fn a_drone(voices: i64, pull: i64, interval: i64) -> Drone {
         use llamatron_core::editing::described::HasLayout;
         let mut settings =
             DroneOscillators::of(llamatron_core::editing::settings::Settings::default());
-        for (setting, value) in [(&VOICES, voices), (&PULL, pull), (&INTERVAL, interval)] {
+        // Rasp's roughness and Parameter drift's straying of Pull each keep oscillators from locking at full Pull.
+        let (smooth, steady) = (0, 0);
+        let own = [
+            (&VOICES, voices),
+            (&PULL, pull),
+            (&INTERVAL, interval),
+            (&RASP, smooth),
+            (&PARAMETER_DRIFT, steady),
+        ];
+        for (setting, value) in own {
             assert!(settings.set(setting, Some(value)).is_ok());
         }
         let mut drone = Drone::compiled(&settings, RATE);
@@ -615,6 +786,65 @@ mod tests {
             let locked = moved(FULL_PULL, draw);
             assert!(locked < LOCKED_MOVEMENT, "{draw}: {locked}");
         }
+    }
+
+    /// How long and how often the controls are read for Parameter drift, in seconds.
+    const DRIFT_SECONDS: usize = 30;
+    const DRIFT_READS_A_SECOND: usize = 10;
+    /// How many of the voice's gauges are read.
+    const GAUGES_READ: usize = 11;
+
+    /// What the gauges come to as the voice plays them, read over thirty seconds at a Parameter drift: Dirt's drive,
+    /// Reso's damping, Pull's nudge, Howl, Sub level, Glide, Cross mod, Rasp, Detune, Balance's level and the band.
+    fn gauges_read(parameter_drift: i64) -> Vec<[f64; GAUGES_READ]> {
+        use llamatron_core::editing::described::HasLayout;
+        let mut settings =
+            DroneOscillators::of(llamatron_core::editing::settings::Settings::default());
+        assert!(settings.set(&PARAMETER_DRIFT, Some(parameter_drift)).is_ok());
+        let mut drone = Drone::compiled(&settings, RATE);
+        drone.seed(INSTRUMENT);
+        let mut state = OscillatorState::default();
+        drone.free_run(&mut state, NOTE_DRAWS[0]);
+        let moves = OscillatorModulation::default();
+        (0..DRIFT_SECONDS * DRIFT_READS_A_SECOND)
+            .map(|read| {
+                let seconds = read as f64 / DRIFT_READS_A_SECOND as f64;
+                drone.update_controls(&mut state.drone, &moves, seconds);
+                let controls = &state.drone.controls;
+                [
+                    controls.drive,
+                    controls.damping,
+                    controls.nudge,
+                    controls.howl,
+                    controls.sub_level,
+                    controls.glide,
+                    controls.cross,
+                    controls.roughness.rasp,
+                    controls.detune_cents,
+                    controls.levels.left[OSC1],
+                    controls.band_hertz,
+                ]
+            })
+            .collect()
+    }
+
+    /// At the starting Parameter drift every gauge the voice plays strays over thirty seconds; at none, every one holds.
+    #[test]
+    fn parameter_drift_strays_every_gauge_and_at_none_holds_them() {
+        let starting = PARAMETER_DRIFT.default_value();
+        let spans = |reads: &[[f64; GAUGES_READ]]| -> Vec<f64> {
+            (0..reads[0].len())
+                .map(|place| {
+                    let values = reads.iter().map(|read| read[place]);
+                    let highest = values.clone().fold(f64::MIN, f64::max);
+                    highest - values.fold(f64::MAX, f64::min)
+                })
+                .collect()
+        };
+        let drifting = spans(&gauges_read(starting));
+        assert!(drifting.iter().all(|span| *span > 0.0), "{drifting:?}");
+        let held = spans(&gauges_read(0));
+        assert!(held.iter().all(|span| *span == 0.0), "{held:?}");
     }
 
     /// At full Pull, with Osc 2 in unison with Osc 1, neighbors of the six lock that do not at the starting Pull.

@@ -61,8 +61,10 @@ pub(super) struct Swarm {
     /// Each pair's distance from the first, in half steps, and the share of Detune added to it.
     pair_semitones: [f64; MOST_PAIRS],
     detune_shares: [f64; MOST_PAIRS],
-    /// Each oscillator's offset by Spread, in half steps, and how many times its own weather moves it.
-    spread_semitones: [f64; MOST_VOICES],
+    /// Each oscillator's classic offset in cents that Spread scales, none for the first pair's, and the widest of them,
+    /// which takes the whole Spread; and how many times its own weather moves each oscillator.
+    spread_offsets: [f64; MOST_VOICES],
+    widest: f64,
     drift_scales: [f64; MOST_VOICES],
     /// Each oscillator's level on each side, before Balance.
     levels: StereoLevels,
@@ -95,10 +97,8 @@ impl Swarm {
         let classic = classic_cents();
         let widest = classic[CLASSIC_FLATTEST].abs();
         let further = |oscillator: usize| oscillator.checked_sub(FEWEST_VOICES);
-        let spread_semitones = std::array::from_fn(|oscillator| match further(oscillator) {
-            Some(place) => {
-                spread_cents * classic[SPREAD_OFFSETS[place]] / widest / CENTS_A_SEMITONE
-            }
+        let spread_offsets = std::array::from_fn(|oscillator| match further(oscillator) {
+            Some(place) => classic[SPREAD_OFFSETS[place]],
             None => 0.0,
         });
         let drift_scales = std::array::from_fn(|oscillator| match further(oscillator) {
@@ -123,7 +123,8 @@ impl Swarm {
             voices,
             pair_semitones,
             detune_shares,
-            spread_semitones,
+            spread_offsets,
+            widest,
             drift_scales,
             levels: Swarm::stereo_levels(voices),
         }
@@ -173,13 +174,15 @@ impl Swarm {
         }
     }
 
-    /// Each oscillator's distance from its place in the first pair in half steps, at a Detune in cents: its pair's
-    /// distance and Spread's offset.
-    pub(super) fn semitones(&self, detune_cents: f64) -> [f64; MOST_VOICES] {
+    /// Each oscillator's distance from its place in the first pair in half steps, at a Detune and a Spread in cents: its
+    /// pair's distance and its share of Spread, the widest offset taking all of it.
+    pub(super) fn semitones(&self, detune_cents: f64, spread_cents: f64) -> [f64; MOST_VOICES] {
         std::array::from_fn(|oscillator| {
             let pair = pair(oscillator);
             let detuned = self.detune_shares[pair] * detune_cents / CENTS_A_SEMITONE;
-            self.pair_semitones[pair] + detuned + self.spread_semitones[oscillator]
+            let spread =
+                spread_cents * self.spread_offsets[oscillator] / self.widest / CENTS_A_SEMITONE;
+            self.pair_semitones[pair] + detuned + spread
         })
     }
 

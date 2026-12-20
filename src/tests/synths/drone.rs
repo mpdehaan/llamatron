@@ -257,20 +257,32 @@ fn a_drone_spreads_left_and_right() {
     assert!(differs(&playing.left, &playing.right));
 }
 
-/// The swarm's oscillators heard plainly: the motion, the wander, the howl and the dirt still, the sub off, the band
-/// wide open above the notes and the low-pass open.
-fn plainly(own: &[(&str, Data)]) -> Instrument {
-    let mut plain = vec![
+/// Drone's settings that keep it still: the motion, both drifts, the howl and Rasp at none, the sub off, the low-pass
+/// open.
+fn still() -> Vec<(&'static str, Data)> {
+    vec![
         (drone::SWEEP, whole(0)),
         (drone::PULSE_AMOUNT, whole(0)),
         (drone::WANDER, whole(0)),
+        (drone::PARAMETER_DRIFT, whole(0)),
         (drone::ENV_AMOUNT, whole(0)),
         (drone::HOWL, whole(0)),
+        (drone::RASP, whole(0)),
+        (drone::SUB, text(drone::OFF)),
+    ]
+}
+
+/// The swarm's oscillators heard plainly: still, the dirt smooth and at none, the band clean and wide open above the
+/// notes.
+fn plainly(own: &[(&str, Data)]) -> Instrument {
+    let mut plain = still();
+    plain.extend([
+        (drone::DIRT_TYPE, text(drone::SMOOTH)),
         (drone::DIRT, whole(0)),
+        (drone::BAND, text(drone::CLEAN)),
         (drone::RESO, whole(0)),
         (drone::FREQ, whole(OPEN_BAND_HERTZ)),
-        (drone::SUB, text(drone::OFF)),
-    ];
+    ]);
     plain.extend(own.iter().cloned());
     a_drone(&plain)
 }
@@ -487,9 +499,17 @@ fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
     squared(real) + squared(imaginary)
 }
 
-/// What a swarm at its defaults but for its voices and Tuning plays of the test note held: its left and right.
+/// What a swarm at its defaults but for its voices and Tuning plays of the test note held, with what widens and beats
+/// every line alike however many voices play left out: Rasp and Parameter drift at none, and the band clean, since
+/// Growl's own mixing of the oscillators' harmonics beats on every line. Its left and right.
 fn swarm_at_its_defaults(voices: i128, tuning: &str) -> (Vec<f32>, Vec<f32>) {
-    held_for(&a_drone(&swarm(voices, tuning)), PITCH, SWARM_SECONDS)
+    let mut own = swarm(voices, tuning);
+    own.extend([
+        (drone::RASP, whole(0)),
+        (drone::PARAMETER_DRIFT, whole(0)),
+        (drone::BAND, text(drone::CLEAN)),
+    ]);
+    held_for(&a_drone(&own), PITCH, SWARM_SECONDS)
 }
 
 /// At its defaults, six voices in unison spread Osc 1's line at least twice as wide as two: Spread sets the further
@@ -556,4 +576,227 @@ fn more_voices_keep_the_swarms_loudness() {
     };
     let change = loudness(MOST_VOICES) - loudness(FEWEST_VOICES);
     assert!(change.abs() < MOST_LEVEL_CHANGE, "{change} LU");
+}
+
+/// How long a gritty sound is held to be measured, in seconds, and the note it is held on, A below middle C.
+const GRIT_SECONDS: f64 = 4.0;
+const GRIT_PITCH: f64 = 57.0;
+/// The harmonics read for Dirt's curves, the second to the sixteenth, and where the clean band stands for them, Reso
+/// at none, in hertz.
+const HIGHEST_HARMONIC: usize = 16;
+/// Every other harmonic, the even ones from the second; and two samples side by side, or two crossings.
+const EVERY_OTHER: usize = 2;
+const HARMONICS_BAND_HERTZ: i128 = 1_000;
+
+/// What Drone plays of a note held as given, still but for its own settings: left and right summed.
+fn held_still(own: &[(&str, Data)], pitch: f64, seconds: f64) -> Vec<f64> {
+    let mut settings = still();
+    settings.retain(|(word, _)| own.iter().all(|(own_word, _)| own_word != word));
+    settings.extend(own.iter().cloned());
+    let (left, right) = held_for(&a_drone(&settings), pitch, seconds);
+    mono(&left, &right)
+}
+
+/// The energy of a sound's harmonics past the first against the first's, and the share of it the even ones carry.
+struct Harmonics {
+    over_first: f64,
+    even_share: f64,
+}
+
+fn harmonics_of(samples: &[f64], pitch: f64) -> Harmonics {
+    let first = frequency_of(pitch);
+    let energies: Vec<f64> = (1..=HIGHEST_HARMONIC)
+        .map(|number| line_at(samples, first * number as f64).energy)
+        .collect();
+    let above: f64 = energies[1..].iter().sum();
+    let even: f64 = energies.iter().skip(1).step_by(EVERY_OTHER).sum();
+    Harmonics { over_first: above / energies[0], even_share: even / above }
+}
+
+/// Osc 1's triangle alone through each Dirt type at the starting Dirt and the clean band: Hard and Rasp each add more
+/// harmonics than Smooth, and Rasp's carry the largest share of even harmonics.
+#[test]
+fn hard_and_rasp_dirt_add_more_harmonics_than_smooth_and_rasp_the_most_even() {
+    let all_osc1 = 0;
+    let through = |curve: &str| {
+        let own = [
+            (drone::OSC1_WAVE, text(drone::TRIANGLE)),
+            (drone::BALANCE, whole(all_osc1)),
+            (drone::DIRT_TYPE, text(curve)),
+            (drone::BAND, text(drone::CLEAN)),
+            (drone::FREQ, whole(HARMONICS_BAND_HERTZ)),
+            (drone::RESO, whole(0)),
+        ];
+        harmonics_of(&held_still(&own, GRIT_PITCH, GRIT_SECONDS), GRIT_PITCH)
+    };
+    let (smooth, hard, rasp) =
+        (through(drone::SMOOTH), through(drone::HARD), through(drone::RASPY));
+    eprintln!(
+        "harmonics: smooth {:.3} {:.3}, hard {:.3} {:.3}, rasp {:.3} {:.3}",
+        smooth.over_first,
+        smooth.even_share,
+        hard.over_first,
+        hard.even_share,
+        rasp.over_first,
+        rasp.even_share
+    );
+    assert!(hard.over_first > MORE_HARMONICS * smooth.over_first);
+    assert!(rasp.over_first > MORE_HARMONICS * smooth.over_first);
+    assert!(rasp.even_share > hard.even_share.max(smooth.even_share));
+}
+
+/// How many times more harmonic energy Hard and Rasp give than Smooth, at the least.
+const MORE_HARMONICS: f64 = 1.25;
+/// Where the band is set for its ringing, in hertz; the note under it, A two octaves under A below middle C; the Reso
+/// it rings at; and how many of the note's harmonics are read.
+const RINGING_BAND_HERTZ: i128 = 1_000;
+const RINGING_PITCH: f64 = 33.0;
+const RINGING_RESO: i128 = 50;
+const RINGING_HARMONICS: usize = 30;
+/// The most share of its ringing pitch at Dirt 0 the Growl band keeps at full Dirt, and how many decibels further, on
+/// average over the harmonics, full Dirt takes Growl from the clean band than Dirt 0 does, at the least.
+const LOWER_RINGING: f64 = 0.5;
+const TORN_DECIBELS: f64 = 3.0;
+
+/// Each harmonic's energy, from the note's first, of Osc 1's saw held under a band at a Dirt.
+fn ringing_lines(band: &str, dirt: i128) -> Vec<f64> {
+    let all_osc1 = 0;
+    let own = [
+        (drone::OSC1_WAVE, text(drone::SAW)),
+        (drone::BALANCE, whole(all_osc1)),
+        (drone::BAND, text(band)),
+        (drone::FREQ, whole(RINGING_BAND_HERTZ)),
+        (drone::RESO, whole(RINGING_RESO)),
+        (drone::DIRT, whole(dirt)),
+    ];
+    let heard = held_still(&own, RINGING_PITCH, GRIT_SECONDS);
+    let first = frequency_of(RINGING_PITCH);
+    (1..=RINGING_HARMONICS).map(|number| line_at(&heard, first * number as f64).energy).collect()
+}
+
+/// Where harmonics' energy centers, in hertz: the pitch a band rings at, as heard.
+fn centroid(lines: &[f64]) -> f64 {
+    let first = frequency_of(RINGING_PITCH);
+    let weighted: f64 =
+        lines.iter().enumerate().map(|(place, energy)| (place + 1) as f64 * energy).sum();
+    first * weighted / lines.iter().sum::<f64>()
+}
+
+/// How far apart two sounds' harmonics lie, in decibels on average.
+fn decibels_apart(first: &[f64], second: &[f64]) -> f64 {
+    let apart: f64 = first
+        .iter()
+        .zip(second)
+        .map(|(first, second)| (DECIBELS_A_DECADE / TWICE * (first / second).log10()).abs())
+        .sum();
+    apart / first.len() as f64
+}
+
+/// With Band on Growl, full Dirt rings the band at under half the pitch Dirt 0 does, and tears it: its harmonics lie
+/// further from the clean band's at the same Dirt by 3 dB on average than at Dirt 0.
+#[test]
+fn more_dirt_lowers_the_growl_bands_ringing_pitch_and_tears_it() {
+    let full = i128::from(llamatron_synthesis::FULL_PERCENT);
+    let (growl_none, growl_full) =
+        (ringing_lines(drone::GROWL, 0), ringing_lines(drone::GROWL, full));
+    let (clean_none, clean_full) =
+        (ringing_lines(drone::CLEAN, 0), ringing_lines(drone::CLEAN, full));
+    let (none_pitch, full_pitch) = (centroid(&growl_none), centroid(&growl_full));
+    let (none_apart, full_apart) =
+        (decibels_apart(&growl_none, &clean_none), decibels_apart(&growl_full, &clean_full));
+    eprintln!(
+        "growl: {none_pitch:.0} Hz to {full_pitch:.0} Hz, {none_apart:.1} dB to {full_apart:.1} dB"
+    );
+    assert!(full_pitch < LOWER_RINGING * none_pitch, "{full_pitch} Hz against {none_pitch} Hz");
+    assert!(full_apart > none_apart + TORN_DECIBELS, "{full_apart} dB against {none_apart} dB");
+}
+
+/// The note Rasp is read on, C below middle C, where the clean band stands about it, the settled second, and how much
+/// more a cycle's length varies at the starting Rasp than at none, at the least.
+const RASP_PITCH: f64 = 48.0;
+const RASP_BAND_HERTZ: i128 = 130;
+const STARTING_RASP: i128 = 20;
+const ROUGHER: f64 = 10.0;
+/// The least spread of the cycles' lengths at the starting Rasp, as a share of their mean.
+const LEAST_ROUGHNESS: f64 = 0.002;
+
+/// The spread of a sound's cycles' lengths against their mean, read between its rising zero crossings from the settled
+/// second.
+fn cycle_length_spread(samples: &[f64]) -> f64 {
+    let settled = &samples[(SETTLED_SECONDS * RATE) as usize..];
+    let crossings: Vec<f64> = settled
+        .windows(EVERY_OTHER)
+        .enumerate()
+        .filter(|(_, pair)| pair[0] < 0.0 && pair[1] >= 0.0)
+        .map(|(place, pair)| place as f64 + pair[0] / (pair[0] - pair[1]))
+        .collect();
+    let lengths: Vec<f64> = crossings.windows(EVERY_OTHER).map(|pair| pair[1] - pair[0]).collect();
+    let mean = lengths.iter().sum::<f64>() / lengths.len() as f64;
+    let variance =
+        lengths.iter().map(|length| squared(length - mean)).sum::<f64>() / lengths.len() as f64;
+    variance.sqrt() / mean
+}
+
+/// Osc 1's triangle alone, unpulled, through a clean band about it: at the starting Rasp each cycle's length varies at
+/// least ten times as much as at none.
+#[test]
+fn rasp_varies_each_cycles_length() {
+    let (all_osc1, unpulled) = (0, 0);
+    let at = |rasp: i128| {
+        let own = [
+            (drone::OSC1_WAVE, text(drone::TRIANGLE)),
+            (drone::BALANCE, whole(all_osc1)),
+            (drone::PULL, whole(unpulled)),
+            (drone::DIRT_TYPE, text(drone::SMOOTH)),
+            (drone::DIRT, whole(0)),
+            (drone::BAND, text(drone::CLEAN)),
+            (drone::FREQ, whole(RASP_BAND_HERTZ)),
+            (drone::RESO, whole(0)),
+            (drone::RASP, whole(rasp)),
+        ];
+        cycle_length_spread(&held_still(&own, RASP_PITCH, GRIT_SECONDS))
+    };
+    let (smooth, rough) = (at(0), at(STARTING_RASP));
+    eprintln!("rasp: {smooth:.6} against {rough:.6}");
+    assert!(rough > ROUGHER * smooth, "{rough} against {smooth}");
+    assert!(rough > LEAST_ROUGHNESS, "{rough}");
+}
+
+/// Where the clean band stands for Cross mod's sidebands, in hertz, and the Cross mod heard at half and at full.
+const SIDEBANDS_BAND_HERTZ: i128 = 250;
+const HALF_CROSS: i128 = 50;
+const FULL_CROSS: i128 = 100;
+
+/// The energy of Osc 1's sidebands from Osc 2 a fifth above, at their difference and their sum, which are no
+/// harmonics of the note, against the note's.
+fn sidebands(samples: &[f64], pitch: f64) -> f64 {
+    let (first, second) = (frequency_of(pitch), frequency_of(pitch + FIFTH));
+    let note = line_at(samples, first).energy;
+    (line_at(samples, second - first).energy + line_at(samples, second + first).energy) / note
+}
+
+/// Osc 1's triangle alone heard, Osc 2 a fifth above it: Cross mod gives Osc 1 sidebands at their difference and their
+/// sum, growing from none to half to full.
+#[test]
+fn cross_mod_adds_inharmonic_sidebands_growing_with_it() {
+    let (all_osc1, no_detune) = (0, 0);
+    let at = |cross: i128| {
+        let own = [
+            (drone::OSC1_WAVE, text(drone::TRIANGLE)),
+            (drone::BALANCE, whole(all_osc1)),
+            (drone::INTERVAL, whole(FIFTH as i128)),
+            (drone::DETUNE, whole(no_detune)),
+            (drone::DIRT_TYPE, text(drone::SMOOTH)),
+            (drone::DIRT, whole(0)),
+            (drone::BAND, text(drone::CLEAN)),
+            (drone::FREQ, whole(SIDEBANDS_BAND_HERTZ)),
+            (drone::RESO, whole(0)),
+            (drone::CROSS_MOD, whole(cross)),
+        ];
+        sidebands(&held_still(&own, RASP_PITCH, GRIT_SECONDS), RASP_PITCH)
+    };
+    let (none, half, full) = (at(0), at(HALF_CROSS), at(FULL_CROSS));
+    eprintln!("cross: {none:.6} {half:.6} {full:.6}");
+    assert!(half > none);
+    assert!(full > half);
 }

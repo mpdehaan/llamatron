@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone's settings as an object: Mode, Glide and DroneGate above three columns, the oscillators, the filter with Howl
-//! and the sub, and the motion.
+//! Drone's settings as an object: Mode, Glide and DroneGate above five columns, the oscillators, the swarm, the dirt
+//! and the band-pass with Howl, the low-pass and the sub, and the motion.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{
@@ -12,9 +12,9 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::{
-    constants, text, BALANCE, DETUNE, DIRT, ENV_AMOUNT, ENV_TIME, FREQ, GATE, GLIDE, HOWL,
-    INTERVAL, MODE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SPREAD,
-    SUB, SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
+    constants, text, BALANCE, BAND, CROSS_MOD, DETUNE, DIRT, DIRT_TYPE, ENV_AMOUNT, ENV_TIME, FREQ,
+    GATE, GLIDE, HOWL, INTERVAL, MODE, OSC1_WAVE, OSC2_WAVE, PARAMETER_DRIFT, PULL, PULSE,
+    PULSE_AMOUNT, RASP, RESO, SLIDE, SPEED, SPREAD, SUB, SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
@@ -59,6 +59,32 @@ impl ClosedSet for DroneTuning {
         &[DroneTuning::Unison, DroneTuning::Octaves, DroneTuning::Fifths, DroneTuning::Just];
     const WORDS: &'static [&'static str] =
         &[constants::UNISON, constants::OCTAVES, constants::FIFTHS, constants::JUST];
+}
+
+/// The curve Dirt drives the oscillators' mix through: today's rounded tanh, a harder transistor-like knee, or a
+/// lopsided diode-like curve rich in even harmonics.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DroneDirt {
+    Smooth,
+    Hard,
+    Rasp,
+}
+
+impl ClosedSet for DroneDirt {
+    const ALL: &'static [DroneDirt] = &[DroneDirt::Smooth, DroneDirt::Hard, DroneDirt::Rasp];
+    const WORDS: &'static [&'static str] = &[constants::SMOOTH, constants::HARD, constants::RASPY];
+}
+
+/// Which band-pass the driven mix runs through: the Growl filter's circuit, or a clean state-variable filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DroneBand {
+    Growl,
+    Clean,
+}
+
+impl ClosedSet for DroneBand {
+    const ALL: &'static [DroneBand] = &[DroneBand::Growl, DroneBand::Clean];
+    const WORDS: &'static [&'static str] = &[constants::GROWL, constants::CLEAN];
 }
 
 /// How many of Osc 1's cycles one of the sub's lasts, an octave and two octaves under, and none where there is no sub.
@@ -143,8 +169,8 @@ impl HasLayout for DroneOscillators {
         DroneOscillators { settings }
     }
 
-    /// Mode, Glide and DroneGate above three columns: the oscillators; the filter, Howl, the envelope and the sub; the
-    /// motion.
+    /// Mode, Glide and DroneGate above five columns in the order the sound flows: the oscillators; the swarm; the dirt
+    /// and the band-pass with Howl; the envelope's low-pass and the sub; the motion.
     fn layout() -> ObjectLayout<DroneOscillators> {
         let top =
             vec![ObjectSetting::of(&MODE), ObjectSetting::of(&GLIDE), ObjectSetting::of(&GATE)];
@@ -154,16 +180,24 @@ impl HasLayout for DroneOscillators {
             ObjectSetting::of(&INTERVAL),
             ObjectSetting::of(&DETUNE),
             ObjectSetting::of(&BALANCE),
-            ObjectSetting::of(&PULL),
+            ObjectSetting::of(&CROSS_MOD),
+            ObjectSetting::of(&RASP),
+        ];
+        let swarm = vec![
             ObjectSetting::of(&VOICES),
             ObjectSetting::of(&TUNING),
             ObjectSetting::of(&SPREAD),
+            ObjectSetting::of(&PULL),
         ];
-        let filter = vec![
+        let dirt = vec![
+            ObjectSetting::of(&DIRT_TYPE),
             ObjectSetting::of(&DIRT),
+            ObjectSetting::of(&BAND),
             ObjectSetting::of(&FREQ),
             ObjectSetting::of(&RESO),
             ObjectSetting::of(&HOWL),
+        ];
+        let tone = vec![
             ObjectSetting::of(&ENV_TIME),
             ObjectSetting::of(&ENV_AMOUNT),
             ObjectSetting::of(&SUB),
@@ -176,6 +210,7 @@ impl HasLayout for DroneOscillators {
             ObjectSetting::of(&PULSE_AMOUNT),
             ObjectSetting::of(&SLIDE),
             ObjectSetting::of(&WANDER),
+            ObjectSetting::of(&PARAMETER_DRIFT),
         ];
         let ids = |entries: &[ObjectSetting<DroneOscillators>]| {
             entries.iter().map(ObjectSetting::id).collect::<Vec<_>>()
@@ -185,12 +220,14 @@ impl HasLayout for DroneOscillators {
             top: ids(&top),
             columns: vec![
                 (Some(text::MSG_OSCILLATORS_HEADING), ids(&oscillators)),
-                (Some(text::MSG_FILTER_HEADING), ids(&filter)),
+                (Some(text::MSG_SWARM_HEADING), ids(&swarm)),
+                (Some(text::MSG_DIRT_HEADING), ids(&dirt)),
+                (Some(text::MSG_TONE_HEADING), ids(&tone)),
                 (Some(text::MSG_MOTION_HEADING), ids(&motion)),
             ],
             remarks: &[],
         };
-        let filed = [top, oscillators, filter, motion].into_iter().flatten().collect();
+        let filed = [top, oscillators, swarm, dirt, tone, motion].into_iter().flatten().collect();
         ObjectLayout::filed(filed).with_tab(tab)
     }
 

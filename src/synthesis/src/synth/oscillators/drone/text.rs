@@ -7,7 +7,9 @@ use super::constants;
 
 pub(crate) const MSG_DRONE_NAME: &str = "Drone";
 pub(crate) const MSG_OSCILLATORS_HEADING: &str = "OSCILLATORS";
-pub(crate) const MSG_FILTER_HEADING: &str = "FILTER";
+pub(crate) const MSG_SWARM_HEADING: &str = "SWARM";
+pub(crate) const MSG_DIRT_HEADING: &str = "DIRT";
+pub(crate) const MSG_TONE_HEADING: &str = "TONE";
 pub(crate) const MSG_MOTION_HEADING: &str = "MOTION";
 pub(crate) const MSG_GLIDE: &str = "Glide";
 pub(crate) const MSG_GATE: &str = "DroneGate";
@@ -19,7 +21,11 @@ pub(crate) const MSG_BALANCE: &str = "Balance";
 pub(crate) const MSG_PULL: &str = "Pull";
 pub(crate) const MSG_VOICES: &str = "Voices";
 pub(crate) const MSG_TUNING: &str = "Tuning";
+pub(crate) const MSG_CROSS_MOD: &str = "Cross mod";
+pub(crate) const MSG_RASP: &str = "Rasp";
+pub(crate) const MSG_DIRT_TYPE: &str = "Dirt type";
 pub(crate) const MSG_DIRT: &str = "Dirt";
+pub(crate) const MSG_BAND: &str = "Band";
 pub(crate) const MSG_FREQ: &str = "Freq";
 pub(crate) const MSG_RESO: &str = "Reso";
 pub(crate) const MSG_HOWL: &str = "Howl";
@@ -32,7 +38,8 @@ pub(crate) const MSG_PULSE: &str = "Pulse";
 pub(crate) const MSG_SWEEP: &str = "Sweep";
 pub(crate) const MSG_PULSE_AMOUNT: &str = "Pulse amt";
 pub(crate) const MSG_SLIDE: &str = "Slide";
-pub(crate) const MSG_WANDER: &str = "Wander";
+pub(crate) const MSG_WANDER: &str = "Pitch drift";
+pub(crate) const MSG_PARAMETER_DRIFT: &str = "Parameter drift";
 /// A number of half steps and of cents, with its sign, and a spread of cents, which has none.
 pub(crate) const MSG_SEMITONES: &str = "{number:+} st";
 pub(crate) const MSG_CENTS: &str = "{number:+} ct";
@@ -58,6 +65,10 @@ pub(crate) static MSG_TUNING_NAMES: &[(&str, &str)] = &[
     (constants::FIFTHS, "Fifths"),
     (constants::JUST, "Just"),
 ];
+pub(crate) static MSG_DIRT_TYPE_NAMES: &[(&str, &str)] =
+    &[(constants::SMOOTH, "Smooth"), (constants::HARD, "Hard"), (constants::RASPY, "Rasp")];
+pub(crate) static MSG_BAND_NAMES: &[(&str, &str)] =
+    &[(constants::GROWL, "Growl"), (constants::CLEAN, "Clean")];
 /// What the type offers the Mod Matrix to move, as its Moves picker names it.
 pub(crate) const MSG_DETUNE_OFFER: &str = "Osc / Detune";
 pub(crate) const MSG_BALANCE_OFFER: &str = "Osc / Balance";
@@ -71,4 +82,4 @@ pub(crate) const MSG_SUB_LEVEL_OFFER: &str = "Osc / Sub level";
 pub(crate) const MSG_SWEEP_OFFER: &str = "Osc / Sweep";
 pub(crate) const MSG_PULSE_AMOUNT_OFFER: &str = "Osc / Pulse amt";
 pub(crate) const MSG_SLIDE_OFFER: &str = "Osc / Slide";
-pub(crate) const MSG_WANDER_OFFER: &str = "Osc / Wander";
+pub(crate) const MSG_WANDER_OFFER: &str = "Osc / Pitch drift";
