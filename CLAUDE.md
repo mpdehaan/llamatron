@@ -3,7 +3,7 @@
 *The prime directive: elegant, simple architecture, each thing defined once in its most logical place, as the five points below define it.*
 
 **What elegant architecture means here.** Every design is judged by these, before anything else:
-- **One responsibility each.** Every crate, folder, type and function has one responsibility that one sentence states; nothing outside that responsibility is in it.
+- **One responsibility each.** Every folder, type and function has one responsibility that one sentence states, and every crate a narrow set of related purposes that its line states; nothing outside them is in it.
 - **Functional separation between crates.** Crates divide by function (the layers in `.claude/core/CODE.md`: the model, the session, the view), their dependencies run one way, and no crate does another's job.
 - **No duplication.** Each thing is declared and implemented once, where its responsibility says it belongs; a second copy is a defect to remove.
 - **General mechanisms, particular declarations.** Behavior shared by every thing of a kind is one mechanism, and each thing adds only its declaration; a special case means the design is wrong.
