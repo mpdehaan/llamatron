@@ -589,11 +589,15 @@ async function scrollArrow(isDown: boolean, count: number): Promise<object> {
     return { overflows: isOverflowing, is_shown: false, rows: 0, glass: glass.scrollTop };
   }
   const row = Number.parseFloat(getComputedStyle(area).lineHeight) || 1;
+  // The rows the clicks moved the box by, from where it stood before them, which keeping the cursor in view may have
+  // scrolled already.
+  const before = area.scrollTop;
   for (let click = 0; click < count; click += 1) {
     clickOn(arrow);
     await painted();
   }
-  return { overflows: isOverflowing, is_shown: true, rows: Math.round(area.scrollTop / row), glass: glass.scrollTop };
+  const rows = Math.round((area.scrollTop - before) / row);
+  return { overflows: isOverflowing, is_shown: true, rows, glass: glass.scrollTop };
 }
 
 /** Whether an element shows at its middle, nothing drawn over it there. */
@@ -962,8 +966,8 @@ function sidebar(): object {
   // How far right the rows' pictures reach, none where no row shows one.
   const icons = [...document.querySelectorAll('.sidebar .row-icon .icon')].map((icon) => icon.getBoundingClientRect());
   const iconsRight = icons.length > 0 ? Math.max(...icons.map((icon) => icon.right)) : null;
-  // How far the page's glass ends below the sidebar's glass.
-  const [pageGlass, sidebarGlass] = [shownGlass(), document.querySelector('.sidebar-glass')];
+  // How far the page's area, its glass and the legend's strip under it, ends below the sidebar's glass.
+  const [pageGlass, sidebarGlass] = [document.querySelector('.glass-stack'), document.querySelector('.sidebar-glass')];
   const glassGap =
     pageGlass && sidebarGlass
       ? pageGlass.getBoundingClientRect().bottom - sidebarGlass.getBoundingClientRect().bottom
