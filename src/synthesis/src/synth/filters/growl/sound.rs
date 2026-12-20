@@ -66,8 +66,9 @@ const MOST_OFFSET: f64 = 0.2;
 const MOST_MISMATCH: f64 = 0.1;
 /// The output's coupling capacitor and its load, whose corner takes away what the offsets leave steady.
 const COUPLING_HERTZ: f64 = 1.6;
-/// Newton's method stops once neither state moves by more than this, and never takes more passes than this.
-const CLOSE_ENOUGH: f64 = 1e-6;
+/// Newton's method stops once neither output moves by more than this, since a pass leaves an error about the square of
+/// its move, here about 1e-8 (160 dB under the stages' scale), and never takes more passes than this.
+const CLOSE_ENOUGH: f64 = 1e-4;
 const MOST_PASSES: usize = 8;
 /// The two integrators: the band-pass first, the low-pass second.
 const INTEGRATORS: usize = 2;
@@ -166,10 +167,35 @@ struct GrowlStep {
     is_soft: bool,
 }
 
-/// What a Growl keeps from step to step: the integrators' trapezoidal states.
+/// An input stage's tangent where the last pass of Newton's method met it: T(u) is about `through + slope * u` near
+/// there.
+#[derive(Clone, Copy, Debug, Default)]
+struct StageLine {
+    through: f64,
+    slope: f64,
+}
+
+impl StageLine {
+    /// The tangent of a stage at its input, from the stage's output there (tanh(u + o)) and its rest (tanh(o)).
+    #[inline]
+    fn new(stage_input: f64, stage_output: f64, rest: f64) -> StageLine {
+        let slope = 1.0 - stage_output * stage_output;
+        StageLine { through: stage_output - rest - slope * stage_input, slope }
+    }
+}
+
+/// One pass of Newton's method: how far each output moves, and each input stage's tangent where the pass met it.
+struct NewtonPass {
+    moves: [f64; INTEGRATORS],
+    lines: [StageLine; INTEGRATORS],
+}
+
+/// What a Growl keeps from step to step: the integrators' trapezoidal states, and each input stage's tangent where
+/// the last step's solve ended, from which the next step's first guess is the circuit's solution.
 #[derive(Clone, Copy, Debug, Default)]
 struct GrowlCircuit {
     states: [f64; INTEGRATORS],
+    lines: [StageLine; INTEGRATORS],
 }
 
 impl GrowlCircuit {
@@ -178,15 +204,13 @@ impl GrowlCircuit {
     #[inline]
     fn step(&mut self, step: &GrowlStep, input: f64) -> [f64; INTEGRATORS] {
         let [band_state, low_state] = self.states;
-        let [band_gain, low_gain] = step.gains;
-        // The linear circuit's own solution as the first guess, from which two passes mostly meet.
-        let mut band = (band_state + band_gain * (input - low_state))
-            / (1.0 + band_gain * (step.damping + low_gain));
-        let mut low = low_state + low_gain * band;
+        let [mut band, mut low] = self.first_guess(step, input);
         for _ in 0..MOST_PASSES {
-            let [band_move, low_move] = self.newton_move(step, input, [band, low]);
+            let NewtonPass { moves: [band_move, low_move], lines } =
+                self.newton_pass(step, input, [band, low]);
             band -= band_move;
             low -= low_move;
+            self.lines = lines;
             if band_move.abs().max(low_move.abs()) < CLOSE_ENOUGH {
                 break;
             }
@@ -195,40 +219,54 @@ impl GrowlCircuit {
         [band, low]
     }
 
+    /// The first guess: the circuit solved with each input stage taken as its tangent from the last step, the rails
+    /// and the diodes left out, from which Newton's method mostly meets in one or two passes, where the linear
+    /// circuit's solution took about one more when driven.
+    #[inline]
+    fn first_guess(&self, step: &GrowlStep, input: f64) -> [f64; INTEGRATORS] {
+        let [band_state, low_state] = self.states;
+        let [band_gain, low_gain] = step.gains;
+        let [first, second] = self.lines;
+        let band = (band_state
+            + band_gain
+                * (first.through + first.slope * (input - low_state - low_gain * second.through)))
+            / (1.0 + band_gain * first.slope * (step.damping + low_gain * second.slope));
+        [band, low_state + low_gain * (second.through + second.slope * band)]
+    }
+
     /// One pass of Newton's method on the two trapezoidal equations
     /// B = s_B + g_B (T_B(x - L - k B - D(B)) - R(B)) and L = s_L + g_L (T_L(B) - R(L)),
-    /// where T is an input stage's tanh(u + o) - tanh(o), R the rail and D the Soft diodes: how far each output moves.
+    /// where T is an input stage's tanh(u + o) - tanh(o), R the rail and D the Soft diodes.
     #[inline]
-    fn newton_move(
-        &self,
-        step: &GrowlStep,
-        input: f64,
-        guess: [f64; INTEGRATORS],
-    ) -> [f64; INTEGRATORS] {
+    fn newton_pass(&self, step: &GrowlStep, input: f64, guess: [f64; INTEGRATORS]) -> NewtonPass {
         let [band, low] = guess;
         let [band_gain, low_gain] = step.gains;
         let unit = &step.unit;
         let (diodes, diodes_slope) = if step.is_soft { clamped(band) } else { (0.0, 0.0) };
-        let first_in = fast_tanh(input - low - step.damping * band - diodes + unit.offsets[BAND]);
+        let first_input = input - low - step.damping * band - diodes;
+        let first_in = fast_tanh(first_input + unit.offsets[BAND]);
         let second_in = fast_tanh(band + unit.offsets[LOW]);
+        let first = StageLine::new(first_input, first_in, unit.rests[BAND]);
+        let second = StageLine::new(band, second_in, unit.rests[LOW]);
         let (band_rail, band_rail_slope) = rail(band);
         let (low_rail, low_rail_slope) = rail(low);
-        let first_slope = 1.0 - first_in * first_in;
-        let second_slope = 1.0 - second_in * second_in;
         let band_error =
             band - self.states[BAND] - band_gain * (first_in - unit.rests[BAND] - band_rail);
         let low_error =
             low - self.states[LOW] - low_gain * (second_in - unit.rests[LOW] - low_rail);
         // The Jacobian [[a, b], [c, e]], turned over in closed form.
-        let a = 1.0 + band_gain * (first_slope * (step.damping + diodes_slope) + band_rail_slope);
-        let b = band_gain * first_slope;
-        let c = -low_gain * second_slope;
+        let a = 1.0 + band_gain * (first.slope * (step.damping + diodes_slope) + band_rail_slope);
+        let b = band_gain * first.slope;
+        let c = -low_gain * second.slope;
         let e = 1.0 + low_gain * low_rail_slope;
-        let determinant = a * e - b * c;
-        [
-            (e * band_error - b * low_error) / determinant,
-            (a * low_error - c * band_error) / determinant,
-        ]
+        let inverse = 1.0 / (a * e - b * c);
+        NewtonPass {
+            moves: [
+                (e * band_error - b * low_error) * inverse,
+                (a * low_error - c * band_error) * inverse,
+            ],
+            lines: [first, second],
+        }
     }
 }
 
