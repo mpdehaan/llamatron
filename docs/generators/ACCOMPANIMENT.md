@@ -13,6 +13,12 @@ Turn on the Accompaniment tab of a clip or a track, or add an Accompaniment to
 its Generators field. Write the chords in the clip, or put a [Chords](CHORDS.md)
 progression before it to play a whole song from one written chord.
 
+Chords from names another track whose chords the Accompaniment follows. A
+clip with no notes of its own then plays over that track's chords for its
+whole length, so an empty bass clip set to a walking bass walks through the
+chords of the track it follows. Its notes start at the pitch of the followed
+track's first note.
+
 Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
 in [Settings by Genre](#settings-by-genre).
 

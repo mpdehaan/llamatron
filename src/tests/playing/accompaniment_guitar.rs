@@ -20,13 +20,12 @@ const MIDDLE_OCTAVE: i64 = 4;
 const F_CLASS: i64 = 5;
 const A_CLASS: i64 = 9;
 
-/// The pitch classes the player's track sounds in a bar.
-fn classes_in_bar(bar: i128) -> Vec<i64> {
+/// The pitch classes the player's track sounds in a bar, its clip written as given.
+fn classes_in_bar(written: ClipContent, bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
     guitar.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
-    let set =
-        accompanied_c_then_f(vec![step], ClipContent::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
+    let set = accompanied_c_then_f(vec![step], written, MIDDLE_OCTAVE);
     let clip = first_clip(&set, PLAYER_TRACK);
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let (start, end) = (Rational::whole(bar), Rational::whole(bar + 1));
@@ -40,7 +39,16 @@ fn classes_in_bar(bar: i128) -> Vec<i64> {
 
 #[test]
 fn a_guitar_with_chords_from_strums_the_other_tracks_chords() {
-    let second_bar = classes_in_bar(1);
+    let second_bar = classes_in_bar(ClipContent::HeldRootUnderChordsTrack, 1);
+    assert!(second_bar.contains(&F_CLASS), "{second_bar:?}");
+    assert!(second_bar.contains(&A_CLASS), "{second_bar:?}");
+}
+
+/// A guitar whose clip writes no note of its own strums the other track's chords for the clip's whole length
+/// (3545 A).
+#[test]
+fn a_guitar_with_chords_from_and_an_empty_clip_strums_the_other_tracks_chords() {
+    let second_bar = classes_in_bar(ClipContent::NothingUnderChordsTrack, 1);
     assert!(second_bar.contains(&F_CLASS), "{second_bar:?}");
     assert!(second_bar.contains(&A_CLASS), "{second_bar:?}");
 }

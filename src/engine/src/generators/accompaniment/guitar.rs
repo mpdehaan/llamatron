@@ -781,7 +781,7 @@ pub(crate) struct ChordedGuitar {
 impl ChordedGuitar {
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         match &self.chords {
-            Some(chords) => self.guitar.generate(&chorded(clip, chords)?),
+            Some(chords) => self.guitar.generate(&chorded(&chords.filling(clip)?, chords)?),
             None => self.guitar.generate(clip),
         }
     }

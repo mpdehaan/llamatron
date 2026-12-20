@@ -71,15 +71,15 @@ impl KeysBand {
 
     /// The clip with each note or chord played as the style's figure.
     pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let parts = parts_of(&clip.resolved_sounds()?);
         let own_chords;
-        let (chords, heard) = match &self.chords {
-            Some(chords) => (chords, ChordsFrom::FromTrack),
+        let (chords, heard, filled) = match &self.chords {
+            Some(chords) => (chords, ChordsFrom::FromTrack, chords.filling(clip)?),
             None => {
                 own_chords = ChordSource::of(clip)?;
-                (&own_chords, ChordsFrom::FromClip)
+                (&own_chords, ChordsFrom::FromClip, clip.clone())
             }
         };
+        let parts = parts_of(&filled.resolved_sounds()?);
         let first_bar = match self.figure {
             StyleFigure::FirstBar => first_bar_of(&parts, self.bar),
             StyleFigure::Strikes(_) => Vec::new(),

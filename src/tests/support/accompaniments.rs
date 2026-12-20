@@ -54,6 +54,15 @@ pub enum ClipContent {
     HeldRootUnderChordsTrack,
     /// A triad on I for a bar and then on IV, the Accompaniment reading them as its chords.
     OwnChords,
+    /// Two bars with no note, the Accompaniment's Chords from naming the chords track (3545 A).
+    NothingUnderChordsTrack,
+}
+
+impl ClipContent {
+    /// Whether the Accompaniment follows the chords track's chords, its Chords from naming it.
+    pub fn follows_chords_track(self) -> bool {
+        !matches!(self, ClipContent::OwnChords)
+    }
 }
 
 /// An Accompaniment the player's clip lists: the name the set holds it by, and its settings.
@@ -82,11 +91,27 @@ pub fn strum(spread: i64) -> GeneratorSettings {
 /// with a style; a chords track plays a bar of C and then a bar of F.
 pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -> Setlist {
     let mut accompaniment = keys_band(style);
-    if let ClipContent::HeldRootUnderChordsTrack = written {
+    if written.follows_chords_track() {
         accompaniment.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
     }
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: accompaniment };
     accompanied_c_then_f(vec![step], written, octave)
+}
+
+/// A song in C major whose player's track has an Accompaniment built into it, switched on, as the track's page sets
+/// one; its clip, written in an octave, plays through it, and a chords track plays a bar of C and then a bar of F.
+pub fn built_into_the_track_over_c_then_f(
+    mut accompaniment: GeneratorSettings,
+    written: ClipContent,
+    octave: i64,
+) -> Setlist {
+    accompaniment.set(&ENABLED, Some(true)).expect("switched on");
+    let mut set = accompanied_c_then_f(Vec::new(), written, octave);
+    let song = the_song(&mut set);
+    let player = track_id(song, PLAYER_TRACK);
+    let track = song.track_mut(player).expect("the player's track");
+    track.set_built_in(ACCOMPANIMENT, Some(&accompaniment)).expect("the track's Accompaniment");
+    set
 }
 
 /// A song in C major whose player's clip, written in an octave, plays through Accompaniments in order;
@@ -157,6 +182,7 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
     let part = match written {
         ClipContent::HeldRootUnderChordsTrack => held_root(octave),
         ClipContent::OwnChords => chords_pattern(octave),
+        ClipContent::NothingUnderChordsTrack => nothing(),
     };
     set.add_item(SetSectionWords::PATTERNS, PLAYER_TRACK, Item::Pattern(part)).expect("the part");
     set
@@ -201,6 +227,12 @@ fn chords_pattern(octave: i64) -> Pattern {
 }
 
 /// The key's root in an octave, held for two bars.
+/// Two bars with no note.
+fn nothing() -> Pattern {
+    let steps = CHORD_DEGREES.len() as i64;
+    Pattern::blank(steps, None, TrackType::Normal, Rational::whole(1)).expect("a pattern")
+}
+
 fn held_root(octave: i64) -> Pattern {
     let bar = Rational::whole(1);
     let steps = CHORD_DEGREES.len() as i64;

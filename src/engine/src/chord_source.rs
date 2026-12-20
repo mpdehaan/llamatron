@@ -8,7 +8,8 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::{struck_sounds, Playable};
+use crate::generators::parts::{parts_of, ClipEvent};
+use crate::sound::{struck_sounds, NoteSound, Playable};
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
 pub(crate) type HeardChord = (i64, Vec<i64>);
@@ -28,6 +29,9 @@ pub(crate) fn nearest(pitch_class: i64, near: i64) -> i64 {
 
 pub(crate) struct ChordSource {
     chords: Vec<(Rational, HeardChord)>,
+    /// The first note the followed clip strikes, the lowest of its first chord: what a follower with no notes of its
+    /// own holds over its length, so that it plays its figure over these chords (3545 A).
+    first_note: Option<NoteSound>,
 }
 
 impl ChordSource {
@@ -36,11 +40,26 @@ impl ChordSource {
         let sounds = clip.resolved_sounds()?;
         let end = clip.total_length()?;
         let mut chords: Vec<(Rational, HeardChord)> = Vec::new();
+        let mut first_note = None;
         for (time, sound) in struck_sounds(&sounds, end) {
+            first_note = first_note.or_else(|| lowest_note(sound));
             chords.push((time, chord_of(sound)));
         }
         chords.sort_by_key(|(time, _)| *time);
-        Ok(ChordSource { chords })
+        Ok(ChordSource { chords, first_note })
+    }
+
+    /// A follower's clip as an Accompaniment plays it over these chords: one with notes of its own as it is; one with
+    /// none holding the followed clip's first note over its whole length, which the Accompaniment then cuts at each
+    /// chord as it cuts a written note (3545 A).
+    pub(crate) fn filling(&self, clip: &Clip) -> Rendered<Clip> {
+        let sounds = clip.resolved_sounds()?;
+        let has_notes = parts_of(&sounds).iter().any(ClipEvent::is_note);
+        let Some(first) = self.first_note.filter(|_| !has_notes) else {
+            return Ok(Clip { sounds, ..clip.clone() });
+        };
+        let held = NoteSound { length: Some(clip.total_length()?), ..first };
+        Ok(Clip { sounds: vec![Playable::Note(held)], ..clip.clone() })
     }
 
     /// The chord most recently started at or before a time, or None before the first; a chord goes on through the rests after it.
@@ -53,6 +72,15 @@ impl ChordSource {
     pub(crate) fn chord_after(&self, time: Rational) -> Option<(Rational, &HeardChord)> {
         let started = self.chords.partition_point(|(start, _)| *start <= time);
         self.chords.get(started).map(|(start, chord)| (*start, chord))
+    }
+}
+
+/// The lowest note of a note or a chord struck; none for anything else.
+fn lowest_note(sound: &Playable) -> Option<NoteSound> {
+    match sound {
+        Playable::Note(note) => Some(*note),
+        Playable::Chord { notes, .. } => notes.iter().min_by_key(|note| note.midi).copied(),
+        _ => None,
     }
 }
 

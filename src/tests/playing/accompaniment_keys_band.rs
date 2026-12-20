@@ -5,11 +5,16 @@
 //! bar of C and bar of F becomes a walking line through both, a clip that writes its own chords plays them as block
 //! chords on the beats, and every style starts each chord on the chord's root, whichever way the chords are heard.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_tests::accompaniments::{keys_band_over_c_then_f, ClipContent, PLAYER_TRACK};
+use llamatron_tests::accompaniments::{
+    built_into_the_track_over_c_then_f, chords_track, keys_band, keys_band_over_c_then_f,
+    ClipContent, PLAYER_TRACK,
+};
 use llamatron_tests::scenarios::{first_clip, heard_chords};
 /// The octave a bass part is written in, and the octave a keyboard's chords are written in.
 const BASS_OCTAVE: i64 = 3;
@@ -82,6 +87,32 @@ fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
         }
     }
     assert_eq!(played, expected);
+}
+
+/// An Accompaniment built into the player's track, as the track's Accompaniment tab sets one, walks the held note
+/// through the chords track's chords as one listed on the clip does (3543 A).
+#[test]
+fn walking_bass_built_into_the_track_walks_through_the_chords_tracks_chords() {
+    let style = AccompanimentStyle::WalkingBass;
+    let mut accompaniment = keys_band(style.word());
+    accompaniment.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
+    let written = ClipContent::HeldRootUnderChordsTrack;
+    let set = built_into_the_track_over_c_then_f(accompaniment, written, BASS_OCTAVE);
+    let built_in = heard_chords(&first_clip(&set, PLAYER_TRACK));
+    assert_eq!(built_in, heard(style, written, BASS_OCTAVE), "as one listed on the clip plays");
+}
+
+/// A clip with no notes of its own whose Accompaniment follows the chords track plays each style over that track's
+/// chords for the clip's whole length, starting each chord on its root (3545 A).
+#[test]
+fn every_style_fills_an_empty_clip_over_the_chords_tracks_chords() {
+    let bar = Rational::whole(1);
+    for &style in AccompanimentStyle::ALL {
+        let played = heard(style, ClipContent::NothingUnderChordsTrack, MIDDLE_OCTAVE);
+        let named = format!("{style:?}");
+        assert_eq!(class_at(&played, Rational::ZERO), Some(C_CLASS), "{named}: {played:?}");
+        assert_eq!(class_at(&played, bar), Some(F_CLASS), "{named}: {played:?}");
+    }
 }
 
 #[test]
