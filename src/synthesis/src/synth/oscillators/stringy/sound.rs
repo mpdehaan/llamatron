@@ -30,7 +30,9 @@ use super::settings::{StringyOscillators, SECTIONS};
 use super::{AGE, BRIGHTNESS, CRESCENDO, DETUNE, SUSTAIN};
 use crate::dsp::blep::pulse;
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
-use crate::dsp::{signed_draw, Random, MILLISECONDS_A_SECOND, OCTAVE, TENTHS_A_CENT};
+use crate::dsp::{
+    signed_draw, Random, CENTS_AN_OCTAVE, MILLISECONDS_A_SECOND, OCTAVE, TENTHS_A_CENT,
+};
 use crate::synth::oscillators::source::{SourceClock, SourceSpan, SOURCE_SPAN};
 use crate::synth::oscillators::{OscillatorSample, OscillatorState, SampledNote};
 
@@ -65,8 +67,6 @@ const SILENT: f64 = 1e-4;
 /// How many time constants each contour's time spans: Crescendo is the time to about 95%, Sustain the time to silence.
 const RISE_SPANS: f64 = 3.0;
 const FALL_SPANS: f64 = 9.21;
-/// The cents in an octave.
-const CENTS_AN_OCTAVE: f64 = 1200.0;
 /// The masters' drift at full Age: how far each strays, as a share of its frequency, and the rates of its two slow
 /// movements in hertz.
 const DRIFT_SHARE: f64 = 0.0015;

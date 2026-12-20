@@ -7,14 +7,12 @@ use llamatron_core::editing::described::HasSettings;
 
 use super::settings::BasicOscillators;
 use super::{DETUNE, FINE, LEVEL, WAVEFORM};
-use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE};
+use crate::dsp::{CENTS_AN_OCTAVE, OCTAVE, PERCENT, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{
     blep, detuning, frequency_of, CompiledOscillators, DetunedWave, OscillatorState, SampledNote,
     Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP,
     NARROWEST, PULSE_MIDDLE, WIDEST,
 };
-/// The cents of an octave.
-const CENTS_AN_OCTAVE: f64 = 1200.0;
 
 /// Basic's oscillator from its settings: each oscillator it plays its Wave, Detune, Fine and Level, one off sounding
 /// nothing.
