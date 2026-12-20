@@ -9,9 +9,12 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
 First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
-then the remaining work on Speech's Computer voice (SYN-37.18 steps 4 to 7, 37.19, 37.20 and 37.22: clarity, the
+then the remaining work on Speech's Computer voice (SYN-37.18 steps 5 to 7, 37.19, 37.20 and 37.22: clarity, the
 Voice field, the new knobs, standing out; the user, 2026-12-20: "Before you do those items though, please finish
-the Computer voice work"); then at once the vactrol work (V below; the user: "after that, then immediately do the
+the Computer voice work"); then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
+2026-12-20: "effects Reverb 1 and Reverb 2 appear to need either a makeup gain, volume compensation, or seperate
+wet/dry levels as the volume goes way down as the mix is increased. I'm not sure what is best but we need to
+discuss"); then at once the vactrol work (V below; the user: "after that, then immediately do the
 Vactrol work"); then the interface items below, in their order.
 
 Listen follows the sidebar (the user, 2026-12-19): "if listen is playing and you change the pattern in the sidebar that
