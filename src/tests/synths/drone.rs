@@ -91,7 +91,8 @@ fn without_drone_gate_each_pass_strikes_its_note_again() {
 }
 
 /// Into the next pattern's note, the drone does not dip: with its motion still, every hundredth of a second around the
-/// change is as loud as the drone before it, within a quarter, while its pitch glides to the new note.
+/// change is as loud as the quietest hundredth of the drone before it, within a quarter, while its pitch glides to the
+/// new note.
 #[test]
 fn a_held_drone_moves_into_the_next_patterns_note_without_a_dip() {
     let still = written(&[
@@ -109,9 +110,10 @@ fn a_held_drone_moves_into_the_next_patterns_note_without_a_dip() {
         let stretch = &left[from..from + window];
         (stretch.iter().map(|sample| sample * sample).sum::<f64>() / window as f64).sqrt()
     };
-    let before: f64 =
-        (1..=WINDOWS_BEFORE).map(|place| level(boundary - place * window)).sum::<f64>()
-            / WINDOWS_BEFORE as f64;
+    // The swarm's voices beat, so that a hundredth of a second of the held drone is as quiet as its quietest stretch
+    // before the change, never its average.
+    let before =
+        (1..=WINDOWS_BEFORE).map(|place| level(boundary - place * window)).fold(f64::MAX, f64::min);
     let first = boundary - WINDOWS_AROUND * window;
     for place in 0..2 * WINDOWS_AROUND {
         let heard = level(first + place * window);
