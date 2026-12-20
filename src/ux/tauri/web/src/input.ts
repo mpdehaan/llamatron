@@ -194,8 +194,9 @@ function askFrame(): void {
   requestAnimationFrame(sendLatestMove);
 }
 
-/** A button of a bar pressed: its action sent; false where the element is no such button. */
-function pressButton(element: Element): boolean {
+/** A button of a bar pressed: its action sent, or on the second click of a double click the second click sent, which
+ * Rust answers as the action declares; false where the element is no such button. */
+function pressButton(element: Element, clicks: number): boolean {
   // A click on the glass round a dialog, outside the dialog, does the dialog's closing action.
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
   if (closing) {
@@ -206,7 +207,8 @@ function pressButton(element: Element): boolean {
   if (!button) {
     return false;
   }
-  send({ kind: 'Action', action: button.dataset.action as Command });
+  const kind = clicks >= DOUBLE_CLICK ? UiUserInputKinds.SecondClick : UiUserInputKinds.Action;
+  send({ kind, action: button.dataset.action as Command });
   return true;
 }
 
@@ -245,7 +247,7 @@ function onPointerDown(event: PointerEvent): void {
   }
   const isButtonOnTarget =
     event.button === MAIN_BUTTON && (element?.contains(target.closest('[data-action]')) ?? false);
-  if (!isButtonOnTarget && pressButton(target)) {
+  if (!isButtonOnTarget && pressButton(target, event.detail)) {
     event.preventDefault();
     return;
   }
@@ -258,7 +260,7 @@ function onPointerDown(event: PointerEvent): void {
   const cell = gridCell(element, event);
   send({ kind: 'Pointer', target: targetId(element), button, clicks, cell });
   if (isButtonOnTarget) {
-    pressButton(target);
+    pressButton(target, event.detail);
     return;
   }
   // A double click opens what it opens, a gauge's box among them, and starts no drag.

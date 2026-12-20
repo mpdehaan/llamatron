@@ -62,6 +62,14 @@ pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
     }
 }
 
+/// Do what the second click of a double click on a command's button does.
+pub fn perform_second_click(window: &mut UiWindow, command: Command) {
+    match pattern_doing(command) {
+        Some(does) => does(window, None),
+        None => CommandDispatcher::perform_second_click(window, command),
+    }
+}
+
 /// The command's text.
 pub fn title(command: Command) -> &'static str {
     command.definition().map_or("", |definition| definition.text)

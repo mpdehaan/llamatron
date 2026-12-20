@@ -20,8 +20,8 @@ use crate::commands::action::CommandAction::{
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
-    Back, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage, Tab,
-    ToArrange,
+    Back, FirstStep, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage,
+    SongPage, Tab, ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
@@ -164,7 +164,8 @@ pub struct ButtonFace {
 
 /// What a command is: its text and its button's icon; the part of the program it belongs to; where it can be used
 /// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
-/// can be used, as a pattern tab's own keys on that tab alone; and what it does, none where that is not built yet.
+/// can be used, as a pattern tab's own keys on that tab alone; what it does, none where that is not built yet; and
+/// what the second click of a double click on its button does, where that is not what it does.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
@@ -174,6 +175,7 @@ pub struct CommandDefinition {
     availability: AvailabilityRule,
     keys_reach: Option<Fact>,
     action: &'static CommandAction,
+    second_click: Option<&'static CommandAction>,
 }
 
 impl CommandDefinition {
@@ -192,6 +194,7 @@ impl CommandDefinition {
             availability: AvailabilityRule::Always,
             keys_reach: None,
             action,
+            second_click: None,
         }
     }
 
@@ -208,6 +211,11 @@ impl CommandDefinition {
     /// The command, its keys reaching it only where a fact holds.
     const fn keyed_when(self, fact: Fact) -> CommandDefinition {
         CommandDefinition { keys_reach: Some(fact), ..self }
+    }
+
+    /// The command, the second click of a double click on its button doing an action of its own.
+    const fn on_second_click(self, action: &'static CommandAction) -> CommandDefinition {
+        CommandDefinition { second_click: Some(action), ..self }
     }
 }
 
@@ -389,7 +397,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 95] = [
     (
         Command::Stop,
         everywhere(ActionTitle::STOP, Some(Icon::Stop), &Playback(Stop))
-            .when(EnabledWhen(Fact::Playing)),
+            .on_second_click(&Navigate(FirstStep)),
     ),
     (Command::Silence, everywhere(ActionTitle::SILENCE, Some(Icon::Cross), &Playback(Silence))),
     (Command::PatternsMode, mode(PageName::PATTERNS, &Navigate(Mode(SidebarMode::Patterns)))),
@@ -707,6 +715,13 @@ impl Command {
     /// What the command does.
     pub fn action(self) -> Option<&'static CommandAction> {
         self.definition().map(|definition| definition.action)
+    }
+
+    /// What the second click of a double click on the command's button does: its own action for the second click where
+    /// it declares one, else what it does.
+    pub fn second_click_action(self) -> Option<&'static CommandAction> {
+        let definition = self.definition()?;
+        Some(definition.second_click.unwrap_or(definition.action))
     }
 
     /// Whether what the command does is built.

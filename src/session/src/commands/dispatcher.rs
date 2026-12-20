@@ -154,7 +154,23 @@ impl CommandDispatcher {
     /// Perform a command, pressed with a key or chosen without one: what the session holds done here, the rest through
     /// the front end; where what it does is not built yet, the status says so.
     pub fn perform(host: &mut impl CommandHost, command: Command, key: Option<Key>) {
-        let Some(action) = command.action() else { return };
+        Self::perform_action(host, command, command.action(), key);
+    }
+
+    /// Perform what the second click of a double click on a command's button does: its own action for the second click
+    /// where it declares one, as Stop's puts the cursor on the pattern's first step, else what the command does.
+    pub fn perform_second_click(host: &mut impl CommandHost, command: Command) {
+        Self::perform_action(host, command, command.second_click_action(), None);
+    }
+
+    /// Perform an action of a command, pressed with a key or chosen without one.
+    fn perform_action(
+        host: &mut impl CommandHost,
+        command: Command,
+        action: Option<&'static CommandAction>,
+        key: Option<Key>,
+    ) {
+        let Some(action) = action else { return };
         match action.clone() {
             CommandAction::NotBuilt => {
                 let title = command.definition().map_or("", |definition| definition.text);

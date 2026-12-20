@@ -12,7 +12,8 @@ use ts_rs::TS;
 use crate::window::targets::UiTargetId;
 
 /// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
-/// into a target, an action chosen from the menu bar or a button, a file dropped on the window, a file chosen in the
+/// into a target, an action chosen from the menu bar or a button, the second click of a double click on a button, its
+/// first having chosen its action, a file dropped on the window, a file chosen in the
 /// system's chooser, the room the page's glass has for a drawing, the top bar's buttons the window is too narrow to
 /// show, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
@@ -24,6 +25,7 @@ pub enum UiUserInput {
     Drag(UiDragStep),
     Text(UiTextEntry),
     Action(UiChosenAction),
+    SecondClick(UiChosenAction),
     Dropped(UiDroppedFile),
     Chosen(UiChosenPath),
     Room(UiGlassRoom),

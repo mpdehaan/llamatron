@@ -367,4 +367,24 @@ impl<'a> PatternPage<'a> {
         view.go_to_pitch(None);
         view
     }
+
+    /// The pitch of the note the piano roll shows on the pattern's first step; none on another drawing, or where the
+    /// first step holds no note.
+    pub fn first_step_pitch(&self) -> Option<i64> {
+        if self.shown() != PatternShown::PianoRoll {
+            return None;
+        }
+        Roll::of(self.document.scope(), self.name).pitch_of(0)
+    }
+
+    /// The view with the cursor on the pattern's first step (3549 A): on the piano roll on the note there, where there
+    /// is one, else on the pitch it stood on; on any other drawing on the line it stood on.
+    pub fn first_step(&self) -> PatternView {
+        let mut view = self.view.clone();
+        view.go_to_step(0);
+        if let Some(pitch) = self.first_step_pitch() {
+            view.go_to_pitch(Some(pitch));
+        }
+        view
+    }
 }

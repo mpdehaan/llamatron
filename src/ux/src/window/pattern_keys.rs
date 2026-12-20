@@ -23,6 +23,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::navigation::grid::GridMove;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::PatternPage;
@@ -89,6 +90,29 @@ impl UiWindow {
         visit.cursor = Some(place);
         let scroll = PatternScroll { top_pitch: None, ..self.pattern_scroll() };
         self.store_pattern_scroll(scroll);
+    }
+
+    /// The cursor put on the first step of the pattern's drawing shown, wherever on the page it stood, the keys going to
+    /// the page, as a double click on Stop puts it (3549 A): on the Roll on the note there, the roll scrolled to center
+    /// its row, where the first step holds one. Nothing on a tab of the pattern's settings or another page (7301).
+    pub(crate) fn go_to_first_step(&mut self) {
+        let document = &self.session.document;
+        let shown = shown_pattern(document, self.session.navigation.trail().top());
+        let Some(shown) = shown.filter(|shown| is_pattern_drawing(shown.tab)) else {
+            return;
+        };
+        let page = shown.page(document);
+        let view = page.first_step();
+        let is_centered = page.first_step_pitch().is_some();
+        let place = PatternPage { view: &view, ..page }.focus();
+        let visit = self.session.navigation.trail_mut().top_mut();
+        visit.pattern = view;
+        visit.cursor = Some(place);
+        self.session.navigation.give_keys(KeyRegion::Page);
+        if is_centered {
+            let scroll = PatternScroll { top_pitch: None, ..self.pattern_scroll() };
+            self.store_pattern_scroll(scroll);
+        }
     }
 
     /// What a key does on a pattern's drawing; false where the keys are not on one, or where the key does nothing there

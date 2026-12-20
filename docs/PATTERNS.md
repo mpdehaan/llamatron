@@ -316,7 +316,9 @@ exports.
 until `L`, Stop or the Listen button is pressed again. It goes on playing
 through edits, and each edit is heard on the next repeat. Choosing another
 pattern in the sidebar while Listen plays shows that pattern and plays it in
-place of the first, from its first step.
+place of the first, from its first step. A double click on Stop puts the
+cursor on the pattern's first step. On the piano roll the view also centers
+on the note there, where the first step holds one.
 
 | The pattern | What it plays through |
 | --- | --- |

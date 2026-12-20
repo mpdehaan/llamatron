@@ -80,6 +80,8 @@ mod sidebar_group_dragging_tests;
 #[cfg(test)]
 mod step_dialog_tests;
 #[cfg(test)]
+mod stop_second_click_tests;
+#[cfg(test)]
 mod tests;
 
 use std::sync::Arc;
@@ -115,7 +117,7 @@ use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_SONG_CORNER};
 
-use crate::actions::perform;
+use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
@@ -275,6 +277,7 @@ impl UiWindow {
                 }
             }
             UiUserInput::Action(chosen) => self.act(chosen.action),
+            UiUserInput::SecondClick(chosen) => self.act_on_second_click(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
             UiUserInput::Region(_) if self.has_subwindow() => self.go_back(),
             UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
@@ -780,6 +783,14 @@ impl UiWindow {
     fn act(&mut self, id: Command) {
         if self.can_act(id) {
             perform(self, id, None);
+        }
+    }
+
+    /// The second click of a double click on a command's button, where it can be used: what the command declares for
+    /// it, else what it does.
+    fn act_on_second_click(&mut self, id: Command) {
+        if self.can_act(id) {
+            perform_second_click(self, id);
         }
     }
 

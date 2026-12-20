@@ -76,6 +76,7 @@ impl CommandHost for UiWindow {
                 self.open_or_close_section();
             }
             Move::Tab => self.show_tab_beside(TAB_AFTER),
+            Move::FirstStep => self.go_to_first_step(),
         }
     }
 

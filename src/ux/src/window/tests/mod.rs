@@ -388,11 +388,12 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
     }
 }
 
+/// Play lights the top bar's Play and Stop puts it out; Stop is lit while nothing plays, never grayed out.
 #[test]
 fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     let mut window = test_window();
     assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
-    assert_eq!(top_button(&mut window, Command::Stop), Some(Availability::Disabled));
+    assert_eq!(top_button(&mut window, Command::Stop), Some(Availability::Enabled));
     window.perform(choose(Command::Play));
     assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Active));
     window.perform(choose(Command::Stop));
