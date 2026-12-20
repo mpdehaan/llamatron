@@ -236,6 +236,31 @@ fn an_external_midi_tracks_events_and_the_midi_export_are_unchanged_by_fades() {
     }
 }
 
+/// A scene fading in from silence sends a built-in track its silent gain before the first note at the scene's start,
+/// so that the first hit is silent and not at full gain (the user: "the very first hit still occurs at full volume").
+#[test]
+fn a_fade_in_from_silence_sends_its_gain_before_the_first_note() {
+    let fades = "fade_in_start: 0, fade_in_end: 100, fade_in_over: 4,";
+    let set = faded(&[(DRONE_SCENE, fades)]);
+    let grid = rendered(&set);
+    let lead = exported_track_id(&grid, LEAD);
+    let route = TrackOutput {
+        port: "a built-in synth".to_string(),
+        channel: 0,
+        program: None,
+        pan: None,
+        keyswitches: false,
+        sound: Some(LEAD.to_string()),
+        early: 0.0,
+    };
+    let timeline = song_timeline(&grid, &[(lead, route)]).expect("the timeline");
+    let note_on = i64::from(llamatron_midi::NOTE_ON);
+    let first_note = timeline.iter().position(|event| event.kind == note_on).expect("a note");
+    let first_fade = timeline.iter().position(is_fade).expect("the fade's gain");
+    assert_eq!(timeline[first_fade].whole, timeline[first_note].whole, "both at the scene's start");
+    assert!(first_fade < first_note, "the gain is sent before the note");
+}
+
 /// Whether an event carries a part of a fade's gain.
 fn is_fade(event: &TimelineEvent) -> bool {
     event.kind == CONTROL_CHANGE && (event.number == FADE_COARSE || event.number == FADE_FINE)

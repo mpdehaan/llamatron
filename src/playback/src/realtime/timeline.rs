@@ -119,11 +119,25 @@ pub struct TimelineEvent {
 
 impl TimelineEvent {
     /// What the timeline is ordered by: time, and at one time a note's end and a program change before anything else,
-    /// so that a note ending and the next starting at one time never overlap.
-    pub(crate) fn sort_key(&self) -> (Rational, u8) {
-        let first = self.kind == NOTE_OFF || self.kind == PROGRAM_CHANGE;
-        (self.whole, if first { 0 } else { 1 })
+    /// so that a note ending and the next starting at one time never overlap, and a controller before a note starting.
+    pub(crate) fn sort_key(&self) -> (Rational, InstantPlace) {
+        let place = match self.kind {
+            NOTE_OFF | PROGRAM_CHANGE => InstantPlace::Ending,
+            CONTROL_CHANGE => InstantPlace::Controlling,
+            _ => InstantPlace::Starting,
+        };
+        (self.whole, place)
     }
+}
+
+/// Where an event stands among those at one instant: a note ending and a program change first, then a controller, such
+/// as a fade's gain or the tempo, so that a note starting then sounds as it says (a fade from silence starts silent),
+/// then the notes starting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum InstantPlace {
+    Ending,
+    Controlling,
+    Starting,
 }
 
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route

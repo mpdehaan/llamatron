@@ -12,6 +12,28 @@ First finish step recording and MIDI input (every note written sounding once, an
 then the remaining work on Speech (SYN-37.18 to 37.22: clarity, the word list, the Voice field, the new knobs,
 standing out); then the interface items below, in their order.
 
+Listen follows the sidebar (the user, 2026-12-19): "if listen is playing and you change the pattern in the sidebar that
+pattern should start playing instead and listen should continue working on the new pattern": while a pattern's Listen
+plays, choosing another pattern in the sidebar (its page then shown) plays that pattern's Listen in its place.
+A double click on Stop in a pattern editor (the user, 2026-12-19, 3549 A) puts the cursor on the first step; on the
+piano roll the view also centers up and down on the note at the first step where there is one.
+The MIDI port mark keeps its width (the user, 2026-12-19): "the step sequencer icon and text on the pattern page should
+reserve it's widest width so the button does not change size when changing step sequencer modes": the mark at the
+pattern editor's upper right takes the room of its widest word (OFF, STEP, STEP+, CURSOR) whatever it shows, as a field
+takes the room of its widest value; by one rule for every mark whose word changes.
+MIDI keys on Arrange (the user, 2026-12-19): "if I'm on arrange and have a track or clip selected (my cursor is on it),
+midi input should play notes on that instrument": with Arrange's cursor on a track's header or a clip, the MIDI
+keyboard's keys sound that track's instrument as on the track's page (SetSession::keys_instrument), writing nothing.
+Pattern editors' Home, End and following the play head (the user, 2026-12-19): "when we press 'home' on a pattern page
+if it's on an editor it should move the cursor to the first step. end should go to the last step. the pattern should
+scroll with the playhead on listen. if the cursor is off screen when this happens the cursor should reset to on screen
+if someone presses left arrow or the screen should jump to the cursor if they press right arrow (only if the cursor is
+off screen because of this scrolling with the playhead." Left puts the cursor on the step the play head is on; once the
+Listen has stopped, the play head counts as on the first step (3548 A, the user: "I had already stopped the play head so
+it could be thought of as on 0").
+Munge's Clear all (the user, 2026-12-19): "add a 'clear all' to munge that deletes all notes in the current pattern but
+does not change the pattern length": a row "Clear all" on Munge's Clear tab, taking away every step's sound, the
+pattern's length unchanged, as one undo step.
 Help's keys list scrolls up and down where a column is taller than its box (the user, 3537: "it should understand
 scrolling"): the list look (looks/List.tsx, today a plain GlassTable) scrolls by the one scrolling mechanism the tab
 boxes and the sidebar use (ScrollBox, arrows, the cursor kept in view), so every list look does.
