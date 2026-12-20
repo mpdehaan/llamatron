@@ -80,10 +80,13 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
     let env2_to_filter = !sound.get(&DISCONNECT_FILTER);
-    let env1_to_amp = !sound.get(&DISCONNECT_AMP);
     // Env2 sweeps the cutoff only through an Env amount; without one, nothing hears it, and its level is never worked
     // out.
     let envelopes = [envelope(ENV1), envelope(ENV2), envelope(ENV3)];
+    // Env 1 opens the Amp where To Amp is on and an envelope stands in its slot; with none, the note's gate opens it,
+    // as a gate patched straight into an amp would, its edges rounded just enough never to click.
+    let has_env1 = !matches!(envelopes[ENV1_PLACE], CompiledEnvelope::Off);
+    let env1_to_amp = !sound.get(&DISCONNECT_AMP) && has_env1;
     let env2_sweeps = env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0);
     PartsVoice {
         oscillator,
@@ -128,8 +131,8 @@ enum DrumPath {
     EachHit,
 }
 
-/// The voice of parts a drum's hits play through. Env 1 opens the Amp only where an envelope stands in its slot, so
-/// that a hit with no envelope plays whole at its velocity, as it rings out on its own.
+/// The voice of parts a drum's hits play through. Env 1 opens the Amp only where an envelope stands in its slot, as for
+/// every voice, so that a hit with no envelope plays whole at its velocity, as it rings out on its own.
 fn drum_voice(
     sound: &SynthSound,
     tuned_from: Option<f64>,
@@ -139,11 +142,10 @@ fn drum_voice(
     let mut voice = modular(sound, tuned_from, rate);
     if path == DrumPath::WholeKit {
         voice.envelopes = std::array::from_fn(|_| CompiledEnvelope::Off);
+        voice.env1_to_amp = false;
         voice.own_filter = false;
         voice.amp_on_whole = true;
     }
-    voice.env1_to_amp =
-        voice.env1_to_amp && !matches!(voice.envelopes[ENV1_PLACE], CompiledEnvelope::Off);
     voice
 }
 

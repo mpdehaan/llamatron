@@ -46,7 +46,8 @@ pub(crate) struct PartsVoice {
     pub(super) matrix: ModMatrix,
     /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless To Filter is off.
     pub(super) env2_to_filter: bool,
-    /// Whether Env 1 opens the Amp, as it does unless To Amp is off; off, the note's gate opens it, its edges rounded.
+    /// Whether Env 1 opens the Amp, as it does unless To Amp is off or Env 1 is none; else the note's gate opens it, its
+    /// edges rounded.
     pub(super) env1_to_amp: bool,
     pub(super) reads_env2: bool,
     pub(super) matrix_reads_env2: bool,
