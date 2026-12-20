@@ -71,7 +71,7 @@ const TRIALS_FILE: &str = "sounds/synth_trials.yml";
 
 /// Drone's Speed fast enough, in tenths of a second, for its saw to turn over within a tried note, where Slide acts.
 const DRONE_FAST_SPEED: &str = "1";
-/// Drone's Voices past its first pair, where Tuning places the further pairs.
+/// Drone's Voices past its first pair, where Tuning places the further pairs and Spread sets them about their pitches.
 const DRONE_SWARM_VOICES: &str = "4";
 
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
@@ -246,7 +246,7 @@ fn a_resonant_ladder() -> Data {
 /// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
 /// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
-/// Organ's percussion switched on, Drone's fast Speed for its Slide and its further voices for its Tuning.
+/// Organ's percussion switched on, Drone's fast Speed for its Slide and its further voices for its Tuning and Spread.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
@@ -289,7 +289,7 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(organ::PERCUSSION, organ::ON)]
         }
         (drone::NAME, drone::SLIDE) => &[(drone::SPEED, DRONE_FAST_SPEED)],
-        (drone::NAME, drone::TUNING) => &[(drone::VOICES, DRONE_SWARM_VOICES)],
+        (drone::NAME, drone::TUNING | drone::SPREAD) => &[(drone::VOICES, DRONE_SWARM_VOICES)],
         _ => &[],
     }
 }

@@ -20,13 +20,11 @@ use llamatron_math::constants::units::PAIR;
 use super::drift::{DriftState, DriftUnit, Drifted};
 use super::motion::{MotionPace, MotionSettings, MotionState, MotionValues};
 use super::settings::{DroneOscillators, DroneWave, SubOctaves};
-use super::swarm::{
-    group, pair, slot, StereoLevels, Swarm, COMPANION_SLOT, MOST_PAIRS, MOST_VOICES, OSC2_GROUP,
-};
+use super::swarm::{group, slot, StereoLevels, Swarm, COMPANION_SLOT, MOST_VOICES, OSC2_GROUP};
 use super::{
     BALANCE, DETUNE, DIRT, ENV_AMOUNT, ENV_TIME, FREQ, FREQ_HERTZ, GATE, GLIDE, HOWL, INTERVAL,
-    MOST_DETUNE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SUB,
-    SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
+    MOST_DETUNE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SPREAD,
+    STARTING_PULL, SUB, SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
 };
 use crate::dsp::blep::{pulse, saw, sine, triangle};
 use crate::dsp::one_pole::OnePoleAllpass;
@@ -44,9 +42,12 @@ use crate::synth::oscillators::{
 
 /// The ring's first oscillator, Osc 1's, which the sub divides down.
 const OSC1: usize = 0;
-/// How far one wrap nudges another oscillator near the top of its ramp at full Pull, in cycles; how near the top it must
-/// be, as a share of a cycle; and the share of what is owed taken into the step each sample.
-const PULL_MOST: f64 = 0.004;
+/// How far one wrap nudges another oscillator at the top of its ramp, in cycles, at the starting Pull for each share of
+/// it, and the power its strength rises by with Pull from there, so that neighbors tug without locking at the start and
+/// lock toward full Pull; how near the top it must be, as a share of a cycle; and the share of what is owed taken into
+/// the step each sample.
+const PULL_A_SHARE: f64 = 0.004;
+const PULL_POWER: i32 = 3;
 const PULL_REACH: f64 = 0.05;
 const PULL_SHARE: f64 = 0.25;
 /// Dirt at full multiplies the mix's level by one more than this; the bias at full Dirt that gives even harmonics.
@@ -117,10 +118,11 @@ pub struct Drone {
 #[derive(Clone, Copy, Default)]
 struct Controls {
     levels: StereoLevels,
-    pair_semitones: [f64; MOST_PAIRS],
+    semitones: [f64; MOST_VOICES],
     band_coefficients: SvfCoefficients,
     low_coefficients: [SvfCoefficients; LOW_PASS_STAGES],
-    pull: f64,
+    /// How far a wrap nudges a neighbor at the top of its ramp, in cycles.
+    nudge: f64,
     drive: f64,
     bias: f64,
     howl: f64,
@@ -169,6 +171,13 @@ fn share(percent: i64) -> f64 {
     percent as f64 / PERCENT
 }
 
+/// How far a wrap nudges a neighbor at the top of its ramp at a share of full Pull, in cycles: a straight line's
+/// strength at the starting Pull, rising by a power from there.
+fn nudge(pull: f64) -> f64 {
+    let starting = share(STARTING_PULL);
+    PULL_A_SHARE * starting * (pull / starting).powi(PULL_POWER)
+}
+
 /// A wave of a kind at a phase moving a step a sample.
 #[inline]
 fn wave(kind: DroneWave, place: f64, step: f64) -> f64 {
@@ -184,7 +193,11 @@ impl Drone {
         let tenths = |tenths: i64| tenths as f64 / TENTHS_A_SECOND;
         Drone {
             waves: [settings.get(&OSC1_WAVE), settings.get(&OSC2_WAVE)],
-            swarm: Swarm::new(settings.get(&VOICES) as usize, settings.get(&TUNING)),
+            swarm: Swarm::new(
+                settings.get(&VOICES) as usize,
+                settings.get(&TUNING),
+                settings.get(&SPREAD) as f64,
+            ),
             interval: settings.get(&INTERVAL) as f64,
             detune: settings.get(&DETUNE) as f64,
             balance: share(settings.get(&BALANCE)),
@@ -232,7 +245,7 @@ impl Drone {
         *drone = DroneState::default();
         drone.phases = std::array::from_fn(|place| free_phase(random, slot(place)));
         drone.howl_phase = free_phase(random, COMPANION_SLOT);
-        drone.drift.begin(random, &self.unit, self.swarm.voices());
+        drone.drift.begin(random, &self.unit, &self.swarm);
         drone.sides = SIDE_CUTOFFS.map(|cutoff| OnePoleAllpass::new(cutoff, self.rate));
     }
 
@@ -256,8 +269,8 @@ impl Drone {
         let detune_cents = self.detune + of_type[type_move::DRONE_DETUNE] * whole_detune;
         Controls {
             levels: self.swarm.levels(moved(self.balance, type_move::DRONE_BALANCE)),
-            pair_semitones: self.swarm.pair_semitones(detune_cents),
-            pull: moved(self.pull, type_move::DRONE_PULL),
+            semitones: self.swarm.semitones(detune_cents),
+            nudge: nudge(moved(self.pull, type_move::DRONE_PULL)),
             drive: 1.0 + DIRT_MOST * dirt,
             bias: DIRT_BIAS * dirt,
             howl: moved(self.howl, type_move::DRONE_HOWL) * HOWL_GAIN,
@@ -300,14 +313,14 @@ impl Drone {
         drone.controls = controls;
     }
 
-    /// Each oscillator of the ring's step a sample at its drifted pitch: its pair's distance from the first, and Osc 2's
-    /// Interval and Detune where it takes Osc 2's pitch.
+    /// Each oscillator of the ring's step a sample at its drifted pitch: its distance from its place in the first pair,
+    /// and Osc 2's Interval and Detune where it takes Osc 2's pitch.
     #[inline]
     fn ring_steps(&self, drone: &DroneState, pitch: f64) -> [f64; MOST_VOICES] {
         let controls = &drone.controls;
         let mut steps = [0.0; MOST_VOICES];
         for (oscillator, step) in steps.iter_mut().enumerate().take(self.swarm.voices()) {
-            let tuned = pitch + controls.pair_semitones[pair(oscillator)];
+            let tuned = pitch + controls.semitones[oscillator];
             let tuned = if group(oscillator) == OSC2_GROUP {
                 tuned + self.interval + controls.detune_cents / CENTS_A_SEMITONE
             } else {
@@ -336,7 +349,7 @@ impl Drone {
         let mut howl_step = drone.howl_step;
         advance_phase(&mut drone.howl_phase, &mut drone.howl_owed, &mut howl_step);
         // Only the ring pulls: each wrap nudges its neighbors, and the howl, near the top of their ramps.
-        let nudge = drone.controls.pull * PULL_MOST;
+        let nudge = drone.controls.nudge;
         let nearness = |phase: f64| (-(1.0 - phase) / PULL_REACH).exp();
         for source in (0..voices).filter(|source| wrapped[*source]) {
             drone.drift.begin_cycle(source, drone.controls.wander);
@@ -472,6 +485,8 @@ impl DroneChannel {
 
 #[cfg(test)]
 mod tests {
+    use super::super::swarm::FEWEST_VOICES;
+    use super::super::STARTING_INTERVAL;
     use super::*;
     use crate::dsp::testing::RATE;
 
@@ -490,5 +505,134 @@ mod tests {
         assert!(struck.abs() > quiet);
         let last = rung.last().copied().unwrap_or_default();
         assert!(last.abs() < quiet, "{last}");
+    }
+
+    /// The note the ring is held on, C below middle C; the instrument's number and the notes' draws; how long a note
+    /// is held and from which second its phases are read; how often they are read, in samples.
+    const RING_PITCH: f64 = 48.0;
+    const INSTRUMENT: u64 = 1;
+    const NOTE_DRAWS: [f64; 3] = [0.37, 0.61, 0.83];
+    const HELD_SECONDS: f64 = 6.0;
+    const READ_FROM_SECONDS: f64 = 1.0;
+    const READ_EVERY: usize = 480;
+    /// How far, in cycles, the phases of two oscillators that are free move apart over the five seconds at the least, and
+    /// those of two that are locked at the most.
+    const FREE_MOVEMENT: f64 = 0.5;
+    const LOCKED_MOVEMENT: f64 = 0.25;
+    /// Osc 1's and Osc 2's cycles at the starting Interval, a fifth: three of Osc 1's to two of Osc 2's.
+    const FIFTH_CYCLES: (f64, f64) = (3.0, 2.0);
+    /// Full Pull, in percent, where neighbors lock.
+    const FULL_PULL: i64 = crate::FULL_PERCENT;
+
+    /// A Drone at its defaults but for the settings given.
+    fn a_drone(voices: i64, pull: i64, interval: i64) -> Drone {
+        use llamatron_core::editing::described::HasLayout;
+        let mut settings =
+            DroneOscillators::of(llamatron_core::editing::settings::Settings::default());
+        for (setting, value) in [(&VOICES, voices), (&PULL, pull), (&INTERVAL, interval)] {
+            assert!(settings.set(setting, Some(value)).is_ok());
+        }
+        let mut drone = Drone::compiled(&settings, RATE);
+        drone.seed(INSTRUMENT);
+        drone
+    }
+
+    /// Each oscillator's cycles counted from the note's start, read every few samples from the reading's first second.
+    fn counted_cycles(drone: &Drone, draw: f64) -> Vec<[f64; MOST_VOICES]> {
+        let mut state = OscillatorState::default();
+        drone.free_run(&mut state, draw);
+        let (mut wraps, mut last) = ([0.0; MOST_VOICES], state.drone.phases);
+        let mut read = Vec::new();
+        for at in 0..(HELD_SECONDS * RATE) as usize {
+            drone.sample(&mut state, SampledNote::unmoved(RING_PITCH).at(at as f64 / RATE));
+            let now = state.drone.phases;
+            for (oscillator, wrapped) in wraps.iter_mut().enumerate() {
+                if now[oscillator] < last[oscillator] {
+                    *wrapped += 1.0;
+                }
+            }
+            last = now;
+            if at >= (READ_FROM_SECONDS * RATE) as usize && at % READ_EVERY == 0 {
+                read.push(std::array::from_fn(|oscillator| wraps[oscillator] + now[oscillator]));
+            }
+        }
+        read
+    }
+
+    /// How far two oscillators' phases moved apart over the reading, in cycles, each counted against its share of the
+    /// other's: equal shares in unison, three to two at a fifth.
+    fn movement(
+        read: &[[f64; MOST_VOICES]],
+        (first, second): (usize, usize),
+        shares: (f64, f64),
+    ) -> f64 {
+        let apart: Vec<f64> = read
+            .iter()
+            .map(|cycles| shares.0 * cycles[first] - shares.1 * cycles[second])
+            .collect();
+        let least = apart.iter().copied().fold(f64::MAX, f64::min);
+        apart.iter().copied().fold(f64::MIN, f64::max) - least
+    }
+
+    /// The shares two oscillators of the ring are counted by at the starting Interval: equal within Osc 1's or Osc 2's
+    /// group, three of Osc 1's to two of Osc 2's between them.
+    fn shares(first: usize, second: usize) -> ((usize, usize), (f64, f64)) {
+        match (group(first) == OSC2_GROUP, group(second) == OSC2_GROUP) {
+            (false, true) => ((first, second), FIFTH_CYCLES),
+            (true, false) => ((second, first), FIFTH_CYCLES),
+            _ => ((first, second), (1.0, 1.0)),
+        }
+    }
+
+    /// At its defaults, Pull at its start among them, no two of six oscillators stay locked: every two's phases move
+    /// apart by half a cycle or more over five seconds.
+    #[test]
+    fn at_the_starting_pull_no_two_oscillators_of_the_swarm_lock() {
+        let drone = a_drone(MOST_VOICES as i64, STARTING_PULL, STARTING_INTERVAL);
+        for draw in NOTE_DRAWS {
+            let read = counted_cycles(&drone, draw);
+            for first in 0..MOST_VOICES {
+                for second in first + 1..MOST_VOICES {
+                    let (pair, counted) = shares(first, second);
+                    let moved = movement(&read, pair, counted);
+                    assert!(moved > FREE_MOVEMENT, "{draw}: {first} and {second} moved {moved}");
+                }
+            }
+        }
+    }
+
+    /// At full Pull, Osc 1 and Osc 2 lock at their fifth: their phases move apart by under a quarter of a cycle over five
+    /// seconds, where at the starting Pull they move more than half a cycle.
+    #[test]
+    fn at_full_pull_osc_1_and_osc_2_lock() {
+        let fewest = FEWEST_VOICES as i64;
+        let moved = |pull: i64, draw: f64| {
+            let read = counted_cycles(&a_drone(fewest, pull, STARTING_INTERVAL), draw);
+            movement(&read, (OSC1, OSC2_GROUP), FIFTH_CYCLES)
+        };
+        for draw in NOTE_DRAWS {
+            assert!(moved(STARTING_PULL, draw) > FREE_MOVEMENT);
+            let locked = moved(FULL_PULL, draw);
+            assert!(locked < LOCKED_MOVEMENT, "{draw}: {locked}");
+        }
+    }
+
+    /// At full Pull, with Osc 2 in unison with Osc 1, neighbors of the six lock that do not at the starting Pull.
+    #[test]
+    fn at_full_pull_neighbors_of_the_swarm_lock() {
+        let (voices, unison) = (MOST_VOICES, 0);
+        let locked_neighbors = |pull: i64, draw: f64| {
+            let read = counted_cycles(&a_drone(voices as i64, pull, unison), draw);
+            (0..voices)
+                .filter(|first| {
+                    let pair = (*first, (first + 1) % voices);
+                    movement(&read, pair, (1.0, 1.0)) < LOCKED_MOVEMENT
+                })
+                .count()
+        };
+        for draw in NOTE_DRAWS {
+            assert_eq!(locked_neighbors(STARTING_PULL, draw), 0, "{draw}");
+            assert!(locked_neighbors(FULL_PULL, draw) > 0, "{draw}");
+        }
     }
 }

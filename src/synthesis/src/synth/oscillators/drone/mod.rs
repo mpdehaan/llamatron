@@ -38,6 +38,9 @@ pub(crate) const MOST_INTERVAL: i64 = 24;
 pub(crate) const MOST_DETUNE: i64 = 50;
 const STARTING_INTERVAL: i64 = 7;
 const STARTING_DETUNE: i64 = 6;
+/// How far Spread sets the swarm's further oscillators about their pitches at most and at the start, in cents.
+pub(crate) const MOST_SPREAD: i64 = 50;
+const STARTING_SPREAD: i64 = 20;
 /// Freq's ends and start, in hertz.
 pub const FREQ_HERTZ: (i64, i64) = (40, 6_000);
 const STARTING_FREQ: i64 = 350;
@@ -109,6 +112,13 @@ pub(crate) static VOICES: Setting<WholeKind> = Setting::new(
 pub(crate) static TUNING: Setting<ChoiceKind<DroneTuning>> =
     Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::named(text::MSG_TUNING_NAMES))
         .defaulting_to(DroneTuning::Unison);
+pub(crate) static SPREAD: Setting<WholeKind> = declared::bounded(
+    constants::SPREAD,
+    crate::synth::text::MSG_SPREAD,
+    (0, MOST_SPREAD),
+    text::MSG_SPREAD_CENTS,
+)
+.defaulting_to(STARTING_SPREAD);
 pub(crate) static DIRT: Setting<WholeKind> =
     declared::percent(constants::DIRT, text::MSG_DIRT, STARTING_DIRT);
 pub(crate) static FREQ: Setting<WholeKind> =

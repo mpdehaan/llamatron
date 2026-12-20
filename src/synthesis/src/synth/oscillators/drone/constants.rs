@@ -17,6 +17,7 @@ pub const BALANCE: &str = "drone_balance";
 pub const PULL: &str = "drone_pull";
 pub const VOICES: &str = "drone_voices";
 pub const TUNING: &str = "drone_tuning";
+pub const SPREAD: &str = "drone_spread";
 pub const DIRT: &str = "drone_dirt";
 pub const FREQ: &str = "drone_freq";
 pub const RESO: &str = "drone_reso";

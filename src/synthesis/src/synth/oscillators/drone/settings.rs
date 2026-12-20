@@ -13,8 +13,8 @@ use llamatron_core::editing::word::ClosedSet;
 
 use super::{
     constants, text, BALANCE, DETUNE, DIRT, ENV_AMOUNT, ENV_TIME, FREQ, GATE, GLIDE, HOWL,
-    INTERVAL, MODE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SUB,
-    SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
+    INTERVAL, MODE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SPREAD,
+    SUB, SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
@@ -157,6 +157,7 @@ impl HasLayout for DroneOscillators {
             ObjectSetting::of(&PULL),
             ObjectSetting::of(&VOICES),
             ObjectSetting::of(&TUNING),
+            ObjectSetting::of(&SPREAD),
         ];
         let filter = vec![
             ObjectSetting::of(&DIRT),

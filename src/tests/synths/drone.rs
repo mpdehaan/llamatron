@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drone, played as playback writes its sound: DroneGate joins notes that touch into one held note, across a pattern's
 //! passes and into the next pattern, in the engine and in the WAV export alike; its Glide moves the pitch with no glide
-//! steps; it is stereo; its swarm's Pull slows the beating, its Tuning places the further pairs, and more voices widen
-//! it at its level and loudness.
+//! steps; it is stereo; its swarm's Pull slows the beating, its Tuning places the further pairs, and more voices spread
+//! its pitches, beat faster and widen it at its level and loudness.
 
 use llamatron_backend::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
@@ -14,7 +14,9 @@ use llamatron_model::file::constants::yaml_words;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::dsp::{
+    CENTS_A_SEMITONE, DECIBELS_A_DECADE, MAX_VELOCITY, SEMITONES_AN_OCTAVE,
+};
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_tests::loudness::integrated_loudness;
@@ -320,9 +322,24 @@ fn beats_a_second(samples: &[f64]) -> f64 {
             (stretch.iter().map(|sample| sample * sample).sum::<f64>() / window as f64).sqrt()
         })
         .collect();
+    swings_a_second(&levels)
+}
+
+/// How many times a second one line of a sound beats: its level at a frequency, read each fiftieth of a second, swings
+/// past its mean as `beats_a_second` counts.
+fn line_beats_a_second(samples: &[f64], hertz: f64) -> f64 {
+    let window = (RATE / BEAT_WINDOWS_A_SECOND) as usize;
+    let levels: Vec<f64> =
+        samples.chunks_exact(window).map(|stretch| energy_of_bin(stretch, hertz).sqrt()).collect();
+    swings_a_second(&levels)
+}
+
+/// How many times a second levels read each fiftieth of a second swing past their mean by more than a tenth of it, one
+/// way and then the other.
+fn swings_a_second(levels: &[f64]) -> f64 {
     let mean = levels.iter().sum::<f64>() / levels.len() as f64;
     let (mut is_above, mut swings) = (levels[0] > mean, 0);
-    for level in &levels {
+    for level in levels {
         let swung = if is_above {
             *level < mean * (1.0 - BEAT_SWING)
         } else {
@@ -347,6 +364,7 @@ fn pull_slows_the_beating_of_a_swarm_in_unison() {
             (drone::PULL, whole(pull)),
             (drone::INTERVAL, whole(0)),
             (drone::DETUNE, whole(detune)),
+            (drone::SPREAD, whole(0)),
         ]);
         let (left, right) = held_for(&plainly(&own), BEATING_PITCH, SWARM_SECONDS);
         beats_a_second(settled(&mono(&left, &right)))
@@ -357,14 +375,7 @@ fn pull_slows_the_beating_of_a_swarm_in_unison() {
 
 /// The energy of a sound's last second at a frequency, read by one bin of a Fourier transform.
 fn energy_at(samples: &[f64], hertz: f64) -> f64 {
-    let second = &samples[samples.len() - RATE as usize..];
-    let turn = std::f64::consts::TAU * hertz / RATE;
-    let (real, imaginary) =
-        second.iter().enumerate().fold((0.0, 0.0), |(real, imaginary), (place, sample)| {
-            let angle = turn * place as f64;
-            (real + sample * angle.cos(), imaginary + sample * angle.sin())
-        });
-    squared(real) + squared(imaginary)
+    energy_of_bin(&samples[samples.len() - RATE as usize..], hertz)
 }
 
 /// With four voices tuned in octaves, the second pair sounds an octave above the first: Osc 1's square alone, which
@@ -395,25 +406,140 @@ fn energy_of_mono(samples: &[f64]) -> f64 {
     samples.iter().map(|sample| squared(*sample)).sum()
 }
 
-/// Each voice added widens the sound between the speakers, while its mono sum keeps the level of two voices', within a
-/// decibel.
+/// Heard plainly, every count of voices past two spreads the sound wider between the speakers than two, six at least
+/// twice as wide, while its mono sum keeps the level of two voices', within a decibel.
 #[test]
 fn more_voices_widen_the_swarm_and_its_mono_sum_keeps_its_level() {
     let heard: Vec<(f64, f64)> = (FEWEST_VOICES..=MOST_VOICES)
         .map(|voices| {
             let (left, right) =
-                held_for(&a_drone(&swarm(voices, drone::UNISON)), PITCH, SWARM_SECONDS);
+                held_for(&plainly(&swarm(voices, drone::UNISON)), PITCH, SWARM_SECONDS);
             (side_share(&left, &right), energy_of_mono(settled(&mono(&left, &right))))
         })
         .collect();
-    let (_, fewest) = heard[0];
-    for ((fewer, _), (more, _)) in heard.iter().zip(heard.iter().skip(1)) {
-        assert!(more > fewer, "{heard:?}");
+    let (narrowest, fewest) = heard[0];
+    for (wider, _) in &heard[1..] {
+        assert!(*wider > narrowest, "{heard:?}");
     }
+    let (widest, _) = heard[heard.len() - 1];
+    assert!(widest > WIDER * narrowest, "{heard:?}");
     for (_, energy) in &heard {
         let decibels = DECIBELS_A_DECADE * (energy / fewest).sqrt().log10();
         assert!(decibels.abs() < MOST_LEVEL_CHANGE, "{decibels} dB");
     }
+}
+
+/// How far either side of a line its spread is read, and how finely, in cents; how many seconds at the end it is read
+/// over; and which harmonic of Osc 1's square it is read at, the third, which no other part of the voice sounds.
+const SPREAD_READ_CENTS: i32 = 60;
+const SPREAD_READ_STEP: usize = 2;
+const SPREAD_READ_SECONDS: f64 = 4.0;
+const READ_HARMONIC: f64 = 3.0;
+/// How many times wider six voices spread the line, beat and spread between the speakers than two, at the least, heard
+/// plainly; at the defaults, where each side's Dirt evens what reaches it, how many times wider between the speakers;
+/// and how many times more of Osc 1's octave six voices in octaves sound than in unison at the defaults.
+const WIDER: f64 = 2.0;
+const WIDER_THROUGH_DIRT: f64 = 1.5;
+const MORE_OF_THE_OCTAVE: f64 = 10.0;
+
+/// A line of a sound about a frequency: how wide it spreads, the standard deviation of its energy across the cents
+/// either side, and that energy in all.
+struct Line {
+    spread_cents: f64,
+    energy: f64,
+}
+
+/// The line of a sound about a frequency, read over the sound's last seconds through a raised-cosine window.
+fn line_at(samples: &[f64], hertz: f64) -> Line {
+    let length = (SPREAD_READ_SECONDS * RATE) as usize;
+    let stretch = &samples[samples.len() - length..];
+    let windowed: Vec<f64> = stretch
+        .iter()
+        .enumerate()
+        .map(|(place, sample)| {
+            let turn = std::f64::consts::TAU * place as f64 / length as f64;
+            sample * (1.0 - turn.cos()) / TWICE
+        })
+        .collect();
+    let energies: Vec<(f64, f64)> = (-SPREAD_READ_CENTS..=SPREAD_READ_CENTS)
+        .step_by(SPREAD_READ_STEP)
+        .map(|cents| {
+            let cents = f64::from(cents);
+            let read = hertz * (cents / CENTS_A_SEMITONE / SEMITONES_AN_OCTAVE).exp2();
+            (cents, energy_of_bin(&windowed, read))
+        })
+        .collect();
+    let whole: f64 = energies.iter().map(|(_, energy)| energy).sum();
+    let mean = energies.iter().map(|(cents, energy)| cents * energy).sum::<f64>() / whole;
+    let variance =
+        energies.iter().map(|(cents, energy)| squared(cents - mean) * energy).sum::<f64>() / whole;
+    Line { spread_cents: variance.sqrt(), energy: whole }
+}
+
+/// The energy of samples at one frequency, read by one bin of a Fourier transform.
+fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
+    let turn = std::f64::consts::TAU * hertz / RATE;
+    let (real, imaginary) =
+        samples.iter().enumerate().fold((0.0, 0.0), |(real, imaginary), (place, sample)| {
+            let angle = turn * place as f64;
+            (real + sample * angle.cos(), imaginary + sample * angle.sin())
+        });
+    squared(real) + squared(imaginary)
+}
+
+/// What a swarm at its defaults but for its voices and Tuning plays of the test note held: its left and right.
+fn swarm_at_its_defaults(voices: i128, tuning: &str) -> (Vec<f32>, Vec<f32>) {
+    held_for(&a_drone(&swarm(voices, tuning)), PITCH, SWARM_SECONDS)
+}
+
+/// At its defaults, six voices in unison spread Osc 1's line at least twice as wide as two: Spread sets the further
+/// oscillators about its pitch and drifts them further.
+#[test]
+fn more_voices_spread_the_swarms_pitches_wider() {
+    let line = READ_HARMONIC * frequency_of(PITCH);
+    let spread = |voices: i128| {
+        let (left, right) = swarm_at_its_defaults(voices, drone::UNISON);
+        line_at(&mono(&left, &right), line).spread_cents
+    };
+    let (two, six) = (spread(FEWEST_VOICES), spread(MOST_VOICES));
+    assert!(six > WIDER * two, "{six} cents against {two}");
+}
+
+/// At its defaults, Osc 1's line in six voices in unison beats at least twice as fast as in two.
+#[test]
+fn more_voices_beat_faster() {
+    let line = READ_HARMONIC * frequency_of(PITCH);
+    let beating = |voices: i128| {
+        let (left, right) = swarm_at_its_defaults(voices, drone::UNISON);
+        line_beats_a_second(settled(&mono(&left, &right)), line)
+    };
+    let (two, six) = (beating(FEWEST_VOICES), beating(MOST_VOICES));
+    assert!(six > WIDER * two, "{six} beats a second against {two}");
+}
+
+/// At its defaults, six voices in unison spread between the speakers at least one and a half times as wide as two.
+#[test]
+fn more_voices_spread_wider_between_the_speakers() {
+    let width = |voices: i128| {
+        let (left, right) = swarm_at_its_defaults(voices, drone::UNISON);
+        side_share(&left, &right)
+    };
+    let (two, six) = (width(FEWEST_VOICES), width(MOST_VOICES));
+    assert!(six > WIDER_THROUGH_DIRT * two, "{six} against {two}");
+}
+
+/// At its defaults, six voices in octaves sound the line of Osc 1's octave, where its second pair stands, at least ten
+/// times as strongly against the note's line as six in unison do.
+#[test]
+fn six_voices_in_octaves_sound_unlike_six_in_unison() {
+    let octave_over = |tuning: &str| {
+        let (left, right) = swarm_at_its_defaults(MOST_VOICES, tuning);
+        let heard = mono(&left, &right);
+        let line = |pitch: f64| line_at(&heard, frequency_of(pitch)).energy;
+        line(PITCH + SEMITONES_AN_OCTAVE) / line(PITCH)
+    };
+    let (octaves, unison) = (octave_over(drone::OCTAVES), octave_over(drone::UNISON));
+    assert!(octaves > MORE_OF_THE_OCTAVE * unison, "{octaves} against {unison}");
 }
 
 /// Raising Voices from two to six changes the swarm's loudness by under 1 LU.

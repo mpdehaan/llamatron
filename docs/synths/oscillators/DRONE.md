@@ -17,9 +17,10 @@ Its Mode is Drone, the only mode so far. Drone plays one note at a time.
 | Interval | How far above Osc 1 Osc 2 plays, from -24 to +24 semitones |
 | Detune | How far Osc 2 is tuned off Interval, from -50 to +50 cents |
 | Balance | The mix from Osc 1 alone to Osc 2 alone |
-| Pull | How hard the oscillators pull each other's timing. Near unison they lock together, and at a fifth or an octave they catch and slip, so turning Detune sweeps the tone. With more Voices each oscillator pulls its neighbors. |
-| Voices | How many oscillators play, from 2 to 6. The further ones take turns playing Osc 1's and Osc 2's wave and pitch, in pairs. More voices spread the sound wider between the speakers at the same loudness. |
+| Pull | How hard the oscillators pull each other's timing. Low and middle settings tug the oscillators so that their beating wavers without ever settling. Toward full, neighbors near unison or a fifth apart lock together. With more Voices each oscillator pulls its neighbors. |
+| Voices | How many oscillators play, from 2 to 6. The further ones take turns playing Osc 1's and Osc 2's wave and pitch, in pairs. More voices spread the sound wider between the speakers at the same loudness, out to both speakers at 6. |
 | Tuning | Where the further pairs sit. Unison keeps them on the same pitches, spread apart by Detune. Octaves puts each further pair an octave above the last, Fifths a fifth above, and Just on the note's third and fifth harmonics. |
+| Spread | How far the further oscillators stray from their pitches, from 0 to 50 cents, each by its own uneven amount, so that no two beat in step. More Spread also makes them drift further. It acts in every Tuning and has no effect at 2 Voices. |
 | Dirt | How hard the oscillators drive the band-pass filter, from a clean tone to a growl |
 | Freq | The band-pass filter's center, from 40 Hz to 6 kHz |
 | Reso | How narrow and ringing the band is |
@@ -36,7 +37,8 @@ Its Mode is Drone, the only mode so far. Drone plays one note at a time.
 | Wander | How far the pitches and the band drift, slowly and never the same way twice. At 0 nothing drifts. |
 
 By default Osc 1 is a square and Osc 2 a triangle a fifth and 6 cents above,
-with Voices at 2, Freq at 350 Hz, Speed at 4 seconds and Pulse at x4. Each
+with Voices at 2, Spread at 20 cents, Pull at 35%, Freq at 350 Hz, Speed at 4
+seconds and Pulse at x4. Each
 setting can be changed on the Oscillators tab, and every one shown as a
 percentage, plus Detune and Freq, can be moved by the
 [Mod Matrix](../MOD_MATRIX.md).

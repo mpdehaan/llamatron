@@ -33,9 +33,10 @@ pub(crate) const MSG_SWEEP: &str = "Sweep";
 pub(crate) const MSG_PULSE_AMOUNT: &str = "Pulse amt";
 pub(crate) const MSG_SLIDE: &str = "Slide";
 pub(crate) const MSG_WANDER: &str = "Wander";
-/// A number of half steps and of cents, with its sign.
+/// A number of half steps and of cents, with its sign, and a spread of cents, which has none.
 pub(crate) const MSG_SEMITONES: &str = "{number:+} st";
 pub(crate) const MSG_CENTS: &str = "{number:+} ct";
+pub(crate) const MSG_SPREAD_CENTS: &str = "{number} ct";
 /// The choices, beside the words the file writes.
 pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] = &[(constants::DRONE, "Drone")];
 pub(crate) static MSG_WAVE_NAMES: &[(&str, &str)] =

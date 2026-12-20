@@ -6,13 +6,14 @@
 //!
 //! The oscillators alternate Osc 1's and Osc 2's wave and pitch, two to a pair; the first pair is Drone's two
 //! oscillators as they were before the swarm. The further pairs' detuning under Unison takes the first ring of Szabo's
-//! measured offsets, and their places between the speakers are the Ultrasawrus's (`dsp/unison.rs`, after Surge XT,
-//! GPL-3.0-or-later), panned so that left and right always sum to the same level in the middle.
+//! measured offsets (`dsp/unison.rs`), Spread sets every further oscillator about its pitch by the outer rings of the
+//! same offsets, and the pairs step out evenly from the middle to the speakers, panned so that left and right always sum
+//! to the same level in the middle.
 
 use llamatron_math::constants::units::PAIR;
 
 use super::settings::DroneTuning;
-use crate::dsp::unison::{classic_cents, pan_place};
+use crate::dsp::unison::classic_cents;
 use crate::dsp::{CENTS_A_SEMITONE, SEMITONES_AN_OCTAVE};
 
 /// The fewest and the most oscillators in the ring, and the most pairs of them.
@@ -26,11 +27,25 @@ pub(super) const OSC2_GROUP: usize = 1;
 pub(super) const COMPANION_SLOT: usize = PAIR;
 /// A fifth, in half steps.
 const FIFTH: f64 = 7.0;
-/// How far from the middle the outermost oscillators sit with every voice in the ring, a share of the way to one side.
-const MOST_WIDTH: f64 = 0.75;
+/// How far from the middle the outermost oscillators sit with every voice in the ring, a share of the way to one side,
+/// and how much nearer the middle each voice fewer brings them: at the speakers with six, four fifths of the way with
+/// four.
+const MOST_WIDTH: f64 = 1.0;
+const WIDTH_A_VOICE: f64 = 0.1;
 /// Where among the classic seven offsets the first ring stands, sharp and flat of the middle.
 const CLASSIC_SHARP: usize = 4;
 const CLASSIC_FLAT: usize = 2;
+/// Which of the classic seven offsets each further oscillator takes of Spread, the outermost (the flattest) taking all
+/// of it: Osc 1's on either side of its pitch, Osc 2's likewise and mirrored, so that no two beat in step.
+const CLASSIC_FLATTEST: usize = 0;
+const CLASSIC_SECOND_FLAT: usize = 1;
+const CLASSIC_SECOND_SHARP: usize = 5;
+const CLASSIC_SHARPEST: usize = 6;
+const SPREAD_OFFSETS: [usize; MOST_VOICES - FEWEST_VOICES] =
+    [CLASSIC_SECOND_SHARP, CLASSIC_SECOND_FLAT, CLASSIC_FLATTEST, CLASSIC_SHARPEST];
+/// How many times more each further oscillator's own weather moves it at a Spread, in cents: three times at the
+/// starting 20 cents.
+const SPREAD_CENTS_A_DRIFT: f64 = 10.0;
 
 /// Each oscillator's level on the left and on the right.
 #[derive(Clone, Copy, Debug, Default)]
@@ -46,6 +61,9 @@ pub(super) struct Swarm {
     /// Each pair's distance from the first, in half steps, and the share of Detune added to it.
     pair_semitones: [f64; MOST_PAIRS],
     detune_shares: [f64; MOST_PAIRS],
+    /// Each oscillator's offset by Spread, in half steps, and how many times its own weather moves it.
+    spread_semitones: [f64; MOST_VOICES],
+    drift_scales: [f64; MOST_VOICES],
     /// Each oscillator's level on each side, before Balance.
     levels: StereoLevels,
 }
@@ -73,8 +91,20 @@ pub(super) fn slot(oscillator: usize) -> usize {
 }
 
 impl Swarm {
-    pub(super) fn new(voices: usize, tuning: DroneTuning) -> Swarm {
+    pub(super) fn new(voices: usize, tuning: DroneTuning, spread_cents: f64) -> Swarm {
         let classic = classic_cents();
+        let widest = classic[CLASSIC_FLATTEST].abs();
+        let further = |oscillator: usize| oscillator.checked_sub(FEWEST_VOICES);
+        let spread_semitones = std::array::from_fn(|oscillator| match further(oscillator) {
+            Some(place) => {
+                spread_cents * classic[SPREAD_OFFSETS[place]] / widest / CENTS_A_SEMITONE
+            }
+            None => 0.0,
+        });
+        let drift_scales = std::array::from_fn(|oscillator| match further(oscillator) {
+            Some(_) => 1.0 + spread_cents / SPREAD_CENTS_A_DRIFT,
+            None => 1.0,
+        });
         let pair_semitones: [f64; MOST_PAIRS] = std::array::from_fn(|pair| {
             let pair = pair as f64;
             match tuning {
@@ -89,12 +119,19 @@ impl Swarm {
             DroneTuning::Unison => [0.0, 1.0, classic[CLASSIC_FLAT] / classic[CLASSIC_SHARP]],
             _ => [0.0; MOST_PAIRS],
         };
-        Swarm { voices, pair_semitones, detune_shares, levels: Swarm::stereo_levels(voices) }
+        Swarm {
+            voices,
+            pair_semitones,
+            detune_shares,
+            spread_semitones,
+            drift_scales,
+            levels: Swarm::stereo_levels(voices),
+        }
     }
 
     /// Each oscillator's level on each side: each of Osc 1's and Osc 2's oscillators together as loud as one, and each
-    /// pair placed as the Ultrasawrus places its saws, Osc 2's on the other side from Osc 1's, reaching wider as the
-    /// ring grows, its left and right summing to its level.
+    /// pair placed further out than the one before, Osc 2's on the other side from Osc 1's, reaching wider as the ring
+    /// grows, its left and right summing to its level.
     fn stereo_levels(voices: usize) -> StereoLevels {
         let pairs = voices.div_ceil(PAIR);
         let mut levels = StereoLevels::default();
@@ -108,16 +145,18 @@ impl Swarm {
         levels
     }
 
-    /// Where an oscillator sits from left (-1) to right (1): its pair's place among the pairs, Osc 2's mirrored, times
-    /// how wide the ring reaches; one pair sits in the middle.
+    /// Where an oscillator sits from left (-1) to right (1): the pairs stepping evenly out from the first, nearest the
+    /// middle, to the last, at how wide the ring reaches, each pair's Osc 1 on the other side from the last pair's and
+    /// its Osc 2 mirrored; one pair sits in the middle.
     fn place(oscillator: usize, pairs: usize, voices: usize) -> f64 {
         if pairs == 1 {
             return 0.0;
         }
-        let width =
-            MOST_WIDTH * (voices - FEWEST_VOICES) as f64 / (MOST_VOICES - FEWEST_VOICES) as f64;
-        let side = if group(oscillator) == OSC2_GROUP { -1.0 } else { 1.0 };
-        side * width * pan_place(pair(oscillator), pairs)
+        let width = MOST_WIDTH - WIDTH_A_VOICE * (MOST_VOICES - voices) as f64;
+        let pair = pair(oscillator);
+        let is_flipped = (group(oscillator) == OSC2_GROUP) != (pair % PAIR == 1);
+        let side = if is_flipped { -1.0 } else { 1.0 };
+        side * width * (pair + 1) as f64 / pairs as f64
     }
 
     /// How many oscillators stand in the ring.
@@ -134,11 +173,19 @@ impl Swarm {
         }
     }
 
-    /// Each pair's distance from the first in half steps, at a Detune in cents.
-    pub(super) fn pair_semitones(&self, detune_cents: f64) -> [f64; MOST_PAIRS] {
-        std::array::from_fn(|pair| {
-            self.pair_semitones[pair] + self.detune_shares[pair] * detune_cents / CENTS_A_SEMITONE
+    /// Each oscillator's distance from its place in the first pair in half steps, at a Detune in cents: its pair's
+    /// distance and Spread's offset.
+    pub(super) fn semitones(&self, detune_cents: f64) -> [f64; MOST_VOICES] {
+        std::array::from_fn(|oscillator| {
+            let pair = pair(oscillator);
+            let detuned = self.detune_shares[pair] * detune_cents / CENTS_A_SEMITONE;
+            self.pair_semitones[pair] + detuned + self.spread_semitones[oscillator]
         })
+    }
+
+    /// How many times its own weather moves each oscillator: once for the first pair's.
+    pub(super) fn drift_scales(&self) -> &[f64; MOST_VOICES] {
+        &self.drift_scales
     }
 
     /// Each oscillator's level on each side, Balance crossfading Osc 1's oscillators into Osc 2's.
