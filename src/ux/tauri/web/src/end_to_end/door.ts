@@ -731,9 +731,8 @@ const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .cell';
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  // The path's names and the legend's keys are words on a strip of glass, as the sidebar's rows are, which say what
-  // they are.
-  const glassy = '.glass, .sidebar-glass, .clock, .page-caption, .page-legend-strip';
+  // The path's names are words on a strip of glass, as the sidebar's rows are, which say what they are.
+  const glassy = '.glass, .sidebar-glass, .clock, .page-caption';
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
     .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)
@@ -786,7 +785,7 @@ function shown(): object {
     !opened || !cursor || !tabBox || opened.getBoundingClientRect().top + cursor.height <= tabBox.bottom;
   return {
     is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
-    text: glass?.textContent ?? '',
+    text: glass ? pageText(glass) : '',
     chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
     side: glass?.querySelector('.sides .tab.chosen .tab-title')?.textContent ?? null,
     labels: [...(glass?.querySelectorAll('.label') ?? [])].map((label) => label.textContent),
@@ -999,7 +998,7 @@ function sidebar(): object {
   // How far right the rows' pictures reach, none where no row shows one.
   const icons = [...document.querySelectorAll('.sidebar .row-icon .icon')].map((icon) => icon.getBoundingClientRect());
   const iconsRight = icons.length > 0 ? Math.max(...icons.map((icon) => icon.right)) : null;
-  // How far the page's area, its glass and the legend's strip under it, ends below the sidebar's glass.
+  // How far the page's glass ends below the sidebar's glass.
   const [pageGlass, sidebarGlass] = [document.querySelector('.glass-stack'), document.querySelector('.sidebar-glass')];
   const glassGap =
     pageGlass && sidebarGlass
@@ -1366,10 +1365,17 @@ async function arrows(): Promise<string[]> {
   return problems;
 }
 
-/** The page's text on the glass; the legend, whose keys follow the cursor as it goes onto a field, stands under it. */
+/** The page's text on the glass, less its legend, whose keys follow the cursor as it goes onto a field. */
 function pageText(glass: HTMLElement): string {
-  return glass.textContent;
+  const copy = glass.cloneNode(true);
+  if (copy instanceof HTMLElement) {
+    copy.querySelector(PAGE_LEGEND)?.remove();
+  }
+  return copy.textContent ?? '';
 }
+
+/** The legend at the foot of the page's glass. */
+const PAGE_LEGEND = '.page-legend';
 
 /** Each choice field on the glass clicked open and closed by ESC: the problems found, by the field's label, where its
  * dropdown does not open with choices next to it, each shown whole, the page under it changes, or ESC leaves it

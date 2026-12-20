@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The legend under every page: the page's own commands whose keys act where its cursor is (LOOP-1.2).
+//! The legend at the foot of every page's glass: the page's own commands whose keys act where its cursor is (LOOP-1.2).
 
 use llamatron_model::commands::availability::CommandScope;
 
@@ -15,7 +15,7 @@ const GLOBAL_SCOPES: [CommandScope; 3] =
     [CommandScope::Everywhere, CommandScope::SidebarList, CommandScope::SidebarModes];
 
 impl UiWindow {
-    /// The legend under the page shown: the page's own commands whose keys act where its cursor is, each its keys and
+    /// The legend at the foot of the page shown: the page's own commands whose keys act where its cursor is, each its keys and
     /// title, a click on it giving the command as its keys do (2474). A dialog or a dropdown open over the page leaves
     /// it as it was, so that the page under it never changes.
     pub(crate) fn page_legend(&self) -> Vec<UiLegendKey> {

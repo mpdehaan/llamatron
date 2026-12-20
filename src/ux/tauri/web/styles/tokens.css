@@ -140,10 +140,9 @@
   --glass-corner: 6px;
   --glass-padding: 24px;
   --glass-line: round(calc(24px * var(--glass-scale)), 1px);
-  /* The short legend at the foot of a pattern's drawing: its lines, and the least width of a key's cell, so that its
-     cells line up in columns across its lines. */
+  /* The legend at the foot of every page's glass: the lines it stands on at least, and the room between two keys. */
   --page-legend-lines: 3;
-  --page-legend-cell: calc(var(--glass-cell) * 18);
+  --page-legend-gap: calc(var(--glass-cell) * 2);
   /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. The measures a column's
      parts take in cells (the gaps between its cells and between columns, the cursor's mark, the marks beside a value,
      the gap after a value, a toggle's square and a gauge's segments) are Rust's, in generated/measures.css. */

@@ -95,7 +95,7 @@ one page at a time along the path. A page with tabs shows them across its top.
 Listen and Stop buttons stand under a page that has something to hear, such as
 a clip, a pattern, a scale or an instrument.
 
-**The legend.** A strip under every page lists the page's own keys that act
+**The legend.** The foot of every page lists the page's own keys that act
 where the cursor is, such as `L loop` on a scene's name on Arrange. The keys
 that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
 give its command, as its key does.

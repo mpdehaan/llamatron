@@ -12,6 +12,8 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_model::commands::availability::Availability;
+use llamatron_model::commands::command::Command;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_ux::description::details::UiDetailsDescription;
@@ -22,6 +24,7 @@ use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
 use crate::constants::{DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, ENTER, LEFT, RIGHT, UNDO, UP};
+use crate::dialog_tabs::problems_of_rule;
 use crate::lists::UiSidebarShown;
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
@@ -62,6 +65,8 @@ const SWITCH: &str = "Mute";
 const LARGER_TYPE: &str = "Control+=";
 const SMALLER_TYPE: &str = "Control+-";
 const ESCAPE_KEY: &str = "Escape";
+/// The layout rule that every key of the legend shows whole, by the start of its problems.
+const LEGEND_WHOLE_RULE: &str = "35:";
 
 /// A box's size, or a field's place, in the page's pixels.
 #[derive(Deserialize, Debug, PartialEq)]
@@ -140,6 +145,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
         tour, &tabs,
     );
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
+    every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour);
     control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
     a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour);
     a_drag_along_a_gauge_moves_its_value(tour);
@@ -232,6 +238,27 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut Ui
     let flipped: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
     tour.expect(flipped.is_on != before.is_on, "a click on the switch's square leaves it");
     let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
+}
+
+/// On a track's page, its cursor on a field of a page with other tabs, where the legend shows Next tab's PgUp/PgDn
+/// among its keys: at the window's least size, from the glass's first type size to its largest, every key of the legend
+/// shows its keys and its whole title (layout rule 35), the legend going onto further lines rather than cutting one.
+fn every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour: &mut UiTour) {
+    let next_tab = tour.door_window(|window| window.availability(Command::SwitchTab));
+    tour.expect(
+        next_tab == Availability::Enabled,
+        format!("Next tab is {next_tab:?} on a track's page"),
+    );
+    tour.at_least_size(|tour| {
+        for larger in 0..=STEPS_TO_THE_LARGEST_TYPE {
+            if larger > 0 {
+                tour.press(&[LARGER_TYPE]);
+            }
+            let cut = problems_of_rule(tour, LEGEND_WHOLE_RULE);
+            tour.expect(cut.is_empty(), format!("{larger} sizes larger than the first: {cut:?}"));
+        }
+        tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
+    });
 }
 
 fn control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(

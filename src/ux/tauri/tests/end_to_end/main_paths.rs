@@ -88,8 +88,9 @@ const DETAILS_TAB: &str = "Details";
 /// The tab of a kit pattern's page that draws its voices' hits.
 const KIT_TAB: &str = "Kit";
 /// The layout rules a pattern's drawings are held to at every size, by the start of their problems: no text cut, a
-/// scroll box ending on a whole line, the roll filling the glass, and the text standing on the drawing's lines.
-const PATTERN_RULES: [&str; 3] = ["16:", "19:", "30:"];
+/// scroll box ending on a whole line, the roll filling the glass, the text standing on the drawing's lines, and every
+/// key of the legend shown whole.
+const PATTERN_RULES: [&str; 4] = ["16:", "19:", "30:", "35:"];
 /// Two windows of larger screens, in the page's pixels, a pattern's drawings are held at besides the least and the
 /// pictures' size.
 const LARGE_WINDOW: (u32, u32) = (2560, 1440);

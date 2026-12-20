@@ -103,7 +103,7 @@ eighths go in twos, with the last group three where the beats are odd. A
 grouping that does not fill the bar plays as the usual one, such as 2+2+3
 left on a pattern moved to 3/4.
 
-The legend under the page lists the page's own keys that act where the
+The legend at the foot of the page lists the page's own keys that act where the
 cursor is, as it does on every page. Click an entry to give its command.
 
 | Key | What it does |

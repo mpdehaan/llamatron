@@ -334,8 +334,7 @@ function drumsPartedOnce(glass: HTMLElement): string[] {
   return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
 }
 
-/** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass and its legend's
- * strip end on. */
+/** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
 function bottomsMeet(sidebar: HTMLElement): string[] {
   const foot = sidebar.lastElementChild?.getBoundingClientRect();
   const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
@@ -541,6 +540,40 @@ function drawingFillsItsBox(glass: HTMLElement): string[] {
   const room = box.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
   const gap = room - text.getBoundingClientRect().bottom;
   return gap > line + SAME_EDGE ? [`19: the drawing ends ${Math.round(gap / line)} lines above its box's bottom`] : [];
+}
+
+/** Rule 20: a page's own buttons, such as Listen and Stop, stand a blank line or more above the legend under them. */
+function buttonsClearOfLegend(glass: HTMLElement): string[] {
+  const buttons = glass.querySelector('.page-buttons');
+  const legend = glass.querySelector('.page-legend');
+  if (!buttons || !legend) {
+    return [];
+  }
+  const line = parseFloat(getComputedStyle(glass).lineHeight);
+  const gap = legend.getBoundingClientRect().top - buttons.getBoundingClientRect().bottom;
+  return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
+}
+
+/** Rule 35: every key of the legend shows its keys and its whole title inside the glass, none cut, with "…" or
+ * without, nor standing past the glass's foot (3622 A). */
+function legendKeysWhole(glass: HTMLElement): string[] {
+  const style = getComputedStyle(glass);
+  const box = glass.getBoundingClientRect();
+  const room = new DOMRect(
+    box.left + parseFloat(style.paddingLeft),
+    box.top + parseFloat(style.paddingTop),
+    box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+    box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+  );
+  return all(glass, '.page-legend-key')
+    .filter((key) => {
+      const parts = [key, ...all(key, '*')];
+      const isCut = parts.some(
+        (part) => part.scrollWidth > part.clientWidth + SAME_EDGE || getComputedStyle(part).textOverflow === CUT,
+      );
+      return isCut || !isInside(key.getBoundingClientRect(), room);
+    })
+    .map((key) => `35: the legend's key "${key.textContent}" is not shown whole`);
 }
 
 /** Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame. */
@@ -1058,6 +1091,8 @@ export function brokenRules(): string[] {
     ...firstRowOnFirstLine(glass),
     ...fieldsAboveDrawing(glass),
     ...drawingFillsItsBox(glass),
+    ...buttonsClearOfLegend(glass),
+    ...legendKeysWhole(glass),
     ...stepsBoxCloses(glass),
     ...cursorValueReads(glass),
     ...onGlass,

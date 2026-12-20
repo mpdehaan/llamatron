@@ -6,7 +6,8 @@
 // moves from page to page and the glass keeps its top line (the user, 2026-12-14); and the glass, right under it.
 // Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
 // when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
-// comes and the glass that leaves takes no pointer. A dialog stands boxed inside the glass over them all, drawn on it.
+// comes and the glass that leaves takes no pointer. Each glass shows its page's legend at its foot, the one it had as
+// it slides away. A dialog stands boxed inside the glass over them all, drawn on it, and may cover the legend (3537).
 import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type {
@@ -55,21 +56,24 @@ function Path({ path, color }: { path: UiPathDescription | null; color: PageColo
   );
 }
 
+/** A page's glass in the look it was described in, with the legend at its foot as the page left it. */
+type Shown<Page> = { page: Page; legend: UiLegendDescription | null };
+
 export function PageFrame({ path, color, page, legend, subwindow, drag }: Frame) {
   const details = page?.look === 'Details' ? page : null;
-  const under = useRef<UiPageDescription | null>(null);
-  const before = useRef<UiDetailsDescription | null>(null);
-  const leaving = useRef<UiDetailsDescription | null>(null);
+  const under = useRef<Shown<UiPageDescription> | null>(null);
+  const before = useRef<Shown<UiDetailsDescription> | null>(null);
+  const leaving = useRef<Shown<UiDetailsDescription> | null>(null);
   const [, settle] = useState(0);
   if (page && !details) {
-    under.current = page;
+    under.current = { page, legend };
   }
   if (details) {
     leaving.current = null;
   } else if (before.current) {
     leaving.current = before.current;
   }
-  before.current = details;
+  before.current = details && { page: details, legend };
   const left = () => {
     leaving.current = null;
     settle((count) => count + 1);
@@ -78,20 +82,26 @@ export function PageFrame({ path, color, page, legend, subwindow, drag }: Frame)
     <main class="page-frame" data-keys="Page">
       <Path path={path} color={color} />
       <div class="glass-stack">
-        <div class="glass-area">
-          <div class="glass">{under.current && <Look page={under.current} drag={drag} />}</div>
-          {details && (
-            <div class="glass arriving" key="details">
+        <div class="glass">
+          <div class="glass-page">{under.current && <Look page={under.current.page} drag={drag} />}</div>
+          <Legend legend={under.current?.legend ?? null} />
+        </div>
+        {details && (
+          <div class="glass arriving" key="details">
+            <div class="glass-page">
               <Details details={details} drag={drag} />
             </div>
-          )}
-          {leaving.current && (
-            <div class="glass leaving" onAnimationEnd={left}>
-              <Details details={leaving.current} />
+            <Legend legend={legend} />
+          </div>
+        )}
+        {leaving.current && (
+          <div class="glass leaving" onAnimationEnd={left}>
+            <div class="glass-page">
+              <Details details={leaving.current.page} />
             </div>
-          )}
-        </div>
-        <Legend legend={legend} />
+            <Legend legend={leaving.current.legend} />
+          </div>
+        )}
         <Subwindow subwindow={subwindow} />
       </div>
     </main>

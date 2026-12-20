@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The short legend under every page: the page's own keys that act where its cursor is, each a click giving its
+//! The short legend at the foot of every page's glass: the page's own keys that act where its cursor is, each a click giving its
 //! command as its keys do (2474, LOOP-1.2).
 
 use llamatron_model::commands::command::Command;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The legend under the page shown: its keys in the key table's order, none where no key of the page's own acts.
+/// The legend at the foot of the page shown: its keys in the key table's order, none where no key of the page's own acts.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct UiLegendDescription {

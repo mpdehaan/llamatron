@@ -1327,25 +1327,24 @@
   cursor: not-allowed !important;
 }
 
-/* The legend under every page (LOOP-1.2), on a strip of glass of its own under the page's glass, as the caption's
-   strip stands over it: its page's own keys in cells lined up in columns on its lines, each key's keys inverted beside
-   its title; at least its lines, and as many more as its keys take where the glass is narrow, so that no key is cut. */
-.page-legend-strip {
-  flex-shrink: 0;
-  padding: var(--glass-padding);
-}
-
+/* The legend at the foot of every page's glass (LOOP-1.2), under a rule in the glass's ink: its page's own keys one
+   after another along its lines, each key's keys inverted beside its whole title, a key that does not fit the line's
+   room going onto the next line (3622 A); at least its lines, and as many more as its keys take where the glass is
+   narrow, so that no key is cut. */
 .page-legend {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--page-legend-cell), 1fr));
-  grid-auto-rows: var(--glass-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: var(--page-legend-gap);
   min-height: calc(var(--page-legend-lines) * var(--glass-line));
+  padding-top: calc(var(--gap) / 2);
+  border-top: var(--hairline) solid var(--glass-ink);
 }
 
 .page-legend-key {
   display: flex;
   gap: var(--glass-cell);
-  min-width: 0;
+  max-width: 100%;
   white-space: pre;
 }
 
@@ -1355,7 +1354,8 @@
   color: var(--glass-backlight);
 }
 
+/* A title longer than the whole glass is wide wraps inside its key rather than be cut. */
 .page-legend-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: pre-wrap;
 }
