@@ -5,7 +5,6 @@
 //! the cursor is on, and a note dragged to another step and pitch or stretched.
 
 use llamatron_core::data::Data;
-use llamatron_document::Document;
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
 use llamatron_model::objects::pattern::notes::{NoteMove, StepNote};
 use llamatron_model::objects::pattern::roll::Roll;
@@ -41,16 +40,18 @@ impl PatternPage<'_> {
 }
 
 impl RollDrag {
-    /// The drag as the model makes it of a pattern as it stood when the drag began, its pitch the roll's note.
-    pub fn to_note_drag(self, document: &Document, name: &str, before: &Pattern) -> NoteDrag {
-        let shape = match self {
+    /// The drag as the model makes it of a pattern as it stood when the drag began, its pitch the roll's note; a move
+    /// to another pitch than the cursor's, where the drag's step before left it, is a new pitch to be heard.
+    pub fn to_note_drag(self, page: &PatternPage<'_>, before: &Pattern) -> NoteDrag {
+        let (shape, is_new_pitch) = match self {
             RollDrag::Move { start, to, pitch } => {
-                let note = step_note(&Roll::of(document.scope(), name), pitch);
-                DragShape::Move(NoteMove { start, to, note })
+                let note = step_note(&Roll::of(page.document.scope(), page.name), pitch);
+                let is_new_pitch = page.view.pitch().is_some_and(|last| last != pitch);
+                (DragShape::Move(NoteMove { start, to, note }), is_new_pitch)
             }
-            RollDrag::Stretch { start, last } => DragShape::Stretch { start, last },
+            RollDrag::Stretch { start, last } => (DragShape::Stretch { start, last }, false),
         };
-        NoteDrag { name: name.to_string(), before: before.clone(), shape }
+        NoteDrag { name: page.name.to_string(), before: before.clone(), shape, is_new_pitch }
     }
 }
 

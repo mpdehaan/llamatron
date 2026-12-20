@@ -234,9 +234,8 @@ impl UiWindow {
         let Some(shown) = shown.filter(|shown| shown.name == press.name) else { return };
         let Some(spot) = step.cell.and_then(|cell| self.roll_spot(&shown, cell)) else { return };
         let drag = press.drag_to(spot);
-        let document = &mut self.session.document;
-        document.continue_gesture(press.gesture);
-        let note_drag = drag.to_note_drag(document, &press.name, &press.before);
+        let note_drag = drag.to_note_drag(&shown.page(&self.session.document), &press.before);
+        self.session.document.continue_gesture(press.gesture);
         let is_changed = self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag)));
         if let (true, RollDrag::Move { to, pitch, .. }) = (is_changed, drag) {
             let visit = self.session.navigation.trail_mut().top_mut();

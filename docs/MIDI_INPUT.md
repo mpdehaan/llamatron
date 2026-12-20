@@ -69,8 +69,9 @@ With Audition notes on, every key held sounds on the track's instrument from
 press to release, whatever Recording is, and as loud as the key is struck. A
 note written or changed in pitch by a click, by typing, by `[` and `]`, by
 `Space` or the period's sharp or flat on the piano roll, or by a chord chosen
-in the Chord dialog also sounds once. With Audition notes off, the pattern
-editor writes notes silently.
+in the Chord dialog also sounds once. A note dragged up or down on the piano
+roll sounds at each new pitch it reaches, and a note dragged sideways stays
+silent. With Audition notes off, the pattern editor writes notes silently.
 
 ## Trying Instruments
 

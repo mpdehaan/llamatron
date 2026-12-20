@@ -34,7 +34,7 @@ use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
 use crate::window::pattern_keys_tests::{cursor_row, on_grid, open_every_section};
-use crate::window::roll_keys_tests::on_roll;
+use crate::window::roll_keys_tests::{is_heard, on_roll};
 use crate::window::tests::type_and_answer;
 
 const SPACE_KEY: Key = Key::Space;
@@ -227,6 +227,31 @@ fn a_note_dragged_by_its_body_moves_and_one_undo_takes_it_back() {
     assert_eq!(pitch_at(&window, to.step), Some(to.pitch), "the note starts where it was dropped");
     window.session.step_history(HistoryDirection::Undo);
     assert_eq!(set(&window), before, "one undo step takes the whole drag back");
+}
+
+/// A note dragged up or down is heard at its new pitch, with Audition notes on, and a note dragged sideways along its
+/// own pitch is not (3530 A).
+#[test]
+fn a_note_dragged_to_a_new_pitch_is_heard_and_one_dragged_sideways_is_not() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, cell);
+    let _ = is_heard(&mut window);
+    let sideways = cell_where(&mut window, |each| {
+        each.step == spot.step + STEPS_DRAGGED
+            && each.pitch == spot.pitch
+            && each.grip == RollGrip::Body
+    });
+    drag(&mut window, cell, &[sideways]);
+    assert!(!is_heard(&mut window), "a drag along its own pitch is silent");
+    let other_pitch = cell_where(&mut window, |each| {
+        each.step == spot.step + STEPS_DRAGGED
+            && each.pitch != spot.pitch
+            && each.grip == RollGrip::Body
+    });
+    drag(&mut window, sideways, &[other_pitch]);
+    assert!(is_heard(&mut window), "a drag to a new pitch is heard");
 }
 
 #[test]

@@ -38,6 +38,9 @@ pub struct NoteDrag {
     pub name: String,
     pub before: Pattern,
     pub shape: DragShape,
+    /// Whether this step of the drag moves the note to a pitch other than the one the step before left it on, so that
+    /// a drag up or down is heard at each new pitch and a drag sideways is not (3530 A).
+    pub is_new_pitch: bool,
 }
 
 /// How a dragged note changes: moved, or stretched from the step it starts on to its last.
@@ -171,12 +174,15 @@ fn drag_note(
     };
     *pattern = drag.before.clone();
     match &drag.shape {
-        DragShape::Move(moved) => notes::move_note(pattern, moved, step_size)?,
+        DragShape::Move(moved) => {
+            notes::move_note(pattern, moved, step_size)?;
+            Ok(Outcome::hearing(drag.is_new_pitch.then_some(moved.to)))
+        }
         DragShape::Stretch { start, last } => {
             notes::stretch_note(pattern, *start, *last, step_size)?;
+            Ok(Outcome::default())
         }
     }
-    Ok(Outcome::default())
 }
 
 /// The start of the note the cursor is on; refused where it is on none.
