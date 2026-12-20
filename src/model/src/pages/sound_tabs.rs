@@ -270,13 +270,16 @@ impl SoundTabs<'_> {
         self.sound_rows(&setting)
     }
 
-    /// A voice part's columns as its type's object shows them; none where its type is described otherwise.
+    /// A voice part's columns as its type's object shows them, each keeping the room of the most lines any of the
+    /// part's choices shows (3513 A); none where its type is described otherwise.
     fn part_columns(&self, place: VoicePlace) -> Vec<PageColumn> {
         let part = VoicePartRef { owner: self.owner.clone(), place };
         let rows = part.shared();
+        let fewest_lines = part.most_lines(self.scope);
         let column = |column: VisibleColumn| {
             let row = |row: &VisibleRow| PageRow::Setting { rows: rows.clone(), setting: row.id };
-            PageColumn::new(column.heading, column.rows.iter().map(row).collect())
+            let rows = column.rows.iter().map(row).collect();
+            PageColumn { fewest_lines, ..PageColumn::new(column.heading, rows) }
         };
         part.columns(self.scope).into_iter().map(column).collect()
     }

@@ -378,3 +378,42 @@ fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_
     reader.press(KEYSWITCH_MAP_KEY);
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }
+
+/// The labels of the Oscillators tab's Type and Speech's Mode, and the words of the choices the test steps them to.
+const TYPE_FIELD: &str = "Type";
+const MODE_FIELD: &str = "Mode";
+const SPEECH_TYPE: &str = "Speech";
+const COMPUTER_MODE: &str = "Computer";
+const TOY_MODE: &str = "Toy";
+/// The most `]` presses a choice is stepped through before the test gives up on it.
+const MOST_STEPS: usize = 64;
+
+/// A field stepped by `]` until it shows a value; whether it got there.
+fn step_to(reader: &mut UiDescriptionReader, label: &str, value: &str) -> bool {
+    assert!(reader.click(label, UiClickCount::Single), "{label} shows");
+    reader.press(Key::Escape);
+    for _ in 0..MOST_STEPS {
+        if reader.value(label) == Some(value) {
+            return true;
+        }
+        reader.press(Key::Character(']'));
+    }
+    reader.value(label) == Some(value)
+}
+
+/// The rows of the tab box, which keeps the height of the tallest tab.
+fn tab_box_rows(reader: &UiDescriptionReader) -> u32 {
+    reader.details().map_or(0, |details| details.tab_box.rows)
+}
+
+/// Speech's Oscillators tab keeps one height whether its Mode is Computer, whose column has more rows, or Toy, so
+/// that nothing on the page moves as Mode changes (3513 A).
+#[test]
+fn speechs_oscillators_tab_keeps_one_height_under_every_mode() {
+    let mut reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
+    assert!(step_to(&mut reader, TYPE_FIELD, SPEECH_TYPE), "{:?}", reader.value(TYPE_FIELD));
+    assert!(step_to(&mut reader, MODE_FIELD, COMPUTER_MODE));
+    let under_computer = tab_box_rows(&reader);
+    assert!(step_to(&mut reader, MODE_FIELD, TOY_MODE));
+    assert_eq!(tab_box_rows(&reader), under_computer, "Toy keeps Computer's height");
+}

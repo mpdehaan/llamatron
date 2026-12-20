@@ -502,6 +502,30 @@ impl VoicePartRef {
         edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part, &edited.starts))
     }
 
+    /// The most lines any column of the part takes, its heading counted, as the part stands and with each choice it
+    /// shows changed alone to each of its values, so that a column whose rows come and go with a choice keeps the
+    /// room of the most it shows and nothing on its tab moves as the choice changes (3513 A).
+    pub fn most_lines(&self, scope: ReadScope<'_>) -> usize {
+        let Some(edited) = self.edited(self.owner.sound_in(scope)) else { return 0 };
+        let columns = |part: &Data| (edited.editor.columns)(part, &edited.starts);
+        let shown = columns(&edited.part);
+        let choices = shown.iter().flat_map(|column| &column.rows).flat_map(|row| {
+            let values = row.facts.choices.iter().flatten();
+            values.map(|choice| (row.key, choice.value.clone()))
+        });
+        let changed: Vec<Data> = choices
+            .filter_map(|(key, value)| {
+                (edited.editor.store)(&edited.part, &edited.starts, key, &value).ok()
+            })
+            .collect();
+        let lines = |columns: Vec<VisibleColumn>| {
+            let shown = columns.into_iter().filter(|column| !column.rows.is_empty());
+            shown.map(|column| usize::from(column.heading.is_some()) + column.rows.len()).max()
+        };
+        let states = std::iter::once(shown).chain(changed.iter().map(columns));
+        states.filter_map(lines).max().unwrap_or(0)
+    }
+
     pub fn row_facts(&self, scope: ReadScope<'_>, key: RowIndex) -> Option<ResolvedRow> {
         let rows = self.columns(scope).into_iter().flat_map(|column| column.rows);
         rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
