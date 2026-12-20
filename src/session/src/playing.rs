@@ -16,7 +16,7 @@ use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::ClipLaunch;
-use llamatron_playback::realtime::preview::PatternToHear;
+use llamatron_playback::realtime::preview::{PatternToHear, PreviewSource};
 use llamatron_strings::shown;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
@@ -134,6 +134,23 @@ impl SetSession {
             }
             _ => None,
         }
+    }
+
+    /// While a pattern's Listen plays, the pattern whose page is now shown listened to in its place, at once from its
+    /// first step, as the status says, where it is another pattern (3550 A); the first stopped even where the one shown
+    /// is refused, so that Listen never goes on playing a pattern whose page is no longer shown. Nothing where no
+    /// pattern's Listen plays or no pattern's page is shown.
+    pub fn listen_to_shown_pattern(&mut self) {
+        let Some(PreviewSource::Pattern(playing)) = self.playback.preview().playing() else {
+            return;
+        };
+        let Some(shown) = self.pattern_to_hear() else { return };
+        if playing.pattern == shown.pattern {
+            return;
+        }
+        self.playback.stop();
+        let started = self.listen();
+        self.say_started(started);
     }
 
     /// Loop what Arrange's cursor is on, as L does there (LOOP-1.1): the corner the song, a scene's name every clip of

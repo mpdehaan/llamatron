@@ -906,10 +906,12 @@ impl UiWindow {
         name.unwrap_or_else(|| MSG_NO_FILE_CRUMB.to_string())
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one.
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one, a pattern's
+    /// Listen playing going on with the pattern shown (3550 A).
     fn open_sidebar_row(&mut self) {
         if let Some(row) = self.sidebar_row() {
             self.open_with_keys(row);
+            self.session.listen_to_shown_pattern();
         }
     }
 
@@ -1218,7 +1220,8 @@ impl UiWindow {
 
     /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in
     /// place of a sidebar's page shown, the keys staying on the list, so that moving along the list browses its items;
-    /// a group's heading shows nothing. Keys that came into the sidebar from the page only move its cursor, so
+    /// a group's heading shows nothing; a pattern's Listen playing goes on with the pattern shown (3550 A). Keys that
+    /// came into the sidebar from the page only move its cursor, so
     /// that the page worked on stays until a click or ENTER (the user, 2026-12-14).
     fn browse_sidebar(&mut self, place: Focus) {
         self.session.navigation.sidebar_mut().cursor = Some(place);
@@ -1236,6 +1239,7 @@ impl UiWindow {
             self.session.navigation.close_page();
         }
         self.open(row);
+        self.session.listen_to_shown_pattern();
     }
 
     /// The keys come into the sidebar's list from above it or from the page, where no row is chosen yet: the first row

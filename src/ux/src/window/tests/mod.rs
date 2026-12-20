@@ -20,6 +20,7 @@ mod placeholders;
 mod ramp_lengths;
 mod set_page;
 mod sidebar_groups;
+mod sidebar_listening;
 mod sound_picker;
 
 use llamatron_core::editing::described::HasSettings as _;
