@@ -77,10 +77,7 @@ impl ResolvedRow {
     ) -> ResolvedRow {
         let (value, allowed) = (row.value(), row.allowed());
         let own = value.own(object);
-        let choices = match row.offering_around {
-            Some(around) => Some(around(own.choice_key().as_deref())),
-            None => allowed.is_one_of().then(|| allowed.choices(object, context)),
-        };
+        let choices = row_choices(row, object, context);
         let choice_details = row.choice_details.zip(choices.as_ref()).map(|(details, choices)| {
             let key = |choice: &LabeledChoice| choice.value.choice_key().unwrap_or_default();
             choices.iter().map(|choice| details(object, context, &key(choice))).collect()
@@ -211,6 +208,20 @@ impl ResolvedRow {
 
 /// The steps of `[` and `]` across a percentage's range, where its setting declares no gauge of its own.
 const PERCENT_GAUGE_STEPS: i64 = 20;
+
+/// The values a row offers where its object stands, each shown by its name: those around its own value where the row
+/// works them out so, else its choices; None for a row that is not one of a list.
+pub(crate) fn row_choices<O: Clone + 'static, C>(
+    row: &ObjectSetting<O, C>,
+    object: &O,
+    context: &C,
+) -> Option<Vec<LabeledChoice>> {
+    let allowed = row.allowed();
+    match row.offering_around {
+        Some(around) => Some(around(row.value().own(object).choice_key().as_deref())),
+        None => allowed.is_one_of().then(|| allowed.choices(object, context)),
+    }
+}
 
 /// The value in effect: the object's own, else the default a row works out from its object where the setting stores
 /// none of its own, so that a field shows what plays.

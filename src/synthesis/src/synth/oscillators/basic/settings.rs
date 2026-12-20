@@ -21,8 +21,12 @@ use crate::registry::part_heading;
 const OSCILLATOR_EDITOR: SavedObjectAccess = SavedObjectAccess::of::<BasicOscillator>();
 
 /// How the page edits Basic's oscillators: through the one it shows.
-pub(crate) const EDITOR: SavedObjectAccess =
-    SavedObjectAccess { columns: shown_columns, store: stored, names: BasicOscillators::names };
+pub(crate) const EDITOR: SavedObjectAccess = SavedObjectAccess {
+    columns: shown_columns,
+    most_lines: most_shown_lines,
+    store: stored,
+    names: BasicOscillators::names,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct BasicOscillators {
@@ -93,6 +97,13 @@ fn shown_columns(part: &Data, _starts: &Data) -> Vec<VisibleColumn> {
         column.heading = Some(heading.clone());
     }
     columns
+}
+
+/// The most lines the page's column of a part's data can take: the shown oscillator's most, and the heading
+/// `shown_columns` gives it, its layout's one column having none of its own.
+fn most_shown_lines(part: &Data, _starts: &Data) -> usize {
+    let shown = BasicOscillators::from_data(part).shown_mut().to_data();
+    (OSCILLATOR_EDITOR.most_lines)(&shown, &Data::Null) + 1
 }
 
 /// A part's data with a value stored through a row of the shown oscillator; refused where that oscillator refuses it.

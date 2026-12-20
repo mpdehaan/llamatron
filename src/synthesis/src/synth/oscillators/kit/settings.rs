@@ -59,8 +59,12 @@ impl HasLayout for KitVoiceSettings {
 
 /// How the page edits a kit's oscillators: through no row of their own, since its Kit tab edits each voice, and how the
 /// sound plays them: its voices.
-pub(crate) const EDITOR: SavedObjectAccess =
-    SavedObjectAccess { columns: |_, _| Vec::new(), store: refused, names: Kit::names };
+pub(crate) const EDITOR: SavedObjectAccess = SavedObjectAccess {
+    columns: |_, _| Vec::new(),
+    most_lines: |_, _| 0,
+    store: refused,
+    names: Kit::names,
+};
 
 /// A kit's oscillators refuse every value, holding no row of their own.
 fn refused(_: &Data, _: &Data, _: RowIndex, _: &PlainValue) -> Result<Data, ValueError> {

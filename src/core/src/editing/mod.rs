@@ -20,6 +20,7 @@ pub mod inherited;
 pub mod kind;
 pub mod kinds;
 pub mod listing;
+pub(crate) mod most_lines;
 pub mod picker;
 pub mod plain;
 pub mod refused;

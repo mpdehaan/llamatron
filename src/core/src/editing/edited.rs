@@ -9,6 +9,7 @@ use crate::data::Data;
 use crate::editing::column::Column;
 use crate::editing::described::{HasLayout, ObjectSetting};
 use crate::editing::facts::ResolvedRow;
+use crate::editing::most_lines::most_lines;
 use crate::editing::plain::PlainValue;
 use crate::editing::setting::SettingId;
 use crate::editing::tab::Tab;
@@ -63,11 +64,13 @@ pub struct VisibleRow {
 }
 
 /// How a front end edits an object kept as data, whatever the object's type, the object standing on the values other
-/// data gives (nothing for none): the columns it shows, a value stored through a row, giving the data back or why the
-/// object refused it, and the words of its settings in its file's order.
+/// data gives (nothing for none): the columns it shows, the most lines any of them can take over every combination of
+/// its choices, a value stored through a row, giving the data back or why the object refused it, and the words of its
+/// settings in its file's order.
 #[derive(Clone, Copy)]
 pub struct SavedObjectAccess {
     pub columns: fn(&Data, &Data) -> Vec<VisibleColumn>,
+    pub most_lines: fn(&Data, &Data) -> usize,
     pub store: fn(&Data, &Data, RowIndex, &PlainValue) -> Result<Data, ValueError>,
     pub names: fn() -> Vec<&'static str>,
 }
@@ -75,7 +78,12 @@ pub struct SavedObjectAccess {
 impl SavedObjectAccess {
     /// The editor of the objects of a type.
     pub const fn of<O: HasLayout>() -> SavedObjectAccess {
-        SavedObjectAccess { columns: visible_columns::<O>, store: stored::<O>, names: O::names }
+        SavedObjectAccess {
+            columns: visible_columns::<O>,
+            most_lines: most_lines::<O>,
+            store: stored::<O>,
+            names: O::names,
+        }
     }
 
     /// The settings of the object some data holds over its starts as it plays, in its file's order: each its own value,

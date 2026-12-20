@@ -379,41 +379,45 @@ fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }
 
-/// The labels of the Oscillators tab's Type and Speech's Mode, and the words of the choices the test steps them to.
+/// The labels of the Filter tab's Type and of the low-pass gate's Trigger, whose choices show different rows, and the
+/// type the test chooses.
 const TYPE_FIELD: &str = "Type";
-const MODE_FIELD: &str = "Mode";
-const SPEECH_TYPE: &str = "Speech";
-const COMPUTER_MODE: &str = "Computer";
-const TOY_MODE: &str = "Toy";
+const TRIGGER_FIELD: &str = "Trigger";
+const LOW_PASS_GATE_TYPE: &str = "Low-pass gate";
 /// The most `]` presses a choice is stepped through before the test gives up on it.
 const MOST_STEPS: usize = 64;
-
-/// A field stepped by `]` until it shows a value; whether it got there.
-fn step_to(reader: &mut UiDescriptionReader, label: &str, value: &str) -> bool {
-    assert!(reader.click(label, UiClickCount::Single), "{label} shows");
-    reader.press(Key::Escape);
-    for _ in 0..MOST_STEPS {
-        if reader.value(label) == Some(value) {
-            return true;
-        }
-        reader.press(Key::Character(']'));
-    }
-    reader.value(label) == Some(value)
-}
 
 /// The rows of the tab box, which keeps the height of the tallest tab.
 fn tab_box_rows(reader: &UiDescriptionReader) -> u32 {
     reader.details().map_or(0, |details| details.tab_box.rows)
 }
 
-/// Speech's Oscillators tab keeps one height whether its Mode is Computer, whose column has more rows, or Toy, so
-/// that nothing on the page moves as Mode changes (3513 A).
+/// A field clicked, and its value with the tab box's rows at each choice `]` steps it to, until a choice comes back.
+fn rows_at_each_choice(reader: &mut UiDescriptionReader, label: &str) -> Vec<(String, u32)> {
+    assert!(reader.click(label, UiClickCount::Single), "{label} shows");
+    reader.press(Key::Escape);
+    let mut seen: Vec<(String, u32)> = Vec::new();
+    for _ in 0..MOST_STEPS {
+        let value = reader.value(label).unwrap_or_default().to_string();
+        if seen.iter().any(|(shown, _)| *shown == value) {
+            break;
+        }
+        seen.push((value, tab_box_rows(reader)));
+        reader.press(Key::Character(']'));
+    }
+    seen
+}
+
+/// The Filter tab keeps one height through every Trigger of a low-pass gate, some of which show more rows than
+/// others, so that nothing on the page moves as Trigger changes (3513 A).
 #[test]
-fn speechs_oscillators_tab_keeps_one_height_under_every_mode() {
-    let mut reader = open_instrument_tab(TEST_TRACK, MSG_OSCILLATORS_TAB);
-    assert!(step_to(&mut reader, TYPE_FIELD, SPEECH_TYPE), "{:?}", reader.value(TYPE_FIELD));
-    assert!(step_to(&mut reader, MODE_FIELD, COMPUTER_MODE));
-    let under_computer = tab_box_rows(&reader);
-    assert!(step_to(&mut reader, MODE_FIELD, TOY_MODE));
-    assert_eq!(tab_box_rows(&reader), under_computer, "Toy keeps Computer's height");
+fn the_filter_tab_keeps_one_height_through_every_trigger_of_a_low_pass_gate() {
+    // The Mod Matrix's track plays a built-in instrument whose tallest tab is its Filter tab under a low-pass gate.
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
+    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Filter tab shows its Type");
+    assert!(reader.click_subwindow_row(LOW_PASS_GATE_TYPE), "Type offers the low-pass gate");
+    let triggers = rows_at_each_choice(&mut reader, TRIGGER_FIELD);
+    assert!(triggers.len() > 1, "Trigger steps to another choice");
+    let height = triggers.first().map(|(_, rows)| *rows);
+    assert!(triggers.iter().all(|(_, rows)| Some(*rows) == height), "{triggers:?}");
 }
