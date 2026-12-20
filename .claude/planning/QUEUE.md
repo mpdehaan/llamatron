@@ -9,9 +9,15 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
 First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
-then the remaining work on Speech's Computer voice (SYN-37.18 steps 5 to 7, 37.19, 37.20 and 37.22: clarity, the
+then the remaining work on Speech's Computer voice (SYN-37.18 steps 6 and 7, 37.19, 37.20 and 37.22: clarity, the
 Voice field, the new knobs, standing out; the user, 2026-12-20: "Before you do those items though, please finish
-the Computer voice work"); then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
+the Computer voice work"); then the Organ's held notes and live edits (the user, 2026-12-20: "on the organ I notice
+when notes are held and I adjust the drawbars the sound doesn't change until the next note, this is wrong, and
+probably indicates live editing on most every part of the system doesn't work right, including modulation via the mod
+matrix. Found with MIDI input and a long held note while adjusting the drawbars on the organ with a mouse though."); then Audition velocity (the
+user, 2026-12-20: "on the MIDI input settings, I would like a setting called audition velocity, where it defaults to
+100 but can be cleared (Backspace) to set it to zero which would use the keyboards velocity. Clicking still plays as
+normal."; its field named "Audition velocity"; questions open); then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
 2026-12-20: "effects Reverb 1 and Reverb 2 appear to need either a makeup gain, volume compensation, or seperate
 wet/dry levels as the volume goes way down as the mix is increased. I'm not sure what is best but we need to
 discuss"); then at once the vactrol work (V below; the user: "after that, then immediately do the
