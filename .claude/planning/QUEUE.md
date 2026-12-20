@@ -9,8 +9,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
 First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
-then the remaining work on Speech's Computer voice (SYN-37.18 steps 2 to 7, 37.19 to 37.22: clarity, the word list,
-the Voice field, the new knobs, standing out; the user, 2026-12-20: "Before you do those items though, please finish
+then the remaining work on Speech's Computer voice (SYN-37.18 steps 4 to 7, 37.19, 37.20 and 37.22: clarity, the
+Voice field, the new knobs, standing out; the user, 2026-12-20: "Before you do those items though, please finish
 the Computer voice work"); then at once the vactrol work (V below; the user: "after that, then immediately do the
 Vactrol work"); then the interface items below, in their order.
 
