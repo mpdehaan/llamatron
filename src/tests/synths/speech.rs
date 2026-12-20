@@ -796,3 +796,150 @@ fn a_consonant_bends_the_start_of_the_vowel_after_it() {
         .collect();
     assert!(apart.iter().all(|(.., change)| *change >= HEARD_BAND), "{apart:?}");
 }
+
+/// The span a hiss's spectrum is averaged over, window by window, in seconds; where its peak is looked for and how
+/// finely, in hertz; and how many steps either side each step's power is averaged with, so that the peak is the hiss's
+/// and not one noisy bin's.
+const HISS_WINDOW_SECONDS: f64 = 0.01;
+const HISS_LOWEST: f64 = 1_000.0;
+const HISS_HIGHEST: f64 = 11_000.0;
+const HISS_STEP: f64 = 100.0;
+const HISS_SMOOTHING: usize = 3;
+/// A vowel's level as Jongman, Wayland and Wong took it: its loudest three pitch periods, at the tests' pitch, A2.
+const VOWEL_PERIODS_SECONDS: f64 = 3.0 / 110.0;
+
+/// A consonant said before a vowel by the Computer: the playing, and the consonant's and the vowel's spans in seconds,
+/// from the frames the front end gives them (the consonant's from its first noisy frame).
+struct ConsonantBeforeVowel {
+    playing: Vec<f32>,
+    consonant: (f64, f64),
+    vowel: (f64, f64),
+}
+
+fn consonant_before_vowel(line: &str) -> ConsonantBeforeVowel {
+    let one_note = 1;
+    let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    let frames = frames_of(&Phrase::from_line(line).expect("the line reads"), timing);
+    let frame_seconds = f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
+    let span_of = |is_in: &dyn Fn(&Frame) -> bool| {
+        let first = frames.iter().position(is_in).expect("a frame");
+        let last = frames.iter().rposition(is_in).expect("a frame");
+        (first as f64 * frame_seconds, (last + 1) as f64 * frame_seconds)
+    };
+    let consonant = span_of(&|frame: &Frame| {
+        frame.sound == 0 && (frame.source.frication > 0.0 || frame.source.aspiration > 0.0)
+    });
+    let vowel = span_of(&|frame: &Frame| frame.sound == 1);
+    ConsonantBeforeVowel { playing: said_notes(line, &computer(&[]), one_note), consonant, vowel }
+}
+
+/// The samples of a span of a playing, in seconds.
+fn span(playing: &[f32], (from, to): (f64, f64)) -> &[f32] {
+    &playing[(from * RATE) as usize..(to * RATE) as usize]
+}
+
+/// Where a span's hiss is strongest, in hertz: its power at each step, averaged over its windows and with its
+/// neighbors' either side.
+fn hiss_peak(samples: &[f32]) -> f64 {
+    let window = (HISS_WINDOW_SECONDS * RATE) as usize;
+    let windows: Vec<&[f32]> = samples.chunks_exact(window).collect();
+    let steps = ((HISS_HIGHEST - HISS_LOWEST) / HISS_STEP) as usize;
+    let powers: Vec<f64> = (0..=steps)
+        .map(|step| {
+            let hertz = HISS_LOWEST + step as f64 * HISS_STEP;
+            windows.iter().map(|samples| power_at(samples, hertz)).sum::<f64>()
+        })
+        .collect();
+    let smoothed = |at: usize| {
+        let (from, to) = (at.saturating_sub(HISS_SMOOTHING), (at + HISS_SMOOTHING).min(steps));
+        powers[from..=to].iter().sum::<f64>() / (to - from + 1) as f64
+    };
+    let peak = (0..=steps).max_by(|a, b| smoothed(*a).total_cmp(&smoothed(*b))).unwrap_or(0);
+    HISS_LOWEST + peak as f64 * HISS_STEP
+}
+
+/// How far a consonant stands under the vowel after it, in dB, as Jongman, Wayland and Wong measured it: the
+/// consonant's level over its whole noise against the vowel's loudest three pitch periods.
+fn under_its_vowel(said: &ConsonantBeforeVowel) -> f64 {
+    let level = |samples: &[f32]| (energy_of(samples) / samples.len() as f64).sqrt();
+    let consonant = level(span(&said.playing, said.consonant));
+    let periods = (VOWEL_PERIODS_SECONDS * RATE) as usize;
+    let step = (HISS_WINDOW_SECONDS * RATE) as usize / 2;
+    let vowel = span(&said.playing, said.vowel)
+        .windows(periods)
+        .step_by(step)
+        .map(level)
+        .fold(0.0, f64::max);
+    DECIBELS_A_DECADE * (vowel / consonant).log10()
+}
+
+/// Each fricative's hiss peaks where English speakers' does (Jongman, Wayland and Wong, "Acoustic characteristics of
+/// English fricatives", JASA 108(3), 2000, Table 1: the mean spectral peak of s and z 6882 Hz, of sh and zh 3712 Hz,
+/// over women and men, whose peaks average 6809 and 6066 Hz), said before [ɑ] by the Computer at its defaults: s and z
+/// between 5.5 and 7.5 kHz, sh and zh between 3 and 4.5 kHz, as listeners hear them (Heinz and Stevens 1961, as the
+/// paper gives them: a peak below 3 kHz is heard as sh, 4.5 to 6.5 kHz as s, above 6.5 kHz as f or th).
+#[test]
+fn each_hiss_peaks_where_english_speakers_hiss() {
+    let wanted = [
+        ("/s AA/", (5_500.0, 7_500.0)),
+        ("/z AA/", (5_500.0, 7_500.0)),
+        ("/SH AA/", (3_000.0, 4_500.0)),
+        ("/ZH AA/", (3_000.0, 4_500.0)),
+    ];
+    let peaks: Vec<(&str, f64)> = wanted
+        .iter()
+        .map(|(line, _)| {
+            let said = consonant_before_vowel(line);
+            (*line, hiss_peak(span(&said.playing, said.consonant)))
+        })
+        .collect();
+    let is_right =
+        wanted.iter().zip(&peaks).all(|((_, (low, high)), (_, peak))| (low..=high).contains(&peak));
+    assert!(is_right, "{peaks:?}");
+}
+
+/// Each fricative stands under the vowel after it as English speakers' does (Jongman, Wayland and Wong 2000, Table 3,
+/// the noise against the vowel over voiced and voiceless together: f and v -17 dB, th and dh -18, s and z -10, sh and
+/// zh -9.1; voiceless ones -11.1 and voiced ones -15.9 over every place, so a voiceless one stands 2.4 dB over its
+/// place's mean and a voiced one 2.4 under), said before [ɑ] by the Computer at its defaults, within 3 dB.
+#[test]
+fn each_fricative_stands_under_its_vowel_as_english_speakers_do() {
+    let (place_means, voicing_half) =
+        ([("f", "v", 17.0), ("TH", "DH", 18.0), ("s", "z", 10.0), ("SH", "ZH", 9.1)], 2.4);
+    let near = 3.0;
+    let mut measured = Vec::new();
+    for (voiceless, voiced, mean) in place_means {
+        for (consonant, wanted) in [(voiceless, mean - voicing_half), (voiced, mean + voicing_half)]
+        {
+            let line = format!("/{consonant} AA/");
+            let under = under_its_vowel(&consonant_before_vowel(&line));
+            measured.push((consonant, wanted, under));
+        }
+    }
+    let is_right = measured.iter().all(|(_, wanted, under)| (under - wanted).abs() <= near);
+    assert!(is_right, "(sound, wanted dB under, measured): {measured:?}");
+}
+
+/// A velar plosive's burst takes its peak from the vowel after it, as a speaker's does, the tongue meeting the palate
+/// further forward before a front vowel: k's and g's bursts before [i] peak at least 500 Hz above theirs before [u].
+#[test]
+fn a_velar_burst_peaks_higher_before_a_front_vowel() {
+    let (apart, velars) = (500.0, ["k", "g"]);
+    let burst_peak = |line: &str| {
+        let said = consonant_before_vowel(line);
+        let burst_seconds = 0.02;
+        let (from, _) = said.consonant;
+        hiss_peak(span(&said.playing, (from, from + burst_seconds)))
+    };
+    let peaks: Vec<(&str, f64, f64)> = velars
+        .iter()
+        .map(|plosive| {
+            (
+                *plosive,
+                burst_peak(&format!("/{plosive} IY/")),
+                burst_peak(&format!("/{plosive} UW/")),
+            )
+        })
+        .collect();
+    assert!(peaks.iter().all(|(_, front, back)| front - back >= apart), "{peaks:?}");
+}

@@ -171,6 +171,16 @@ pub struct SoundLengths {
     pub minimum: f32,
 }
 
+/// How a sound's noise is shaped in the parallel branch: the amplitudes A2 to A6 and the bypass AB, in dB, and F6,
+/// the resonance where its hiss peaks, which A6 sounds. Klatt's F6 stood at 4900 Hz for a synthesizer that stopped at
+/// 5 kHz; each fricative's stands where English speakers' hiss peaks (Jongman, Wayland and Wong, JASA 108(3), 2000,
+/// Table 1; SPEECH.md 3.3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NoiseShape {
+    pub bands: [f32; BAND_COUNT],
+    pub peak: FormantTarget,
+}
+
 /// One speech sound's declaration.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SoundRow {
@@ -180,10 +190,10 @@ pub struct SoundRow {
     /// The formants at the sound's start and at its end; a vowel that glides has two.
     pub start: FormantTargets,
     pub end: FormantTargets,
+    /// Where its formants come from: for a fricative or an aspirate all its noise's, for a plosive its burst's.
     pub formants_from: FormantsFrom,
     pub nasal: Option<Nasal>,
-    /// The parallel branch's amplitudes, A2 to A6 and AB, in dB.
-    pub bands: [f32; BAND_COUNT],
+    pub noise: NoiseShape,
     pub source: SoundSource,
     pub lengths: SoundLengths,
     pub bends: VowelBends,

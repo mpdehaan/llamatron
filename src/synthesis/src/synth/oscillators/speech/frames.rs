@@ -17,8 +17,8 @@ use super::lengths::{is_noisy, lengths_of, SpeechTiming};
 use super::line::{Phrase, SpokenSound};
 use super::settings::PitchSource;
 use super::sounds::{
-    FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundRow, SoundSource,
-    VowelBend, BAND_COUNT, FORMANT_COUNT, OFF,
+    FormantTarget, FormantTargets, FormantsFrom, Nasal, NoiseShape, SoundKind, SoundRow,
+    SoundSource, VowelBend, BAND_COUNT, FORMANT_COUNT, OFF,
 };
 use super::stress::Stress;
 
@@ -41,7 +41,7 @@ pub struct Frame {
     pub sound: usize,
     pub formants: FormantTargets,
     pub nasal: Option<Nasal>,
-    pub bands: [f32; BAND_COUNT],
+    pub noise: NoiseShape,
     pub source: SoundSource,
     pub stress: Stress,
     /// Whether the frame belongs to a noisy consonant, whose length and noise Consonants sets.
@@ -128,7 +128,7 @@ impl Layout<'_> {
         if self.is_before_closure() {
             return;
         }
-        frames.extend((0..BURST_FRAMES).map(|_| self.noise(row.start, row.source)));
+        frames.extend((0..BURST_FRAMES).map(|_| self.noise(self.own_formants(), row.source)));
         if !self.is_aspirated() {
             return;
         }
@@ -164,14 +164,15 @@ impl Layout<'_> {
         let row = self.row();
         let voicing = if row.source.is_voiced() { VOICE_BAR } else { OFF };
         let source = SoundSource { voicing, frication: OFF, aspiration: OFF };
-        Frame { bands: [OFF; BAND_COUNT], ..self.frame(row.start, source) }
+        let silent = NoiseShape { bands: [OFF; BAND_COUNT], ..row.noise };
+        Frame { noise: silent, ..self.frame(self.own_formants(), source) }
     }
 
-    /// A frame of the sound's own bands, its noise set by Consonants where it is a noisy consonant.
+    /// A frame of the sound's own noise, set by Consonants where it is a noisy consonant.
     fn noise(&self, formants: FormantTargets, source: SoundSource) -> Frame {
         let row = self.row();
         let source = if is_noisy(row.kind) { self.consonant_noise(source) } else { source };
-        Frame { bands: row.bands, ..self.frame(formants, source) }
+        self.frame(formants, source)
     }
 
     fn consonant_noise(&self, source: SoundSource) -> SoundSource {
@@ -194,7 +195,7 @@ impl Layout<'_> {
             sound: self.at,
             formants,
             nasal: row.nasal,
-            bands: row.bands,
+            noise: row.noise,
             source,
             stress,
             is_noisy: is_noisy(row.kind),

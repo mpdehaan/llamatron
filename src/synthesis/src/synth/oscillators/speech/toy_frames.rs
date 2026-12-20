@@ -23,10 +23,9 @@ const SPECTRUM_POINTS: usize = 256;
 const FULL_LEVEL: f64 = 60.0;
 /// Where the glottal source's spectrum starts to fall 12 dB an octave, and the radiation rises 6 dB an octave from.
 const SOURCE_CORNER_HZ: f64 = 100.0;
-/// Klatt's fixed fourth and fifth formants of the cascade, and the parallel branch's fourth to sixth, in Hz
-/// (frequency, bandwidth).
-const CASCADE_UPPER: [(f64, f64); 2] = [(3300.0, 250.0), (3750.0, 200.0)];
-const PARALLEL_UPPER: [(f64, f64); 3] = [(3300.0, 250.0), (3750.0, 200.0), (4900.0, 1000.0)];
+/// Klatt's fixed fourth and fifth formants, of the cascade and of the parallel branch, whose sixth is the frame's
+/// noise peak, in Hz (frequency, bandwidth).
+const FIXED_UPPER: [(f64, f64); 2] = [(3300.0, 250.0), (3750.0, 200.0)];
 /// The highest a resonance stands, as a share of the clock: energy above half the clock is placed at the band's top.
 const HIGHEST_SHARE: f64 = 0.45;
 /// The bands A2 to A6 of a frame, and its bypass AB, last.
@@ -146,14 +145,17 @@ fn add_frame(spectrum: &mut Spectrum, frame: &Frame, framing: ToyFraming) {
             (placed(f64::from(*frequency)), f64::from(*bandwidth))
         })
         .collect();
-    let parallel_upper =
-        PARALLEL_UPPER.map(|(frequency, bandwidth)| (placed(frequency), bandwidth));
+    let FormantTarget { frequency: peak, bandwidth: peak_width } = frame.noise.peak;
+    let parallel_upper = FIXED_UPPER
+        .into_iter()
+        .chain([(f64::from(peak), f64::from(peak_width))])
+        .map(|(frequency, bandwidth)| (placed(frequency), bandwidth));
     let parallel: Vec<(f64, f64)> = cascade[1..].iter().copied().chain(parallel_upper).collect();
     // A fixed upper formant above the band's top is left out of the cascade, as Klatt's synthesizer sounds fewer
     // cascade formants at a lower rate, rather than piled onto the formants under it at the top of the band.
     let highest = HIGHEST_SHARE * framing.clock;
     cascade.extend(
-        CASCADE_UPPER
+        FIXED_UPPER
             .iter()
             .map(|&(frequency, bandwidth)| (frequency * scale, bandwidth))
             .filter(|&(frequency, _)| frequency <= highest),
@@ -161,7 +163,7 @@ fn add_frame(spectrum: &mut Spectrum, frame: &Frame, framing: ToyFraming) {
     let voicing = power_of(amplitude(frame.source.voicing));
     let aspiration = power_of(amplitude(frame.source.aspiration));
     let frication = power_of(amplitude(frame.source.frication));
-    let bands = frame.bands.map(|band| power_of(amplitude(band)));
+    let bands = frame.noise.bands.map(|band| power_of(amplitude(band)));
     for point in 0..SPECTRUM_POINTS {
         let frequency = point_frequency(point, framing.clock);
         let angle = TAU * frequency / framing.clock;

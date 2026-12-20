@@ -13,11 +13,12 @@
 
 use std::f64::consts::{PI, TAU};
 
+use super::constants::sounds::KLATT_PEAK;
 use super::frames::{Frame, SaidFrames, FRAME_LENGTH};
 use super::gauges::{MovedGauges, SpeechGauges, SpeechMoves};
 use super::glottal::{GlottalSource, RD_STEPS};
 use super::settings::{SpeechGlide, VoiceSource};
-use super::sounds::{FormantTargets, FORMANT_COUNT, OFF};
+use super::sounds::{FormantTarget, FormantTargets, FORMANT_COUNT, OFF};
 use super::SpokenLine;
 use crate::dsp::saturation::soft_limit;
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
@@ -27,11 +28,13 @@ use crate::dsp::{
 use crate::synth::oscillators::tables::{band_of, TABLE_MASK, TABLE_SIZE};
 use crate::synth::oscillators::{frequency_of, read, OscillatorSample, SampledNote};
 
-/// The formants a voice moves: F1 to F3 from each sound, F4 to F6 fixed (Klatt's Table I), in hertz (frequency,
-/// bandwidth); the cascade sounds as many of F1 to F5 as Formants says, the parallel branch F2 to F6.
+/// The formants a voice moves: F1 to F3 from each sound, F4 and F5 fixed (Klatt's Table I), in hertz (frequency,
+/// bandwidth), and F6, where the sound's hiss peaks; the cascade sounds as many of F1 to F5 as Formants says, the
+/// parallel branch F2 to F6. F6 lands on each frame's at once, never gliding: it carries only the noise, which each
+/// frame sets, and a glide would start an s's hiss at the vowel's resting peak.
 const FORMANTS: usize = 6;
-const FIXED_UPPER: [(f64, f64); FORMANTS - FORMANT_COUNT] =
-    [(3300.0, 250.0), (3750.0, 200.0), (4900.0, 1000.0)];
+const NOISE_PEAK: usize = FORMANTS - 1;
+const FIXED_UPPER: [(f64, f64); NOISE_PEAK - FORMANT_COUNT] = [(3300.0, 250.0), (3750.0, 200.0)];
 const PARALLEL: usize = FORMANTS - 1;
 /// F1 to F3 of the uniform tube, the relaxed tract (SPEECH.md 3.2's AX), where no sound sets them, and the narrowest
 /// bandwidth a formant is given, in hertz.
@@ -340,12 +343,16 @@ impl Computer {
     fn targets(&self, frame: Option<&Frame>, size: f64, consonant_gain: f64) -> Targets {
         let scale = OCTAVE.powf(size / SEMITONES_AN_OCTAVE);
         let own: Option<FormantTargets> = frame.map(|frame| frame.formants);
+        let noise_peak = frame.map_or(KLATT_PEAK, |frame| frame.noise.peak);
+        let hertz =
+            |formant: FormantTarget| (f64::from(formant.frequency), f64::from(formant.bandwidth));
         let mut formants = [(0.0, 0.0); FORMANTS];
         for (place, target) in formants.iter_mut().enumerate() {
             let set = own.and_then(|own| own.get(place).copied());
             let (frequency, bandwidth) = match set.filter(|formant| formant.frequency > OFF) {
-                Some(formant) => (f64::from(formant.frequency), f64::from(formant.bandwidth)),
+                Some(formant) => hertz(formant),
                 None if place < FORMANT_COUNT => RESTING_FORMANTS[place],
+                None if place == NOISE_PEAK => hertz(noise_peak),
                 None => FIXED_UPPER[place - FORMANT_COUNT],
             };
             *target = (frequency * scale, bandwidth.max(LEAST_BANDWIDTH) * scale);
@@ -357,7 +364,7 @@ impl Computer {
             amplitudes[VOICING] = amplitude(frame.source.voicing);
             amplitudes[ASPIRATION] = amplitude(frame.source.aspiration) * noise_gain;
             amplitudes[FRICATION] = amplitude(frame.source.frication) * noise_gain;
-            for (band, level) in amplitudes[SOURCE_AMPLITUDES..].iter_mut().zip(frame.bands) {
+            for (band, level) in amplitudes[SOURCE_AMPLITUDES..].iter_mut().zip(frame.noise.bands) {
                 *band = amplitude(level);
             }
             nasal = frame.nasal.map_or(nasal, |own| (f64::from(own.pole), f64::from(own.zero)));
@@ -381,8 +388,10 @@ impl Computer {
         let formant_share = follower_share(FORMANT_SECONDS, self.rate);
         let amplitude_share = follower_share(AMPLITUDE_SECONDS, self.rate);
         let is_gliding = self.built.glide == SpeechGlide::Moves;
-        for (formant, (frequency, bandwidth)) in state.formants.iter_mut().zip(targets.formants) {
-            let (frequency, bandwidth) = if is_gliding {
+        for (place, (formant, (frequency, bandwidth))) in
+            state.formants.iter_mut().zip(targets.formants).enumerate()
+        {
+            let (frequency, bandwidth) = if is_gliding && place != NOISE_PEAK {
                 (
                     formant.frequency.follow(frequency.ln(), formant_share).exp(),
                     formant.bandwidth.follow(bandwidth.ln(), formant_share).exp(),
