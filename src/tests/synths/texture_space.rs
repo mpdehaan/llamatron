@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Texture Space, played as playback writes its sound: every setting changes the sound, and a hold the Mod Matrix
-//! switches on after the last note keeps the instrument sounding, where without it the instrument falls silent.
+//! switches on after the last note keeps the instrument sounding, where without it the instrument falls silent, and a
+//! held space goes on holding when dragged to another slot.
 
 use llamatron_backend::constants::wire::event::{CONTROL, NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
@@ -14,7 +15,7 @@ use llamatron_synthesis::dsp::{MAX_CC_VALUE, MAX_VELOCITY};
 use llamatron_synthesis::effects::knobs::Knob;
 use llamatron_synthesis::effects::texture_space::constants as space;
 use llamatron_synthesis::synth::matrix::Destination;
-use llamatron_synthesis::synth::sound::editor;
+use llamatron_synthesis::synth::sound::{editor, SynthSound};
 use llamatron_tests::sounds::{destination_word, list, moved, sent_spec, shown_rows};
 
 use crate::synths::testing::{
@@ -25,6 +26,8 @@ use crate::synths::testing::{
 const FULL_MIX: i128 = 100;
 /// A Decay short enough that its tail is gone well within the test, in milliseconds.
 const SHORT_DECAY: i128 = 1000;
+/// A sample at least this large is heard.
+const HEARD: f32 = 1e-3;
 
 /// Texture Space's block with the settings given, at full Mix.
 fn space_block(settings: &[(&str, Data)]) -> Data {
@@ -83,9 +86,20 @@ fn every_texture_space_setting_changes_the_sound() {
     assert!(unheard.is_empty(), "these settings change nothing: {unheard:?}");
 }
 
+/// An edit the engine takes after the note has ended: the instrument it makes, and when, in seconds.
+struct LaterEdit<'a> {
+    seconds: f64,
+    instrument: &'a Instrument,
+}
+
 /// What the engine plays of an instrument's short note, with a MIDI CC raised to its highest after the note has ended
-/// where one is given, over some seconds: the left side.
-fn after_the_note(instrument: &Instrument, raised: Option<usize>, seconds: f64) -> Vec<f32> {
+/// where one is given, and each later edit taken at its time, over some seconds: the left side.
+fn after_the_note(
+    instrument: &Instrument,
+    raised: Option<usize>,
+    edits: &[LaterEdit<'_>],
+    seconds: f64,
+) -> Vec<f32> {
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(instrument), RATE)));
     let event = |sample: f64, kind: i64, pitch: f64, velocity: f64| EngineEvent {
@@ -107,6 +121,12 @@ fn after_the_note(instrument: &Instrument, raised: Option<usize>, seconds: f64) 
     let mut heard = Vec::new();
     let mut start = 0;
     while start < (seconds * RATE) as i64 {
+        let ends = start + CHUNK as i64;
+        let due =
+            edits.iter().filter(|edit| (start..ends).contains(&((edit.seconds * RATE) as i64)));
+        for edit in due {
+            engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(edit.instrument), RATE)));
+        }
         engine.render(start, &mut left, &mut right);
         heard.extend_from_slice(&left);
         start += CHUNK as i64;
@@ -128,14 +148,44 @@ fn a_hold_the_mod_matrix_switches_on_after_the_last_note_keeps_sounding() {
     );
     let seconds = 8.0;
     let last_second = (RATE as usize) * (seconds as usize - 1);
-    let held = after_the_note(&instrument, Some(control), seconds);
-    let let_go = after_the_note(&instrument, None, seconds);
-    let heard = 1e-3;
-    let loudest =
-        |samples: &[f32]| samples.iter().fold(0.0f32, |most, sample| most.max(sample.abs()));
-    assert!(loudest(&held[last_second..]) > heard, "held: {}", loudest(&held[last_second..]));
+    let held = after_the_note(&instrument, Some(control), &[], seconds);
+    let let_go = after_the_note(&instrument, None, &[], seconds);
+    assert!(loudest(&held[last_second..]) > HEARD, "held: {}", loudest(&held[last_second..]));
     assert!(
         let_go[last_second..].iter().all(|sample| *sample == 0.0),
         "the instrument falls silent"
     );
+}
+
+/// The loudest sample of a playing, by its size.
+fn loudest(samples: &[f32]) -> f32 {
+    samples.iter().fold(0.0f32, |most, sample| most.max(sample.abs()))
+}
+
+/// Hold switched on from the page after the last note has ended keeps the tail sounding, and the slot then dragged
+/// from FX 1 to FX 3 holds on there, long after its tail would have ended; let go instead, it falls silent.
+#[test]
+fn a_held_texture_space_dragged_to_another_slot_keeps_holding() {
+    let decay = (space::DECAY, whole(SHORT_DECAY));
+    let free = through(space_block(std::slice::from_ref(&decay)), Vec::new());
+    let held_block = space_block(&[decay, (space::HOLD, Data::Bool(true))]);
+    let held = through(held_block.clone(), Vec::new());
+    let mut moved = SynthSound::from_data(&sound(&[(EFFECTS, list(vec![held_block]))]));
+    let (first, third) = (1, 3);
+    moved.swap_effect_blocks(first, third);
+    let moved = instrument(moved.to_data());
+    let (held_at, moved_at, seconds) = (0.5, 2.0, 8.0);
+    let edits = [
+        LaterEdit { seconds: held_at, instrument: &held },
+        LaterEdit { seconds: moved_at, instrument: &moved },
+    ];
+    let last_second = (RATE as usize) * (seconds as usize - 1);
+    let holding = after_the_note(&free, None, &edits, seconds);
+    let let_go = after_the_note(&free, None, &[], seconds);
+    assert!(
+        loudest(&holding[last_second..]) > HEARD,
+        "moved: {}",
+        loudest(&holding[last_second..])
+    );
+    assert!(let_go[last_second..].iter().all(|sample| *sample == 0.0), "let go, it falls silent");
 }

@@ -152,9 +152,11 @@ impl Patch {
         modular.oscillator.seed_unit(seed);
     }
 
-    /// Go on from the motion of the effects of the sound an edit replaces, which is thrown away after.
+    /// Go on from the motion of the effects of the sound an edit replaces, which is thrown away after, and from how long
+    /// they still ring, so that a tail or a held sound goes on after an edit made once the last note has ended.
     pub(crate) fn carry_effects(&mut self, from: &mut Patch) {
         self.effects.carry(&mut from.effects);
+        self.tail_left = from.tail_left;
         self.sound.modular_mut().noted_knobs = from.sound.modular().noted_knobs;
     }
 
