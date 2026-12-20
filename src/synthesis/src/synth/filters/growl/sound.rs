@@ -131,13 +131,27 @@ impl CompiledGrowl {
     }
 }
 
-/// Twice the damping ratio at a cutoff in hertz and a Resonance from 0 to 1: from the circuit's most down to the least,
-/// raised at a low cutoff so that the ring dies within its longest.
-#[inline]
-fn damping(cutoff: f64, resonance: f64) -> f64 {
-    let ring_floor = 2.0 * SIXTY_DECIBELS_IN_NEPERS / (TAU * cutoff * LONGEST_RING_SECONDS);
-    let least = LEAST_DAMPING.max(ring_floor);
-    least + (MOST_DAMPING - least) * (1.0 - resonance.clamp(0.0, 1.0)).powi(RESONANCE_BEND)
+/// The damping, as twice the damping ratio, in its two places: the share the circuit's damping path feeds back
+/// through the first input stage, and the share that holds every ring within its longest, taken after that stage.
+/// Driven hard, the stage passes a slow movement of the low-pass at only its mean slope, so damping through it alone
+/// would leave the loop a slow mode under 20 Hz that rings for tens of seconds; after the stage nothing slews it.
+#[derive(Clone, Copy)]
+struct GrowlDamping {
+    through_stage: f64,
+    after_stage: f64,
+}
+
+impl GrowlDamping {
+    /// At a cutoff in hertz and a Resonance from 0 to 1: in all, from the circuit's most down to the least, raised at
+    /// a low cutoff so that the ring dies within its longest.
+    #[inline]
+    fn new(cutoff: f64, resonance: f64) -> GrowlDamping {
+        let ring_floor = 2.0 * SIXTY_DECIBELS_IN_NEPERS / (TAU * cutoff * LONGEST_RING_SECONDS);
+        let least = LEAST_DAMPING.max(ring_floor);
+        let whole =
+            least + (MOST_DAMPING - least) * (1.0 - resonance.clamp(0.0, 1.0)).powi(RESONANCE_BEND);
+        GrowlDamping { through_stage: whole - ring_floor, after_stage: ring_floor }
+    }
 }
 
 /// The rail's pull on an output, and its slope.
@@ -162,7 +176,7 @@ fn clamped(band: f64) -> (f64, f64) {
 #[derive(Clone, Copy)]
 struct GrowlStep {
     gains: [f64; INTEGRATORS],
-    damping: f64,
+    damping: GrowlDamping,
     unit: GrowlUnit,
     is_soft: bool,
 }
@@ -227,35 +241,43 @@ impl GrowlCircuit {
         let [band_state, low_state] = self.states;
         let [band_gain, low_gain] = step.gains;
         let [first, second] = self.lines;
+        let GrowlDamping { through_stage, after_stage } = step.damping;
         let band = (band_state
             + band_gain
                 * (first.through + first.slope * (input - low_state - low_gain * second.through)))
-            / (1.0 + band_gain * first.slope * (step.damping + low_gain * second.slope));
+            / (1.0
+                + band_gain
+                    * (first.slope * (through_stage + low_gain * second.slope) + after_stage));
         [band, low_state + low_gain * (second.through + second.slope * band)]
     }
 
     /// One pass of Newton's method on the two trapezoidal equations
-    /// B = s_B + g_B (T_B(x - L - k B - D(B)) - R(B)) and L = s_L + g_L (T_L(B) - R(L)),
-    /// where T is an input stage's tanh(u + o) - tanh(o), R the rail and D the Soft diodes.
+    /// B = s_B + g_B (T_B(x - L - k B - D(B)) - h B - R(B)) and L = s_L + g_L (T_L(B) - R(L)),
+    /// where T is an input stage's tanh(u + o) - tanh(o), k and h the damping through and after it, R the rail and D
+    /// the Soft diodes.
     #[inline]
     fn newton_pass(&self, step: &GrowlStep, input: f64, guess: [f64; INTEGRATORS]) -> NewtonPass {
         let [band, low] = guess;
         let [band_gain, low_gain] = step.gains;
         let unit = &step.unit;
+        let GrowlDamping { through_stage, after_stage } = step.damping;
         let (diodes, diodes_slope) = if step.is_soft { clamped(band) } else { (0.0, 0.0) };
-        let first_input = input - low - step.damping * band - diodes;
+        let first_input = input - low - through_stage * band - diodes;
         let first_in = fast_tanh(first_input + unit.offsets[BAND]);
         let second_in = fast_tanh(band + unit.offsets[LOW]);
         let first = StageLine::new(first_input, first_in, unit.rests[BAND]);
         let second = StageLine::new(band, second_in, unit.rests[LOW]);
         let (band_rail, band_rail_slope) = rail(band);
         let (low_rail, low_rail_slope) = rail(low);
-        let band_error =
-            band - self.states[BAND] - band_gain * (first_in - unit.rests[BAND] - band_rail);
+        let band_error = band
+            - self.states[BAND]
+            - band_gain * (first_in - unit.rests[BAND] - after_stage * band - band_rail);
         let low_error =
             low - self.states[LOW] - low_gain * (second_in - unit.rests[LOW] - low_rail);
         // The Jacobian [[a, b], [c, e]], turned over in closed form.
-        let a = 1.0 + band_gain * (first.slope * (step.damping + diodes_slope) + band_rail_slope);
+        let a = 1.0
+            + band_gain
+                * (first.slope * (through_stage + diodes_slope) + after_stage + band_rail_slope);
         let b = band_gain * first.slope;
         let c = -low_gain * second.slope;
         let e = 1.0 + low_gain * low_rail_slope;
@@ -305,7 +327,7 @@ impl GrowlState {
         let unit = settings.unit;
         let step = GrowlStep {
             gains: [warped * unit.speeds[BAND], warped * unit.speeds[LOW]],
-            damping: damping(cutoff, tuned.resonance),
+            damping: GrowlDamping::new(cutoff, tuned.resonance),
             unit,
             is_soft: settings.peak == GrowlPeak::Soft,
         };
@@ -322,7 +344,7 @@ impl GrowlState {
 mod tests {
     use llamatron_core::data::Data;
 
-    use super::super::constants::{NAME, PEAK, SOFT, UNEVEN};
+    use super::super::constants::{HARD, NAME, PEAK, SOFT, UNEVEN};
     use crate::constants::spec;
     use crate::dsp::spectrum::harmonic_decibels;
     use crate::dsp::testing::{decibels, rms, saw, sine, HALF_SECOND, RATE, SECOND, TWO_SECONDS};
@@ -489,6 +511,44 @@ mod tests {
             let is_held = levels.iter().all(|apart| (most_quieter..most_louder).contains(apart));
             assert!(is_held, "at Resonance {resonance}: {levels:.1?} dB from Drive 0");
         }
+    }
+
+    /// A held low note at Growl's extremes moves a speaker's cone by nothing below 10 Hz: at the lowest cutoff and at
+    /// 60 Hz, at no and full Resonance, full Drive, Hard and Soft, from either output, once the note has settled, the
+    /// energy below 10 Hz stays 50 dB under the whole. Before the damping that holds every ring was taken after the
+    /// input stage, a driven loop at 60 Hz rang a slow mode near 10 Hz for tens of seconds, and at 20 Hz near 5 Hz
+    /// with most of the sound's energy.
+    #[test]
+    fn a_held_low_note_puts_nothing_below_10_hz() {
+        use crate::dsp::LOWEST_CUTOFF;
+        let (low_cutoff, most_below) = (60.0, -50.0);
+        let extremes = [LOWEST_CUTOFF, low_cutoff].into_iter().flat_map(|cutoff| {
+            [0.0, 1.0].into_iter().flat_map(move |resonance| {
+                [HARD, SOFT].into_iter().flat_map(move |peak| {
+                    [spec::LOW, spec::BAND].map(|mode| (cutoff, resonance, peak, mode))
+                })
+            })
+        });
+        for (cutoff, resonance, peak, mode) in extremes {
+            let below = settled_below_10_hz(cutoff, resonance, peak, mode);
+            assert!(
+                below < most_below,
+                "{cutoff} Hz, Resonance {resonance}, {peak}, {mode}: {below:.1} dB"
+            );
+        }
+    }
+
+    /// The energy below 10 Hz of a loud low note through a fully driven Growl, once the note has settled, against the
+    /// whole, in decibels.
+    fn settled_below_10_hz(cutoff: f64, resonance: f64, peak: &str, mode: &str) -> f64 {
+        use crate::dsp::spectrum::below_decibels;
+        // A low note of whole hertz, whose saw's folded partials all fall on its own harmonics, none below 10 Hz.
+        let (note, settled, top_hertz) = (60.0, TWO_SECONDS, 10);
+        let shares = [(spec::RESONANCE, resonance), (spec::DRIVE, 1.0), (UNEVEN, 0.0)];
+        let others = [(PEAK, Data::text(peak)), (spec::MODE, Data::text(mode))];
+        let filter = growl(cutoff, &shares, &others);
+        let out = played(&filter, |place| saw(note, LOUD, place), 2 * settled);
+        below_decibels(&out[settled..], SECOND, top_hertz)
     }
 
     /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is quieter than Hard's, from the

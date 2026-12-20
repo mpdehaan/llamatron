@@ -53,6 +53,20 @@ pub(crate) fn stray_decibels_under(
     DECIBELS_A_POWER_DECADE * (stray.max(SMALLEST_ENERGY) / harmonic.max(SMALLEST_ENERGY)).log10()
 }
 
+/// The energy of a sound below a frequency, its steady level left out, against all of it, in decibels: the sound read
+/// whole, so that a tone of whole hertz over whole seconds falls exactly on its bins.
+pub(crate) fn below_decibels(samples: &[f32], rate: usize, top_hertz: usize) -> f64 {
+    let mut bins: Vec<Complex<f64>> =
+        samples.iter().map(|sample| Complex::new(*sample as f64, 0.0)).collect();
+    FftPlanner::new().plan_fft_forward(bins.len()).process(&mut bins);
+    let bins_a_hertz = bins.len() / rate;
+    let energy = |range: std::ops::Range<usize>| -> f64 {
+        bins[range].iter().map(|bin| bin.norm_sqr()).sum()
+    };
+    let (below, whole) = (energy(1..top_hertz * bins_a_hertz), energy(1..bins.len() / 2));
+    DECIBELS_A_POWER_DECADE * (below.max(SMALLEST_ENERGY) / whole.max(SMALLEST_ENERGY)).log10()
+}
+
 /// The level of one harmonic of a second of a steady tone against the fundamental's, in decibels, read as
 /// `stray_decibels` reads the spectrum.
 pub(crate) fn harmonic_decibels(
