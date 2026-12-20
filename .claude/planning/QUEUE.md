@@ -12,6 +12,22 @@ First finish step recording and MIDI input (every note written sounding once, an
 then the remaining work on Speech (SYN-37.18 to 37.22: clarity, the word list, the Voice field, the new knobs,
 standing out); then the interface items below, in their order.
 
+Help's keys list scrolls up and down where a column is taller than its box (the user, 3537: "it should understand
+scrolling"): the list look (looks/List.tsx, today a plain GlassTable) scrolls by the one scrolling mechanism the tab
+boxes and the sidebar use (ScrollBox, arrows, the cursor kept in view), so every list look does.
+A fault of fades (the user, 2026-12-19): "if you set a fade from 0 to 100% over 4 bars and have a drum hit on 1 (on a
+scene, for example, but the bug may be worse than just this) the very first hit still occurs at full volume, like the
+fades are being processed with some sort of delay." Reproduce on a scene, a clip and a pattern fade, through playback
+and export; find the cause; fix; tests.
+Home (the user, 2026-12-19, 3536 B): Home moves the cursor to the first thing of the region the keys are in, the one
+closest to its upper left: the sidebar's first row in the sidebar, Arrange's corner cell on Arrange, a page's first
+field on a settings page; one rule for every region, in the one key table.
+A fault (the user, 2026-12-19): "The arrange page does not present horizontal and vertical scrollbars when each
+(respectively) gets large enough to need them. It should."
+A fault (the user, 2026-12-19), next after the looping feature: "the accompanyment type for 'keys/band' does not appear
+to work when setting 'chords from' to another track. Guitarify might also be broken in this capacity. Be sure we have
+tests and see what's up." Reproduce through playback as a person sets it, find the cause, fix, and add the tests.
+
 ## Now: the window's port, in the work lane's order
 
 The one work lane's queue, in order. The coordinator keeps it; the lane reads it at the start of each run, takes
