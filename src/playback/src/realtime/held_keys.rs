@@ -1,0 +1,203 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The keys of a MIDI keyboard sounding an instrument from each key's press to its release, as hard as it was struck
+//! (MIDI-1.10, 1.16), on a sender of their own beside the song's and the preview's, so that playing the keys never stops
+//! or restarts what plays.
+
+use llamatron_backend::constants::wire;
+use llamatron_backend::protocol::live::OpenedPort;
+use llamatron_core::data::Data;
+use llamatron_core::editing::value_error::ValueError;
+use llamatron_document::Document;
+use llamatron_math::Rational;
+use llamatron_midi::PAN_CONTROL;
+use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::Instrument;
+
+use crate::realtime::backend::BackendSender;
+use crate::realtime::player::Sender as _;
+use crate::realtime::preview::outside_route;
+use crate::realtime::timeline::{
+    ClipTag, TimelineEvent, TrackOutput, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
+};
+use crate::realtime::transport::{built_in_route, fluid_channels, instrument, opened_port};
+use crate::sound_spec::{mixers_spec, synth_spec, SetGiven};
+
+/// The scene the keys' events are tagged with, which no clip's play has.
+const KEYS_SCENE: usize = usize::MAX - 1;
+/// The built-in synth the keys play, the first of their sender's one port.
+const KEYS_SYNTH: usize = 0;
+/// The velocity a key's end and a program change are sent with.
+const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
+
+/// A key sounding: its note number and how hard it was struck.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SoundingKey {
+    pub note: u8,
+    pub velocity: u8,
+}
+
+/// What a key is sounded through: the route, the track whose instrument it is where it has one, and the built-in
+/// sound the route's synth plays, none for an instrument outside llamatron.
+struct KeyRoute {
+    route: TrackOutput,
+    track: Option<TrackId>,
+    sound: Option<Data>,
+}
+
+/// The keys sounding, the sender they sound on while it is open, the port it is open on and the route they last
+/// sounded through.
+#[derive(Default)]
+pub struct HeldKeys {
+    sender: Option<BackendSender>,
+    port: Option<OpenedPort>,
+    route: Option<TrackOutput>,
+    sounding: Vec<SoundingKey>,
+}
+
+impl HeldKeys {
+    /// Sound a key on an instrument until it is let go, the instrument's sound as the set now holds it; a key that
+    /// sounds already is struck again. Every key sounding on another instrument is let go first. Refused where the
+    /// sender does not start or the instrument's sound cannot be compiled.
+    pub fn press(
+        &mut self,
+        document: &Document,
+        listened: &ListenInstrument,
+        key: SoundingKey,
+    ) -> Result<(), String> {
+        let found = key_route(document, listened)?;
+        if self.route.as_ref() != Some(&found.route) {
+            self.release_all();
+            self.open_on(&found.route)?;
+            self.choose_program_and_pan(&found.route);
+        }
+        self.ready_sound(document, &found)?;
+        self.release(key.note);
+        self.send(NOTE_ON, i64::from(key.note), i64::from(key.velocity));
+        self.sounding.push(key);
+        Ok(())
+    }
+
+    /// Let a key go, where it sounds.
+    pub fn release(&mut self, note: u8) {
+        if !self.sounding.iter().any(|key| key.note == note) {
+            return;
+        }
+        self.sounding.retain(|key| key.note != note);
+        self.send(NOTE_OFF, i64::from(note), NO_VELOCITY);
+    }
+
+    /// Let every key sounding go.
+    pub fn release_all(&mut self) {
+        let notes: Vec<u8> = self.sounding.iter().map(|key| key.note).collect();
+        for note in notes {
+            self.release(note);
+        }
+    }
+
+    /// The keys sounding, in the order they were pressed, for a test of what they sound.
+    #[cfg(feature = "testing")]
+    pub fn sounding(&self) -> &[SoundingKey] {
+        &self.sounding
+    }
+
+    /// The built-in sound a key on an instrument sends, as the backend compiles it, for a test of how it sounds; none
+    /// for an instrument outside llamatron or one that cannot sound.
+    #[cfg(feature = "testing")]
+    pub fn sound(document: &Document, listened: &ListenInstrument) -> Option<Data> {
+        key_route(document, listened).ok()?.sound
+    }
+
+    /// The sender open on a route's port, started afresh where it is open on another or has stopped.
+    fn open_on(&mut self, route: &TrackOutput) -> Result<(), String> {
+        let port = opened_port(&route.port);
+        let is_open = self.sender.as_ref().is_some_and(BackendSender::is_running);
+        if !is_open || self.port.as_ref() != Some(&port) {
+            if let Some(mut sender) = self.sender.take() {
+                sender.close();
+            }
+            self.sender = Some(BackendSender::start(std::slice::from_ref(&port))?);
+            self.port = Some(port);
+        }
+        self.route = Some(route.clone());
+        Ok(())
+    }
+
+    /// The program and the pan a route chooses, sent before its first key.
+    fn choose_program_and_pan(&mut self, route: &TrackOutput) {
+        if let Some(program) = route.program {
+            self.send(PROGRAM_CHANGE, program, NO_VELOCITY);
+        }
+        if let Some(pan) = route.pan {
+            self.send(CONTROL_CHANGE, i64::from(PAN_CONTROL), pan);
+        }
+    }
+
+    /// The sender given the route's built-in sound and the song's mixers, each sent only where it changed.
+    fn ready_sound(&mut self, document: &Document, found: &KeyRoute) -> Result<(), String> {
+        let song = document.song();
+        let routes: Vec<(TrackId, TrackOutput)> =
+            found.track.map(|track| (track, found.route.clone())).into_iter().collect();
+        let mixers = mixers_spec(song, &fluid_channels(song, &routes));
+        let mixers = mixers.map_err(ValueError::into_message)?;
+        let sender = self.sender.as_mut().ok_or_else(|| found.route.port.clone())?;
+        if let Some(sound) = &found.sound {
+            sender.set_sounds(&[((found.route.port.clone(), found.route.channel), sound.clone())]);
+        }
+        sender.set_mixers(&mixers);
+        Ok(())
+    }
+
+    /// Send one event of the keys at once, on the route they sound through.
+    fn send(&mut self, kind: i64, number: i64, value: i64) {
+        let (Some(sender), Some(route)) = (self.sender.as_mut(), self.route.as_ref()) else {
+            return;
+        };
+        let event = TimelineEvent {
+            whole: Rational::ZERO,
+            seconds: sender.now(),
+            port: route.port.clone(),
+            channel: route.channel,
+            kind,
+            number,
+            value,
+            tag: ClipTag { scene: KEYS_SCENE, track: keys_track(), play: 0 },
+            switch: false,
+            words_line: None,
+        };
+        sender.add(vec![event]);
+    }
+}
+
+/// The track the keys' events are tagged with.
+fn keys_track() -> TrackId {
+    TrackId::first_free(std::iter::empty())
+}
+
+/// What the keys sound an instrument through: a built-in synth of their own playing its sound, else the route Listen
+/// takes outside llamatron; a new track's instrument, where the instrument is one, through its kind's starting sound.
+/// Refused, by the instrument's key, where the set holds no such instrument, and where its sound cannot be compiled.
+fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, String> {
+    let (held, name, track, is_drum) = match listened {
+        ListenInstrument::Held(key) => {
+            let track = InstrumentOwner::of_key(key).map(|owner| owner.track);
+            let song = document.song();
+            let is_drum =
+                track.and_then(|track| song.track(track)).is_some_and(|held| held.is_drum());
+            let held = instrument(document, key).cloned().ok_or_else(|| key.clone())?;
+            (held, key.clone(), track, is_drum)
+        }
+        ListenInstrument::New(kind) => {
+            (Instrument::starting(*kind), String::new(), None, kind.is_drum())
+        }
+    };
+    if !held.is_built_in() {
+        return Ok(KeyRoute { route: outside_route(Some(&held), is_drum), track, sound: None });
+    }
+    let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held));
+    let sound = sound.map_err(ValueError::into_message)?;
+    Ok(KeyRoute { route: built_in_route(&name, KEYS_SYNTH), track, sound: Some(sound) })
+}

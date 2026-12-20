@@ -66,12 +66,13 @@ is written. Every key held still sounds.
 ## Audition Notes
 
 With Audition notes on, every key held sounds on the track's instrument from
-press to release, whatever Recording is. A note written by a click, by typing,
+press to release, whatever Recording is, and as loud as the key is struck. A
+note written by a click, by typing,
 by `[` and `]`, or by `Space` on the piano roll also sounds once. With
 Audition notes off, the pattern editor writes notes silently.
 
 ## Trying Instruments
 
 On a track's page, a clip's page and an instrument page, the keys always play
-that track's instrument, every key held sounding as it is played, and write
-nothing. These pages show no marks.
+that track's instrument, every key held sounding as long and as loud as it is
+played, and write nothing. These pages show no marks.

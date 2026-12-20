@@ -6,6 +6,7 @@
 mod asheville;
 mod chorus;
 mod controls;
+mod held_keys;
 mod kits;
 mod low_pass_gate;
 mod organ;

@@ -9,7 +9,7 @@ use llamatron_core::editing::refused::Refused;
 
 use crate::commands::operation::{Operation, Target};
 use crate::commands::outcome::Outcome;
-use crate::file::constants::file_format::PatternRowWords;
+use crate::file::constants::file_format::{PatternRowWords, PITCH_ROWS};
 
 /// What is written to a step: whether its sound is cleared first, each row by its word with its value, none taking the
 /// value away, and a statement by its kind.
@@ -61,6 +61,11 @@ impl StepRows {
         let written = (!slots.is_empty())
             .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
         StepRows::write(PatternRowWords::KEYSWITCH, written)
+    }
+
+    /// Whether a row that makes the step's pitch is written (`PITCH_ROWS`), so that the note it writes can be heard.
+    pub fn writes_pitch(&self) -> bool {
+        self.writes.iter().any(|(row, _)| PITCH_ROWS.contains(&row.as_str()))
     }
 
     /// Whether anything is written.

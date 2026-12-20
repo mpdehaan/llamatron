@@ -1,8 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A MIDI keyboard's keys in the pattern editor, fed as the messages a keyboard sends, no device needed: each Recording
-//! mode on the rows view and the piano roll, keys held together, a kit pattern, and Recording off.
+//! A MIDI keyboard's keys, fed as the messages a keyboard sends, no device needed: in the pattern editor each Recording
+//! mode on the rows view and the piano roll, keys held together, a kit pattern, and Recording off; the keys held
+//! sounding there with Audition notes on, and always on a track's and a clip's page; and a note written by a key of the
+//! computer heard once.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
@@ -11,21 +13,22 @@ use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip;
-use llamatron_model::objects::ids::ClipId;
+use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
 use llamatron_model::objects::pattern::notes::played_scale;
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::midi_input::{
-    MidiRecording, CHORDS_ENABLED, MIDI_INPUT_CHANNEL, MIDI_RECORDING,
+    MidiRecording, AUDITION_NOTES, CHORDS_ENABLED, MIDI_INPUT_CHANNEL, MIDI_RECORDING,
 };
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_playback::realtime::held_keys::SoundingKey;
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 
 use super::kit_keys_tests::on_kit;
 use super::pattern_edits_tests::{
-    down_into_drawing, melodic_pattern, on_pattern, operated, set, wizard_song,
+    down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
 };
 use super::roll_keys_tests::on_roll;
 use super::*;
@@ -42,6 +45,9 @@ const SENT_CHANNEL: u8 = 0;
 const OTHER_CHANNEL: i64 = 2;
 /// Chords enabled, as the Set page's toggle turns them on.
 const CHORDS_ON: bool = true;
+/// Audition notes on and off, as the Set page's toggle and the headphones turn it.
+const AUDITION_ON: bool = true;
+const AUDITION_OFF: bool = false;
 
 /// A key pressed, as a keyboard sends it.
 fn pressed(note: u8) -> KeyMessage {
@@ -284,6 +290,112 @@ fn a_key_is_written_in_the_first_clips_scale_where_the_editor_was_opened_from_th
     let expected = written_through(&window, &name, C, None);
     play(&mut window, &[C]);
     assert_eq!(set(&window), expected);
+}
+
+/// The keys sounding now, each by its note and how hard it was struck.
+fn sounding(window: &UiWindow) -> Vec<SoundingKey> {
+    window.session.playback.held_keys().sounding().to_vec()
+}
+
+/// A key as it sounds, struck at the tests' velocity.
+fn struck(note: u8) -> SoundingKey {
+    SoundingKey { note, velocity: VELOCITY }
+}
+
+/// In the pattern editor, with Recording off, a key held sounds from its press, as hard as it was struck, until it is
+/// let go, writing nothing (MIDI-1.10, 1.16).
+#[test]
+fn a_key_held_in_the_pattern_editor_sounds_until_it_is_let_go_at_its_velocity() {
+    let (mut window, _) = on_rows(MidiRecording::Off);
+    let before = set(&window);
+    let softly = 30;
+    window
+        .take_key(KeyMessage::from_bytes(&[NOTE_ON | SENT_CHANNEL, C, softly]).expect("a note on"));
+    assert_eq!(sounding(&window), [SoundingKey { note: C, velocity: softly }]);
+    window.take_key(released(C));
+    assert!(sounding(&window).is_empty(), "the key let go ends");
+    assert_eq!(set(&window), before, "nothing is written");
+}
+
+/// With Chords enabled off, every key held still sounds, whatever they make, though only the first is written
+/// (MIDI-1.11, 1.13).
+#[test]
+fn every_key_held_sounds_whatever_they_make() {
+    let (mut window, _) = on_rows(MidiRecording::Cursor);
+    for note in [C, D, E] {
+        window.take_key(pressed(note));
+    }
+    assert_eq!(sounding(&window), [struck(C), struck(D), struck(E)]);
+    window.take_key(released(D));
+    assert_eq!(sounding(&window), [struck(C), struck(E)], "only the key let go ends");
+}
+
+/// With the set's Audition notes off, a key held in the pattern editor sounds nothing, though it is still written
+/// (MIDI-1.15).
+#[test]
+fn with_audition_notes_off_a_key_in_the_pattern_editor_sounds_nothing() {
+    let (mut window, name) = on_rows(MidiRecording::Cursor);
+    set_on_set(&mut window, &AUDITION_NOTES, AUDITION_OFF);
+    let step = cursor_step(&window);
+    let expected = written(&window, &name, (step, &[C]), PlayedSpan::Step);
+    window.take_key(pressed(C));
+    assert!(sounding(&window).is_empty());
+    window.take_key(released(C));
+    assert_eq!(set(&window), expected);
+}
+
+/// On a kit pattern a key sounds nothing.
+#[test]
+fn a_key_on_a_kit_pattern_sounds_nothing() {
+    let mut window = on_kit();
+    window.take_key(pressed(C));
+    assert!(sounding(&window).is_empty());
+}
+
+/// A track of the window's song that plays a clip, and the scene of that clip.
+fn track_with_clip(window: &UiWindow) -> (TrackId, SceneId) {
+    let song = window.session.document.song();
+    let scene = song.scenes().iter().find(|scene| !scene.clip_slots().is_empty());
+    let scene = scene.expect("the song has a clip");
+    (scene.clip_slots()[0].0, scene.id())
+}
+
+/// On a track's page and on a clip's page a key always sounds the track's instrument, Audition notes off and
+/// Recording off, writing nothing; on Arrange it sounds nothing (3490 B, 3491 A).
+#[test]
+fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arrange_nothing() {
+    let (mut window, _) = on_rows(MidiRecording::Off);
+    set_on_set(&mut window, &AUDITION_NOTES, AUDITION_OFF);
+    let (track, scene) = track_with_clip(&window);
+    let before = set(&window);
+    for page in [PageAddress::Track { track }, PageAddress::Clip { track, scene }] {
+        window.show_arrange();
+        assert!(window.open(page.clone()), "{page:?} opens");
+        window.take_key(pressed(G));
+        assert_eq!(sounding(&window), [struck(G)], "{page:?}");
+        window.take_key(released(G));
+        assert!(sounding(&window).is_empty(), "{page:?}: the key let go ends");
+    }
+    window.show_arrange();
+    window.take_key(pressed(G));
+    assert!(sounding(&window).is_empty(), "Arrange sounds nothing");
+    assert_eq!(set(&window), before, "nothing is written");
+}
+
+/// `]` on a step's Degree in the rows view writes its note, which is heard once while Audition notes is on and is
+/// written silently while it is off (MIDI-1.7, 1.15).
+#[test]
+fn a_note_stepped_in_the_rows_view_is_heard_once_only_with_audition_notes_on() {
+    let is_heard = |auditions: bool| {
+        let (mut window, _) = on_rows(MidiRecording::Off);
+        set_on_set(&mut window, &AUDITION_NOTES, auditions);
+        let before = set(&window);
+        press(&mut window, &[Key::Character(']')]);
+        assert_ne!(set(&window), before, "the note is written");
+        window.is_playing()
+    };
+    assert!(is_heard(AUDITION_ON), "heard with Audition notes on");
+    assert!(!is_heard(AUDITION_OFF), "silent with Audition notes off");
 }
 
 /// Continuous step recording on the pattern's last step adds a step after it and moves onto it.

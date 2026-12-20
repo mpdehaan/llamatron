@@ -680,8 +680,14 @@ fn instrument_route(copy: &Document, name: &str, track: TrackId) -> TrackOutput 
             return route;
         }
     }
-    let through_fluidsynth = held.is_some_and(Instrument::uses_fluidsynth);
     let is_drum = copy.song().track(track).is_some_and(|track| track.is_drum());
+    outside_route(held, is_drum)
+}
+
+/// The route an instrument that is not built in is listened to through, on a drum track or not: FluidSynth in its sound
+/// on the preview's channel, so that the song's own tracks keep theirs, or its device and channel.
+pub(crate) fn outside_route(held: Option<&Instrument>, is_drum: bool) -> TrackOutput {
+    let through_fluidsynth = held.is_some_and(Instrument::uses_fluidsynth);
     if through_fluidsynth && is_drum {
         return fluid_route(i64::from(DRUM_CHANNEL), None);
     }

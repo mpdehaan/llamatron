@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person starts playing, as every front end starts it: the song from a scene, a clip on its own once or looped
-//! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
-//! with what to say; what plays now; and the ticks that keep what plays ahead. One `Playback` holds the song's
-//! transport and the pattern preview, reading the open set and never changing it.
+//! to listen to it, a pattern or an instrument listened to on its own, a MIDI keyboard's keys held, each refused where
+//! nothing can play and answered with what to say; what plays now; and the ticks that keep what plays ahead. One
+//! `Playback` holds the song's transport, the pattern preview and the keys held, reading the open set and never
+//! changing it.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
@@ -18,18 +19,48 @@ use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_strings::{fill, messages, named, shown};
 
+use crate::realtime::held_keys::{HeldKeys, SoundingKey};
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::preview::{PatternPreview, PatternToHear};
 use crate::realtime::transport::{cannot_play, Transport};
 
-/// The open set's playback: the song's transport and the pattern preview, which plays beside it.
+/// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
+/// keyboard sounding an instrument beside both.
 #[derive(Default)]
 pub struct Playback {
     transport: Transport,
     preview: PatternPreview,
+    keys: HeldKeys,
 }
 
 impl Playback {
+    /// The keys of a MIDI keyboard sounding, for a test of what they sound now.
+    #[cfg(feature = "testing")]
+    pub fn held_keys(&self) -> &HeldKeys {
+        &self.keys
+    }
+
+    /// Sound a key of a MIDI keyboard on an instrument until it is let go, as hard as it was struck; refused where the
+    /// instrument cannot sound.
+    pub fn press_key(
+        &mut self,
+        document: &Document,
+        instrument: &ListenInstrument,
+        key: SoundingKey,
+    ) -> Result<(), Refused> {
+        if let ListenInstrument::Held(held) = instrument {
+            if let Some(refusal) = PatternPreview::instrument_refusal(document, held) {
+                return Err(refusal);
+            }
+        }
+        self.keys.press(document, instrument, key).map_err(cannot_play)
+    }
+
+    /// Let a key of a MIDI keyboard go, where it sounds.
+    pub fn release_key(&mut self, note: u8) {
+        self.keys.release(note);
+    }
+
     /// The song's transport, for what it plays now.
     pub fn transport(&self) -> &Transport {
         &self.transport
@@ -273,9 +304,11 @@ impl Playback {
         self.transport.stop_all();
     }
 
-    /// The emergency stop: everything stopped, and every channel the instruments use silenced; what to say of it.
+    /// The emergency stop: everything stopped, every key of a MIDI keyboard let go, and every channel the instruments
+    /// use silenced; what to say of it.
     pub fn silence(&mut self, document: &Document) -> String {
         self.stop();
+        self.keys.release_all();
         self.transport.silence_everything(document)
     }
 

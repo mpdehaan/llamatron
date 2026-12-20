@@ -291,7 +291,9 @@ each clip's Follow action and each scene's Launch together say. An edit made
 while a song plays is rendered again with the same seed once the keys settle,
 and taken from the moment the song's live response says. The pattern preview,
 which plays Listen, has its own transport
-(`src/playback/src/realtime/preview.rs`), so it plays beside the song.
+(`src/playback/src/realtime/preview.rs`), so it plays beside the song. The
+keys of a MIDI keyboard held down sound on a sender of their own
+(`src/playback/src/realtime/held_keys.rs`), beside both.
 
 The score's notes then go to the sound engine, the backend (`src/backend/`),
 which sends each event at its moment on threads of its own, so drawing a page
