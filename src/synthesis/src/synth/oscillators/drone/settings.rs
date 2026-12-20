@@ -14,7 +14,7 @@ use llamatron_core::editing::word::ClosedSet;
 use super::{
     constants, text, BALANCE, DETUNE, DIRT, ENV_AMOUNT, ENV_TIME, FREQ, GATE, GLIDE, HOWL,
     INTERVAL, MODE, OSC1_WAVE, OSC2_WAVE, PULL, PULSE, PULSE_AMOUNT, RESO, SLIDE, SPEED, SUB,
-    SUB_LEVEL, SWEEP, WANDER,
+    SUB_LEVEL, SWEEP, TUNING, VOICES, WANDER,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
@@ -43,6 +43,22 @@ impl ClosedSet for DroneWave {
     const ALL: &'static [DroneWave] = &[DroneWave::Square, DroneWave::Triangle, DroneWave::Saw];
     const WORDS: &'static [&'static str] =
         &[constants::SQUARE, constants::TRIANGLE, constants::SAW];
+}
+
+/// Where the swarm's further pairs of oscillators sit against the first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DroneTuning {
+    Unison,
+    Octaves,
+    Fifths,
+    Just,
+}
+
+impl ClosedSet for DroneTuning {
+    const ALL: &'static [DroneTuning] =
+        &[DroneTuning::Unison, DroneTuning::Octaves, DroneTuning::Fifths, DroneTuning::Just];
+    const WORDS: &'static [&'static str] =
+        &[constants::UNISON, constants::OCTAVES, constants::FIFTHS, constants::JUST];
 }
 
 /// How many of Osc 1's cycles one of the sub's lasts, an octave and two octaves under, and none where there is no sub.
@@ -139,6 +155,8 @@ impl HasLayout for DroneOscillators {
             ObjectSetting::of(&DETUNE),
             ObjectSetting::of(&BALANCE),
             ObjectSetting::of(&PULL),
+            ObjectSetting::of(&VOICES),
+            ObjectSetting::of(&TUNING),
         ];
         let filter = vec![
             ObjectSetting::of(&DIRT),

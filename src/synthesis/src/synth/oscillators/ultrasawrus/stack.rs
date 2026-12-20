@@ -5,13 +5,11 @@
 
 use std::f64::consts::{FRAC_PI_4, LN_2};
 
-use crate::dsp::Random;
+use crate::dsp::unison::pan_place;
+use crate::dsp::{Random, CENTS_AN_OCTAVE};
 
-const CENTS_AN_OCTAVE: f64 = 1200.0;
 /// How many saws are worked out together, and how many one set detunes evenly.
 pub(super) const LANES: usize = 8;
-/// Left and right, which a set's saws alternate between.
-const SIDES: usize = 2;
 /// How much faster the detuning grows toward the outside of a set.
 const DETUNE_CURVE: f64 = 1.5;
 /// How far each set of eight strays from the others, in cents.
@@ -21,12 +19,6 @@ const STRAY_SEED: u64 = 64;
 const KERNEL_REACH: f32 = 2.0;
 const INNER_WEIGHT: f32 = 4.0;
 const FOUR_FACTORIAL: f32 = 24.0;
-
-/// The seven offsets that Szabo measured, as a share of the note's frequency, and what they are scaled by at Spread 5.
-// Adam Szabo, "How to Emulate the Super Saw" (KTH, 2010).
-const CLASSIC_OFFSETS: [f64; 7] =
-    [-0.110_023_13, -0.062_884_39, -0.019_523_56, 0.0, 0.019_912_21, 0.062_165_38, 0.107_452_42];
-const CLASSIC_SCALE: f64 = 0.11;
 
 /// How far from left to right a stack reaches, from 0 to 1.
 #[derive(Clone, Copy)]
@@ -45,14 +37,6 @@ pub(super) struct Lanes {
 pub(super) struct LaneState {
     pub(super) phases: [f32; LANES],
     ratios: [f32; LANES],
-}
-
-/// The detuning of the classic seven saws, in cents.
-pub(super) fn classic_cents() -> Vec<f64> {
-    CLASSIC_OFFSETS
-        .iter()
-        .map(|offset| CENTS_AN_OCTAVE * (1.0 + offset * CLASSIC_SCALE).log2())
-        .collect()
 }
 
 /// One set of saws from flat to sharp, the outermost `most` cents away.
@@ -94,20 +78,6 @@ pub(super) fn lanes(cents: &[f64], set: usize, width: StereoWidth) -> Vec<Lanes>
         built.push(lanes);
     }
     built
-}
-
-/// Where a saw of a set sits from left (-1) to right (1), neighbors in tune on opposite sides.
-// Surge XT, OscillatorDriftUnisonCharacter.h, GPL-3.0-or-later.
-fn pan_place(index: usize, set: usize) -> f64 {
-    let last = (set - 1) as f64;
-    let outward = (index as f64 * 2.0 / last - 1.0).abs();
-    let is_past_middle = index >= set.div_ceil(SIDES);
-    let side = if set % SIDES == 1 && is_past_middle { -outward } else { outward };
-    if index % SIDES == 1 {
-        -side
-    } else {
-        side
-    }
 }
 
 /// What a step smoothed by the integrated cubic B-spline lacks, some samples from it.

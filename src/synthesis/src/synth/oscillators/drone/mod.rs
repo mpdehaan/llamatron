@@ -1,15 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone: one held voice that keeps moving by itself, two oscillators pulling on each other through an overdriven
-//! band-pass that a slow saw and a pulse sweep, a howl at the band's frequency, a clean low-pass a free-running envelope
-//! opens and closes, a sub, and a slow wander (`.claude/notes/synthesis/DRONE.md`).
+//! Drone: one held voice that keeps moving by itself, a ring of two to six oscillators pulling on each other through
+//! an overdriven band-pass that a slow saw and a pulse sweep, a howl at the band's frequency, a clean low-pass a
+//! free-running envelope opens and closes, a sub, and a slow wander (`.claude/notes/synthesis/DRONE.md`).
 
 pub mod constants;
 mod drift;
 mod motion;
 pub(crate) mod settings;
 mod sound;
+mod swarm;
 pub(crate) mod text;
 
 use llamatron_core::editing::edited::SavedObjectAccess;
@@ -18,7 +19,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
-use self::settings::{DroneMode, DroneWave, PulseMultiple, SubOctaves};
+use self::settings::{DroneMode, DroneTuning, DroneWave, PulseMultiple, SubOctaves};
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
@@ -99,6 +100,15 @@ pub(crate) static BALANCE: Setting<WholeKind> =
     declared::percent(constants::BALANCE, text::MSG_BALANCE, STARTING_BALANCE);
 pub(crate) static PULL: Setting<WholeKind> =
     declared::percent(constants::PULL, text::MSG_PULL, STARTING_PULL);
+pub(crate) static VOICES: Setting<WholeKind> = Setting::new(
+    constants::VOICES,
+    text::MSG_VOICES,
+    WholeKind::between(swarm::FEWEST_VOICES as i64, swarm::MOST_VOICES as i64),
+)
+.defaulting_to(swarm::FEWEST_VOICES as i64);
+pub(crate) static TUNING: Setting<ChoiceKind<DroneTuning>> =
+    Setting::new(constants::TUNING, text::MSG_TUNING, ChoiceKind::named(text::MSG_TUNING_NAMES))
+        .defaulting_to(DroneTuning::Unison);
 pub(crate) static DIRT: Setting<WholeKind> =
     declared::percent(constants::DIRT, text::MSG_DIRT, STARTING_DIRT);
 pub(crate) static FREQ: Setting<WholeKind> =

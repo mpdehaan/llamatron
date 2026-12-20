@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drone, played as playback writes its sound: DroneGate joins notes that touch into one held note, across a pattern's
 //! passes and into the next pattern, in the engine and in the WAV export alike; its Glide moves the pitch with no glide
-//! steps; it is stereo.
+//! steps; it is stereo; its swarm's Pull slows the beating, its Tuning places the further pairs, and more voices widen
+//! it at its level and loudness.
 
 use llamatron_backend::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
@@ -13,14 +14,16 @@ use llamatron_model::file::constants::yaml_words;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
+use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::set_text;
 use llamatron_tests::sounds::{sent_spec, settings};
 
 use crate::playing::fluidsynth_wav::exported_set;
 use crate::synths::testing::{
-    differs, instrument, sound, whole, CHUNK, HELD_SECONDS, PITCH, RATE, VELOCITY,
+    differs, instrument, sound, squared, text, whole, CHUNK, HELD_SECONDS, PITCH, RATE, VELOCITY,
 };
 
 /// The scenario: one note held through each pass of a pattern, the first scene playing it twice.
@@ -137,38 +140,59 @@ enum Between {
 }
 
 fn engine_played(instrument: &Instrument, rest: f64, between: Between) -> EnginePlaying {
-    let spec = sent_spec(instrument);
-    let mut engine = AudioEngine::new(RATE, None);
-    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    let mut engine = engine_of(instrument);
     let held = (HELD_SECONDS * RATE) as i64;
     let second = held + (rest * RATE) as i64;
-    let note = |sample: i64, kind: i64, pitch: f64| EngineEvent {
-        sample,
-        order: 0,
-        kind,
-        instrument: 0,
-        pitch,
-        velocity: VELOCITY * MAX_VELOCITY,
-        hit: None,
-    };
-    engine.schedule(note(0, NOTE_ON, PITCH));
+    let note = |sample: i64, kind: i64, pitch: f64| EngineEvent { sample, kind, ..struck(pitch) };
+    engine.schedule(struck(PITCH));
     engine.schedule(note(held, NOTE_OFF, PITCH));
     if between == Between::Stop {
         engine.schedule(note(held, ALL_OFF, PITCH));
     }
     engine.schedule(note(second, NOTE_ON, PITCH + FIFTH));
+    let (left, right) = rendered(&mut engine, second + held);
+    EnginePlaying { left, right, sounding: engine.sounding() }
+}
+
+/// An engine playing an instrument as playback sends it.
+fn engine_of(instrument: &Instrument) -> AudioEngine {
+    let mut engine = AudioEngine::new(RATE, None);
+    engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(instrument), RATE)));
+    engine
+}
+
+/// What the engine plays of an instrument holding a note for some seconds: its left and right.
+fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
+    let mut engine = engine_of(instrument);
+    engine.schedule(struck(pitch));
+    rendered(&mut engine, (seconds * RATE) as i64)
+}
+
+/// A note struck at the start, for the engine to play.
+fn struck(pitch: f64) -> EngineEvent {
+    EngineEvent {
+        sample: 0,
+        order: 0,
+        kind: NOTE_ON,
+        instrument: 0,
+        pitch,
+        velocity: VELOCITY * MAX_VELOCITY,
+        hit: None,
+    }
+}
+
+/// What an engine plays up to a sample: its left and right.
+fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let mut playing = EnginePlaying { left: Vec::new(), right: Vec::new(), sounding: Vec::new() };
-    let end = second + held;
+    let (mut lefts, mut rights) = (Vec::new(), Vec::new());
     let mut start = 0;
     while start < end {
         engine.render(start, &mut left, &mut right);
-        playing.left.extend_from_slice(&left);
-        playing.right.extend_from_slice(&right);
+        lefts.extend_from_slice(&left);
+        rights.extend_from_slice(&right);
         start += CHUNK as i64;
     }
-    playing.sounding = engine.sounding();
-    playing
+    (lefts, rights)
 }
 
 /// A note starting within DroneGate's time of the last's end takes the held voice on at its own pitch.
@@ -229,4 +253,181 @@ fn glide_moves_the_pitch_to_the_next_note_over_its_time() {
 fn a_drone_spreads_left_and_right() {
     let playing = engine_played(&a_drone(&[]), TOUCHING_REST, Between::Rest);
     assert!(differs(&playing.left, &playing.right));
+}
+
+/// The swarm's oscillators heard plainly: the motion, the wander, the howl and the dirt still, the sub off, the band
+/// wide open above the notes and the low-pass open.
+fn plainly(own: &[(&str, Data)]) -> Instrument {
+    let mut plain = vec![
+        (drone::SWEEP, whole(0)),
+        (drone::PULSE_AMOUNT, whole(0)),
+        (drone::WANDER, whole(0)),
+        (drone::ENV_AMOUNT, whole(0)),
+        (drone::HOWL, whole(0)),
+        (drone::DIRT, whole(0)),
+        (drone::RESO, whole(0)),
+        (drone::FREQ, whole(OPEN_BAND_HERTZ)),
+        (drone::SUB, text(drone::OFF)),
+    ];
+    plain.extend(own.iter().cloned());
+    a_drone(&plain)
+}
+
+/// The swarm's settings: how many voices, and how they are tuned.
+fn swarm(voices: i128, tuning: &str) -> Vec<(&'static str, Data)> {
+    vec![(drone::VOICES, whole(voices)), (drone::TUNING, text(tuning))]
+}
+
+/// The swarm's fewest and most voices, a middling count, the band's frequency heard plainly, and the note the beating
+/// is heard on, A above middle C.
+const FEWEST_VOICES: i128 = 2;
+const MIDDLE_VOICES: i128 = 4;
+const MOST_VOICES: i128 = 6;
+const OPEN_BAND_HERTZ: i128 = 4_000;
+const BEATING_PITCH: f64 = 69.0;
+/// How long a swarm is held to be measured, and the second the measuring starts, past the note's start.
+const SWARM_SECONDS: f64 = 6.0;
+const SETTLED_SECONDS: f64 = 1.0;
+/// How much more of its octave a swarm in octaves sounds than one in unison, as a share of the note's energy, and the
+/// most the level or the loudness may change, in decibels and in LU.
+const LOUDER_OCTAVE: f64 = 100.0;
+const MOST_LEVEL_CHANGE: f64 = 1.0;
+/// How often a beating level is read, how far past its mean it must swing to count, as a share of it, and a swing's
+/// two halves.
+const BEAT_WINDOWS_A_SECOND: f64 = 50.0;
+const BEAT_SWING: f64 = 0.1;
+const TWICE: f64 = 2.0;
+/// The most share of its free beating a pulled swarm keeps.
+const SLOWER: f64 = 0.5;
+
+/// The left and right summed, as a mono speaker plays them.
+fn mono(left: &[f32], right: &[f32]) -> Vec<f64> {
+    left.iter().zip(right).map(|(left, right)| f64::from(*left) + f64::from(*right)).collect()
+}
+
+/// The samples past the settling second.
+fn settled(samples: &[f64]) -> &[f64] {
+    &samples[(SETTLED_SECONDS * RATE) as usize..]
+}
+
+/// How many times a second a sound's level, read each fiftieth of a second, swings past its mean by more than a tenth
+/// of it, one way and then the other: how fast it beats.
+fn beats_a_second(samples: &[f64]) -> f64 {
+    let window = (RATE / BEAT_WINDOWS_A_SECOND) as usize;
+    let levels: Vec<f64> = samples
+        .chunks_exact(window)
+        .map(|stretch| {
+            (stretch.iter().map(|sample| sample * sample).sum::<f64>() / window as f64).sqrt()
+        })
+        .collect();
+    let mean = levels.iter().sum::<f64>() / levels.len() as f64;
+    let (mut is_above, mut swings) = (levels[0] > mean, 0);
+    for level in &levels {
+        let swung = if is_above {
+            *level < mean * (1.0 - BEAT_SWING)
+        } else {
+            *level > mean * (1.0 + BEAT_SWING)
+        };
+        if swung {
+            is_above = !is_above;
+            swings += 1;
+        }
+    }
+    swings as f64 * BEAT_WINDOWS_A_SECOND / (TWICE * levels.len() as f64)
+}
+
+/// With six voices in unison a cent apart, full Pull draws the oscillators toward each other, so that they beat at
+/// most half as fast as with none.
+#[test]
+fn pull_slows_the_beating_of_a_swarm_in_unison() {
+    let (none, full, detune) = (0, 100, 1);
+    let beating = |pull: i128| {
+        let mut own = swarm(MOST_VOICES, drone::UNISON);
+        own.extend([
+            (drone::PULL, whole(pull)),
+            (drone::INTERVAL, whole(0)),
+            (drone::DETUNE, whole(detune)),
+        ]);
+        let (left, right) = held_for(&plainly(&own), BEATING_PITCH, SWARM_SECONDS);
+        beats_a_second(settled(&mono(&left, &right)))
+    };
+    let (free, pulled) = (beating(none), beating(full));
+    assert!(pulled < SLOWER * free, "{pulled} against {free}");
+}
+
+/// The energy of a sound's last second at a frequency, read by one bin of a Fourier transform.
+fn energy_at(samples: &[f64], hertz: f64) -> f64 {
+    let second = &samples[samples.len() - RATE as usize..];
+    let turn = std::f64::consts::TAU * hertz / RATE;
+    let (real, imaginary) =
+        second.iter().enumerate().fold((0.0, 0.0), |(real, imaginary), (place, sample)| {
+            let angle = turn * place as f64;
+            (real + sample * angle.cos(), imaginary + sample * angle.sin())
+        });
+    squared(real) + squared(imaginary)
+}
+
+/// With four voices tuned in octaves, the second pair sounds an octave above the first: Osc 1's square alone, which
+/// has no octave of its own, sounds its octave strongly, as in unison it does not.
+#[test]
+fn a_swarm_in_octaves_sounds_its_second_pair_an_octave_up() {
+    let all_osc1 = 0;
+    let octave_over = |tuning: &str| {
+        let mut own = swarm(MIDDLE_VOICES, tuning);
+        own.push((drone::BALANCE, whole(all_osc1)));
+        let (left, right) = held_for(&plainly(&own), PITCH, SWARM_SECONDS);
+        let heard = mono(&left, &right);
+        let octave = frequency_of(PITCH + SEMITONES_AN_OCTAVE);
+        energy_at(&heard, octave) / energy_at(&heard, frequency_of(PITCH))
+    };
+    let (octaves, unison) = (octave_over(drone::OCTAVES), octave_over(drone::UNISON));
+    assert!(octaves > LOUDER_OCTAVE * unison, "{octaves} against {unison}");
+}
+
+/// The energy of a stereo sound's sides, left minus right, against its middle, left plus right.
+fn side_share(left: &[f32], right: &[f32]) -> f64 {
+    let side: f64 =
+        left.iter().zip(right).map(|(left, right)| squared(f64::from(*left - *right))).sum();
+    side / energy_of_mono(&mono(left, right))
+}
+
+fn energy_of_mono(samples: &[f64]) -> f64 {
+    samples.iter().map(|sample| squared(*sample)).sum()
+}
+
+/// Each voice added widens the sound between the speakers, while its mono sum keeps the level of two voices', within a
+/// decibel.
+#[test]
+fn more_voices_widen_the_swarm_and_its_mono_sum_keeps_its_level() {
+    let heard: Vec<(f64, f64)> = (FEWEST_VOICES..=MOST_VOICES)
+        .map(|voices| {
+            let (left, right) =
+                held_for(&a_drone(&swarm(voices, drone::UNISON)), PITCH, SWARM_SECONDS);
+            (side_share(&left, &right), energy_of_mono(settled(&mono(&left, &right))))
+        })
+        .collect();
+    let (_, fewest) = heard[0];
+    for ((fewer, _), (more, _)) in heard.iter().zip(heard.iter().skip(1)) {
+        assert!(more > fewer, "{heard:?}");
+    }
+    for (_, energy) in &heard {
+        let decibels = DECIBELS_A_DECADE * (energy / fewest).sqrt().log10();
+        assert!(decibels.abs() < MOST_LEVEL_CHANGE, "{decibels} dB");
+    }
+}
+
+/// Raising Voices from two to six changes the swarm's loudness by under 1 LU.
+#[test]
+fn more_voices_keep_the_swarms_loudness() {
+    let loudness = |voices: i128| {
+        let (left, right) = held_for(&a_drone(&swarm(voices, drone::UNISON)), PITCH, SWARM_SECONDS);
+        let both: Vec<f64> = left
+            .iter()
+            .zip(&right)
+            .flat_map(|(left, right)| [f64::from(*left), f64::from(*right)])
+            .collect();
+        integrated_loudness(&both, RATE)
+    };
+    let change = loudness(MOST_VOICES) - loudness(FEWEST_VOICES);
+    assert!(change.abs() < MOST_LEVEL_CHANGE, "{change} LU");
 }

@@ -17,6 +17,8 @@ pub(crate) const MSG_INTERVAL: &str = "Interval";
 pub(crate) const MSG_DETUNE: &str = "Detune";
 pub(crate) const MSG_BALANCE: &str = "Balance";
 pub(crate) const MSG_PULL: &str = "Pull";
+pub(crate) const MSG_VOICES: &str = "Voices";
+pub(crate) const MSG_TUNING: &str = "Tuning";
 pub(crate) const MSG_DIRT: &str = "Dirt";
 pub(crate) const MSG_FREQ: &str = "Freq";
 pub(crate) const MSG_RESO: &str = "Reso";
@@ -48,6 +50,12 @@ pub(crate) static MSG_PULSE_NAMES: &[(&str, &str)] = &[
     (constants::TIMES_4, "x4"),
     (constants::TIMES_8, "x8"),
     (constants::TIMES_16, "x16"),
+];
+pub(crate) static MSG_TUNING_NAMES: &[(&str, &str)] = &[
+    (constants::UNISON, "Unison"),
+    (constants::OCTAVES, "Octaves"),
+    (constants::FIFTHS, "Fifths"),
+    (constants::JUST, "Just"),
 ];
 /// What the type offers the Mod Matrix to move, as its Moves picker names it.
 pub(crate) const MSG_DETUNE_OFFER: &str = "Osc / Detune";

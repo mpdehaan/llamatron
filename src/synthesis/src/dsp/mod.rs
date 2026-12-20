@@ -20,6 +20,7 @@ pub(crate) mod smoother;
 pub mod stereo_chorus;
 pub(crate) mod svf;
 pub(crate) mod tape_transport;
+pub(crate) mod unison;
 pub(crate) mod weather;
 
 #[cfg(test)]
@@ -52,6 +53,8 @@ pub(crate) const OCTAVE: f64 = 2.0;
 pub const SEMITONES_AN_OCTAVE: f64 = HALF_STEPS_PER_OCTAVE as f64;
 /// The cents of a half step.
 pub const CENTS_A_SEMITONE: f64 = 100.0;
+/// The cents of an octave.
+pub(crate) const CENTS_AN_OCTAVE: f64 = CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE;
 /// Decibels as an amplitude, ten to the power of a twentieth of them: the base, and twenty decibels a tenfold; and
 /// decibels as a power, ten a tenfold.
 pub const DECIBEL_BASE: f64 = 10.0;

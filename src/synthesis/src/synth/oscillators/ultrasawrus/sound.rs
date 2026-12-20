@@ -8,14 +8,13 @@ use std::f64::consts::{PI, SQRT_2};
 use llamatron_core::editing::described::HasSettings;
 
 use super::settings::{ChorusAmount, Saws, UltrasawrusOscillators, Width};
-use super::stack::{
-    classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
-};
+use super::stack::{even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES};
 use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::dsp::blep::sine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
+use crate::dsp::unison::classic_cents;
 use crate::dsp::{flushed, PERCENT};
 use crate::synth::oscillators::{
     free_phase, frequency_of, type_move, CompiledOscillators, OscillatorModulation,

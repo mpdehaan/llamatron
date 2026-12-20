@@ -1,6 +1,6 @@
 # Drone
 
-Drone is a synth for one held note that keeps moving by itself: two
+Drone is a synth for one held note that keeps moving by itself: two to six
 oscillators pulling on each other through a growling band-pass filter, a slow
 sweep and a rhythmic pulse moving that filter, and a low-pass that opens and
 closes on its own. Hold a note under a whole section and the sound evolves
@@ -17,7 +17,9 @@ Its Mode is Drone, the only mode so far. Drone plays one note at a time.
 | Interval | How far above Osc 1 Osc 2 plays, from -24 to +24 semitones |
 | Detune | How far Osc 2 is tuned off Interval, from -50 to +50 cents |
 | Balance | The mix from Osc 1 alone to Osc 2 alone |
-| Pull | How hard the two oscillators pull each other's timing. Near unison they lock together, and at a fifth or an octave they catch and slip, so turning Detune sweeps the tone. |
+| Pull | How hard the oscillators pull each other's timing. Near unison they lock together, and at a fifth or an octave they catch and slip, so turning Detune sweeps the tone. With more Voices each oscillator pulls its neighbors. |
+| Voices | How many oscillators play, from 2 to 6. The further ones take turns playing Osc 1's and Osc 2's wave and pitch, in pairs. More voices spread the sound wider between the speakers at the same loudness. |
+| Tuning | Where the further pairs sit. Unison keeps them on the same pitches, spread apart by Detune. Octaves puts each further pair an octave above the last, Fifths a fifth above, and Just on the note's third and fifth harmonics. |
 | Dirt | How hard the oscillators drive the band-pass filter, from a clean tone to a growl |
 | Freq | The band-pass filter's center, from 40 Hz to 6 kHz |
 | Reso | How narrow and ringing the band is |
@@ -34,9 +36,10 @@ Its Mode is Drone, the only mode so far. Drone plays one note at a time.
 | Wander | How far the pitches and the band drift, slowly and never the same way twice. At 0 nothing drifts. |
 
 By default Osc 1 is a square and Osc 2 a triangle a fifth and 6 cents above,
-with Freq at 350 Hz, Speed at 4 seconds and Pulse at x4. Each setting can be
-changed on the Oscillators tab, and every one shown as a percentage, plus
-Detune and Freq, can be moved by the [Mod Matrix](../MOD_MATRIX.md).
+with Voices at 2, Freq at 350 Hz, Speed at 4 seconds and Pulse at x4. Each
+setting can be changed on the Oscillators tab, and every one shown as a
+percentage, plus Detune and Freq, can be moved by the
+[Mod Matrix](../MOD_MATRIX.md).
 
 The motion starts again with each note struck. With DroneGate on, notes
 written end to end, even across the passes of a pattern or into the next
