@@ -29,7 +29,7 @@ Mandates come before every other rule, whatever the task or a tool permits. A Co
 - Use a path outside the repository exactly as the user gave it; missing or unreadable, stop and say so, never search for a near name.
 - No command naming, reading, writing or listing a path outside the repository without the user's confirmation of that command or path in the conversation, covering only what was confirmed. Standing exceptions: folders under `/private/tmp` starting `claude` · `~/.claude/` (read anything; write only through the memory and its own tools) · `/opt/homebrew/bin/fluidsynth`, `/usr/local/bin/fluidsynth`, `~/soundfonts/GeneralUser-GS.sf2` (run and read, for WAV export) · the designs folder (everything) · the backup folder (only the mirror before an agreed history rewrite).
 - Every temporary file goes in the scratch folder, never `/tmp`, in subfolders by purpose. A path is named from the top folder, never by where the repository stands on one computer.
-- No status or plan of work in source control (what is done or next, the queue's state, a record of conversation), the queue excepted; a commit message says what the code does. Agreed designs live in the designs folder.
+- No status or plan of work in source control (what is done or next, the queue's state, a record of conversation), the queue excepted; a commit message says what the code does, never what the user said or what the queue's order is, even in a commit of the queue. Agreed designs live in the designs folder.
 - No new `.claude/` file without the user's agreement.
 
 **Compliance.**
