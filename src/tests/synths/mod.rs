@@ -8,6 +8,7 @@ mod asheville;
 mod chorus;
 mod controls;
 mod drone;
+mod growl;
 mod held_keys;
 mod kits;
 mod low_pass_gate;

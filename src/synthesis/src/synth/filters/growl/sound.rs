@@ -1,0 +1,400 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Growl's circuit: a two-integrator state-variable filter with no capacitors, each integrator a programmable op-amp
+//! run open loop on its own compensation capacitor, so that the one current which sets the cutoff also sets how fast
+//! each can move. Each integrator's input stage is a hyperbolic tangent, so that a loud sound slews, and slews the more
+//! the lower the cutoff, since the slew limit is the cutoff times the stage's range; the input, the low-pass fed back
+//! and the damping all pass that one first stage, so that the peak's pitch falls as it is driven; each output stops
+//! smoothly at its rail. Levels are in units of the stages' saturation scale, about 4.8 V in the circuit.
+//!
+//! The two integrators are solved together each step by the trapezoidal rule (zero-delay feedback) and Newton's method
+//! with a two-by-two Jacobian turned over in closed form, at eight times the rate. Uneven scales the seeded offsets of
+//! the two input stages, which give the even harmonics, and the mismatch of the two integrators' speeds, which moves
+//! the peak and the passband from one unit to the next; at none the two halves are matched. Soft adds the damping that
+//! clamping diodes across the band-pass add once it grows past their knee, so that a loud ring is held smaller. The
+//! damping never reaches zero, so that the filter cannot ring on by itself: with the offsets at rest and the rails
+//! taking energy only, ln cosh of the two states never grows (`.claude/notes/synthesis/QUALITY_RESEARCH.md`, 3.21).
+// The circuit read from a clone builder's annotated schematic and an open-hardware board's (CC-BY-SA 3.0, read for its
+// facts only) and the programmable op-amp's public datasheet; the trapezoidal solve after Zavalishin's "The Art of VA
+// Filter Design"; the model and the implementation are our own.
+
+use std::f64::consts::TAU;
+
+use super::GrowlPeak;
+use crate::dsp::cutoff::prewarped;
+use crate::dsp::four_stages::{draw, fast_tanh};
+use crate::dsp::one_pole::OnePoleHighpass;
+use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::{flushed, GOLDEN_GAMMA};
+use crate::synth::filters::{CutoffAndResonance, DriveGain, FilterInput, FilterMode};
+
+/// Three halfbands, eight times the rate: the rails and the slewing of a loud high note fold back some 82 dB down,
+/// against 64 at four times.
+const HALFBANDS: usize = 3;
+/// A full-scale sample at Drive 0, and at full Drive, in units of the stages' saturation scale: at Drive 0 a loud note
+/// passes clean above a few hundred hertz and bends audibly below; at full it tears at most cutoffs and meets the rails.
+const UNDRIVEN_LEVEL: f64 = 1.0;
+const MOST_DRIVEN_LEVEL: f64 = 8.0;
+/// The damping, twice the damping ratio, with the Resonance pot's wiper at the band-pass end: a Q of 0.58.
+const MOST_DAMPING: f64 = 1.72;
+/// The least damping, twice the damping ratio, at full Resonance: a Q of about 40. The user decides it after hearing.
+const LEAST_DAMPING: f64 = 0.024;
+/// How long full Resonance may ring at a low cutoff, in seconds to fall 60 dB, which raises the least damping there:
+/// a ring of ω0 t ζ dies 60 dB once it reaches ln 1000.
+const LONGEST_RING_SECONDS: f64 = 1.0;
+const SIXTY_DECIBELS_IN_NEPERS: f64 = 6.907_755_278_982_137;
+/// How Resonance bends between the most and the least damping, so that the peak rises across the knob's travel.
+const RESONANCE_BEND: i32 = 3;
+/// The output stage's rail: zero below the knee, pulling back past it by the stiffness times the square of how far past,
+/// smooth to its first derivative, so that full drive settles at 2.75, about 13 V.
+const RAIL_KNEE: f64 = 2.5;
+const RAIL_STIFFNESS: f64 = 16.0;
+/// The clamping diodes of Soft: the band-pass level past which they conduct, about 0.6 V, and the damping they add
+/// once fully on.
+const SOFT_KNEE: f64 = 0.125;
+const SOFT_DAMPING: f64 = 0.25;
+/// At full Uneven, each input stage's offset lies between these, with a random sign, and the two integrators' speeds
+/// lie apart by up to this share either way: at the starting 30%, the circuit's 2 to 6 mV against its stage's 100 mV,
+/// and its 3%.
+const LEAST_OFFSET: f64 = 0.067;
+const MOST_OFFSET: f64 = 0.2;
+const MOST_MISMATCH: f64 = 0.1;
+/// The output's coupling capacitor and its load, whose corner takes away what the offsets leave steady.
+const COUPLING_HERTZ: f64 = 1.6;
+/// Newton's method stops once neither state moves by more than this, and never takes more passes than this.
+const CLOSE_ENOUGH: f64 = 1e-6;
+const MOST_PASSES: usize = 8;
+/// The two integrators: the band-pass first, the low-pass second.
+const INTEGRATORS: usize = 2;
+const BAND: usize = 0;
+const LOW: usize = 1;
+
+/// The parts of one Growl that are its own: each input stage's offset and the tanh of it, and each integrator's
+/// speed as a share of the cutoff's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct GrowlUnit {
+    offsets: [f64; INTEGRATORS],
+    rests: [f64; INTEGRATORS],
+    speeds: [f64; INTEGRATORS],
+}
+
+impl GrowlUnit {
+    /// A unit seeded by a number, such as the instrument's, its spread scaled by Uneven from 0 to 1.
+    fn seeded(seed: u64, uneven: f64) -> GrowlUnit {
+        let mut state = seed.wrapping_mul(GOLDEN_GAMMA) | 1;
+        let offsets = std::array::from_fn(|_| {
+            let size = LEAST_OFFSET + (MOST_OFFSET - LEAST_OFFSET) * (draw(&mut state) + 1.0) / 2.0;
+            uneven * size.copysign(draw(&mut state))
+        });
+        let mismatch = uneven * MOST_MISMATCH * draw(&mut state);
+        GrowlUnit {
+            offsets,
+            rests: offsets.map(fast_tanh),
+            speeds: [1.0 + mismatch, 1.0 - mismatch],
+        }
+    }
+}
+
+/// A Growl's own settings, shared by every note: Drive's gains, Uneven from 0 to 1 and the unit it seeds, its Peak,
+/// and which output its Mode reads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CompiledGrowl {
+    gain: DriveGain,
+    uneven: f64,
+    unit: GrowlUnit,
+    peak: GrowlPeak,
+    mode: FilterMode,
+}
+
+impl CompiledGrowl {
+    /// A Growl's settings, its unit the default until the instrument seeds its own.
+    pub(crate) fn new(drive: f64, uneven: f64, peak: GrowlPeak, mode: FilterMode) -> CompiledGrowl {
+        let uneven = uneven.clamp(0.0, 1.0);
+        CompiledGrowl {
+            gain: DriveGain::new(drive, UNDRIVEN_LEVEL, MOST_DRIVEN_LEVEL),
+            uneven,
+            unit: GrowlUnit::seeded(0, uneven),
+            peak,
+            mode,
+        }
+    }
+
+    /// Seed the unit by a number, such as the instrument's.
+    pub(crate) fn seed(&mut self, seed: u64) {
+        self.unit = GrowlUnit::seeded(seed, self.uneven);
+    }
+}
+
+/// Twice the damping ratio at a cutoff in hertz and a Resonance from 0 to 1: from the circuit's most down to the least,
+/// raised at a low cutoff so that the ring dies within its longest.
+#[inline]
+fn damping(cutoff: f64, resonance: f64) -> f64 {
+    let ring_floor = 2.0 * SIXTY_DECIBELS_IN_NEPERS / (TAU * cutoff * LONGEST_RING_SECONDS);
+    let least = LEAST_DAMPING.max(ring_floor);
+    least + (MOST_DAMPING - least) * (1.0 - resonance.clamp(0.0, 1.0)).powi(RESONANCE_BEND)
+}
+
+/// The rail's pull on an output, and its slope.
+#[inline]
+fn rail(value: f64) -> (f64, f64) {
+    let over = value.abs() - RAIL_KNEE;
+    if over <= 0.0 {
+        return (0.0, 0.0);
+    }
+    (RAIL_STIFFNESS * over * over.copysign(value), 2.0 * RAIL_STIFFNESS * over)
+}
+
+/// The damping the clamping diodes add to the band-pass, and its slope: none while it is small, the full SOFT_DAMPING
+/// once it is well past the knee, smooth between.
+#[inline]
+fn clamped(band: f64) -> (f64, f64) {
+    let bent = fast_tanh(band / SOFT_KNEE);
+    (SOFT_DAMPING * (band - SOFT_KNEE * bent), SOFT_DAMPING * bent * bent)
+}
+
+/// What one step of the circuit takes: the input, each integrator's gain, the damping, and what the unit and Peak add.
+#[derive(Clone, Copy)]
+struct GrowlStep {
+    gains: [f64; INTEGRATORS],
+    damping: f64,
+    unit: GrowlUnit,
+    is_soft: bool,
+}
+
+/// What a Growl keeps from step to step: the integrators' trapezoidal states.
+#[derive(Clone, Copy, Debug, Default)]
+struct GrowlCircuit {
+    states: [f64; INTEGRATORS],
+}
+
+impl GrowlCircuit {
+    /// One step at the fast rate: both outputs solved by Newton's method, the integrators moved on; the band-pass and
+    /// the low-pass.
+    #[inline]
+    fn step(&mut self, step: &GrowlStep, input: f64) -> [f64; INTEGRATORS] {
+        let [band_state, low_state] = self.states;
+        let [band_gain, low_gain] = step.gains;
+        // The linear circuit's own solution as the first guess, from which two passes mostly meet.
+        let mut band = (band_state + band_gain * (input - low_state))
+            / (1.0 + band_gain * (step.damping + low_gain));
+        let mut low = low_state + low_gain * band;
+        for _ in 0..MOST_PASSES {
+            let [band_move, low_move] = self.newton_move(step, input, [band, low]);
+            band -= band_move;
+            low -= low_move;
+            if band_move.abs().max(low_move.abs()) < CLOSE_ENOUGH {
+                break;
+            }
+        }
+        self.states = [flushed(2.0 * band - band_state), flushed(2.0 * low - low_state)];
+        [band, low]
+    }
+
+    /// One pass of Newton's method on the two trapezoidal equations
+    /// B = s_B + g_B (T_B(x - L - k B - D(B)) - R(B)) and L = s_L + g_L (T_L(B) - R(L)),
+    /// where T is an input stage's tanh(u + o) - tanh(o), R the rail and D the Soft diodes: how far each output moves.
+    #[inline]
+    fn newton_move(
+        &self,
+        step: &GrowlStep,
+        input: f64,
+        guess: [f64; INTEGRATORS],
+    ) -> [f64; INTEGRATORS] {
+        let [band, low] = guess;
+        let [band_gain, low_gain] = step.gains;
+        let unit = &step.unit;
+        let (diodes, diodes_slope) = if step.is_soft { clamped(band) } else { (0.0, 0.0) };
+        let first_in = fast_tanh(input - low - step.damping * band - diodes + unit.offsets[BAND]);
+        let second_in = fast_tanh(band + unit.offsets[LOW]);
+        let (band_rail, band_rail_slope) = rail(band);
+        let (low_rail, low_rail_slope) = rail(low);
+        let first_slope = 1.0 - first_in * first_in;
+        let second_slope = 1.0 - second_in * second_in;
+        let band_error =
+            band - self.states[BAND] - band_gain * (first_in - unit.rests[BAND] - band_rail);
+        let low_error =
+            low - self.states[LOW] - low_gain * (second_in - unit.rests[LOW] - low_rail);
+        // The Jacobian [[a, b], [c, e]], turned over in closed form.
+        let a = 1.0 + band_gain * (first_slope * (step.damping + diodes_slope) + band_rail_slope);
+        let b = band_gain * first_slope;
+        let c = -low_gain * second_slope;
+        let e = 1.0 + low_gain * low_rail_slope;
+        let determinant = a * e - b * c;
+        [
+            (e * band_error - b * low_error) / determinant,
+            (a * low_error - c * band_error) / determinant,
+        ]
+    }
+}
+
+/// What one note's Growl keeps: its circuit, the halfbands up to eight times the rate and back, and the coupling
+/// capacitor.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct GrowlState {
+    circuit: GrowlCircuit,
+    halfbands: StackedHalfbands,
+    coupling: OnePoleHighpass,
+}
+
+impl GrowlState {
+    /// At rest, for a sample rate.
+    pub(crate) fn new(rate: f64) -> GrowlState {
+        GrowlState {
+            circuit: GrowlCircuit::default(),
+            halfbands: StackedHalfbands::default(),
+            coupling: OnePoleHighpass::new(COUPLING_HERTZ, rate),
+        }
+    }
+
+    /// One sample through the circuit at its cutoff and Resonance, by its settings and its Mode: the low-pass, or the
+    /// band-pass scaled by its damping so that its peak stands at the low-pass's level.
+    #[inline]
+    pub(crate) fn process(
+        &mut self,
+        settings: &CompiledGrowl,
+        tuned: CutoffAndResonance,
+        sample: FilterInput,
+    ) -> f64 {
+        let mode = settings.mode;
+        let cutoff = tuned.held(sample.rate);
+        let fast = sample.rate * (1usize << HALFBANDS) as f64;
+        let warped = prewarped(cutoff / fast);
+        let unit = settings.unit;
+        let step = GrowlStep {
+            gains: [warped * unit.speeds[BAND], warped * unit.speeds[LOW]],
+            damping: damping(cutoff, tuned.resonance),
+            unit,
+            is_soft: settings.peak == GrowlPeak::Soft,
+        };
+        let output = if mode == FilterMode::Band { BAND } else { LOW };
+        let scale = if mode == FilterMode::Band { step.damping } else { 1.0 };
+        let GrowlState { circuit, halfbands, coupling } = self;
+        let fed = sample.input * settings.gain.input;
+        let out = halfbands
+            .run(HALFBANDS, fed, &mut |fast_input| circuit.step(&step, fast_input)[output]);
+        coupling.process(out * scale * settings.gain.output)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::super::constants::{NAME, PEAK, SOFT, UNEVEN};
+    use crate::constants::spec;
+    use crate::dsp::spectrum::harmonic_decibels;
+    use crate::dsp::testing::{sine, RATE, SECOND, TWO_SECONDS};
+    use crate::synth::filters::testing::{filter_data, loudness, TRIED_CUTOFF};
+    use crate::synth::filters::{CompiledFilter, FilterModulation, FilterState};
+
+    /// The loud sine the harmonics are read from, near full scale, and its note.
+    const LOUD: f64 = 0.9;
+    const NOTE_HERTZ: usize = 110;
+    const SECOND_HARMONIC: usize = 2;
+    const THIRD_HARMONIC: usize = 3;
+    /// The instrument a test's unit is seeded by.
+    const SEED: u64 = 1;
+
+    /// A Growl at a cutoff with the shares and the other settings given, its unit seeded.
+    fn growl(cutoff: f64, shares: &[(&str, f64)], others: &[(&str, Data)]) -> CompiledFilter {
+        let mut data = filter_data(NAME, cutoff, shares);
+        for (key, value) in others {
+            data.set(key, value.clone());
+        }
+        let mut filter = CompiledFilter::compiled(&data, RATE).expect("a Growl");
+        filter.seed_unit(SEED);
+        filter
+    }
+
+    /// What a filter plays from an input, sample by sample, for a number of samples.
+    fn played(filter: &CompiledFilter, input: impl Fn(usize) -> f64, samples: usize) -> Vec<f32> {
+        let mut state = FilterState::default();
+        (0..samples)
+            .map(|place| {
+                filter.process(&mut state, input(place), FilterModulation::default()) as f32
+            })
+            .collect()
+    }
+
+    /// A harmonic of the loud sine through a filter, in decibels under the note.
+    fn harmonic(filter: &CompiledFilter, number: usize) -> f64 {
+        let out = played(filter, |place| sine(NOTE_HERTZ as f64, LOUD, place), TWO_SECONDS);
+        harmonic_decibels(&out, SECOND, NOTE_HERTZ, number)
+    }
+
+    /// The integrators slew at a rate the cutoff sets: at Drive 0 a loud low note through a cutoff of 250 Hz comes out
+    /// with its third harmonic far louder than through 4 kHz, where it passes clean.
+    #[test]
+    fn a_growl_tears_a_loud_note_the_more_the_lower_its_cutoff() {
+        let (low, high, far_apart, uneven) = (250.0, 4000.0, 60.0, 0.0);
+        let at = |cutoff: f64| harmonic(&growl(cutoff, &[(UNEVEN, uneven)], &[]), THIRD_HARMONIC);
+        let (torn, clean) = (at(low), at(high));
+        assert!(torn - clean > far_apart, "{torn:.1} dB against {clean:.1} dB");
+    }
+
+    /// Drive pushes the note harder into the input stages: at 1 kHz full Drive gives a far louder third harmonic than
+    /// none.
+    #[test]
+    fn drive_adds_grit_to_a_growl() {
+        let (louder_by, uneven) = (20.0, 0.0);
+        let at = |drive: f64| {
+            harmonic(
+                &growl(TRIED_CUTOFF, &[(spec::DRIVE, drive), (UNEVEN, uneven)], &[]),
+                THIRD_HARMONIC,
+            )
+        };
+        let (none, full) = (at(0.0), at(1.0));
+        assert!(full - none > louder_by, "{full:.1} dB against {none:.1} dB");
+    }
+
+    /// Uneven gives the even harmonics of offset input stages: none at 0%, a second harmonic at the starting 30%, and a
+    /// louder one at 100%.
+    #[test]
+    fn uneven_gives_a_growl_even_harmonics() {
+        let (none, heard, drive, starting_share) = (-120.0, -80.0, 0.5, 0.3);
+        let at = |uneven: f64| {
+            harmonic(
+                &growl(TRIED_CUTOFF, &[(spec::DRIVE, drive), (UNEVEN, uneven)], &[]),
+                SECOND_HARMONIC,
+            )
+        };
+        let (matched, starting, most) = (at(0.0), at(starting_share), at(1.0));
+        assert!(matched < none, "matched halves: {matched:.1} dB");
+        assert!(starting > heard, "at 30%: {starting:.1} dB");
+        assert!(most > starting, "{most:.1} dB against {starting:.1} dB");
+    }
+
+    /// The low-pass keeps the bass and cuts two poles an octave above; the band-pass takes the bass away.
+    #[test]
+    fn a_growls_mode_chooses_its_low_pass_or_its_band_pass() {
+        let (bass, treble, passed, cut) = (100.0, 8000.0, 0.9, 0.03);
+        let low = growl(TRIED_CUTOFF, &[], &[]);
+        let band = growl(TRIED_CUTOFF, &[], &[(spec::MODE, Data::text(spec::BAND))]);
+        assert!(loudness(&low, bass) > passed, "the low-pass keeps the bass");
+        assert!(loudness(&low, treble) < cut, "the low-pass cuts the treble");
+        assert!(loudness(&band, bass) < passed / 2.0, "the band-pass takes the bass away");
+    }
+
+    /// The loudest a burst at the cutoff rings at full Resonance, once the burst has ended.
+    fn loudest_ring(filter: &CompiledFilter) -> f64 {
+        let bursts_a_second = 20;
+        let burst = SECOND / bursts_a_second;
+        let out = played(
+            filter,
+            |place| if place < burst { sine(TRIED_CUTOFF, LOUD, place) } else { 0.0 },
+            SECOND,
+        );
+        out[burst..].iter().fold(0.0_f64, |most, sample| most.max(f64::from(sample.abs())))
+    }
+
+    /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is smaller than Hard's.
+    #[test]
+    fn a_soft_peak_rings_smaller_than_a_hard_one() {
+        let smaller = 0.85;
+        let resonance = [(spec::RESONANCE, 1.0)];
+        let hard = loudest_ring(&growl(TRIED_CUTOFF, &resonance, &[]));
+        let soft = loudest_ring(&growl(TRIED_CUTOFF, &resonance, &[(PEAK, Data::text(SOFT))]));
+        assert!(soft < smaller * hard, "{soft:.2} against {hard:.2}");
+    }
+}

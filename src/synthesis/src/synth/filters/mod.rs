@@ -9,6 +9,8 @@
 //!   rises, as the transistor ladder does; a slope of one to four poles taps an earlier stage, the feedback still from the last.
 //! - Diode: the acid bass's ladder, its feedback weaker so that it stops short of oscillating and keeps its bass, driven
 //!   harder before and soft-clipped after, its floor lowered a little by its Env amount as that circuit's is.
+//! - Growl: a two-pole state-variable filter whose integrators are starved op-amps, slewing the harder the lower its
+//!   cutoff, low or band, its peak hard or softened by diodes, its two halves as uneven as asked.
 //! - Multimode: a state-variable filter whose damping grows with its peak, low, band, high or notch, its Q from the resonance.
 //!
 //! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix, and each
@@ -16,6 +18,7 @@
 
 pub(crate) mod common;
 pub(crate) mod diode;
+pub mod growl;
 pub mod ladder;
 pub(crate) mod multimode;
 #[cfg(test)]
@@ -31,6 +34,7 @@ use llamatron_strings::marks;
 
 use self::common::CompiledCommon;
 use self::diode::{AcidFilterState, DiodeFilter};
+use self::growl::{CompiledGrowl, GrowlFilter, GrowlPeak, GrowlState};
 use self::ladder::{CompiledLadder, LadderFilter, LadderState};
 use self::multimode::{CompiledMultimode, MultimodeFilter, MultimodeState};
 use crate::constants::{spec, tabs};
@@ -121,6 +125,12 @@ pub static REGISTRY: &[FilterEntry] = &[
         editor: Some(SavedObjectAccess::of::<DiodeFilter>()),
     },
     FilterEntry {
+        name: growl::GROWL.name,
+        part: Some(&growl::GROWL),
+        build: FilterChoice::Filter(FilterType::Growl),
+        editor: Some(SavedObjectAccess::of::<GrowlFilter>()),
+    },
+    FilterEntry {
         name: ladder::LADDER.name,
         part: Some(&ladder::LADDER),
         build: FilterChoice::Filter(FilterType::Ladder),
@@ -144,6 +154,7 @@ pub static REGISTRY: &[FilterEntry] = &[
 pub(crate) enum FilterType {
     Ladder,
     Diode,
+    Growl,
     Multimode,
 }
 
@@ -153,6 +164,7 @@ impl FilterType {
         match self {
             FilterType::Ladder => LadderFilter::from_data(data).compiled(rate),
             FilterType::Diode => DiodeFilter::from_data(data).compiled(rate),
+            FilterType::Growl => GrowlFilter::from_data(data).compiled(rate),
             FilterType::Multimode => MultimodeFilter::from_data(data).compiled(rate),
         }
     }
@@ -176,11 +188,13 @@ pub(crate) struct TypeSettings {
     pub(crate) poles: usize,
     pub(crate) bass_compensation: f64,
     pub(crate) fm: f64,
+    pub(crate) uneven: f64,
+    pub(crate) peak: GrowlPeak,
 }
 
 impl TypeSettings {
     /// What every filter has before its type works out its own: the shared cutoff and Env amount, all four poles, no
-    /// bass given back and no Filter FM.
+    /// bass given back, no Filter FM, matched halves and a hard peak.
     pub(crate) fn of(common: &CompiledCommon) -> TypeSettings {
         TypeSettings {
             cutoff: common.cutoff,
@@ -188,6 +202,8 @@ impl TypeSettings {
             poles: STAGES,
             bass_compensation: 0.0,
             fm: 0.0,
+            uneven: 0.0,
+            peak: GrowlPeak::Hard,
         }
     }
 }
@@ -222,6 +238,8 @@ pub struct CompiledFilter {
     pub(crate) push: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
     pub(crate) ladder: CompiledLadder,
+    /// Growl's own settings: Drive's gains, its unit, seeded by the instrument and scaled by Uneven, and its Peak.
+    pub(crate) growl: CompiledGrowl,
     /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, the classic modification.
     pub(crate) fm: f64,
     pub(crate) rate: f64,
@@ -232,6 +250,8 @@ pub struct CompiledFilter {
 pub struct FilterState {
     /// The Diode filter's own circuit, the acid bass's (`diode/`), made the first time it plays.
     acid: Option<AcidFilterState>,
+    /// Growl's circuit (`growl/`), made the first time it plays.
+    growl: Option<GrowlState>,
     multimode: MultimodeState,
     ladder: LadderState,
 }
@@ -301,6 +321,7 @@ impl CompiledFilter {
     /// its parts.
     pub fn seed_unit(&mut self, seed: u64) {
         self.ladder.unit = StageUnit::seeded(seed, &ladder::SPREAD);
+        self.growl.seed(seed);
     }
 
     /// The filter a part's data holds, or None for none or the low-pass gate.
@@ -324,6 +345,7 @@ impl CompiledFilter {
             key_track: common.key_track,
             push: (1.0 + common.drive * MOST_DRIVE) * push,
             ladder: CompiledLadder::new(common.drive, own.bass_compensation, own.poles),
+            growl: CompiledGrowl::new(common.drive, own.uneven, own.peak, mode),
             fm: own.fm,
             rate,
         }
@@ -348,6 +370,10 @@ impl CompiledFilter {
                 acid.prepare(tuned.cutoff, tuned.resonance, rate);
                 acid.process(input, self.push)
             }
+            FilterType::Growl => {
+                let growl = state.growl.get_or_insert_with(|| GrowlState::new(rate));
+                growl.process(&self.growl, tuned, sample)
+            }
             FilterType::Multimode => {
                 let settings = CompiledMultimode { mode: self.mode, push: self.push };
                 state.multimode.process(settings, tuned, sample)
@@ -364,8 +390,8 @@ mod tests {
         decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, SECOND, TWO_SECONDS,
     };
     use crate::synth::filters::testing::{
-        largest_difference, moved, part, part_at, swept_saw, MEASURED_NOTE, TONE_LEVEL,
-        TRIED_CUTOFF,
+        is_steady, largest_difference, measured_filters, moved, part, part_at, swept_saw,
+        MEASURED_NOTE, TONE_LEVEL, TRIED_CUTOFF,
     };
     use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
@@ -389,11 +415,7 @@ mod tests {
     fn no_filter_rings_on_by_itself() {
         let dies_within = SECOND + SECOND;
         let (rung_out, low, high) = (1e-4, 80.0, 8000.0);
-        for kind in REGISTRY
-            .iter()
-            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
-            .map(|entry| entry.name)
-        {
+        for kind in filter_names() {
             for cutoff in [low, TRIED_CUTOFF, high] {
                 let filter = part_at(kind, 1.0, 1.0, cutoff);
                 let late = loudest_after_ringing(&filter, dies_within);
@@ -410,11 +432,7 @@ mod tests {
     fn no_filter_rings_on_after_its_resonance_is_swept_at_audio_rate() {
         let (hertz, half, rung_out) = (2_000.0, 0.5, 1e-4);
         let (swept_for, dies_within) = (HALF_SECOND, SECOND + SECOND);
-        for kind in REGISTRY
-            .iter()
-            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
-            .map(|entry| entry.name)
-        {
+        for kind in filter_names() {
             let filter = part_at(kind, half, 1.0, TRIED_CUTOFF);
             let mut state = FilterState::default();
             let mut late: f64 = 0.0;
@@ -434,11 +452,7 @@ mod tests {
     #[test]
     fn every_filter_stays_finite_under_a_wild_sweep() {
         let (sweep_octaves, sweep_samples, input_step, bound) = (8.0, 300.0, 0.37, 16.0);
-        for kind in REGISTRY
-            .iter()
-            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
-            .map(|entry| entry.name)
-        {
+        for kind in filter_names() {
             let filter = part(kind, 1.0);
             let mut state = FilterState::default();
             for place in 0..SECOND {
@@ -457,9 +471,12 @@ mod tests {
         use crate::dsp::spectrum::stray_decibels;
         let (hertz, loud, resonance, open) = (5_003, 0.9, 0.6, 9000.0);
         let (clean, diode) = (-40.0, -30.0);
-        for (kind, most_stray) in
-            [(spec::LADDER, clean), (spec::MULTIMODE, clean), (spec::DIODE, diode)]
-        {
+        for (kind, most_stray) in [
+            (spec::LADDER, clean),
+            (spec::MULTIMODE, clean),
+            (spec::DIODE, diode),
+            (growl::constants::NAME, clean),
+        ] {
             let filter = part_at(kind, resonance, 1.0, open);
             let mut state = FilterState::default();
             let out: Vec<f32> = (0..TWO_SECONDS)
@@ -490,12 +507,71 @@ mod tests {
         decibels(rms(&out[HALF_SECOND..]))
     }
 
+    /// The filters that run here, each by its name.
+    fn filter_names() -> impl Iterator<Item = &'static str> {
+        REGISTRY
+            .iter()
+            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
+            .map(|entry| entry.name)
+    }
+
+    /// Every filter at the shared settings' defaults plays a saw about as loud as the others: within 2 dB of their
+    /// mean.
+    #[test]
+    fn every_filter_plays_about_as_loud_as_the_others() {
+        use crate::dsp::PERCENT;
+        let within = 2.0;
+        let resonance = STARTING_RESONANCE as f64 / PERCENT;
+        let levels: Vec<(&str, f64)> = filter_names()
+            .map(|kind| (kind, saw_level(&part_at(kind, resonance, 0.0, STARTING_CUTOFF as f64))))
+            .collect();
+        let mean = levels.iter().map(|(_, level)| level).sum::<f64>() / levels.len() as f64;
+        for (kind, level) in levels {
+            assert!((level - mean).abs() < within, "{kind}: {level:.1} dB against {mean:.1} dB");
+        }
+    }
+
+    /// The shape of a resonant, driven saw's spectrum through a filter: each third octave's level.
+    fn spectrum_shape(kind: &str) -> Vec<f64> {
+        use crate::dsp::spectrum::band_decibels;
+        let (resonance, drive, hertz) = (0.9, 0.5, 110.0);
+        let filter = part_at(kind, resonance, drive, TRIED_CUTOFF);
+        let mut state = FilterState::default();
+        let out: Vec<f64> = (0..TWO_SECONDS)
+            .map(|place| {
+                filter.process(
+                    &mut state,
+                    saw(hertz, TONE_LEVEL, place),
+                    FilterModulation::default(),
+                )
+            })
+            .collect();
+        band_decibels(&out, SECOND)
+    }
+
+    /// No two filters sound alike: through any two, a resonant, driven saw's spectrum differs by at least 3 dB in some
+    /// third octave.
+    #[test]
+    fn no_two_filters_sound_alike() {
+        let least_apart = 3.0;
+        let shapes: Vec<(&str, Vec<f64>)> =
+            filter_names().map(|kind| (kind, spectrum_shape(kind))).collect();
+        for (place, (first, first_shape)) in shapes.iter().enumerate() {
+            for (second, second_shape) in &shapes[place + 1..] {
+                let apart = first_shape
+                    .iter()
+                    .zip(second_shape)
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0.0, f64::max);
+                assert!(apart > least_apart, "{first} and {second}: {apart:.1} dB apart");
+            }
+        }
+    }
+
     #[test]
     fn drive_makes_no_filter_quieter() {
         let (low, high, most_lost) = (0.5, 0.9, 0.5);
-        let filters =
-            REGISTRY.iter().filter(|entry| matches!(entry.build, FilterChoice::Filter(_)));
-        for kind in filters.map(|entry| entry.name) {
+        for kind in filter_names() {
             for resonance in [0.0, low, high] {
                 let level = |drive: f64| saw_level(&part_at(kind, resonance, drive, TRIED_CUTOFF));
                 let lost = level(0.0) - level(1.0);
@@ -505,18 +581,21 @@ mod tests {
     }
 
     /// Every filter's coefficients are worked out by the quick prewarped tangent and exp2 rather than the library's
-    /// tangent and general power, and sound the same: at every measured setting, its cutoff swept at audio rate, each
-    /// filter's sound strays from the library's by under -120 dB of its level.
+    /// tangent and general power, and sound the same: at every measured setting where the filter's motion is steady,
+    /// its cutoff swept at audio rate, each filter's sound strays from the library's by under -120 dB of its level.
+    /// Where a nudge of its cutoff by a part in a trillion already moves its sound, as a hard-driven Growl's at a high
+    /// Q, its samples cannot judge the curves; at least most of the measured settings are steady.
     #[test]
     fn every_filter_with_the_quick_curves_sounds_the_same() {
-        let unheard = -120.0;
-        for kind in REGISTRY
-            .iter()
-            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
-            .map(|entry| entry.name)
-        {
+        let (unheard, least_steady_share) = (-120.0, 0.75);
+        for kind in filter_names() {
+            let measured = measured_filters(kind);
+            let steady: Vec<CompiledFilter> =
+                measured.iter().copied().filter(|filter| is_steady(filter, unheard)).collect();
+            let share = steady.len() as f64 / measured.len() as f64;
+            assert!(share >= least_steady_share, "{kind}: {share:.2} of its settings steady");
             let largest =
-                largest_difference(kind, |filter, level| exactly(|| swept_saw(filter, level)));
+                largest_difference(&steady, |filter, level| exactly(|| swept_saw(filter, level)));
             assert!(largest < unheard, "{kind}: {largest:.1} dB");
         }
     }

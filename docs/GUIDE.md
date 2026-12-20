@@ -160,6 +160,7 @@ llamatron's built-in synthesizers.
 | --- | --- |
 | [Filters](synths/FILTERS.md) | Darker or brighter, and every type of filter. |
 | [Diode](synths/filters/DIODE.md) | The squelchy filter of acid bass lines. |
+| [Growl](synths/filters/GROWL.md) | An aggressive two-pole filter that tears loud notes. |
 | [Ladder](synths/filters/LADDER.md) | The warm filter of classic monosynths. |
 | [Low-pass Gate](synths/filters/LOW_PASS_GATE.md) | A filter and an amp in one. |
 | [Multimode](synths/filters/MULTIMODE.md) | Low-pass, high-pass, band-pass or notch. |

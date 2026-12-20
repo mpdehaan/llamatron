@@ -6,3 +6,6 @@
 
 pub const MSG_CUTOFF: &str = "Cutoff";
 pub(crate) const MSG_ENV_AMOUNT: &str = "Env amount";
+/// The names of the outputs more than one type's Mode offers.
+pub(crate) const MSG_LOW_PASS: &str = "Low-pass";
+pub(crate) const MSG_BAND_PASS: &str = "Band-pass";

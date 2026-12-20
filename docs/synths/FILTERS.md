@@ -23,6 +23,13 @@ and makes the peak sing. A higher Env amount sweeps further and starts lower.
 
 See [Diode](filters/DIODE.md).
 
+## Growl
+
+An aggressive two-pole filter, low-pass or band-pass. Loud notes tear, the more
+the lower the cutoff, and a driven peak drops in pitch and clips.
+
+See [Growl](filters/GROWL.md).
+
 ## Ladder
 
 The warm filter of classic monosynths. Loud notes darken and thicken, and

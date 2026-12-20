@@ -264,8 +264,8 @@ mod tests {
     use crate::dsp::testing::{decibels, sine, HALF_SECOND, RATE, SECOND, TWO_SECONDS};
     use crate::dsp::OCTAVE;
     use crate::synth::filters::testing::{
-        filter_data, largest_difference, loudness, part, part_at, swept_saw, TONE_LEVEL,
-        TRIED_CUTOFF,
+        filter_data, largest_difference, loudness, measured_filters, part, part_at, swept_saw,
+        TONE_LEVEL, TRIED_CUTOFF,
     };
     use crate::synth::filters::{CompiledFilter, FilterModulation, FilterState};
 
@@ -401,7 +401,7 @@ mod tests {
     #[test]
     fn a_ladder_solved_closely_sounds_the_same() {
         let (closest, most_passes, unheard) = (1e-13, 12, -120.0);
-        let largest = largest_difference(spec::LADDER, |filter, level| {
+        let largest = largest_difference(&measured_filters(spec::LADDER), |filter, level| {
             let closely = CompiledFilter {
                 ladder: filter.ladder.solved_closely(closest, most_passes),
                 ..*filter

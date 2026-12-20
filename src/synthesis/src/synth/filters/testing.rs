@@ -112,14 +112,26 @@ pub(crate) fn measured_filters(kind: &str) -> Vec<CompiledFilter> {
     filters
 }
 
-/// The largest a filter of a kind strays from a reference render of it, over the measured settings and levels, in
-/// decibels under the sound's level: the reference the swept saw at a level through the filter, as a test
-/// renders it more exactly. The settings are rendered side by side, one thread a setting.
+/// How far a nudge moves a filter's cutoff, as a share: a part in a trillion, far under any curve's own error.
+const NUDGE: f64 = 1e-12;
+
+/// Whether a filter's sound at its settings holds still under a nudge of its cutoff, straying by under a level: where
+/// it does not, its motion is chaotic there, as a driven circuit's at a high Q may be, and no change of how its
+/// coefficients are worked out can be judged by its samples.
+pub(crate) fn is_steady(filter: &CompiledFilter, unheard: f64) -> bool {
+    let nudged = |filter: &CompiledFilter, level: f64| {
+        swept_saw(&CompiledFilter { cutoff: filter.cutoff * (1.0 + NUDGE), ..*filter }, level)
+    };
+    largest_at(filter, &nudged) < unheard
+}
+
+/// The largest any of some filters strays from a reference render of it, over the measured levels, in decibels under
+/// the sound's level: the reference the swept saw at a level through the filter, as a test renders it more exactly.
+/// The filters are rendered side by side, one thread each.
 pub(crate) fn largest_difference(
-    kind: &str,
+    filters: &[CompiledFilter],
     reference: impl Fn(&CompiledFilter, f64) -> Vec<f64> + Sync,
 ) -> f64 {
-    let filters = measured_filters(kind);
     let reference = &reference;
     std::thread::scope(|scope| {
         let running: Vec<_> = filters
