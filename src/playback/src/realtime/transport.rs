@@ -16,6 +16,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_engine::pattern_plays::PlayingPlace;
+use llamatron_engine::realizer::draw_seed;
 use llamatron_math::mersenne_twister::MersenneTwister;
 #[cfg(feature = "testing")]
 use llamatron_math::mersenne_twister::Seed;
@@ -31,6 +32,8 @@ use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, marks, messages, named};
+#[cfg(feature = "testing")]
+use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
@@ -41,12 +44,12 @@ use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
 use crate::realtime::score::PlayableSong;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
-use crate::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
+use crate::sound_spec::{
+    fluid_channel_effects, mixers_spec, sound_seed, synth_spec, FluidChannels,
+};
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
-/// The range a play's seed is drawn from.
-const SEED_RANGE: i128 = 1 << 31;
 
 /// Why something did not start playing, as a problem in playing it says: under the title of what cannot play.
 pub fn cannot_play(problem: String) -> Refused {
@@ -383,6 +386,18 @@ impl Transport {
         self.seeds = Some(MersenneTwister::new(Seed::Whole(seed.into())));
     }
 
+    /// The seed of the play now or last, which its draws take, or None before the first play.
+    #[cfg(feature = "testing")]
+    pub fn play_seed(&self) -> Option<i64> {
+        self.seed
+    }
+
+    /// The play's seed the built-in sound was given last, or None while no sender is open.
+    #[cfg(feature = "testing")]
+    pub fn sound_play_seed(&self) -> Option<PlaySeed> {
+        self.sender.as_ref()?.play_seed()
+    }
+
     /// Whether a listening page's preview plays.
     pub fn is_previewing(&self) -> bool {
         self.previewing && self.is_playing()
@@ -503,10 +518,11 @@ impl Transport {
         routes: Vec<(TrackId, TrackOutput)>,
     ) -> Result<f64, String> {
         let playing = self.is_playing();
-        if !playing || self.seed.is_none() {
-            let seeds = self.seeds.get_or_insert_with(MersenneTwister::unseeded);
-            self.seed = Some(seeds.randrange(0, SEED_RANGE, 1) as i64);
-        }
+        let seed = match self.seed {
+            Some(seed) if playing => seed,
+            _ => draw_seed(self.seeds.get_or_insert_with(MersenneTwister::unseeded)),
+        };
+        self.seed = Some(seed);
         let mut ports: Vec<OpenedPort> = Vec::new();
         for (_, route) in &routes {
             if !ports.iter().any(|port| port.name == route.port) {
@@ -535,6 +551,7 @@ impl Transport {
         let score = PlayableSong::new(setlist, song, &routes, self.seed)
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
+        sender.set_play_seed(sound_seed(seed));
         sender.set_sounds(&sounds(document, &routes).map_err(ValueError::into_message)?);
         let mixers = mixers_spec(song, &fluid_channels(song, &routes));
         sender.set_mixers(&mixers.map_err(ValueError::into_message)?);

@@ -23,6 +23,7 @@ use std::collections::BinaryHeap;
 
 use fading::FadeGain;
 use llamatron_synthesis::drums::HitSamples;
+use llamatron_synthesis::dsp::PlaySeed;
 use safety::OutputGuard;
 
 pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
@@ -80,6 +81,8 @@ pub struct AudioEngine {
     light_seconds: f64,
     /// Whether the instruments are shared by how heavy the work is, as playing must, or always.
     sharing: Sharing,
+    /// The play's seed, mixed into the seeds of every instrument and mixer put in place.
+    play_seed: PlaySeed,
 }
 
 /// How a block's instruments are shared among the helper threads: by how heavy the work is, as playing must to keep
@@ -119,6 +122,7 @@ impl AudioEngine {
             shares: true,
             light_seconds: 0.0,
             sharing: Sharing::ByLoad,
+            play_seed: PlaySeed::default(),
         }
     }
 

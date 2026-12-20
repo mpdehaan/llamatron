@@ -8,6 +8,7 @@ pub(crate) mod mixer;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject;
+use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::mixers::{MixerPlace, SUBMIXERS};
 use llamatron_synthesis::song_mixers::SongMixers;
@@ -127,13 +128,13 @@ impl Mixers {
         }
     }
 
-    /// Seed what wanders in each mixer's effects, each mixer by its own place.
-    pub(crate) fn seed(&mut self) {
+    /// Seed what wanders in each mixer's effects, each mixer by its own place and the play's seed.
+    pub(crate) fn seed(&mut self, play: PlaySeed) {
         for (place, mixer) in self.every_mut().enumerate() {
-            mixer.seed(place as u64);
+            mixer.seed(play.mixed(place as u64));
         }
         for (channel, chain) in self.fluid_effects.iter_mut().enumerate() {
-            chain.seed(FLUID_SEEDS + channel as u64);
+            chain.seed(play.mixed(FLUID_SEEDS + channel as u64));
         }
     }
 

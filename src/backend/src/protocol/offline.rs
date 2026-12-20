@@ -2,15 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What playback asks of the offline renderer, which plays a WAV export's built-in and FluidSynth tracks into
-//! samples: the instruments' sounds, the mixers, notes and MIDI timed from zero, FluidSynth, the render and closing.
+//! samples: the export's seed, the instruments' sounds, the mixers, notes and MIDI timed from zero, FluidSynth, the
+//! render and closing.
 
 use llamatron_core::data::Data;
+use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::protocol::FluidSetup;
 
 /// One request playback hands the offline renderer.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RenderRequest {
+    /// The seed of the export's sound, for the instruments, mixers and drums' hits sent after it.
+    PlaySeed(PlaySeed),
     Instrument {
         number: usize,
         sound: Data,

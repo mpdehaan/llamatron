@@ -22,7 +22,7 @@ use llamatron_math::constants::units;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::drums::HitSamples;
-use llamatron_synthesis::dsp::MOST_FRAMES;
+use llamatron_synthesis::dsp::{PlaySeed, MOST_FRAMES};
 
 use crate::audio::clock;
 use crate::constants::audio::STEREO;
@@ -72,6 +72,8 @@ pub enum AudioCommand {
         number: usize,
         patch: Box<Patch>,
     },
+    /// The seed of a new play's sound, for the instruments and mixers that come after it.
+    PlaySeed(PlaySeed),
     /// The song's mixers, compiled off the audio thread.
     Mixers(Box<Mixers>),
     Fluid(Box<Fluid>),
@@ -570,6 +572,7 @@ impl Callback {
                 self.engine.forget(first, last, sample);
             }
             AudioCommand::Instrument { number, patch } => self.engine.set_instrument(number, patch),
+            AudioCommand::PlaySeed(seed) => self.engine.set_play_seed(seed),
             AudioCommand::Mixers(mixers) => self.engine.set_mixers(mixers),
             AudioCommand::Fluid(fluid) => self.engine.set_fluid(fluid),
             AudioCommand::Midi { when, status, first, second } => {

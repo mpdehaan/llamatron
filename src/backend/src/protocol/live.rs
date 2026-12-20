@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What playback asks of the live loop, the real-time sender: opening on its ports, the events to send, taking
-//! events back, silencing, the built-in instruments' sounds and the song's mixers, and closing.
+//! events back, silencing, a play's seed, the built-in instruments' sounds and the song's mixers, and closing.
 
 use llamatron_core::data::Data;
+use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
 use crate::protocol::FluidSetup;
@@ -26,6 +27,8 @@ pub enum LiveRequest {
     StopAll,
     /// Note offs, all notes off and all sound off on each port's place and channel.
     Silence(Vec<(usize, u8)>),
+    /// The seed of a new play's sound, for the sounds and mixers sent after it and the drums' hits.
+    PlaySeed(PlaySeed),
     Sounds(Vec<PortSound>),
     Mixers(Data),
     Close,

@@ -15,11 +15,13 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::errors::{ERR_CANT_EXPORT_TITLE, ERR_WAV_EXPORT_RUNNING};
 
 use crate::testing::constants::{
-    AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, WINDOW_TESTS_FOLDER,
+    AT_ONCE_FOLDERS, COMMAND_LINE_FOLDER, DIALOG_FOLDER, EXPORTS_FOLDER, FRESH_FOLDERS,
+    WINDOW_TESTS_FOLDER,
 };
 use crate::testing::test_window;
 use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::{choose, key};
+use crate::window::UiWindow;
 
 /// An empty folder of its own for one kind's export by one way of exporting.
 fn empty_folder(way: &str, kind: ExportKind) -> PathBuf {
@@ -43,21 +45,25 @@ fn files_in(folder: &Path) -> Vec<String> {
         .collect()
 }
 
+/// Choose a kind in the Export dialog, then a folder in the chooser.
+fn export_into(window: &mut UiWindow, kind: ExportKind, folder: &Path) {
+    let place = ExportKind::ALL.iter().position(|each| *each == kind).expect("an export kind");
+    window.perform(choose(Command::Export));
+    for _ in 0..place {
+        window.perform(key(Key::Down));
+    }
+    window.perform(key(Key::Enter));
+    window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(folder.display().to_string()) }));
+}
+
 /// Each kind chosen in the Export dialog, then a folder chosen, writes the current song's export of that kind into the
 /// folder, and the status names the kind by its short word and the folder it went to.
 #[test]
 fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
-    for (place, kind) in ExportKind::ALL.into_iter().enumerate() {
+    for kind in ExportKind::ALL {
         let mut window = test_window();
         let folder = empty_folder(DIALOG_FOLDER, kind);
-        window.perform(choose(Command::Export));
-        for _ in 0..place {
-            window.perform(key(Key::Down));
-        }
-        window.perform(key(Key::Enter));
-        window.perform(UiUserInput::Chosen(UiChosenPath {
-            path: Some(folder.display().to_string()),
-        }));
+        export_into(&mut window, kind, &folder);
         assert!(!files_in(&folder).is_empty(), "{kind:?} writes its files into the folder");
         assert!(!window.session.status().is_refusal, "{kind:?} is not refused");
         let folder = folder.display().to_string();
@@ -112,6 +118,24 @@ fn a_wav_export_started_while_another_runs_is_refused_and_the_one_running_writes
         }
     }
     assert_eq!(refused, 1, "the second export is refused, the first is not");
+}
+
+/// Two WAV exports of the same song, one after the other, sound apart, each export drawing a seed of its own for its
+/// draws and its built-in synths' sound: their files differ.
+#[test]
+fn two_wav_exports_of_the_same_song_sound_apart() {
+    let kind = ExportKind::Wav;
+    let mut window = test_window();
+    let exported: Vec<Vec<u8>> = FRESH_FOLDERS
+        .into_iter()
+        .map(|way| {
+            let folder = empty_folder(way, kind);
+            export_into(&mut window, kind, &folder);
+            let file = files_in(&folder).into_iter().next().expect("the WAV file");
+            std::fs::read(folder.join(file)).expect("the WAV file reads")
+        })
+        .collect();
+    assert_ne!(exported[0], exported[1], "the second export sounds apart from the first");
 }
 
 /// The command line's export writes every song of the set into the folder named, a line for each; run again, it stops

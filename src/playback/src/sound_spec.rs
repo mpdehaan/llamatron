@@ -2,19 +2,27 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the backend compiles: a built-in instrument's sound as it plays, with what playback alone knows beside it,
-//! its submixer, its pan and the note its drum is tuned from; and a song's mixers.
+//! its submixer, its pan and the note its drum is tuned from; a song's mixers; and the seed a play's sound takes.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
+use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::instrument_spec::InstrumentSpec;
 use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::oscillators;
+
+/// The seed a play's sound takes from the play's seed, the one its draws take: counted from the export comparisons'
+/// seed, which mixes nothing in, so that the sound their recorded answers hold is that seed's.
+pub fn sound_seed(seed: i64) -> PlaySeed {
+    PlaySeed::new((seed ^ COMPARISON_SEED) as u32)
+}
 
 /// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
 /// drums_from, the set's drum tuning note, refused where that is no MIDI note.

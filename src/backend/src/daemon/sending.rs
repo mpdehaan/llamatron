@@ -16,7 +16,7 @@ use std::sync::{mpsc, Arc, Mutex};
 
 use llamatron_core::data::Data;
 use llamatron_midi::NOTE_ON;
-use llamatron_synthesis::dsp::MILLISECONDS_A_SECOND;
+use llamatron_synthesis::dsp::{PlaySeed, MILLISECONDS_A_SECOND};
 
 use crate::audio::player::{AudioCommand, AudioStream};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
@@ -275,6 +275,10 @@ fn take(
             set_mixers(&mixers, sender);
             return;
         }
+        LiveRequest::PlaySeed(seed) => {
+            set_play_seed(seed, sender);
+            return;
+        }
         LiveRequest::Open(_) | LiveRequest::Close => {
             log::warn!("a sender request out of its place: an open after opening, or a close");
             return;
@@ -300,6 +304,16 @@ fn warm_hits(events: &[TimedEvent], ports: &[OpenedPort], hits: &Arc<Mutex<HitSt
             };
             hits.hit(&struck, rate);
         }
+    }
+}
+
+/// Give the drums' hits and the player a new play's seed, ahead of the sounds and mixers compiled from it.
+fn set_play_seed(seed: PlaySeed, sender: &mut SenderSession<'_>) {
+    if let Ok(mut hits) = sender.hits.lock() {
+        hits.set_play_seed(seed);
+    }
+    if let Some(player) = sender.player.as_mut() {
+        player.send(AudioCommand::PlaySeed(seed));
     }
 }
 

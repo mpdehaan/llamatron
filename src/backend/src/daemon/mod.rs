@@ -22,7 +22,7 @@ use std::time::Duration;
 use llamatron_core::data::Data;
 use llamatron_synthesis::drums::{self, DrumNote, HitSamples};
 use llamatron_synthesis::dsp::{
-    MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
+    PlaySeed, MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
 };
 
 use crate::constants::audio::STEREO;
@@ -80,14 +80,24 @@ pub struct DrumHitRequest {
     pub velocity: f64,
 }
 
-/// The drums' hits, rendered on this thread as notes arrive and kept, by instrument, pitch and velocity step.
+/// The drums' hits, rendered on this thread as notes arrive and kept, by instrument, pitch and velocity step, for the
+/// play's seed.
 #[derive(Default)]
 pub struct HitStore {
     drums: HashMap<usize, Drums>,
     hits: HashMap<(usize, i64, i64), HitSamples>,
+    seed: PlaySeed,
 }
 
 impl HitStore {
+    /// Take a new play's seed, the hits of the play before let go, so that each is rendered again from it.
+    pub fn set_play_seed(&mut self, seed: PlaySeed) {
+        if seed != self.seed {
+            self.hits.clear();
+            self.seed = seed;
+        }
+    }
+
     pub fn set_instrument(&mut self, number: usize, patch: &Patch) {
         self.hits.retain(|key, _| key.0 != number);
         match patch.drums() {
@@ -107,6 +117,7 @@ impl HitStore {
         let drum = self.drums.get(&instrument)?.drum(pitch)?;
         let step = velocity as i64 / VELOCITY_STEP;
         let key = (instrument, pitch.round() as i64, step);
+        let seed = self.seed;
         let hit = self.hits.entry(key).or_insert_with(|| {
             drums::render_hit(&DrumNote {
                 machine: drum.recipe,
@@ -114,6 +125,7 @@ impl HitStore {
                 pitch: drum.recipe_pitch(pitch),
                 velocity: (step * VELOCITY_STEP + VELOCITY_STEP / 2) as f64,
                 rate,
+                seed,
             })
         });
         Some(hit.clone())
@@ -210,6 +222,7 @@ pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRe
     while let Ok(request) = requests.recv() {
         match request {
             RenderRequest::Close => return 0,
+            RenderRequest::PlaySeed(seed) => renderer.set_play_seed(seed),
             RenderRequest::Instrument { number, sound } => renderer.set_instrument(number, &sound),
             RenderRequest::Mixers(mixers) => renderer.set_mixers(&mixers),
             RenderRequest::Notes(notes) => renderer.schedule_notes(&notes),
@@ -229,6 +242,12 @@ struct OfflineRenderer {
 }
 
 impl OfflineRenderer {
+    /// The seed of the export's sound, for the instruments, the mixers and the drums' hits sent after it.
+    fn set_play_seed(&mut self, seed: PlaySeed) {
+        self.engine.set_play_seed(seed);
+        self.hits.set_play_seed(seed);
+    }
+
     /// An instrument's sound, compiled for this rate, for the engine and the drums.
     fn set_instrument(&mut self, number: usize, sound: &Data) {
         let patch = compiled_patch(sound, self.rate);
@@ -290,10 +309,12 @@ impl OfflineRenderer {
         }
     }
 
-    /// Everything scheduled rendered, answering with the samples; the engine then starts afresh.
+    /// Everything scheduled rendered, answering with the samples; the engine then starts afresh, from the same play's
+    /// seed.
     fn render_samples(&mut self, seconds: f64) -> BackendAnswer {
         let answer = render_seconds(&mut self.engine, seconds);
         self.engine = AudioEngine::new(self.rate, None);
+        self.engine.set_play_seed(self.hits.seed);
         answer
     }
 }

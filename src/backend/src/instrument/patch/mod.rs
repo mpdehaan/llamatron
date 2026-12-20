@@ -29,7 +29,7 @@ use std::ops::Range;
 
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::{
-    CENTS_A_SEMITONE, MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
+    PlaySeed, Random, CENTS_A_SEMITONE, MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
 };
 use llamatron_synthesis::effects::chain::EffectChain;
 use llamatron_synthesis::effects::knobs::UNMOVED;
@@ -58,6 +58,8 @@ use crate::mixers::MixerSend;
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
+/// What the random numbers an instrument's notes draw start from, before the play's seed is mixed in.
+const NOTES_SEED: u64 = 101;
 /// How soon after a note's end the next must start to join it, where an instrument's notes that touch are one held
 /// note.
 const JOIN_SECONDS: f64 = 0.03;
@@ -139,13 +141,15 @@ pub(crate) const MOST_VOICES_AN_INSTRUMENT: usize = 64;
 pub(crate) const CONTROL_COUNT: usize = 128;
 
 impl Patch {
-    /// Seed what makes the instrument a unit of its own by its number: its filter's parts' spread, its oscillators'
-    /// drift, and the paths its Snails wander.
-    pub(crate) fn seed_unit(&mut self, number: usize) {
-        let seed = number as u64 + 1;
+    /// Seed what makes the instrument a unit of its own by its number and the play's seed: its filter's parts' spread,
+    /// its oscillators' drift, the paths its Snails wander and its effects' motion; and the random numbers its notes
+    /// draw, each note's start phases among them, by the play's seed.
+    pub(crate) fn seed_unit(&mut self, number: usize, play: PlaySeed) {
+        let seed = play.mixed(number as u64 + 1);
         self.lfos.seed(seed);
         self.effects.seed(seed);
         let modular = self.sound.modular_mut();
+        modular.random = Random::new(play.mixed(NOTES_SEED));
         if let Some(filter) = modular.filter.as_mut() {
             filter.seed_unit(seed);
         }

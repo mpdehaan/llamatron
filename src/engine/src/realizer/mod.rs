@@ -181,11 +181,19 @@ fn chords_in(clip: &Clip) -> i64 {
 }
 
 /// The fixed seeds a check plays a song from, so that its random parts make the same take on every run; playing or
-/// exporting for a person gives none, and every take differs. Every test, and the helper's view of a scene's notes, plays
+/// exporting for a person draws a fresh one, and every take differs. Every test, and the helper's view of a scene's notes, plays
 /// from the first; the helper's other comparisons play from the second, with which their recorded answers were made.
 pub const TEST_SEED: i64 = 7;
 
 pub const COMPARISON_SEED: i64 = 1;
+
+/// The range a play's or an export's seed is drawn from.
+const SEED_RANGE: i128 = 1 << 31;
+
+/// Draw the seed of a new play or export from a source of seeds: its draws and its sound both take it.
+pub fn draw_seed(seeds: &mut MersenneTwister) -> i64 {
+    seeds.randrange(0, SEED_RANGE, 1) as i64
+}
 
 /// The factors a generator step's seed is made with, so that it differs for every song, scene, track and place in the clip's generators.
 const SEED_SONG_FACTOR: i128 = 1_000_003;

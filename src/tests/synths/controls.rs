@@ -22,7 +22,7 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
-use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
@@ -654,6 +654,7 @@ fn every_drum_knob_changes_the_hit() {
                     pitch: note,
                     velocity: VELOCITY,
                     rate: RATE,
+                    seed: PlaySeed::default(),
                 })
             };
             let (low, high) = (hit_at(lowest), hit_at(highest));

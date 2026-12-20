@@ -38,7 +38,10 @@ working on it, so that a later export does not replace it.
 ## Export Contents
 
 An export plays every scene once, from the top, with all generators and
-grooves. Random choices are made again for every export.
+grooves. Random choices are made again for every export. The built-in synths'
+small variations, such as where each oscillator starts a note and how it
+drifts, also come out differently each time, as they do each time a song
+plays, so two WAV exports of a song never sound exactly alike.
 
 | In an export | What happens |
 | --- | --- |

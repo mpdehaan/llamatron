@@ -5,18 +5,25 @@
 
 use std::collections::BinaryHeap;
 
+use llamatron_synthesis::dsp::PlaySeed;
+
 use super::{AudioEngine, EngineEvent, FluidMidiEvent, Trash, MOST_EVENTS};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
 impl AudioEngine {
+    /// Take a new play's seed, which every instrument and the mixers put in place after it are seeded with.
+    pub fn set_play_seed(&mut self, seed: PlaySeed) {
+        self.play_seed = seed;
+    }
+
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.
     pub fn set_instrument(&mut self, number: usize, mut patch: Box<Patch>) {
         let Some(slot) = self.instruments.get_mut(number) else {
             return;
         };
-        patch.seed_unit(number);
+        patch.seed_unit(number, self.play_seed);
         if let Some(old) = slot.as_mut() {
             patch.carry_effects(old);
             // The sounding notes play on with the new instrument, as many as it has room for, the audio thread making and
@@ -34,7 +41,7 @@ impl AudioEngine {
 
     /// Put the song's mixers in place, the old ones thrown away, their effects going on from the old ones'.
     pub(crate) fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
-        mixers.seed();
+        mixers.seed(self.play_seed);
         mixers.carry(&mut self.mixers);
         let old = std::mem::replace(&mut self.mixers, mixers);
         self.throw_away(Trash::Mixers(old));

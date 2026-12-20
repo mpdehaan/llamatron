@@ -34,12 +34,13 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, named};
+use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::constants::environment;
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{fade_parts, tempo_parts, TrackOutput};
 use crate::realtime::transport::{fluid_channels, fluidsynth_port, routes};
-use crate::sound_spec::{mixers_spec, synth_spec};
+use crate::sound_spec::{mixers_spec, sound_seed, synth_spec};
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -95,9 +96,13 @@ pub fn fluidsynth_installed() -> bool {
     fluidsynth_library().is_some() && soundfont_path().is_file()
 }
 
-/// The current song played offline: its FluidSynth tracks and its built-in tracks through its mixers, its tail ended
-/// gently.
-pub fn render_song(document: &Document, grid: &ExportedSong) -> Result<RenderedSound, String> {
+/// The current song played offline from the seed its grid was played into clips from: its FluidSynth tracks and its
+/// built-in tracks through its mixers, its tail ended gently.
+pub fn render_song(
+    document: &Document,
+    grid: &ExportedSong,
+    seed: i64,
+) -> Result<RenderedSound, String> {
     let setlist = document.setlist();
     let instrument_of = |track: TrackId| instrument_of(document, track);
     let sounding: Vec<TrackId> =
@@ -132,6 +137,7 @@ pub fn render_song(document: &Document, grid: &ExportedSong) -> Result<RenderedS
     let song_seconds = song_seconds(grid).map_err(refusal)?;
     let mixers = mixers_spec(document.song(), &fluid_channels(document.song(), &routes));
     let song = OfflineSong {
+        seed: sound_seed(seed),
         built_in,
         fluid,
         mixers: mixers.map_err(ValueError::into_message)?,
@@ -227,9 +233,10 @@ fn refusal(error: RenderError) -> String {
     }
 }
 
-/// What the WAV export plays, as the backend's renderer takes it: the built-in tracks' sounds and notes, the FluidSynth
-/// tracks' MIDI, the song's mixers and how long to render.
+/// What the WAV export plays, as the backend's renderer takes it: the seed of its sound, the built-in tracks' sounds and
+/// notes, the FluidSynth tracks' MIDI, the song's mixers and how long to render.
 struct OfflineSong {
+    seed: PlaySeed,
     built_in: Vec<(Data, TimedTrack)>,
     fluid: Option<FluidPart>,
     mixers: Data,
@@ -250,7 +257,8 @@ fn needs_fluidsynth() -> String {
 /// The requests that tell the backend's renderer the song and render it: the mixers, each built-in track's sound and
 /// notes, FluidSynth with its SoundFont and MIDI, then the render.
 fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
-    let mut requests = vec![RenderRequest::Mixers(song.mixers.clone())];
+    let mut requests =
+        vec![RenderRequest::PlaySeed(song.seed), RenderRequest::Mixers(song.mixers.clone())];
     for (number, (sound, timed)) in song.built_in.iter().enumerate() {
         requests.push(RenderRequest::Instrument { number, sound: sound.clone() });
         requests.push(RenderRequest::Notes(offline_notes(number, timed)));

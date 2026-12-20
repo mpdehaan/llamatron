@@ -11,7 +11,8 @@
 //! flip sign at random. This part holds what every recipe shares, and the registry of them.
 //!
 //! A hit is rendered on the reader thread when its note arrives, never in the audio callback, and kept. Its noise is
-//! seeded by what it is, so that a replay and a WAV export match to the sample. Every hit ends alike: a DC-blocking high
+//! seeded by what it is and by the play's seed, so that one play's hits of a note match to the sample and another
+//! play's differ. Every hit ends alike: a DC-blocking high
 //! pass, a fade where it falls silent, and a gain so that its loudest moment peaks at -3 dB.
 
 mod acoustic_tom;
@@ -38,8 +39,8 @@ use std::sync::Arc;
 
 use crate::constants::spec;
 use crate::dsp::{
-    self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HALF,
-    MAX_CC_VALUE, MAX_VELOCITY, MIDDLE_C, OCTAVE, SEMITONES_AN_OCTAVE,
+    self, band_pass_pair, Biquad, PlaySeed, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE,
+    HALF, MAX_CC_VALUE, MAX_VELOCITY, MIDDLE_C, OCTAVE, SEMITONES_AN_OCTAVE,
 };
 use crate::registry::{self, RegistryEntry};
 
@@ -173,18 +174,20 @@ pub static REGISTRY: &[RegistryEntry<Build>] = &[
 #[cfg(test)]
 pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs", "text.rs"];
 
-/// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
+/// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, the sample rate and
+/// the play's seed.
 pub struct DrumNote<'a> {
     pub machine: &'a str,
     pub knobs: &'a [f64],
     pub pitch: f64,
     pub velocity: f64,
     pub rate: f64,
+    pub seed: PlaySeed,
 }
 
 /// One hit of a drum note; a machine no registry holds plays nothing, as every registry's name that builds nothing.
 pub fn render_hit(note: &DrumNote<'_>) -> HitSamples {
-    let DrumNote { machine, knobs, pitch, velocity, rate } = *note;
+    let DrumNote { machine, knobs, pitch, velocity, rate, seed: play } = *note;
     let knob = |place: usize| knobs.get(place).copied().unwrap_or(MIDDLE_KNOB) / MAX_CC_VALUE;
     let strike = DrumHitInputs {
         pitch: knob(PITCH_KNOB),
@@ -198,7 +201,7 @@ pub fn render_hit(note: &DrumNote<'_>) -> HitSamples {
     };
     let whole: Vec<String> = knobs.iter().map(|knob| format!("{}", *knob as i64)).collect();
     let seed = dsp::crc32(format!("{machine}:{}:{pitch}:{velocity}", whole.join(",")).as_bytes());
-    let mut noise = Random::new(seed as u64);
+    let mut noise = Random::new(play.mixed(u64::from(seed)));
     let Some(entry) = registry::entry(REGISTRY, machine) else {
         return Arc::new(Vec::new());
     };
@@ -320,6 +323,7 @@ mod tests {
                 pitch: MIDDLE_C,
                 velocity,
                 rate,
+                seed: PlaySeed::default(),
             });
             assert!(hit.len() > shortest_hit, "{machine}");
             let peak = hit.iter().fold(0.0_f32, |most, sample| most.max(sample.abs()));
@@ -334,7 +338,8 @@ mod tests {
         let (rate, velocity) = (48000.0, 100.0);
         let mut knobs = [MIDDLE_KNOB; SWEEP_KNOB + 1];
         knobs[place] = knob;
-        render_hit(&DrumNote { machine, knobs: &knobs, pitch: MIDDLE_C, velocity, rate })
+        let seed = PlaySeed::default();
+        render_hit(&DrumNote { machine, knobs: &knobs, pitch: MIDDLE_C, velocity, rate, seed })
     }
 
     /// The loudest sample of a hit between two moments.
@@ -391,6 +396,7 @@ mod tests {
             pitch: middle_c,
             velocity: loudest,
             rate,
+            seed: PlaySeed::default(),
         });
         let fundamental =
             KICK_LOWEST_HERTZ * OCTAVE.powf(KICK_OCTAVES * middle_knob / MAX_CC_VALUE);

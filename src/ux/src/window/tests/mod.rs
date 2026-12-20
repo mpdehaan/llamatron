@@ -46,6 +46,7 @@ use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
+use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW};
@@ -400,6 +401,27 @@ fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Active));
     window.perform(choose(Command::Stop));
     assert_eq!(top_button(&mut window, Command::Play), Some(Availability::Enabled));
+}
+
+/// Each Play draws a fresh seed, which the song's draws and its built-in synths' sound both take, so that Play, Stop
+/// and Play again sound apart: the second play's seed is another, and the sound is given each play's own.
+#[test]
+fn each_play_draws_a_fresh_seed_that_its_draws_and_its_sound_take() {
+    let mut window = test_window();
+    let mut play_and_stop = || {
+        window.perform(choose(Command::Play));
+        let transport = window.session.playback.transport();
+        let seeds = (transport.play_seed(), transport.sound_play_seed());
+        window.perform(choose(Command::Stop));
+        seeds
+    };
+    let (first, first_sound) = play_and_stop();
+    let (second, second_sound) = play_and_stop();
+    let first = first.expect("the first play's seed");
+    let second = second.expect("the second play's seed");
+    assert_ne!(first, second, "the second play draws another seed");
+    assert_eq!(first_sound, Some(sound_seed(first)), "the first play's sound takes its seed");
+    assert_eq!(second_sound, Some(sound_seed(second)), "the second play's sound takes its seed");
 }
 
 /// A launch that plays the song does so at the window's first tick, and one whose seconds are up asks the engine to

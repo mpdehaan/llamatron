@@ -158,7 +158,7 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
         std::process::id(),
         wav_count()
     ));
-    let exported = llamatron_exporters::wav::export(&document, &grid, &written);
+    let exported = llamatron_exporters::wav::export(&document, &grid, COMPARISON_SEED, &written);
     let bytes =
         exported.and_then(|()| std::fs::read(&written).map_err(|problem| problem.to_string()));
     // The file is the temporary folder's to clear where it cannot be removed.

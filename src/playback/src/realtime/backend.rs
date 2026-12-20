@@ -25,6 +25,7 @@ use llamatron_backend::sender::coremidi::destination_names;
 use llamatron_backend::sender::engine::TimedEvent;
 use llamatron_core::data::Data;
 use llamatron_strings::{errors, fill, named};
+use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::constants::{environment, playback};
 use crate::offline::{fluidsynth_path, soundfont_path};
@@ -110,6 +111,8 @@ pub struct BackendSender {
     sounds: HashMap<(String, i64), Data>,
     /// The mixers last sent, so that only a change is sent again.
     mixers: Option<Data>,
+    /// The play's seed last sent, which the sounds and mixers sent since are seeded with.
+    play_seed: Option<PlaySeed>,
     started: Instant,
     /// The synths' latest load report, kept by the thread that reads the sender's messages.
     load: Arc<SynthLoad>,
@@ -174,6 +177,7 @@ impl BackendSender {
             tags: HashMap::new(),
             sounds: HashMap::new(),
             mixers: None,
+            play_seed: None,
             started: Instant::now(),
             load: Arc::new(SynthLoad::default()),
         };
@@ -205,6 +209,24 @@ impl BackendSender {
     /// The seconds since the timeline's zero, the clock the events' seconds are on.
     pub fn now(&self) -> f64 {
         self.started.elapsed().as_secs_f64()
+    }
+
+    /// Give a new play's seed to the sound, so that every sound and the mixers given after it are sent again, seeded
+    /// with it; the seed sent last is sent no more.
+    pub fn set_play_seed(&mut self, seed: PlaySeed) {
+        if self.play_seed == Some(seed) {
+            return;
+        }
+        self.play_seed = Some(seed);
+        self.sounds.clear();
+        self.mixers = None;
+        self.send(LiveRequest::PlaySeed(seed));
+    }
+
+    /// The play's seed the sound was given last, or None before the first play.
+    #[cfg(feature = "testing")]
+    pub fn play_seed(&self) -> Option<PlaySeed> {
+        self.play_seed
     }
 
     /// Give the built-in ports' channels their sounds, sending only what changed.

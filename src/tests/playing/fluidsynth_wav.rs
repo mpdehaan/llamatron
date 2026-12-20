@@ -5,6 +5,7 @@
 //! effects on its own FX tab, so that a darkening effect in either makes the exported file darker.
 
 use llamatron_document::Document;
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_playback::offline::{fluidsynth_installed, render_song};
 use llamatron_tests::read_set;
@@ -27,7 +28,7 @@ fn exported(set: &str) -> (u32, Vec<f64>) {
 pub(crate) fn exported_set(setlist: &Setlist) -> (u32, Vec<f64>) {
     let grid = rendered(setlist);
     let document = Document::new(setlist.clone(), None);
-    let sound = render_song(&document, &grid).expect("the song plays offline");
+    let sound = render_song(&document, &grid, TEST_SEED).expect("the song plays offline");
     (sound.rate, sound.samples)
 }
 

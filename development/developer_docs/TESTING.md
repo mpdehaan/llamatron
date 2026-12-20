@@ -96,6 +96,14 @@ file:
 | `import` | Each MIDI export and each MIDI example imported again. |
 | `wav` | The WAV export of each song played only on the built-in synths, byte for byte, run when the synths, playback, the exporters or the examples change. |
 
+Every comparison plays from a fixed seed, so that its answer is the same on
+every run. A person's play or export draws a fresh seed each time, which the
+Realizer's random choices and the built-in synths' sound both take (each
+oscillator's start, drift, noise and the effects' wander), so that no two
+plays or exports are exactly alike. The `wav` step gives its fixed seed to
+both, and the sound counts its seeds from that one, so that a change to how
+the seed is carried leaves every recorded WAV answer as it was.
+
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers the sets on a
 thread for each core, so a step takes a second or two. The screens are held

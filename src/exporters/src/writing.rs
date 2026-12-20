@@ -1,15 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An export written: the open set's current song played into clips and written into a folder as a kind of export,
-//! its files named from the set's file and the song, a file of the same name written over.
+//! An export written: the open set's current song played into clips from a seed drawn afresh, which its sound also
+//! takes, and written into a folder as a kind of export, its files named from the set's file and the song, a file of
+//! the same name written over.
 
 use std::path::{Path, PathBuf};
 
 use llamatron_document::saving::save_as_offer;
 use llamatron_document::Document;
 use llamatron_engine::error::RenderError;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{draw_seed, SongRealizer};
+use llamatron_math::MersenneTwister;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -27,7 +29,9 @@ impl ExportKind {
         if song.track_names().is_empty() || song.scenes().is_empty() {
             return Err(errors::ERR_NOTHING_TO_EXPORT.to_string());
         }
-        let grid = SongRealizer::new(document.setlist(), song, None).render().map_err(said)?;
+        let seed = draw_seed(&mut MersenneTwister::unseeded());
+        let grid =
+            SongRealizer::new(document.setlist(), song, Some(seed)).render().map_err(said)?;
         let name = export_name(document);
         let files: Vec<MidiExport> = match self {
             ExportKind::LiveSet => {
@@ -44,7 +48,7 @@ impl ExportKind {
                 vec![song_file(&grid, &name, SongFileKind::GeneralMidi).map_err(said)?]
             }
             ExportKind::Wav => {
-                wav::export(document, &grid, &folder.join(self.file_name(&name)))?;
+                wav::export(document, &grid, seed, &folder.join(self.file_name(&name)))?;
                 Vec::new()
             }
         };

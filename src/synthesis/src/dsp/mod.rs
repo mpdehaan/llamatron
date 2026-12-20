@@ -272,6 +272,23 @@ pub(crate) fn band_pass_pair(center: f64, quality: f64, rate: f64) -> [Biquad; P
     [section, section]
 }
 
+/// The seed of one play's or one export's sound, mixed into the seeds an instrument's and a note's random sources start
+/// from, so that no two plays sound exactly alike. By default it mixes nothing in: the fixed seed the tests and the
+/// export comparisons play from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlaySeed(u32);
+
+impl PlaySeed {
+    pub fn new(seed: u32) -> PlaySeed {
+        PlaySeed(seed)
+    }
+
+    /// A seed of an instrument's or a note's own with this play's mixed in; each seed stays apart from every other.
+    pub fn mixed(self, seed: u64) -> u64 {
+        seed ^ u64::from(self.0)
+    }
+}
+
 /// A seeded random source, splitmix64, giving uniform and normal numbers, the same every time for one seed.
 pub struct Random {
     state: u64,

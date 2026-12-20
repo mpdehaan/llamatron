@@ -42,11 +42,9 @@ use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
-    BlockOutcome, CompiledSound, Patch, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT,
+    BlockOutcome, CompiledSound, Patch, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
 };
 use crate::mixers::MixerSend;
-
-const RANDOM_SEED: u64 = 101;
 
 /// The level every built-in instrument plays into its submixer at, against its own Volume: 14 dB down, so that a new
 /// built-in synth sits at about the loudness of FluidSynth's General MIDI piano playing the same notes (the user's
@@ -117,7 +115,7 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
         matrix,
         last_pitch: None,
         newest: u64::MAX,
-        random: Random::new(RANDOM_SEED),
+        random: Random::new(NOTES_SEED),
     }
 }
 
