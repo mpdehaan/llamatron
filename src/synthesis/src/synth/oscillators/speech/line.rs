@@ -104,6 +104,14 @@ impl Phrase {
         &self.sounds
     }
 
+    /// The phrase with every syllable alike, none stressed, as a talking machine says it.
+    pub fn evened(mut self) -> Phrase {
+        for spoken in &mut self.sounds {
+            spoken.stress = Stress::Unstressed;
+        }
+        self
+    }
+
     /// The phrase of words in order, each word's place counted among those that sound, with no pause at either end
     /// and one pause where several stand together.
     fn from_words(words: Vec<Word>) -> Phrase {

@@ -12,6 +12,7 @@
 //! (GPL-3.0-or-later) applies its consonants' `Vowelin` and `Vowelout` (SPEECH.md 3.5).
 
 use super::constants::sounds::{BREATH, VOICE_BAR};
+use super::constants::voices::{Delivery, VoiceRow};
 use super::intonation::spoken_pitch;
 use super::lengths::{is_noisy, lengths_of, SpeechTiming};
 use super::line::{Emphasis, Phrase, SpokenSound};
@@ -66,15 +67,27 @@ pub(crate) struct SaidFrames {
 }
 
 impl SaidFrames {
-    pub(crate) fn of(line: &str, timing: SpeechTiming, pitch: PitchSource) -> SaidFrames {
+    /// A line's frames in a voice: its syllables evened where the voice says them alike, and its spoken pitch's rise
+    /// and fall kept by the voice's share of it.
+    pub(super) fn of(
+        line: &str,
+        timing: SpeechTiming,
+        pitch: PitchSource,
+        voice: &VoiceRow,
+    ) -> SaidFrames {
         let Ok(phrase) = Phrase::from_line(line) else {
             return SaidFrames::default();
+        };
+        let phrase = match voice.delivery {
+            Delivery::Stressed => phrase,
+            Delivery::Even => phrase.evened(),
         };
         let frames = frames_of(&phrase, timing);
         let pitches = match pitch {
             PitchSource::Spoken => spoken_pitch(&frames, line.trim_end().ends_with(QUESTION_MARK)),
             PitchSource::Note => vec![0.0; frames.len()],
         };
+        let pitches = pitches.into_iter().map(|half_steps| half_steps * voice.intonation).collect();
         SaidFrames { frames, pitches }
     }
 }
@@ -351,6 +364,18 @@ mod tests {
 
     fn frame_count_of(line: &str, timing: SpeechTiming) -> usize {
         frames_of(&phrase(line), timing).len()
+    }
+
+    #[test]
+    fn a_voice_that_says_syllables_alike_stresses_none_and_holds_its_spoken_pitch_flat() {
+        use crate::synth::oscillators::speech::constants::voices::{PLAIN as PLAIN_VOICE, ROBOT_1};
+        let together = "together";
+        let said = |voice| SaidFrames::of(together, PLAIN, PitchSource::Spoken, voice);
+        let (plain, robot) = (said(&PLAIN_VOICE), said(&ROBOT_1));
+        assert!(plain.frames.iter().any(|frame| frame.stress == Stress::Stressed));
+        assert!(plain.pitches.iter().any(|half_steps| *half_steps != 0.0));
+        assert!(robot.frames.iter().all(|frame| frame.stress == Stress::Unstressed));
+        assert!(robot.pitches.iter().all(|half_steps| *half_steps == 0.0));
     }
 
     #[test]

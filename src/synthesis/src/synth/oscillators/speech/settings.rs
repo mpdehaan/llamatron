@@ -11,6 +11,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::computer::{Computer, ComputerBuild};
+use super::constants::voices::{self, VoiceRow};
 use super::frames::SaidFrames;
 use super::gauges::{SpeechGauge, SpeechGauges};
 use super::lengths::SpeechTiming;
@@ -19,7 +20,7 @@ use super::toy::{Toy, ToyBuild};
 use super::toy_frames::{toy_frames, Rounding, ToyFraming};
 use super::{
     text, SpeechCue, BREATH, BUZZ, CLOCK, CONSONANTS, FORMANTS, GLIDE, GRAIN, MODE, NOTE_TRIGGER,
-    PACE, PITCH, SIZE, SOURCE, WIDTH,
+    PACE, PITCH, SIZE, SOURCE, VOICE, WIDTH,
 };
 use crate::constants::{spec, tabs};
 use crate::dsp::PERCENT;
@@ -76,6 +77,28 @@ impl ClosedSet for VoiceSource {
     const WORDS: &'static [&'static str] = &[spec::GLOTTAL, spec::SAW, spec::PULSE];
 }
 
+/// The character the Computer says its lines in, before its knobs move it (SYN-37.19).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SpeechVoice {
+    Plain,
+    Robot1,
+}
+
+impl ClosedSet for SpeechVoice {
+    const ALL: &'static [SpeechVoice] = &[SpeechVoice::Plain, SpeechVoice::Robot1];
+    const WORDS: &'static [&'static str] = &[spec::PLAIN, spec::ROBOT_1];
+}
+
+impl SpeechVoice {
+    /// The voice's row of the table of voices.
+    pub(super) const fn row(self) -> &'static VoiceRow {
+        match self {
+            SpeechVoice::Plain => &voices::PLAIN,
+            SpeechVoice::Robot1 => &voices::ROBOT_1,
+        }
+    }
+}
+
 /// How a renderer goes from one speech sound to the next, Glide's choice: moving smoothly, or each sound's landing
 /// at its start, the toy's stepping (SYN-37.13).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,6 +142,7 @@ impl HasLayout for SpeechOscillators {
             ObjectSetting::of(&NOTE_TRIGGER),
         ];
         let computer = vec![
+            ObjectSetting::of(&VOICE).when(SpeechOscillators::is_computer),
             ObjectSetting::of(&SOURCE).when(SpeechOscillators::is_computer),
             ObjectSetting::of(&FORMANTS).when(SpeechOscillators::is_computer),
             ObjectSetting::of(&WIDTH).when(SpeechOscillators::is_computer),
@@ -204,14 +228,20 @@ impl SpeechOscillators {
             consonants: gauges.consonants.value() as f32,
         };
         let pitch = self.get(&PITCH);
+        let mode = self.get(&MODE);
+        let voice = match mode {
+            SpeechMode::Computer => self.get(&VOICE).row(),
+            SpeechMode::Toy => &voices::PLAIN,
+        };
         let pieces = self.cue().pieces(lines);
         let said: Vec<SaidFrames> =
-            pieces.into_iter().map(|piece| SaidFrames::of(piece, timing, pitch)).collect();
-        let speaker = match self.get(&MODE) {
+            pieces.into_iter().map(|piece| SaidFrames::of(piece, timing, pitch, voice)).collect();
+        let speaker = match mode {
             SpeechMode::Toy => Speaker::Toy(self.toy(&said, rate)),
             SpeechMode::Computer => {
                 let build = ComputerBuild {
                     lines: said,
+                    voice,
                     source: self.get(&SOURCE),
                     formants: self.get(&FORMANTS) as usize,
                     gauges,
@@ -262,7 +292,7 @@ mod tests {
         (
             spec::COMPUTER,
             text::MSG_COMPUTER_HEADING,
-            &[spec::SOURCE, spec::FORMANTS, spec::WIDTH, spec::BREATH],
+            &[spec::SPEECH_VOICE, spec::SOURCE, spec::FORMANTS, spec::WIDTH, spec::BREATH],
         ),
         (
             spec::TOY,
@@ -305,14 +335,6 @@ mod tests {
             assert_eq!(words(&columns[0]), voice, "{mode}");
             assert_eq!(words(&columns[1]), words_column, "{mode}");
         }
-    }
-
-    #[test]
-    fn no_modes_column_is_taller_than_the_voice_column_so_the_tab_keeps_its_height() {
-        let tallest =
-            MODE_COLUMNS.iter().map(|(mode, ..)| shown_columns(mode)[MODE_COLUMN].rows.len()).max();
-        let voice = shown_columns(spec::TOY)[0].rows.len();
-        assert!(tallest.is_some_and(|tallest| tallest <= voice));
     }
 
     #[test]

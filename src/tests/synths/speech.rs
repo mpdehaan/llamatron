@@ -497,6 +497,22 @@ fn the_computers_vowels_stand_near_klatts_formants() {
     }
 }
 
+/// Robot 1, the talking machine, says hod's vowel through eSpeak NG's UniversalRobot formants: its F1 at 75% of
+/// Plain's and its F2 at 90%, each within 10%, with the Glottal pulse.
+#[test]
+fn robot_1_says_its_vowels_through_the_talking_machines_formants() {
+    let (within, hod_place) = (0.1, 2);
+    let hod = KLATT_VOWELS[hod_place].0;
+    let (first_share, second_share) = (0.75, 0.90);
+    let glottal = (spec::SOURCE, text(spec::GLOTTAL));
+    let plain = vowel_formants(hod, &computer(std::slice::from_ref(&glottal)));
+    let robot = (spec::SPEECH_VOICE, text(spec::ROBOT_1));
+    let said = vowel_formants(hod, &computer(&[glottal, robot]));
+    let shares = (said.0 / plain.0, said.1 / plain.1);
+    let is_near = |share: f64, wanted: f64| (share / wanted - 1.0).abs() < within;
+    assert!(is_near(shares.0, first_share) && is_near(shares.1, second_share), "{shares:?}");
+}
+
 /// Toy at its defaults says a line as loud as the Computer, so that choosing either plays as loud as the piano the
 /// Computer is matched to (SYNTHS.md): over the notes of a tune from A3 to C5, the loudness match's register, the two
 /// stand within 1 LU on average. Measured: the Computer 0.04 LU under Toy, each note within 1.7 LU.

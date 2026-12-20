@@ -33,7 +33,9 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 use llamatron_strings::marks;
 
-use self::settings::{PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, VoiceSource};
+use self::settings::{
+    PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, SpeechVoice, VoiceSource,
+};
 use super::{
     offers, tuned, type_move, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony,
     Suitability, OSCILLATORS_TYPE,
@@ -92,6 +94,9 @@ pub(crate) static BREATH: Setting<WholeKind> =
 pub(crate) static GRAIN: Setting<ChoiceKind<SpeechGrain>> =
     Setting::new(spec::SPEECH_GRAIN, text::MSG_GRAIN, ChoiceKind::named(text::MSG_GRAIN_NAMES))
         .defaulting_to(SpeechGrain::FourBit);
+pub(crate) static VOICE: Setting<ChoiceKind<SpeechVoice>> =
+    Setting::new(spec::SPEECH_VOICE, text::MSG_VOICE, ChoiceKind::named(text::MSG_VOICE_NAMES))
+        .defaulting_to(SpeechVoice::Plain);
 pub(crate) static SOURCE: Setting<ChoiceKind<VoiceSource>> =
     Setting::new(spec::SOURCE, text::MSG_SOURCE, ChoiceKind::named(text::MSG_SOURCE_NAMES))
         .defaulting_to(VoiceSource::Saw);

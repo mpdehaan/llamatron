@@ -6,4 +6,5 @@
 pub(super) mod chip;
 pub(super) mod letter_rules;
 pub(super) mod sounds;
+pub(super) mod voices;
 pub(super) mod words;

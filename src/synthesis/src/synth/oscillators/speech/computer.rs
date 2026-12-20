@@ -14,6 +14,7 @@
 use std::f64::consts::{PI, TAU};
 
 use super::constants::sounds::KLATT_PEAK;
+use super::constants::voices::VoiceRow;
 use super::frames::{Frame, SaidFrames, FRAME_LENGTH};
 use super::gauges::{MovedGauges, SpeechGauges, SpeechMoves};
 use super::glottal::{GlottalSource, RD_STEPS};
@@ -103,6 +104,7 @@ const QUIET: f64 = 1e-6;
 /// Mod Matrix moves, and Glide.
 pub(crate) struct ComputerBuild {
     pub(crate) lines: Vec<SaidFrames>,
+    pub(super) voice: &'static VoiceRow,
     pub(crate) source: VoiceSource,
     pub(crate) formants: usize,
     pub(crate) gauges: SpeechGauges,
@@ -364,6 +366,10 @@ impl Computer {
                 None if place < NOISE_PEAK => FIXED_UPPER[place - FORMANT_COUNT],
                 None if place == NOISE_PEAK => hertz(noise_peak),
                 None => TOP[place - TOP_FROM],
+            };
+            let (frequency, bandwidth) = match self.built.voice.frequencies.get(place) {
+                Some(share) => (frequency * share, bandwidth * self.built.voice.widths[place]),
+                None => (frequency, bandwidth),
             };
             let highest = self.rate * HIGHEST_FORMANT_SHARE;
             *target = ((frequency * scale).min(highest), bandwidth.max(LEAST_BANDWIDTH) * scale);

@@ -15,6 +15,10 @@ pub(crate) static MSG_MODE_NAMES: &[(&str, &str)] =
     &[(spec::COMPUTER, "Computer"), (spec::TOY, "Toy")];
 pub(crate) const MSG_COMPUTER_HEADING: &str = "COMPUTER";
 pub(crate) const MSG_TOY_HEADING: &str = "TOY";
+pub(crate) const MSG_VOICE: &str = "Voice";
+/// Each Voice's name (SYN-37.19).
+pub(crate) static MSG_VOICE_NAMES: &[(&str, &str)] =
+    &[(spec::PLAIN, "Plain"), (spec::ROBOT_1, "Robot 1")];
 pub(crate) const MSG_SOURCE: &str = "Source";
 pub(crate) static MSG_SOURCE_NAMES: &[(&str, &str)] =
     &[(spec::GLOTTAL, "Glottal"), (spec::SAW, "Saw"), (spec::PULSE, "Pulse")];
