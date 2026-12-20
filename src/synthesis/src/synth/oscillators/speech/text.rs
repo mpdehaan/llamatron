@@ -27,6 +27,7 @@ pub(crate) const MSG_SIZE: &str = "Size";
 pub(crate) const MSG_GLIDE: &str = "Glide";
 pub(crate) const MSG_PACE: &str = "Pace";
 pub(crate) const MSG_CONSONANTS: &str = "Consonants";
+pub(crate) const MSG_NOTE_TRIGGER: &str = "Note trigger";
 pub(crate) const MSG_BUZZ: &str = "Buzz";
 pub(crate) const MSG_BREATH: &str = "Breath";
 pub(crate) const MSG_GRAIN: &str = "Grain";

@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Speech's reading of known lines: their sounds, their stresses and their refusals.
+//! Speech's reading of known lines: their words, their sounds, their stresses and their refusals.
 
 use super::constants::words::{EXCEPTIONS, LETTER_NAMES};
-use super::line::{Emphasis, Phrase, SpokenSound};
+use super::line::{words_of, Emphasis, Phrase, SpokenSound};
 use super::sounds::sounds_of_names;
 use super::stress::Stress;
+use super::SpeechCue;
 
 const ONE_TWO_THREE: &str = "one two three";
 /// The mark the tests write after a stressed sound's name.
@@ -22,6 +23,26 @@ fn names_of(line: &str) -> String {
         format!("{}{mark}", spoken.sound.row().name)
     };
     phrase.sounds().iter().map(name).collect()
+}
+
+#[test]
+fn note_triggers_words_are_the_runs_between_spaces_sounds_between_slashes_kept_whole() {
+    let line = "  3, 2,  say /h@ l'ow/ now ";
+    let words = ["3,", "2,", "say", "/h@ l'ow/", "now"];
+    assert_eq!(words_of(line), words);
+    assert!(words_of(" ").is_empty(), "a line of spaces has no word");
+}
+
+#[test]
+fn note_trigger_says_every_lines_words_one_after_another() {
+    let lines = ["Then two", "", "Then one"];
+    let words = ["Then", "two", "Then", "one"];
+    assert_eq!(SpeechCue::EachNote.pieces(&lines), words);
+    assert_eq!(
+        SpeechCue::EachPass.pieces(&lines),
+        lines,
+        "each pass says a line, an empty one too"
+    );
 }
 
 #[test]

@@ -35,7 +35,7 @@ use llamatron_strings::marks;
 use self::settings::{PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, VoiceSource};
 use super::{
     offers, tuned, type_move, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, OSCILLATORS_TYPE,
 };
 use crate::constants::spec;
 use crate::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
@@ -105,21 +105,77 @@ pub(crate) static WIDTH: Setting<WholeKind> =
 pub(crate) static CLOCK: Setting<WholeKind> =
     declared::gauge(spec::CLOCK, text::MSG_CLOCK, (LOWEST_CLOCK, HIGHEST_CLOCK), Unit::Hertz)
         .defaulting_to(STARTING_CLOCK);
+/// Whether each note starts the next word of the Words, said at its own speed, rather than each pass of a pattern
+/// saying a line over the pass (SYN-37.17).
+pub(crate) static NOTE_TRIGGER: Setting<FlagKind> =
+    Setting::new(spec::NOTE_TRIGGER, text::MSG_NOTE_TRIGGER, FlagKind).defaulting_to(false);
 
-/// A line of Words a speech synth says from the start of a pass of a pattern, by its place among every line its sound
-/// holds (`Setlist::words_lines`), and how long the pass lasts, in whole notes, which the line is squeezed to fit when
-/// it is longer (SYN-37.16).
+/// What starts a piece of a speech synth's Words: each pass of a pattern, saying a line over the pass, or each note,
+/// saying a word (Note trigger). Every sound that says no words is cued by its passes, whose lines it never hears.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpeechCue {
+    EachPass,
+    EachNote,
+}
+
+impl SpeechCue {
+    /// What cues the Words of the oscillators a spec describes: their notes where they are Speech with Note trigger on.
+    pub fn of(spec: &Data) -> SpeechCue {
+        let is_speech = super::range(&OSCILLATORS_TYPE.value_in(spec)) == Suitability::Speech;
+        if is_speech {
+            SpeechOscillators::from_data(spec).cue()
+        } else {
+            SpeechCue::EachPass
+        }
+    }
+
+    /// The pieces said of lines of Words, in order, each said whole when it is cued: the lines, or each line's words.
+    pub fn pieces<S: AsRef<str>>(self, lines: &[S]) -> Vec<&str> {
+        let lines = lines.iter().map(AsRef::as_ref);
+        match self {
+            SpeechCue::EachPass => lines.collect(),
+            SpeechCue::EachNote => lines.flat_map(line::words_of).collect(),
+        }
+    }
+
+    /// How a piece this cues is fitted to the time it is given: a line squeezed into its pass, a word said at its own
+    /// speed.
+    pub fn fit(self) -> LineFit {
+        match self {
+            SpeechCue::EachPass => LineFit::Squeezed,
+            SpeechCue::EachNote => LineFit::Natural,
+        }
+    }
+}
+
+/// Whether a piece of Words is squeezed to fit its length when it is longer, as a pass's line is, or said at its own
+/// speed whatever its length, as a word on a note is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum LineFit {
+    Squeezed,
+    Natural,
+}
+
+/// A piece of Words a speech synth says (a line from the start of a pass of a pattern, or a word from a note), by its
+/// place among every piece its sound holds (`SpeechCue::pieces` of `Setlist::words_lines`), how long it is given, in
+/// whole notes, and whether it is squeezed into that time when it is longer (SYN-37.16, SYN-37.17).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SaidLine {
     pub line: u16,
     pub length: Rational,
+    pub fit: LineFit,
 }
 
 impl SaidLine {
-    /// The line as a voice says it at a tempo, in quarter notes a minute.
+    /// The piece as a voice says it at a tempo, in quarter notes a minute: given no limit where it is said at its own
+    /// speed.
     pub fn spoken(self, tempo: f64) -> SpokenLine {
         let quarters = self.length.to_float() * QUARTERS_A_WHOLE_NOTE;
-        SpokenLine { line: self.line, seconds: quarters * SECONDS_A_MINUTE / tempo }
+        let seconds = match self.fit {
+            LineFit::Squeezed => quarters * SECONDS_A_MINUTE / tempo,
+            LineFit::Natural => f64::INFINITY,
+        };
+        SpokenLine { line: self.line, seconds }
     }
 }
 

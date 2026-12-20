@@ -33,7 +33,7 @@ use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
 use crate::constants::commands::SAID_LINE;
@@ -309,6 +309,7 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
                 events.push(note(Some(SaidLine {
                     line: SAID_LINE_PLACE,
                     length,
+                    fit: LineFit::Squeezed,
                 })));
             }
             events.push(note(None));

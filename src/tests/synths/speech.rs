@@ -17,7 +17,7 @@ use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, MAX_VELOCITY, MILLISECONDS_A_S
 use llamatron_synthesis::synth::oscillators::speech::frames::{frames_of, Frame, FRAME_LENGTH};
 use llamatron_synthesis::synth::oscillators::speech::lengths::{SpeechTiming, PLAIN_CONSONANTS};
 use llamatron_synthesis::synth::oscillators::speech::line::Phrase;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
+use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::sounds::{list, said_spec, sent_spec};
 
@@ -162,7 +162,8 @@ fn said_under_a_melody(melody: Melody, pitch_glide: i128) -> Vec<f32> {
         hit: None,
         words_line,
     };
-    engine.schedule(event(0, NOTE_ON, PITCH, Some(SaidLine { line: 0, length: bar })));
+    let line = SaidLine { line: 0, length: bar, fit: LineFit::Squeezed };
+    engine.schedule(event(0, NOTE_ON, PITCH, Some(line)));
     let played = (UNDER_A_MELODY_SECONDS * RATE) as i64;
     if melody == Melody::Busy {
         for (place, start) in (step..played).step_by(step as usize).enumerate() {
@@ -613,4 +614,113 @@ fn every_computer_setting_changes_what_it_says_as_a_person_hears() {
 fn is_shared(setting: &str) -> bool {
     [spec::SPEECH_PITCH, spec::SIZE, spec::SOUND_GLIDE, spec::PACE, spec::CONSONANTS]
         .contains(&setting)
+}
+
+/// A piece of the Words started by a note: when, in seconds, which piece, and how it is fitted to its time.
+struct NotePiece {
+    seconds: f64,
+    piece: u16,
+    fit: LineFit,
+}
+
+/// How long the notes saying pieces are played, in seconds, and the shortest time a piece is given: one sixteenth
+/// note, in whole notes, far shorter than any word.
+const PIECES_SECONDS: f64 = 2.0;
+const SIXTEENTH: (i128, i128) = (1, 16);
+
+/// Notes of Speech, its Note trigger on or off, each starting a piece of lines given one sixteenth note, said through
+/// the engine as playback sends them.
+fn said_pieces(note_trigger: bool, lines: &[&str], pieces: &[NotePiece]) -> Vec<f32> {
+    let oscillators =
+        sound(&[(spec::TYPE, text(spec::SPEECH)), (spec::NOTE_TRIGGER, Data::Bool(note_trigger))]);
+    let voice = sound(&[(OSCILLATORS, oscillators), (SoundWords::FILTER, typed(spec::NONE))]);
+    let mut engine = AudioEngine::new(RATE, None);
+    engine
+        .set_instrument(0, Box::new(Patch::compiled(&said_spec(&instrument(voice), lines), RATE)));
+    let length = Rational::new(SIXTEENTH.0, SIXTEENTH.1);
+    for NotePiece { seconds, piece, fit } in pieces {
+        engine.schedule(EngineEvent {
+            sample: (seconds * RATE) as i64,
+            order: 0,
+            kind: NOTE_ON,
+            instrument: 0,
+            pitch: PITCH,
+            velocity: VELOCITY * MAX_VELOCITY,
+            hit: None,
+            words_line: Some(SaidLine { line: *piece, length, fit: *fit }),
+        });
+    }
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut out = Vec::new();
+    for chunk in 0..(PIECES_SECONDS * RATE) as usize / CHUNK {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        out.extend_from_slice(&left);
+    }
+    out
+}
+
+/// A piece said from the start, at its own speed.
+fn from_the_start(piece: u16) -> NotePiece {
+    NotePiece { seconds: 0.0, piece, fit: LineFit::Natural }
+}
+
+/// Two words, and Note trigger's on and off.
+const TWO_WORDS: &str = "robinson danger";
+const ON: bool = true;
+const OFF: bool = false;
+/// How near two endings of a word are, in seconds.
+const SAME_ENDING: f64 = 0.02;
+
+/// Under Note trigger each piece is a word of the lines: the second piece of "robinson danger" says "danger", as
+/// "danger" says it alone as a line.
+#[test]
+fn under_note_trigger_each_piece_is_the_next_word_of_the_lines() {
+    let second_word = 1;
+    let word = said_pieces(ON, &[TWO_WORDS], &[from_the_start(second_word)]);
+    let second_alone = "danger";
+    let alone = said_pieces(OFF, &[second_alone], &[from_the_start(0)]);
+    assert!(last_sound_seconds(&word) > 0.0, "the word is said");
+    assert!(!differs(&word, &alone), "the second piece says the second word");
+}
+
+/// A word on a note is said at its own speed however short its note: given a sixteenth note, it lasts as long as it
+/// does given all the time it needs, where a line squeezed into a sixteenth note is over far sooner.
+#[test]
+fn a_word_on_a_note_is_said_at_its_own_speed() {
+    let first_word = 0;
+    let natural = last_sound_seconds(&said_pieces(ON, &[TWO_WORDS], &[from_the_start(first_word)]));
+    let squeezed_piece = NotePiece { fit: LineFit::Squeezed, ..from_the_start(first_word) };
+    let squeezed = last_sound_seconds(&said_pieces(ON, &[TWO_WORDS], &[squeezed_piece]));
+    let sixteenth_seconds = 0.125;
+    assert!(
+        natural > 2.0 * sixteenth_seconds,
+        "the word takes {natural:.2} s, longer than its sixteenth note"
+    );
+    assert!(
+        squeezed < natural / 2.0,
+        "squeezed it ends at {squeezed:.2} s, said at its own speed at {natural:.2} s"
+    );
+}
+
+/// A note arriving before a word ends cuts it and starts the next word (3492 A): "robinson" cut at 150 ms ends where
+/// "danger" started there ends, though "robinson" alone sounds well past it.
+#[test]
+fn a_note_before_the_word_ends_cuts_it_and_starts_the_next() {
+    let (first_word, second_word, cut_at) = (0, 1, 0.15);
+    let next = NotePiece { seconds: cut_at, ..from_the_start(second_word) };
+    let cut = said_pieces(ON, &[TWO_WORDS], &[from_the_start(first_word), next]);
+    let first_alone =
+        last_sound_seconds(&said_pieces(ON, &[TWO_WORDS], &[from_the_start(first_word)]));
+    let second_alone =
+        last_sound_seconds(&said_pieces(ON, &[TWO_WORDS], &[from_the_start(second_word)]));
+    assert!(
+        first_alone > cut_at + SAME_ENDING,
+        "\"robinson\" alone sounds until {first_alone:.2} s"
+    );
+    let ends = last_sound_seconds(&cut);
+    assert!(
+        (ends - (cut_at + second_alone)).abs() < SAME_ENDING,
+        "cut, the line ends at {ends:.2} s; \"danger\" from {cut_at} s ends at {:.2} s",
+        cut_at + second_alone
+    );
 }

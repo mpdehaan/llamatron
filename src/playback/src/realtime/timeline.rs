@@ -257,7 +257,7 @@ fn heard_line_notes(
     if route.sound.is_none() {
         return Vec::new();
     }
-    line_notes(&clip.lines, notes)
+    line_notes(clip, notes)
 }
 
 /// The gain a clip's fades set, from its start, as the two controllers of each change: time, number and value; none for

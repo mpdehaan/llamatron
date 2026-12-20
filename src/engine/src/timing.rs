@@ -9,7 +9,7 @@ use llamatron_midi::midi_file;
 use llamatron_model::objects::choices::guitar::StrumDirection;
 use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
-use crate::clip::{FinishedClip, Glides};
+use crate::clip::{Clip, FinishedClip, Glides};
 use crate::error::Rendered;
 use crate::sound::{visit_played, NoteGlide, NoteSound, Playable};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
@@ -145,6 +145,16 @@ pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)>
         timed.sort_by_key(|event| event.start);
     }
     Ok((timed, clip_length))
+}
+
+/// Where a clip's notes start as written, before any timing moves them, in order, notes starting together counted
+/// once.
+pub(crate) fn note_starts(clip: &Clip) -> Rendered<Vec<Rational>> {
+    let positions = clip.resolved_sounds()?;
+    let sounding = slots_of(&positions).into_iter().filter(|(_, notes)| !notes.is_empty());
+    let mut starts: Vec<Rational> = sounding.map(|(start, _)| start).collect();
+    starts.dedup();
+    Ok(starts)
 }
 
 /// The slots a clip's sounds make, each a start and the notes that sound there, in time order; a stable sort keeps

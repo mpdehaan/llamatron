@@ -345,7 +345,8 @@ pub const VERY_HIGH: &str = "very_high";
 pub const VIA: &str = "via";
 /// Speech's settings and the words of its choices.
 pub const SPEECH: &str = "speech";
-/// The lines a speech synth's sound says, a list of texts: every line of the Words of the patterns its track plays.
+/// The lines a speech synth's sound says, a list of texts: every line of the Words of the patterns its track plays;
+/// under Note trigger the synth says their words one at a time.
 pub const WORDS: &str = "words";
 pub const SPEECH_PITCH: &str = "speech_pitch";
 pub const SPEECH_GRAIN: &str = "speech_grain";
@@ -353,6 +354,7 @@ pub const SOUND_GLIDE: &str = "sound_glide";
 pub const SIZE: &str = "size";
 pub const PACE: &str = "pace";
 pub const CONSONANTS: &str = "consonants";
+pub const NOTE_TRIGGER: &str = "note_trigger";
 pub const BUZZ: &str = "buzz";
 pub const BREATH: &str = "breath";
 pub const CLOCK: &str = "clock";

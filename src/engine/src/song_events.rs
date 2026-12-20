@@ -172,7 +172,7 @@ fn note_events(note: &NoteEvent, kind: SongEventKind, start: i128) -> Vec<SongEv
 /// reads: a file a DAW opens never holds them.
 fn line_events(clip: &FinishedClip, start: i128) -> Rendered<Vec<SongEvent>> {
     let (notes, _) = timed_events(clip)?;
-    let lines = line_notes(&clip.lines, &notes);
+    let lines = line_notes(clip, &notes);
     Ok(lines.iter().flat_map(|line| note_events(line, SongEventKind::NoteOn, start)).collect())
 }
 

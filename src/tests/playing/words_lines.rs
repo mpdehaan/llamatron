@@ -4,7 +4,8 @@
 //! Each pass of a pattern says the next line of its Words, spread over the whole pass (SYN-37.16): the lines in order,
 //! starting over when they run out, their count going on from pass to pass and through the scene's repeats, and
 //! starting from the first line when a scene is launched afresh; however many notes a pass holds, it says one line, at
-//! the pitch its notes have steered to; a pattern with no Words says none.
+//! the pitch its notes have steered to; a pattern with no Words says none. Under Speech's Note trigger (SYN-37.17) each
+//! note says the next word instead, at its own speed, the words read line after line and counted the same way.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -16,6 +17,7 @@ use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{Pattern, WORDS};
 use llamatron_model::objects::scale::NamedScale;
@@ -26,7 +28,10 @@ use llamatron_model::objects::song::{self, NewTrack};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_playback::constants::spec;
+use llamatron_synthesis::constants::spec as sound_words;
+use llamatron_synthesis::synth::oscillators::speech::LineFit;
 use llamatron_tests::scenarios::{first_clip, rendered};
+use llamatron_tests::sounds::{built_in, settings};
 use llamatron_tests::{test_names, track_id};
 
 const TRACK: &str = test_names::LEAD;
@@ -46,20 +51,27 @@ const TWICE: i64 = 2;
 const FOUR_TIMES: i64 = 4;
 
 /// How the test's song plays its one pattern: the pattern's steps, each the degree it plays or none, and its Words; how
-/// many times the clip plays it over; how many times the first scene repeats; and whether a second scene follows,
-/// playing the same clip.
+/// many times the clip plays it over; how many times the first scene repeats; whether a second scene follows,
+/// playing the same clip; and the track's instrument.
 struct Played<'a> {
     degrees: &'a [Option<i64>],
     words: &'a [&'a str],
     clip_repeat: i64,
     scene_repeat: i64,
     scenes: usize,
+    instrument: Instrument,
 }
 
 impl<'a> Played<'a> {
-    /// A pattern played once, by one scene played once.
+    /// A pattern played once, by one scene played once, through a General MIDI instrument.
     fn once(degrees: &'a [Option<i64>], words: &'a [&'a str]) -> Played<'a> {
-        Played { degrees, words, clip_repeat: ONCE, scene_repeat: ONCE, scenes: 1 }
+        let instrument = Instrument::general_midi(None).expect("an instrument");
+        Played { degrees, words, clip_repeat: ONCE, scene_repeat: ONCE, scenes: 1, instrument }
+    }
+
+    /// A pattern played once, by one scene played once, through Speech with Note trigger on or off.
+    fn spoken(degrees: &'a [Option<i64>], words: &'a [&'a str], note_trigger: bool) -> Played<'a> {
+        Played { instrument: speech(note_trigger), ..Played::once(degrees, words) }
     }
 
     fn set(&self) -> Setlist {
@@ -74,7 +86,7 @@ impl<'a> Played<'a> {
         song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string()))
             .expect("the scale just added");
         let new_track = NewTrack { name: TRACK, place: None, kind: TrackType::Normal };
-        song.add_track(&new_track, Instrument::general_midi(None).expect("an instrument"));
+        song.add_track(&new_track, self.instrument.clone());
         let track = track_id(song, TRACK);
         for (index, name) in
             [test_names::ONE, test_names::AFTER].into_iter().take(self.scenes).enumerate()
@@ -89,6 +101,15 @@ impl<'a> Played<'a> {
         set.check_references().expect("the song reads");
         set
     }
+}
+
+/// A built-in instrument playing Speech, with Note trigger on or off.
+fn speech(note_trigger: bool) -> Instrument {
+    let oscillators = settings(&[
+        (sound_words::TYPE, Data::text(sound_words::SPEECH)),
+        (sound_words::NOTE_TRIGGER, Data::Bool(note_trigger)),
+    ]);
+    built_in(settings(&[(sound_words::OSCILLATORS, oscillators)]))
 }
 
 /// A pattern whose steps each play their degree, or nothing, and which says some Words.
@@ -120,13 +141,24 @@ fn first_beats(degrees: &[Option<i64>]) -> Vec<Option<i64>> {
 /// on.
 fn lines_of(clip: &FinishedClip) -> Vec<(Rational, u16, i64, Rational)> {
     let (notes, _) = timed_events(clip).expect("the clip's notes");
-    line_notes(&clip.lines, &notes)
+    line_notes(clip, &notes)
         .iter()
         .filter_map(|note| {
             let said = note.words_line?;
             Some((note.start, said.line, note.midi_number, said.length))
         })
         .collect()
+}
+
+/// Where each piece the first scene's clip says starts, in whole notes, and its place among the pieces.
+fn starts_and_pieces(set: &Setlist) -> Vec<(Rational, u16)> {
+    lines_said(set).iter().map(|(start, line, ..)| (*start, *line)).collect()
+}
+
+/// How each piece the first scene's clip says is fitted to its time.
+fn fits_said(set: &Setlist) -> Vec<LineFit> {
+    let clip = first_clip(set, TRACK);
+    clip.lines.iter().map(|cue| cue.said.fit).collect()
 }
 
 /// The lines the first scene's clip says.
@@ -226,4 +258,122 @@ fn a_line_takes_the_pitch_of_its_passes_first_note() {
 fn a_pattern_with_no_words_says_no_line() {
     let degrees = first_beats(&[Some(ROOT); TWO_BARS]);
     assert!(lines_said(&Played::once(&degrees, &[]).set()).is_empty());
+}
+
+/// Note trigger's on and off.
+const NOTE_TRIGGER_ON: bool = true;
+const NOTE_TRIGGER_OFF: bool = false;
+/// How many words the countdown's three lines hold: "Count from three", "Then two", "Then one".
+const COUNTDOWN_WORDS: usize = 7;
+
+/// The step a piece starts on, in whole notes.
+fn step(place: usize) -> Rational {
+    Rational::new(STEP_SIZE.0, STEP_SIZE.1) * Rational::whole(place as i128)
+}
+
+#[test]
+fn under_note_trigger_each_note_says_the_next_word_at_its_own_speed() {
+    let degrees = [Some(ROOT), None, Some(FIFTH), Some(ROOT)];
+    let set = Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON).set();
+    let (first, second, third) = (0, 1, 2);
+    let (first_note, second_note, third_note) = (0, 2, 3);
+    let expected =
+        vec![(step(first_note), first), (step(second_note), second), (step(third_note), third)];
+    assert_eq!(starts_and_pieces(&set), expected, "a word at each note, none at the rest");
+    assert_eq!(fits_said(&set), vec![LineFit::Natural; expected.len()], "never squeezed");
+}
+
+#[test]
+fn under_note_trigger_a_words_pitch_is_its_notes() {
+    let degrees = [Some(ROOT), Some(FIFTH)];
+    let set = Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON).set();
+    let pitches: Vec<i64> = lines_said(&set).iter().map(|(_, _, pitch, _)| *pitch).collect();
+    assert_eq!(pitches.len(), degrees.len());
+    assert_ne!(pitches[0], pitches[1], "each word takes its own note's pitch");
+}
+
+#[test]
+fn under_note_trigger_the_words_carry_on_over_passes_and_start_over() {
+    let degrees = vec![Some(ROOT); BAR_STEPS];
+    let played =
+        Played { clip_repeat: TWICE, ..Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON) };
+    let pieces: Vec<u16> = starts_and_pieces(&played.set()).iter().map(|(_, line)| *line).collect();
+    let expected: Vec<u16> =
+        (0..BAR_STEPS * TWICE as usize).map(|note| (note % COUNTDOWN_WORDS) as u16).collect();
+    assert_eq!(
+        pieces, expected,
+        "the second pass goes on from the fifth word, and the eighth note starts over"
+    );
+}
+
+#[test]
+fn under_note_trigger_a_scenes_repeat_goes_on_and_a_scene_launched_afresh_says_the_first_word() {
+    let degrees = vec![Some(ROOT); BAR_STEPS];
+    let two_scenes = 2;
+    let played = Played {
+        scene_repeat: TWICE,
+        scenes: two_scenes,
+        ..Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON)
+    };
+    let (first_play, repeat, next_scene) = (0, BAR_STEPS as u16, 0);
+    let expected = vec![Some(first_play), Some(repeat), Some(next_scene)];
+    assert_eq!(first_line_of_each_play(&played.set()), expected);
+}
+
+/// A groove of quarter-note cells moving every second quarter later by half a quarter, and its name.
+const SWING_CELLS: [i64; 2] = [0, 50];
+const SWING: &str = "quarter swing";
+
+/// The set with its song playing the swing groove.
+fn swung(mut set: Setlist) -> Setlist {
+    let quarter = Rational::new(STEP_SIZE.0, STEP_SIZE.1);
+    let groove = Groove::of_cells(&SWING_CELLS, quarter).expect("the groove");
+    set.add_item(SetSectionWords::GROOVES, SWING, Item::Groove(groove)).expect("the groove");
+    let song = set.song_mut(spec::SONG).expect("the song");
+    song.set(&song::GROOVE, Some(SWING.to_string())).expect("the groove just added");
+    set
+}
+
+/// Where each piece the first scene's clip says is heard, in whole notes, as playback sends it.
+fn heard_starts(set: &Setlist) -> Vec<Rational> {
+    lines_said(set).iter().map(|(start, ..)| *start).collect()
+}
+
+#[test]
+fn under_note_trigger_a_word_starts_where_the_groove_moves_its_note() {
+    let degrees = [Some(ROOT), Some(ROOT)];
+    let set = swung(Played::spoken(&degrees, &COUNTDOWN, NOTE_TRIGGER_ON).set());
+    let (first_note, swung_note, halves) = (0, 1, 2);
+    let half_a_step = step(swung_note) / Rational::whole(halves);
+    assert_eq!(heard_starts(&set), vec![step(first_note), step(swung_note) + half_a_step]);
+}
+
+/// A pattern of three steps, whose second pass starts on the fourth step, which the swing moves.
+const THREE_STEPS: usize = 3;
+
+#[test]
+fn with_note_trigger_off_a_line_starts_at_its_pass_whatever_the_groove() {
+    let three_steps = [Some(ROOT); THREE_STEPS];
+    let played =
+        Played { clip_repeat: TWICE, ..Played::spoken(&three_steps, &COUNTDOWN, NOTE_TRIGGER_OFF) };
+    let set = swung(played.set());
+    assert_eq!(
+        heard_starts(&set),
+        vec![step(0), step(THREE_STEPS)],
+        "the second pass starts on a swung step"
+    );
+}
+
+#[test]
+fn with_note_trigger_off_speech_says_one_line_a_pass_squeezed_into_it() {
+    let every_step = vec![Some(ROOT); BAR_STEPS];
+    let played =
+        Played { clip_repeat: TWICE, ..Played::spoken(&every_step, &COUNTDOWN, NOTE_TRIGGER_OFF) };
+    let set = played.set();
+    let (first, second) = (0, 1);
+    assert_eq!(
+        starts_and_pieces(&set),
+        vec![(Rational::ZERO, first), (bars(ONE_BAR as i128), second)]
+    );
+    assert_eq!(fits_said(&set), vec![LineFit::Squeezed; TWICE as usize]);
 }

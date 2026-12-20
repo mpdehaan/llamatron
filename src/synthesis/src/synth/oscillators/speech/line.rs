@@ -66,6 +66,25 @@ struct Word {
     emphasis: Emphasis,
 }
 
+/// A typed line's words in order, as typed: the runs between spaces, sounds between slashes kept whole with the spaces
+/// among them, so that "say /h@l'ow/ now" is "say", "/h@l'ow/" and "now" (Note trigger, SYN-37.17).
+pub fn words_of(line: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    let (mut start, mut is_slashed) = (None, false);
+    for (at, character) in line.char_indices() {
+        if character.is_whitespace() && !is_slashed {
+            words.extend(start.take().map(|from| &line[from..at]));
+            continue;
+        }
+        start.get_or_insert(at);
+        if character == SLASH {
+            is_slashed = !is_slashed;
+        }
+    }
+    words.extend(start.map(|from| &line[from..]));
+    words
+}
+
 impl Phrase {
     /// The phrase a typed line says, refused where a sound between slashes is not a speech sound's name, a slash is
     /// not closed or a stress mark stands before no vowel, with the character's place.

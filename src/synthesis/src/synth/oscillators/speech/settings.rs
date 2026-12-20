@@ -18,8 +18,8 @@ use super::speaker::Speaker;
 use super::toy::{Toy, ToyBuild};
 use super::toy_frames::{toy_frames, Rounding, ToyFraming};
 use super::{
-    text, BREATH, BUZZ, CLOCK, CONSONANTS, FORMANTS, GLIDE, GRAIN, MODE, PACE, PITCH, SIZE, SOURCE,
-    WIDTH,
+    text, SpeechCue, BREATH, BUZZ, CLOCK, CONSONANTS, FORMANTS, GLIDE, GRAIN, MODE, NOTE_TRIGGER,
+    PACE, PITCH, SIZE, SOURCE, WIDTH,
 };
 use crate::constants::{spec, tabs};
 use crate::dsp::PERCENT;
@@ -113,7 +113,11 @@ impl HasLayout for SpeechOscillators {
             ObjectSetting::of(&SIZE),
             ObjectSetting::of(&GLIDE),
         ];
-        let words = vec![ObjectSetting::of(&PACE), ObjectSetting::of(&CONSONANTS)];
+        let words = vec![
+            ObjectSetting::of(&PACE),
+            ObjectSetting::of(&CONSONANTS),
+            ObjectSetting::of(&NOTE_TRIGGER),
+        ];
         let computer = vec![
             ObjectSetting::of(&SOURCE).when(SpeechOscillators::is_computer),
             ObjectSetting::of(&FORMANTS).when(SpeechOscillators::is_computer),
@@ -169,6 +173,15 @@ impl SpeechOscillators {
         }
     }
 
+    /// What cues each piece of the Words, as Note trigger says.
+    pub(super) fn cue(&self) -> SpeechCue {
+        if self.get(&NOTE_TRIGGER) {
+            SpeechCue::EachNote
+        } else {
+            SpeechCue::EachPass
+        }
+    }
+
     /// The gauges the Mod Matrix moves, as set.
     fn gauges(&self) -> SpeechGauges {
         SpeechGauges {
@@ -182,8 +195,8 @@ impl SpeechOscillators {
         }
     }
 
-    /// Speech as its Mode's renderer says the lines it holds, each laid out in frames here, away from the audio
-    /// thread. A line the front end refuses says nothing, as an empty one does.
+    /// Speech as its Mode's renderer says the lines it holds, or under Note trigger their words, each laid out in
+    /// frames here, away from the audio thread. A piece the front end refuses says nothing, as an empty one does.
     pub(super) fn compiled_saying(&self, lines: &[&str], rate: f64) -> CompiledOscillators {
         let gauges = self.gauges();
         let timing = SpeechTiming {
@@ -191,8 +204,9 @@ impl SpeechOscillators {
             consonants: gauges.consonants.value() as f32,
         };
         let pitch = self.get(&PITCH);
+        let pieces = self.cue().pieces(lines);
         let said: Vec<SaidFrames> =
-            lines.iter().map(|line| SaidFrames::of(line, timing, pitch)).collect();
+            pieces.into_iter().map(|piece| SaidFrames::of(piece, timing, pitch)).collect();
         let speaker = match self.get(&MODE) {
             SpeechMode::Toy => Speaker::Toy(self.toy(&said, rate)),
             SpeechMode::Computer => {
@@ -285,7 +299,7 @@ mod tests {
     #[test]
     fn the_voice_and_words_columns_hold_their_settings_in_every_mode() {
         let voice = [spec::MODE, spec::SPEECH_PITCH, spec::SIZE, spec::SOUND_GLIDE];
-        let words_column = [spec::PACE, spec::CONSONANTS];
+        let words_column = [spec::PACE, spec::CONSONANTS, spec::NOTE_TRIGGER];
         for mode in SpeechMode::WORDS {
             let columns = shown_columns(mode);
             assert_eq!(words(&columns[0]), voice, "{mode}");

@@ -26,9 +26,25 @@ the next time round the pattern says the line written after it.
 - The notes only steer the pitch. While a note sounds, the voice moves to its
   pitch, mid-word where it falls there, as fast as Pitch glide sets. Between
   notes the voice stays on the last note's pitch.
-- No note cuts a word or starts a line again, however busy the pattern.
+- No note cuts a word or starts a line again, however busy the pattern,
+  unless Note trigger is on.
 - A blank line says nothing, so the pattern is silent that time round.
 - A pattern with no lines is silent on Speech.
+
+### Note Trigger
+
+With Note trigger on, each note says the next word instead of each pass
+saying a line, so a pattern of four notes over "count from three" says
+"count", "from", "three" and then the next line's first word.
+
+- Each word is said at its note's pitch, at its own speed set by Pace, never
+  squeezed to fit its note.
+- A note arriving before a word ends cuts it and starts the next word.
+- A rest says nothing.
+- The words run line after line and start over after the last word.
+- A pattern's next pass goes on from the word the last pass stopped at, and
+  launching a scene again starts from the first word.
+- A word starts with its note where a groove or a nudge moves the note.
 
 Only Speech says the words. Another instrument playing the same pattern plays
 its notes and ignores them. A new Speech instrument's
@@ -101,6 +117,7 @@ says one line at a time, so it has no Voices setting.
 | Glide | On, the voice moves smoothly from each sound into the next. Off, it jumps at the start of each sound, as the toys did. It is not a glide in pitch. The default is on. |
 | Pace | How fast the lines are said, from 25% to 400% of their own speed. The default is 100%. |
 | Consonants | How long and loud the hissing and popping consonants are against the vowels. Lower values shorten and soften them, and at 0% their noise is silent. Higher values make words clearer in a dense mix. The default is 60%. |
+| Note trigger | On, each note says the next word of the Words, as [Note Trigger](#note-trigger) describes. Off, each time the pattern plays says the next line. The default is off. |
 | Buzz | Toy only. How loud the voice's buzz is in the voiced sounds. The default is 50%. |
 | Source | Computer only. What buzzes in the throat: Glottal, a vocal fold's pulse, Saw or Pulse. Saw and Pulse sound more synthetic. The default is Glottal. |
 | Formants | Computer only. How many of the voice's resonances sound, from 3 to 5. Fewer is duller, more is brighter and clearer. The default is 4. |

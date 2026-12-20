@@ -288,8 +288,8 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
     }
 }
 
-/// The settings tried apart from the rest: a list of steps, what one note leaves the next, and the drum's knobs, which a
-/// hit renders apart.
+/// The settings tried apart from the rest: a list of steps, what one note leaves the next, Speech's Note trigger, which
+/// changes what each note of a pattern says (`synths/speech.rs`), and the drum's knobs, which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
@@ -297,6 +297,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (spec::VACTROL, spec::MEMORY)
             | (spec::LOW_PASS_GATE, spec::MEMORY)
             | (part_values::LOW_PASS_GATE_AMP, spec::MEMORY)
+            | (spec::SPEECH, spec::NOTE_TRIGGER)
             | (spec::DRUM, _)
     )
 }
