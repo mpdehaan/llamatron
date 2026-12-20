@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Stringy, played as playback writes its sound: a new Stringy starts with the Chorus in Ensemble 1, and a key
+//! Stringy, played as playback writes its sound: a new Stringy starts with the Chorus in Ensemble, and a key
 //! let go rings on through its Sustain.
 
 use llamatron_core::data::Data;
@@ -19,7 +19,7 @@ fn a_new_stringy() -> llamatron_model::objects::instrument::Instrument {
     instrument(sound(&[(OSCILLATORS, typed(stringy::NAME))]))
 }
 
-/// A sound that names only Stringy plays the Chorus in its first effect block, in Ensemble 1, its circuit's own
+/// A sound that names only Stringy plays the Chorus in its first effect block, in Ensemble, its circuit's own
 /// speed and depth, at full Mix.
 #[test]
 fn a_new_stringy_starts_with_ensemble_1() {

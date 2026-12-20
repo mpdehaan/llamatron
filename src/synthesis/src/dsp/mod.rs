@@ -5,6 +5,7 @@
 //! passes, a band pass by center and Q), and a seeded random source, so that a drum hit renders the same every time.
 
 pub(crate) mod blep;
+pub(crate) mod clocked_line;
 pub(crate) mod cutoff;
 pub(crate) mod delay_line;
 pub(crate) mod ear;
@@ -151,6 +152,14 @@ impl Biquad {
         )
     }
 
+    /// A first-order low pass at a cutoff, by the bilinear transform with its cutoff prewarped: one pole and a zero at
+    /// the top of the band.
+    pub(crate) fn first_order_low_pass(cutoff: f64, rate: f64) -> Biquad {
+        let held = cutoff.clamp(1.0, HIGHEST_SHARE * rate);
+        let gain = (std::f64::consts::PI * held / rate).tan();
+        Biquad::new([gain, gain, 0.0], [1.0 + gain, gain - 1.0, 0.0])
+    }
+
     /// A high pass at a cutoff and Q.
     pub fn high_pass(cutoff: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(cutoff, quality, rate);
@@ -197,6 +206,12 @@ impl Biquad {
     pub fn reset(&mut self) {
         self.s1 = 0.0;
         self.s2 = 0.0;
+    }
+
+    /// Go on from where another section's state stands, at this section's own coefficients.
+    pub(crate) fn carry(&mut self, from: &Biquad) {
+        self.s1 = from.s1;
+        self.s2 = from.s2;
     }
 }
 

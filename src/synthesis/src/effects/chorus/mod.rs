@@ -5,9 +5,11 @@
 //! the chorus and ensemble units make them, each circuit a choice of how many copies, how they move and where they go.
 
 pub mod constants;
+mod ensemble;
 mod settings;
 mod sound;
 pub(crate) mod text;
+mod two_lines;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
@@ -20,7 +22,7 @@ pub(crate) use self::sound::*;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
-/// Where Speed and Depth start: the circuit's own speed and depth, in the middle of their range.
+/// Where Speed, Depth, Tone, Age and Width start: the circuit's own, in the middle of their range.
 const CIRCUITS_OWN: i64 = FULL_PERCENT / 2;
 
 pub(crate) static CIRCUIT: Setting<ChoiceKind<ChorusCircuit>> = Setting::new(
@@ -35,7 +37,17 @@ pub(crate) static SPEED: Setting<WholeKind> =
 pub(crate) static DEPTH: Setting<WholeKind> =
     declared::percent(constants::DEPTH, text::MSG_DEPTH_LABEL, CIRCUITS_OWN)
         .short(text::MSG_DEPTH_SHOWN);
-/// The string ensembles have no dry sound: every copy moves, and none is the steady voice the others are heard against.
+pub(crate) static TONE: Setting<WholeKind> =
+    declared::percent(constants::TONE, text::MSG_TONE_LABEL, CIRCUITS_OWN)
+        .short(text::MSG_TONE_SHOWN);
+pub(crate) static AGE: Setting<WholeKind> =
+    declared::percent(constants::AGE, text::MSG_AGE_LABEL, CIRCUITS_OWN).short(text::MSG_AGE_SHOWN);
+pub(crate) static WIDTH: Setting<WholeKind> =
+    declared::percent(constants::WIDTH, text::MSG_WIDTH_LABEL, CIRCUITS_OWN)
+        .short(text::MSG_WIDTH_SHOWN);
+/// The circuit as built at full Mix: the copies with the dry sound where the circuit mixes one in, as the two-line
+/// choruses do, and the copies alone where it has none, as the string ensembles do; less Mix fades the copies toward
+/// the dry sound.
 pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {

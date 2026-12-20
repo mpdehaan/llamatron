@@ -85,6 +85,22 @@ fn every_engine_plays_as_loud_as_the_piano_and_every_effect_keeps_its_level() {
     assert!(far.is_empty(), "{far:?} of {apart:?}");
 }
 
+/// Every circuit of the Chorus at its defaults leaves a saw's chord as loud as it came in, within 1 LU, as the effect
+/// at its defaults does with its first.
+#[test]
+fn every_chorus_circuit_keeps_its_level() {
+    let chorus = effects::chorus::constants::NAME;
+    let apart: Vec<(&str, f64)> = effects::chorus::constants::CIRCUITS
+        .iter()
+        .map(|circuit| {
+            let block = format!("{chorus}, {}: {circuit}", effects::chorus::constants::CIRCUIT);
+            (*circuit, effect_apart(&block))
+        })
+        .collect();
+    let far: Vec<&(&str, f64)> = apart.iter().filter(|(_, lu)| lu.abs() > MOST_APART).collect();
+    assert!(far.is_empty(), "{far:?} of {apart:?}");
+}
+
 /// The loudness meter reads a 997 Hz sine at -20 dB of full scale in both channels as -20 LUFS, as the standard's own
 /// check does, at the export's rate and at 48 kHz.
 #[test]

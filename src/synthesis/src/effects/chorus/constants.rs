@@ -7,7 +7,13 @@
 pub const NAME: &str = "chorus";
 
 pub const CIRCUIT: &str = "chorus_circuit";
-pub(crate) const SPEED: &str = "chorus_speed";
-pub(crate) const DEPTH: &str = "chorus_depth";
+pub const SPEED: &str = "chorus_speed";
+pub const DEPTH: &str = "chorus_depth";
+pub const TONE: &str = "chorus_tone";
+pub const AGE: &str = "chorus_age";
+pub const WIDTH: &str = "chorus_width";
 /// The circuits.
 pub const ENSEMBLE_1: &str = "ensemble_1";
+pub const SLOW: &str = "slow";
+/// Every circuit, in the order the Circuit field holds them.
+pub const CIRCUITS: &[&str] = &[ENSEMBLE_1, SLOW];
