@@ -8,7 +8,8 @@
 //! own followers (SPEECH.md 3.5). A vowel glides from its first formants to its last over its frames; a plosive is a
 //! closure (silence, or the voice bar for b, d and g), a burst and, for p, t and k, aspiration through the next sound's
 //! formants; an affricate is a closure and its frication, half its length each; h breathes through the next sound's
-//! formants.
+//! formants. A consonant bends the ends of the vowels beside it, the bend fading over its length, as eSpeak NG
+//! (GPL-3.0-or-later) applies its consonants' `Vowelin` and `Vowelout` (SPEECH.md 3.5).
 
 use super::constants::sounds::{BREATH, VOICE_BAR};
 use super::intonation::spoken_pitch;
@@ -17,7 +18,7 @@ use super::line::{Phrase, SpokenSound};
 use super::settings::PitchSource;
 use super::sounds::{
     FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundRow, SoundSource,
-    BAND_COUNT, OFF,
+    VowelBend, BAND_COUNT, FORMANT_COUNT, OFF,
 };
 use super::stress::Stress;
 
@@ -102,9 +103,13 @@ impl Layout<'_> {
         let row = self.row();
         match row.kind {
             SoundKind::Vowel => {
+                let bends = self.vowel_bends();
                 frames.extend((0..count).map(|frame| {
                     let share = (frame as f32 + FRAME_MIDDLE) / count as f32;
-                    self.frame(glided(&row.start, &row.end, share), row.source)
+                    let own = glided(&row.start, &row.end, share);
+                    let since_start = (frame as f32 + FRAME_MIDDLE) * FRAME_LENGTH;
+                    let before_end = count as f32 * FRAME_LENGTH - since_start;
+                    self.frame(bends.bent(own, since_start, before_end), row.source)
                 }));
             }
             SoundKind::Plosive => self.lay_out_plosive(count, frames),
@@ -208,9 +213,82 @@ impl Layout<'_> {
         }
     }
 
-    /// The first formants of the next sound, the sound's own where none follows.
+    /// The first formants of the next sound, the sound's own where none follows: a following vowel's as this sound
+    /// bends them, so that a plosive's breath runs into the vowel's bent start.
     fn following_formants(&self) -> FormantTargets {
-        self.sounds.get(self.at + 1).map_or(self.row().start, |next| next.sound.row().start)
+        let Some(next) = self.sounds.get(self.at + 1) else {
+            return self.row().start;
+        };
+        let start = next.sound.row().start;
+        match self.row().bends.after {
+            Some(bend) if next.sound.is_vowel() => bend.bent(&start),
+            _ => start,
+        }
+    }
+
+    /// How the consonants beside a vowel bend its two ends: the one before it its start, the one after it its end.
+    fn vowel_bends(&self) -> VowelEdges {
+        let row = self.row();
+        let before = self.at.checked_sub(1).map(|at| self.sounds[at].sound.row());
+        let after = self.sounds.get(self.at + 1).map(|next| next.sound.row());
+        VowelEdges {
+            start: before
+                .and_then(|consonant| consonant.bends.after)
+                .map(|bend| EdgeBend::of(&bend, &row.start)),
+            end: after
+                .and_then(|consonant| consonant.bends.before)
+                .map(|bend| EdgeBend::of(&bend, &row.end)),
+        }
+    }
+}
+
+/// How far a consonant moves each of a vowel's formants where the two meet, in Hz, and over how many milliseconds the
+/// move fades into the vowel's own formants.
+struct EdgeBend {
+    moves: [f32; FORMANT_COUNT],
+    length: f32,
+}
+
+impl EdgeBend {
+    fn of(bend: &VowelBend, formants: &FormantTargets) -> EdgeBend {
+        let bent = bend.bent(formants);
+        let mut moves = [0.0; FORMANT_COUNT];
+        for (moved, (bent, own)) in moves.iter_mut().zip(bent.iter().zip(formants)) {
+            *moved = bent.frequency - own.frequency;
+        }
+        EdgeBend { moves, length: bend.length }
+    }
+
+    /// The share of the move left at a distance from the meeting, in milliseconds: all of it there, falling evenly
+    /// to none at the bend's length.
+    fn share_at(&self, distance: f32) -> f32 {
+        (1.0 - distance / self.length).max(0.0)
+    }
+}
+
+/// The bends of a vowel's start and end by the consonants beside it, none where no consonant bends it.
+struct VowelEdges {
+    start: Option<EdgeBend>,
+    end: Option<EdgeBend>,
+}
+
+impl VowelEdges {
+    /// A vowel's own formants at a time since its start and before its end, in milliseconds, bent by its edges.
+    fn bent(
+        &self,
+        mut formants: FormantTargets,
+        since_start: f32,
+        before_end: f32,
+    ) -> FormantTargets {
+        let edges = [(&self.start, since_start), (&self.end, before_end)];
+        for (edge, distance) in edges {
+            let Some(edge) = edge else { continue };
+            let share = edge.share_at(distance);
+            for (formant, moved) in formants.iter_mut().zip(edge.moves) {
+                formant.frequency += moved * share;
+            }
+        }
+        formants
     }
 }
 
@@ -303,6 +381,50 @@ mod tests {
         let end_of_ay = 400.0;
         assert!(first.is_some_and(|first| first < start_of_ay && first > end_of_ay));
         assert!(last.is_some_and(|last| last > end_of_ay) && last < first);
+    }
+
+    /// The second formant of a line's vowel in its first frame and in the frame a bend's length later.
+    fn vowel_second_formant(line: &str) -> (f32, f32) {
+        let (vowel_place, bend_frames) = (1, (BEND_LENGTH_FOR_TESTS / FRAME_LENGTH) as usize);
+        let frames = frames_of(&phrase(line), PLAIN);
+        let vowel: Vec<&Frame> = frames.iter().filter(|frame| frame.sound == vowel_place).collect();
+        (vowel[0].formants[1].frequency, vowel[bend_frames].formants[1].frequency)
+    }
+
+    /// eSpeak NG's usual bend length, in milliseconds.
+    const BEND_LENGTH_FOR_TESTS: f32 = 50.0;
+
+    /// [i]'s F2 at its start and its end, in Hz (Klatt's Table II).
+    const IY_SECOND: (f32, f32) = (2020.0, 2070.0);
+    /// How near a frame's F2 is to where it is worked out to be, in Hz.
+    const NEAR: f32 = 1.0;
+
+    #[test]
+    fn a_consonant_bends_the_start_of_the_vowel_after_it_and_the_bend_fades() {
+        // b moves [i]'s F2 half its way to 1000 Hz, held to 300 to 500 Hz down; d half its way to 1700 Hz, held to
+        // 300 Hz either way; g half its way to 2300 Hz, held to 200 to 300 Hz up. Each fades over 50 ms.
+        let own = IY_SECOND.0;
+        let (b_move, d_move, g_move) = (-500.0, -160.0, 200.0);
+        let left_at_first_frame =
+            (BEND_LENGTH_FOR_TESTS - FRAME_LENGTH * FRAME_MIDDLE) / BEND_LENGTH_FOR_TESTS;
+        for (line, moved) in [("/b IY/", b_move), ("/d IY/", d_move), ("/g IY/", g_move)] {
+            let (first, later) = vowel_second_formant(line);
+            let expected = own + moved * left_at_first_frame;
+            assert!(
+                (first - expected).abs() < NEAR,
+                "{line}: F2 starts at {first}, not {expected}"
+            );
+            assert!(
+                later >= own && later <= IY_SECOND.1,
+                "{line}: F2 {later} by 50 ms, the vowel's own"
+            );
+        }
+    }
+
+    #[test]
+    fn a_vowel_after_no_consonant_starts_at_its_own_formants() {
+        let (first, _) = vowel_second_formant("/h IY/");
+        assert!(first >= IY_SECOND.0 && first <= IY_SECOND.1, "F2 starts at {first}");
     }
 
     #[test]

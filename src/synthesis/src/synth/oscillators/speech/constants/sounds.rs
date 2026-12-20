@@ -2,11 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every speech sound's declaration, with the levels of its sources: its name, kind, formant targets, source and
-//! lengths. The sources are named in `super::super::sounds`.
+//! lengths. The sources are named in `super::super::sounds`; the consonants' bends of the vowels beside them are
+//! eSpeak NG's (`phsource/phonemes`, GPL-3.0-or-later).
 
 use super::super::sounds::{
-    FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundLengths, SoundRow,
-    SoundSource, BAND_COUNT, FORMANT_COUNT, OFF, PAUSE_NAME,
+    FirstFormantMove, FormantTarget, FormantTargets, FormantsFrom, Nasal, SoundKind, SoundLengths,
+    SoundRow, SoundSource, VowelBend, VowelBends, BAND_COUNT, FORMANT_COUNT, OFF, PAUSE_NAME,
 };
 
 /// The speech sounds: 16 vowels, 4 sonorants, 3 nasals, 8 fricatives, 2 affricates, 6 plosives, 2 aspirates and the
@@ -72,6 +73,7 @@ const fn vowel(
         bands: NO_BANDS,
         source: BUZZ,
         lengths,
+        bends: NO_BENDS,
     }
 }
 
@@ -92,6 +94,7 @@ const fn steady(
         bands: NO_BANDS,
         source: BUZZ,
         lengths,
+        bends: NO_BENDS,
     }
 }
 
@@ -107,6 +110,105 @@ const fn nasal(row: SoundRow, pole: f32, zero: f32) -> SoundRow {
 const fn breathed(row: SoundRow, formants_from: FormantsFrom) -> SoundRow {
     SoundRow { source: BREATH, formants_from, ..row }
 }
+
+/// A consonant that bends the vowels beside it.
+const fn bending(row: SoundRow, bends: VowelBends) -> SoundRow {
+    SoundRow { bends, ..row }
+}
+
+const NO_BENDS: VowelBends = VowelBends { after: None, before: None };
+/// How long a bend takes to fade into the vowel's own formants, in milliseconds: eSpeak NG's `VOWEL_FRONT_LENGTH`,
+/// its length where a consonant names none.
+const BEND_LENGTH: f32 = 50.0;
+/// ng's bend of the vowel before it, which eSpeak NG gives its own length (`len=40`).
+const NG_BEND_LENGTH: f32 = 40.0;
+
+/// A bend over the usual length: F1's move, F2's target with the least and most it moves, and F3's shift, in Hz.
+const fn bend(first: FirstFormantMove, second: (f32, f32, f32), third: f32) -> Option<VowelBend> {
+    Some(VowelBend { first, second, third, length: BEND_LENGTH })
+}
+
+/// The vowel bends each consonant gives, as eSpeak NG's `phsource/phonemes` (GPL-3.0-or-later) declares them, where it
+/// gives one for its Klatt renderer, that renderer's: `after` from its `Vowelin`, `before` from its `Vowelout`. Its
+/// `rms`, `brk` and F3 amplitude are not taken here. The sonorants, h and WH give none.
+const P_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1000.0, -50.0, -100.0), -200.0),
+    before: bend(FirstFormantMove::Unmoved, (1000.0, -500.0, -350.0), -300.0),
+};
+const B_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Lowered, (1000.0, -500.0, -300.0), -300.0),
+    before: bend(FirstFormantMove::Pulled, (1000.0, -500.0, -300.0), -300.0),
+};
+const T_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1700.0, -300.0, 300.0), -100.0),
+    before: bend(FirstFormantMove::Unmoved, (1700.0, -300.0, 250.0), -100.0),
+};
+const D_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Lowered, (1700.0, -300.0, 300.0), -100.0),
+    before: bend(FirstFormantMove::Pulled, (1700.0, -300.0, 300.0), -100.0),
+};
+const K_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (2300.0, 200.0, 300.0), -200.0),
+    before: bend(FirstFormantMove::Unmoved, (2300.0, 200.0, 300.0), -200.0),
+};
+const G_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Pulled, (2300.0, 200.0, 300.0), -300.0),
+    before: bend(FirstFormantMove::Pulled, (2300.0, 250.0, 300.0), -300.0),
+};
+const M_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1000.0, -50.0, -200.0), -200.0),
+    before: bend(FirstFormantMove::Pulled, (1000.0, -500.0, -350.0), -200.0),
+};
+const N_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1500.0, -200.0, 200.0), 0.0),
+    before: bend(FirstFormantMove::Pulled, (1500.0, -300.0, 250.0), -100.0),
+};
+const NG_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (2100.0, 50.0, 300.0), 0.0),
+    before: Some(VowelBend {
+        first: FirstFormantMove::Closed,
+        second: (2300.0, 300.0, 400.0),
+        third: -200.0,
+        length: NG_BEND_LENGTH,
+    }),
+};
+const F_BENDS: VowelBends = VowelBends {
+    after: None,
+    before: bend(FirstFormantMove::Unmoved, (1000.0, -500.0, -350.0), -200.0),
+};
+const V_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1000.0, -300.0, -200.0), -300.0),
+    before: bend(FirstFormantMove::Lowered, (1000.0, -500.0, -300.0), -300.0),
+};
+/// TH, s: the same lines in eSpeak NG.
+const ALVEOLAR_HISS_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1700.0, -300.0, 300.0), -100.0),
+    before: bend(FirstFormantMove::Unmoved, (1700.0, -300.0, 250.0), -100.0),
+};
+const DH_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1290.0, -300.0, 300.0), 0.0),
+    before: bend(FirstFormantMove::Unmoved, (1700.0, -300.0, 300.0), -100.0),
+};
+const Z_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (1390.0, -300.0, 300.0), 0.0),
+    before: bend(FirstFormantMove::Lowered, (1390.0, -300.0, 300.0), -100.0),
+};
+const SH_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (2100.0, 100.0, 300.0), -100.0),
+    before: bend(FirstFormantMove::Unmoved, (2100.0, 100.0, 300.0), -100.0),
+};
+const ZH_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (2000.0, 0.0, 300.0), -200.0),
+    before: bend(FirstFormantMove::Pulled, (2000.0, 0.0, 300.0), -200.0),
+};
+const CH_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Unmoved, (2300.0, 200.0, 400.0), -100.0),
+    before: None,
+};
+const J_BENDS: VowelBends = VowelBends {
+    after: bend(FirstFormantMove::Pulled, (2300.0, 200.0, 400.0), 100.0),
+    before: bend(FirstFormantMove::Pulled, (2300.0, 250.0, 300.0), 100.0),
+};
 
 const AX_SHAPE: FormantTargets = formants([500.0, 1500.0, 2500.0], [80.0, 90.0, 150.0]);
 const W_SHAPE: FormantTargets = formants([290.0, 610.0, 2150.0], [50.0, 80.0, 60.0]);
@@ -235,177 +337,234 @@ pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
         formants([310.0, 1050.0, 2880.0], [50.0, 100.0, 280.0]),
         lengths(80.0, 40.0),
     ),
-    nasal(steady("m", SoundKind::Nasal, M_SHAPE, lengths(70.0, 60.0)), NASAL_POLE, NASAL_ZERO),
-    nasal(
-        steady(
-            "n",
-            SoundKind::Nasal,
-            formants([480.0, 1340.0, 2470.0], [40.0, 300.0, 300.0]),
-            lengths(60.0, 50.0),
-        ),
-        NASAL_POLE,
-        NASAL_ZERO,
+    bending(
+        nasal(steady("m", SoundKind::Nasal, M_SHAPE, lengths(70.0, 60.0)), NASAL_POLE, NASAL_ZERO),
+        M_BENDS,
     ),
-    nasal(
-        steady(
-            "NG",
-            SoundKind::Nasal,
-            formants([480.0, 1990.0, 2850.0], [40.0, 200.0, 200.0]),
-            lengths(95.0, 60.0),
+    bending(
+        nasal(
+            steady(
+                "n",
+                SoundKind::Nasal,
+                formants([480.0, 1340.0, 2470.0], [40.0, 300.0, 300.0]),
+                lengths(60.0, 50.0),
+            ),
+            NASAL_POLE,
+            NASAL_ZERO,
         ),
-        NASAL_POLE,
-        NASAL_ZERO,
+        N_BENDS,
     ),
-    noisy(
-        steady(
-            "f",
-            SoundKind::Fricative,
-            formants([340.0, 1100.0, 2080.0], [200.0, 120.0, 150.0]),
-            lengths(100.0, 80.0),
+    bending(
+        nasal(
+            steady(
+                "NG",
+                SoundKind::Nasal,
+                formants([480.0, 1990.0, 2850.0], [40.0, 200.0, 200.0]),
+                lengths(95.0, 60.0),
+            ),
+            NASAL_POLE,
+            NASAL_ZERO,
         ),
-        LABIODENTAL_BANDS,
-        HISS,
+        NG_BENDS,
     ),
-    noisy(
-        steady(
-            "v",
-            SoundKind::Fricative,
-            formants([220.0, 1100.0, 2080.0], [60.0, 90.0, 120.0]),
-            lengths(60.0, 40.0),
+    bending(
+        noisy(
+            steady(
+                "f",
+                SoundKind::Fricative,
+                formants([340.0, 1100.0, 2080.0], [200.0, 120.0, 150.0]),
+                lengths(100.0, 80.0),
+            ),
+            LABIODENTAL_BANDS,
+            HISS,
         ),
-        LABIODENTAL_BANDS,
-        BUZZ_AND_HISS,
+        F_BENDS,
     ),
-    noisy(
-        steady(
-            "TH",
-            SoundKind::Fricative,
-            formants([320.0, 1290.0, 2540.0], [200.0, 90.0, 200.0]),
-            lengths(90.0, 60.0),
+    bending(
+        noisy(
+            steady(
+                "v",
+                SoundKind::Fricative,
+                formants([220.0, 1100.0, 2080.0], [60.0, 90.0, 120.0]),
+                lengths(60.0, 40.0),
+            ),
+            LABIODENTAL_BANDS,
+            BUZZ_AND_HISS,
         ),
-        DENTAL_BANDS,
-        HISS,
+        V_BENDS,
     ),
-    noisy(
-        steady(
-            "DH",
-            SoundKind::Fricative,
-            formants([270.0, 1290.0, 2540.0], [60.0, 80.0, 170.0]),
-            lengths(50.0, 30.0),
+    bending(
+        noisy(
+            steady(
+                "TH",
+                SoundKind::Fricative,
+                formants([320.0, 1290.0, 2540.0], [200.0, 90.0, 200.0]),
+                lengths(90.0, 60.0),
+            ),
+            DENTAL_BANDS,
+            HISS,
         ),
-        DENTAL_BANDS,
-        BUZZ_AND_HISS,
+        ALVEOLAR_HISS_BENDS,
     ),
-    noisy(
-        steady(
-            "s",
-            SoundKind::Fricative,
-            formants([320.0, 1390.0, 2530.0], [200.0, 80.0, 200.0]),
-            lengths(105.0, 60.0),
+    bending(
+        noisy(
+            steady(
+                "DH",
+                SoundKind::Fricative,
+                formants([270.0, 1290.0, 2540.0], [60.0, 80.0, 170.0]),
+                lengths(50.0, 30.0),
+            ),
+            DENTAL_BANDS,
+            BUZZ_AND_HISS,
         ),
-        ALVEOLAR_BANDS,
-        HISS,
+        DH_BENDS,
     ),
-    noisy(
-        steady(
-            "z",
-            SoundKind::Fricative,
-            formants([240.0, 1390.0, 2530.0], [70.0, 60.0, 180.0]),
-            lengths(75.0, 40.0),
+    bending(
+        noisy(
+            steady(
+                "s",
+                SoundKind::Fricative,
+                formants([320.0, 1390.0, 2530.0], [200.0, 80.0, 200.0]),
+                lengths(105.0, 60.0),
+            ),
+            ALVEOLAR_BANDS,
+            HISS,
         ),
-        ALVEOLAR_BANDS,
-        BUZZ_AND_HISS,
+        ALVEOLAR_HISS_BENDS,
     ),
-    noisy(steady("SH", SoundKind::Fricative, SH_SHAPE, lengths(105.0, 80.0)), SH_BANDS, HISS),
-    noisy(
-        steady(
-            "ZH",
-            SoundKind::Fricative,
-            formants([240.0, 1840.0, 2750.0], [70.0, 80.0, 270.0]),
-            lengths(70.0, 40.0),
+    bending(
+        noisy(
+            steady(
+                "z",
+                SoundKind::Fricative,
+                formants([240.0, 1390.0, 2530.0], [70.0, 60.0, 180.0]),
+                lengths(75.0, 40.0),
+            ),
+            ALVEOLAR_BANDS,
+            BUZZ_AND_HISS,
         ),
-        SH_BANDS,
-        BUZZ_AND_HISS,
+        Z_BENDS,
     ),
-    noisy(
-        steady(
-            "CH",
-            SoundKind::Affricate,
-            formants([350.0, 1800.0, 2820.0], [200.0, 90.0, 300.0]),
-            lengths(70.0, 50.0),
-        ),
-        CH_BANDS,
-        HISS,
+    bending(
+        noisy(steady("SH", SoundKind::Fricative, SH_SHAPE, lengths(105.0, 80.0)), SH_BANDS, HISS),
+        SH_BENDS,
     ),
-    noisy(
-        steady(
-            "j",
-            SoundKind::Affricate,
-            formants([260.0, 1800.0, 2820.0], [60.0, 80.0, 270.0]),
-            lengths(70.0, 50.0),
+    bending(
+        noisy(
+            steady(
+                "ZH",
+                SoundKind::Fricative,
+                formants([240.0, 1840.0, 2750.0], [70.0, 80.0, 270.0]),
+                lengths(70.0, 40.0),
+            ),
+            SH_BANDS,
+            BUZZ_AND_HISS,
         ),
-        CH_BANDS,
-        BUZZ_AND_HISS,
+        ZH_BENDS,
     ),
-    noisy(
-        steady(
-            "p",
-            SoundKind::Plosive,
-            formants([400.0, 1100.0, 2150.0], [300.0, 150.0, 220.0]),
-            lengths(90.0, 50.0),
+    bending(
+        noisy(
+            steady(
+                "CH",
+                SoundKind::Affricate,
+                formants([350.0, 1800.0, 2820.0], [200.0, 90.0, 300.0]),
+                lengths(70.0, 50.0),
+            ),
+            CH_BANDS,
+            HISS,
         ),
-        LABIAL_BANDS,
-        HISS,
+        CH_BENDS,
     ),
-    noisy(
-        steady(
-            "b",
-            SoundKind::Plosive,
-            formants([200.0, 1100.0, 2150.0], [60.0, 110.0, 130.0]),
-            lengths(85.0, 60.0),
+    bending(
+        noisy(
+            steady(
+                "j",
+                SoundKind::Affricate,
+                formants([260.0, 1800.0, 2820.0], [60.0, 80.0, 270.0]),
+                lengths(70.0, 50.0),
+            ),
+            CH_BANDS,
+            BUZZ_AND_HISS,
         ),
-        LABIAL_BANDS,
-        VOICED_BURST,
+        J_BENDS,
     ),
-    noisy(
-        steady(
-            "t",
-            SoundKind::Plosive,
-            formants([400.0, 1600.0, 2600.0], [300.0, 120.0, 250.0]),
-            lengths(75.0, 50.0),
+    bending(
+        noisy(
+            steady(
+                "p",
+                SoundKind::Plosive,
+                formants([400.0, 1100.0, 2150.0], [300.0, 150.0, 220.0]),
+                lengths(90.0, 50.0),
+            ),
+            LABIAL_BANDS,
+            HISS,
         ),
-        [OFF, 30.0, 45.0, 57.0, 63.0, OFF],
-        HISS,
+        P_BENDS,
     ),
-    noisy(
-        steady(
-            "d",
-            SoundKind::Plosive,
-            formants([200.0, 1600.0, 2600.0], [60.0, 100.0, 170.0]),
-            lengths(75.0, 50.0),
+    bending(
+        noisy(
+            steady(
+                "b",
+                SoundKind::Plosive,
+                formants([200.0, 1100.0, 2150.0], [60.0, 110.0, 130.0]),
+                lengths(85.0, 60.0),
+            ),
+            LABIAL_BANDS,
+            VOICED_BURST,
         ),
-        [OFF, 47.0, 60.0, 62.0, 60.0, OFF],
-        VOICED_BURST,
+        B_BENDS,
     ),
-    noisy(
-        steady(
-            "k",
-            SoundKind::Plosive,
-            formants([300.0, 1990.0, 2850.0], [250.0, 160.0, 330.0]),
-            lengths(80.0, 60.0),
+    bending(
+        noisy(
+            steady(
+                "t",
+                SoundKind::Plosive,
+                formants([400.0, 1600.0, 2600.0], [300.0, 120.0, 250.0]),
+                lengths(75.0, 50.0),
+            ),
+            [OFF, 30.0, 45.0, 57.0, 63.0, OFF],
+            HISS,
         ),
-        VELAR_BANDS,
-        HISS,
+        T_BENDS,
     ),
-    noisy(
-        steady(
-            "g",
-            SoundKind::Plosive,
-            formants([200.0, 1990.0, 2850.0], [60.0, 150.0, 280.0]),
-            lengths(80.0, 60.0),
+    bending(
+        noisy(
+            steady(
+                "d",
+                SoundKind::Plosive,
+                formants([200.0, 1600.0, 2600.0], [60.0, 100.0, 170.0]),
+                lengths(75.0, 50.0),
+            ),
+            [OFF, 47.0, 60.0, 62.0, 60.0, OFF],
+            VOICED_BURST,
         ),
-        VELAR_BANDS,
-        VOICED_BURST,
+        D_BENDS,
+    ),
+    bending(
+        noisy(
+            steady(
+                "k",
+                SoundKind::Plosive,
+                formants([300.0, 1990.0, 2850.0], [250.0, 160.0, 330.0]),
+                lengths(80.0, 60.0),
+            ),
+            VELAR_BANDS,
+            HISS,
+        ),
+        K_BENDS,
+    ),
+    bending(
+        noisy(
+            steady(
+                "g",
+                SoundKind::Plosive,
+                formants([200.0, 1990.0, 2850.0], [60.0, 150.0, 280.0]),
+                lengths(80.0, 60.0),
+            ),
+            VELAR_BANDS,
+            VOICED_BURST,
+        ),
+        G_BENDS,
     ),
     breathed(
         steady("h", SoundKind::Aspirate, AX_SHAPE, lengths(80.0, 20.0)),

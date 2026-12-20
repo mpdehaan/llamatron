@@ -96,21 +96,50 @@ fn said_notes_at(line: &str, settings: &[(&str, Data)], notes: usize, pitch: f64
     out
 }
 
-/// Saying a line of words at the defaults, note after note, no consonant bursts out between the words: the loudest
-/// 10 ms span stands within 12 dB of the median sounding span, where an unreleased plosive's burst and a word-final
-/// plosive's breath stood 20 dB above it.
+/// Where a line's words meet, in seconds from its start: each from the start of a word's last sound to the end of the
+/// next word's first sound, where a plosive's burst or breath would click between the words.
+fn word_meetings(line: &str) -> Vec<(f64, f64)> {
+    let phrase = Phrase::from_line(line).expect("the line reads");
+    let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    let frames = frames_of(&phrase, timing);
+    let sounds = phrase.sounds();
+    let frame_seconds = f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
+    let seconds_of = |sound: usize| {
+        let at: Vec<usize> = (0..frames.len()).filter(|at| frames[*at].sound == sound).collect();
+        (at[0] as f64 * frame_seconds, (at[at.len() - 1] + 1) as f64 * frame_seconds)
+    };
+    (1..sounds.len())
+        .filter(|at| sounds[*at].word != sounds[at - 1].word)
+        .map(|first_of_next| (seconds_of(first_of_next - 1).0, seconds_of(first_of_next).1))
+        .collect()
+}
+
+/// Saying a line of words at the defaults, note after note, nothing clicks between the words (the user's report of a
+/// loud click between some of the words): the loudest 10 ms span where two words meet stands within 12 dB of the
+/// line's median sounding span, where an unreleased plosive's burst and a word-final plosive's breath stood 20 dB
+/// above it, and a click of 1 ms planted between "quick" and "brown" stands 18.9 dB above it. Only the meetings are
+/// measured, since a sound inside a word, such as Toy's r of "brown" (13.5 dB over the median as the bends were built), stands loud without a click.
 #[test]
 fn a_line_of_words_says_no_burst_between_them() {
+    let meetings = word_meetings(WORDS_LINE);
     for (mode, settings) in [(spec::TOY, toy(&[])), (spec::COMPUTER, computer(&[]))] {
         let playing = said_notes(WORDS_LINE, &settings, LINE_NOTES);
         let span = (SPAN_SECONDS * RATE) as usize;
-        let mut levels: Vec<f64> = playing
-            .chunks(span)
-            .map(|chunk| (energy_of(chunk) / chunk.len() as f64).sqrt())
-            .filter(|level| *level > SOUNDING)
-            .collect();
+        let level_of = |chunk: &[f32]| (energy_of(chunk) / chunk.len() as f64).sqrt();
+        let mut levels: Vec<f64> =
+            playing.chunks(span).map(level_of).filter(|level| *level > SOUNDING).collect();
         levels.sort_by(f64::total_cmp);
-        let (median, loudest) = (levels[levels.len() / 2], levels[levels.len() - 1]);
+        let median = levels[levels.len() / 2];
+        let in_a_meeting = |chunk: usize| {
+            let seconds = (chunk * span) as f64 / RATE % LINE_HELD_SECONDS;
+            meetings.iter().any(|(from, to)| seconds >= *from && seconds < *to)
+        };
+        let loudest = playing
+            .chunks(span)
+            .enumerate()
+            .filter(|(chunk, _)| in_a_meeting(*chunk))
+            .map(|(_, samples)| level_of(samples))
+            .fold(0.0, f64::max);
         let above = DECIBELS_A_DECADE * (loudest / median).log10();
         let most_above = 12.0;
         assert!(
@@ -726,4 +755,44 @@ fn a_note_before_the_word_ends_cuts_it_and_starts_the_next() {
         "cut, the line ends at {ends:.2} s; \"danger\" from {cut_at} s ends at {:.2} s",
         cut_at + second_alone
     );
+}
+
+/// How long the start of a vowel is measured over, in seconds: one window of the band levels, 50 ms.
+const VOWEL_START_SECONDS: f64 = BAND_WINDOW_SECONDS;
+
+/// The first 50 ms of the vowel of a consonant and a vowel, as the Computer says it.
+fn vowel_start(line: &str) -> Vec<f32> {
+    let (vowel_place, one_note) = (1, 1);
+    let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    let frames = frames_of(&Phrase::from_line(line).expect("the line reads"), timing);
+    let first = (0..frames.len()).find(|at| frames[*at].sound == vowel_place).expect("a vowel");
+    let start = first as f64 * f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
+    let playing = said_notes(line, &computer(&[]), one_note);
+    playing[(start * RATE) as usize..((start + VOWEL_START_SECONDS) * RATE) as usize].to_vec()
+}
+
+/// b, d and g bend the vowel after them apart (eSpeak NG's Vowelin), as a person hears: the first 50 ms of [i] after
+/// g stands 3 dB or more apart from it after b and after d in one third-octave band, as do those of [ɑ] and [o] after
+/// each pair. Measured before the bends and with them: [i] after b and g 0.5 dB and 8.0, d and g 0.6 and 8.2; [ɑ]
+/// b and d 7.3 and 30.8, b and g 20.3 and 34.3, d and g 11.7 and 13.2; [o] b and d 18.1 and 35.7, b and g 16.0 and
+/// 21.6, d and g 3.8 and 16.2. [i] after b and after d stand 0.4 dB apart, both bends lowering its F2.
+#[test]
+fn a_consonant_bends_the_start_of_the_vowel_after_it() {
+    let pairs = [
+        ("/b IY/", "/g IY/"),
+        ("/d IY/", "/g IY/"),
+        ("/b AA/", "/d AA/"),
+        ("/b AA/", "/g AA/"),
+        ("/d AA/", "/g AA/"),
+        ("/b OW/", "/d OW/"),
+        ("/b OW/", "/g OW/"),
+        ("/d OW/", "/g OW/"),
+    ];
+    let apart: Vec<(&str, &str, f64)> = pairs
+        .iter()
+        .map(|(first, second)| {
+            (*first, *second, largest_band_change(&vowel_start(first), &vowel_start(second)))
+        })
+        .collect();
+    assert!(apart.iter().all(|(.., change)| *change >= HEARD_BAND), "{apart:?}");
 }

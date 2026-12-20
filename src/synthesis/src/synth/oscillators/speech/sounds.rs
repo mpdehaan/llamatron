@@ -88,6 +88,82 @@ impl SoundSource {
     }
 }
 
+/// How a consonant moves the first formant of a vowel beside it, toward a low frequency by a change held between two
+/// limits (eSpeak NG's `f1=` 0 to 3, `synthesize.c`'s `AdjustFormants`): not at all, a little (a voiced plosive's
+/// release), much (a voiced closure or a nasal), or nearly shut (ng).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FirstFormantMove {
+    Unmoved,
+    Lowered,
+    Pulled,
+    Closed,
+}
+
+/// Each move of F1 as `AdjustFormants` makes it, (toward, least, most) in Hz.
+const LOWERED_FIRST: (f32, f32, f32) = (235.0, -100.0, -60.0);
+const PULLED_FIRST: (f32, f32, f32) = (235.0, -300.0, -150.0);
+const CLOSED_FIRST: (f32, f32, f32) = (100.0, -400.0, -300.0);
+/// The share of its way toward its target F2 is moved: half.
+const SECOND_FORMANT_SHARE: f32 = 0.5;
+/// F1, F2 and F3's places among a sound's formants.
+const FIRST_FORMANT: usize = 0;
+const SECOND_FORMANT: usize = 1;
+const THIRD_FORMANT: usize = 2;
+
+impl FirstFormantMove {
+    /// What the move reaches for and the least and most it changes F1 by, in Hz: (toward, least, most).
+    const fn reach(self) -> Option<(f32, f32, f32)> {
+        match self {
+            FirstFormantMove::Unmoved => None,
+            FirstFormantMove::Lowered => Some(LOWERED_FIRST),
+            FirstFormantMove::Pulled => Some(PULLED_FIRST),
+            FirstFormantMove::Closed => Some(CLOSED_FIRST),
+        }
+    }
+
+    /// The first formant's change from a frequency, in Hz.
+    fn change(self, first: f32) -> f32 {
+        self.reach().map_or(0.0, |(toward, least, most)| (toward - first).max(least).min(most))
+    }
+}
+
+/// How a consonant bends the formants of a vowel beside it where the two meet (eSpeak NG's `Vowelin`, for the vowel
+/// after it, and `Vowelout`, for the vowel before it, in `phsource/phonemes`, GPL-3.0-or-later): F1 moved; F2 moved
+/// half its way toward a target, the change held between a least and a most, in Hz, as `AdjustFormants` moves it;
+/// F3 shifted; the bend fading to nothing over a length, in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VowelBend {
+    pub first: FirstFormantMove,
+    pub second: (f32, f32, f32),
+    pub third: f32,
+    pub length: f32,
+}
+
+impl VowelBend {
+    /// A vowel's formants where they meet the consonant, F3 kept at least as far above F2 as the vowel's own (decision
+    /// 7195): r-colored [ɚ]'s F2 and F3 stand 230 Hz apart, and before "the" the bend took them within 65 Hz, two
+    /// resonances on one another, which Toy said 12 dB over its line's median between "over" and "the".
+    pub fn bent(&self, formants: &FormantTargets) -> FormantTargets {
+        let (first, second, third) = (FIRST_FORMANT, SECOND_FORMANT, THIRD_FORMANT);
+        let mut bent = *formants;
+        bent[first].frequency += self.first.change(formants[first].frequency);
+        let (target, least, most) = self.second;
+        let toward = (target - formants[second].frequency) * SECOND_FORMANT_SHARE;
+        bent[second].frequency += toward.max(least).min(most);
+        let own_gap = formants[third].frequency - formants[second].frequency;
+        bent[third].frequency =
+            (bent[third].frequency + self.third).max(bent[second].frequency + own_gap);
+        bent
+    }
+}
+
+/// The bends a sound gives the vowel after it and the vowel before it; none for a vowel, or where eSpeak NG gives none.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VowelBends {
+    pub after: Option<VowelBend>,
+    pub before: Option<VowelBend>,
+}
+
 /// A sound's inherent length and the shortest it stays recognizable, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SoundLengths {
@@ -110,6 +186,7 @@ pub struct SoundRow {
     pub bands: [f32; BAND_COUNT],
     pub source: SoundSource,
     pub lengths: SoundLengths,
+    pub bends: VowelBends,
 }
 
 /// A speech sound: a row of the table.
