@@ -9,9 +9,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
 First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
-then the remaining work on Speech's Computer voice (SYN-37.18 steps 6 and 7, 37.19, 37.20 and 37.22: clarity, the
-Voice field, the new knobs, standing out; the user, 2026-12-20: "Before you do those items though, please finish
-the Computer voice work"); then the Organ's held notes and live edits (the user, 2026-12-20: "on the organ I notice
+then the Drone synth's first mode, Drone (SYN-31, 3570 A), its notes chapter and a drawing of its tab first; then the
+Organ's held notes and live edits (the user, 2026-12-20: "on the organ I notice
 when notes are held and I adjust the drawbars the sound doesn't change until the next note, this is wrong, and
 probably indicates live editing on most every part of the system doesn't work right, including modulation via the mod
 matrix. Found with MIDI input and a long held note while adjusting the drawbars on the organ with a mouse though."); then Audition velocity (the
@@ -857,14 +856,6 @@ A fault of the tools (run 222, 2026-12-19): record_main.sh leaves its `.making` 
 record-mains at once write into one folder (main_992b1933b held every description twice; removed). Fix: a lock or a
 folder of each run's own, and the `.making` folder removed on failure.
 
-### SP2. Speech's faults, then Computer mode (the user, 2026-12-19), on the lane "lane" before V
-Toy's faults the user heard: "the intelligibility of the toy synth is pretty terrible, I also had to turn the Breath
-down to 0%. There is a loud noise click that occurs periodically between some of the words." Then 3459 A: Computer
-mode next, before the vactrol work. Landed afac224b4 (the click, Breath's level, 30 exceptions). Then the user:
-3460 A (Breath stays 20%), 3461 A (the breath after p, t, k, h about 12 dB lower), 3462 A (a final "y" reads IY); "The
-speech synth still sucks so if there are fixes I want to hear them, but if there are no more coming, I want to can it,
-see if computer is any better, and then decide whether to continue with this synth at all."
-
 ### V. SYN-156's vactrol features first (the user, 2026-12-19)
 "you should read the open source vactrol models right now anyway, do this as a Fable research agent with a mind to
 implementing the Vactrol features of SYN-156 separately from the other parts of SYN-156. We will then discuss, then
@@ -883,19 +874,6 @@ work you already did that was inaccurate": the bright-end floor changes the leve
 anew. Build on the next free lane, in the research's steps: the cell's law in photocell.rs (two-part rise and fall,
 the dose, the exact hyperbola), one law for every lighting, the resistance curve's series floor, then the gate's own
 circuit (P7); each measured against its source, heard through sound_spec, its cost timed.
-
-### SP. Speech (SYN-37, 3426 A, the user, 2026-12-19), on the lane "lane"
-The design: SYN-37.1–37.12 in ../llamatron_designs/DESIGNS.md and the code design agreed in the conversation (the
-engine marks each note with its line; each track's phrases compiled away from the audio thread and handed over with the
-instrument's sound; the audio thread only plays frames). Runs, one item each: 1 research of open-source speech
-synthesizers' code and the notes chapter .claude/notes/synthesis/SPEECH.md (the user: "research (code) first but
-where you can be better, do better"); 2 Words on the pattern; 3 the line on each note; 4 the front end; 5 Toy mode end
-to end (runs 2–5 land together, once it can be heard); 6 Computer; 8 Vocoder (7, Sine, removed by the user, 3429:
-sine-wave speech has no pitch of its own; Speech's Mode is Toy, Computer, Vocoder).
-Its documents (the user, 2026-12-19): the docs page for Speech explains how words are put into a pattern (the Words
-field on Details, one line per note, looping, chords sharing a line, restarting with the pattern, a blank line
-silent), how spelling is turned into speech and its exceptions, how to type sounds between slashes (the list of
-sounds, with an example of each), and what Pace, Consonants, the bends and each mode's settings do.
 
 ### N. The port's items not yet working (a read-only scan of 2026-12-19; the rest of the old list is built), right after the bug fixes (the user)
 Each run checks its item against the code first; "unchecked" ones may be built already.
@@ -1014,11 +992,6 @@ and copied again it gives "-3" ("verse" copied again to "verse-3", the next free
 grooves keep parentheses. One rule in naming.rs, the next free name.
 A fault found by lane3 run 15: src/backend/src/daemon/sending.rs's Linux-only code names
 errors::ERR_NO_SUCH_MIDI_DESTINATION, which is not defined, so a Linux build fails.
-The Words box (the user, 2026-12-19; for lane3 right after step recording lands, 3503 A): the remark "Only Speech says
-the words" reads "* Speech synth only", directly under the Words box, which has a column of its own on the pattern's
-Details; the box "must support Escape and tab to get out of the edit area as right now you need to use the mouse":
-in every multi-line text box (Words, the set's Description and Notes), Escape and Tab both keep what was typed and
-leave the box with the cursor on its field, Tab then moving to the next field (3502 A).
 A fault of the text boxes (the user, 2026-12-19): typing "ff" in the Words box (and other edit boxes) shows the two
 letters joined into one character (a font's ligature); never join letters: ligatures turned off once, for every text
 the page draws (font-variant-ligatures: none, in the page's base style), with a test that a box typed "ff" shows two
@@ -1303,7 +1276,7 @@ mockup.
 - SYN-106 An ensemble effect.
 - SYN-128 SyncDrum.
 - SYN-124 The Mod Matrix redesigned.
-- SYN-31 Drone; SYN-37 The talking-toy voice; SYN-111 Glitch2; SYN-115 Glitch3.
+- SYN-31 Drone; SYN-111 Glitch2; SYN-115 Glitch3.
 - SYN-130 A phase distortion synth.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-107 Bucket Brigade Delay.
 - SYN-108 The open low-pass gates and vactrols read.

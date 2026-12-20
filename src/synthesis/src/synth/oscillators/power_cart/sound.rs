@@ -338,7 +338,7 @@ mod tests {
         }
         let part = oscillators::compiled(&Data::Map(spec), RATE);
         let mut state = OscillatorState::default();
-        part.begin(&mut state, pitch, None);
+        part.begin(&mut state, pitch);
         let no_reach = 0.0;
         part.choose_band(&mut state, pitch, no_reach);
         (0..SECOND)

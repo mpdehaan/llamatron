@@ -19,7 +19,6 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::names;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
@@ -43,10 +42,6 @@ const PREVIEW_SCALE_MARK: char = '\u{2}';
 pub const PREVIEW_SCALE_KEY: &str = "\u{1}chromatic on C";
 const PREVIEW_STEPS: usize = 16;
 const PREVIEW_STEP_SIZE: &str = "1/16";
-/// A speech synth's preview's steps, a quarter each, so that its sixteen steps are four bars, which its one line is
-/// said over (SYN-37.16).
-const SPEECH_STEP_SIZE: &str = "1/4";
-const SPEECH_BARS: usize = 4;
 /// The octave a melody's preview plays in, middle C's, which a scale listened to starts from too.
 pub const PREVIEW_OCTAVE: i128 = 5;
 /// A run up and down C major, as degrees of the chromatic scale counted from 1.
@@ -57,9 +52,7 @@ const QUARTER_STEPS: usize = 4;
 const HALF_STEPS: usize = 8;
 const BEAT_VELOCITY: i128 = 100;
 const PREVIEW_ROOT: &str = "C";
-/// C as a degree of the chromatic scale counted from 1.
-const PREVIEW_DEGREE: i128 = 1;
-/// How long each chord's and each spoken line's note lasts: a quarter.
+/// How long each chord's note lasts: a quarter.
 const QUARTER_GATE: &str = "1/4";
 
 /// A chord's root, as a degree of the chromatic scale counted from 1, and its symbol.
@@ -123,7 +116,6 @@ pub enum PreviewKind {
     Melody,
     Bass,
     Chords,
-    Speech,
 }
 
 /// What an instrument's starting preview is for, by the instrument's key: a kit's beat on a kit track, a drum's on a
@@ -171,7 +163,6 @@ pub fn starting_preview(kind: PreviewKind) -> Data {
         PreviewKind::Melody => run_preview(PREVIEW_OCTAVE),
         PreviewKind::Bass => run_preview(PREVIEW_OCTAVE - 1),
         PreviewKind::Chords => chords_preview(),
-        PreviewKind::Speech => speech_preview(),
     }
 }
 
@@ -248,20 +239,6 @@ fn quarters_row<T>(items: &[T], cell: fn(&T) -> Data) -> Data {
     Data::List(cells)
 }
 
-/// A speech synth's preview: four bars saying one line over the whole pattern, a quarter-note C on each bar's first
-/// beat.
-fn speech_preview() -> Data {
-    let mut data = sixteenths();
-    data.set(PatternWords::STEP_SIZE, Data::text(SPEECH_STEP_SIZE));
-    let bars = [(); SPEECH_BARS];
-    data.set(PatternRowWords::DEGREE, quarters_row(&bars, |_| Data::Whole(PREVIEW_DEGREE)));
-    data.set(PatternRowWords::OCTAVE, quarters_row(&bars, |_| Data::Whole(PREVIEW_OCTAVE)));
-    data.set(PatternRowWords::GATE, quarters_row(&bars, |_| Data::text(QUARTER_GATE)));
-    let words = names::MSG_PREVIEW_WORDS.iter().map(|line| Data::text(line)).collect();
-    data.set(PatternWords::WORDS, Data::List(words));
-    data
-}
-
 fn run_preview(octave: i128) -> Data {
     let mut data = sixteenths();
     let degrees =
@@ -277,11 +254,8 @@ fn run_preview(octave: i128) -> Data {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_core::editing::described::HasSettings;
-    use llamatron_math::Rational;
-
     use super::*;
-    use crate::objects::pattern::{notes, Pattern, WORDS};
+    use crate::objects::pattern::Pattern;
 
     #[test]
     fn every_starting_preview_has_sixteen_steps() {
@@ -291,7 +265,6 @@ mod tests {
             PreviewKind::Melody,
             PreviewKind::Bass,
             PreviewKind::Chords,
-            PreviewKind::Speech,
         ] {
             let preview = Pattern::from_data(&starting_preview(kind)).expect("it reads");
             assert_eq!(preview.step_count(), PREVIEW_STEPS as i128, "{kind:?}");
@@ -310,23 +283,5 @@ mod tests {
         {
             assert!(Pattern::from_data(&starting_preview(kind)).is_ok());
         }
-    }
-
-    /// A speech synth's preview says one line over its four bars, a quarter-note C on each bar's first beat.
-    #[test]
-    fn a_speech_preview_says_one_line_over_four_bars_of_quarter_note_cs() {
-        let preview = Pattern::from_data(&starting_preview(PreviewKind::Speech)).expect("it reads");
-        assert_eq!(preview.step_count(), PREVIEW_STEPS as i128);
-        let beats = [0, 4, 8, 12];
-        let sounding: Vec<usize> =
-            (0..PREVIEW_STEPS).filter(|step| preview.has_sound(*step)).collect();
-        assert_eq!(sounding, beats);
-        let (one, four) = (1, 4);
-        let quarter = Rational::new(one, four);
-        for beat in beats {
-            assert_eq!(notes::gate_length(&preview, beat), Some(quarter), "step {beat}");
-        }
-        let line = ["danger danger will robinson"];
-        assert_eq!(preview.get(&WORDS), line);
     }
 }

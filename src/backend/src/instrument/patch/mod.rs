@@ -104,8 +104,6 @@ pub struct Patch {
     pub(crate) controls: [f64; CONTROL_COUNT],
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub(crate) tempo_coarse: f64,
-    /// The song's tempo now, in quarter notes a minute, which a speech synth's line is fitted to its pass by.
-    pub(crate) tempo: f64,
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
     pub(crate) playing: VoiceList,
@@ -176,15 +174,6 @@ impl Patch {
         }
     }
 
-    /// Whether the instrument says lines of Words, each started by a pass of a pattern, its notes only steering its
-    /// pitch (SYN-37.16).
-    pub(crate) fn says_words(&self) -> bool {
-        match &self.sound {
-            CompiledSound::Modular(modular) => modular.oscillator.says_words(),
-            CompiledSound::Drums(..) => false,
-        }
-    }
-
     /// Whether a note rings past its end, by an envelope of its oscillator's own.
     pub(crate) fn rings_out(&self) -> bool {
         match &self.sound {
@@ -232,8 +221,7 @@ impl Patch {
                 gate.start(&mut voice.gates[place], &mut modular.gate_memory[place], start);
             }
         }
-        let words_line = voice.oscillator.words_line;
-        modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
+        modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
         modular.newest = voice.id;
@@ -246,8 +234,7 @@ impl Patch {
     pub(crate) fn carry(&self, voice: &mut Voice, from: &Patch) {
         let (new, old) = (self.sound.modular(), from.sound.modular());
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
-            let words_line = voice.oscillator.words_line;
-            new.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
+            new.oscillator.begin(&mut voice.oscillator, voice.pitch);
             let began = voice.start as f64 / self.rate;
             new.oscillator.free_run(&mut voice.oscillator, voice.random, began);
         }
@@ -672,7 +659,6 @@ impl Patch {
 
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
-        self.tempo = tempo;
         self.lfos.set_tempo(tempo);
         self.effects.set_tempo(tempo);
     }

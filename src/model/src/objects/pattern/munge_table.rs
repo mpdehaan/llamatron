@@ -28,7 +28,7 @@ use crate::objects::pattern::voice_leading::apply_voice_leading;
 use crate::objects::pattern::whole_pattern::{
     change_pattern, choose_pattern, other_pattern_names, WholePattern,
 };
-use crate::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, WORDS};
+use crate::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS};
 use crate::objects::setlist::{Item, Setlist};
 use crate::objects::track_type::TRACK_TYPE;
 
@@ -665,9 +665,6 @@ fn split_pattern(
         let mut copy = pattern.clone();
         let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
         copy.take_steps(&order).map_err(|problem| problem.error.into_message())?;
-        if *start > 0 {
-            copy.unset(&WORDS);
-        }
         (scope.setlist)
             .add_item(SetSectionWords::PATTERNS, part, Item::Pattern(copy))
             .map_err(ValueError::into_message)?;

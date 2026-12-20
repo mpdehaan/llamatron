@@ -2,15 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the backend compiles a built-in instrument from beside its sound as it plays: the submixer it plays into and
-//! where it stands between the speakers, which the instrument holds, and the note its drum is tuned from and the lines
-//! a speech synth says, which the set gives; each declared once here, for the instrument that holds it and for the patch the backend compiles.
+//! where it stands between the speakers, which the instrument holds, and the note its drum is tuned from, which the set
+//! gives; each declared once here, for the instrument that holds it and for the patch the backend compiles.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::kinds::text_lines::TextLinesKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -52,11 +51,6 @@ pub static TUNED_FROM: Setting<WholeKind> = Setting::optional(
     WholeKind::between(0, MAX_MIDI_NUMBER),
 );
 
-/// The lines a speech synth says, each bar line naming one by its place among them: every line the set's patterns give
-/// (`Setlist::words_lines`); none for a set with no Words.
-pub static WORDS: Setting<TextLinesKind> =
-    Setting::new(spec::WORDS, synths::MSG_SAID_LINES_LABEL, TextLinesKind);
-
 /// What the backend compiles beside a built-in instrument's sound.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InstrumentSpec {
@@ -65,16 +59,14 @@ pub struct InstrumentSpec {
 
 impl InstrumentSpec {
     /// A sound as it plays, with the submixer and pan an instrument holds beside it, and the note its drum is tuned
-    /// from where it plays a drum, and the lines its notes can say; refused where that note is no MIDI note.
+    /// from where it plays a drum; refused where that note is no MIDI note.
     pub fn written<O: HasSettings>(
         played: Data,
         instrument: &O,
         tuned_from: Option<i64>,
-        words: Vec<String>,
     ) -> Result<Data, ValueError> {
         let mut beside = InstrumentSpec::from_data(&instrument.settings().to_data());
         beside.set(&TUNED_FROM, tuned_from)?;
-        beside.set(&WORDS, Some(words).filter(|lines| !lines.is_empty()))?;
         let mut spec = played;
         spec.set_all(&beside.to_data());
         Ok(spec)
@@ -101,7 +93,6 @@ impl HasLayout for InstrumentSpec {
             ObjectSetting::of(&MIXER),
             ObjectSetting::of(&PAN),
             ObjectSetting::of(&TUNED_FROM),
-            ObjectSetting::of(&WORDS),
         ])
     }
 }

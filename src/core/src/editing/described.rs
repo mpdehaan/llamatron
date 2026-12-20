@@ -118,8 +118,6 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) label: &'static str,
     /// The shorter label its column shows beside the value, where it has one.
     pub(crate) short_label: Option<&'static str>,
-    /// The line shown directly under its field, where it has one.
-    pub(crate) remark: Option<&'static str>,
     offered: OfferedValues,
     pub(crate) control: ControlKind,
     /// How a page shows the value where it is a whole number.
@@ -196,7 +194,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             name: setting.name(),
             label: setting.label(),
             short_label: setting.short_label(),
-            remark: setting.remark(),
             offered: Box::new(move || setting.kind().offered()),
             control: setting.control(),
             format: setting.format(),

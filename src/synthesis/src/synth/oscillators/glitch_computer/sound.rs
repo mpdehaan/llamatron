@@ -288,7 +288,7 @@ mod tests {
         ]);
         let part = oscillators::compiled(&spec, RATE);
         let mut state = OscillatorState::default();
-        part.begin(&mut state, pitch, None);
+        part.begin(&mut state, pitch);
         part.free_run(&mut state, 0.0, 0.0);
         (0..SECOND + SECOND)
             .map(|_| part.sample(&mut state, SampledNote::unmoved(pitch)).left as f32)

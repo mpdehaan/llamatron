@@ -24,66 +24,12 @@ license.
 | [chowdsp_utils](https://github.com/Chowdhury-DSP/chowdsp_utils) | Jatin Chowdhury | GPL-3.0 (its DSP modules) | MultiTap's Analog mode: the bucket-brigade device's input and output filters as sums of complex one-poles and their stepping at the clock's ticks, after Martin Holters and Julian Parker, "A Combined Model for a Bucket Brigade Device and its Input and Output Filters", DAFx-18 (`src/synthesis/src/effects/multitap/bucket_brigade.rs`) |
 | [Odin 2](https://github.com/TheWaveWarden/odin2) | TheWaveWarden | GPL-3.0-or-later | The resonant two-pole filter sst-filters adapted, after Will Pirkle's virtual-analog design |
 | [Streams](https://github.com/pichenettes/eurorack/tree/master/streams), Mutable Instruments | Emilie Gillet, 2014 | MIT | The photoresistor cell's light history, the vactrol's and the low-pass gate's: a cell tiring under light and resting in the dark (`src/synthesis/src/synth/photocell.rs`) |
-| [stmlib](https://github.com/pichenettes/stmlib) | Emilie Gillet | MIT | The polyBLEP that smooths the jumps of the LFOs', Basic's, the SID pulse's and Asheville's waves, the one-sample-delayed BLEP of the SID's hard sync, and the same BLEP writing each step of Speech's Toy into the output (`src/synthesis/src/dsp/blep.rs`) |
-| [Plaits](https://github.com/pichenettes/eurorack/tree/master/plaits), Mutable Instruments | Emilie Gillet, 2016 | MIT | Asheville's variable-shape waves and its Snap, the detuning curve that settles on unison, fifths and octaves (`src/synthesis/src/synth/oscillators/asheville/sound.rs`), the band-limited hard sync of the SID (`src/synthesis/src/synth/oscillators/sid/sound.rs`), Bitcrush's Rate, its holds falling between samples (`src/synthesis/src/effects/bitcrush/sound.rs`), and Speech's Toy voice restarted at its exact fractional pitch period, so that high notes stay in tune (`src/synthesis/src/synth/oscillators/speech/toy.rs`) |
+| [stmlib](https://github.com/pichenettes/stmlib) | Emilie Gillet | MIT | The polyBLEP that smooths the jumps of the LFOs', Basic's, the SID pulse's and Asheville's waves, the one-sample-delayed BLEP of the SID's hard sync (`src/synthesis/src/dsp/blep.rs`) |
+| [Plaits](https://github.com/pichenettes/eurorack/tree/master/plaits), Mutable Instruments | Emilie Gillet, 2016 | MIT | Asheville's variable-shape waves and its Snap, the detuning curve that settles on unison, fifths and octaves (`src/synthesis/src/synth/oscillators/asheville/sound.rs`), the band-limited hard sync of the SID (`src/synthesis/src/synth/oscillators/sid/sound.rs`), and Bitcrush's Rate, its holds falling between samples (`src/synthesis/src/effects/bitcrush/sound.rs`) |
 | [reSID](https://github.com/libsidplayfp/resid) | Dag Lem, 2010 | GPL-2.0-or-later | The SID engine's waveform converter: the uneven, unterminated resistor ladder its saw, triangle and noise go through (`src/synthesis/src/synth/oscillators/tables.rs`) |
 | [Open303](https://sourceforge.net/p/open303/code) | Robin Schmidt, www.rs-met.com, 2009 | MIT | Oh3's saw and square, the coupling filters around the Diode filter, the Diode filter itself and its measured Env amount mapping (`src/synthesis/src/synth/oscillators/oh3/sound.rs`, `src/synthesis/src/dsp/one_pole.rs` and `src/synthesis/src/synth/filters/diode/sound.rs`) |
 | [EQP-WDF-1A](https://github.com/ABSounds/EQP-WDF-1A) | Alberto Barrera | GPL-3.0 | The Program EQ's passive network: its circuit, its component values and its tree of series and parallel joins (`src/synthesis/src/effects/program_eq/network.rs`) |
 | [model909](https://github.com/DMDaudio/model909) | DMDaudio | MIT | The times and levels of the 1983 machine's circuits that MechaDrum's Held kick, Gated snare, Even clap, Clipped rim and Triangle tom follow, from its write-up (`src/synthesis/src/drums/`) |
-| [MAME](https://github.com/mamedev/mame) | Frank Palazzolo, Aaron Giles, Jonathan Gevaryahu, Raphael Nabet, Couriersud and Michael Zapf | BSD-3-Clause | Speech's Toy mode (`src/synthesis/src/synth/oscillators/speech/toy.rs` and `src/synthesis/src/synth/oscillators/speech/constants/chip.rs`) |
-| The letter-to-sound program of John A. Wasser, 1985, after NRL Report 7948 by H. S. Elovitz, R. W. Johnson, A. McHugh and J. E. Shore, 1976 | John A. Wasser; the U.S. Naval Research Laboratory | public domain | Speech's letter rules, which turn spelling into speech sounds, and its reading of digits as words (`src/synthesis/src/synth/oscillators/speech/letter_rules.rs`) |
-| [The CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | Carnegie Mellon University, 1993 to 2015 | BSD-2-Clause | Speech's word list: every word's sounds and stress, looked up before the letter rules, the dictionary built into the program unchanged with its notice (`src/synthesis/src/synth/oscillators/speech/cmudict.dict`, `cmudict_license.txt` and `dictionary.rs`) |
-| [Festival](https://github.com/festvox/festival) | the Centre for Speech Technology Research, University of Edinburgh | its own permissive license | Speech's lengths of its sounds: Klatt's duration rules, and each sound's inherent and shortest length (`src/synthesis/src/synth/oscillators/speech/lengths.rs` and `src/synthesis/src/synth/oscillators/speech/sounds.rs`) |
-| [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | the eSpeak NG contributors, after Jonathan Duddington's eSpeak | GPL-3.0-or-later | Speech's breath under the voice: noise through a one-pole and halved in the second half of each pitch period (`src/synthesis/src/synth/oscillators/speech/toy.rs`); the Computer mode's cascade order, the parallel branch's alternating signs and the noise's one-pole (`src/synthesis/src/synth/oscillators/speech/computer.rs`); how each consonant bends the vowels beside it, its `Vowelin` and `Vowelout` lines and `AdjustFormants`'s moves (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`, `sounds.rs`, `frames.rs`); its English vowels' amplitudes by stress (`frames.rs`); the voice's top, F6 to F8 fixed in the cascade (`computer.rs`); the Robot 1 voice's formants, from its UniversalRobot voice variant (`constants/voices.rs`) |
-| [Pink Trombone](https://dood.al/pinktrombone/), as the [Faust libraries](https://github.com/grame-cncm/faustlibraries)' `pinktrombone.lib` holds it | Neil Thapen | MIT | The Computer mode's LF glottal pulse from Rd (`src/synthesis/src/synth/oscillators/speech/glottal.rs`) |
-
-Speech also follows these papers: D. H. Klatt, "Software for a
-cascade/parallel formant synthesizer", JASA 67(3), 1980, for each speech
-sound's formants, levels and resonators; H. Fujisaki and K. Hirose, "Analysis
-of voice fundamental frequency contours for declarative sentences of
-Japanese", 1984, for the Spoken pitch of a line; and G. Fant, *Acoustic
-Theory of Speech Production*, 1960, for the formants of the weak vowel; and C. F.
-Sacia and C. J. Beck, "The power of fundamental speech sounds", *Bell System
-Technical Journal* 5(3), 1926, for how loud each sound stands against the
-others.
-
-The CMU Pronouncing Dictionary is built into the program under this notice:
-
-```
-Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-   The contents of this file are deemed to be source code.
-
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in
-   the documentation and/or other materials provided with the
-   distribution.
-
-This work was supported in part by funding from the Defense Advanced
-Research Projects Agency, the Office of Naval Research and the National
-Science Foundation of the United States of America, and by member
-companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
-the contributions of many volunteers to the expansion and improvement of
-this dictionary.
-
-THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
-ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
-THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
-NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
 
 The application's code is compiled with these libraries:
 

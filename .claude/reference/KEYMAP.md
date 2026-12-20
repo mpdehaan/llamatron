@@ -174,7 +174,7 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   after, `Tab` the tab after (after the last the first), as on Help, and a click on a tab shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
-- A box of several lines (a pattern's Words, the set's Description and Notes): typing, `ENTER` a new line · `ESC` and
+- A box of several lines (the set's Description and Notes): typing, `ENTER` a new line · `ESC` and
   a click outside it keep what is typed, the cursor staying on the field · `Tab` keeps what is typed, the cursor moving
   on to the next field · Cancel leaves the field as it was (3502 A)
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it

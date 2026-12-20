@@ -23,7 +23,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::MOST_FRAMES;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::audio::clock;
 use crate::constants::audio::STEREO;
@@ -63,7 +62,6 @@ pub enum AudioCommand {
         pitch: f64,
         velocity: f64,
         hit: Option<HitSamples>,
-        words_line: Option<SaidLine>,
     },
     Forget {
         when: f64,
@@ -555,7 +553,7 @@ impl Callback {
             played + ((when + delay - dac) * rate).round() as i64
         };
         match command {
-            AudioCommand::Note { when, kind, instrument, pitch, velocity, hit, words_line } => {
+            AudioCommand::Note { when, kind, instrument, pitch, velocity, hit } => {
                 let sample = sample_of(when, self.played, self.delay);
                 self.engine.schedule(EngineEvent {
                     sample,
@@ -565,7 +563,6 @@ impl Callback {
                     pitch,
                     velocity,
                     hit,
-                    words_line,
                 });
             }
             AudioCommand::Forget { when, first, last } => {
@@ -644,7 +641,6 @@ mod tests {
             pitch,
             velocity,
             hit: None,
-            words_line: None,
         });
         let pace = Duration::from_secs_f64(block as f64 / stream.rate);
         while stream.statistics.chunks.load(Ordering::Relaxed) < chunks_heard {

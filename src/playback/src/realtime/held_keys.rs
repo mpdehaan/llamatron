@@ -16,6 +16,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::shown::drums_from;
 
 use crate::realtime::backend::BackendSender;
 use crate::realtime::player::Sender as _;
@@ -24,7 +25,7 @@ use crate::realtime::timeline::{
     ClipTag, TimelineEvent, TrackOutput, CONTROL_CHANGE, NOTE_OFF, NOTE_ON, PROGRAM_CHANGE,
 };
 use crate::realtime::transport::{built_in_route, fluid_channels, instrument, opened_port};
-use crate::sound_spec::{mixers_spec, synth_spec, SetGiven};
+use crate::sound_spec::{mixers_spec, synth_spec};
 
 /// The scene the keys' events are tagged with, which no clip's play has.
 const KEYS_SCENE: usize = usize::MAX - 1;
@@ -166,7 +167,6 @@ impl HeldKeys {
             value,
             tag: ClipTag { scene: KEYS_SCENE, track: keys_track(), play: 0 },
             switch: false,
-            words_line: None,
         };
         sender.add(vec![event]);
     }
@@ -197,7 +197,7 @@ fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRout
     if !held.is_built_in() {
         return Ok(KeyRoute { route: outside_route(Some(&held), is_drum), track, sound: None });
     }
-    let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held));
+    let sound = synth_spec(&held, drums_from(document.setlist()));
     let sound = sound.map_err(ValueError::into_message)?;
     Ok(KeyRoute { route: built_in_route(&name, KEYS_SYNTH), track, sound: Some(sound) })
 }

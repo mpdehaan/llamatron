@@ -21,6 +21,16 @@ impl InstrumentWords {
     pub const TRACK: &'static str = "track";
 }
 
+/// The words of the Speech oscillator type, removed, which files saved before 1.1.25 may hold and only their migration
+/// reads: its type, and the gauges of its that the Mod Matrix moved.
+pub(crate) struct RetiredSpeechWords;
+
+impl RetiredSpeechWords {
+    pub(crate) const SPEECH: &'static str = "speech";
+    pub(crate) const MOVED: [&'static str; 7] =
+        ["size", "pace", "consonants", "buzz", "breath", "clock", "width"];
+}
+
 /// The words of what makes an instrument's sound.
 pub struct SoundEngineWords;
 

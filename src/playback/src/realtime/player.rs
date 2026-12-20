@@ -276,7 +276,6 @@ impl Player {
                 value: 0,
                 tag: ClipTag { scene: FIRST_SCENE, track: *track, play: 0 },
                 switch: false,
-                words_line: None,
             })
             .collect();
         if !marks.is_empty() {
@@ -709,7 +708,6 @@ impl Player {
                 value: 0,
                 tag: tag.clone(),
                 switch: false,
-                words_line: None,
             })
             .collect();
         sender.add(offs);

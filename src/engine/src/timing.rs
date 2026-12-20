@@ -2,14 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip's notes as they play: when each starts and ends,
-//! in whole notes from the clip's start, its MIDI number and velocity, and the line of Words it says. A note that glides into a different one runs on into it a little, and every note is cut at the clip's end.
+//! in whole notes from the clip's start, its MIDI number and velocity. A note that glides into a different one runs on into it a little, and every note is cut at the clip's end.
 
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::objects::choices::guitar::StrumDirection;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
-use crate::clip::{Clip, FinishedClip, Glides};
+use crate::clip::{FinishedClip, Glides};
 use crate::error::Rendered;
 use crate::sound::{visit_played, NoteGlide, NoteSound, Playable};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
@@ -126,9 +125,6 @@ pub struct NoteEvent {
     pub end: Rational,
     pub midi_number: i64,
     pub velocity: i64,
-    /// The line of Words a pass of a pattern starts, on the note that says it (`said_lines::line_notes`), which only a speech
-    /// synth hears; None for every note the clip plays and for a keyswitch.
-    pub words_line: Option<SaidLine>,
 }
 
 /// A clip's notes as NoteEvents, and the clip's total length.
@@ -145,16 +141,6 @@ pub fn timed_events(clip: &FinishedClip) -> Rendered<(Vec<NoteEvent>, Rational)>
         timed.sort_by_key(|event| event.start);
     }
     Ok((timed, clip_length))
-}
-
-/// Where a clip's notes start as written, before any timing moves them, in order, notes starting together counted
-/// once.
-pub(crate) fn note_starts(clip: &Clip) -> Rendered<Vec<Rational>> {
-    let positions = clip.resolved_sounds()?;
-    let sounding = slots_of(&positions).into_iter().filter(|(_, notes)| !notes.is_empty());
-    let mut starts: Vec<Rational> = sounding.map(|(start, _)| start).collect();
-    starts.dedup();
-    Ok(starts)
 }
 
 /// The slots a clip's sounds make, each a start and the notes that sound there, in time order; a stable sort keeps
@@ -198,7 +184,6 @@ fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational)
                     end,
                     midi_number: *midi_number,
                     velocity: note.velocity,
-                    words_line: None,
                 });
             }
         }
@@ -247,7 +232,6 @@ fn strummed_events(
             end: heard.end_of(&note),
             midi_number: note.midi,
             velocity: faded(note.velocity, fading),
-            words_line: None,
         };
         if event.end > event.start {
             events.push(event);
@@ -315,7 +299,6 @@ pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteE
                 end,
                 midi_number: note.midi_number,
                 velocity: KEYSWITCH_VELOCITY,
-                words_line: None,
             });
         }
     }

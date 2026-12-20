@@ -13,14 +13,12 @@ use llamatron_engine::error::Rendered;
 use llamatron_engine::fades::gain_changes;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::row_clock::RowClock;
-use llamatron_engine::said_lines::line_notes;
 use llamatron_engine::song_events::{control_events, row_starts};
-use llamatron_engine::timing::{keyswitch_events, timed_events, NoteEvent};
+use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
-use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::realtime::transport::fluidsynth_port;
 
@@ -113,8 +111,6 @@ pub struct TimelineEvent {
     pub value: i64,
     pub tag: ClipTag,
     pub switch: bool,
-    /// The line of Words a pass of a pattern starts, which only a speech synth says, on the note that says it.
-    pub words_line: Option<SaidLine>,
 }
 
 impl TimelineEvent {
@@ -203,7 +199,6 @@ pub(crate) fn clip_timeline(
         value,
         tag: tag.clone(),
         switch: false,
-        words_line: None,
     };
     let mut events = Vec::new();
     if let Some(program) = route.program {
@@ -240,18 +235,10 @@ pub(crate) fn clip_timeline(
             });
         }
     }
-    let lines = heard_line_notes(clip, route, &notes);
-    for note in notes.iter().chain(&lines) {
+    for note in &notes {
         if note.end > note.start {
-            let words_line = note.words_line;
-            events.push(TimelineEvent {
-                words_line,
-                ..at(note.start, NOTE_ON, note.midi_number, note.velocity)
-            });
-            events.push(TimelineEvent {
-                words_line,
-                ..at(note.end, NOTE_OFF, note.midi_number, NO_VELOCITY)
-            });
+            events.push(at(note.start, NOTE_ON, note.midi_number, note.velocity));
+            events.push(at(note.end, NOTE_OFF, note.midi_number, NO_VELOCITY));
         }
     }
     let fades = fade_controls(clip, route, clip_length);
@@ -259,19 +246,6 @@ pub(crate) fn clip_timeline(
         events.push(at(time, CONTROL_CHANGE, number, value));
     }
     Ok(events)
-}
-
-/// The notes a clip's passes say their lines of Words on, which only a speech synth says: heard by a built-in
-/// instrument alone, since a MIDI device or FluidSynth would sound them as notes.
-fn heard_line_notes(
-    clip: &FinishedClip,
-    route: &TrackOutput,
-    notes: &[NoteEvent],
-) -> Vec<NoteEvent> {
-    if route.sound.is_none() {
-        return Vec::new();
-    }
-    line_notes(clip, notes)
 }
 
 /// The gain a clip's fades set, from its start, as the two controllers of each change: time, number and value; none for

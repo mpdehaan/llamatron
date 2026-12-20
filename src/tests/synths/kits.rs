@@ -106,7 +106,6 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> KitStereoSamples {
             pitch,
             velocity: VELOCITY,
             hit: hits.hit(&struck, RATE),
-            words_line: None,
         });
     }
     let mut heard =

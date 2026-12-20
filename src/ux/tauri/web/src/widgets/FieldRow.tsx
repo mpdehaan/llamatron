@@ -55,7 +55,6 @@ export function FieldRow({ field, isCursor }: { field: UiFieldDescription; isCur
           {hasPicker && <span class="picker-mark" />}
         </span>
       </div>
-      {field.remark !== undefined && <div class="field-remark">{field.remark}</div>}
     </>
   );
 }

@@ -63,7 +63,7 @@ use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
     entry_size_above, grouping_played, time_signature_played, PatternContext, DIRECTION,
     ENTRY_SIZE, FADE_IN, FADE_IN_APPLY, FADE_OUT, FADE_OUT_APPLY, GROUP, GROUPING, MAX_STEP_SIZE,
-    STEP_SIZE, TIME_SIGNATURE, WORDS,
+    STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::pattern::whole_pattern::{

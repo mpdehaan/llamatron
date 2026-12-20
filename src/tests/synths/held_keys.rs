@@ -56,7 +56,6 @@ fn held_key(velocity: u8) -> Vec<f32> {
         instrument: 0,
         pitch: f64::from(sounding.note),
         velocity: f64::from(velocity),
-        words_line: None,
     };
     let requests = [
         RenderRequest::Mixers(mixers),

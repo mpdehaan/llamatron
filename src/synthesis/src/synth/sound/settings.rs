@@ -142,10 +142,6 @@ pub(super) fn sound_layout<C>() -> ObjectLayout<SynthSound, C> {
         ObjectSetting::of(&VOLUME),
         ObjectSetting::of(&GLIDES).when(SynthSound::glides_offered),
         ObjectSetting::of(&GLIDE).when(SynthSound::glides_offered),
-        ObjectSetting::of(&GLIDE)
-            .again()
-            .labeled(synths::MSG_PITCH_GLIDE_LABEL)
-            .when(SynthSound::has_pitch_glide),
         ObjectSetting::of(&GLIDE_SHAPE).when(SynthSound::glides_offered),
         ObjectSetting::of(&VOICES).when(SynthSound::has_voices).ranged(voice_counts),
         ObjectSetting::of(&FILTER_SHARING).when(SynthSound::plays_chords),

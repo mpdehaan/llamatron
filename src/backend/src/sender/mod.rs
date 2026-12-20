@@ -150,7 +150,6 @@ mod tests {
             kind: NOTE_ON,
             number: PITCH,
             value: VELOCITY,
-            words_line: None,
         }]);
         let long_after = 50.0;
         engine.add(vec![TimedEvent {
@@ -161,7 +160,6 @@ mod tests {
             kind: NOTE_OFF,
             number: PITCH,
             value: 0,
-            words_line: None,
         }]);
         engine.send_due();
         engine.stop_tag(1);

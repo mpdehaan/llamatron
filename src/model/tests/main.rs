@@ -12,6 +12,5 @@ mod kind_refusals;
 mod list_operations;
 mod operations;
 mod pattern_edits;
-mod pattern_words;
 mod set_items;
 mod yaml_scalars;

@@ -17,7 +17,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::units;
-use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
@@ -33,10 +32,8 @@ use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::oscillators::speech::{LineFit, SaidLine};
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
-use crate::constants::commands::SAID_LINE;
 use crate::constants::subcommands::{EFFECTS_TABLE, OSCILLATORS_TABLE};
 
 /// The rates tried: CD audio's and the usual sound card's.
@@ -258,17 +255,9 @@ fn instrument_of(sound: &Data) -> Result<Instrument, String> {
     Instrument::from_data(&instrument).map_err(|problem| problem.error.into_message())
 }
 
-/// The place of the line every measured note says among the lines its sound holds: the first.
-const SAID_LINE_PLACE: u16 = 0;
-
 /// The compiled patch of a sound, as playback sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
-    let words = vec![SAID_LINE.to_string()];
-    let given = llamatron_playback::sound_spec::SetGiven {
-        drums_from: DRUMS_FROM,
-        words,
-    };
-    let spec = llamatron_playback::sound_spec::synth_spec(&instrument_of(sound)?, given)
+    let spec = llamatron_playback::sound_spec::synth_spec(&instrument_of(sound)?, DRUMS_FROM)
         .map_err(ValueError::into_message)?;
     Ok(Patch::compiled(&spec, rate))
 }
@@ -293,7 +282,7 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
     for (place, step) in run().enumerate() {
         let start = place as i64 * note_samples;
         for (sample, kind) in [(start, NOTE_ON), (start + note_samples - 1, NOTE_OFF)] {
-            let note = |words_line: Option<SaidLine>| EngineEvent {
+            events.push(EngineEvent {
                 sample,
                 order: 0,
                 kind,
@@ -301,18 +290,7 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Engin
                 pitch: base + step,
                 velocity: VELOCITY,
                 hit: None,
-                words_line,
-            };
-            // Each note also starts the line, which only a speech synth says, the note then steering its pitch.
-            if kind == NOTE_ON {
-                let length = Rational::whole(1);
-                events.push(note(Some(SaidLine {
-                    line: SAID_LINE_PLACE,
-                    length,
-                    fit: LineFit::Squeezed,
-                })));
-            }
-            events.push(note(None));
+            });
         }
     }
     events

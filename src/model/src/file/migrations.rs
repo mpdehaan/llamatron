@@ -4,16 +4,17 @@
 //! The migrations: each moves a set file's data from the layout before one breaking change to the layout after it, run
 //! in order for a file saved before each, so that the reader only ever sees the layout written now: Live's octave
 //! numbers (before 1.0.30), a pattern's scale length, no longer a setting, and the lengths counted in bars, once written
-//! in words or in whole notes (before 1.1.24).
+//! in words or in whole notes (before 1.1.24), and Speech and a pattern's Words, both removed (before 1.1.25).
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
+use llamatron_synthesis::constants::spec;
 
 use crate::constants::characters;
 use crate::file::constants::file_format::{
-    ClipSlotWords, FileLayout, PatternRowWords, PatternWords, SetSectionWords, SetlistWords,
-    SongWords, TrackWords,
+    ClipSlotWords, FileLayout, InstrumentWords, PatternRowWords, PatternWords, RetiredSpeechWords,
+    SetSectionWords, SetlistWords, SongWords, TrackWords,
 };
 use crate::kinds::length::LengthKind;
 use crate::objects::generators::{self, shapes};
@@ -54,10 +55,11 @@ struct Migration {
 }
 
 /// Every migration, oldest first.
-const MIGRATIONS: [Migration; 3] = [
+const MIGRATIONS: [Migration; 4] = [
     Migration { since: "1.0.30", change: live_octaves },
     Migration { since: "1.1.24", change: without_scale_lengths },
     Migration { since: "1.1.24", change: lengths_in_bars },
+    Migration { since: "1.1.25", change: without_speech },
 ];
 
 /// The file's data with a change made to each pattern of its list.
@@ -170,6 +172,50 @@ fn without_scale_lengths(data: Data) -> Data {
     with_each_pattern(data, |pattern| {
         pattern.remove(PatternWords::SCALE_LENGTH);
     })
+}
+
+/// The set with Speech and its Words taken out, which are no longer part of the program: each pattern's Words, an
+/// instrument's preview pattern's among them, and each Speech instrument's oscillators, the instrument then playing its
+/// sound's starting type, with the Mod Matrix routes that moved Speech's gauges.
+fn without_speech(data: Data) -> Data {
+    let in_track = |track: &mut Data| {
+        if let Some(mut instrument) = track.get(TrackWords::INSTRUMENT).cloned() {
+            without_speech_in(&mut instrument);
+            track.set(TrackWords::INSTRUMENT, instrument);
+        }
+    };
+    let in_song =
+        |song: &mut Data| *song = with_each_item(song.clone(), SetSectionWords::TRACKS, &in_track);
+    let moved = with_each_item(data, SetSectionWords::SONGS, &in_song);
+    with_each_pattern(moved, |pattern| {
+        pattern.remove(PatternWords::WORDS);
+    })
+}
+
+/// An instrument's data with its preview pattern's Words taken out, and, where its sound is Speech's, its oscillators
+/// and the Mod Matrix routes that moved Speech's gauges.
+fn without_speech_in(instrument: &mut Data) {
+    if let Some(mut preview) = instrument.get(InstrumentWords::PREVIEW).cloned() {
+        preview.remove(PatternWords::WORDS);
+        instrument.set(InstrumentWords::PREVIEW, preview);
+    }
+    let Some(mut sound) = instrument.get(InstrumentWords::SOUND).cloned() else {
+        return;
+    };
+    let oscillators = sound.get(spec::OSCILLATORS).and_then(|part| part.get(spec::TYPE));
+    if oscillators.and_then(Data::as_str) != Some(RetiredSpeechWords::SPEECH) {
+        return;
+    }
+    sound.remove(spec::OSCILLATORS);
+    if let Some(Data::List(routes)) = sound.get(spec::MATRIX).cloned() {
+        let moves_speech = |route: &Data| {
+            let destination = route.get(spec::DESTINATION).and_then(Data::as_str);
+            destination.is_some_and(|word| RetiredSpeechWords::MOVED.contains(&word))
+        };
+        let kept = routes.into_iter().filter(|route| !moves_speech(route)).collect();
+        sound.set(spec::MATRIX, Data::List(kept));
+    }
+    instrument.set(InstrumentWords::SOUND, sound);
 }
 
 /// The data moved to the layout written now, with what moving it did.

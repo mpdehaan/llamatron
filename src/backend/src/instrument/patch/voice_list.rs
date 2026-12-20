@@ -116,15 +116,7 @@ impl IndexMut<usize> for VoiceList {
 
 /// What a spare box holds until a note is struck in it.
 fn resting_voice() -> Voice {
-    Voice::new(NoteStart {
-        id: 0,
-        instrument: 0,
-        pitch: 0.0,
-        start: 0,
-        level: 0.0,
-        hit: None,
-        words_line: None,
-    })
+    Voice::new(NoteStart { id: 0, instrument: 0, pitch: 0.0, start: 0, level: 0.0, hit: None })
 }
 
 #[cfg(test)]
@@ -140,7 +132,6 @@ mod tests {
             start: 0,
             level: 1.0,
             hit: None,
-            words_line: None,
         })
     }
 

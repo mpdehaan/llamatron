@@ -37,8 +37,6 @@ pub const MSG_TO_FILTER_LABEL: &str = "To Filter";
 pub const MSG_PAN_LABEL: &str = "Pan";
 /// The note a drum plays at its own pitch, which the set's drum octave gives.
 pub const MSG_TUNED_FROM_LABEL: &str = "Drum tuning note";
-/// The lines a speech synth's notes say, which the set's patterns give.
-pub const MSG_SAID_LINES_LABEL: &str = "Words";
 /// The instrument's submixer, shown by its number.
 pub const MSG_MIXER_LABEL: &str = "Mixer No.";
 /// The mixers page's tabs: a submixer by its number, and the master mixer.
@@ -53,8 +51,6 @@ pub const MSG_PLAYS_SEPARATOR: &str = ", ";
 /// An effect block's switch that lets its sound flow on untouched.
 pub const MSG_BYPASS_LABEL: &str = "Bypass";
 pub const MSG_GLIDE_TIME_LABEL: &str = "Glide time";
-/// The glide time, as a type whose notes always slide its voice's pitch shows it.
-pub const MSG_PITCH_GLIDE_LABEL: &str = "Pitch glide";
 pub const MSG_GLIDE_SHAPE_LABEL: &str = "Glide shape";
 pub const MSG_LFO_LABEL: &str = "Mod {number}";
 /// A Modulators slot or an envelope as a Mod Matrix picker names it, with the type it holds: "Mod 1 (Snail)", before
