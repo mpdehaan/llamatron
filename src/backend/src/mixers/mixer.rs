@@ -67,6 +67,11 @@ impl Mixer {
         self.effects.seed(number);
     }
 
+    /// Go on from the effects of the mixer an edit replaces, which is thrown away after.
+    pub(crate) fn carry_effects(&mut self, from: &mut Mixer) {
+        self.effects.carry(&mut from.effects);
+    }
+
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.effects.set_tempo(tempo);
     }

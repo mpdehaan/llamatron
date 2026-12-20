@@ -110,6 +110,8 @@ tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
   the track's kind or a new one · `Bksp` takes it out (never the last) · `L` Listen · Mouse: a pattern dragged from
   the sidebar onto a row goes in at its place, onto `+ Add` last; a row dragged onto another takes its place, onto
   `+ Add` goes last
+- An instrument's FX tab and a mixer's tab: Mouse: an effect slot dragged by its FX line onto another slot swaps
+  places with it, each with its effect and settings; an empty slot does not drag
 
 ## Own Editors
 

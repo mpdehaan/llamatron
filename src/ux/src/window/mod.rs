@@ -803,7 +803,8 @@ impl UiWindow {
     /// A click with the main button: on a part of the path over the page it shows that part's page, every page over it
     /// closed; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
-    /// page, and sends keys there, as the arrows had moved the cursor to what was clicked. On a cell of a pattern's
+    /// page, and sends keys there, as the arrows had moved the cursor to what was clicked, once the press is let go
+    /// unmoved where a drag from that place carries something, so that a drag leaves the page as it is. On a cell of a pattern's
     /// drawing either button does what the session says a press there does; on a place of the page the secondary
     /// button does what the page says (`press_page_with_secondary`), and anywhere else nothing.
     fn point(&mut self, press: &UiPointerPress) {
@@ -839,12 +840,23 @@ impl UiWindow {
             self.session.navigation.give_keys(KeyRegion::Page);
             self.press_play_button(place);
         } else if let Some(place) = self.page_place(press.target) {
-            self.session.navigation.give_keys(KeyRegion::Page);
-            if press.clicks == UiClickCount::Single {
-                self.begin_press(UiPressOrigin::Page(place.clone()));
-            }
-            self.perform_on_page(&UiPageInput::Click(place, press.clicks));
+            self.press_page_place(place, press.clicks);
         }
+    }
+
+    /// A press with the main button on a place of the page: the keys go there, and the page does what a click there
+    /// does, at once, or, for a single press on a place a drag carries from, once it is let go unmoved.
+    fn press_page_place(&mut self, place: Focus, clicks: UiClickCount) {
+        self.session.navigation.give_keys(KeyRegion::Page);
+        if clicks == UiClickCount::Single {
+            let origin = UiPressOrigin::Page(place.clone());
+            let can_carry = origin.can_carry();
+            self.begin_press(origin);
+            if can_carry {
+                return;
+            }
+        }
+        self.perform_on_page(&UiPageInput::Click(place, clicks));
     }
 
     /// A press of the secondary button on a target: on a place of the page, nothing open over it, the page does what

@@ -49,7 +49,7 @@ kit on a drum kit track.
 | [Envelopes](synths/ENVELOPES.md) | How a note rises and falls |
 | [Filter](synths/FILTERS.md) | Darker or brighter |
 | [Amp](synths/AMP.md) | Loudness, and the instrument's Volume |
-| [FX](synths/EFFECTS.md) | Two effects in order |
+| [FX](synths/EFFECTS.md) | Four effects in order |
 | [Modulators](synths/MODULATORS.md) | LFOs and slow random movement |
 | [Mod Matrix](synths/MOD_MATRIX.md) | What moves what |
 

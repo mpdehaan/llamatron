@@ -4,6 +4,7 @@
 
 mod adding_groups;
 mod deleting;
+mod effect_slots;
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;

@@ -1,11 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's effects in order. A mono sound stays mono until the first effect that is stereo.
+//! An instrument's or a mixer's effects in order, each faded out and in by its Bypass. A mono sound stays mono until
+//! the first effect that is stereo. An edit that moves effects lets the effects it finds again ring on in their new
+//! places; where it changes the order they play in, they first fade out in the old order, as if bypassed, and fade in
+//! once in the new one (3597 B).
 
 use llamatron_core::data::Data;
 
-use super::{compiled, Effect};
+use super::fade::{self, BypassFade, Hearing};
+use super::{compiled, Effect, EFFECT_BLOCKS};
 use crate::effects::knobs::KnobModulation;
 use crate::effects::sides::Side;
 
@@ -20,8 +24,34 @@ pub struct EffectChain {
     left: Vec<Effect>,
     /// The right side's copy of each effect, which a stereo effect has no use for.
     right: Vec<Effect>,
-    /// Where the sound becomes stereo, if it does.
+    /// Each effect's fade, which both its sides' copies share.
+    fades: Vec<BypassFade>,
+    /// Where the sound becomes stereo in the chain's own order, if it does.
     stereo_from: Option<usize>,
+    /// The order the effects play in now.
+    playing: PlayingOrder,
+}
+
+/// The order a chain's effects play in, by their places in the chain, and where among them the sound becomes stereo:
+/// the chain's own order, or, while a move waits, the order they stood in before it, fading out.
+#[derive(Clone, Copy)]
+struct PlayingOrder {
+    places: [usize; EFFECT_BLOCKS],
+    count: usize,
+    stereo_from: Option<usize>,
+    is_waiting: bool,
+}
+
+impl PlayingOrder {
+    /// The chain's own order, of a count of effects.
+    fn own(count: usize, stereo_from: Option<usize>) -> PlayingOrder {
+        let places = std::array::from_fn(|place| place);
+        PlayingOrder { places, count, stereo_from, is_waiting: false }
+    }
+
+    fn places(&self) -> &[usize] {
+        &self.places[..self.count]
+    }
 }
 
 impl EffectChain {
@@ -31,6 +61,8 @@ impl EffectChain {
             ChainInput::Stereo => Some(0),
             ChainInput::Mono => left.iter().position(Effect::is_stereo),
         };
+        let fades = left.iter().map(|effect| BypassFade::new(effect.hearing(), rate)).collect();
+        let playing = PlayingOrder::own(left.len(), stereo_from);
         let mut right = match stereo_from {
             Some(_) => compiled(specs, rate),
             None => Vec::new(),
@@ -45,12 +77,12 @@ impl EffectChain {
                 }
             }
         }
-        EffectChain { left, right, stereo_from }
+        EffectChain { left, right, fades, stereo_from, playing }
     }
 
-    /// Whether it holds any effect at all.
+    /// Whether any effect is heard, or fading.
     pub fn has_effects(&self) -> bool {
-        !self.left.is_empty()
+        !self.fades.iter().all(BypassFade::is_silent)
     }
 
     pub fn is_stereo(&self) -> bool {
@@ -58,28 +90,48 @@ impl EffectChain {
     }
 
     pub fn apply_mono(&mut self, buffer: &mut [f32]) {
-        for effect in self.left.iter_mut() {
-            effect.apply(buffer);
+        for &place in self.playing.places() {
+            let fade = &mut self.fades[place];
+            if !fade.is_silent() {
+                fade::play_mono(&mut self.left[place], fade, buffer);
+            }
         }
+        self.end_wait();
     }
 
     /// Shape both sides. The right is only read once the sound has become stereo.
     pub fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32], input: ChainInput) {
-        let stereo_from = self.stereo_from.unwrap_or(0);
-        for (index, effect) in self.left.iter_mut().enumerate() {
-            if index < stereo_from {
-                effect.apply(left);
-                continue;
-            }
-            if index == stereo_from && input == ChainInput::Mono {
+        let stereo_from = self.playing.stereo_from.unwrap_or(0);
+        for (position, &place) in self.playing.places().iter().enumerate() {
+            if position == stereo_from && input == ChainInput::Mono {
                 right.copy_from_slice(left);
             }
-            if effect.is_stereo() {
-                effect.apply_stereo(left, right);
+            let (effect, fade) = (&mut self.left[place], &mut self.fades[place]);
+            if fade.is_silent() {
                 continue;
             }
-            effect.apply(left);
-            self.right[index].apply(right);
+            if position < stereo_from {
+                fade::play_mono(effect, fade, left);
+            } else if effect.is_stereo() {
+                fade::play_stereo(effect, fade, left, right);
+            } else {
+                fade::play_sides((effect, &mut self.right[place]), fade, left, right);
+            }
+        }
+        self.end_wait();
+    }
+
+    /// Once every effect playing in the order a move left has faded out, the effects play in their own order, each
+    /// fading in that is not bypassed.
+    fn end_wait(&mut self) {
+        if !self.playing.is_waiting {
+            return;
+        }
+        if self.playing.places().iter().all(|&place| self.fades[place].is_silent()) {
+            self.playing = PlayingOrder::own(self.left.len(), self.stereo_from);
+            for (fade, effect) in self.fades.iter_mut().zip(&self.left) {
+                fade.turn(effect.hearing());
+            }
         }
     }
 
@@ -89,11 +141,77 @@ impl EffectChain {
         }
     }
 
-    /// Go on from the motion of the effects an edit replaces, each from the one in its place.
+    /// Go on from the chain an edit replaces: each effect found there with the same settings, wherever it stood, takes
+    /// its sound over whole and goes on from its fade, fading toward its own Bypass; any other goes on from the motion
+    /// of the one in its place. Where the effects found play in another order than they did, they first fade out in
+    /// the order they played in.
     pub fn carry(&mut self, from: &mut EffectChain) {
-        for (effect, old) in self.left.iter_mut().zip(&mut from.left) {
-            effect.carry(old);
+        let found = self.found_in(from);
+        for (place, old) in found.iter().enumerate().take(self.left.len()) {
+            match *old {
+                Some(old) => self.take_over(place, from, old),
+                None if found.iter().all(|found| *found != Some(place)) => {
+                    if let Some(old) = from.left.get_mut(place) {
+                        self.left[place].carry(old);
+                    }
+                }
+                None => {}
+            }
         }
+        self.wait_for_order(from, &found);
+    }
+
+    /// The place in another chain of each of its effects found there with the same settings, none for one not found.
+    fn found_in(&self, from: &EffectChain) -> [Option<usize>; EFFECT_BLOCKS] {
+        let mut found = [None; EFFECT_BLOCKS];
+        let mut is_taken = [false; EFFECT_BLOCKS];
+        for (place, effect) in self.left.iter().enumerate() {
+            let same = |&old: &usize| !is_taken[old] && from.left[old].is_same_effect(effect);
+            found[place] = (0..from.left.len()).find(same);
+            if let Some(old) = found[place] {
+                is_taken[old] = true;
+            }
+        }
+        found
+    }
+
+    /// An effect at a place taking over the one found at a place of another chain: its sound on both sides, and its
+    /// fade's level, fading toward its own Bypass.
+    fn take_over(&mut self, place: usize, from: &mut EffectChain, old: usize) {
+        self.left[place].take_over(&mut from.left[old]);
+        if let (Some(right), Some(old_right)) = (self.right.get_mut(place), from.right.get_mut(old))
+        {
+            right.take_over(old_right);
+        }
+        self.fades[place].carry(&from.fades[old]);
+    }
+
+    /// Where the effects found play in another order than another chain played them, they play in that order until
+    /// they have faded out.
+    fn wait_for_order(&mut self, from: &EffectChain, found: &[Option<usize>; EFFECT_BLOCKS]) {
+        let mut waiting = PlayingOrder { count: 0, stereo_from: None, ..from.playing };
+        let place_of = |old: usize| found.iter().position(|found| *found == Some(old));
+        for (position, &old) in from.playing.places().iter().enumerate() {
+            let Some(place) = place_of(old) else { continue };
+            let is_stereo_here = from.playing.stereo_from.is_some_and(|from| position >= from);
+            if is_stereo_here && waiting.stereo_from.is_none() {
+                waiting.stereo_from = Some(waiting.count);
+            }
+            waiting.places[waiting.count] = place;
+            waiting.count += 1;
+        }
+        if waiting.places().is_sorted() {
+            return;
+        }
+        for (place, fade) in self.fades.iter_mut().enumerate() {
+            if waiting.places().contains(&place) {
+                fade.turn(Hearing::PassedBy);
+            } else {
+                fade.silence();
+            }
+        }
+        waiting.is_waiting = true;
+        self.playing = waiting;
     }
 
     pub fn seed(&mut self, number: u64) {
@@ -115,9 +233,10 @@ impl EffectChain {
         }
     }
 
-    /// How long the effects keep sounding after their input ends.
+    /// How long the effects not bypassed keep sounding after their input ends.
     pub fn tail_samples(&self) -> usize {
-        self.left.iter().map(Effect::tail_samples).max().unwrap_or(0)
+        let heard = self.left.iter().filter(|effect| effect.hearing() == Hearing::Heard);
+        heard.map(Effect::tail_samples).max().unwrap_or(0)
     }
 
     /// Whether any effect holds its sound, so that the instrument must go on running however long no note plays.
@@ -274,5 +393,55 @@ mod tests {
             let from_the_page = sides.from_the_page;
             assert!(from_the_page < near, "{effect:?}: {from_the_page} dB from the page's");
         }
+    }
+
+    /// A Bitcrush block, heard or bypassed.
+    fn crusher(hearing: Hearing) -> Data {
+        let bypass = hearing == Hearing::PassedBy;
+        spec_of(&[(EFFECT, bitcrush::constants::NAME.into()), (spec::BYPASS, bypass.into())])
+    }
+
+    /// Half a second of a tone played through a chain, one side.
+    fn played_mono(chain: &mut EffectChain) -> Vec<f32> {
+        let mut tone: Vec<f32> =
+            (0..HALF_SECOND).map(|place| sine(TONE_HERTZ, LEVEL, place) as f32).collect();
+        chain.apply_mono(&mut tone);
+        tone
+    }
+
+    /// An effect bypassed while it plays is still heard as its fade begins, and passed by once the fade has ended; one
+    /// bypassed from the start is passed by at once.
+    #[test]
+    fn a_bypassed_effect_fades_out_from_where_it_was_heard() {
+        let mut on = EffectChain::compiled(&[crusher(Hearing::Heard)], ChainInput::Mono, RATE);
+        played_mono(&mut on);
+        let passed_by = crusher(Hearing::PassedBy);
+        let mut bypassed = EffectChain::compiled(&[passed_by], ChainInput::Mono, RATE);
+        assert!(!bypassed.has_effects(), "bypassed from the start");
+        bypassed.carry(&mut on);
+        assert!(bypassed.has_effects(), "still heard as its fade begins");
+        played_mono(&mut bypassed);
+        assert!(!bypassed.has_effects(), "passed by once faded");
+    }
+
+    /// Effects moved into another order play on in the order they stood in until they have faded out, then in their
+    /// new order; effects moved with their order kept play on at once.
+    #[test]
+    fn effects_moved_into_another_order_fade_out_in_the_old_order_first() {
+        let (first, second) = (analog_multitap(), crusher(Hearing::Heard));
+        let mut before =
+            EffectChain::compiled(&[first.clone(), second.clone()], ChainInput::Mono, RATE);
+        played_mono(&mut before);
+        let mut swapped =
+            EffectChain::compiled(&[second.clone(), first.clone()], ChainInput::Mono, RATE);
+        swapped.carry(&mut before);
+        assert!(swapped.playing.is_waiting, "the old order plays first");
+        assert_eq!(swapped.playing.places(), [1, 0]);
+        played_mono(&mut swapped);
+        assert!(!swapped.playing.is_waiting, "the new order once faded");
+        let gap = Data::Null;
+        let mut spread = EffectChain::compiled(&[second, gap, first], ChainInput::Mono, RATE);
+        spread.carry(&mut swapped);
+        assert!(!spread.playing.is_waiting, "the order kept");
     }
 }

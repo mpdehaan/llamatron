@@ -6,7 +6,9 @@
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::addresses::effect_moves;
 use llamatron_model::addresses::rows_address::RowsAddress;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::{DropPlace, DropTrack};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
@@ -38,6 +40,26 @@ pub enum Focus {
 }
 
 impl Focus {
+    /// The FX field at the head of an owner's effect block, by its number from 1, which choosing its effect and dragging
+    /// it start from.
+    pub fn effect_block_head(owner: SoundOwner, number: usize) -> Focus {
+        let (rows, setting) = effect_moves::head(owner, number);
+        Focus::Field(FieldId::Setting { rows, setting })
+    }
+
+    /// The effect block a place stands in, by its owner and its number from 1: its FX field, its Bypass or a setting of
+    /// its effect; none elsewhere.
+    pub fn effect_block(&self) -> Option<(&SoundOwner, usize)> {
+        let Focus::Field(FieldId::Setting { rows, .. }) = self else { return None };
+        effect_moves::block_of(rows)
+    }
+
+    /// The effect block whose FX field the place is, by its owner and its number from 1; none elsewhere.
+    pub fn effect_block_head_of(&self) -> Option<(&SoundOwner, usize)> {
+        let Focus::Field(FieldId::Setting { rows, setting }) = self else { return None };
+        effect_moves::head_of(rows, *setting)
+    }
+
     /// Where a pattern dropped on this place of Arrange lands: a cell's scene and track, a `+` cell's scene and new
     /// track, or the new scene's row under a column; none for any other place.
     pub fn drop_place(&self) -> Option<DropPlace> {

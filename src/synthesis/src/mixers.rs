@@ -24,10 +24,9 @@ use crate::synth::amp;
 use crate::synth::sound::{sorted_by_name, SoundPartKind, SynthSound};
 use crate::{effects, registry, Unit, FULL_PERCENT};
 
-/// How many submixers a song has, the number of the first, counted from 1, and how many effect blocks each mixer has.
+/// How many submixers a song has, and the number of the first, counted from 1.
 pub const SUBMIXERS: usize = 4;
 pub const FIRST_SUBMIXER: i64 = 1;
-pub const MIXER_EFFECT_BLOCKS: usize = 4;
 
 /// Which of a song's mixers: a submixer, counted from 0, or the master.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,7 +112,7 @@ impl MixerChannel {
     pub fn playing_blocks(&self) -> Vec<Data> {
         let blocks = self.own(&EFFECTS);
         let blocks = blocks.as_ref().and_then(Data::as_list).unwrap_or_default();
-        effects::playing_blocks(blocks, MIXER_EFFECT_BLOCKS)
+        effects::playing_blocks(blocks)
     }
 }
 

@@ -12,7 +12,7 @@ use super::settings::{DISCONNECT_AMP, DISCONNECT_FILTER};
 use super::{SynthSound, ENVELOPE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
-use crate::effects::{self, EFFECT_BLOCKS};
+use crate::effects;
 use crate::synth::matrix::settings::MatrixRoute;
 use crate::synth::matrix::{SOURCE, VIA};
 use crate::synth::modulators::{self, LFO_COUNT};
@@ -34,7 +34,7 @@ impl SynthSound {
         let routes: Vec<MatrixRoute> =
             self.items(spec::MATRIX).iter().map(MatrixRoute::from_data).collect();
         played.set(spec::LFOS, self.heard_modulators(&routes));
-        let blocks = effects::playing_blocks(&self.items(spec::EFFECTS), EFFECT_BLOCKS as usize);
+        let blocks = effects::playing_blocks(&self.items(spec::EFFECTS));
         played.set(spec::EFFECTS, Data::List(blocks));
         played.set(spec::MATRIX, Data::List(routes.iter().map(MatrixRoute::to_data).collect()));
         played

@@ -36,6 +36,7 @@ use self::settings::{
 use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
 use crate::registry::{self, Registered};
+use crate::synth::matrix::settings::MatrixRoute;
 use crate::synth::oscillators::kit::Kit;
 use crate::synth::oscillators::{OscillatorEntry, Polyphony, Suitability};
 use crate::synth::{amp, envelopes, filters, modulators, oscillators};
@@ -336,6 +337,25 @@ impl SynthSound {
     /// where it holds none.
     pub fn list_item<I: SoundListItem>(&self, number: usize) -> I {
         I::of_item(&self.item(I::LIST, number))
+    }
+
+    /// Two effect blocks swapped, by their numbers from 1, each with its effect and settings, every Mod Matrix route
+    /// reading or moving either following its effect; the blocks after the last that holds anything left out.
+    pub fn swap_effect_blocks(&mut self, one: usize, other: usize) {
+        let mut blocks = self.items(spec::EFFECTS);
+        blocks.resize(blocks.len().max(one).max(other), Data::Map(Vec::new()));
+        blocks.swap(one - 1, other - 1);
+        while blocks.last().is_some_and(|block| block.as_map().is_none_or(<[_]>::is_empty)) {
+            blocks.pop();
+        }
+        self.set_part(spec::EFFECTS, Data::List(blocks));
+        let routes = self.items(spec::MATRIX);
+        if routes.is_empty() {
+            return;
+        }
+        let swapped =
+            |route: &Data| MatrixRoute::of_item(route).with_blocks_swapped(one, other).item_data();
+        self.set_part(spec::MATRIX, Data::List(routes.iter().map(swapped).collect()));
     }
 }
 

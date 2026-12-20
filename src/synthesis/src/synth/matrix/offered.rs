@@ -92,6 +92,20 @@ impl OfferPlace {
         }
     }
 
+    /// A word of one block's offers spelled as the other block's, and the other's as the one's, as when the two blocks
+    /// swap places, by their numbers from 1; any other word as it is.
+    pub(crate) fn block_word_swapped(word: &str, one: usize, other: usize) -> String {
+        for (from, to) in [(one, other), (other, one)] {
+            let block = OfferPlace::Block(from).word("");
+            let offer =
+                word.strip_prefix(&block).filter(|offer| !offer.starts_with(char::is_numeric));
+            if let Some(offer) = offer.filter(|offer| !offer.is_empty()) {
+                return OfferPlace::Block(to).word(offer);
+            }
+        }
+        word.to_string()
+    }
+
     /// The place a slot's or block's offer reads or moves, from 0.
     fn index(self) -> usize {
         match self {
@@ -162,7 +176,7 @@ pub(crate) fn offers_in_place() -> Vec<(&'static MatrixOffers, OfferPlace)> {
         let slot = OfferPlace::Slot(number);
         placed.extend(modulators::REGISTRY.iter().map(|entry| (&entry.part.offers, slot)));
     }
-    for number in 1..=EFFECT_BLOCKS as usize {
+    for number in 1..=EFFECT_BLOCKS {
         let block = OfferPlace::Block(number);
         placed.extend(effects::REGISTRY.iter().map(|entry| (&entry.offers, block)));
     }

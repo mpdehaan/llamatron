@@ -103,9 +103,9 @@ pub enum TabHead {
 }
 
 /// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
-/// over a pattern's drawing, its rows above its columns, its columns, its blocks beside them, its table under them, its
-/// list in their place, its remarks under everything, its mark where it has one, and whether it starts a group of tabs,
-/// as a page's first tab always does.
+/// over a pattern's drawing, its rows above its columns, its columns, its blocks under them in rows, each row's blocks
+/// side by side, its table under them, its list in their place, its remarks under everything, its mark where it has
+/// one, and whether it starts a group of tabs, as a page's first tab always does.
 #[derive(Clone, Debug)]
 pub struct PageTab {
     pub name: TabName,
@@ -113,7 +113,7 @@ pub struct PageTab {
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
-    pub blocks: Vec<PageBlock>,
+    pub block_rows: Vec<Vec<PageBlock>>,
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
@@ -130,7 +130,7 @@ impl PageTab {
             lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
-            blocks: Vec::new(),
+            block_rows: Vec::new(),
             table: None,
             list: None,
             remarks: &[],

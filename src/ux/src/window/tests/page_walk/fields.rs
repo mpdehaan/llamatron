@@ -586,7 +586,8 @@ fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
 pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
     let document = &walk.window.session.document;
     let Some(tab) = mixer_tabs(document.scope()).into_iter().next() else { return };
-    let block = tab.blocks.first().and_then(|block| block.head.first());
+    let block =
+        tab.block_rows.first().and_then(|row| row.first()).and_then(|block| block.head.first());
     let Some(&PageRow::Setting { setting: effect, .. }) = block else {
         return walk.problem("a mixer's first block is not its first effect block");
     };

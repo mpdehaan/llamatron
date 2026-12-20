@@ -5,9 +5,10 @@
 //! it came from shows the carried thing, that place's target, and where it would land, only where it can.
 
 use llamatron_core::editing::icon::Icon;
+use llamatron_model::addresses::effect_moves;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::dragging::{Carried, Drag, DragPlace};
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 
 use crate::description::drag::{UiDragDescription, UiLanding};
 use crate::description::list::UiListDescription;
@@ -15,8 +16,9 @@ use crate::description::page::UiPageDescription;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// A drag as the page draws it: a scene by its header's name alone, a track by its header's icon and name, an item of
-/// the sidebar's list by its row's icon and first cell, a row of a page's list by its name alone; its landing where the
-/// page or the sidebar's list shows the place and it can land.
+/// the sidebar's list by its row's icon and first cell, a row of a page's list by its name alone, an effect block by
+/// its effect's name as its FX field shows it; its landing where the page or the sidebar's list shows the place and it
+/// can land.
 pub fn describe_drag(
     drag: &Drag,
     page: &UiPageDescription,
@@ -60,6 +62,13 @@ pub fn describe_drag(
         (Carried::Row(row), _) => {
             let from = UiTargetTable::of(page.places()).target(&Focus::Row(row.clone()));
             described(None, row.name(), from)
+        }
+        (Carried::EffectBlock { owner, number }, UiPageDescription::Details(details)) => {
+            let (rows, setting) = effect_moves::head(owner.clone(), *number);
+            let id = FieldId::Setting { rows, setting };
+            let from = UiTargetTable::of(page.places()).target(&Focus::Field(id.clone()));
+            let effect = details.field(&id).map_or("", |field| field.value_text.as_str());
+            described(None, effect, from)
         }
         _ => described(None, "", None),
     }

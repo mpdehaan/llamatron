@@ -125,8 +125,10 @@ pub fn describe_sourced_page(
     let tabs = tab_labels(page, chosen, &mut numbers);
     let head = shown.head.as_ref().map(|head| UiHeadFields::of(head, document));
     let mut groups: Vec<_> = head.map(|head| head_group(&head, &mut numbers)).into_iter().collect();
-    groups.extend(tab_groups(shown, document, &mut numbers));
-    align_labels_above(&mut groups);
+    groups.extend(groups_above_columns(shown, document, &mut numbers));
+    let columns = column_groups(shown, document, &mut numbers);
+    align_labels_above(&mut groups, columns.first());
+    groups.extend(columns);
     let table = shown.table.as_ref().map(|table| table_of(table, document, &mut numbers));
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut described = UiDetailsDescription {
@@ -164,10 +166,9 @@ fn list_of(list: &PageList, first: u32) -> UiListDescription {
     described
 }
 
-/// A tab's column groups, its places numbered on: its lines of fields as the text UI's header; its rows above its
-/// columns where any shows; then its columns and blocks side by side, a column that shows nothing left out, and no
-/// group where none shows, as on the Mod Matrix's tab, where an empty group would stand above its table.
-fn tab_groups(
+/// A tab's column groups above its columns, its places numbered on: its lines of fields as the text UI's header, and
+/// its rows above its columns where any shows.
+fn groups_above_columns(
     tab: &PageTab,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
@@ -176,10 +177,26 @@ fn tab_groups(
     let header = lines.iter().any(|line| !line.is_empty()).then(|| header_group(&lines));
     let top = row_fields(&tab.top, document, numbers);
     let top = (!top.is_empty()).then(|| UiColumnGroupDescription::new(vec![column_of(None, top)]));
-    let described = |column: UiPlacedColumn| column.described(document, numbers);
-    let columns: Vec<_> = placed_columns(tab).into_iter().filter_map(described).collect();
-    let columns = (!columns.is_empty()).then(|| UiColumnGroupDescription::new(columns));
-    header.into_iter().chain(top).chain(columns).collect()
+    header.into_iter().chain(top).collect()
+}
+
+/// A tab's groups of columns, its places numbered on: its own columns, then each row of its blocks, a column that shows
+/// nothing left out, and no group where none shows, as on the Mod Matrix's tab, where an empty group would stand above
+/// its table.
+fn column_groups(
+    tab: &PageTab,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiColumnGroupDescription> {
+    let mut groups = Vec::new();
+    for placed in placed_groups(tab) {
+        let columns: Vec<_> =
+            placed.into_iter().filter_map(|column| column.described(document, numbers)).collect();
+        if !columns.is_empty() {
+            groups.push(UiColumnGroupDescription::new(columns));
+        }
+    }
+    groups
 }
 
 /// The fields of a line that show, each under the label the line gives it, else its own.
@@ -247,12 +264,14 @@ fn tab_lines(tab: &PageTab, document: &Document) -> u32 {
         0 => 0,
         fields => column.blank_lines_above + u32::from(column.heading.is_some()) + fields,
     };
-    let placed = placed_columns(tab);
-    let columns = placed.iter().map(|column| column.fewest_lines.max(lines_of(column))).max();
+    let group_lines = |group: Vec<UiPlacedColumn>| {
+        group.iter().map(|column| column.fewest_lines.max(lines_of(column))).max().unwrap_or(0)
+    };
+    let columns = placed_groups(tab).into_iter().map(group_lines);
     let line_count = |line: &Vec<PageField>| u32::from(field_count(&line_rows(line), document) > 0);
     let lines = tab.lines.iter().map(line_count).sum();
-    let groups = [head, lines, field_count(&tab.top, document), columns.unwrap_or(0)];
-    let shown: Vec<u32> = groups.into_iter().filter(|lines| *lines > 0).collect();
+    let groups = [head, lines, field_count(&tab.top, document)].into_iter().chain(columns);
+    let shown: Vec<u32> = groups.filter(|lines| *lines > 0).collect();
     let gaps = u32::try_from(shown.len().saturating_sub(1)).unwrap_or(u32::MAX);
     let table = tab.table.as_ref().map_or(0, |table| table.rows.len() + TABLE_EDGE_LINES);
     shown.iter().sum::<u32>() + gaps + u32::try_from(table).unwrap_or(u32::MAX)
@@ -337,11 +356,14 @@ fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGr
     UiColumnGroupDescription::new(vec![column_of(None, fields)])
 }
 
-/// The groups of a page's columns, its labeled columns last: each group above them (the page's name, the rows above its
-/// columns) takes the room of their first column's labels at least, so that its values start where that column's do and
-/// run on to the right of it.
-fn align_labels_above(groups: &mut [UiColumnGroupDescription]) {
-    let Some((columns, above)) = groups.split_last_mut() else {
+/// The groups above a page's labeled columns (the page's name, the rows above its columns), each taking the room of the
+/// first group of columns' first column's labels at least, so that its values start where that column's do and run on
+/// to the right of it.
+fn align_labels_above(
+    above: &mut [UiColumnGroupDescription],
+    columns: Option<&UiColumnGroupDescription>,
+) {
+    let Some(columns) = columns else {
         return;
     };
     let first = columns.columns.first().filter(|_| columns.style == UiGroupStyle::Columns);
@@ -606,12 +628,13 @@ impl UiPlacedColumn {
     }
 }
 
-/// A tab's columns as the window places them: its own columns, then its blocks.
-fn placed_columns(tab: &PageTab) -> Vec<UiPlacedColumn> {
+/// A tab's groups of columns as the window places them, one above another: its own columns where it has any, then each
+/// row of its blocks, the row's blocks side by side.
+fn placed_groups(tab: &PageTab) -> Vec<Vec<UiPlacedColumn>> {
     let own = |column: &PageColumn| UiPlacedColumn::new(column, UiColumnFrame::Unboxed);
-    let mut placed: Vec<UiPlacedColumn> = tab.columns.iter().map(own).collect();
-    placed.extend(tab.blocks.iter().flat_map(placed_block));
-    placed
+    let columns: Vec<UiPlacedColumn> = tab.columns.iter().map(own).collect();
+    let rows = tab.block_rows.iter().map(|row| row.iter().flat_map(placed_block).collect());
+    (!columns.is_empty()).then_some(columns).into_iter().chain(rows).collect()
 }
 
 /// A block as every block is placed, in one box: its first column under the block's own heading where it has one,

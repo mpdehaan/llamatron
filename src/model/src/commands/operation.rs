@@ -58,6 +58,7 @@ pub enum Target {
     NewTrack { after: Option<TrackId>, is_drums: bool },
     NewScene { after: Option<SceneId> },
     Voice { owner: SoundOwner, number: usize },
+    EffectBlock { owner: SoundOwner, number: usize },
     Instrument(String),
     Reset(SoundReset),
     File(SetFile),

@@ -9,6 +9,7 @@ use llamatron_core::editing::plain::PlainValue;
 use super::block::EffectBlock;
 use super::settings::VOLUME;
 use super::*;
+use crate::synth::matrix::offered::OfferPlace;
 
 /// A sound of a type of oscillators and nothing else.
 fn sound_of(oscillators: &str) -> SynthSound {
@@ -152,6 +153,36 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
         assert_eq!(effect.value().store(&mut block, &PlainValue::Nothing), Ok(()));
         assert_eq!(block.get(&block::EFFECT), effects::EMPTY, "{}", entry.name);
     }
+}
+
+/// FX 1's rotary speaker, its speed moved by Mod 1, swapped onto an empty FX 3: FX 3 holds it with its settings, FX 1
+/// is empty, the route moves FX 3's speed, and the empty blocks after the last are left out; swapped back, all is as
+/// it was.
+#[test]
+fn two_effect_blocks_swapped_take_their_effects_and_routes_with_them() {
+    let (first, third) = (1, 3);
+    let speed = |number: usize| OfferPlace::Block(number).word(spec::BLOCK_SPEED);
+    let lfo = OfferPlace::Slot(first).word("");
+    let rotary = Data::map_of(vec![
+        (spec::EFFECT, Data::text(spec::ROTARY)),
+        (spec::BYPASS, Data::Bool(true)),
+    ]);
+    let route = Data::map_of(vec![
+        (spec::SOURCE, Data::text(&lfo)),
+        (spec::DESTINATION, Data::text(&speed(first))),
+    ]);
+    let data = Data::map_of(vec![
+        (spec::EFFECTS, Data::List(vec![rotary.clone()])),
+        (spec::MATRIX, Data::List(vec![route])),
+    ]);
+    let mut sound = SynthSound::from_data(&data);
+    sound.swap_effect_blocks(first, third);
+    let empty = Data::Map(Vec::new());
+    assert_eq!(sound.items(spec::EFFECTS), [empty.clone(), empty, rotary]);
+    let moved = sound.list_item::<MatrixRoute>(first);
+    assert_eq!(moved.get(&crate::synth::matrix::DESTINATION), speed(third));
+    sound.swap_effect_blocks(third, first);
+    assert_eq!(sound.to_data(), SynthSound::from_data(&data).to_data(), "swapped back");
 }
 
 /// A sound of each type of oscillators plays the Voices its starting config gives: its own, else its family's.

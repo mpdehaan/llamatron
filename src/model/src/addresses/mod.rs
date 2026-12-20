@@ -5,6 +5,7 @@
 //! each finds its object and changes it.
 
 pub mod addressed;
+pub mod effect_moves;
 pub mod generator_address;
 pub mod listed_generators;
 pub mod listed_item;

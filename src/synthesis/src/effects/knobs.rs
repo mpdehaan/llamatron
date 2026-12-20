@@ -4,7 +4,7 @@
 //! The knobs of an effect block's effect that the Mod Matrix moves, each with its word and name as an effect offers
 //! it, and the knobs an effect turns, each gliding to where it is set and moved.
 
-use super::{program_eq, text, texture_space, tilt_eq};
+use super::{program_eq, text, texture_space, tilt_eq, EFFECT_BLOCKS};
 use crate::constants::spec;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::synth::matrix::offered::DestinationOffer;
@@ -32,15 +32,14 @@ pub enum Knob {
     Kill,
 }
 
-/// How many knobs a block's effect may offer the Mod Matrix, and how many effect blocks have knobs to move.
+/// How many knobs a block's effect may offer the Mod Matrix.
 pub(crate) const KNOB_COUNT: usize = 15;
-pub(crate) const BLOCK_COUNT: usize = 4;
 
 /// What every block's knobs are moved by, by block and knob, each a share of the knob's whole turn.
-pub type KnobModulation = [[f64; KNOB_COUNT]; BLOCK_COUNT];
+pub type KnobModulation = [[f64; KNOB_COUNT]; EFFECT_BLOCKS];
 
 /// No knob moved.
-pub const UNMOVED: KnobModulation = [[0.0; KNOB_COUNT]; BLOCK_COUNT];
+pub const UNMOVED: KnobModulation = [[0.0; KNOB_COUNT]; EFFECT_BLOCKS];
 
 impl Knob {
     /// The knob's place among a block's knobs.

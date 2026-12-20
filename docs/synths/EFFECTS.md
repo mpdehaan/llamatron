@@ -1,13 +1,24 @@
 # Effects
 
-The FX tab has two effects, applied in order to the whole instrument. Most
-have a Mix, which sets how much of the effect is heard. Both are empty by
-default. Each also has Bypass, at the foot of its box. When Bypass is on, the
-sound passes through to the next effect unchanged. It is off by default. The
-[mixers](../MIXERS.md) and FluidSynth instruments have the same effects and
-Bypass.
+The FX tab has four effect slots, FX 1 and FX 2 above FX 3 and FX 4, applied
+in order from FX 1 to FX 4 to the whole instrument. Most effects have a Mix,
+which sets how much of the effect is heard. Every slot is empty by default.
+Each also has Bypass, at the foot of its box. When Bypass is on, the sound
+passes through to the next effect unchanged. It is off by default. Switching
+Bypass while the music plays fades the effect out or in over a few
+milliseconds, so the switch never clicks. The [mixers](../MIXERS.md) and
+FluidSynth instruments have the same effect slots and Bypass.
 
 ![The FX tab of an instrument](../screenshots/instrument_fx.png)
+
+## Moving Effects
+
+Drag a slot by its FX line onto another slot to move its effect there, with
+all its settings and its Bypass. The two slots swap places, so an effect
+dropped on a slot that holds one trades places with it. Mod Matrix routes to
+the moved effect go with it. While the music plays, the effects fade out,
+change places and fade back in, without a click. `Ctrl+Z` undoes the move. An
+empty slot does not drag.
 
 ## Bitcrush
 

@@ -137,6 +137,16 @@ impl Mixers {
         }
     }
 
+    /// Go on from the effects of the mixers an edit replaces, each mixer and each FluidSynth channel from its own.
+    pub(crate) fn carry(&mut self, from: &mut Mixers) {
+        for (mixer, old) in self.every_mut().zip(from.every_mut()) {
+            mixer.carry_effects(old);
+        }
+        for (chain, old) in self.fluid_effects.iter_mut().zip(&mut from.fluid_effects) {
+            chain.carry(old);
+        }
+    }
+
     fn every_mut(&mut self) -> impl Iterator<Item = &mut Mixer> {
         self.submixers.iter_mut().chain(std::iter::once(&mut self.master))
     }

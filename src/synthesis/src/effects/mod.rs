@@ -12,6 +12,7 @@ pub mod chain;
 pub mod chorus;
 pub(crate) mod cut_filter;
 pub(crate) mod drive;
+pub(crate) mod fade;
 pub(crate) mod frequency_steps;
 pub mod knobs;
 pub mod multitap;
@@ -35,6 +36,7 @@ use self::bitcrush::Bitcrush;
 use self::chorus::Chorus;
 use self::cut_filter::CutFilter;
 use self::drive::Drive;
+use self::fade::Hearing;
 use self::knobs::{Knob, KnobModulation};
 use self::multitap::MultiTap;
 use self::program_eq::ProgramEq;
@@ -78,29 +80,37 @@ pub(crate) struct Effect {
     gain: f64,
     /// The place of its block among the instrument's blocks, which an empty one takes too.
     block: usize,
+    /// Its block's data but its Bypass, by which an edit that leaves the effect as it was finds it again.
+    settings: Data,
+    hearing: Hearing,
 }
 
-/// An instrument's effects in order, from their blocks, each block in its place.
+/// An instrument's effects in order, from their first EFFECT_BLOCKS blocks, each block in its place, a bypassed one's
+/// included, so that it can fade out and in.
 pub(crate) fn compiled(blocks: &[Data], rate: f64) -> Vec<Effect> {
     let mut effects = Vec::new();
-    for (block, spec) in blocks.iter().enumerate() {
+    for (block, spec) in blocks.iter().take(EFFECT_BLOCKS).enumerate() {
         // An empty block, or a name no registry holds, adds no effect.
         let Some(entry) = entry(&EFFECT.value_in(spec)) else {
             continue;
         };
         let mix = entry.mix.map_or(WHOLE, |mix| share_of(spec, mix));
         let gain = crate::dsp::decibel_gain(entry.gain_decibels);
-        effects.push(Effect { kind: (entry.compiled)(spec, rate), mix, gain, block });
+        let hearing = if BYPASS.value_in(spec) { Hearing::PassedBy } else { Hearing::Heard };
+        let mut settings = spec.clone();
+        settings.remove(spec::BYPASS);
+        let kind = (entry.compiled)(spec, rate);
+        effects.push(Effect { kind, mix, gain, block, settings, hearing });
     }
     effects
 }
 
-/// The blocks that play, of the most there may be, each in its place: each that holds an effect and is not bypassed, as
-/// it holds it, and nothing in the place of any other.
-pub fn playing_blocks(blocks: &[Data], most: usize) -> Vec<Data> {
-    let plays = |block: &Data| !BYPASS.value_in(block) && EFFECT.value_in(block) != EMPTY;
-    let placed = |block: &Data| if plays(block) { block.clone() } else { Data::Null };
-    blocks.iter().take(most).map(placed).collect()
+/// The blocks that play, each in its place: each that holds an effect, bypassed or not, as it holds it, and nothing in
+/// the place of any other.
+pub fn playing_blocks(blocks: &[Data]) -> Vec<Data> {
+    let placed =
+        |block: &Data| if EFFECT.value_in(block) == EMPTY { Data::Null } else { block.clone() };
+    blocks.iter().take(EFFECT_BLOCKS).map(placed).collect()
 }
 
 /// An effect block's name when it holds none.
@@ -186,8 +196,8 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     offered
 }
 
-/// How many effect blocks an instrument has, side by side on its Effects tab.
-pub const EFFECT_BLOCKS: i64 = 2;
+/// How many effect blocks an instrument and a mixer each have.
+pub const EFFECT_BLOCKS: usize = 4;
 
 /// A chunk through an effect heard whole, with no Mix.
 #[inline]
@@ -365,6 +375,22 @@ impl Effect {
             }
             _ => {}
         }
+    }
+
+    /// Whether its block's Bypass has it heard or passed by.
+    pub(crate) fn hearing(&self) -> Hearing {
+        self.hearing
+    }
+
+    /// Whether it is another's effect with the same settings, bypassed or not, as an effect moved to another block is.
+    pub(crate) fn is_same_effect(&self, other: &Effect) -> bool {
+        self.settings == other.settings
+    }
+
+    /// Go on from another's sound whole, wherever it stood, its echoes and tails ringing on, as the effect it stands
+    /// for; the other takes this one's, to be thrown away.
+    pub(crate) fn take_over(&mut self, from: &mut Effect) {
+        std::mem::swap(&mut self.kind, &mut from.kind);
     }
 
     /// Play one side of a stereo sound, as an effect that is not stereo itself does once the sound has become stereo:

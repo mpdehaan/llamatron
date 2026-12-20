@@ -15,6 +15,7 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{fill, messages, synths};
 
+use super::offered::{destination_names, OfferPlace};
 use super::route_context::{destinations, sources, vias, RouteContext};
 use super::source_kind::RouteSourceKind;
 use super::text::{MSG_CC_SHOWN, MSG_POLARITY_MARKS, MSG_POLARITY_NAMES};
@@ -85,6 +86,28 @@ fn control_entry(
         .ranged(|_, _| 0..=i64::from(HIGHEST_CONTROL))
         .formatted_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
         .titled(messages::MSG_MIDI_CC_TITLE.to_string())
+}
+
+impl MatrixRoute {
+    /// The route with what it reads, scales by and moves of one effect block's put on the other block's, and the
+    /// other's on the one's, so that it follows its effect when the two blocks swap places, by their numbers from 1.
+    pub(crate) fn with_blocks_swapped(mut self, one: usize, other: usize) -> MatrixRoute {
+        let swapped = |word: &str| OfferPlace::block_word_swapped(word, one, other);
+        for end in [&SOURCE, &VIA] {
+            if let Some(word) = self.own(end) {
+                // A word of an effect's offers spelled as another block's is offered as surely as its own.
+                let _ = self.set(end, Some(swapped(&word)));
+            }
+        }
+        let destination = self.own(&DESTINATION).map(swapped);
+        let listed = destination.and_then(|word| {
+            destination_names().iter().map(|(listed, _)| *listed).find(|listed| *listed == word)
+        });
+        if listed.is_some() {
+            let _ = self.set(&DESTINATION, listed);
+        }
+        self
+    }
 }
 
 impl SoundListItem for MatrixRoute {

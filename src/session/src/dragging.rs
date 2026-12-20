@@ -1,16 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A drag of a thing onto Arrange, a clip's Patterns or a group of the sidebar's patterns: what it carries, where it
-//! would land, how, and whether it can land there; put back by ESC, or dropped there as one undo step.
+//! A drag of a thing onto Arrange, a clip's Patterns, a group of the sidebar's patterns or another effect block of its
+//! sound: what it carries, where it would land, how, and whether it can land there; put back by ESC, or dropped there
+//! as one undo step.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::addresses::addressed::{SettingRows as _, SharedRows};
+use llamatron_model::addresses::effect_moves::{self, MOVE_EFFECT_BLOCK};
 use llamatron_model::addresses::listed_item::{ListedItem, MOVE};
 use llamatron_model::addresses::scope::EditScope;
+use llamatron_model::addresses::sound_addresses::SoundOwner;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Operation, Request, Target};
@@ -37,13 +40,15 @@ use crate::navigation::KeyRegion;
 use crate::set_session::SetSession;
 
 /// What a drag carries: a scene or a track of Arrange, by its header, an item of the sidebar's list, by its mode and
-/// name, or a row of a clip's Patterns, by its identity.
+/// name, a row of a clip's Patterns, by its identity, or an effect block of an instrument or a mixer, by its owner and
+/// its number from 1.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Carried {
     Scene(SceneId),
     Track(TrackId),
     Item { mode: SidebarMode, name: String },
     Row(ListRowId),
+    EffectBlock { owner: SoundOwner, number: usize },
 }
 
 /// How a drag would land on a place: a move or an insertion, between the scene, the track or the row there and the one
@@ -135,9 +140,16 @@ impl DropEdit {
 
 impl SetSession {
     /// A drag begins, carrying a thing, over no place yet; a row of a page's list only where the page shows a clip's
-    /// Patterns, the one list whose rows move.
+    /// Patterns, the one list whose rows move; an effect block only where it holds an effect.
     pub fn start_drag(&mut self, carried: Carried) {
-        if matches!(carried, Carried::Row(_)) && self.shown_clip_list().is_none() {
+        let can_carry = match &carried {
+            Carried::Row(_) => self.shown_clip_list().is_some(),
+            Carried::EffectBlock { owner, number } => {
+                effect_moves::is_movable(self.document.scope(), owner, *number)
+            }
+            Carried::Scene(_) | Carried::Track(_) | Carried::Item { .. } => true,
+        };
+        if !can_carry {
             return;
         }
         self.drag = Some(Drag { carried, over: None, landing: None });
@@ -207,6 +219,9 @@ impl SetSession {
     /// Where a thing carried over a place would land: on Arrange, on a clip's Patterns, or on a group of the sidebar's
     /// patterns; none elsewhere.
     fn landing(&self, carried: &Carried, over: DragPlace) -> Option<Landing> {
+        if let (Carried::EffectBlock { owner, number }, DragPlace::Page(over)) = (carried, &over) {
+            return self.effect_block_landing(owner, *number, over);
+        }
         match (over, &self.navigation.trail().top().address) {
             (DragPlace::Sidebar(over), _) => self.group_landing(carried, &over),
             (DragPlace::Page(over), PageAddress::Arrange) => self.arrange_landing(carried, over),
@@ -234,6 +249,25 @@ impl SetSession {
         Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
     }
 
+    /// Where an effect block carried over a place of another block of the same sound would land: onto that block's FX
+    /// field, the two swapping places. None over the block it came from, and over any other place.
+    fn effect_block_landing(
+        &self,
+        owner: &SoundOwner,
+        number: usize,
+        over: &Focus,
+    ) -> Option<Landing> {
+        let (onto_owner, onto) = over.effect_block()?;
+        if onto_owner != owner || onto == number {
+            return None;
+        }
+        let target = Target::EffectBlock { owner: owner.clone(), number };
+        let answers = vec![Answer::Number(i64::try_from(onto).ok()?)];
+        let edit = DropEdit::Operation(&MOVE_EFFECT_BLOCK, Request { target, answers });
+        let place = DragPlace::Page(Focus::effect_block_head(owner.clone(), onto));
+        Some(self.checked_landing(place, LandingKind::Onto, Ok(edit)))
+    }
+
     /// Where a thing carried over a place of Arrange would land: a scene between scenes, by a scene's header or a cell
     /// of its row, and a track between tracks, by a track's header or a cell of its column; an item of the sidebar's
     /// list onto the place. None for a scene or a track over a place of no scene or track, and for a row of a list.
@@ -253,7 +287,7 @@ impl SetSession {
                 let edit = self.item_drop(*mode, name, &over);
                 self.checked_landing(DragPlace::Page(over), LandingKind::Onto, edit)
             }
-            Carried::Row(_) => return None,
+            Carried::Row(_) | Carried::EffectBlock { .. } => return None,
         })
     }
 

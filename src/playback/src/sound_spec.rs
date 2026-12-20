@@ -11,7 +11,7 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
-use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
+use llamatron_synthesis::effects;
 use llamatron_synthesis::instrument_spec::InstrumentSpec;
 use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::oscillators;
@@ -37,7 +37,7 @@ pub struct FluidChannels {
 /// synth's go in its own spec (synth_spec).
 pub fn fluid_channel_effects(instrument: &Instrument) -> Data {
     let blocks = Sound::of(instrument).synth().items(EFFECTS);
-    Data::List(effects::playing_blocks(&blocks, EFFECT_BLOCKS as usize))
+    Data::List(effects::playing_blocks(&blocks))
 }
 
 /// A song's mixers as the backend compiles them, with the submixer and the effect blocks of each FluidSynth channel;

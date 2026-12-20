@@ -17,7 +17,7 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
 pub use llamatron_synthesis::constants::tabs as part_tabs;
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
-use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MIXER_EFFECT_BLOCKS, MUTE, VOLUME};
+use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, VOLUME};
 use llamatron_synthesis::synth::amp;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
@@ -44,6 +44,8 @@ use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab};
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
+/// How many effect blocks stand side by side in a row of them.
+const EFFECT_BLOCKS_A_ROW: usize = 2;
 
 /// An instrument's tabs by its key, a kit's voice of a number from 1 chosen: its settings; a built-in synth's parts, a
 /// kit's with no envelopes; a General MIDI player's voice and effects, as it plays its sounds itself. None where the set
@@ -187,8 +189,7 @@ impl SoundTabs<'_> {
 
     /// The Effects tab: an instrument's effect blocks.
     fn effects_tab(&self) -> PageTab {
-        let blocks = self.effect_blocks(EFFECT_BLOCKS as usize);
-        PageTab { blocks, ..PageTab::new(part_tabs::FX) }
+        PageTab { block_rows: self.effect_block_rows(), ..PageTab::new(part_tabs::FX) }
     }
 
     /// The Modulators tab: a block for each slot, its number over its type, then its modulator's columns.
@@ -198,8 +199,8 @@ impl SoundTabs<'_> {
             let item = BlockItem { list: LFOS, number, rows: rows.shared(), is_chosen: true };
             self.item_block(&ModulatorSlot::block(), item)
         };
-        let blocks = (1..=LFO_COUNT).map(block).collect();
-        PageTab { blocks, is_group_start: true, ..PageTab::new(part_tabs::MODULATORS) }
+        let block_rows = vec![(1..=LFO_COUNT).map(block).collect()];
+        PageTab { block_rows, is_group_start: true, ..PageTab::new(part_tabs::MODULATORS) }
     }
 
     /// The Mod Matrix tab: its table of lanes.
@@ -227,12 +228,12 @@ impl SoundTabs<'_> {
             let text = plays_text(self.scope, index + 1);
             top.push(PageRow::Fixed { label: synths::MSG_PLAYS_LABEL, text });
         }
-        let blocks = self.effect_blocks(MIXER_EFFECT_BLOCKS);
-        PageTab { top, blocks, ..PageTab::new(mixer.tab()) }
+        PageTab { top, block_rows: self.effect_block_rows(), ..PageTab::new(mixer.tab()) }
     }
 
-    /// The sound's effect blocks, one for each of a count, each holding its effect's columns where it holds an effect.
-    fn effect_blocks(&self, count: usize) -> Vec<PageBlock> {
+    /// The sound's effect blocks in rows of EFFECT_BLOCKS_A_ROW, FX 1 and FX 2 above FX 3 and FX 4 (3596 A), each
+    /// holding its effect's columns where it holds an effect.
+    fn effect_block_rows(&self) -> Vec<Vec<PageBlock>> {
         let block = |number: usize| {
             let rows = SoundItemRef::<EffectBlock>::new(self.owner.clone(), number, &self.sound);
             let held = self.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
@@ -240,7 +241,8 @@ impl SoundTabs<'_> {
             let item = BlockItem { list: EFFECTS, number, rows: rows.shared(), is_chosen };
             self.item_block(&EffectBlock::block(), item)
         };
-        (1..=count).map(block).collect()
+        let blocks: Vec<PageBlock> = (1..=EFFECT_BLOCKS).map(block).collect();
+        blocks.chunks(EFFECT_BLOCKS_A_ROW).map(<[PageBlock]>::to_vec).collect()
     }
 
     /// The block of an item of one of the sound's lists, as the item's object declares it: its heading filled with its

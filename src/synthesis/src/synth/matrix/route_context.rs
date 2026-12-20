@@ -94,7 +94,7 @@ impl RouteContext {
                 .map_or(held.clone(), |part| part.shown_name.to_string());
             around.slot_types.push(shown);
         }
-        for number in 1..=EFFECT_BLOCKS as usize {
+        for number in 1..=EFFECT_BLOCKS {
             let held = sound.list_item::<EffectBlock>(number).get(&EFFECT);
             for entry in effects::REGISTRY {
                 let names = OfferTable::spelled(&entry.offers, OfferPlace::Block(number)).words();

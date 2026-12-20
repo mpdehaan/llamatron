@@ -32,9 +32,10 @@ impl AudioEngine {
         }
     }
 
-    /// Put the song's mixers in place, the old ones thrown away, every effect starting from rest.
+    /// Put the song's mixers in place, the old ones thrown away, their effects going on from the old ones'.
     pub(crate) fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
         mixers.seed();
+        mixers.carry(&mut self.mixers);
         let old = std::mem::replace(&mut self.mixers, mixers);
         self.throw_away(Trash::Mixers(old));
     }
