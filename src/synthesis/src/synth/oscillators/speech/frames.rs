@@ -14,7 +14,7 @@
 use super::constants::sounds::{BREATH, VOICE_BAR};
 use super::intonation::spoken_pitch;
 use super::lengths::{is_noisy, lengths_of, SpeechTiming};
-use super::line::{Phrase, SpokenSound};
+use super::line::{Emphasis, Phrase, SpokenSound};
 use super::settings::PitchSource;
 use super::sounds::{
     FormantTarget, FormantTargets, FormantsFrom, Nasal, NoiseShape, SoundKind, SoundRow,
@@ -33,6 +33,15 @@ const ASPIRATION_LENGTH: f32 = 50.0;
 const FRAME_MIDDLE: f32 = 0.5;
 /// The mark ending a line that asks, which Spoken pitch ends rising.
 const QUESTION_MARK: char = '?';
+/// A vowel's amplitude by its stress, as eSpeak NG (GPL-3.0-or-later) sets English's (`stress_amps2` in
+/// `tr_languages.c`): unstressed 18, stressed 20, the stressed vowel of a word typed in capitals 25, and the last vowel
+/// before a pause or the line's end at most 19 (`LOPT_MAXAMP_EOC`). They scale the sound linearly: an unstressed vowel
+/// sounds at the voicing its row declares, a stressed one 0.9 dB over it (SPEECH.md 3.6).
+const UNSTRESSED_AMPLITUDE: f32 = 18.0;
+const STRESSED_AMPLITUDE: f32 = 20.0;
+const EMPHASIZED_AMPLITUDE: f32 = 25.0;
+const CLAUSE_END_AMPLITUDE: f32 = 19.0;
+const DECIBELS_A_DECADE: f32 = 20.0;
 
 /// What sounds during one frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -109,7 +118,7 @@ impl Layout<'_> {
                     let own = glided(&row.start, &row.end, share);
                     let since_start = (frame as f32 + FRAME_MIDDLE) * FRAME_LENGTH;
                     let before_end = count as f32 * FRAME_LENGTH - since_start;
-                    self.frame(bends.bent(own, since_start, before_end), row.source)
+                    self.frame(bends.bent(own, since_start, before_end), self.stressed(row.source))
                 }));
             }
             SoundKind::Plosive => self.lay_out_plosive(count, frames),
@@ -157,6 +166,28 @@ impl Layout<'_> {
             matches!(next.sound.kind(), SoundKind::Vowel | SoundKind::Sonorant)
         });
         !self.row().source.is_voiced() && is_before_voice && !is_after_hiss
+    }
+
+    /// A vowel's source, its voicing raised by its stress as eSpeak NG raises English's: the declared voicing is an
+    /// unstressed vowel's.
+    fn stressed(&self, source: SoundSource) -> SoundSource {
+        let spoken = &self.sounds[self.at];
+        let amplitude = match (spoken.stress, spoken.emphasis) {
+            (Stress::Stressed, Emphasis::Emphasized) => EMPHASIZED_AMPLITUDE,
+            (Stress::Stressed, Emphasis::Plain) => STRESSED_AMPLITUDE,
+            (Stress::Unstressed, _) => UNSTRESSED_AMPLITUDE,
+        };
+        let amplitude =
+            if self.is_clause_end() { amplitude.min(CLAUSE_END_AMPLITUDE) } else { amplitude };
+        let raised = DECIBELS_A_DECADE * (amplitude / UNSTRESSED_AMPLITUDE).log10();
+        SoundSource { voicing: source.voicing + raised, ..source }
+    }
+
+    /// Whether no vowel follows this sound before a pause or the line's end.
+    fn is_clause_end(&self) -> bool {
+        let after = &self.sounds[self.at + 1..];
+        let clause = after.iter().take_while(|spoken| spoken.sound.kind() != SoundKind::Pause);
+        !clause.into_iter().any(|spoken| spoken.sound.is_vowel())
     }
 
     /// The closure of a plosive or an affricate: silence, or the voice bar where it is voiced.

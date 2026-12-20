@@ -116,6 +116,12 @@ const fn velar(row: SoundRow) -> SoundRow {
     SoundRow { formants_from: FormantsFrom::Following { first_bandwidth }, ..row }
 }
 
+/// A sound voiced at its own level, Klatt's AV, in dB, in place of Klatt's 60 for every voiced sound: each set so the
+/// sound stands against [ɑ] as Sacia and Beck measured English speakers' sounds (SPEECH.md 3.6).
+const fn voiced_at(row: SoundRow, voicing: f32) -> SoundRow {
+    SoundRow { source: SoundSource { voicing, ..row.source }, ..row }
+}
+
 const fn nasal(row: SoundRow, pole: f32, zero: f32) -> SoundRow {
     SoundRow { nasal: Some(Nasal { pole, zero }), ..row }
 }
@@ -265,35 +271,50 @@ const NASAL_ZERO: f32 = 450.0;
 /// Every speech sound. NG is not in Klatt's tables: it takes m's nasal values with the velar locus (k's F2 and F3),
 /// set by ear. ZH is not either: it is SH voiced, its F1 and bandwidths lowered as z's are from s's. WH is w breathed.
 pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
-    vowel(
-        "IY",
-        formants([310.0, 2020.0, 2960.0], [45.0, 200.0, 400.0]),
-        formants([290.0, 2070.0, 2960.0], [60.0, 200.0, 400.0]),
-        lengths(155.0, 55.0),
+    voiced_at(
+        vowel(
+            "IY",
+            formants([310.0, 2020.0, 2960.0], [45.0, 200.0, 400.0]),
+            formants([290.0, 2070.0, 2960.0], [60.0, 200.0, 400.0]),
+            lengths(155.0, 55.0),
+        ),
+        56.2,
     ),
-    vowel(
-        "IH",
-        formants([400.0, 1800.0, 2570.0], [50.0, 100.0, 140.0]),
-        formants([470.0, 1600.0, 2600.0], [50.0, 100.0, 140.0]),
-        lengths(135.0, 40.0),
+    voiced_at(
+        vowel(
+            "IH",
+            formants([400.0, 1800.0, 2570.0], [50.0, 100.0, 140.0]),
+            formants([470.0, 1600.0, 2600.0], [50.0, 100.0, 140.0]),
+            lengths(135.0, 40.0),
+        ),
+        56.4,
     ),
-    vowel(
-        "EY",
-        formants([480.0, 1720.0, 2520.0], [70.0, 100.0, 200.0]),
-        formants([330.0, 2020.0, 2600.0], [55.0, 100.0, 200.0]),
-        lengths(180.0, 100.0),
+    voiced_at(
+        vowel(
+            "EY",
+            formants([480.0, 1720.0, 2520.0], [70.0, 100.0, 200.0]),
+            formants([330.0, 2020.0, 2600.0], [55.0, 100.0, 200.0]),
+            lengths(180.0, 100.0),
+        ),
+        57.5,
     ),
-    vowel(
-        "EH",
-        formants([530.0, 1680.0, 2500.0], [60.0, 90.0, 200.0]),
-        formants([620.0, 1530.0, 2530.0], [60.0, 90.0, 200.0]),
-        lengths(150.0, 70.0),
+    voiced_at(
+        vowel(
+            "EH",
+            formants([530.0, 1680.0, 2500.0], [60.0, 90.0, 200.0]),
+            formants([620.0, 1530.0, 2530.0], [60.0, 90.0, 200.0]),
+            lengths(150.0, 70.0),
+        ),
+        57.8,
     ),
-    vowel(
-        "AE",
-        formants([620.0, 1660.0, 2430.0], [70.0, 150.0, 320.0]),
-        formants([650.0, 1490.0, 2470.0], [70.0, 100.0, 320.0]),
-        lengths(230.0, 80.0),
+    voiced_at(
+        vowel(
+            "AE",
+            formants([620.0, 1660.0, 2430.0], [70.0, 150.0, 320.0]),
+            formants([650.0, 1490.0, 2470.0], [70.0, 100.0, 320.0]),
+            lengths(230.0, 80.0),
+        ),
+        62.4,
     ),
     vowel(
         "AA",
@@ -301,41 +322,59 @@ pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
         formants([700.0, 1220.0, 2600.0], [130.0, 70.0, 160.0]),
         lengths(240.0, 100.0),
     ),
-    vowel(
-        "AO",
-        formants([600.0, 990.0, 2570.0], [90.0, 100.0, 80.0]),
-        formants([630.0, 1040.0, 2600.0], [90.0, 100.0, 80.0]),
-        lengths(240.0, 130.0),
+    voiced_at(
+        vowel(
+            "AO",
+            formants([600.0, 990.0, 2570.0], [90.0, 100.0, 80.0]),
+            formants([630.0, 1040.0, 2600.0], [90.0, 100.0, 80.0]),
+            lengths(240.0, 130.0),
+        ),
+        56.4,
     ),
-    vowel(
-        "AH",
-        formants([620.0, 1220.0, 2550.0], [80.0, 50.0, 140.0]),
-        formants([620.0, 1220.0, 2550.0], [80.0, 50.0, 140.0]),
-        lengths(160.0, 60.0),
+    voiced_at(
+        vowel(
+            "AH",
+            formants([620.0, 1220.0, 2550.0], [80.0, 50.0, 140.0]),
+            formants([620.0, 1220.0, 2550.0], [80.0, 50.0, 140.0]),
+            lengths(160.0, 60.0),
+        ),
+        56.3,
     ),
-    vowel(
-        "OW",
-        formants([540.0, 1100.0, 2300.0], [80.0, 70.0, 70.0]),
-        formants([450.0, 900.0, 2300.0], [80.0, 70.0, 70.0]),
-        lengths(220.0, 80.0),
+    voiced_at(
+        vowel(
+            "OW",
+            formants([540.0, 1100.0, 2300.0], [80.0, 70.0, 70.0]),
+            formants([450.0, 900.0, 2300.0], [80.0, 70.0, 70.0]),
+            lengths(220.0, 80.0),
+        ),
+        57.2,
     ),
-    vowel(
-        "UH",
-        formants([450.0, 1100.0, 2350.0], [80.0, 100.0, 80.0]),
-        formants([500.0, 1180.0, 2390.0], [80.0, 100.0, 80.0]),
-        lengths(210.0, 70.0),
+    voiced_at(
+        vowel(
+            "UH",
+            formants([450.0, 1100.0, 2350.0], [80.0, 100.0, 80.0]),
+            formants([500.0, 1180.0, 2390.0], [80.0, 100.0, 80.0]),
+            lengths(210.0, 70.0),
+        ),
+        57.9,
     ),
-    vowel(
-        "UW",
-        formants([350.0, 1250.0, 2200.0], [65.0, 110.0, 140.0]),
-        formants([320.0, 900.0, 2200.0], [65.0, 110.0, 140.0]),
-        lengths(230.0, 150.0),
+    voiced_at(
+        vowel(
+            "UW",
+            formants([350.0, 1250.0, 2200.0], [65.0, 110.0, 140.0]),
+            formants([320.0, 900.0, 2200.0], [65.0, 110.0, 140.0]),
+            lengths(230.0, 150.0),
+        ),
+        54.3,
     ),
-    vowel(
-        "ER",
-        formants([470.0, 1270.0, 1540.0], [100.0, 60.0, 110.0]),
-        formants([420.0, 1310.0, 1540.0], [100.0, 60.0, 110.0]),
-        lengths(180.0, 80.0),
+    voiced_at(
+        vowel(
+            "ER",
+            formants([470.0, 1270.0, 1540.0], [100.0, 60.0, 110.0]),
+            formants([420.0, 1310.0, 1540.0], [100.0, 60.0, 110.0]),
+            lengths(180.0, 80.0),
+        ),
+        55.3,
     ),
     vowel(
         "AY",
@@ -349,13 +388,16 @@ pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
         formants([420.0, 940.0, 2350.0], [80.0, 70.0, 80.0]),
         lengths(240.0, 100.0),
     ),
-    vowel(
-        "OY",
-        formants([550.0, 960.0, 2400.0], [80.0, 50.0, 130.0]),
-        formants([360.0, 1820.0, 2450.0], [60.0, 50.0, 160.0]),
-        lengths(280.0, 150.0),
+    voiced_at(
+        vowel(
+            "OY",
+            formants([550.0, 960.0, 2400.0], [80.0, 50.0, 130.0]),
+            formants([360.0, 1820.0, 2450.0], [60.0, 50.0, 160.0]),
+            lengths(280.0, 150.0),
+        ),
+        56.4,
     ),
-    vowel("AX", AX_SHAPE, AX_SHAPE, lengths(120.0, 60.0)),
+    voiced_at(vowel("AX", AX_SHAPE, AX_SHAPE, lengths(120.0, 60.0)), 56.3),
     steady("w", SoundKind::Sonorant, W_SHAPE, lengths(80.0, 60.0)),
     steady(
         "y",
@@ -369,23 +411,33 @@ pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
         formants([310.0, 1060.0, 1380.0], [70.0, 100.0, 120.0]),
         lengths(80.0, 30.0),
     ),
-    steady(
-        "l",
-        SoundKind::Sonorant,
-        formants([310.0, 1050.0, 2880.0], [50.0, 100.0, 280.0]),
-        lengths(80.0, 40.0),
+    voiced_at(
+        steady(
+            "l",
+            SoundKind::Sonorant,
+            formants([310.0, 1050.0, 2880.0], [50.0, 100.0, 280.0]),
+            lengths(80.0, 40.0),
+        ),
+        54.1,
     ),
     bending(
-        nasal(steady("m", SoundKind::Nasal, M_SHAPE, lengths(70.0, 60.0)), NASAL_POLE, NASAL_ZERO),
+        nasal(
+            voiced_at(steady("m", SoundKind::Nasal, M_SHAPE, lengths(70.0, 60.0)), 56.5),
+            NASAL_POLE,
+            NASAL_ZERO,
+        ),
         M_BENDS,
     ),
     bending(
         nasal(
-            steady(
-                "n",
-                SoundKind::Nasal,
-                formants([480.0, 1340.0, 2470.0], [40.0, 300.0, 300.0]),
-                lengths(60.0, 50.0),
+            voiced_at(
+                steady(
+                    "n",
+                    SoundKind::Nasal,
+                    formants([480.0, 1340.0, 2470.0], [40.0, 300.0, 300.0]),
+                    lengths(60.0, 50.0),
+                ),
+                52.8,
             ),
             NASAL_POLE,
             NASAL_ZERO,
@@ -394,11 +446,14 @@ pub(in super::super) static SOUNDS: [SoundRow; SOUND_COUNT] = [
     ),
     bending(
         nasal(
-            steady(
-                "NG",
-                SoundKind::Nasal,
-                formants([480.0, 1990.0, 2850.0], [40.0, 200.0, 200.0]),
-                lengths(95.0, 60.0),
+            voiced_at(
+                steady(
+                    "NG",
+                    SoundKind::Nasal,
+                    formants([480.0, 1990.0, 2850.0], [40.0, 200.0, 200.0]),
+                    lengths(95.0, 60.0),
+                ),
+                56.0,
             ),
             NASAL_POLE,
             NASAL_ZERO,

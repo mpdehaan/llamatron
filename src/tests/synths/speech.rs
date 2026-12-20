@@ -448,8 +448,9 @@ fn formant_between(playing: &[f32], pitch_hz: f64, (low, high): (f64, f64)) -> f
     let strengths: Vec<f64> = (first - 1..=last + 1)
         .map(|harmonic| strength_at(playing, harmonic as f64 * pitch_hz).ln())
         .collect();
+    // Two equal harmonics are a flat top, the formant between them: a peak, whichever rounding makes louder.
     let is_peak =
-        |at: &usize| strengths[*at] > strengths[at - 1] && strengths[*at] >= strengths[at + 1];
+        |at: &usize| strengths[*at] >= strengths[at - 1] && strengths[*at] >= strengths[at + 1];
     let peak = (1..strengths.len() - 1)
         .filter(is_peak)
         .max_by(|a, b| strengths[*a].total_cmp(&strengths[*b]))
@@ -458,7 +459,7 @@ fn formant_between(playing: &[f32], pitch_hz: f64, (low, high): (f64, f64)) -> f
     let half = 0.5;
     let shift = ((left - right) / (2.0 * (left - 2.0 * middle + right)).min(-f64::EPSILON))
         .clamp(-half, half);
-    (first - 1 + peak) as f64 * pitch_hz - shift * pitch_hz
+    (first - 1 + peak) as f64 * pitch_hz + shift * pitch_hz
 }
 
 /// Each vowel's F1 and F2 as a mode says it, from the middle 100 ms of the vowel between h and d, each the strongest
@@ -483,10 +484,8 @@ fn vowel_formants(line: &str, settings: &[(&'static str, Data)]) -> (f64, f64) {
     (formant_between(span, pitch_hz, around(f1)), formant_between(span, pitch_hz, around(f2)))
 }
 
-/// The Computer's vowels stand where Klatt's targets put them: heed, had, hod and who'd's F1, and heed, hod and who'd's
-/// F2, within 15% with the Glottal pulse (with the default Saw, [i]'s F1 reads 373 Hz, 24% over). Measured at 110 Hz: [i] 275/1956 Hz, [æ] 689/2015,
-/// [ɑ] 653/1244, [u] 360/1152; had's F2 reads at the window's top, its peak at 1575 Hz lost under a dip of the glottal
-/// pulse's spectrum (Toy's reads 1524).
+/// The Computer's vowels stand where Klatt's targets put them: heed, had, hod and who'd's F1 and F2 within 15% with the
+/// Glottal pulse. Measured at 110 Hz: [i] 275/2015 Hz, [æ] 630/1504, [ɑ] 669/1177, [u] 300/1058.
 #[test]
 fn the_computers_vowels_stand_near_klatts_formants() {
     let within = 0.15;
@@ -494,12 +493,7 @@ fn the_computers_vowels_stand_near_klatts_formants() {
     for (line, f1, f2) in KLATT_VOWELS {
         let (measured_f1, measured_f2) = vowel_formants(line, &computer(&glottal));
         assert!((measured_f1 / f1 - 1.0).abs() < within, "{line}: F1 {measured_f1:.0} for {f1}");
-        if line != KLATT_VOWELS[1].0 {
-            assert!(
-                (measured_f2 / f2 - 1.0).abs() < within,
-                "{line}: F2 {measured_f2:.0} for {f2}"
-            );
-        }
+        assert!((measured_f2 / f2 - 1.0).abs() < within, "{line}: F2 {measured_f2:.0} for {f2}");
     }
 }
 
@@ -944,4 +938,101 @@ fn a_velar_burst_peaks_higher_before_a_front_vowel() {
         })
         .collect();
     assert!(peaks.iter().all(|(_, front, back)| front - back >= apart), "{peaks:?}");
+}
+
+/// The power of each sound Sacia and Beck measured said in words alone ("The power of fundamental speech sounds", Bell
+/// System Technical Journal 5(3), 1926, Table V, column B, the normal values of peak power, in their arbitrary units),
+/// with its key word, written as Speech's sound. ER is only in column A (conversational mean power), against its top
+/// (AA) there.
+const AA_POWER: f64 = 1430.0;
+const VOWEL_POWERS: [(&str, f64); 10] = [
+    ("AO", 688.0),  // talk
+    ("OW", 630.0),  // tone
+    ("EY", 632.0),  // tape
+    ("EH", 975.0),  // ten
+    ("AH", 688.0),  // ton
+    ("UW", 344.0),  // tool
+    ("IY", 402.0),  // teem
+    ("AE", 2170.0), // tap
+    ("IH", 688.0),  // tip
+    ("UH", 688.0),  // took
+];
+const ER_AGAINST_AA: (f64, f64) = (384.0, 1380.0);
+/// How near a sound stands to its measured level, in dB.
+const NEAR_MEASURED: f64 = 1.0;
+
+/// A sound's mean level over the middle half of its frames in a line said by the Computer at its defaults, in dB: its
+/// steady part, where the formants have left the sounds beside it.
+fn middle_level(line: &str, sound: usize) -> f64 {
+    let timing = SpeechTiming { pace: 1.0, consonants: PLAIN_CONSONANTS };
+    let frames = frames_of(&Phrase::from_line(line).expect("the line reads"), timing);
+    let first = frames.iter().position(|frame| frame.sound == sound).expect("the sound has frames");
+    let end =
+        frames.iter().rposition(|frame| frame.sound == sound).expect("the sound has frames") + 1;
+    let quarters = 4;
+    let quarter = (end - first) / quarters;
+    let frame_seconds = f64::from(FRAME_LENGTH) / MILLISECONDS_A_SECOND;
+    let middle = ((first + quarter) as f64 * frame_seconds, (end - quarter) as f64 * frame_seconds);
+    let playing = said_notes(line, &computer(&[]), 1);
+    let samples = span(&playing, middle);
+    DECIBELS_A_DECADE / 2.0 * (energy_of(samples) / samples.len() as f64).log10()
+}
+
+/// A power against another as Sacia and Beck give them, in dB.
+fn power_apart(power: f64, against: f64) -> f64 {
+    DECIBELS_A_DECADE / 2.0 * (power / against).log10()
+}
+
+/// Each vowel said alone stands against [ɑ] within 1 dB of where English speakers' stands, as Sacia and Beck measured
+/// it: [æ] 1.8 dB over [ɑ], the open and middle vowels 2 to 4 dB under, [u] and [i] 6 dB under.
+#[test]
+fn each_vowel_stands_against_ah_as_english_speakers_vowels_do() {
+    let aa = middle_level("/AA/", 0);
+    let mut wanted: Vec<(&str, f64)> =
+        VOWEL_POWERS.iter().map(|(vowel, power)| (*vowel, power_apart(*power, AA_POWER))).collect();
+    wanted.push(("ER", power_apart(ER_AGAINST_AA.0, ER_AGAINST_AA.1)));
+    let apart: Vec<(&str, f64, f64)> = wanted
+        .into_iter()
+        .map(|(vowel, wanted)| (vowel, middle_level(&format!("/{vowel}/"), 0) - aa, wanted))
+        .collect();
+    let far: Vec<_> =
+        apart.iter().filter(|(_, said, wanted)| (said - wanted).abs() > NEAR_MEASURED).collect();
+    assert!(far.is_empty(), "{far:?} of {apart:?}");
+}
+
+/// Each nasal and l, said between two [ɑ], stands under the first within 1 dB of where English speakers' stands under
+/// [ɑ], as Sacia and Beck measured them: n 12.6 dB under, m 8.9, ng 9.5 and l 8.2.
+#[test]
+fn each_nasal_and_l_stands_under_ah_as_english_speakers_do() {
+    // Each with its key word: no, me, ring, let.
+    let powers = [("n", 78.0), ("m", 185.0), ("NG", 162.0), ("l", 218.0)];
+    let apart: Vec<(&str, f64, f64)> = powers
+        .iter()
+        .map(|(consonant, power)| {
+            let line = format!("/AA {consonant} AA/");
+            let said = middle_level(&line, 1) - middle_level(&line, 0);
+            (*consonant, said, power_apart(*power, AA_POWER))
+        })
+        .collect();
+    let far: Vec<_> =
+        apart.iter().filter(|(_, said, wanted)| (said - wanted).abs() > NEAR_MEASURED).collect();
+    assert!(far.is_empty(), "{far:?} of {apart:?}");
+}
+
+/// A stressed vowel is louder than an unstressed one, a stressed vowel of a word typed in capitals louder still, and a
+/// line's last vowel held near an unstressed one, as eSpeak NG's English amplitudes set them (18 unstressed, 20
+/// stressed, 25 in capitals, at most 19 last): 0.9, 2.9 and 0.5 dB over an unstressed vowel, within 0.3 dB.
+#[test]
+fn a_stressed_vowel_is_louder_than_an_unstressed_one_and_one_in_capitals_louder_still() {
+    let near = 0.3;
+    let (stressed_first, unstressed_last) = ("/b'AA bAA/", 3);
+    let stress = middle_level(stressed_first, 1) - middle_level(stressed_first, unstressed_last);
+    let bob = "bob bob";
+    let emphasized = middle_level("BOB bob", 1) - middle_level(bob, 1);
+    let bob_last = 4;
+    let last = middle_level(bob, bob_last) - middle_level(stressed_first, unstressed_last);
+    let (stressed_over, emphasized_over, last_over) = (0.92, 2.85, 0.46);
+    let wanted =
+        [(stress, stressed_over), (emphasized + stressed_over, emphasized_over), (last, last_over)];
+    assert!(wanted.iter().all(|(said, want)| (said - want).abs() < near), "{wanted:?}");
 }

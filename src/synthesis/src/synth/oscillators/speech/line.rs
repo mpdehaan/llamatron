@@ -196,7 +196,10 @@ fn word_of(piece: Piece<'_>) -> Result<Word, ValueError> {
     match piece {
         Piece::Spelled(typed) => Ok(spelled_word(&typed)),
         Piece::Slashed { names, place } => slashed_word(names, place),
-        Piece::Digit(digit) => Ok(spelled_word(DIGIT_WORDS[digit])),
+        // A digit's word is written in capitals, but a digit is not typed in them.
+        Piece::Digit(digit) => {
+            Ok(Word { emphasis: Emphasis::Plain, ..spelled_word(DIGIT_WORDS[digit]) })
+        }
         Piece::Named(names) => Ok(Word::by_rule(names_to_sounds(&[names]), None, Emphasis::Plain)),
     }
 }

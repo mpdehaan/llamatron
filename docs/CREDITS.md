@@ -34,7 +34,7 @@ license.
 | The letter-to-sound program of John A. Wasser, 1985, after NRL Report 7948 by H. S. Elovitz, R. W. Johnson, A. McHugh and J. E. Shore, 1976 | John A. Wasser; the U.S. Naval Research Laboratory | public domain | Speech's letter rules, which turn spelling into speech sounds, and its reading of digits as words (`src/synthesis/src/synth/oscillators/speech/letter_rules.rs`) |
 | [The CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | Carnegie Mellon University, 1993 to 2015 | BSD-2-Clause | Speech's word list: every word's sounds and stress, looked up before the letter rules, the dictionary built into the program unchanged with its notice (`src/synthesis/src/synth/oscillators/speech/cmudict.dict`, `cmudict_license.txt` and `dictionary.rs`) |
 | [Festival](https://github.com/festvox/festival) | the Centre for Speech Technology Research, University of Edinburgh | its own permissive license | Speech's lengths of its sounds: Klatt's duration rules, and each sound's inherent and shortest length (`src/synthesis/src/synth/oscillators/speech/lengths.rs` and `src/synthesis/src/synth/oscillators/speech/sounds.rs`) |
-| [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | the eSpeak NG contributors, after Jonathan Duddington's eSpeak | GPL-3.0-or-later | Speech's breath under the voice: noise through a one-pole and halved in the second half of each pitch period (`src/synthesis/src/synth/oscillators/speech/toy.rs`); the Computer mode's cascade order, the parallel branch's alternating signs and the noise's one-pole (`src/synthesis/src/synth/oscillators/speech/computer.rs`); how each consonant bends the vowels beside it, its `Vowelin` and `Vowelout` lines and `AdjustFormants`'s moves (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`, `sounds.rs`, `frames.rs`) |
+| [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | the eSpeak NG contributors, after Jonathan Duddington's eSpeak | GPL-3.0-or-later | Speech's breath under the voice: noise through a one-pole and halved in the second half of each pitch period (`src/synthesis/src/synth/oscillators/speech/toy.rs`); the Computer mode's cascade order, the parallel branch's alternating signs and the noise's one-pole (`src/synthesis/src/synth/oscillators/speech/computer.rs`); how each consonant bends the vowels beside it, its `Vowelin` and `Vowelout` lines and `AdjustFormants`'s moves (`src/synthesis/src/synth/oscillators/speech/constants/sounds.rs`, `sounds.rs`, `frames.rs`); its English vowels' amplitudes by stress (`frames.rs`) |
 | [Pink Trombone](https://dood.al/pinktrombone/), as the [Faust libraries](https://github.com/grame-cncm/faustlibraries)' `pinktrombone.lib` holds it | Neil Thapen | MIT | The Computer mode's LF glottal pulse from Rd (`src/synthesis/src/synth/oscillators/speech/glottal.rs`) |
 
 Speech also follows these papers: D. H. Klatt, "Software for a
@@ -42,7 +42,10 @@ cascade/parallel formant synthesizer", JASA 67(3), 1980, for each speech
 sound's formants, levels and resonators; H. Fujisaki and K. Hirose, "Analysis
 of voice fundamental frequency contours for declarative sentences of
 Japanese", 1984, for the Spoken pitch of a line; and G. Fant, *Acoustic
-Theory of Speech Production*, 1960, for the formants of the weak vowel.
+Theory of Speech Production*, 1960, for the formants of the weak vowel; and C. F.
+Sacia and C. J. Beck, "The power of fundamental speech sounds", *Bell System
+Technical Journal* 5(3), 1926, for how loud each sound stands against the
+others.
 
 The CMU Pronouncing Dictionary is built into the program under this notice:
 

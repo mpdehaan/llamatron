@@ -140,6 +140,12 @@ fn a_comma_pauses_within_a_line_and_not_at_its_end() {
 }
 
 #[test]
+fn a_digit_is_said_as_plainly_as_its_word_in_small_letters() {
+    let (digit, word) = ("3", "three");
+    assert_eq!(Phrase::from_line(digit).expect(READ), Phrase::from_line(word).expect(READ));
+}
+
+#[test]
 fn a_word_typed_in_capitals_is_emphasized_and_one_in_small_letters_is_not() {
     let shouted = Phrase::from_line("GO").expect(READ);
     assert!(shouted.sounds().iter().all(|spoken| spoken.emphasis == Emphasis::Emphasized));
