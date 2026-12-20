@@ -459,6 +459,7 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         ActionTitle::IMPORT_MIDI,
         PageName::SAVE,
         ActionTitle::HELP,
+        ActionTitle::HOME,
         ActionTitle::UNDO,
         ActionTitle::REDO,
         ActionTitle::CUT,

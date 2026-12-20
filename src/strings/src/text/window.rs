@@ -76,6 +76,7 @@ impl ActionTitle {
     pub const PREVIOUS_MODE: &'static str = "Previous mode";
     pub const NEXT_MODE: &'static str = "Next mode";
     pub const JUMP: &'static str = "Jump";
+    pub const HOME: &'static str = "Home";
     pub const PREVIEW_PATTERN: &'static str = "Preview pattern";
     pub const PLAY: &'static str = "Play";
     pub const LISTEN: &'static str = "Listen";

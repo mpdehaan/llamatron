@@ -16,6 +16,7 @@ pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
 pub mod glass;
+mod home;
 pub mod input;
 pub mod instrument_side;
 pub mod keyboard_keys;

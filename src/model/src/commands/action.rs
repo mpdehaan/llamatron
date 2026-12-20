@@ -51,7 +51,8 @@ pub enum TargetKind {
 /// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen,
 /// or the one whose icon is under its cursor; the mode before or after the one shown; the section under the cursor
 /// opened or closed; the page's tab before or after the one shown, as the key pressed says; the cursor put on the first
-/// step of the pattern editor shown.
+/// step of the pattern editor shown; the cursor put on the first thing of the region the keys are in, the one closest
+/// to its upper left (3536 B).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
     Back,
@@ -66,6 +67,7 @@ pub enum Move {
     Section,
     Tab,
     FirstStep,
+    Home,
 }
 
 /// A request of what plays: the song played by where the person is, what the page shows listened to, everything

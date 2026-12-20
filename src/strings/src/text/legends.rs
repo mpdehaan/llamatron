@@ -18,6 +18,7 @@ impl KeyName {
     pub const F3: &'static str = "F3";
     pub const PAGE_UP: &'static str = "PgUp";
     pub const PAGE_DOWN: &'static str = "PgDn";
+    pub const HOME: &'static str = "Home";
     pub const UP_DOWN: &'static str = "↑↓";
     pub const LEFT_RIGHT: &'static str = "←→";
 }

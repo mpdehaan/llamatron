@@ -20,7 +20,7 @@ use crate::commands::action::CommandAction::{
 use crate::commands::action::DialogAnswer::{Choose, No, Yes};
 use crate::commands::action::Modal::{self, Help, Songs};
 use crate::commands::action::Move::{
-    Back, FirstStep, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage,
+    Back, FirstStep, Home, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage,
     SongPage, Tab, ToArrange,
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, Play, Silence, Stop};
@@ -76,6 +76,7 @@ pub enum Command {
     CloseNotice,
     Back,
     Jump,
+    Home,
     Undo,
     Redo,
     Cut,
@@ -243,7 +244,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 95] = [
+static DEFINITIONS: [(Command, CommandDefinition); 96] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
     // quitting the program, asking about saving or changing the set.
@@ -339,6 +340,10 @@ static DEFINITIONS: [(Command, CommandDefinition); 95] = [
     (
         Command::Jump,
         everywhere(ActionTitle::JUMP, None, &Navigate(Jump)).when(ShownWhen(Fact::HasJump)),
+    ),
+    (
+        Command::Home,
+        everywhere(ActionTitle::HOME, None, &Navigate(Home)).when(ShownWhen(Fact::NoDialogOpen)),
     ),
     (Command::Undo, everywhere(ActionTitle::UNDO, None, &Undo)),
     (Command::Redo, everywhere(ActionTitle::REDO, None, &Redo)),

@@ -77,6 +77,7 @@ impl CommandHost for UiWindow {
             }
             Move::Tab => self.show_tab_beside(TAB_AFTER),
             Move::FirstStep => self.go_to_first_step(),
+            Move::Home => self.go_home(),
         }
     }
 

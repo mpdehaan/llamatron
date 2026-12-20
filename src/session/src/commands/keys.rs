@@ -24,7 +24,7 @@ impl CommandKeys {
 const NO_KEYS: CommandKeys = CommandKeys::new(&[]);
 
 /// The one key table: each command pressed with keys, with its keys.
-static KEY_TABLE: [(Command, CommandKeys); 79] = [
+static KEY_TABLE: [(Command, CommandKeys); 80] = [
     (Command::About, CommandKeys::new(&[Key::F3])),
     (Command::Quit, CommandKeys::new(&[Key::Command('q')])),
     (Command::Open, CommandKeys::new(&[Key::Control('o'), Key::Command('o')])),
@@ -38,6 +38,7 @@ static KEY_TABLE: [(Command, CommandKeys); 79] = [
     (Command::KeysList, CommandKeys::new(&[Key::F1, Key::ShiftCommand('/')])),
     (Command::Back, CommandKeys::new(&[Key::Escape])),
     (Command::Jump, CommandKeys::new(&[Key::Character('j')])),
+    (Command::Home, CommandKeys::new(&[Key::Home])),
     (Command::Undo, CommandKeys::new(&[Key::Control('z'), Key::Command('z')])),
     (Command::Redo, CommandKeys::new(&[Key::Control('y'), Key::ShiftCommand('z')])),
     (Command::Cut, CommandKeys::new(&[Key::Character('x')])),

@@ -117,6 +117,9 @@ give its command, as its key does.
 - `ESC` closes a dialog or goes back one page. It never quits.
 - A dialog that only tells something, such as Cannot export, has an OK
   button, which `ENTER` also presses.
+- `Home` moves the cursor to the first thing where the keys are, such as
+  Arrange's upper-left corner, a page's first field, the sidebar's first row
+  or a pattern's first step.
 - `J` jumps from a clip to its pattern.
 - `F1` lists every key of the page shown. `F3` shows About. The list has
   four columns. GLOBAL, the keys that work on every page, fills the first two,

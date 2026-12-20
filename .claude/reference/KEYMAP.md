@@ -15,6 +15,9 @@ is fixed.
 - `F1`, `Shift+Cmd+/` Help (the keys list) · `F3` About
 - `Ctrl+T` Silence · `Ctrl++`, `Cmd++` Larger Type · `Ctrl+-`, `Cmd+-` Smaller Type
 - `ESC` Back: closes the topmost dialog or picker, else goes back one page; never quits
+- `Home` Home, wherever no dialog is open: the cursor to the first thing of the region the keys are in (Arrange's
+  corner, a page's first field or row, the sidebar's first row, a bar's first button, the first mode icon); in a
+  pattern's drawing or a page of steps of its own, the first step
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
   the pattern under the cursor in its list, else its first
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`

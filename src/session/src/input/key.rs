@@ -37,7 +37,7 @@ pub enum Key {
 }
 
 /// The name a person reads for each key named by a word that has one.
-const KEY_NAMES: [(Key, &str); 9] = [
+const KEY_NAMES: [(Key, &str); 10] = [
     (Key::Enter, KeyName::ENTER),
     (Key::Escape, KeyName::ESCAPE),
     (Key::Backspace, KeyName::BACKSPACE),
@@ -47,6 +47,7 @@ const KEY_NAMES: [(Key, &str); 9] = [
     (Key::Space, KeyName::SPACE),
     (Key::PageUp, KeyName::PAGE_UP),
     (Key::PageDown, KeyName::PAGE_DOWN),
+    (Key::Home, KeyName::HOME),
 ];
 
 impl Key {
