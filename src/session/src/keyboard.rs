@@ -106,23 +106,23 @@ impl SetSession {
 
     /// The instrument the keyboard's keys sound on the page shown: in a pattern's editor, the one its Listen plays
     /// through, while the set's Audition notes is on and the pattern is not a kit's; on a track's page, its Instrument
-    /// side included, and on a clip's, that track's instrument, always (3490 B, 3491 A); none on any other page.
+    /// side included, and on a clip's, that track's instrument, always (3490 B, 3491 A); on Arrange with its cursor on a
+    /// track's header or a clip, that track's instrument, as on the track's page; none anywhere else.
     pub fn keys_instrument(&self) -> Option<ListenInstrument> {
         let visit = self.navigation.trail().top();
         let scope = self.document.scope();
-        match &visit.address {
+        let track = match &visit.address {
             PageAddress::Item { mode: SidebarMode::Patterns, name } => {
                 let is_kit = visit.pattern.shown(&self.document, name) == PatternShown::KitGrid;
                 let auditions = self.document.setlist().get(&AUDITION_NOTES);
-                (auditions && !is_kit)
-                    .then(|| listened_instrument(scope, name, visit.opened_track()))
+                return (auditions && !is_kit)
+                    .then(|| listened_instrument(scope, name, visit.opened_track()));
             }
-            PageAddress::Track { track } | PageAddress::Clip { track, .. } => {
-                instrument_key(scope.setlist(), scope.song_name(), *track)
-                    .map(ListenInstrument::Held)
-            }
-            _ => None,
-        }
+            PageAddress::Track { track } | PageAddress::Clip { track, .. } => *track,
+            PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
+            _ => return None,
+        };
+        instrument_key(scope.setlist(), scope.song_name(), track).map(ListenInstrument::Held)
     }
 }
 

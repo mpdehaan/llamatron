@@ -48,6 +48,7 @@ use crate::window::input::{
     UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiModifiers,
     UiPointerButton, UiPointerPress, UiTextEntry, UiUserInput,
 };
+use crate::window::keyboard_keys::KeyMessage;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
 
@@ -137,6 +138,12 @@ impl UiDescriptionReader {
         let asked = self.window.perform(input);
         self.read();
         asked
+    }
+
+    /// A MIDI keyboard's key pressed or let go, as the keyboard sends it, and read what the window then shows.
+    pub fn take_midi_key(&mut self, key: KeyMessage) {
+        self.window.take_key(key);
+        self.read();
     }
 
     /// Press a key.

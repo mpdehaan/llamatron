@@ -33,6 +33,8 @@ use super::pattern_edits_tests::{
 use super::roll_keys_tests::{on_roll, AUDITION_OFF, AUDITION_ON};
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::testing::UiDescriptionReader;
+use crate::window::input::UiClickCount;
 
 /// The keys played, by their note numbers: middle C, and the E and G above it; and how hard they are struck.
 const C: u8 = 60;
@@ -358,9 +360,9 @@ fn track_with_clip(window: &UiWindow) -> (TrackId, SceneId) {
 }
 
 /// On a track's page and on a clip's page a key always sounds the track's instrument, Audition notes off and
-/// Recording off, writing nothing; on Arrange it sounds nothing (3490 B, 3491 A).
+/// Recording off, writing nothing; on Arrange with its cursor on the song's corner it sounds nothing (3490 B, 3491 A).
 #[test]
-fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arrange_nothing() {
+fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arranges_corner_nothing() {
     let (mut window, _) = on_rows(MidiRecording::Off);
     set_on_set(&mut window, &AUDITION_NOTES, AUDITION_OFF);
     let (track, scene) = track_with_clip(&window);
@@ -374,9 +376,29 @@ fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arrange
         assert!(sounding(&window).is_empty(), "{page:?}: the key let go ends");
     }
     window.show_arrange();
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Corner);
     window.take_key(pressed(G));
-    assert!(sounding(&window).is_empty(), "Arrange sounds nothing");
+    assert!(sounding(&window).is_empty(), "Arrange's corner sounds nothing");
     assert_eq!(set(&window), before, "nothing is written");
+}
+
+/// On Arrange, with Recording on, a key sounds the instrument of the track whose header or clip a click put the cursor
+/// on, as the track's page does, from its press until it is let go, writing nothing.
+#[test]
+fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor() {
+    let (mut window, _) = on_rows(MidiRecording::Cursor);
+    window.show_arrange();
+    let (track, scene) = track_with_clip(&window);
+    let before = set(&window);
+    let mut reader = UiDescriptionReader::of(window);
+    for place in [Focus::TrackHeader(track), Focus::Clip { track, scene }] {
+        assert!(reader.click_place(&place, UiClickCount::Single), "{place:?} is clicked");
+        reader.take_midi_key(pressed(G));
+        assert_eq!(sounding(reader.window()), [struck(G)], "{place:?}");
+        reader.take_midi_key(released(G));
+        assert!(sounding(reader.window()).is_empty(), "{place:?}: the key let go ends");
+    }
+    assert_eq!(set(reader.window()), before, "nothing is written");
 }
 
 /// `]` on a step's Degree in the rows view writes its note, which is heard once while Audition notes is on and is
