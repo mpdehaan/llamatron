@@ -11,7 +11,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 Now, in lanes: the legend back in the glass (3621 A, 3622 A), then Growl's edge (SYN-180.5); Drone's grit and
 Parameter drift (SYN-31.20, 31.21); a fresh play seed for every play (3630 A). Next: Home by position on the page (the
 user: on an instrument page's Wave, Home goes to Track); live edits heard at once, starting with MIDI keys on the
-instrument page (SYN-182); Global settings with Audition velocity (GLOBAL-1); Growl made cheaper (SYN-180.6); Drone's
+instrument page (SYN-182); Global settings with Audition velocity (GLOBAL-1); Growl made cheaper (SYN-180.6); the Growl oscillator type, its research first (SYN-180.1); Drone's
 feedback, then its machine, each heard first (SYN-31.14); the Chorus's Quick, Shimmer, Dimensional and the Ensemble's
 lines, each heard first (SYN-106.5), then the Ultrasawrus's chorus moved onto them (SYN-106.3). Waiting on the user:
 Tab or PgUp/PgDn for tabs on pages of fields (not to be built until asked); clearing the deleted branches' commits
