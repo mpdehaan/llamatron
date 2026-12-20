@@ -26,9 +26,10 @@ Vactrol work"); then the interface items below, in their order.
 
 Lane run 17 landed Listen following the sidebar (cc212bc4d), the double click on Stop (7fa24d509), the MIDI mark's width
 (0092357b9), MIDI keys on Arrange (690b41e22) and Munge's Clear all (c405b4fe1); decisions 7300 to 7303. A part's
-columns keeping the tab's height (3513 A) is committed on the lane branch (9c5f0976f), waiting on question 3567 (the drum
-voices' Oscillators tab grows a line); then rebase and land. Waiting on the user: following the play head (3564, 3565);
-Home's title (3566). Home and End in a pattern editor's drawing already go to the first and last step.
+columns keeping the tab's height (3513 A) is committed on the lane branch (9c5f0976f), to land as it is, the drum
+voices' Oscillators tab a line taller (3567 A). Following the play head: Right jumps the view to the cursor and nothing
+more (3564, the user: only what was said); whether every drawing follows waits on 3565. Home's title is "Home" (3566,
+the user). Home and End in a pattern editor's drawing already go to the first and last step.
 
 Pattern editors' Home, End and following the play head (the user, 2026-12-19): "when we press 'home' on a pattern page
 if it's on an editor it should move the cursor to the first step. end should go to the last step. the pattern should
