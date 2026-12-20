@@ -27,15 +27,19 @@ use crate::dsp::four_stages::{draw, fast_tanh};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::StackedHalfbands;
 use crate::dsp::{flushed, GOLDEN_GAMMA};
-use crate::synth::filters::{CutoffAndResonance, DriveGain, FilterInput, FilterMode};
+use crate::synth::filters::{CutoffAndResonance, DriveGain, DriveLevels, FilterInput, FilterMode};
 
 /// Three halfbands, eight times the rate: the rails and the slewing of a loud high note fold back some 82 dB down,
 /// against 64 at four times.
 const HALFBANDS: usize = 3;
 /// A full-scale sample at Drive 0, and at full Drive, in units of the stages' saturation scale: at Drive 0 a loud note
-/// passes clean above a few hundred hertz and bends audibly below; at full it tears at most cutoffs and meets the rails.
-const UNDRIVEN_LEVEL: f64 = 1.0;
-const MOST_DRIVEN_LEVEL: f64 = 8.0;
+/// already leans on the first stage and slews at most cutoffs, as the circuit fed a modular level does; at full it tears
+/// at every cutoff and meets the rails (3619 A). The rails hold the loudest the outputs swing, so the output is turned
+/// down by less than the root of the knob's gain to hold the level as Drive rises.
+const DRIVE_LEVELS: DriveLevels = DriveLevels { undriven: 2.5, most: 24.0, held: 0.4 };
+/// The band-pass's one fixed gain, so that at the starting settings a saw through it is about as loud as through the
+/// low-pass; its peak grows with Resonance, as the circuit's does, until the rails catch it (3620 A).
+const BAND_GAIN: f64 = 3.8;
 /// The damping, twice the damping ratio, with the Resonance pot's wiper at the band-pass end: a Q of 0.58.
 const MOST_DAMPING: f64 = 1.72;
 /// The least damping, twice the damping ratio, at full Resonance: a Q of about 40. The user decides it after hearing.
@@ -112,7 +116,7 @@ impl CompiledGrowl {
     pub(crate) fn new(drive: f64, uneven: f64, peak: GrowlPeak, mode: FilterMode) -> CompiledGrowl {
         let uneven = uneven.clamp(0.0, 1.0);
         CompiledGrowl {
-            gain: DriveGain::new(drive, UNDRIVEN_LEVEL, MOST_DRIVEN_LEVEL),
+            gain: DriveGain::new(drive, &DRIVE_LEVELS),
             uneven,
             unit: GrowlUnit::seeded(0, uneven),
             peak,
@@ -248,7 +252,7 @@ impl GrowlState {
     }
 
     /// One sample through the circuit at its cutoff and Resonance, by its settings and its Mode: the low-pass, or the
-    /// band-pass scaled by its damping so that its peak stands at the low-pass's level.
+    /// band-pass by its one fixed gain.
     #[inline]
     pub(crate) fn process(
         &mut self,
@@ -267,8 +271,7 @@ impl GrowlState {
             unit,
             is_soft: settings.peak == GrowlPeak::Soft,
         };
-        let output = if mode == FilterMode::Band { BAND } else { LOW };
-        let scale = if mode == FilterMode::Band { step.damping } else { 1.0 };
+        let (output, scale) = if mode == FilterMode::Band { (BAND, BAND_GAIN) } else { (LOW, 1.0) };
         let GrowlState { circuit, halfbands, coupling } = self;
         let fed = sample.input * settings.gain.input;
         let out = halfbands
@@ -284,9 +287,12 @@ mod tests {
     use super::super::constants::{NAME, PEAK, SOFT, UNEVEN};
     use crate::constants::spec;
     use crate::dsp::spectrum::harmonic_decibels;
-    use crate::dsp::testing::{sine, RATE, SECOND, TWO_SECONDS};
-    use crate::synth::filters::testing::{filter_data, loudness, TRIED_CUTOFF};
-    use crate::synth::filters::{CompiledFilter, FilterModulation, FilterState};
+    use crate::dsp::testing::{decibels, rms, saw, sine, HALF_SECOND, RATE, SECOND, TWO_SECONDS};
+    use crate::dsp::PERCENT;
+    use crate::synth::filters::testing::{filter_data, loudness, TONE_LEVEL, TRIED_CUTOFF};
+    use crate::synth::filters::{
+        CompiledFilter, FilterModulation, FilterState, STARTING_CUTOFF, STARTING_RESONANCE,
+    };
 
     /// The loud sine the harmonics are read from, near full scale, and its note.
     const LOUD: f64 = 0.9;
@@ -376,25 +382,89 @@ mod tests {
         assert!(loudness(&band, bass) < passed / 2.0, "the band-pass takes the bass away");
     }
 
-    /// The loudest a burst at the cutoff rings at full Resonance, once the burst has ended.
-    fn loudest_ring(filter: &CompiledFilter) -> f64 {
-        let bursts_a_second = 20;
+    /// How loud a loud burst at the cutoff rings once the burst has ended, over the three bursts' lengths after it:
+    /// its loudness, not its one loudest sample, which a slewing first stage may leave at the burst's end.
+    fn ring_loudness(filter: &CompiledFilter) -> f64 {
+        let (bursts_a_second, ring_bursts) = (20, 3);
         let burst = SECOND / bursts_a_second;
         let out = played(
             filter,
             |place| if place < burst { sine(TRIED_CUTOFF, LOUD, place) } else { 0.0 },
             SECOND,
         );
-        out[burst..].iter().fold(0.0_f64, |most, sample| most.max(f64::from(sample.abs())))
+        rms(&out[burst..burst * (1 + ring_bursts)])
     }
 
-    /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is smaller than Hard's.
+    /// A saw's level through a filter once it has settled, in decibels.
+    fn saw_level(filter: &CompiledFilter) -> f64 {
+        let hertz = 55.0;
+        let out = played(filter, |place| saw(hertz, TONE_LEVEL, place), SECOND);
+        decibels(rms(&out[HALF_SECOND..]))
+    }
+
+    /// Drive 0 already feeds the circuit hotter than its first stage's range: a loud note through the starting cutoff
+    /// comes out with a third harmonic no more than 75 dB under it (87 dB before 3619 A).
     #[test]
-    fn a_soft_peak_rings_smaller_than_a_hard_one() {
+    fn a_loud_note_leans_on_a_growl_at_drive_0() {
+        let (most_under, uneven) = (-75.0, 0.0);
+        let filter = growl(STARTING_CUTOFF as f64, &[(UNEVEN, uneven)], &[]);
+        let third = harmonic(&filter, THIRD_HARMONIC);
+        assert!(third > most_under, "{third:.1} dB");
+    }
+
+    /// The band-pass as the circuit has it: at the starting Resonance a saw through it is within a decibel of the
+    /// low-pass, and its peak grows with Resonance, full Resonance more than 9 dB louder than none.
+    #[test]
+    fn a_growls_band_pass_stands_with_its_low_pass_and_grows_with_resonance() {
+        let (within, grown_by) = (1.0, 9.0);
+        let starting = [(spec::RESONANCE, STARTING_RESONANCE as f64 / PERCENT)];
+        let band_mode = [(spec::MODE, Data::text(spec::BAND))];
+        let cutoff = STARTING_CUTOFF as f64;
+        let low = saw_level(&growl(cutoff, &starting, &[]));
+        let band = saw_level(&growl(cutoff, &starting, &band_mode));
+        assert!((band - low).abs() < within, "band {band:.1} dB against low {low:.1} dB");
+        let at =
+            |resonance: f64| saw_level(&growl(cutoff, &[(spec::RESONANCE, resonance)], &band_mode));
+        let (none, full) = (at(0.0), at(1.0));
+        assert!(full - none > grown_by, "{full:.1} dB against {none:.1} dB");
+    }
+
+    /// Drive holds a Growl's level as it rises: at none, half and full Resonance, a saw at every quarter of the knob's
+    /// travel is never quieter than at Drive 0 by more than half a decibel, nor louder by 5 dB, though its rails square
+    /// it off (7 dB louder at full Drive before 3619 A).
+    #[test]
+    fn drive_holds_a_growls_level() {
+        let (most_quieter, most_louder, quarters) = (-0.5, 5.0, 4);
+        let (none, half, full) = (0.0, 0.5, 1.0);
+        for resonance in [none, half, full] {
+            let level = |drive: f64| {
+                saw_level(&growl(
+                    TRIED_CUTOFF,
+                    &[(spec::RESONANCE, resonance), (spec::DRIVE, drive)],
+                    &[],
+                ))
+            };
+            let undriven = level(0.0);
+            let levels: Vec<f64> = (1..=quarters)
+                .map(|quarter| level(f64::from(quarter) / f64::from(quarters)) - undriven)
+                .collect();
+            let is_held = levels.iter().all(|apart| (most_quieter..most_louder).contains(apart));
+            assert!(is_held, "at Resonance {resonance}: {levels:.1?} dB from Drive 0");
+        }
+    }
+
+    /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is quieter than Hard's, from the
+    /// low-pass and the band-pass alike.
+    #[test]
+    fn a_soft_peak_rings_quieter_than_a_hard_one() {
         let smaller = 0.85;
-        let resonance = [(spec::RESONANCE, 1.0)];
-        let hard = loudest_ring(&growl(TRIED_CUTOFF, &resonance, &[]));
-        let soft = loudest_ring(&growl(TRIED_CUTOFF, &resonance, &[(PEAK, Data::text(SOFT))]));
-        assert!(soft < smaller * hard, "{soft:.2} against {hard:.2}");
+        for mode in [spec::LOW, spec::BAND] {
+            let resonance = [(spec::RESONANCE, 1.0)];
+            let hard =
+                ring_loudness(&growl(TRIED_CUTOFF, &resonance, &[(spec::MODE, Data::text(mode))]));
+            let soft_peak = [(spec::MODE, Data::text(mode)), (PEAK, Data::text(SOFT))];
+            let soft = ring_loudness(&growl(TRIED_CUTOFF, &resonance, &soft_peak));
+            assert!(soft < smaller * hard, "{mode}: {soft:.3} against {hard:.3}");
+        }
     }
 }

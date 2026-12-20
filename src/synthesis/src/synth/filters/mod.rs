@@ -288,9 +288,21 @@ pub(crate) struct FilterInput {
 /// How the knob's turn is bent before Drive climbs, under one so that the grit comes on sooner in the knob's travel.
 const DRIVE_BEND: f64 = 0.75;
 
-/// What Drive, from 0 to 1, does to a circuit that takes a full-scale sample at one level when undriven and at another at
-/// full Drive: the gain into it, climbing exponentially, so that each step of the knob sounds as large as the last, and
-/// the gain after it, which holds the level as Drive rises by the square root of the knob's gain.
+/// How a circuit takes Drive: the level a full-scale sample reaches in it when undriven and at full Drive, in the
+/// circuit's own units, and the power of the knob's gain the output is turned down by to hold the level, one half
+/// (its square root) for a circuit whose loudness grows with the root of its drive.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct DriveLevels {
+    pub(crate) undriven: f64,
+    pub(crate) most: f64,
+    pub(crate) held: f64,
+}
+
+/// The power of Drive's gain that holds the level of a circuit whose loudness grows with the root of its drive.
+pub(crate) const ROOT_HELD: f64 = 0.5;
+
+/// What Drive, from 0 to 1, does to a circuit by its levels: the gain into it, climbing exponentially, so that each
+/// step of the knob sounds as large as the last, and the gain after it, which holds the level as Drive rises.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct DriveGain {
     pub(crate) input: f64,
@@ -298,9 +310,10 @@ pub(crate) struct DriveGain {
 }
 
 impl DriveGain {
-    pub(crate) fn new(drive: f64, undriven: f64, most: f64) -> DriveGain {
+    pub(crate) fn new(drive: f64, levels: &DriveLevels) -> DriveGain {
+        let DriveLevels { undriven, most, held } = *levels;
         let gain = (most / undriven).powf(drive.clamp(0.0, 1.0).powf(DRIVE_BEND));
-        DriveGain { input: undriven * gain, output: 1.0 / (undriven * gain.sqrt()) }
+        DriveGain { input: undriven * gain, output: 1.0 / (undriven * gain.powf(held)) }
     }
 }
 

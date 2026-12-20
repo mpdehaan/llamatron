@@ -24,7 +24,7 @@
 
 use std::f64::consts::TAU;
 
-use super::super::{CutoffAndResonance, DriveGain};
+use super::super::{CutoffAndResonance, DriveGain, DriveLevels, ROOT_HELD};
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::four_stages::{draw, fast_tanh, StageEquations, StageSpread, StageUnit, STAGES};
 use crate::dsp::oversample::StackedHalfbands;
@@ -49,12 +49,9 @@ const CLOSE_ENOUGH: f64 = 1e-4;
 const MOST_PASSES: usize = 4;
 /// A full-scale sample at Drive 0 in units of twice the thermal voltage: low enough that a sound at a moderate level
 /// keeps a strong resonant peak, the input pair only starting to hold it down as the sound grows loud, as a ladder fed
-/// from a mixer at an ordinary setting does.
-const FULL_SCALE: f64 = 0.35;
-/// The input level Drive at full reaches, in the same units: a fierce, square-edged growl that still stays clean at
-/// eight times the rate; Drive's knob climbs to it exponentially, so that each step of the knob sounds as large as the
-/// last.
-const MOST_DRIVEN_LEVEL: f64 = 17.9;
+/// from a mixer at an ordinary setting does. At full Drive it reaches 17.9 in the same units: a fierce, square-edged
+/// growl that still stays clean at eight times the rate; the output turned down by the root of the knob's gain.
+const DRIVE_LEVELS: DriveLevels = DriveLevels { undriven: 0.35, most: 17.9, held: ROOT_HELD };
 /// The output's coupling capacitor, whose corner keeps the transistors' offsets from leaving a steady level.
 const COUPLING_HERTZ: f64 = 5.0;
 pub(crate) static SPREAD: StageSpread =
@@ -88,7 +85,7 @@ impl CompiledLadder {
     /// A Ladder's settings, its unit the default until the instrument seeds its own.
     pub(crate) fn new(drive: f64, compensation: f64, poles: usize) -> CompiledLadder {
         let drive = drive.clamp(0.0, 1.0);
-        let gain = DriveGain::new(drive, FULL_SCALE, MOST_DRIVEN_LEVEL);
+        let gain = DriveGain::new(drive, &DRIVE_LEVELS);
         CompiledLadder {
             unit: StageUnit::seeded(0, &SPREAD),
             drive,
