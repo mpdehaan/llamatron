@@ -1036,3 +1036,48 @@ fn a_stressed_vowel_is_louder_than_an_unstressed_one_and_one_in_capitals_louder_
         [(stress, stressed_over), (emphasized + stressed_over, emphasized_over), (last, last_over)];
     assert!(wanted.iter().all(|(said, want)| (said - want).abs() < near), "{wanted:?}");
 }
+
+/// The power of a steady span's harmonics of a pitch between two frequencies, in dB, read through a Hann window so
+/// that the strong low harmonics' leakage does not cover the weak high ones.
+fn harmonics_power(span: &[f32], pitch_hz: f64, (low, high): (f64, f64)) -> f64 {
+    let length = span.len() as f64;
+    let half = 0.5;
+    let windowed: Vec<f32> = span
+        .iter()
+        .enumerate()
+        .map(|(at, value)| {
+            let hann = half - half * (std::f64::consts::TAU * at as f64 / length).cos();
+            value * hann as f32
+        })
+        .collect();
+    let (first, last) = ((low / pitch_hz).ceil() as usize, (high / pitch_hz).floor() as usize);
+    let power: f64 = (first..=last)
+        .map(|harmonic| strength_at(&windowed, harmonic as f64 * pitch_hz))
+        .map(|strength| strength * strength)
+        .sum();
+    DECIBELS_A_DECADE / 2.0 * power.log10()
+}
+
+/// The Computer's voice has a top, as eSpeak NG's Klatt renderer gives its voice with F6 to F8 at 6500, 7000 and 8000
+/// Hz: a vowel's harmonics from 6 to 7.5 kHz stand over those from 5 to 6 kHz, at each Source, where the five formants
+/// alone fell 60 dB an octave above F5. Measured, [ɑ] with the Saw: 72 dB under its power below 1 kHz from 6 to 7.5
+/// kHz, 4 dB over 5 to 6 kHz; 93 and 13 under before.
+#[test]
+fn the_computers_voice_peaks_at_its_top_between_six_and_seven_and_a_half_kilohertz() {
+    let (one_note, steady) = (1, (0.08, 0.18));
+    let (under_the_top, the_top) = ((5_000.0, 6_000.0), (6_000.0, 7_500.0));
+    let pitch_hz = llamatron_synthesis::synth::oscillators::frequency_of(PITCH);
+    let sources = [spec::SAW, spec::GLOTTAL, spec::PULSE];
+    let readings: Vec<(&str, &str, f64)> = sources
+        .iter()
+        .flat_map(|source| ["/AA/", "/IY/"].map(|line| (*source, line)))
+        .map(|(source, line)| {
+            let playing = said_notes(line, &computer(&[(spec::SOURCE, text(source))]), one_note);
+            let span = span(&playing, steady);
+            let over = harmonics_power(span, pitch_hz, the_top)
+                - harmonics_power(span, pitch_hz, under_the_top);
+            (source, line, over)
+        })
+        .collect();
+    assert!(readings.iter().all(|(.., over)| *over > 0.0), "{readings:?}");
+}

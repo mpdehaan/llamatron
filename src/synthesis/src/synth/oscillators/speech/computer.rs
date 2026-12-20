@@ -29,13 +29,21 @@ use crate::synth::oscillators::tables::{band_of, TABLE_MASK, TABLE_SIZE};
 use crate::synth::oscillators::{frequency_of, read, OscillatorSample, SampledNote};
 
 /// The formants a voice moves: F1 to F3 from each sound, F4 and F5 fixed (Klatt's Table I), in hertz (frequency,
-/// bandwidth), and F6, where the sound's hiss peaks; the cascade sounds as many of F1 to F5 as Formants says, the
-/// parallel branch F2 to F6. F6 lands on each frame's at once, never gliding: it carries only the noise, which each
-/// frame sets, and a glide would start an s's hiss at the vowel's resting peak.
-const FORMANTS: usize = 6;
-const NOISE_PEAK: usize = FORMANTS - 1;
+/// bandwidth), F6, where the sound's hiss peaks, and the voice's top; the cascade sounds the top and as many of F1 to
+/// F5 as Formants says, the parallel branch F2 to F6. F6 lands on each frame's at once, never gliding: it carries only
+/// the noise, which each frame sets, and a glide would start an s's hiss at the vowel's resting peak.
+const NOISE_PEAK: usize = 5;
 const FIXED_UPPER: [(f64, f64); NOISE_PEAK - FORMANT_COUNT] = [(3300.0, 250.0), (3750.0, 200.0)];
-const PARALLEL: usize = FORMANTS - 1;
+/// The voice's top: three fixed resonances above F5 in the cascade, as eSpeak NG's Klatt renderer gives its voice
+/// (`KlattInit` in `klatt.c`, GPL-3.0-or-later: F6 to F8 at 6500, 7000 and 8000 Hz, each 500 Hz wide), so that a
+/// vowel keeps energy from 4 to 9 kHz, where Klatt's five stopped at his 10 kHz rate (SPEECH.md 6.6).
+const TOP: [(f64, f64); 3] = [(6500.0, 500.0), (7000.0, 500.0), (8000.0, 500.0)];
+const TOP_FROM: usize = NOISE_PEAK + 1;
+const FORMANTS: usize = TOP_FROM + TOP.len();
+const PARALLEL: usize = NOISE_PEAK;
+/// The highest a formant stands, as a share of the sample rate, wherever Size moves it: under half, where the
+/// filters' tuning holds.
+const HIGHEST_FORMANT_SHARE: f64 = 0.45;
 /// F1 to F3 of the uniform tube, the relaxed tract (SPEECH.md 3.2's AX), where no sound sets them, and the narrowest
 /// bandwidth a formant is given, in hertz.
 const RESTING_FORMANTS: [(f64, f64); FORMANT_COUNT] =
@@ -235,7 +243,8 @@ pub(crate) struct ComputerState {
     nasal_pole: Resonator,
     nasal_zero: Resonator,
     amplitudes: [(Follower, Ramp); AMPLITUDES],
-    cascade: [Svf; FORMANTS - 1],
+    cascade: [Svf; NOISE_PEAK],
+    top: [Svf; TOP.len()],
     parallel: [Svf; PARALLEL],
     moves: SpeechMoves,
     is_started: bool,
@@ -352,10 +361,12 @@ impl Computer {
             let (frequency, bandwidth) = match set.filter(|formant| formant.frequency > OFF) {
                 Some(formant) => hertz(formant),
                 None if place < FORMANT_COUNT => RESTING_FORMANTS[place],
+                None if place < NOISE_PEAK => FIXED_UPPER[place - FORMANT_COUNT],
                 None if place == NOISE_PEAK => hertz(noise_peak),
-                None => FIXED_UPPER[place - FORMANT_COUNT],
+                None => TOP[place - TOP_FROM],
             };
-            *target = (frequency * scale, bandwidth.max(LEAST_BANDWIDTH) * scale);
+            let highest = self.rate * HIGHEST_FORMANT_SHARE;
+            *target = ((frequency * scale).min(highest), bandwidth.max(LEAST_BANDWIDTH) * scale);
         }
         let mut amplitudes = [0.0; AMPLITUDES];
         let mut nasal = (NASAL_AT_REST, NASAL_AT_REST);
@@ -471,7 +482,10 @@ impl Computer {
         let voice = state.glottal_zero.zero(pulse);
         let glottis = levels[VOICING] * voice + (levels[ASPIRATION] + breath) * noise;
         let mut cascade = state.nasal_pole.pole(state.nasal_zero.zero(glottis));
-        let sounding = self.built.formants.min(FORMANTS - 1);
+        for (filter, coefficient) in state.top.iter_mut().zip(&coefficients[TOP_FROM..]).rev() {
+            cascade = filter.process(cascade, coefficient).low;
+        }
+        let sounding = self.built.formants.min(NOISE_PEAK);
         for place in (0..sounding).rev() {
             cascade = state.cascade[place].process(cascade, &coefficients[place]).low;
         }
