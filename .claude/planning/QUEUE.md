@@ -6,6 +6,12 @@ GENERATOR_IDEAS, WIZ for WIZARD_IDEAS, DEM for DEMO_IDEAS, UX for UX_IDEAS, OTH 
 Before starting a line, check its idea is still in its file; if it is gone, it was likely done on another computer: check
 `git log` and drop the line.
 
+## The order of work (the user, 2026-12-19)
+
+First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
+then the remaining work on Speech (SYN-37.18 to 37.22: clarity, the word list, the Voice field, the new knobs,
+standing out); then the interface items below, in their order.
+
 ## Now: the window's port, in the work lane's order
 
 The one work lane's queue, in order. The coordinator keeps it; the lane reads it at the start of each run, takes
@@ -174,7 +180,7 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    DONE (run 15, 9bcea7c14): the text UI is in legacy/ and llamatron is the window; COMMANDS.md updated; 1684 A: the
    text UI's own items deleted, 157 items the port needs named in development/checks/src/legacy_uses.txt. Gaps: the
    command-line tests in legacy/tests/command_line wait for a program; the user scripts that export or record fail
-   and docs/EXPORTING.md, DEMOS.md and MIDI_SETUP.md describe commands that are gone until the port rebuilds them;
+   and docs/EXPORTING.md, DEMOS.md and MIDI_OUTPUT.md (MIDI_SETUP.md until the MIDI input feature lands) describe commands that are gone until the port rebuilds them;
    the screenshot test is set aside; each legacy_uses.txt line is a gap until the port reaches it; the new
    legacy_uses reading has no test of its own; the export kinds and the silent-instruments warning come back in
    N3/N4. DONE N1 (run 16, ba9ad8835): the session's Key enum, keys decoded once in the window, Command keys on
@@ -824,7 +830,10 @@ folder of each run's own, and the `.making` folder removed on failure.
 ### SP2. Speech's faults, then Computer mode (the user, 2026-12-19), on the lane "lane" before V
 Toy's faults the user heard: "the intelligibility of the toy synth is pretty terrible, I also had to turn the Breath
 down to 0%. There is a loud noise click that occurs periodically between some of the words." Then 3459 A: Computer
-mode next, before the vactrol work.
+mode next, before the vactrol work. Landed afac224b4 (the click, Breath's level, 30 exceptions). Then the user:
+3460 A (Breath stays 20%), 3461 A (the breath after p, t, k, h about 12 dB lower), 3462 A (a final "y" reads IY); "The
+speech synth still sucks so if there are fixes I want to hear them, but if there are no more coming, I want to can it,
+see if computer is any better, and then decide whether to continue with this synth at all."
 
 ### V. SYN-156's vactrol features first (the user, 2026-12-19)
 "you should read the open source vactrol models right now anyway, do this as a Fable research agent with a mind to
@@ -949,22 +958,13 @@ the same groupings show on the pattern grid (rows view) and the kit editor as on
 button is removed at its place in the order. 3416 (the user): the color strip's least width is about 7 characters,
 and nothing is printed on it any more (its status text is noise; errors are dialogs); a later display on the
 glass's foot only on the user's word.
-The Grouping fault, again (the user, 2026-12-18, after run 212 could not reproduce it): the user started from a 4/4
-pattern and switched to 7/8 or a more unusual meter; "sometimes it would change the grouping and sometimes it
-wouldn't". Next run after the clip Patterns list drag, at high effort: from 4/4, set each meter the Time signature
-offers (5/8, 7/8, 9/8, 11/8, 5/4, 7/4 and the rest) on patterns of several step sizes, in both orders (meter then
-Grouping, Grouping then meter, and the meter changed twice), and see what Grouping becomes and what the Roll and Grid
-draw each time; find the cases where the shown Grouping and the drawn lines disagree, or where a meter change leaves a
-Grouping that no longer fits.
+The Grouping fault: the scan is removed (the user, 2026-12-19: "I will tell you if I can reproduce it with specific
+steps"); waits for the user's steps. The heavier group lines (3413 A) stay queued.
 The chassis metal (3409 A, the user, 2026-12-18): the black faceplate and the button bars stay exactly as drawn; only
 the metal between the glass and the circuit board changes. It is the groovebox's one chassis, drawn once as one
 continuous piece attached to the box's outer rim: coming out of the top bar, the same unbroken edge all along the right
 side, possibly passing under the main nav; never repeated as an inset around each pane (the sidebar, its search box,
 the captions). The glass is seen through the faceplate's openings onto that one assembly.
-The circuit board (the user, 2026-12-18): a larger window reveals more of the groovebox to the right and down; the
-board's parts never move as the window's size changes. Every part drawn today is visible at the least window size, and
-more board is drawn for larger windows, up to the largest, a full screen of a 6K display (6016 by 3384). The serial
-adapter stands centered across the sidebar's width. The board has one button battery, no more (the user, for realism).
 A fault of copying (the user, 2026-12-18): copying the groove "8th swing 58" makes "8th swing 59", changing a number
 that means something (its swing); a copy is named with a number in parentheses, "8th swing 58 (2)", then
 "8th swing 58 (3)"; the model's naming (src/model/src/objects/naming.rs) makes it. Corrected by the user
@@ -982,8 +982,24 @@ in a plain number counts that number up: "main1" copies to "main2", "bass 2" to 
 name ending in "-N" counts N up ("verse-1" to "verse-2"); a name with no number takes "-2" ("verse" to "verse-2"),
 and copied again it gives "-3" ("verse" copied again to "verse-3", the next free number; the user's correction);
 grooves keep parentheses. One rule in naming.rs, the next free name.
+A fault found by lane3 run 15: src/backend/src/daemon/sending.rs's Linux-only code names
+errors::ERR_NO_SUCH_MIDI_DESTINATION, which is not defined, so a Linux build fails.
+The Words box (the user, 2026-12-19; for lane3 right after step recording lands, 3503 A): the remark "Only Speech says
+the words" reads "* Speech synth only", directly under the Words box, which has a column of its own on the pattern's
+Details; the box "must support Escape and tab to get out of the edit area as right now you need to use the mouse":
+in every multi-line text box (Words, the set's Description and Notes), Escape and Tab both keep what was typed and
+leave the box with the cursor on its field, Tab then moving to the next field (3502 A).
+A fault of the text boxes (the user, 2026-12-19): typing "ff" in the Words box (and other edit boxes) shows the two
+letters joined into one character (a font's ligature); never join letters: ligatures turned off once, for every text
+the page draws (font-variant-ligatures: none, in the page's base style), with a test that a box typed "ff" shows two
+characters' width.
 A fault of the kit editor (the user, 2026-12-19): a hit added to a voice's lane shows "?" in its cell; the "?" (the
 velocity taken from above) shows only in the Velocity lane, never in a voice's cell, where a hit shows as a hit.
+The boot's speed (3470 A, the user, 2026-12-19: "but look at speed in general too and not just the power stage
+frame"): profile the boot and the shutdown whole, every stage and every frame; find what makes any frame slow (the
+power stage's longest frame is 80–114 ms alone; the whole-board layer's filter, fade, scale and clipping changing per
+frame is the likely cause, unproven); fix each cause, aiming every frame at the normal 16 ms; measure before and
+after; then tighten the boot test's 250 ms limit to what is achieved.
 A fault on Arrange (the user, 2026-12-19): a click anywhere on the song's tile, its empty space included, selects it,
 and a double click opens the song's page, as every other object's tile does; today the tile's empty space takes no
 click. Check every tile of Arrange takes a click over its whole area (one rule for every tile). With it (the user):
@@ -1559,5 +1575,7 @@ When a question waits on the user, do synth work that needs no mockup.
   was asked).
 - The paint roller button (the next glass color) loses its red background color (the user, 2026-12-17: "to bottom of
   queue").
+- The boot's circuit board has one button battery, no more (the user, 2026-12-18, for realism; 2026-12-19: "a low
+  priority item (end of queue)"). The serial adapter centered across the sidebar is dropped (the user, 2026-12-19).
 - N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
   queue"): last of everything.

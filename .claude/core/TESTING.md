@@ -70,21 +70,10 @@ helper's `compare-*` steps, not by `cargo test`. Example: every example's MIDI e
 
 ## Which tests run when (1576 A, 1577 A)
 
-The tests run at four levels, each wider than the one before; a level runs only after the one before it passes.
+The tests run at four levels, each wider than the one before (unit, functional, integration, push), as the check
+(`make -f Makefile.dev check`), the landing (`make -f Makefile.dev land`) and the push hold them; the testing guide,
+`development/developer_docs/TESTING.md`, describes each for people (3528 A).
 
-| Level | When | What runs |
-| --- | --- | --- |
-| Unit tests | While a change is written, as often as it is tried | The tests of the module being changed: `cargo nextest run -p CRATE MODULE`, after the quick code checks of what changed |
-| Functional tests | Before each commit on the work lane's branch | The quick code checks, formatting and clippy; the tests of every crate changed since the branch left `main` and of every crate that depends on one; the export comparisons of the crates changed |
-| Integration tests | Once for each batch a work lane lands on `main`, of one item or many: `make -f Makefile.dev land`, the only way onto `main`, one landing at a time under the landing lock | The rebase onto `main`; then every test of every crate, the page walk, every tour and main path, every export comparison; then the fast-forward, only if `main` has not moved since the rebase, and the release build |
-| Push tests | Only when the user asks for a push | The release build's tests and the website, as `make -f Makefile.dev push` holds them; the screenshots are set aside until the window has its own tools (1678 A) |
-
-- The functional tests are chosen by the workspace's own dependency graph (nextest's `rdeps()`), never by a list of
-  crates kept by hand, so that a crate the change cannot reach is never tested and one it can reach always is.
-- The tests crate, `src/tests/`, which uses every crate, runs by its folders: one table, read by the functional tests'
-  tool, names the crates each folder exercises, and a folder runs when one of its crates changed.
-- A window change's functional tests run the window's tests and the main paths, and leave the page walk and the tours to
-  the integration tests.
 - Work on one page reruns that page's tests until it is right, then the window's functional tests before committing. A
   commit gathers the work of several such rounds, not one round each.
 - A batch lands early when the user wants to try what it holds, or when a question blocks the rest of the work.
