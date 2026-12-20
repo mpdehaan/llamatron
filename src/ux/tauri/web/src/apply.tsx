@@ -18,9 +18,17 @@ import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'path' | 'page' | 'subwindow' | 'status'>;
+type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'path' | 'page' | 'legend' | 'subwindow' | 'status'>;
 
-const shown: Regions = { top_bar: null, sidebar: null, path: null, page: null, subwindow: null, status: null };
+const shown: Regions = {
+  top_bar: null,
+  sidebar: null,
+  path: null,
+  page: null,
+  legend: null,
+  subwindow: null,
+  status: null,
+};
 /** The drag under way, which every description gives whole. */
 let shownDrag: UiDragDescription | null = null;
 
@@ -42,6 +50,7 @@ function Window({ regions, drag }: { regions: Regions; drag: UiDragDescription |
           path={regions.path}
           color={color}
           page={regions.page}
+          legend={regions.legend}
           subwindow={regions.subwindow}
           drag={drag}
         />
@@ -67,6 +76,7 @@ export function apply(description: UiWindowDescription): void {
   shown.sidebar = description.sidebar ?? shown.sidebar;
   shown.path = description.path ?? shown.path;
   shown.page = description.page ?? shown.page;
+  shown.legend = description.legend ?? shown.legend;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   shownDrag = description.drag ?? null;

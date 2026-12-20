@@ -25,6 +25,8 @@ pub struct UiArrangeDescription {
     pub title: Option<String>,
     pub add_text: String,
     pub play_hint: Option<String>,
+    /// The mark a box shows while it loops by hand (LOOP-1.3).
+    pub looping_mark: String,
     pub corner: UiArrangeCorner,
     pub track_groups: Vec<UiTrackGroup>,
     pub scenes: Vec<UiSceneRow>,

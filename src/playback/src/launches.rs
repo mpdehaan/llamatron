@@ -20,8 +20,8 @@ use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_strings::{fill, messages, named, shown};
 
 use crate::realtime::held_keys::{HeldKeys, SoundingKey};
-use crate::realtime::player::ClipLaunch;
-use crate::realtime::preview::{PatternPreview, PatternToHear};
+use crate::realtime::player::{ClipLaunch, PlayPlace};
+use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
 use crate::realtime::transport::{cannot_play, Transport};
 
 /// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
@@ -161,6 +161,45 @@ impl Playback {
         self.play_through(document, (&clip, &message), |transport| {
             transport.play_clips(document, launch)
         })
+    }
+
+    /// Loop clips of a scene, each on its track, again and again until stopped, after stopping whatever plays, so that
+    /// one thing loops at a time (LOOP-1.1); `what` names them in the status.
+    pub fn loop_clips(
+        &mut self,
+        document: &Document,
+        launch: ClipLaunch,
+        what: &str,
+    ) -> Result<String, Refused> {
+        self.stop();
+        let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.into())]);
+        self.play_through(document, (what, &message), |transport| {
+            transport.play_clips(document, launch)
+        })
+    }
+
+    /// Loop the song from its first scene, again each time it ends, until stopped (LOOP-1.1).
+    pub fn loop_song(&mut self, document: &Document) -> Result<String, Refused> {
+        self.stop();
+        let what = document.current_song_name().to_string();
+        let message = named(messages::MSG_LOOPING, &[(fill::WHAT, what.as_str().into())]);
+        self.play_through(document, (&what, &message), |transport| transport.loop_song(document))
+    }
+
+    /// What loops now, as the clock names it (LOOP-1.3): the song where it loops, else the pattern a Listen loops, else
+    /// the one clip looping, else the scene whose clips loop together; none where nothing loops.
+    pub fn looping_name(&self, document: &Document) -> Option<String> {
+        if self.transport.is_song_looping() {
+            return Some(document.current_song_name().to_string());
+        }
+        if let Some(PreviewSource::Pattern(listened)) = self.preview.playing() {
+            return Some(listened.pattern.clone());
+        }
+        match self.transport.looping_clips().as_slice() {
+            [] => None,
+            [PlayPlace { scene, track: Some(track) }] => Some(clip_name(document, *scene, *track)),
+            [first, ..] => Some(shown::scene_by_number(first.scene + 1)),
+        }
     }
 
     /// Why a track's clips cannot be listened to, by its instrument, or None where they can.

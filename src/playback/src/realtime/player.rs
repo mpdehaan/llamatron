@@ -316,7 +316,6 @@ impl Player {
 
     /// Play the song from its first scene, and again from it each time it ends, until anything else plays or it stops;
     /// when it starts.
-    #[cfg(any(test, feature = "testing"))]
     pub fn loop_song(&mut self, sender: &mut dyn Sender, now: f64) -> f64 {
         let at = self.play_song(sender, now);
         self.loops_song = true;
@@ -528,6 +527,24 @@ impl Player {
     pub fn is_playing(&self, now: f64) -> bool {
         self.plays.iter().any(|play| play.end > now)
             || self.moments.iter().any(|moment| self.can_act(moment))
+    }
+
+    /// The clips launched by hand to play again and again (LOOP-1.3), each with its scene: those still to start and
+    /// those playing, so that a loop is named from the moment it is asked for.
+    pub(crate) fn looping_clips(&self, now: f64) -> Vec<PlayPlace> {
+        let queued = self.moments.iter().filter(|moment| moment.forever).flat_map(|moment| {
+            moment.tracks.iter().map(|track| PlayPlace::clip(moment.scene, *track))
+        });
+        let playing = self.plays.iter().filter(|play| play.preview && play.end > now);
+        let mut places: Vec<PlayPlace> =
+            queued.chain(playing.map(|play| PlayPlace::clip(play.scene, play.track))).collect();
+        places.dedup();
+        places
+    }
+
+    /// Whether the song loops, starting over each time it ends (LOOP-1.3).
+    pub(crate) fn is_song_looping(&self) -> bool {
+        self.loops_song
     }
 
     /// The scenes with a clip playing now, in order.

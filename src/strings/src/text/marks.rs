@@ -86,6 +86,11 @@ pub const MSG_INHERITED_CELL: &str = "?";
 pub const MSG_DRUM_LETTER_ROW: &str = "Note";
 pub const MSG_FACTORY_GROOVE_SHOWN: &str = "factory";
 pub const MSG_PLAYING_CLOCK: &str = "▶ {at} / {total}";
+/// The clock while something loops by hand, naming it (LOOP-1.3).
+pub const MSG_LOOPING_CLOCK: &str = "↻ {what}";
+/// The mark in the corner of a box looping now by hand, apart from `∞`, a clip whose Loop setting is on (LOOP-1.3,
+/// 3535 C).
+pub const MSG_LOOPING_MARK: &str = "↻";
 pub const MSG_SYNTH_LOAD: &str = "{clock}  synth {percent}%";
 pub const MSG_SYNTH_LOAD_AND_DROPOUTS: &str = "{clock}  synth {percent}%, {dropouts} dropouts";
 pub const MSG_OWN_GROOVE_SHOWN: &str = "yours";

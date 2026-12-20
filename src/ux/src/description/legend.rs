@@ -1,0 +1,26 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The short legend under every page: the page's own keys that act where its cursor is, each a click giving its
+//! command as its keys do (2474, LOOP-1.2).
+
+use llamatron_model::commands::command::Command;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// The legend under the page shown: its keys in the key table's order, none where no key of the page's own acts.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct UiLegendDescription {
+    pub keys: Vec<UiLegendKey>,
+}
+
+/// A key of the legend: the command a click on it gives, as its keys do (2474); its keys as the key table names them,
+/// and its command's title.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiLegendKey {
+    pub command: Command,
+    pub keys: String,
+    pub title: String,
+}

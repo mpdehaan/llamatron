@@ -10,6 +10,7 @@ pub mod button_bar;
 pub mod details;
 pub mod drag;
 pub mod drawing;
+pub mod legend;
 pub mod list;
 pub mod menu_bar;
 pub mod page;

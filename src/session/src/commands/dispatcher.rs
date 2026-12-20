@@ -182,6 +182,10 @@ impl CommandDispatcher {
                 let started = host.session().listen();
                 host.session().say_started(started);
             }
+            CommandAction::Playback(PlaybackRequest::Loop) => {
+                let started = host.session().loop_here();
+                host.session().say_started(started);
+            }
             CommandAction::HostRequest(request) => host.carry_out(request),
             CommandAction::OpenModal(modal) => host.open_modal(modal),
             CommandAction::Undo => host.session().step_history(HistoryDirection::Undo),

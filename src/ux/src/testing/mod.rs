@@ -34,6 +34,7 @@ use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
 use crate::description::drag::UiDragDescription;
+use crate::description::legend::UiLegendDescription;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
@@ -84,6 +85,7 @@ pub struct UiDescriptionReader {
     sidebar: Option<UiSidebarDescription>,
     path: Option<UiPathDescription>,
     page: Option<UiPageDescription>,
+    legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
     drag: Option<UiDragDescription>,
@@ -103,6 +105,7 @@ impl UiDescriptionReader {
             sidebar: None,
             path: None,
             page: None,
+            legend: None,
             subwindow: None,
             status: None,
             drag: None,
@@ -118,6 +121,7 @@ impl UiDescriptionReader {
         self.sidebar = described.sidebar.or(self.sidebar.take());
         self.path = described.path.or(self.path.take());
         self.page = described.page.or(self.page.take());
+        self.legend = described.legend.or(self.legend.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());
         self.drag = described.drag;
@@ -316,7 +320,7 @@ impl UiDescriptionReader {
     /// Click an entry of the page's legend by its title, as the page sends its command; false where the legend shows no
     /// such entry.
     pub fn click_legend(&mut self, title: &str) -> bool {
-        let legend = self.details().into_iter().flat_map(|details| &details.legend);
+        let legend = self.legend.iter().flat_map(|legend| &legend.keys);
         let Some(command) =
             legend.into_iter().find(|key| key.title == title).map(|key| key.command)
         else {

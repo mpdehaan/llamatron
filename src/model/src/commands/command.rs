@@ -23,7 +23,7 @@ use crate::commands::action::Move::{
     Back, Jump, Mode, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage, Tab,
     ToArrange,
 };
-use crate::commands::action::PlaybackRequest::{Listen, Play, Silence, Stop};
+use crate::commands::action::PlaybackRequest::{Listen, Loop, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
     ArrangeHeader, Arranged, ArrangedTrack, Exports, GroupHeading, ListRow, NewScene, NewTrack,
     PartUnderCursor, SetFile, ShownInstrument, Song,
@@ -85,6 +85,7 @@ pub enum Command {
     PreviewPattern,
     Play,
     Listen,
+    Loop,
     Stop,
     Silence,
     InsertScene,
@@ -234,7 +235,7 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
-static DEFINITIONS: [(Command, CommandDefinition); 94] = [
+static DEFINITIONS: [(Command, CommandDefinition); 95] = [
     (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
     // The power button is only a cosmetic simulation (3402 A): it switches the box's look off and back on, never
     // quitting the program, asking about saving or changing the set.
@@ -379,6 +380,11 @@ static DEFINITIONS: [(Command, CommandDefinition); 94] = [
     (
         Command::Listen,
         everywhere(ActionTitle::LISTEN, Some(Icon::Play), &Playback(Listen)).when(Decided(listen)),
+    ),
+    (
+        Command::Loop,
+        CommandDefinition::new(ActionTitle::LOOP, None, Arrange, &Playback(Loop))
+            .when(EnabledWhen(Fact::OnLoopable)),
     ),
     (
         Command::Stop,

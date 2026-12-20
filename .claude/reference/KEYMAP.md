@@ -41,13 +41,15 @@ is fixed.
 
 ## Arrange
 
-- **corner** (the gear and `SONG`): `ENTER` song settings · `Space` play from the first scene · `F` Fracture
+- **corner** (the gear and `SONG`): `ENTER` song settings · `Space` play from the first scene · `L` Loop the song
+  · `F` Fracture
 - **track's name**: `ENTER` the track's page · `I` Insert track · `N` Rename track · `M` Mute · `S` Solo · `C`, `X`,
   `V`, `Bksp` · `Space` play from the first scene
 - **`+` column after a group of tracks, on any row**: `ENTER` Add track (a drum group's asks Drum voice or Drum kit)
-- **scene's name**: `ENTER` the scene's page · `Space` play from this scene · `I` Insert scene · `N` Rename scene ·
-  `C`, `X`, `V`, `Bksp`
-- **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `J` · `M` Mute · `S` Solo · `I` Insert
+- **scene's name**: `ENTER` the scene's page · `Space` play from this scene · `L` Loop the scene's clips · `I` Insert
+  scene · `N` Rename scene · `C`, `X`, `V`, `Bksp`
+- **clip**: `ENTER` the clip's page · `Space` play the clip once on its own · `L` Loop the clip · `J` · `M` Mute ·
+  `S` Solo · `I` Insert
   scene · `C`, `X`, `V`, `Bksp`
 - **empty cell**: `ENTER` Add clip (a picker: a new blank pattern first, then the track's kind's; a new one's page
   opens) · `P` Add pattern (the same, Arrange staying) · `B` Blank pattern (its page opens) · `M`, `S` · `I` Insert

@@ -13,6 +13,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_playback::clock::clock;
+use llamatron_strings::text::marks;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_ADD;
 
 use crate::description::arrange::{
@@ -67,6 +68,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangement {
         title: None,
         add_text: MSG_WINDOW_ARRANGE_ADD.to_string(),
         play_hint: None,
+        looping_mark: marks::MSG_LOOPING_MARK.to_string(),
         corner,
         track_groups,
         scenes,

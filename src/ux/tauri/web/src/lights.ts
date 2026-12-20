@@ -17,7 +17,7 @@ import {
 } from './widgets/PlayHead';
 
 /** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
-const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
+const MOVING: UiLightState[] = ['Playing', 'Looping', 'QueuedToStart', 'QueuedToStop'];
 /** The attribute naming the light an element shows. */
 const LIGHT_ATTRIBUTE = 'data-light';
 

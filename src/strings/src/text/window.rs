@@ -79,6 +79,7 @@ impl ActionTitle {
     pub const PREVIEW_PATTERN: &'static str = "Preview pattern";
     pub const PLAY: &'static str = "Play";
     pub const LISTEN: &'static str = "Listen";
+    pub const LOOP: &'static str = "Loop";
     pub const STOP: &'static str = "Stop";
     pub const SILENCE: &'static str = "Silence";
     pub const INSERT_SCENE: &'static str = "Insert scene";

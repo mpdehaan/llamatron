@@ -694,8 +694,9 @@ const COLUMN_NAME = '.column-heading, .label, .table-row:not(.heading) .cell';
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  // The path's names are words on a strip of glass, as the sidebar's rows are, which say what they are.
-  const glassy = '.glass, .sidebar-glass, .clock, .page-caption';
+  // The path's names and the legend's keys are words on a strip of glass, as the sidebar's rows are, which say what
+  // they are.
+  const glassy = '.glass, .sidebar-glass, .clock, .page-caption, .page-legend-strip';
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
     .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)
@@ -1328,17 +1329,10 @@ async function arrows(): Promise<string[]> {
   return problems;
 }
 
-/** The page's text on the glass, less its short legend, whose keys follow the cursor as it goes onto a field. */
+/** The page's text on the glass; the legend, whose keys follow the cursor as it goes onto a field, stands under it. */
 function pageText(glass: HTMLElement): string {
-  const copy = glass.cloneNode(true);
-  if (copy instanceof HTMLElement) {
-    copy.querySelector(PAGE_LEGEND)?.remove();
-  }
-  return copy.textContent ?? '';
+  return glass.textContent;
 }
-
-/** The short legend at the foot of a pattern's drawing. */
-const PAGE_LEGEND = '.page-legend';
 
 /** Each choice field on the glass clicked open and closed by ESC: the problems found, by the field's label, where its
  * dropdown does not open with choices next to it, each shown whole, the page under it changes, or ESC leaves it

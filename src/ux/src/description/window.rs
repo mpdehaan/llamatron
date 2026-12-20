@@ -10,6 +10,7 @@ use ts_rs::TS;
 
 use crate::description::boot::UiBootDescription;
 use crate::description::drag::UiDragDescription;
+use crate::description::legend::UiLegendDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
@@ -30,6 +31,7 @@ pub struct UiWindowDescription {
     pub sidebar: Option<UiSidebarDescription>,
     pub path: Option<UiPathDescription>,
     pub page: Option<UiPageDescription>,
+    pub legend: Option<UiLegendDescription>,
     pub subwindow: Option<UiSubwindowDescription>,
     pub status: Option<StatusMessage>,
     pub system_items_taken: Vec<Command>,

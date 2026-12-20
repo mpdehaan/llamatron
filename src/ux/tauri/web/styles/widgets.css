@@ -864,6 +864,7 @@
 }
 
 .light[data-state='Playing'],
+.light[data-state='Looping'],
 .light[data-state='QueuedToStart'] {
   background: var(--green-lit);
   box-shadow: var(--light-glow) var(--green-glow);
@@ -913,17 +914,35 @@
 }
 
 .play-button .stop-icon,
-.play-button[data-state='Playing'] .play-icon {
+.play-button:is([data-state='Playing'], [data-state='Looping']) .play-icon {
   display: none;
 }
 
-.play-button[data-state='Playing'] .stop-icon {
+.play-button:is([data-state='Playing'], [data-state='Looping']) .stop-icon {
   display: inline-flex;
+}
+
+/* A box looping by hand shows its mark in its upper right corner, only while it loops (LOOP-1.3). */
+.looping-mark {
+  position: absolute;
+  top: 0;
+  right: calc(var(--glass-cell) / 2);
+  display: none;
+  pointer-events: none;
+}
+
+.looping-mark[data-state='Looping'] {
+  display: block;
 }
 
 /* A scene's or a clip's play button shows its state itself, with no light beside it: a play triangle stopped, a stop
    square glowing green playing, blinking in the same green queued. */
-.play-button:is([data-state='Playing'], [data-state='QueuedToStart'], [data-state='QueuedToStop']) {
+.play-button:is(
+  [data-state='Playing'],
+  [data-state='Looping'],
+  [data-state='QueuedToStart'],
+  [data-state='QueuedToStop']
+) {
   color: var(--green-lit);
   filter: drop-shadow(var(--light-glow) var(--green-glow));
 }
@@ -1119,7 +1138,9 @@
   pointer-events: none;
 }
 
-.arrange-grid > .playable:has(> .play-button:is([data-state='Playing'], [data-state='QueuedToStop'])) > .lit-frame {
+.arrange-grid
+  > .playable:has(> .play-button:is([data-state='Playing'], [data-state='Looping'], [data-state='QueuedToStop']))
+  > .lit-frame {
   display: block;
 }
 
@@ -1310,18 +1331,19 @@
   cursor: not-allowed !important;
 }
 
-/* The short legend at the foot of a pattern's drawing (the user, 2026-12-14): its page's own keys in cells lined up in
-   columns on its lines, under a rule in the glass's ink, each key's keys inverted beside its title; at least its lines,
-   and as many more as its keys take where the glass is narrow, as the text UI's legend took, so that no key is cut. */
+/* The legend under every page (LOOP-1.2), on a strip of glass of its own under the page's glass, as the caption's
+   strip stands over it: its page's own keys in cells lined up in columns on its lines, each key's keys inverted beside
+   its title; at least its lines, and as many more as its keys take where the glass is narrow, so that no key is cut. */
+.page-legend-strip {
+  flex-shrink: 0;
+  padding: var(--glass-padding);
+}
+
 .page-legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--page-legend-cell), 1fr));
   grid-auto-rows: var(--glass-line);
-  flex-shrink: 0;
   min-height: calc(var(--page-legend-lines) * var(--glass-line));
-  margin-top: auto;
-  padding-top: calc(var(--gap) / 2);
-  border-top: var(--hairline) solid var(--glass-ink);
 }
 
 .page-legend-key {

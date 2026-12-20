@@ -167,6 +167,11 @@ impl UiWindow {
             (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader(_)))),
             (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
             (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
+            (
+                Fact::OnLoopable,
+                matches!(place, Some(Focus::Corner | Focus::SceneHeader(_)))
+                    || self.is_on_clip() == Some(true),
+            ),
             (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
             (Fact::OnAddScene, place == Some(Focus::AddScene)),
         ]
@@ -188,14 +193,16 @@ impl UiWindow {
     /// what it offers.
     fn steps_facts(&self) -> Vec<(Fact, bool)> {
         let drawing = self.drawing_with_cursor();
+        // A setting's own editor whose setting is locked, such as a factory groove's cells, offers none of its edits.
+        let is_open = !self.is_own_editor_locked();
         vec![
             (Fact::OnPattern, self.page_address().is_pattern()),
-            (Fact::OnGrid, drawing == Some(tabs::GRID) || self.own_editor().is_some()),
+            (Fact::OnGrid, drawing == Some(tabs::GRID) || self.own_editor().is_some() && is_open),
             (Fact::OnRoll, drawing == Some(tabs::ROLL)),
             (Fact::OnKit, drawing == Some(tabs::KIT)),
-            (Fact::CanRemoveStep, self.can_remove_step()),
-            (Fact::HasCellLength, self.has_cell_length()),
-            (Fact::HasReadyMade, self.offers_ready_made(Command::ReadyMade)),
+            (Fact::CanRemoveStep, is_open && self.can_remove_step()),
+            (Fact::HasCellLength, is_open && self.has_cell_length()),
+            (Fact::HasReadyMade, is_open && self.offers_ready_made(Command::ReadyMade)),
             (Fact::HasReadyProgressions, self.offers_ready_made(Command::PickProgression)),
             (Fact::HasKitInstrument, self.has_kit_instrument()),
             (Fact::OnNotePattern, self.is_on_note_pattern()),

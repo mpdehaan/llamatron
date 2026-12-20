@@ -139,7 +139,6 @@ impl Transport {
 
     /// Play the song from its first scene, and again each time it ends, as a loop that Space ends by playing as usual;
     /// whether it waits for the next bar.
-    #[cfg(any(test, feature = "testing"))]
     pub fn loop_song(&mut self, document: &Document) -> Result<bool, String> {
         if self.is_playing() {
             self.stop_all();
@@ -390,6 +389,16 @@ impl Transport {
 
     pub fn is_playing(&self) -> bool {
         self.asking(|player, now| player.is_playing(now)) == Some(true)
+    }
+
+    /// The clips looping now by hand, for their lights (LOOP-1.3).
+    pub fn looping_clips(&self) -> Vec<PlayPlace> {
+        self.asking(|player, now| player.looping_clips(now)).unwrap_or_default()
+    }
+
+    /// Whether the song loops while it plays (LOOP-1.3).
+    pub fn is_song_looping(&self) -> bool {
+        self.is_playing() && self.player.as_ref().is_some_and(Player::is_song_looping)
     }
 
     pub fn playing_scenes(&self) -> Vec<usize> {

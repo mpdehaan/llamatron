@@ -326,7 +326,8 @@ function drumsPartedOnce(glass: HTMLElement): string[] {
   return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
 }
 
-/** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
+/** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass and its legend's
+ * strip end on. */
 function bottomsMeet(sidebar: HTMLElement): string[] {
   const foot = sidebar.lastElementChild?.getBoundingClientRect();
   const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
@@ -532,19 +533,6 @@ function drawingFillsItsBox(glass: HTMLElement): string[] {
   const room = box.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
   const gap = room - text.getBoundingClientRect().bottom;
   return gap > line + SAME_EDGE ? [`19: the drawing ends ${Math.round(gap / line)} lines above its box's bottom`] : [];
-}
-
-/** Rule 20: a page's own buttons, such as Listen and Stop, stand a blank line or more above the short legend under
- * them. */
-function buttonsClearOfLegend(glass: HTMLElement): string[] {
-  const buttons = glass.querySelector('.page-buttons');
-  const legend = glass.querySelector('.page-legend');
-  if (!buttons || !legend) {
-    return [];
-  }
-  const line = parseFloat(getComputedStyle(legend).gridAutoRows);
-  const gap = legend.getBoundingClientRect().top - buttons.getBoundingClientRect().bottom;
-  return gap + SAME_EDGE >= line ? [] : ["20: the page's buttons stand less than a line above the legend"];
 }
 
 /** Whether a drawing ends on a rule of its frame: a line of the frame across it, as low as any line of the frame. */
@@ -1044,7 +1032,6 @@ export function brokenRules(): string[] {
     ...firstRowOnFirstLine(glass),
     ...fieldsAboveDrawing(glass),
     ...drawingFillsItsBox(glass),
-    ...buttonsClearOfLegend(glass),
     ...stepsBoxCloses(glass),
     ...cursorValueReads(glass),
     ...onGlass,

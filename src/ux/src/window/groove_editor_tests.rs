@@ -16,6 +16,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::text::messages::MSG_FACTORY_GROOVE_NOTE;
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::{UiGlassRoom, UiUserInput};
@@ -160,6 +161,19 @@ fn a_factory_grooves_page_says_it_cannot_be_changed_and_takes_no_edit() {
         reader.press(key);
     }
     assert_eq!(drawing(&reader), before, "nothing changed");
+}
+
+/// A factory groove's page offers none of a groove's edits in its legend, since none of them works there.
+#[test]
+fn a_factory_grooves_legend_offers_no_edit() {
+    let mut window = test_window();
+    let address =
+        PageAddress::Item { mode: SidebarMode::Grooves, name: FACTORY_GROOVE.to_string() };
+    assert!(window.open(address), "the factory groove's page opens");
+    let mut reader = UiDescriptionReader::of(window);
+    for title in [ActionTitle::INSERT_STEP, ActionTitle::REMOVE_STEP, ActionTitle::CELL_LENGTH] {
+        assert!(!reader.click_legend(title), "the legend offers no {title}");
+    }
 }
 
 #[test]

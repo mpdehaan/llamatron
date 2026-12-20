@@ -9,13 +9,15 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::objects::ids::SceneId;
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
+use llamatron_playback::realtime::player::ClipLaunch;
 use llamatron_playback::realtime::preview::PatternToHear;
+use llamatron_strings::shown;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::navigation::focus::{FieldId, Focus};
@@ -129,6 +131,38 @@ impl SetSession {
             PageAddress::Track { .. } => {
                 let instrument = self.sounding_instrument()?;
                 Some(self.playback.listen_to_instrument(&self.document, &instrument))
+            }
+            _ => None,
+        }
+    }
+
+    /// Loop what Arrange's cursor is on, as L does there (LOOP-1.1): the corner the song, a scene's name every clip of
+    /// the scene together, a clip on its own, refused where its instrument cannot sound; nothing anywhere else.
+    pub fn loop_here(&mut self) -> Started {
+        let visit = self.navigation.trail().top();
+        if visit.address != PageAddress::Arrange {
+            return None;
+        }
+        let document = &self.document;
+        let song = document.song();
+        match visit.cursor.clone()? {
+            Focus::Corner => Some(self.playback.loop_song(document)),
+            Focus::SceneHeader(scene) => {
+                let index = song.scene_index(scene)?;
+                let has_clip = |track: &TrackId| song.clip_scene(scene, *track).is_some();
+                let tracks = song.track_ids().into_iter().filter(has_clip).collect();
+                let launch = ClipLaunch { scene: index, tracks, forever: true };
+                let what = shown::scene_by_number(index + 1);
+                Some(self.playback.loop_clips(document, launch, &what))
+            }
+            Focus::Clip { track, scene } => {
+                let index = song.clip_scene(scene, track)?;
+                if let Some(refusal) = Playback::clip_refusal(document, track) {
+                    return Some(Err(refusal));
+                }
+                let launch = ClipLaunch { scene: index, tracks: vec![track], forever: true };
+                let what = Playback::clip_on_track(document, index, track);
+                Some(self.playback.loop_clips(document, launch, &what))
             }
             _ => None,
         }

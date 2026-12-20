@@ -68,7 +68,8 @@ groove, tracks, draws and scenes.
   display as if the box were switched off, while the program runs on and
   nothing is lost. Any key or click switches it back on.
 - The clock, which shows how long the song lasts, and where it is while it
-  plays.
+  plays. While something loops, it shows `↻` and the name of what loops, such
+  as `↻ scene 2`.
 
 In a narrow window, parts of the top bar leave it until the rest fits. The
 status stripe leaves first, then the power button, the paint roller, `←A`,
@@ -93,6 +94,11 @@ underlined name is a link: click it to go back to its page. `ESC` goes back
 one page at a time along the path. A page with tabs shows them across its top.
 Listen and Stop buttons stand under a page that has something to hear, such as
 a clip, a pattern, a scale or an instrument.
+
+**The legend.** A strip under every page lists the page's own keys that act
+where the cursor is, such as `L loop` on a scene's name on Arrange. The keys
+that work on every page, such as `Ctrl+S`, are left to Help. Click an entry to
+give its command, as its key does.
 
 ## Basic Keys and Clicks
 

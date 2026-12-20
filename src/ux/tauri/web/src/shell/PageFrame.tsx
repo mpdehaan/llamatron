@@ -12,6 +12,7 @@ import { useRef, useState } from 'preact/hooks';
 import type {
   UiDetailsDescription,
   UiDragDescription,
+  UiLegendDescription,
   UiPageDescription,
   UiPathDescription,
   UiSubwindowDescription,
@@ -19,6 +20,7 @@ import type {
 import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import { ColorDot } from './ColorDot';
+import { Legend } from './Legend';
 import type { PageColor } from './pageColor';
 import { Subwindow } from './Subwindow';
 
@@ -26,6 +28,7 @@ type Frame = {
   path: UiPathDescription | null;
   color: PageColor;
   page: UiPageDescription | null;
+  legend: UiLegendDescription | null;
   subwindow: UiSubwindowDescription | null;
   drag: UiDragDescription | null;
 };
@@ -52,7 +55,7 @@ function Path({ path, color }: { path: UiPathDescription | null; color: PageColo
   );
 }
 
-export function PageFrame({ path, color, page, subwindow, drag }: Frame) {
+export function PageFrame({ path, color, page, legend, subwindow, drag }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<UiPageDescription | null>(null);
   const before = useRef<UiDetailsDescription | null>(null);
@@ -75,17 +78,20 @@ export function PageFrame({ path, color, page, subwindow, drag }: Frame) {
     <main class="page-frame" data-keys="Page">
       <Path path={path} color={color} />
       <div class="glass-stack">
-        <div class="glass">{under.current && <Look page={under.current} drag={drag} />}</div>
-        {details && (
-          <div class="glass arriving" key="details">
-            <Details details={details} drag={drag} />
-          </div>
-        )}
-        {leaving.current && (
-          <div class="glass leaving" onAnimationEnd={left}>
-            <Details details={leaving.current} />
-          </div>
-        )}
+        <div class="glass-area">
+          <div class="glass">{under.current && <Look page={under.current} drag={drag} />}</div>
+          {details && (
+            <div class="glass arriving" key="details">
+              <Details details={details} drag={drag} />
+            </div>
+          )}
+          {leaving.current && (
+            <div class="glass leaving" onAnimationEnd={left}>
+              <Details details={leaving.current} />
+            </div>
+          )}
+        </div>
+        <Legend legend={legend} />
         <Subwindow subwindow={subwindow} />
       </div>
     </main>

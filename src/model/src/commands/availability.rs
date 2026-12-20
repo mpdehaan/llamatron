@@ -52,6 +52,7 @@ pub enum Fact {
     OnTrackHeading,
     OnSceneHeading,
     OnEmptyCell,
+    OnLoopable,
     OnAddTrack,
     OnAddScene,
     OnTrack,

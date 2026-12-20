@@ -37,12 +37,16 @@ const ADD_ROW_CELL = 'clip-cell add-row';
  * state. */
 const LIT_FRAME = 'lit-frame';
 
-/** What a box that plays, a scene's header or a clip, shows while it plays: its lit rectangle and its play head. */
-function PlayingLights({ light }: { light: UiLightId }) {
+/** What a box that plays, a scene's header or a clip, shows while it plays: its lit rectangle and its play head; and
+ * its mark of looping by hand, shown by its light's state alone (LOOP-1.3). */
+function PlayingLights({ light, loopingMark }: { light: UiLightId; loopingMark: string }) {
   return (
     <>
       <span class={LIT_FRAME} />
       <BoxPlayHead light={light} />
+      <span class="looping-mark" data-light={light}>
+        {loopingMark}
+      </span>
     </>
   );
 }
@@ -140,12 +144,14 @@ function Cell({
   marks,
   hint,
   addText,
+  loopingMark,
 }: {
   cell: UiArrangeCell;
   base: string;
   marks: BoxMarks;
   hint: string | null;
   addText: string;
+  loopingMark: string;
 }) {
   const { clip } = cell;
   return (
@@ -157,7 +163,7 @@ function Cell({
             <Name text={clip.name} />
             <span class="marks">{clip.marks}</span>
           </span>
-          <PlayingLights light={clip.light} />
+          <PlayingLights light={clip.light} loopingMark={loopingMark} />
         </>
       ) : (
         addText
@@ -211,7 +217,7 @@ function Scenes({ arrange, marks }: { arrange: UiArrangeDescription; marks: BoxM
               <Name text={header.name} />
               <span class="length">{header.length_text}</span>
             </span>
-            <PlayingLights light={header.light} />
+            <PlayingLights light={header.light} loopingMark={arrange.looping_mark} />
           </div>
           {byGroupOf(arrange, cells).map((groupCells, group) => (
             <>
@@ -222,6 +228,7 @@ function Scenes({ arrange, marks }: { arrange: UiArrangeDescription; marks: BoxM
                   marks={marks}
                   hint={arrange.play_hint}
                   addText={arrange.add_text}
+                  loopingMark={arrange.looping_mark}
                 />
               ))}
               <div

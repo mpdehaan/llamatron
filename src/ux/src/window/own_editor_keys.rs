@@ -32,6 +32,14 @@ impl UiWindow {
         self.page_address().edited_setting()
     }
 
+    /// Whether the page is a setting's own editor whose setting is locked, such as a factory groove's cells, so that
+    /// none of its edits is offered.
+    pub(crate) fn is_own_editor_locked(&self) -> bool {
+        let Some(edited) = self.own_editor() else { return false };
+        let row = edited.rows.row(self.session.document.scope(), edited.setting);
+        row.is_some_and(|row| row.locked.is_some())
+    }
+
     /// What a key does on a setting's own editor; false where the page on top is none, or where the key does nothing
     /// there and goes on, as from a page's edge.
     pub(crate) fn press_on_own_editor(&mut self, key: Key) -> bool {

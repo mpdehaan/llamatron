@@ -10,6 +10,8 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
 use llamatron_playback::realtime::player::PlayPlace;
 use llamatron_session::set_session::SetSession;
+use llamatron_strings::text::marks;
+use llamatron_strings::{fill, named};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -25,6 +27,7 @@ pub struct UiLightId(pub u32);
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiLightState {
     Playing,
+    Looping,
     QueuedToStart,
     QueuedToStop,
     Stopped,
@@ -91,7 +94,11 @@ impl UiLightReport {
             });
             lights.extend(clips);
         }
-        let clock_text = session.playback.transport().playing_clock();
+        let looping = session
+            .playback
+            .looping_name(&session.document)
+            .map(|what| named(marks::MSG_LOOPING_CLOCK, &[(fill::WHAT, what.as_str().into())]));
+        let clock_text = looping.or_else(|| session.playback.transport().playing_clock());
         let place = played.pattern.and_then(|pattern| session.playback.playing_place(pattern));
         let play_head = played
             .span
@@ -109,6 +116,7 @@ struct UiPlayingNow<'s> {
     session: &'s SetSession,
     starting: Vec<PlayPlace>,
     stopping: Vec<PlayPlace>,
+    looping: Vec<PlayPlace>,
     scenes: Vec<usize>,
 }
 
@@ -119,17 +127,27 @@ impl<'s> UiPlayingNow<'s> {
             session,
             starting: transport.queued_to_start(),
             stopping: transport.queued_to_stop(),
+            looping: transport.looping_clips(),
             scenes: transport.playing_scenes(),
         }
     }
 
+    /// Whether a scene or a clip loops by hand: a clip looping, or a scene with a clip of it looping (LOOP-1.3).
+    fn is_looping(&self, place: &PlayPlace) -> bool {
+        self.looping.iter().any(|looping| {
+            looping.scene == place.scene && place.track.is_none_or(|_| looping == place)
+        })
+    }
+
     /// A scene's or a clip's light: queued to start where it is launched and has not started, queued to stop where it
-    /// plays and is cut at a moment to come, else playing or stopped.
+    /// plays and is cut at a moment to come, else looping, playing or stopped.
     fn state(&self, place: &PlayPlace, is_playing: bool) -> UiLightState {
         if self.starting.contains(place) {
             UiLightState::QueuedToStart
         } else if self.stopping.contains(place) {
             UiLightState::QueuedToStop
+        } else if is_playing && self.is_looping(place) {
+            UiLightState::Looping
         } else if is_playing {
             UiLightState::Playing
         } else {

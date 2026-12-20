@@ -41,6 +41,7 @@ plays.
 | Light | Meaning |
 | --- | --- |
 | Green | Playing |
+| Green, with `↻` in the box's corner | Looping, after `L` |
 | Green, blinking | Waiting to start |
 | Amber, blinking | Waiting to stop |
 | Dark | Stopped |
@@ -83,6 +84,9 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The top left corner, a track's name | `Space` | Plays the song from the first scene, or stops it |
 | A scene's name | `Space` | Plays the song from this scene, or stops it |
 | A clip | `Space` | Plays this clip once on its own, or stops it |
+| A scene's name | `L` | Loops every clip of the scene together until stopped |
+| A clip | `L` | Loops this clip on its own until stopped |
+| The top left corner | `L` | Loops the song, starting over each time it ends |
 | Anywhere | `L` | Stops what plays |
 | The top left corner | `ENTER` | Opens the song's settings, where the tempo is set |
 | A track's name | `ENTER` | Opens the track page |

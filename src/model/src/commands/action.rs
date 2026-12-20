@@ -72,6 +72,7 @@ pub enum Move {
 pub enum PlaybackRequest {
     Play,
     Listen,
+    Loop,
     Stop,
     Silence,
 }

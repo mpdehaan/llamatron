@@ -20,6 +20,7 @@ pub mod input;
 pub mod instrument_side;
 pub mod keyboard_keys;
 pub mod kit_keys;
+mod legend;
 pub mod list_edits;
 pub mod live_page;
 mod midi_marks;
@@ -118,6 +119,7 @@ use crate::actions::perform;
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
+use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
 use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
@@ -198,6 +200,7 @@ struct UiDescribedRegions {
     sidebar: Option<UiSidebarDescription>,
     path: Option<UiPathDescription>,
     page: Option<UiPageDescription>,
+    legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
 }
@@ -304,7 +307,6 @@ impl UiWindow {
                     == KeyRegion::PageButtons)
                     .then(|| self.bar_action(KeyRegion::PageButtons))
                     .flatten();
-                details.legend = self.pattern_legend();
                 details.marks = self.mark_buttons();
             }
             UiPageDescription::Arrange(arrange) => {
@@ -323,6 +325,7 @@ impl UiWindow {
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
         let top_bar = self.top_bar();
         let path = self.path();
+        let legend = UiLegendDescription { keys: self.page_legend() };
         let status = self.status();
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
@@ -333,6 +336,7 @@ impl UiWindow {
             sidebar: changed(&mut described.sidebar, sidebar),
             path: changed(&mut described.path, path),
             page: changed(&mut described.page, page),
+            legend: changed(&mut described.legend, legend),
             subwindow: changed(&mut described.subwindow, subwindow),
             status: changed(&mut described.status, status),
             system_items_taken: taken,

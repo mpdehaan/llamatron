@@ -11,7 +11,6 @@
 //! status.
 
 use llamatron_drawing::pattern::PatternScroll;
-use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::hit_edits::PUT_OR_TAKE_HIT;
@@ -28,8 +27,6 @@ use llamatron_session::pattern_page::grids::CellAct;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::PatternPage;
 
-use crate::actions::{shown_keys, title};
-use crate::description::details::UiLegendKey;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{lay_out_roll, shown_pattern, UiShownPattern};
 use crate::window::field_arrows::{field_toward, lowest_field};
@@ -243,26 +240,5 @@ impl UiWindow {
         let shown = self.shown_pattern()?;
         let step = shown.page(&self.session.document).cursor_step();
         Some((shown.name, step))
-    }
-
-    /// The short legend at the foot of a drawing, on a pattern's Roll, Grid and Kit tabs (the user, 2026-12-14) and on
-    /// a setting's own editor: the pattern page's and the steps' commands whose keys act there, each its keys and title,
-    /// a click on it giving the command as its keys do (2474); none on any other page or tab. A dialog or a dropdown
-    /// open over the page leaves it as it was, so that the page under it never changes.
-    pub(crate) fn pattern_legend(&self) -> Vec<UiLegendKey> {
-        let is_drawn = self.pattern_tab().is_some_and(is_pattern_drawing);
-        if !is_drawn && self.own_editor().is_none() {
-            return Vec::new();
-        }
-        let scopes = [Some(CommandScope::Pattern), Some(CommandScope::Steps)];
-        self.page_dispatcher()
-            .taking_keys()
-            .into_iter()
-            .filter(|command| scopes.contains(&command.scope()))
-            .filter_map(|command| {
-                let (keys, title) = (shown_keys(command)?, title(command).to_string());
-                Some(UiLegendKey { command, keys, title })
-            })
-            .collect()
     }
 }

@@ -149,6 +149,7 @@ pub(crate) const MSG_SCENE_NUMBER: &str = "scene {number}";
 pub const MSG_CLIP_ON_TRACK: &str = "clip ({name}) on track ({track})";
 pub const MSG_PLAYING_FROM: &str = "playing from {scene}";
 pub const MSG_PLAYING_CLIP: &str = "playing {clip} on its own";
+pub const MSG_LOOPING: &str = "looping ({what})";
 pub const MSG_LISTENING: &str = "listening to ({name}) through track ({track})";
 pub const MSG_LISTENING_IN_SCALE: &str = "listening to ({name}) in {scale}";
 pub const MSG_LISTENING_TO_PATTERN: &str = "listening to ({name})";

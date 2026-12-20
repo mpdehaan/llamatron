@@ -469,6 +469,7 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         ActionTitle::BLANK_PATTERN,
         MSG_WINDOW_KEYS_OPEN,
         ActionTitle::PLAY,
+        ActionTitle::LOOP,
         ActionTitle::SILENCE,
         PageName::PATTERNS,
         PageName::SCALES,

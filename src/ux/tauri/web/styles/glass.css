@@ -9,8 +9,20 @@
 
 .glass-stack {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-glass-near);
   flex: 1;
   margin: 0 var(--gap) var(--page-glass-near) var(--page-glass-near);
+  border-radius: var(--glass-corner);
+  overflow: clip;
+}
+
+/* The page's glass over the legend's strip, in which a page's glass slides in and away; a dialog stands over both,
+   since a dialog may cover the legend (3537). */
+.glass-area {
+  position: relative;
+  flex: 1;
   border-radius: var(--glass-corner);
   overflow: clip;
 }
@@ -20,6 +32,7 @@
 .sidebar-glass,
 .sidebar-heading,
 .page-caption,
+.page-legend-strip,
 .clock {
   box-sizing: border-box;
   border-radius: var(--glass-corner);

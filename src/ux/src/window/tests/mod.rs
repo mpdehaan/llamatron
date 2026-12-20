@@ -12,6 +12,7 @@ mod import_midi;
 mod instrument_side;
 mod keyswitch_map;
 mod listening;
+mod looping;
 mod page_walk;
 mod pages;
 mod path;

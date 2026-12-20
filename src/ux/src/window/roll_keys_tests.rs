@@ -155,19 +155,13 @@ fn e_asks_the_entry_size_and_the_size_chosen_is_the_patterns() {
     assert_eq!(own, Some(size));
 }
 
-/// The Roll tab, alone with the Grid and Kit tabs, has a short legend of the pattern page's own keys that act there, such
-/// as Split and Entry size; the pattern's Details tab has none.
+/// The Roll tab has a short legend of the pattern page's own keys that act there, such as Split and Entry size, and
+/// never the window's own keys, which the keys list holds (LOOP-1.2).
 #[test]
-fn the_roll_shows_a_short_legend_of_its_own_keys_and_details_none() {
+fn the_roll_shows_a_short_legend_of_its_own_keys_and_none_of_the_windows() {
     let mut window = on_roll();
-    let titles = |window: &mut UiWindow| -> Vec<String> {
-        let page = match window.description().page {
-            Some(UiPageDescription::Details(page)) => page.legend,
-            _ => Vec::new(),
-        };
-        page.into_iter().map(|key| key.title).collect()
-    };
-    let shown = titles(&mut window);
+    let legend = window.description().legend.expect("the legend is described");
+    let shown: Vec<String> = legend.keys.into_iter().map(|key| key.title).collect();
     for title in [ActionTitle::SPLIT, ActionTitle::ENTRY_SIZE, ActionTitle::SIZE] {
         assert!(shown.contains(&title.to_string()), "the Roll's legend shows {title}: {shown:?}");
     }
@@ -175,8 +169,6 @@ fn the_roll_shows_a_short_legend_of_its_own_keys_and_details_none() {
         !shown.contains(&ActionTitle::UNDO.to_string()),
         "the window's own keys are F1's alone"
     );
-    window.session.navigation.trail_mut().top_mut().tab = Some(tabs::DETAILS);
-    assert!(titles(&mut window).is_empty(), "Details has no legend");
 }
 
 /// The characters of a line the glass has room for in the roll's tests.

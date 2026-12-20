@@ -126,18 +126,6 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />
         </div>
       )}
-      {details.legend.length > 0 && (
-        <div class="page-legend">
-          {details.legend.map((key) => (
-            <span class="page-legend-key" data-action={key.command}>
-              <span class="page-legend-keys">{key.keys}</span>
-              <span class="page-legend-title" title={key.title}>
-                {key.title}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
