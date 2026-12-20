@@ -589,8 +589,10 @@ async function scrollArrow(isDown: boolean, count: number): Promise<object> {
     return { overflows: isOverflowing, is_shown: false, rows: 0, glass: glass.scrollTop };
   }
   const row = Number.parseFloat(getComputedStyle(area).lineHeight) || 1;
-  // The rows the clicks moved the box by, from where it stood before them, which keeping the cursor in view may have
-  // scrolled already.
+  // The rows the clicks moved the box by, from its top: keeping the cursor in view may have scrolled it, even to its
+  // end, where a down arrow has nowhere to go.
+  area.scrollTop = 0;
+  await painted();
   const before = area.scrollTop;
   for (let click = 0; click < count; click += 1) {
     clickOn(arrow);
