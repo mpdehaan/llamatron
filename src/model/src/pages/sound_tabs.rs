@@ -270,8 +270,9 @@ impl SoundTabs<'_> {
         self.sound_rows(&setting)
     }
 
-    /// A voice part's columns as its type's object shows them, each keeping the room of the most lines any of the
-    /// part's choices shows (3513 A); none where its type is described otherwise.
+    /// A voice part's columns as its type's object shows them, each keeping the room of the most lines any of them
+    /// can show over every combination of the part's choices (3513 A, 7311 A); none where its type is described
+    /// otherwise.
     fn part_columns(&self, place: VoicePlace) -> Vec<PageColumn> {
         let part = VoicePartRef { owner: self.owner.clone(), place };
         let rows = part.shared();
