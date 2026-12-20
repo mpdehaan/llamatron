@@ -272,6 +272,9 @@ pub(crate) fn band_pass_pair(center: f64, quality: f64, rate: f64) -> [Biquad; P
     [section, section]
 }
 
+/// The instrument's seed a part is compiled with, before the instrument is seeded: it moves no draw.
+pub(crate) const UNSEEDED: u64 = 0;
+
 /// The seed of one play's or one export's sound, mixed into the seeds an instrument's and a note's random sources start
 /// from, so that no two plays sound exactly alike. By default it mixes nothing in: the fixed seed the tests and the
 /// export comparisons play from.

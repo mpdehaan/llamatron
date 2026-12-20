@@ -58,7 +58,7 @@ use crate::mixers::MixerSend;
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
-/// What the random numbers an instrument's notes draw start from, before the play's seed is mixed in.
+/// What the random numbers an instrument's notes draw start from, before the instrument's seed moves it.
 const NOTES_SEED: u64 = 101;
 /// How soon after a note's end the next must start to join it, where an instrument's notes that touch are one held
 /// note.
@@ -142,14 +142,15 @@ pub(crate) const CONTROL_COUNT: usize = 128;
 
 impl Patch {
     /// Seed what makes the instrument a unit of its own by its number and the play's seed: its filter's parts' spread,
-    /// its oscillators' drift, the paths its Snails wander and its effects' motion; and the random numbers its notes
-    /// draw, each note's start phases among them, by the play's seed.
+    /// its oscillators' drift and stray, the paths its Snails wander and its LFOs' random steps, its effects' motion and
+    /// noise; and the random numbers its notes draw, each note's start phases among them, so that two instruments'
+    /// notes starting together start apart.
     pub(crate) fn seed_unit(&mut self, number: usize, play: PlaySeed) {
         let seed = play.mixed(number as u64 + 1);
         self.lfos.seed(seed);
         self.effects.seed(seed);
         let modular = self.sound.modular_mut();
-        modular.random = Random::new(play.mixed(NOTES_SEED));
+        modular.random = Random::new(NOTES_SEED.wrapping_add(seed));
         if let Some(filter) = modular.filter.as_mut() {
             filter.seed_unit(seed);
         }

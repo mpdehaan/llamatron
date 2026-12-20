@@ -9,13 +9,14 @@ use llamatron_core::editing::described::HasSettings;
 
 use super::settings::BitcrushEffect;
 use super::{BITS, DITHER, RATE};
-use crate::dsp::{blep, OCTAVE, SHARE_BITS, SHARE_SHIFT, XORSHIFT_SHIFTS};
+use crate::dsp::{blep, OCTAVE, SHARE_BITS, SHARE_SHIFT, UNSEEDED, XORSHIFT_SHIFTS};
 use crate::effects::sides::Side;
 /// From this many bits on, Bitcrush leaves the level alone.
 const MOST_CRUSHED_BITS: f64 = 16.0;
 
-/// Where Bitcrush's dither starts, the same every playing.
+/// Where Bitcrush's dither starts before its instrument's number moves it, and how far apart two instruments' start.
 const DITHER_SEED: u64 = crate::dsp::GOLDEN_GAMMA;
+const SEED_STEP: u64 = 7_901;
 
 /// Triangular noise from -1 to 1, the sum of two uniform draws, from a seeded xorshift.
 #[inline]
@@ -37,6 +38,8 @@ pub(crate) struct Bitcrush {
     /// Whether triangular noise of one code each way is added before the rounding, and its seeded state.
     dither: bool,
     noise: u64,
+    /// The side of the sound it crushes, whose dither is its own.
+    side: Side,
     /// The hold's rate as a share of the sample rate, 0 for no hold, and where the hold stands in its cycle.
     step: f64,
     phase: f64,
@@ -55,7 +58,8 @@ impl Bitcrush {
         Bitcrush {
             levels: if bits < MOST_CRUSHED_BITS { OCTAVE.powf(bits - 1.0) } else { 0.0 },
             dither: effect.get(&DITHER),
-            noise: DITHER_SEED,
+            noise: noise_seed(UNSEEDED, Side::Middle),
+            side: Side::Middle,
             step: if hold_rate > 0.0 && hold_rate < rate { hold_rate / rate } else { 0.0 },
             phase: 0.0,
             held: 0.0,
@@ -120,8 +124,19 @@ impl Bitcrush {
 
     /// Play one side of a stereo sound: both sides are crushed alike, but each side's dither is its own noise.
     pub(crate) fn place_on(&mut self, side: Side) {
-        self.noise = DITHER_SEED.wrapping_add(side.seed_offset());
+        self.side = side;
+        self.noise = noise_seed(UNSEEDED, side);
     }
+
+    /// Start its dither from the instrument's number and the play's seed, the side's own.
+    pub(crate) fn seed(&mut self, number: u64) {
+        self.noise = noise_seed(number, self.side);
+    }
+}
+
+/// Where the dither of one side of an instrument's Bitcrush starts.
+fn noise_seed(number: u64, side: Side) -> u64 {
+    DITHER_SEED.wrapping_add(number.wrapping_mul(SEED_STEP)).wrapping_add(side.seed_offset())
 }
 
 #[cfg(test)]
@@ -193,6 +208,25 @@ mod tests {
         let kept = heard(Dither::On);
         let near = 0.2;
         assert!((kept - 1.0).abs() < near, "the sine comes through: {kept}");
+    }
+
+    /// Two instruments' Bitcrush dither with noises of their own, each seeded by its instrument's number.
+    #[test]
+    fn bitcrush_dither_is_each_instruments_own() {
+        let (first, second, quiet, bits) = (1, 2, 0.01, 8.0);
+        let heard = |number: u64| {
+            let mut crush = compiled_effect(&[
+                (spec::EFFECT, bitcrush::constants::NAME.into()),
+                (bitcrush::constants::BITS, bits.into()),
+                (bitcrush::constants::DITHER, true.into()),
+            ]);
+            crush.seed(number);
+            let mut buffer = sine(quiet);
+            crush.apply(&mut buffer);
+            buffer
+        };
+        assert_eq!(heard(first), heard(first));
+        assert_ne!(heard(first), heard(second));
     }
 
     /// Bitcrush rounds at its clock's tick, before the hold's step is smoothed: at 4 bits with a Rate, the smoothed steps

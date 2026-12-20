@@ -8,14 +8,16 @@ use std::f64::consts::{PI, SQRT_2};
 use llamatron_core::editing::described::HasSettings;
 
 use super::settings::{ChorusAmount, Saws, UltrasawrusOscillators, Width};
-use super::stack::{even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES};
+use super::stack::{
+    even_cents, lanes, repeated_cents, stray, LaneState, Lanes, StereoWidth, LANES,
+};
 use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::dsp::blep::sine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::unison::classic_cents;
-use crate::dsp::{flushed, PERCENT};
+use crate::dsp::{flushed, PERCENT, UNSEEDED};
 use crate::synth::oscillators::{
     free_phase, frequency_of, type_move, CompiledOscillators, OscillatorModulation,
     OscillatorSample, OscillatorState, MOST_STEP,
@@ -51,6 +53,8 @@ const RATE_FACTOR: f64 = 2.0;
 
 pub struct Ultrasawrus {
     saws: usize,
+    /// The main stack's outermost detuning where its sets of eight stray, in cents.
+    main_stray: Option<f64>,
     main: Vec<Lanes>,
     up: Vec<Lanes>,
     down: Vec<Lanes>,
@@ -146,12 +150,14 @@ pub(crate) fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> Compiled
         ChorusAmount::Off => None,
     };
     let low_cut = if settings.get(&LOW_CUT) { LowCut::On } else { LowCut::Off };
-    let cents = main_cents(settings.get(&SAWS));
+    let saws = settings.get(&SAWS);
+    let cents = main_cents(saws);
     let set = if cents.len() < SIXTEEN_SAWS { cents.len() } else { LANES };
-    let up = strayed_cents(SIXTEEN_SAWS, UP_CENTS);
-    let down = strayed_cents(SIXTEEN_SAWS, DOWN_CENTS);
-    CompiledOscillators::Ultrasawrus(Box::new(Ultrasawrus {
+    let up = repeated_cents(SIXTEEN_SAWS, UP_CENTS);
+    let down = repeated_cents(SIXTEEN_SAWS, DOWN_CENTS);
+    let mut stack = Ultrasawrus {
         saws: cents.len(),
+        main_stray: main_stray(saws),
         main: lanes(&cents, set, StereoWidth(width)),
         up: lanes(&up, LANES, StereoWidth(width)),
         down: lanes(&down, LANES, StereoWidth(width * OCTAVE_DOWN_REACH)),
@@ -164,20 +170,40 @@ pub(crate) fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> Compiled
         stereo,
         chorus,
         fast_rate: rate * RATE_FACTOR,
-    }))
+    };
+    stack.seed(UNSEEDED);
+    CompiledOscillators::Ultrasawrus(Box::new(stack))
 }
 
 fn main_cents(saws: Saws) -> Vec<f64> {
     match saws {
         Saws::Seven => classic_cents(),
         Saws::Nine => even_cents(NINE_SAWS, NINE_CENTS),
-        Saws::Sixteen => strayed_cents(SIXTEEN_SAWS, MANY_CENTS),
-        Saws::ThirtyTwo => strayed_cents(THIRTY_TWO_SAWS, MANY_CENTS),
-        Saws::SixtyFour => strayed_cents(SIXTY_FOUR_SAWS, MANY_CENTS),
+        Saws::Sixteen => repeated_cents(SIXTEEN_SAWS, MANY_CENTS),
+        Saws::ThirtyTwo => repeated_cents(THIRTY_TWO_SAWS, MANY_CENTS),
+        Saws::SixtyFour => repeated_cents(SIXTY_FOUR_SAWS, MANY_CENTS),
+    }
+}
+
+/// The outermost detuning of a main stack whose sets of eight stray from one another, in cents; seven and nine saws
+/// are one set and stray not at all.
+fn main_stray(saws: Saws) -> Option<f64> {
+    match saws {
+        Saws::Seven | Saws::Nine => None,
+        Saws::Sixteen | Saws::ThirtyTwo | Saws::SixtyFour => Some(MANY_CENTS),
     }
 }
 
 impl Ultrasawrus {
+    /// Stray the sets of eight from one another by the instrument's number and the play's seed.
+    pub(crate) fn seed(&mut self, seed: u64) {
+        if let Some(most) = self.main_stray {
+            stray(&mut self.main, most, seed);
+        }
+        stray(&mut self.up, UP_CENTS, seed);
+        stray(&mut self.down, DOWN_CENTS, seed);
+    }
+
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let state = &mut state.ultrasawrus;
         for (group, lanes) in state.groups.iter_mut().enumerate() {

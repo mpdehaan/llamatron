@@ -321,7 +321,6 @@ impl MultiTap {
         samples.min(self.line.len() as f64 * MOST_TAIL_REPEATS) as usize
     }
 
-    /// Back to rest: the line and the loop's filters silent.
     /// Play one side of a stereo sound: in the Analog mode, the device's parts are that side's; the Digital mode has
     /// no parts to differ.
     pub(crate) fn place_on(&mut self, side: Side) {
@@ -330,6 +329,14 @@ impl MultiTap {
         }
     }
 
+    /// Seed the Analog mode's clock wander and hiss by the instrument's number; the Digital mode draws nothing.
+    pub(crate) fn seed(&mut self, number: u64) {
+        if let Some(device) = &mut self.analog {
+            device.seed(number);
+        }
+    }
+
+    /// Back to rest: the line and the loop's filters silent.
     pub(crate) fn reset(&mut self) {
         self.line.fill(0.0);
         self.looped = 0.0;

@@ -41,20 +41,28 @@ pub(super) struct LaneState {
 
 /// One set of saws from flat to sharp, the outermost `most` cents away.
 pub(super) fn even_cents(count: usize, most: f64) -> Vec<f64> {
-    let last = (count - 1) as f64;
-    (0..count).map(|index| curved_cents(index as f64 * 2.0 / last - 1.0, most)).collect()
+    (0..count).map(|index| even_lane_cents(index, count, most)).collect()
 }
 
-/// Sets of eight, each straying a little from the others.
-pub(super) fn strayed_cents(count: usize, most: f64) -> Vec<f64> {
-    let mut random = Random::new(STRAY_SEED);
-    let mut cents = Vec::with_capacity(count);
-    for _ in 0..count / LANES {
-        for each in even_cents(LANES, most) {
-            cents.push(each + random.normal() * STRAY_CENTS);
+/// One saw's detuning in a set of saws from flat to sharp, the outermost `most` cents away.
+fn even_lane_cents(index: usize, count: usize, most: f64) -> f64 {
+    curved_cents(index as f64 * 2.0 / (count - 1) as f64 - 1.0, most)
+}
+
+/// Sets of eight, each to be strayed from the others by `stray`.
+pub(super) fn repeated_cents(count: usize, most: f64) -> Vec<f64> {
+    (0..count).map(|index| even_lane_cents(index % LANES, LANES, most)).collect()
+}
+
+/// Stray each set of eight a little from the others, the draws seeded by the instrument's number and the play's seed;
+/// the cents are written again in place, nothing made, so that the audio thread can seed an instrument.
+pub(super) fn stray(stack: &mut [Lanes], most: f64, seed: u64) {
+    let mut random = Random::new(STRAY_SEED.wrapping_add(seed));
+    for set in stack {
+        for (lane, cents) in set.cents.iter_mut().enumerate() {
+            *cents = (even_lane_cents(lane, LANES, most) + random.normal() * STRAY_CENTS) as f32;
         }
     }
-    cents
 }
 
 fn curved_cents(place: f64, most: f64) -> f64 {
@@ -144,5 +152,18 @@ mod tests {
         let stray = stray_decibels(&samples, SECOND, hertz);
         let limit = -35.0;
         assert!(stray < limit, "{stray:.1} dB");
+    }
+
+    /// Two instruments' sets of eight stray each their own way, each seeded by its instrument's number.
+    #[test]
+    fn each_instruments_sets_stray_their_own_way() {
+        let (first, second, saws, most) = (1, 2, 16, 24.0);
+        let strayed = |number: u64| {
+            let mut stack = lanes(&repeated_cents(saws, most), LANES, StereoWidth(0.0));
+            stray(&mut stack, most, number);
+            stack.iter().flat_map(|set| set.cents).collect::<Vec<f32>>()
+        };
+        assert_eq!(strayed(first), strayed(first));
+        assert_ne!(strayed(first), strayed(second));
     }
 }

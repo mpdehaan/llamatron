@@ -100,6 +100,22 @@ fn smooth_random_glides_where_sample_and_hold_steps() {
     assert!(most_jump(spec::SAMPLE_AND_HOLD) > gliding_step);
 }
 
+/// Two instruments' Sample & Hold LFOs step through values of their own, each seeded by its instrument's number.
+#[test]
+fn each_instruments_sample_and_hold_steps_its_own_way() {
+    let (first, second) = (1, 2);
+    let stepped = |number: u64| {
+        let mut pairs = vec![(spec::SHAPE, Data::from(spec::SAMPLE_AND_HOLD))];
+        pairs.extend(at_hertz(FAST_HERTZ));
+        let mut lfos = bank(&pairs);
+        lfos.seed(number);
+        lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+        lfos.now[0].clone()
+    };
+    assert_eq!(stepped(first), stepped(first));
+    assert_ne!(stepped(first), stepped(second));
+}
+
 /// An LFO following the tempo runs a cycle a division of the beat: a quarter note at 120 is two cycles a second,
 /// and doubling the tempo doubles it.
 #[test]

@@ -537,7 +537,7 @@ pub enum Sweep {
 
 impl CompiledOscillators {
     /// Seed what makes the instrument's oscillators a unit of their own by a number, such as the instrument's; only an
-    /// oscillator whose parts drift takes one.
+    /// oscillator whose parts drift or stray takes one.
     pub fn seed_unit(&mut self, seed: u64) {
         match self {
             CompiledOscillators::Asheville(asheville) => asheville.seed(seed),
@@ -545,6 +545,7 @@ impl CompiledOscillators {
             CompiledOscillators::Stringy(stringy) => stringy.seed(seed),
             CompiledOscillators::Organ(organ) => organ.seed(seed),
             CompiledOscillators::Drone(drone) => drone.seed(seed),
+            CompiledOscillators::Ultrasawrus(stack) => stack.seed(seed),
             _ => {}
         }
     }

@@ -28,7 +28,7 @@ use self::lfo::LfoModulator;
 use self::snail::{Snail, SnailModulator, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::constants::{spec, tabs};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
-use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
+use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE, UNSEEDED};
 use crate::registry::{self, Registered, RegisteredChoice};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
 use crate::synth::sound::PartType;
@@ -280,6 +280,14 @@ fn lfo_of(spec: &Data, rate: f64) -> Option<Lfo> {
     Some(Lfo::of(LfoModulator::from_data(spec).compiled(), rate))
 }
 
+/// The sample-and-hold's values, from -1 to 1, drawn from an instrument's number.
+fn draw_held(held: &mut [f64], instrument: u64) {
+    let mut random = Random::new(HELD_SEED.wrapping_add(instrument));
+    for value in held {
+        *value = random.between(-1.0, 1.0);
+    }
+}
+
 /// The seed of a slot's Snail, from its instrument's number and its slot's place, so that two Snails differ.
 fn snail_seed(instrument: u64, place: usize) -> u64 {
     instrument.wrapping_mul(LFO_COUNT as u64).wrapping_add(place as u64)
@@ -295,8 +303,8 @@ fn snail_of(spec: &Data, instrument: u64, place: usize) -> Option<Snail> {
 impl LfoBank {
     /// The bank a spec's list of slots describes, at a sample rate.
     pub fn compiled(specs: &[Data], rate: f64) -> LfoBank {
-        let mut random = Random::new(HELD_SEED);
-        let held = (0..HELD_VALUES).map(|_| random.between(-1.0, 1.0)).collect();
+        let mut held = vec![0.0; HELD_VALUES];
+        draw_held(&mut held, UNSEEDED);
         let lfos = (0..LFO_COUNT).map(|place| lfo_of(specs.get(place)?, rate)).collect();
         let no_spec = Data::Null;
         let snails: Vec<Option<Snail>> = (0..LFO_COUNT)
@@ -365,8 +373,10 @@ impl LfoBank {
             && (self.lfos.iter().any(Option::is_some) || self.snails.iter().any(Option::is_some))
     }
 
-    /// Seed every Snail by its instrument's number, so that two instruments' Snails wander differently.
+    /// Seed every Snail and the sample-and-hold's values by its instrument's number, so that two instruments' Snails
+    /// wander differently and their random steps differ; the values are drawn again in place, nothing made.
     pub fn seed(&mut self, instrument: u64) {
+        draw_held(&mut self.held, instrument);
         for (place, snail) in self.snails.iter_mut().enumerate() {
             if let Some(snail) = snail.as_mut() {
                 *snail = snail.reseeded(snail_seed(instrument, place));

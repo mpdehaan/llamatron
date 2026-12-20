@@ -18,6 +18,7 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::dsp::PlaySeed;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows};
 
@@ -85,15 +86,22 @@ fn voice_rows(sound: &Data, voice: usize) -> Vec<VisibleRow> {
     shown_rows(&VOICE, &data.unwrap_or(Data::Null))
 }
 
-/// What a kit plays of notes, each a moment and a MIDI note.
+/// What a kit plays of notes, each a moment and a MIDI note, in the tests' fixed play.
 fn heard(sound: &Data, notes: &[(f64, i64)]) -> KitStereoSamples {
+    heard_in_play(sound, notes, PlaySeed::default())
+}
+
+/// What a kit plays of notes in a play of a seed, its hits rendered by the store the sender renders them with.
+fn heard_in_play(sound: &Data, notes: &[(f64, i64)], seed: PlaySeed) -> KitStereoSamples {
     let written = sent_spec(&built_in(sound.clone()));
     let patch = Box::new(Patch::compiled(&written, RATE));
     let mut hits = HitStore::default();
+    hits.set_play_seed(seed);
     let instrument = 0;
     hits.set_instrument(instrument, &patch);
     let no_bin = None;
     let mut engine = AudioEngine::new(RATE, no_bin);
+    engine.set_play_seed(seed);
     engine.set_instrument(instrument, patch);
     for (seconds, note) in notes {
         let pitch = *note as f64;
@@ -179,6 +187,16 @@ fn voices_struck_together_all_sound() {
     let both = heard(&kit, &[(FIRST, GmDrum::KICK), (FIRST, GmDrum::SNARE)]);
     assert!(both != kick && both != snare);
     assert!(loudest(&both.left) > loudest(&kick.left).max(loudest(&snare.left)));
+}
+
+#[test]
+fn a_snare_sounds_apart_in_two_plays_and_alike_in_one() {
+    let (first_seed, second_seed) = (7, 8);
+    let (first_play, second_play) = (PlaySeed::new(first_seed), PlaySeed::new(second_seed));
+    let snare = [(FIRST, GmDrum::SNARE)];
+    let first = heard_in_play(&a_kit(), &snare, first_play);
+    assert!(first == heard_in_play(&a_kit(), &snare, first_play));
+    assert!(first != heard_in_play(&a_kit(), &snare, second_play));
 }
 
 #[test]

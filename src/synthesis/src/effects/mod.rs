@@ -406,9 +406,11 @@ impl Effect {
         }
     }
 
-    /// Seed what wanders in it by its instrument's number.
+    /// Seed what wanders or hisses in it by its instrument's number.
     pub(crate) fn seed(&mut self, number: u64) {
         match &mut self.kind {
+            CompiledEffect::Bitcrush(crusher) => crusher.seed(number),
+            CompiledEffect::MultiTap(delay) => delay.seed(number),
             CompiledEffect::WowFlutter(tape) => tape.seed(number),
             CompiledEffect::Tape(tape) => tape.seed(number),
             CompiledEffect::Rotary(rotary) => rotary.seed(number),

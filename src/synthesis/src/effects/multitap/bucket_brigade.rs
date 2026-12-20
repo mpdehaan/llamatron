@@ -11,7 +11,7 @@
 
 use std::f64::consts::TAU;
 
-use crate::dsp::{flushed, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
+use crate::dsp::{flushed, Random, DECIBELS_A_DECADE, DECIBEL_BASE, UNSEEDED};
 use crate::effects::sides::Side;
 
 /// The most and fewest stages, at Darkness 0% and 100%; and the most clock ticks a host sample may hold at the stages
@@ -48,6 +48,8 @@ const LOUDEST_HISS_DECIBELS: f64 = -50.0;
 /// companders are in level, in decibels, as a well-matched stereo unit's are.
 const HISS_SEED: u64 = 6_007;
 const HISS_SEED_STEP: u64 = 7_919;
+/// How far apart two instruments' clock wander and chip noise start.
+const INSTRUMENT_SEED_STEP: u64 = 104_729;
 const COMPANDER_SPREAD_DECIBELS: f64 = 0.3;
 /// The compander's envelope time, in seconds, and the quietest level it divides by, so that silence is never boosted
 /// past 40 dB.
@@ -296,9 +298,11 @@ pub(crate) struct BucketBrigade {
     lean: f64,
     lean_offset: f64,
     hiss: f64,
-    /// The clock's wander, which both sides of a stereo unit share, and each side's own chip noise.
+    /// The clock's wander, which both sides of a stereo unit share, and each side's own chip noise, by the side it
+    /// plays.
     random: Random,
     hiss_random: Random,
+    side: Side,
     wow_depth: f64,
     flutter_depth: f64,
     wow_phase: f64,
@@ -309,6 +313,19 @@ pub(crate) struct BucketBrigade {
     dc_state: f64,
     gain: f64,
     rate: f64,
+}
+
+/// The clock's wander of a chain of some stages, in an instrument by its number.
+fn clock_random(count: usize, number: u64) -> Random {
+    Random::new((count as u64).wrapping_add(number.wrapping_mul(INSTRUMENT_SEED_STEP)))
+}
+
+/// The chip noise of one side of a chain of some stages, in an instrument by its number.
+fn hiss_random(count: usize, side: Side, number: u64) -> Random {
+    Random::new(
+        (HISS_SEED + count as u64 + side.seed_offset() * HISS_SEED_STEP)
+            .wrapping_add(number.wrapping_mul(INSTRUMENT_SEED_STEP)),
+    )
 }
 
 impl BucketBrigade {
@@ -365,8 +382,9 @@ impl BucketBrigade {
             lean,
             lean_offset: lean.tanh(),
             hiss,
-            random: Random::new(count as u64),
-            hiss_random: Random::new(HISS_SEED + count as u64),
+            random: clock_random(count, UNSEEDED),
+            hiss_random: hiss_random(count, Side::Middle, UNSEEDED),
+            side: Side::Middle,
             wow_depth: design.wow.clamp(0.0, 1.0) * MOST_WOW_PITCH / (TAU * WOW_HERTZ),
             flutter_depth: design.flutter.clamp(0.0, 1.0) * MOST_FLUTTER_PITCH
                 / (TAU * FLUTTER_HERTZ),
@@ -511,9 +529,15 @@ impl BucketBrigade {
     /// Play one side of a stereo sound: the side's own chip noise, and its compander's level spread as that side's
     /// parts are; the clock stays the one both sides share.
     pub(crate) fn place_on(&mut self, side: Side) {
-        self.hiss_random =
-            Random::new(HISS_SEED + self.count as u64 + side.seed_offset() * HISS_SEED_STEP);
+        self.side = side;
+        self.hiss_random = hiss_random(self.count, side, UNSEEDED);
         self.gain *= side.spread_level(COMPANDER_SPREAD_DECIBELS);
+    }
+
+    /// Seed the clock's wander and the side's chip noise by the instrument's number and the play's seed.
+    pub(crate) fn seed(&mut self, number: u64) {
+        self.random = clock_random(self.count, number);
+        self.hiss_random = hiss_random(self.count, self.side, number);
     }
 
     /// Back to rest: the chain, the filters and the compander silent.
@@ -591,6 +615,22 @@ mod tests {
         let (open, shut) =
             (through(&mut bright, treble, TONE_LEVEL), through(&mut dark, treble, TONE_LEVEL));
         assert!(shut < open * darker, "{shut} against {open}");
+    }
+
+    /// Two instruments' devices wander and hiss each their own way, each seeded by its instrument's number.
+    #[test]
+    fn each_instruments_device_wanders_and_hisses_its_own_way() {
+        let (first, second, hertz) = (1, 2, 440.0);
+        let worn = Design { noise: 1.0, wow: 1.0, flutter: 1.0, ..design(0.0) };
+        let heard = |number: u64| {
+            let mut device = BucketBrigade::new(&worn, LONGEST, RATE);
+            device.seed(number);
+            (0..HALF_SECOND)
+                .map(|place| device.process(sine(hertz, TONE_LEVEL, place)).0)
+                .collect::<Vec<f64>>()
+        };
+        assert_eq!(heard(first), heard(first));
+        assert_ne!(heard(first), heard(second));
     }
 
     /// A click comes back at the tap's share of the longest time, near its moment.

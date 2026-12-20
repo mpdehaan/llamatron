@@ -585,7 +585,8 @@ fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
 }
 
 /// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike: Drone's a
-/// lone triangle through its band-pass at its lowest, open and still, gliding at once.
+/// lone triangle through its band-pass at its lowest, open and still, gliding at once; Asheville's first oscillator
+/// alone, since its others, detuned and an octave down, rise through zero as the phases a note starts at fall.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     use llamatron_synthesis::synth::oscillators::drone::{self, constants as drone_words};
     let mut spec = part_of_defaults(part);
@@ -594,6 +595,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
         let steady = match name {
             spec::TONE => spec::TONE_A.into(),
             spec::SPREAD | spec::SUB => Data::whole(0),
+            spec::OSC2_ON | spec::OSC3_ON => false.into(),
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),

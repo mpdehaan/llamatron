@@ -26,6 +26,10 @@ const AFTER_EDIT: usize = 2048;
 /// How much sharper than either sound alone the sound across an edit may turn: a fade's blend of the two, and the
 /// echoes and copies its effects then ring with, stay within it; a cut from one to the other does not.
 const CLICK_MARGIN: f64 = 3.0;
+/// The cuts from one sound to the other tried at and after the edit, an eighth of the test note's cycle apart (110 Hz
+/// at 48 kHz), so that one falls where the two sounds stand apart, whatever phase the note started at.
+const CUTS: usize = 4;
+const CUT_SPACING: usize = 55;
 /// The weights of four samples in a row whose sum is their third difference.
 const THIRD_DIFFERENCE: [f32; 4] = [-1.0, 3.0, -3.0, 1.0];
 
@@ -75,15 +79,19 @@ fn sharpest_turn(playing: &[f32]) -> f64 {
 }
 
 /// An edit made while a note plays makes no click: across it the sound turns no sharper than either sound alone does
-/// there, or the sound it passes through, while a cut from one sound to the other at the edit would.
+/// there, or the sound it passes through, while a cut from one sound to the other about the edit would.
 fn assert_no_click(before: &Instrument, after: &Instrument, passed: Option<&Instrument>) {
     let edited = played_across(before, after);
     let (unedited, edited_alone) = (played_across(before, before), played_across(after, after));
     let passed = passed.map_or(0.0, |passed| sharpest_turn(&played_across(passed, passed)));
     let alone = sharpest_turn(&unedited).max(sharpest_turn(&edited_alone)).max(passed);
     let edit = CHUNKS_BEFORE * CHUNK;
-    let cut: Vec<f32> = unedited[..edit].iter().chain(&edited_alone[edit..]).copied().collect();
-    let (across, at_a_cut) = (sharpest_turn(&edited), sharpest_turn(&cut));
+    let cut_at = |place: usize| -> Vec<f32> {
+        unedited[..place].iter().chain(&edited_alone[place..]).copied().collect()
+    };
+    let at_a_cut =
+        (0..CUTS).map(|cut| sharpest_turn(&cut_at(edit + cut * CUT_SPACING))).fold(0.0, f64::max);
+    let across = sharpest_turn(&edited);
     assert!(at_a_cut > alone * CLICK_MARGIN, "a cut clicks: {at_a_cut} against {alone}");
     assert!(across <= alone * CLICK_MARGIN, "{across} against {alone} alone");
 }
