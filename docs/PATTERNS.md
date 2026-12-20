@@ -341,6 +341,7 @@ F G H and the cursor is on C.
 
 | Tab | Choice | What it does |
 | --- | --- | --- |
+| Clear | clear all | Clears every step's note, the pattern's length unchanged |
 | Clear | clear all except pitch | Clears everything but the notes, which become one step long |
 | Clear | clear chords | Clears every chord, leaving its root |
 | Clear | clear conditions | Clears every Stop When, Restart When and Mute When |

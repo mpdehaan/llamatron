@@ -40,6 +40,8 @@ const MAX_LISTED_SPLITS: usize = 8;
 const MIN_CHORDS_TO_LEAD: usize = 2;
 const MIN_STEPS_TO_REORDER: usize = 2;
 const DOUBLED: usize = 2;
+/// Clear all clears the sound of every step, as clearing every first step does.
+const EVERY_STEP: i64 = 1;
 
 /// The tabs of Munge's dialog, in the order they stand, each munge in one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,7 +142,10 @@ pub static MUNGE: Operation =
     Operation::asks_each(ActionTitle::MUNGE, munge_prompt, Change::Edit(apply_munge));
 
 /// Every munge, one row each.
-pub static MUNGES: [Munge; 37] = [
+pub static MUNGES: [Munge; 38] = [
+    Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_ALL, |pattern, _, _| {
+        pattern.clear_every(EVERY_STEP)
+    }),
     Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_ALL_BUT_PITCH, |pattern, _, _| {
         pattern.clear_all_but_pitch();
         Ok(())

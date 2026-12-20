@@ -539,6 +539,7 @@ impl MungeLabel {
     pub const COPY_AFTER_TO_START: &'static str = "copy after to start (at cursor)";
     pub const RANDOMIZE_AFTER: &'static str = "randomize after (at cursor)";
     pub const RANDOMIZE_BEFORE: &'static str = "randomize before (at cursor)";
+    pub const CLEAR_ALL: &'static str = "clear all";
     pub const CLEAR_ALL_BUT_PITCH: &'static str = "clear all except pitch";
     pub const CLEAR_STATEMENTS: &'static str = "clear conditions";
     pub const ROLL_LEFT: &'static str = "roll left (N)";

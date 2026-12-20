@@ -11,6 +11,7 @@ use llamatron_model::commands::dialog::{Answer, Dialog, DialogInput};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
+use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
@@ -19,9 +20,10 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
 
 use super::*;
-use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};
+use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED};
 use crate::testing::{
     click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target, subwindow_tabs,
+    UiDescriptionReader,
 };
 use crate::window::tests::type_and_answer;
 
@@ -266,6 +268,30 @@ fn a_munge_chosen_from_a_clicked_tab_is_made() {
     assert_ne!(set(&window), before, "the pattern is rolled");
     assert!(window.session.document.undo().is_some());
     assert_eq!(set(&window), before, "one undo step");
+}
+
+/// Munge's clear all, chosen on its Clear tab, takes away every note of the pattern, its length unchanged, as one undo
+/// step.
+#[test]
+fn munges_clear_all_takes_away_every_note_and_keeps_the_patterns_length() {
+    let name = melodic_pattern(&wizard_song());
+    let mut reader = UiDescriptionReader::of(on_pattern(&name));
+    let pattern = |reader: &UiDescriptionReader| {
+        reader.window().session.document.setlist().pattern(&name).cloned().expect("the pattern")
+    };
+    let before = pattern(&reader);
+    assert!(!note_steps(&before).is_empty(), "the pattern has notes");
+    reader.press(MUNGE_KEY);
+    assert!(reader.click_subwindow_tab(MungeTabLabel::CLEAR), "Munge has a Clear tab");
+    assert!(reader.click_subwindow_row(MungeLabel::CLEAR_ALL), "{:?}", reader.subwindow_rows());
+    if reader.subwindow().is_some() {
+        reader.press(Key::Enter);
+    }
+    let after = pattern(&reader);
+    assert!(note_steps(&after).is_empty(), "no note is left");
+    assert_eq!(after.step_count(), before.step_count(), "the length is unchanged");
+    reader.press(UNDO_KEY);
+    assert_eq!(pattern(&reader), before, "one undo step brings the notes back");
 }
 
 /// S sizes the pattern to the steps typed, asking first where steps that hold anything would go; one undo step.
