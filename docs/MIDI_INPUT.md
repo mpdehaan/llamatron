@@ -79,4 +79,5 @@ On a track's page, a clip's page and an instrument page, the keys always play
 that track's instrument, every key held sounding as long and as loud as it is
 played, and write nothing. These pages show no marks. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
-the same way.
+the same way. A change to the instrument's sound made while a key is held
+reaches that key at once, without pressing it again.

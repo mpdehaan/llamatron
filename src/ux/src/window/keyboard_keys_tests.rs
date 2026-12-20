@@ -22,7 +22,7 @@ use llamatron_model::objects::setlist::midi_input::{
     MidiRecording, AUDITION_NOTES, CHORDS_ENABLED, MIDI_INPUT_CHANNEL, MIDI_RECORDING,
 };
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_playback::realtime::held_keys::SoundingKey;
+use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
@@ -415,6 +415,29 @@ fn is_key_heard(reader: &mut UiDescriptionReader) -> bool {
     is_heard && sounding(reader.window()).is_empty()
 }
 
+/// The tests' track's Instrument side opened from Arrange on its Filter tab, the cursor on the tab's first gauge.
+fn on_filter_gauge() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
+    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    let gauge = reader.details().and_then(|page| {
+        let mut gauges =
+            page.fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
+        gauges.next().map(|field| field.label.clone())
+    });
+    let gauge = gauge.expect("the Filter tab has a gauge");
+    assert!(reader.click(&gauge, UiClickCount::Single));
+    reader
+}
+
+/// `]` on the gauge under the cursor, which changes the set.
+fn step_up(reader: &mut UiDescriptionReader) {
+    let before = set(reader.window());
+    reader.press(Key::Character(']'));
+    assert_ne!(set(reader.window()), before, "the setting steps");
+}
+
 /// On a track's Instrument side a key sounds the track's instrument however the page was reached: opened from
 /// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid.
 #[test]
@@ -423,18 +446,9 @@ fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
     assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
     assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
     assert!(is_key_heard(&mut reader), "opened from Arrange");
-    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    let mut reader = on_filter_gauge();
     assert!(is_key_heard(&mut reader), "after a tab change");
-    let gauge = reader.details().and_then(|page| {
-        let mut gauges =
-            page.fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
-        gauges.next().map(|field| field.label.clone())
-    });
-    let gauge = gauge.expect("the Filter tab has a gauge");
-    assert!(reader.click(&gauge, UiClickCount::Single));
-    let before = set(reader.window());
-    reader.press(Key::Character(']'));
-    assert_ne!(set(reader.window()), before, "the setting steps");
+    step_up(&mut reader);
     assert!(is_key_heard(&mut reader), "after an edit");
     let mut from_kit = UiDescriptionReader::of(on_kit());
     from_kit.press(INSTRUMENT_KEY);
@@ -443,6 +457,26 @@ fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
         "I opens the track"
     );
     assert!(is_key_heard(&mut from_kit), "by I from a kit pattern");
+}
+
+/// A key held on the Instrument side hears a setting stepped while it sounds: the window's next tick gives the keys'
+/// sender the sound as edited, the key still held, where before the edit was heard only from the next key.
+#[test]
+fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
+    let mut reader = on_filter_gauge();
+    reader.take_midi_key(pressed(G));
+    let sent = |reader: &UiDescriptionReader| {
+        reader.window().session.playback.held_keys().sent_sound().cloned()
+    };
+    let before = sent(&reader);
+    assert!(before.is_some(), "the key's sound is sent");
+    step_up(&mut reader);
+    reader.tick();
+    let listened = reader.window().session.keys_instrument().expect("the track's instrument");
+    let edited = HeldKeys::sound(&reader.window().session.document, &listened);
+    assert_ne!(sent(&reader), before, "the edited sound is sent");
+    assert_eq!(sent(&reader), edited);
+    assert_eq!(sounding(reader.window()), [struck(G)], "the key is still held");
 }
 
 /// A key on a track's page whose keys' sender has stopped, as a failing backend stops it, starts the sender again

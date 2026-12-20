@@ -229,6 +229,12 @@ impl BackendSender {
         self.play_seed
     }
 
+    /// The sound a built-in port's channel was given last, for a test of what plays; none where it was given none.
+    #[cfg(feature = "testing")]
+    pub fn sent_sound(&self, port: &str, channel: i64) -> Option<&Data> {
+        self.sounds.get(&(port.to_string(), channel))
+    }
+
     /// Give the built-in ports' channels their sounds, sending only what changed.
     pub fn set_sounds(&mut self, sounds: &[RouteSound]) {
         let mut changed = Vec::new();

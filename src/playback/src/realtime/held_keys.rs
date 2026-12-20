@@ -49,14 +49,16 @@ struct KeyRoute {
     sound: Option<Data>,
 }
 
-/// The keys sounding, the sender they sound on while it is open, the port it is open on and the route they last
-/// sounded through.
+/// The keys sounding, the sender they sound on while it is open, the port it is open on, the route they last sounded
+/// through, the instrument they last sounded, and the revision of the set whose sound it was last given.
 #[derive(Default)]
 pub struct HeldKeys {
     sender: Option<BackendSender>,
     port: Option<OpenedPort>,
     route: Option<TrackOutput>,
     sounding: Vec<SoundingKey>,
+    listened: Option<ListenInstrument>,
+    heard: Option<u64>,
 }
 
 impl HeldKeys {
@@ -77,10 +79,32 @@ impl HeldKeys {
             self.choose_program_and_pan(&found.route);
         }
         self.ready_sound(document, &found)?;
+        self.listened = Some(listened.clone());
+        self.heard = Some(document.revision());
         self.release(key.note);
         self.send(NOTE_ON, i64::from(key.note), i64::from(key.velocity));
         self.sounding.push(key);
         Ok(())
+    }
+
+    /// Give the keys' sender the sound of the instrument they last sounded as the set now holds it, once the set has
+    /// changed, so that a key held, and the release of a key let go, hear an edit at once. Nothing while no sender
+    /// runs, nor where the instrument now sounds through another route, which the next key takes.
+    pub fn follow(&mut self, document: &Document) {
+        let revision = document.revision();
+        let is_running = self.sender.as_ref().is_some_and(BackendSender::is_running);
+        if !is_running || self.heard == Some(revision) {
+            return;
+        }
+        self.heard = Some(revision);
+        let Some(found) = self.listened.as_ref().and_then(|held| key_route(document, held).ok())
+        else {
+            return;
+        };
+        if self.route.as_ref() == Some(&found.route) {
+            // A sound that cannot be readied now plays on as it was, as a key that cannot sound says nothing.
+            self.ready_sound(document, &found).ok();
+        }
     }
 
     /// Let a key go, where it sounds.
@@ -136,6 +160,14 @@ impl HeldKeys {
         if let Some(sender) = self.sender.as_mut() {
             sender.close();
         }
+    }
+
+    /// The built-in sound the keys' sender was last given for the route the keys sound through, for a test of what a
+    /// key held hears; none before a key on a built-in instrument.
+    #[cfg(feature = "testing")]
+    pub fn sent_sound(&self) -> Option<&Data> {
+        let route = self.route.as_ref()?;
+        self.sender.as_ref()?.sent_sound(&route.port, route.channel)
     }
 
     /// Whether the keys' sender is open and running, for a test of what the keys sound through.

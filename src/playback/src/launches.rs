@@ -362,11 +362,13 @@ impl Playback {
         self.transport.take_ended()
     }
 
-    /// Keep what plays and what the preview plays ahead, hearing the edits made meanwhile; what to say of an edit that
+    /// Keep what plays and what the preview plays ahead, hearing the edits made meanwhile, and give the MIDI keyboard's
+    /// keys the sound as edited; what to say of an edit that
     /// cannot be heard, if anything.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let song_message = self.transport.tick(document);
         let preview_message = self.preview.tick(document);
+        self.keys.follow(document);
         song_message.or(preview_message)
     }
 }

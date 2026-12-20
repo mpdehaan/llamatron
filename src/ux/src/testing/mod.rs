@@ -146,6 +146,12 @@ impl UiDescriptionReader {
         self.read();
     }
 
+    /// One of the window's ticks between inputs, as its program runs them, and read what the window then shows.
+    pub fn tick(&mut self) {
+        self.window.tick();
+        self.read();
+    }
+
     /// Press a key.
     pub fn press(&mut self, key: Key) -> Vec<UiEngineRequest> {
         self.send(UiUserInput::Key(key_stroke(key)))
