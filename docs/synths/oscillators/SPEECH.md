@@ -119,10 +119,10 @@ says one line at a time, so it has no Voices setting.
 | Consonants | How long and loud the hissing and popping consonants are against the vowels. Lower values shorten and soften them, and at 0% their noise is silent. Higher values make words clearer in a dense mix. The default is 60%. |
 | Note trigger | On, each note says the next word of the Words, as [Note Trigger](#note-trigger) describes. Off, each time the pattern plays says the next line. The default is off. |
 | Buzz | Toy only. How loud the voice's buzz is in the voiced sounds. The default is 50%. |
-| Source | Computer only. What buzzes in the throat: Glottal, a vocal fold's pulse, Saw or Pulse. Saw and Pulse sound more synthetic. The default is Glottal. |
+| Source | Computer only. What buzzes in the throat: Glottal, a vocal fold's pulse, Saw or Pulse. Saw and Pulse sound more synthetic and brighter, Glottal softer and darker. The default is Saw. |
 | Formants | Computer only. How many of the voice's resonances sound, from 3 to 5. Fewer is duller, more is brighter and clearer. The default is 4. |
 | Width | Computer only. How the folds open. Low values are pressed and bright, high values breathy and dark. With Pulse it sets the pulse's width, and with Saw it does nothing. The default is 40%. |
-| Breath | How much breath noise sounds under the voiced sounds, in both modes. At 0% the toy's voice is the toys' own. The default is 20%. |
+| Breath | How much breath noise sounds under the voiced sounds, in both modes. At 0% the toy's voice is the toys' own. In Computer it is heard with Glottal, and barely under Saw's brighter buzz. The default is 20%. |
 | Grain | Toy only. 4-bit rounds every sound to the few values the toys' chip held, and lets a loud sound break up as theirs did. Fine keeps the same voice smooth. The default is 4-bit. |
 | Clock | Toy only. How fast the toys' chip runs, from 4 to 16 kHz. Lower is duller and grainier, higher is brighter. The default is 8 kHz. |
 

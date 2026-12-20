@@ -81,6 +81,10 @@ const EVEN_PITCH: f64 = 110.0;
 /// The voice's level into the soft guard, which brings the Computer at its defaults to the piano's loudness under the
 /// entry's gain, as the loudness match measures it (SYNTHS.md).
 const LEVEL: f64 = 0.1134;
+/// The Saw's height against the Glottal pulse's, which brings the Computer at its defaults, the Saw (3516 A), within
+/// 1 LU of the piano in the loudness match and of Toy over "la la la" from A3 to C5, which differ by about 2 LU in
+/// how loud they hear the Saw: at 0.684 it stood 2.2 LU under Toy, at 0.881 1.35 LU over the piano.
+const SAW_LEVEL: f64 = 0.813;
 /// The level under which a line said whole has died away.
 const QUIET: f64 = 1e-6;
 
@@ -426,7 +430,7 @@ impl Computer {
                 let below = read(&self.sources.pulses[lower][band], at);
                 below + (read(&self.sources.pulses[upper][band], at) - below) * share
             }
-            VoiceSource::Saw => read(&self.sources.saw[band], at),
+            VoiceSource::Saw => read(&self.sources.saw[band], at) * SAW_LEVEL,
             VoiceSource::Pulse => {
                 let duty =
                     NARROWEST_DUTY + moved.width.clamp(0.0, 1.0) * (SQUARE_DUTY - NARROWEST_DUTY);

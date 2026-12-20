@@ -93,7 +93,7 @@ pub(crate) static GRAIN: Setting<ChoiceKind<SpeechGrain>> =
         .defaulting_to(SpeechGrain::FourBit);
 pub(crate) static SOURCE: Setting<ChoiceKind<VoiceSource>> =
     Setting::new(spec::SOURCE, text::MSG_SOURCE, ChoiceKind::named(text::MSG_SOURCE_NAMES))
-        .defaulting_to(VoiceSource::Glottal);
+        .defaulting_to(VoiceSource::Saw);
 pub(crate) static FORMANTS: Setting<WholeKind> = Setting::new(
     spec::FORMANTS,
     text::MSG_FORMANTS,

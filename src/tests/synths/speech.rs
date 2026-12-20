@@ -453,14 +453,15 @@ fn vowel_formants(line: &str, settings: &[(&'static str, Data)]) -> (f64, f64) {
 }
 
 /// The Computer's vowels stand where Klatt's targets put them: heed, had, hod and who'd's F1, and heed, hod and who'd's
-/// F2, within 15% at the defaults. Measured at 110 Hz: [i] 275/1956 Hz, [æ] 689/2015, [ɑ] 653/1244, [u] 360/1152;
-/// had's F2 reads at the window's top, its peak at 1575 Hz lost under a dip of the glottal pulse's spectrum (Toy's
-/// reads 1524).
+/// F2, within 15% with the Glottal pulse (with the default Saw, [i]'s F1 reads 373 Hz, 24% over). Measured at 110 Hz: [i] 275/1956 Hz, [æ] 689/2015,
+/// [ɑ] 653/1244, [u] 360/1152; had's F2 reads at the window's top, its peak at 1575 Hz lost under a dip of the glottal
+/// pulse's spectrum (Toy's reads 1524).
 #[test]
 fn the_computers_vowels_stand_near_klatts_formants() {
     let within = 0.15;
+    let glottal = [(spec::SOURCE, text(spec::GLOTTAL))];
     for (line, f1, f2) in KLATT_VOWELS {
-        let (measured_f1, measured_f2) = vowel_formants(line, &computer(&[]));
+        let (measured_f1, measured_f2) = vowel_formants(line, &computer(&glottal));
         assert!((measured_f1 / f1 - 1.0).abs() < within, "{line}: F1 {measured_f1:.0} for {f1}");
         if line != KLATT_VOWELS[1].0 {
             assert!(
@@ -583,19 +584,21 @@ fn is_heard_apart(first: &[f32], second: &[f32]) -> bool {
 
 /// Each setting of the Computer's column, and the voice's and the words' settings, at a value away from its start,
 /// changes what the Computer says enough for a person to hear, in the test's line or in a held vowel. Formants is
-/// heard with the Saw, whose top it shapes; under the Glottal pulse's darker top it is heard less.
+/// heard with the default Saw, whose top it shapes; Width with the Glottal pulse, whose opening it sets, since the Saw
+/// does not read it; Breath with the Glottal pulse, since under the Saw's bright top neither 0% nor 100% is heard
+/// apart from its 20%.
 #[test]
 fn every_computer_setting_changes_what_it_says_as_a_person_hears() {
     let (fewest, most, narrow, wide, none) = (3, 5, 0, 100, 0);
-    let saw = (spec::SOURCE, text(spec::SAW));
+    let glottal = (spec::SOURCE, text(spec::GLOTTAL));
     let moved: Vec<MovedSetting> = vec![
-        (vec![], (spec::SOURCE, text(spec::SAW))),
+        (vec![], glottal.clone()),
         (vec![], (spec::SOURCE, text(spec::PULSE))),
-        (vec![saw.clone()], (spec::FORMANTS, whole(fewest))),
-        (vec![saw], (spec::FORMANTS, whole(most))),
-        (vec![], (spec::WIDTH, whole(narrow))),
-        (vec![], (spec::WIDTH, whole(wide))),
-        (vec![], (spec::BREATH, whole(none))),
+        (vec![], (spec::FORMANTS, whole(fewest))),
+        (vec![], (spec::FORMANTS, whole(most))),
+        (vec![glottal.clone()], (spec::WIDTH, whole(narrow))),
+        (vec![glottal.clone()], (spec::WIDTH, whole(wide))),
+        (vec![glottal], (spec::BREATH, whole(none))),
     ];
     let shared = moved_settings().into_iter().filter(|(setting, _)| is_shared(setting));
     let one_note = 1;
