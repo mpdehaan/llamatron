@@ -8,17 +8,14 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
-Now, in lanes: Drone's swarm, then its feedback, then its machine, each heard by the user before the next (SYN-31.14,
-3584 A); and the Chorus effect's circuits, Slow first, then Quick, Shimmer, Dimensional and the Ensemble's lines, each
-heard before the next (SYN-106.5, 106.6), then the Ultrasawrus's chorus moved onto them (SYN-106.3). Then the
-Organ's held notes and live edits (the user, 2026-12-20: "on the organ I notice
-when notes are held and I adjust the drawbars the sound doesn't change until the next note, this is wrong, and
-probably indicates live editing on most every part of the system doesn't work right, including modulation via the mod
-matrix. Found with MIDI input and a long held note while adjusting the drawbars on the organ with a mouse though."); then Audition velocity (the
-user, 2026-12-20: "on the MIDI input settings, I would like a setting called audition velocity, where it defaults to
-100 but can be cleared (Backspace) to set it to zero which would use the keyboards velocity. Clicking still plays as
-normal."; its field named "Audition velocity"; it sets only how loud the keyboard's keys sound, since a key's velocity is never
-written (3555, the user); cleared, the field shows "(keyboard)" (3556 A)); then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
+Now, in lanes: the legend back in the glass (3621 A, 3622 A), then Growl's edge (SYN-180.5); Drone's grit and
+Parameter drift (SYN-31.20, 31.21); a fresh play seed for every play (3630 A). Next: Home by position on the page (the
+user: on an instrument page's Wave, Home goes to Track); live edits heard at once, starting with MIDI keys on the
+instrument page (SYN-182); Global settings with Audition velocity (GLOBAL-1); Growl made cheaper (SYN-180.6); Drone's
+feedback, then its machine, each heard first (SYN-31.14); the Chorus's Quick, Shimmer, Dimensional and the Ensemble's
+lines, each heard first (SYN-106.5), then the Ultrasawrus's chorus moved onto them (SYN-106.3). Waiting on the user:
+Tab or PgUp/PgDn for tabs on pages of fields (not to be built until asked); clearing the deleted branches' commits
+(reflog expire and gc) once no lane runs. Then a discussion with the user of Reverb 1 and Reverb 2's level as Mix rises (the user,
 2026-12-20: "effects Reverb 1 and Reverb 2 appear to need either a makeup gain, volume compensation, or seperate
 wet/dry levels as the volume goes way down as the mix is increased. I'm not sure what is best but we need to
 discuss"); then at once the vactrol work (V below; the user: "after that, then immediately do the
@@ -26,7 +23,8 @@ Vactrol work"); then the interface items below, in their order.
 
 Landed: a part's columns keeping the tab's height (6822c6356, 3583 A); Drone's first mode (a17a6e6c6, decisions 7400
 to 7404); Home (d8b6ba0d8); every drawing of the pattern editor following the play head on Listen (430973802, 3565 A;
-decisions 7330 to 7335). Gaps: following the play head not yet watched in the real window; Drone's labels are
+decisions 7330 to 7335); Drone's swarm (590edf30e) and its loosening (8b7f0cc82); the Chorus's Slow (d4052f642);
+Growl (f873e71de); Texture Space (f41ca1122); four effect slots, dragged (a909ffba4, c52e10b37, ccd88b570). Gaps: following the play head not yet watched in the real window; Drone's labels are
 placeholders until the user names them (SYN-31.15); a live keyboard's note off arriving more than 3 ms after the next
 note on ends a joined drone 30 ms later.
 
