@@ -40,6 +40,9 @@ pub struct Voice {
     pub(crate) start: i64,
     pub(crate) age: usize,
     pub release_at: Option<i64>,
+    /// Where an instrument's notes that touch are one held note, the sample a note that has ended is released at unless
+    /// the next note starts before it.
+    pub(crate) release_due: Option<i64>,
     pub(crate) cut_at: Option<i64>,
     pub(crate) level: f64,
     pub(crate) silent: bool,
@@ -116,6 +119,14 @@ impl Voice {
         }
     }
 
+    /// Release the note at the sample its release waits for, once that falls before a span's end.
+    pub(super) fn release_when_due(&mut self, end: i64) {
+        if let Some(due) = self.release_due.filter(|due| *due < end) {
+            self.release_due = None;
+            self.release_at = self.release_at.or(Some(due));
+        }
+    }
+
     pub fn new(struck: NoteStart) -> Voice {
         let NoteStart { id, pitch, start, level, hit, .. } = struck;
         let oscillator = OscillatorState::default();
@@ -126,6 +137,7 @@ impl Voice {
             start,
             age: 0,
             release_at: None,
+            release_due: None,
             cut_at: None,
             level,
             silent: false,

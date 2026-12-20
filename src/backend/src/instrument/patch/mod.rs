@@ -28,7 +28,9 @@ pub(crate) mod voice_list;
 use std::ops::Range;
 
 use llamatron_synthesis::drums::HitSamples;
-use llamatron_synthesis::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::dsp::{
+    CENTS_A_SEMITONE, MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
+};
 use llamatron_synthesis::effects::chain::EffectChain;
 use llamatron_synthesis::effects::knobs::UNMOVED;
 use llamatron_synthesis::synth::amp::{AmpLevel, AmpState};
@@ -56,6 +58,9 @@ use crate::mixers::MixerSend;
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
+/// How soon after a note's end the next must start to join it, where an instrument's notes that touch are one held
+/// note.
+const JOIN_SECONDS: f64 = 0.03;
 pub(crate) const LONGEST_RING_SECONDS: f64 = 30.0;
 pub(crate) const VELOCITY_STEP: i64 = 8;
 
@@ -174,6 +179,22 @@ impl Patch {
         }
     }
 
+    /// Whether its notes that touch are one held note, a note starting within JOIN_SECONDS of the last's end taking
+    /// its voice on at the new pitch.
+    pub fn joins_notes(&self) -> bool {
+        self.sound.modular().oscillator.joins_notes()
+    }
+
+    /// How many samples a note's release waits for the next note to join it: JOIN_SECONDS where its notes join, else
+    /// none.
+    pub(crate) fn join_wait(&self) -> i64 {
+        if self.joins_notes() {
+            (JOIN_SECONDS * self.rate).round() as i64
+        } else {
+            0
+        }
+    }
+
     /// Whether a note rings past its end, by an envelope of its oscillator's own.
     pub(crate) fn rings_out(&self) -> bool {
         match &self.sound {
@@ -263,8 +284,10 @@ impl Patch {
         oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
     }
 
-    /// Slide a held note to a new pitch from a sample, legato, its envelopes going on.
+    /// Slide a held note to a new pitch from a sample, legato, its envelopes going on, and the release it was waiting
+    /// for, where it joins the next note, called off.
     pub(crate) fn slide_to(&mut self, voice: &mut Voice, pitch: f64, sample: i64) {
+        voice.release_due = None;
         let glided = self.glided(voice, sample as f64);
         voice.glide_from = voice.pitch + glided;
         voice.pitch = pitch;
@@ -330,6 +353,7 @@ impl Patch {
         }
         let offset = offset.max(within.start as i64) as usize;
         let chunk = BlockSpan { first: start + offset as i64, offset, count: within.end - offset };
+        voice.release_when_due(chunk.first + chunk.count as i64);
         self.follow_release(voice, start);
         self.used = true;
         let sounds = match voice.cut_at {
@@ -816,9 +840,6 @@ fn rounded_gate(note: NoteTime) -> f64 {
 fn rounded_gate_closed(note: NoteTime) -> bool {
     note.released.is_some_and(|released| note.age - released >= ROUNDED_EDGE_SECONDS)
 }
-
-/// Cents to a semitone.
-const CENTS_A_SEMITONE: f64 = 100.0;
 
 /// The part of a block a voice sounds: the song's sample its first sample is, where in the instrument's buffer it
 /// starts, and how many samples it lasts.

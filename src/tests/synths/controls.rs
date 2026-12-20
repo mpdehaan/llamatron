@@ -25,6 +25,7 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::Source;
+use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::organ::constants as organ;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polyphony, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
@@ -67,6 +68,9 @@ const OVERLAPS_PLAYED: i64 = 2;
 
 /// The data file of the trials of the controls tried apart, beside the tests, and its keys.
 const TRIALS_FILE: &str = "sounds/synth_trials.yml";
+
+/// Drone's Speed fast enough, in tenths of a second, for its saw to turn over within a tried note, where Slide acts.
+const DRONE_FAST_SPEED: &str = "1";
 
 /// The sound each part is tried in, where the part does not replace it: a saw through a Ladder at a cutoff Env2
 /// moves, each envelope an ADSR held long enough to hear, and Env3 bending the pitch a little.
@@ -282,12 +286,13 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
             &[(organ::PERCUSSION, organ::ON)]
         }
+        (drone::NAME, drone::SLIDE) => &[(drone::SPEED, DRONE_FAST_SPEED)],
         _ => &[],
     }
 }
 
-/// The settings tried apart from the rest: a list of steps, what one note leaves the next, and the drum's knobs, which a
-/// hit renders apart.
+/// The settings tried apart from the rest: a list of steps, what one note leaves the next, Drone's joining of notes
+/// that touch (`synths/drone.rs`), and the drum's knobs, which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
@@ -295,6 +300,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (spec::VACTROL, spec::MEMORY)
             | (spec::LOW_PASS_GATE, spec::MEMORY)
             | (part_values::LOW_PASS_GATE_AMP, spec::MEMORY)
+            | (drone::NAME, drone::GATE)
             | (spec::DRUM, _)
     )
 }
@@ -697,7 +703,8 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
 /// On every engine but the drums whose type offers Glide, a one-voice instrument with Glide on slides into an
 /// overlapping note on the voice it was playing, its pitch moved and nothing struck again: a glided step never restarts
 /// the amp envelope or the filter's. The first note's voice is the one still sounding, at the second note's pitch. A
-/// type that offers no Glide strikes the second note afresh.
+/// type that offers no Glide strikes the second note afresh, unless its notes that touch are one held note (Drone's
+/// DroneGate), which takes the voice on too.
 #[test]
 fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let (first, second) = (PITCH, PITCH + FIFTH);
@@ -740,10 +747,11 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
         }
         let slid = engine.sounding() == vec![(first_voice, second)];
         let kind = Sound::of(&instrument).part_type(OSCILLATORS);
+        let joins = Patch::compiled(&spec, RATE).joins_notes();
         assert_eq!(
             slid,
-            offers_glide(&kind),
-            "{engine_name} slides on its first voice only where its type offers Glide"
+            offers_glide(&kind) || joins,
+            "{engine_name} slides on its first voice only where its type offers Glide or joins notes that touch"
         );
     }
 }

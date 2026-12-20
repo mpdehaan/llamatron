@@ -27,8 +27,8 @@ use super::{
 };
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
-    signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT, TWICE,
-    UNIFORM_VARIANCE_DIVISOR,
+    signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT,
+    TWICE, UNIFORM_VARIANCE_DIVISOR,
 };
 use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
 
@@ -86,7 +86,6 @@ const COLD_SETTLING_SECONDS: f64 = 12.0;
 const WORN_CENTS: [f64; 3] = [0.0, 3.5, -4.5];
 const WORN_SLIP_FROM: f64 = 72.0;
 const WORN_SLIP_CENTS: f64 = 0.6;
-const CENTS: f64 = 100.0;
 /// The slowest an oscillator that is not heard runs, as a Mod Matrix source alone it need not keep to hearing.
 const SLOWEST_UNHEARD_HERTZ: f64 = 0.01;
 /// The noise's level against an oscillator's at full Mix.
@@ -344,7 +343,7 @@ impl Asheville {
             let tune = if self.snap { snapped(oscillator.cents) } else { oscillator.cents };
             let tuned = pitch
                 + oscillator.range
-                + (tune + wandered) / CENTS
+                + (tune + wandered) / CENTS_A_SEMITONE
                 + moves.pitch
                 + moves.osc_pitch[place];
             let frequency = if let Some(hertz) = oscillator.hertz {

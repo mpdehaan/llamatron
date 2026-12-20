@@ -11,7 +11,7 @@ use llamatron_synthesis::constants::spec::{
     AMP, EFFECTS, ENV1, ENV2, ENV3, LFOS, MATRIX, OSCILLATORS,
 };
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
-use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, PERCENT};
+use llamatron_synthesis::dsp::{Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, PERCENT};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
 use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FROM};
@@ -47,8 +47,6 @@ use crate::instrument::patch::{
 use crate::mixers::MixerSend;
 
 const RANDOM_SEED: u64 = 101;
-
-const CENTS_A_SEMITONE: f64 = 100.0;
 
 /// The level every built-in instrument plays into its submixer at, against its own Volume: 14 dB down, so that a new
 /// built-in synth sits at about the loudness of FluidSynth's General MIDI piano playing the same notes (the user's

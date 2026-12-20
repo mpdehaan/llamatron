@@ -17,6 +17,7 @@ pub mod asheville;
 pub mod basic;
 pub(crate) mod chip;
 pub(crate) mod detuning;
+pub mod drone;
 pub mod drum;
 pub mod drum_voice;
 pub(crate) mod glitch_computer;
@@ -149,6 +150,7 @@ pub struct OscillatorState {
     pub(crate) power_cart: power_cart::PowerCartState,
     pub(crate) stringy: stringy::StringyState,
     pub(crate) organ: organ::OrganState,
+    pub(crate) drone: drone::DroneState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -200,6 +202,7 @@ pub enum CompiledOscillators {
     PowerCart(Box<power_cart::PowerCart>),
     Stringy(Box<stringy::Stringy>),
     Organ(Box<organ::Organ>),
+    Drone(Box<drone::Drone>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -438,6 +441,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     power_cart::ENTRY,
     stringy::ENTRY,
     organ::ENTRY,
+    drone::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -500,7 +504,21 @@ pub(crate) mod type_move {
     pub(crate) const OCTAVE_DOWN: usize = 4;
     pub(crate) const SUB: usize = 5;
     pub(crate) const DRIVE: usize = 6;
-    pub(crate) const COUNT: usize = 11;
+    /// Drone's gauges.
+    pub(crate) const DRONE_DETUNE: usize = 0;
+    pub(crate) const DRONE_BALANCE: usize = 1;
+    pub(crate) const DRONE_PULL: usize = 2;
+    pub(crate) const DRONE_DIRT: usize = 3;
+    pub(crate) const DRONE_FREQ: usize = 4;
+    pub(crate) const DRONE_RESO: usize = 5;
+    pub(crate) const DRONE_HOWL: usize = 6;
+    pub(crate) const DRONE_ENV_AMOUNT: usize = 7;
+    pub(crate) const DRONE_SUB_LEVEL: usize = 8;
+    pub(crate) const DRONE_SWEEP: usize = 9;
+    pub(crate) const DRONE_PULSE_AMOUNT: usize = 10;
+    pub(crate) const DRONE_SLIDE: usize = 11;
+    pub(crate) const DRONE_WANDER: usize = 12;
+    pub(crate) const COUNT: usize = 13;
     /// The Organ's drawbars, 16' to 1'.
     pub(crate) const DRAWBARS: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 }
@@ -526,6 +544,7 @@ impl CompiledOscillators {
             CompiledOscillators::GlitchComputer(computer) => computer.seed(seed),
             CompiledOscillators::Stringy(stringy) => stringy.seed(seed),
             CompiledOscillators::Organ(organ) => organ.seed(seed),
+            CompiledOscillators::Drone(drone) => drone.seed(seed),
             _ => {}
         }
     }
@@ -612,8 +631,15 @@ impl CompiledOscillators {
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
             CompiledOscillators::Stringy(_) => stringy::Stringy::free_run(state, random),
             CompiledOscillators::Organ(organ) => organ.free_run(state, random),
+            CompiledOscillators::Drone(drone) => drone.free_run(state, random),
             _ => {}
         }
+    }
+
+    /// Whether notes that touch, one starting within a short time of the last's end, are one held note, the pitch moving
+    /// to the new note's (Drone's DroneGate).
+    pub fn joins_notes(&self) -> bool {
+        matches!(self, CompiledOscillators::Drone(drone) if drone.joins_notes())
     }
 
     /// Whether every key of the type sounds from one source the instrument shares, which is worked out a span at a time.
@@ -654,6 +680,7 @@ impl CompiledOscillators {
     pub fn is_stereo(&self) -> bool {
         match self {
             CompiledOscillators::Ultrasawrus(stack) => stack.is_stereo(),
+            CompiledOscillators::Drone(_) => true,
             _ => false,
         }
     }
@@ -696,6 +723,7 @@ impl CompiledOscillators {
             }
             CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
             CompiledOscillators::Organ(organ) => organ.sample(state, note),
+            CompiledOscillators::Drone(drone) => drone.sample(state, note),
             CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }

@@ -4,7 +4,9 @@
 //! How a voice slides from one pitch to the next: the glide's shape and its time.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{GlideShape, GLIDE, GLIDE_SHAPE};
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -16,9 +18,13 @@ pub(crate) struct Glide {
 }
 
 impl Glide {
+    /// The glide a sound plays, taking no time where its oscillators' type offers none, whatever time its data holds
+    /// from another type.
     pub(crate) fn compiled(sound: &SynthSound, rate: f64) -> Self {
         let shape = sound.get(&GLIDE_SHAPE);
-        let seconds = sound.get(&GLIDE) as f64 / MILLISECONDS_A_SECOND;
+        let is_offered = oscillators::offers_glide_of(&sound.part(OSCILLATORS));
+        let milliseconds = if is_offered { sound.get(&GLIDE) } else { 0 };
+        let seconds = milliseconds as f64 / MILLISECONDS_A_SECOND;
         Self { shape, samples: seconds * rate }
     }
 

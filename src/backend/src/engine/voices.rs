@@ -36,10 +36,18 @@ impl AudioEngine {
         }
     }
 
-    /// Release an instrument's held notes of a pitch at a sample; a drum's hit rings out on its own.
+    /// Release an instrument's held notes of a pitch at a sample, or a moment later where its notes that touch are one
+    /// held note, so that a note starting meanwhile takes the voice on; a drum's hit rings out on its own.
     fn release_pitch(&mut self, instrument: usize, pitch: f64, sample: i64) {
+        let wait = self.instruments[instrument].as_ref().map_or(0, |patch| patch.join_wait());
         for voice in self.voices_of(instrument) {
-            if voice.pitch == pitch && voice.release_at.is_none() && voice.hit.is_none() {
+            let is_held = voice.release_at.is_none() && voice.release_due.is_none();
+            if voice.pitch != pitch || !is_held || voice.hit.is_some() {
+                continue;
+            }
+            if wait > 0 {
+                voice.release_due = Some(sample + wait);
+            } else {
                 voice.release_at = Some(sample);
             }
         }
@@ -143,22 +151,27 @@ impl AudioEngine {
 
     /// Slide a one-voice instrument with Glide on to a note that starts while its last is still held, at its Glide
     /// time, its envelopes going on, as a monosynth plays legato; whether it slid. A held note that ends as this one
-    /// starts is released instead, the note struck afresh.
+    /// starts is released instead, the note struck afresh. Where its notes that touch are one held note, a note
+    /// starting before the last's release has come, or as it ends, takes the voice on instead, its release called off.
     fn slide_held_voice(
         &mut self,
         patch: &mut Patch,
         playing: &mut VoiceList,
         event: &EngineEvent,
     ) -> bool {
-        if !patch.glides || patch.voices != 1 || patch.drums().is_some() {
+        let joins = patch.joins_notes();
+        if !(patch.glides || joins) || patch.voices != 1 || patch.drums().is_some() {
             return false;
         }
-        let held =
-            playing.iter().position(|voice| voice.release_at.is_none() && voice.cut_at.is_none());
-        let Some(place) = held else {
+        let is_held = |voice: &Voice| {
+            voice.cut_at.is_none()
+                && voice.release_at.is_none()
+                && voice.release_due.is_none_or(|due| due >= event.sample)
+        };
+        let Some(place) = playing.iter().position(is_held) else {
             return false;
         };
-        if self.end_due_with(event.instrument, playing[place].pitch, event.sample) {
+        if self.end_due_with(event.instrument, playing[place].pitch, event.sample) && !joins {
             playing[place].release_at = Some(event.sample);
             return false;
         }

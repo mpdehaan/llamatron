@@ -7,6 +7,7 @@ mod amp;
 mod asheville;
 mod chorus;
 mod controls;
+mod drone;
 mod held_keys;
 mod kits;
 mod low_pass_gate;

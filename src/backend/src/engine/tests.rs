@@ -584,8 +584,10 @@ fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
         .collect()
 }
 
-/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
+/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike: Drone's a
+/// lone triangle through its band-pass at its lowest, open and still, gliding at once.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
+    use llamatron_synthesis::synth::oscillators::drone::{self, constants as drone_words};
     let mut spec = part_of_defaults(part);
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
@@ -595,6 +597,19 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
+            drone_words::OSC1_WAVE => drone_words::TRIANGLE.into(),
+            drone_words::SUB => drone_words::OFF.into(),
+            drone_words::FREQ => Data::whole(drone::FREQ_HERTZ.0),
+            drone_words::GLIDE
+            | drone_words::BALANCE
+            | drone_words::PULL
+            | drone_words::DIRT
+            | drone_words::RESO
+            | drone_words::HOWL
+            | drone_words::ENV_AMOUNT
+            | drone_words::SWEEP
+            | drone_words::PULSE_AMOUNT
+            | drone_words::WANDER => Data::whole(0),
             _ => continue,
         };
         spec.set(name, steady);

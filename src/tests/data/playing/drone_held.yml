@@ -1,0 +1,27 @@
+# llamatron: a set for the tests of Drone's DroneGate. Each pattern holds one note its whole pass, at 120 quarter notes
+# a minute: root and fifth eight steps of a quarter note, four seconds a pass, and long_root sixteen, eight seconds. The
+# first scene plays root twice, the second fifth once; the tests play long_root in the first scene's place, one note
+# held across what root's two passes hold.
+scales:
+  - { name: c_major, root: C, type: major }
+
+patterns:
+  - { name: root, steps: 8, step_size: 1/4, degree: [1, ~, ~, ~, ~, ~, ~, ~], gate: [8, ~, ~, ~, ~, ~, ~, ~] }
+  - { name: fifth, steps: 8, step_size: 1/4, degree: [5, ~, ~, ~, ~, ~, ~, ~], gate: [8, ~, ~, ~, ~, ~, ~, ~] }
+  - { name: long_root, steps: 16, step_size: 1/4, degree: [1, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~], gate: [16, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] }
+
+songs:
+  - name: song
+    tempo: 120
+    scale: c_major
+
+    tracks:
+      - { id: 1, name: lead, instrument: { sound_engine: built_in, sound: { oscillators: { type: drone } } } }
+
+    scenes:
+      - { name: looped, id: 1 }
+      - { name: next, id: 2 }
+
+    clips:
+      - [1, 1, { patterns: [root, root] }]
+      - [2, 1, { patterns: [fifth] }]
