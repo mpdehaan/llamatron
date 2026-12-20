@@ -4,15 +4,15 @@
 //! The knobs of an effect block's effect that the Mod Matrix moves, each with its word and name as an effect offers
 //! it, and the knobs an effect turns, each gliding to where it is set and moved.
 
-use super::{program_eq, text, tilt_eq};
+use super::{program_eq, text, texture_space, tilt_eq};
 use crate::constants::spec;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 
 /// A knob of an effect block's effect that the Mod Matrix moves: Rotary's Speed, the Program EQ's Boosts, Attens,
-/// Bandwidth and frequencies, the Shelf EQ's Gains and frequencies, and the Tilt EQ's Tilt and Pivot. The Program EQ
-/// and the Shelf EQ share Low Freq and High Freq.
+/// Bandwidth and frequencies, the Shelf EQ's Gains and frequencies, the Tilt EQ's Tilt and Pivot, and Texture Space's
+/// Hold and Kill, each a toggle on past half its turn. The Program EQ and the Shelf EQ share Low Freq and High Freq.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Knob {
     LowBoost,
@@ -28,10 +28,12 @@ pub enum Knob {
     Tilt,
     Pivot,
     Speed,
+    Hold,
+    Kill,
 }
 
 /// How many knobs a block's effect may offer the Mod Matrix, and how many effect blocks have knobs to move.
-pub(crate) const KNOB_COUNT: usize = 13;
+pub(crate) const KNOB_COUNT: usize = 15;
 pub(crate) const BLOCK_COUNT: usize = 4;
 
 /// What every block's knobs are moved by, by block and knob, each a share of the knob's whole turn.
@@ -63,6 +65,8 @@ impl Knob {
             Knob::Tilt => (spec::BLOCK_TILT, tilt_eq::text::MSG_TILT_SHOWN),
             Knob::Pivot => (spec::BLOCK_PIVOT, tilt_eq::text::MSG_PIVOT_SHOWN),
             Knob::Speed => (spec::BLOCK_SPEED, text::MSG_SPEED_SHOWN),
+            Knob::Hold => (spec::BLOCK_HOLD, texture_space::text::MSG_HOLD_SHOWN),
+            Knob::Kill => (spec::BLOCK_KILL, texture_space::text::MSG_KILL_SHOWN),
         };
         DestinationOffer::new(word, name, Destination::Knob(0, self))
     }

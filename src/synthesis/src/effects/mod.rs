@@ -23,6 +23,7 @@ pub(crate) mod shelf_eq;
 pub(crate) mod sides;
 pub(crate) mod tape;
 pub mod text;
+pub mod texture_space;
 pub mod tilt_eq;
 pub(crate) mod wow_flutter;
 use llamatron_core::data::Data;
@@ -43,6 +44,7 @@ use self::rotary::Rotary;
 use self::shelf_eq::ShelfEq;
 use self::sides::Side;
 use self::tape::{Tape, TapeSample};
+use self::texture_space::TextureSpace;
 use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
@@ -64,6 +66,7 @@ pub(crate) enum CompiledEffect {
     Rotary(Box<Rotary>),
     ShelfEq(Box<ShelfEq>),
     Tape(Box<Tape>),
+    TextureSpace(Box<TextureSpace>),
     TiltEq(Box<TiltEq>),
     WowFlutter(Box<WowFlutter>),
 }
@@ -149,6 +152,7 @@ pub static REGISTRY: &[EffectEntry] = &[
     rotary::ENTRY,
     shelf_eq::ENTRY,
     tape::ENTRY,
+    texture_space::ENTRY,
     tilt_eq::ENTRY,
     wow_flutter::ENTRY,
 ];
@@ -206,6 +210,7 @@ impl Effect {
             CompiledEffect::MultiTap(delay) => delay.tail_samples(),
             CompiledEffect::Reverb1(reverb) => reverb.tail_samples(),
             CompiledEffect::Reverb2(reverb) => reverb.tail_samples(),
+            CompiledEffect::TextureSpace(space) => space.tail_samples(),
             CompiledEffect::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
             CompiledEffect::Chorus(chorus) => chorus.tail_samples().max(SHORT_TAIL_SAMPLES),
             CompiledEffect::Tape(tape) => tape.tail_samples().max(SHORT_TAIL_SAMPLES),
@@ -264,6 +269,7 @@ impl Effect {
             }
             CompiledEffect::Reverb1(_)
             | CompiledEffect::Reverb2(_)
+            | CompiledEffect::TextureSpace(_)
             | CompiledEffect::Rotary(_)
             | CompiledEffect::Chorus(_) => {
                 let mut right = [0.0; MONO_PIECE];
@@ -286,6 +292,7 @@ impl Effect {
         match &self.kind {
             CompiledEffect::Reverb1(_)
             | CompiledEffect::Reverb2(_)
+            | CompiledEffect::TextureSpace(_)
             | CompiledEffect::Rotary(_)
             | CompiledEffect::Chorus(_) => true,
             CompiledEffect::WowFlutter(tape) => tape.is_stereo(),
@@ -302,6 +309,7 @@ impl Effect {
             let wet = match &mut self.kind {
                 CompiledEffect::Reverb1(reverb) => reverb.process(dry),
                 CompiledEffect::Reverb2(reverb) => reverb.process(dry),
+                CompiledEffect::TextureSpace(space) => space.process(dry),
                 CompiledEffect::Rotary(rotary) => rotary.process(dry),
                 CompiledEffect::Chorus(chorus) => chorus.process(dry),
                 CompiledEffect::WowFlutter(tape) => tape.process_sides(dry),
@@ -327,7 +335,16 @@ impl Effect {
             CompiledEffect::ProgramEq(eq) => eq.move_knobs(moved),
             CompiledEffect::ShelfEq(eq) => eq.move_knobs(moved),
             CompiledEffect::TiltEq(eq) => eq.move_knobs(moved),
+            CompiledEffect::TextureSpace(space) => space.move_knobs(moved),
             _ => {}
+        }
+    }
+
+    /// Whether it holds its sound for good, so that its instrument must go on running however long no note plays.
+    pub(crate) fn is_holding(&self) -> bool {
+        match &self.kind {
+            CompiledEffect::TextureSpace(space) => space.is_holding(),
+            _ => false,
         }
     }
 
@@ -337,6 +354,9 @@ impl Effect {
         match (&mut self.kind, &mut from.kind) {
             (CompiledEffect::Rotary(rotary), CompiledEffect::Rotary(old)) => rotary.carry(old),
             (CompiledEffect::Chorus(chorus), CompiledEffect::Chorus(old)) => chorus.carry(old),
+            (CompiledEffect::TextureSpace(space), CompiledEffect::TextureSpace(old)) => {
+                space.carry(old);
+            }
             (CompiledEffect::ProgramEq(eq), CompiledEffect::ProgramEq(old)) => eq.carry(old),
             (CompiledEffect::ShelfEq(eq), CompiledEffect::ShelfEq(old)) => eq.carry(old),
             (CompiledEffect::TiltEq(eq), CompiledEffect::TiltEq(old)) => eq.carry(old),
@@ -367,6 +387,7 @@ impl Effect {
             CompiledEffect::Tape(tape) => tape.seed(number),
             CompiledEffect::Rotary(rotary) => rotary.seed(number),
             CompiledEffect::Chorus(chorus) => chorus.seed(number),
+            CompiledEffect::TextureSpace(space) => space.seed(number),
             _ => {}
         }
     }
@@ -386,14 +407,17 @@ impl Effect {
             CompiledEffect::Reverb2(reverb) => reverb.reset(),
             CompiledEffect::Rotary(rotary) => rotary.reset(),
             CompiledEffect::Tape(tape) => tape.reset(),
+            CompiledEffect::TextureSpace(space) => space.reset(),
             CompiledEffect::WowFlutter(tape) => tape.reset(),
         }
     }
 
-    /// The song's tempo now, in quarter notes a minute, which a synced delay's taps follow.
+    /// The song's tempo now, in quarter notes a minute, which a synced delay's taps and a synced swell follow.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
-        if let CompiledEffect::MultiTap(delay) = &mut self.kind {
-            delay.set_tempo(tempo);
+        match &mut self.kind {
+            CompiledEffect::MultiTap(delay) => delay.set_tempo(tempo),
+            CompiledEffect::TextureSpace(space) => space.set_tempo(tempo),
+            _ => {}
         }
     }
 }

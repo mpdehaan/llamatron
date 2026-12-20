@@ -728,8 +728,9 @@ impl Patch {
             }
             None => self.effects.apply_mono(left),
         }
-        // A chunk a voice played starts the effects' tail afresh; a chunk of their tail alone counts it down.
-        if self.used {
+        // A chunk a voice played, or one an effect holds its sound through, starts the effects' tail afresh; a chunk of
+        // their tail alone counts it down.
+        if self.used || self.effects.is_holding() {
             let chorus_tail = self.right.as_ref().map_or(0, |right| right.tail_samples());
             self.tail_left = self.effects.tail_samples() + chorus_tail;
         } else {

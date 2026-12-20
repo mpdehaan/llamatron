@@ -119,6 +119,11 @@ impl EffectChain {
     pub fn tail_samples(&self) -> usize {
         self.left.iter().map(Effect::tail_samples).max().unwrap_or(0)
     }
+
+    /// Whether any effect holds its sound, so that the instrument must go on running however long no note plays.
+    pub fn is_holding(&self) -> bool {
+        self.left.iter().any(Effect::is_holding)
+    }
 }
 
 #[cfg(test)]

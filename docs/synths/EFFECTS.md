@@ -88,6 +88,14 @@ A reel-to-reel tape machine.
 
 See [Tape](effects/TAPE.md).
 
+## Texture Space
+
+An enormous space, far larger than any room, whose tail can last for
+minutes, swell up before it falls, climb in octaves, or hold still. It makes
+the instrument stereo.
+
+See [Texture Space](effects/TEXTURE_SPACE.md).
+
 ## Tilt EQ
 
 Tips the whole sound around a center, the Pivot. Turned up, it lifts the

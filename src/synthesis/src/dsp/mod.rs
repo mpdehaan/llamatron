@@ -11,17 +11,21 @@ pub(crate) mod delay_line;
 pub(crate) mod ear;
 pub(crate) mod first_order_shelf;
 pub(crate) mod four_stages;
+pub(crate) mod halfband;
 pub(crate) mod hiss;
 pub(crate) mod knob_sweep;
 pub(crate) mod one_pole;
 pub(crate) mod oversample;
+pub(crate) mod pitch_shifter;
 pub(crate) mod resample;
 pub(crate) mod saturation;
 pub(crate) mod smoother;
 pub mod stereo_chorus;
 pub(crate) mod svf;
 pub(crate) mod tape_transport;
+pub(crate) mod turning_network;
 pub(crate) mod unison;
+pub(crate) mod wander;
 pub(crate) mod weather;
 
 #[cfg(test)]

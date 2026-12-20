@@ -1,0 +1,107 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Texture Space's settings as an object, in one column: its Decay (free, or its swell synced to the beat), Sync, Size,
+//! Pre-delay, Damping, the Low and High levels, Motion and Pace, Shimmer and its Interval, Hold, Kill and its block's
+//! Mix.
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
+
+use super::{
+    constants, DAMPING, DECAY, HIGH, HOLD, INTERVAL, KILL, LOW, MIX, MOTION, PACE, PRE_DELAY,
+    SHIMMER, SIZE, SYNC, SYNCED_DECAY,
+};
+use crate::constants::tabs;
+use crate::registry::part_heading;
+
+/// What the shimmer moves each pass of the tail by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ShimmerInterval {
+    OctaveUp,
+    TwoOctavesUp,
+    FifthUp,
+    OctaveDown,
+}
+
+impl ClosedSet for ShimmerInterval {
+    const ALL: &'static [ShimmerInterval] = &[
+        ShimmerInterval::OctaveUp,
+        ShimmerInterval::TwoOctavesUp,
+        ShimmerInterval::FifthUp,
+        ShimmerInterval::OctaveDown,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        constants::OCTAVE_UP,
+        constants::TWO_OCTAVES_UP,
+        constants::FIFTH_UP,
+        constants::OCTAVE_DOWN,
+    ];
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TextureSpaceEffect {
+    settings: Settings,
+}
+
+impl TextureSpaceEffect {
+    fn is_synced(&self) -> bool {
+        self.get(&SYNC)
+    }
+
+    fn is_free(&self) -> bool {
+        !self.is_synced()
+    }
+
+    /// The Decay as it stands: the synced one's value while Sync is on, else the free one's.
+    pub(crate) fn decay(&self) -> i64 {
+        if self.is_synced() {
+            self.get(&SYNCED_DECAY)
+        } else {
+            self.get(&DECAY)
+        }
+    }
+}
+
+impl HasSettings for TextureSpaceEffect {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for TextureSpaceEffect {
+    fn of(settings: Settings) -> TextureSpaceEffect {
+        TextureSpaceEffect { settings }
+    }
+
+    fn layout() -> ObjectLayout<TextureSpaceEffect> {
+        let entries = vec![
+            ObjectSetting::of(&DECAY).when(TextureSpaceEffect::is_free),
+            ObjectSetting::of(&SYNCED_DECAY).when(TextureSpaceEffect::is_synced),
+            ObjectSetting::of(&SYNC),
+            ObjectSetting::of(&SIZE),
+            ObjectSetting::of(&PRE_DELAY),
+            ObjectSetting::of(&DAMPING),
+            ObjectSetting::of(&LOW),
+            ObjectSetting::of(&HIGH),
+            ObjectSetting::of(&MOTION),
+            ObjectSetting::of(&PACE),
+            ObjectSetting::of(&SHIMMER),
+            ObjectSetting::of(&INTERVAL),
+            ObjectSetting::of(&HOLD),
+            ObjectSetting::of(&KILL),
+            ObjectSetting::of(&MIX),
+        ];
+        ObjectLayout::column(tabs::FX, entries)
+    }
+
+    fn heading() -> Vec<(&'static str, Data)> {
+        part_heading(constants::NAME)
+    }
+}

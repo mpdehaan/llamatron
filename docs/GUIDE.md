@@ -191,6 +191,7 @@ llamatron's built-in synthesizers.
 | [Rotary](synths/effects/ROTARY.md) | A rotating speaker cabinet. |
 | [Shelf EQ](synths/effects/SHELF_EQ.md) | Lifts or cuts the bass and the treble. |
 | [Tape](synths/effects/TAPE.md) | A reel-to-reel tape machine. |
+| [Texture Space](synths/effects/TEXTURE_SPACE.md) | An enormous space that swells, shimmers and holds. |
 | [Tilt EQ](synths/effects/TILT_EQ.md) | Tips the whole sound around a center. |
 | [Wow & Flutter](synths/effects/WOW_FLUTTER.md) | Bends the pitch as an unsteady tape machine does. |
 
