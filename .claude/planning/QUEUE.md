@@ -6,18 +6,22 @@ GENERATOR_IDEAS, WIZ for WIZARD_IDEAS, DEM for DEMO_IDEAS, UX for UX_IDEAS, OTH 
 Before starting a line, check its idea is still in its file; if it is gone, it was likely done on another computer: check
 `git log` and drop the line.
 
-## The order of work (the user, 2026-12-19)
+## The order of work (the user, 2026-12-19, 2026-12-20)
 
 First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
-then the remaining work on Speech (SYN-37.18 to 37.22: clarity, the word list, the Voice field, the new knobs,
-standing out); then the interface items below, in their order.
+then the remaining work on Speech's Computer voice (SYN-37.18 steps 2 to 7, 37.19 to 37.22: clarity, the word list,
+the Voice field, the new knobs, standing out; the user, 2026-12-20: "Before you do those items though, please finish
+the Computer voice work"); then at once the vactrol work (V below; the user: "after that, then immediately do the
+Vactrol work"); then the interface items below, in their order.
 
 Listen follows the sidebar (the user, 2026-12-19): "if listen is playing and you change the pattern in the sidebar that
 pattern should start playing instead and listen should continue working on the new pattern": while a pattern's Listen
 plays, choosing another pattern in the sidebar (its page then shown) plays that pattern's Listen in its place, at once
 from its first step (3550 A).
 A double click on Stop in a pattern editor (the user, 2026-12-19, 3549 A) puts the cursor on the first step; on the
-piano roll the view also centers up and down on the note at the first step where there is one.
+piano roll the view also centers up and down on the note at the first step where there is one. Stop is never grayed
+out (the user, 2026-12-20: "there is no need to disable stop to gray, we can keep it enabled making it easy to double
+click any time").
 The MIDI port mark keeps its width (the user, 2026-12-19): "the step sequencer icon and text on the pattern page should
 reserve it's widest width so the button does not change size when changing step sequencer modes": the mark at the
 pattern editor's upper right takes the room of its widest word (OFF, STEP, STEP+, CURSOR) whatever it shows, as a field
