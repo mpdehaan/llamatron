@@ -197,7 +197,7 @@ fn press(
 
 /// Show a tab or a side by its name, a side on its first tab, the visit remembering it; false where the page has none
 /// by that name.
-fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) -> bool {
+pub(crate) fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) -> bool {
     let is_shown =
         details.sides.labels.iter().chain(&details.tabs.labels).any(|tab| tab.name == Some(name));
     if is_shown {

@@ -144,6 +144,14 @@ pub(crate) fn lowest_field(details: &UiDetailsDescription) -> Option<FieldId> {
     Some(lowest.id.clone())
 }
 
+/// The field nearest the top of the tab's columns, the leftmost of the highest: where Home goes on a page with neither
+/// sides nor tabs.
+pub(crate) fn upper_left_field(details: &UiDetailsDescription) -> Option<FieldId> {
+    let boxes = field_boxes(details);
+    let first = boxes.iter().min_by_key(|each| (each.line, each.left))?;
+    Some(first.id.clone())
+}
+
 /// The first field of the tab's table, on its first row that has one: where Down from the foot of the columns goes.
 fn first_table_field(details: &UiDetailsDescription) -> Option<FieldId> {
     details.table.as_ref()?.cells().find_map(|cell| cell.id().cloned())

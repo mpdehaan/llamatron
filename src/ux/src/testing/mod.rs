@@ -531,6 +531,12 @@ impl UiDescriptionReader {
         self.details()?.chosen_tab().map(|tab| tab.title.as_str())
     }
 
+    /// The side shown, on a page of sides.
+    pub fn chosen_side(&self) -> Option<&str> {
+        let chosen = self.details()?.sides.labels.iter().find(|side| side.is_chosen)?;
+        Some(chosen.title.as_str())
+    }
+
     /// The place of the page's tab or side of a title, as a person reads it.
     #[expect(clippy::expect_used, reason = "a test names a tab its page shows")]
     pub fn tab_place(&self, title: &str) -> Focus {
@@ -603,6 +609,11 @@ impl UiDescriptionReader {
     /// The subwindow over the page, as last shown.
     pub fn subwindow(&self) -> Option<&UiSubwindowDescription> {
         self.subwindow.as_ref()
+    }
+
+    /// Whether a dialog or a picker stands open over the page.
+    pub fn is_subwindow_open(&self) -> bool {
+        !matches!(self.subwindow(), None | Some(UiSubwindowDescription::Closed))
     }
 
     /// The title of the dialog open, where one is.

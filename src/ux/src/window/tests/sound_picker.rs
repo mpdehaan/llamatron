@@ -12,7 +12,6 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE};
 use llamatron_strings::synths::{MSG_GM_SOUND_LABEL, MSG_INSTRUMENT_SETTINGS_TAB, MSG_VOICE_TAB};
 
-use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -30,13 +29,8 @@ fn open_sound_picker() -> UiDescriptionReader {
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is chosen");
     assert!(reader.click(MSG_VOICE_TAB, UiClickCount::Single));
     assert!(reader.click(MSG_GM_SOUND_LABEL, UiClickCount::Single), "the sound's picker opens");
-    assert!(is_picker_open(&reader), "the sound's picker is open");
+    assert!(reader.is_subwindow_open(), "the sound's picker is open");
     reader
-}
-
-/// Whether a picker stands open over the page.
-fn is_picker_open(reader: &UiDescriptionReader) -> bool {
-    !matches!(reader.subwindow(), None | Some(UiSubwindowDescription::Closed))
 }
 
 /// The sound under the open picker's cursor, by its number.
@@ -72,7 +66,7 @@ fn l_on_a_sound_picker_tries_the_sound_under_its_cursor_and_l_again_stops_it() {
     }
     reader.press(LISTEN_KEY);
     assert_eq!(sound_tried(&reader), None, "L again stops it");
-    assert!(is_picker_open(&reader), "the picker stays open");
+    assert!(reader.is_subwindow_open(), "the picker stays open");
 }
 
 #[test]
@@ -110,6 +104,6 @@ fn esc_on_the_sound_picker_stops_the_sound_tried() {
         return;
     }
     reader.press(Key::Escape);
-    assert!(!is_picker_open(&reader), "ESC closes the picker");
+    assert!(!reader.is_subwindow_open(), "ESC closes the picker");
     assert_eq!(sound_tried(&reader), None, "and stops the sound");
 }
