@@ -27,7 +27,7 @@ import {
 import { followPointer } from './shell/DragLabel';
 import { SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell, markPointerOverHandle } from './widgets/room';
-import { scrollByArrow, scrollByChevron } from './widgets/scrolling';
+import { dragScrollBlock, scrollByChevron } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
 export let lastAnswer: Promise<number> = Promise.resolve(0);
@@ -226,7 +226,7 @@ function onPointerDown(event: PointerEvent): void {
   if (isTextBox(document.activeElement) && target !== document.activeElement) {
     document.activeElement.blur();
   }
-  const isScrolled = [scrollByArrow, scrollByChevron].some((scroll) => scroll(target));
+  const isScrolled = dragScrollBlock(event) || scrollByChevron(target);
   if (isScrolled) {
     event.preventDefault();
     return;

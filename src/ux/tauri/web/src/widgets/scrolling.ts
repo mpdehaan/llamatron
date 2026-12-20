@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How an area that scrolls inside its own box is scrolled: how far is the page's own, never Rust's, and scrolling
 // never changes a value. The cursor's element is brought into view when the cursor moves, past what stays in place at
-// the area's top and left (its scroll padding); a scroll arrow moves its box's area by whole rows, a chevron a row of
-// tabs by a tab, and a row of columns by a whole column.
+// the area's top and left (its scroll padding); dragging a scroll mark's block moves its area with it (3387 A, 3552), a
+// chevron a row of tabs by a tab, and a row of columns by a whole column.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { UiTargetId } from '../generated/descriptions';
 
@@ -199,23 +199,51 @@ export function scrollByChevron(element: Element): boolean {
   return true;
 }
 
-/** The class of what holds an area that scrolls and the text arrows beside it, and its mark where the area holds more
- * than it shows, which shows the arrows. */
-export const SCROLLED_BY_ARROWS = 'scrolled-by-arrows';
+/** The class of what holds an area that scrolls and its scroll marks, and its marks where the area holds more than it
+ * shows up and down, and across, which show the marks. */
+export const SCROLL_FRAME = 'scroll-frame';
 export const OVERFLOWS = 'data-overflows';
-/** The class of what holds a details page's tab box and its arrows. */
+export const OVERFLOWS_ACROSS = 'data-overflows-across';
+/** The class of what holds a details page's tab box and its scroll mark. */
 export const TAB_FRAME = 'tab-frame';
 
-/** Scroll the area beside an arrow by the arrow's rows, a row being a line of its text; false where the element is no
- * scroll arrow. */
-export function scrollByArrow(element: Element): boolean {
-  const arrow = element.closest<HTMLElement>('[data-scroll-rows]');
-  const area = arrow?.closest(`.${SCROLLED_BY_ARROWS}`)?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-  if (!arrow || !area) {
+/** The class of the thin track beside an area that scrolls, of the one under an area that scrolls across, and of the
+ * block on it showing where the area stands. */
+export const SCROLL_MARK = 'scroll-mark';
+export const ACROSS_MARK = 'across-mark';
+export const SCROLL_BLOCK = 'scroll-block';
+
+/** Start dragging a scroll mark's block, which scrolls the area beside it as far, in the share of what the area holds,
+ * as the block moves along its track, until the press is let go (3552); false where the press is on no block. */
+export function dragScrollBlock(event: PointerEvent): boolean {
+  const block = event.target instanceof Element ? event.target.closest<HTMLElement>(`.${SCROLL_BLOCK}`) : null;
+  const track = block?.parentElement;
+  const area = track?.parentElement?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+  if (!block || !track || !area) {
     return false;
   }
-  const row = padding(getComputedStyle(area).lineHeight);
-  area.scrollTop += Number(arrow.dataset.scrollRows) * row;
+  const isAcross = track.classList.contains(ACROSS_MARK);
+  const from = isAcross ? event.clientX : event.clientY;
+  const scrolled = isAcross ? area.scrollLeft : area.scrollTop;
+  const move = (moved: PointerEvent) => {
+    const along = (isAcross ? moved.clientX : moved.clientY) - from;
+    const [held, room] = isAcross ? [area.scrollWidth, track.clientWidth] : [area.scrollHeight, track.clientHeight];
+    const to = scrolled + (along * held) / Math.max(room, 1);
+    if (isAcross) {
+      area.scrollLeft = to;
+    } else {
+      area.scrollTop = to;
+    }
+  };
+  // The window hears the pointer wherever it goes until it is let go, off the block as on it.
+  const end = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
   return true;
 }
 
@@ -236,6 +264,17 @@ function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
   area.scrollTop = scrolled;
 }
 
+/** The height of a holder's mark under its area, with its margins, which the area's room leaves to it; none where the
+ * holder has no such mark or it is not shown. */
+function acrossMarkHeight(holder: HTMLElement): number {
+  const mark = holder.querySelector<HTMLElement>(`:scope > .${ACROSS_MARK}`);
+  if (!mark || mark.getClientRects().length === 0) {
+    return 0;
+  }
+  const style = getComputedStyle(mark);
+  return mark.getBoundingClientRect().height + padding(style.marginTop) + padding(style.marginBottom);
+}
+
 /** The area's height set to the whole lines its holder has room for, where it holds more than it shows. */
 function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
   const style = getComputedStyle(area);
@@ -245,48 +284,91 @@ function measureWholeLines(holder: HTMLElement, area: HTMLElement): void {
   }
   const pads = padding(style.paddingTop) + padding(style.paddingBottom);
   const margins = padding(style.marginTop) + padding(style.marginBottom);
-  const lines = Math.floor((holder.clientHeight - pads - margins) / line);
+  const lines = Math.floor((holder.clientHeight - acrossMarkHeight(holder) - pads - margins) / line);
   const isPaddingInside = style.boxSizing === 'border-box';
   area.style.maxHeight = `${(isPaddingInside ? pads : 0) + lines * line}px`;
 }
 
-/** The class of the thin track beside an area that scrolls, and of the block on it showing where the area stands. */
-export const SCROLL_MARK = 'scroll-mark';
-export const SCROLL_BLOCK = 'scroll-block';
-/** The properties on a scroll mark of its track's height and of its block's top and height, in pixels. */
-const TRACK_HEIGHT = '--track-height';
-const BLOCK_TOP = '--block-top';
-const BLOCK_HEIGHT = '--block-height';
+/** The properties on a scroll mark of how far along its holder its track starts, level with its area, of its track's
+ * length, and of its block's start and length, in pixels. */
+const TRACK_START = '--track-start';
+const TRACK_LENGTH = '--track-length';
+const BLOCK_START = '--block-start';
+const BLOCK_LENGTH = '--block-length';
 
-/** Place the scroll mark beside an area, where the holder has one: its track as tall as the area, which ends on a
- * whole line short of its holder, and its block as tall, out of the track's height, as the share of the area's rows
- * it shows, and as far down as the share of its rows scrolled past, in whole pixels. */
-function placeScrollBlock(holder: HTMLElement, area: HTMLElement): void {
-  const track = holder.querySelector<HTMLElement>(`:scope > .${SCROLL_MARK}`);
-  if (!track || area.scrollHeight === 0) {
-    return;
-  }
-  const room = area.clientHeight;
-  track.style.setProperty(TRACK_HEIGHT, `${room}px`);
-  track.style.setProperty(BLOCK_TOP, `${Math.round((area.scrollTop / area.scrollHeight) * room)}px`);
-  track.style.setProperty(BLOCK_HEIGHT, `${Math.round((area.clientHeight / area.scrollHeight) * room)}px`);
+/** One way an area scrolls, up and down or across: how far it has scrolled, how far it shows, how far it holds, and
+ * where it starts in its holder. */
+interface UiScrollWay {
+  scrolled: number;
+  shown: number;
+  held: number;
+  start: number;
 }
 
-/** The reference for what holds an area that scrolls and its arrows or scroll mark, marked whenever it is drawn, changes
- * size or what it holds does, with whether the area holds more than it shows, the area ending on a whole line, and its
- * scroll mark's block placed then and whenever the area scrolls. */
-export function useOverflowMark() {
+/** How far an area's top and left stand inside its holder's room for what it holds, inside its border and padding. */
+function startInHolder(holder: HTMLElement, area: HTMLElement): { top: number; left: number } {
+  const style = getComputedStyle(holder);
+  const [outer, inner] = [holder.getBoundingClientRect(), area.getBoundingClientRect()];
+  return {
+    top: inner.top - outer.top - holder.clientTop - padding(style.paddingTop),
+    left: inner.left - outer.left - holder.clientLeft - padding(style.paddingLeft),
+  };
+}
+
+function downOf(holder: HTMLElement, area: HTMLElement): UiScrollWay {
+  const start = startInHolder(holder, area).top;
+  return { scrolled: area.scrollTop, shown: area.clientHeight, held: area.scrollHeight, start };
+}
+
+function acrossOf(holder: HTMLElement, area: HTMLElement): UiScrollWay {
+  const start = startInHolder(holder, area).left;
+  return { scrolled: area.scrollLeft, shown: area.clientWidth, held: area.scrollWidth, start };
+}
+
+/** Place a scroll mark, where the holder has one: its track level with the area and as long as what it shows, and its
+ * block as long, out of the track's length, as the share of the area it shows, and as far along as the share scrolled
+ * past, in whole pixels. */
+function placeScrollBlock(track: HTMLElement | null, way: UiScrollWay): void {
+  if (!track || way.held === 0) {
+    return;
+  }
+  const room = way.shown;
+  track.style.setProperty(TRACK_START, `${Math.round(way.start)}px`);
+  track.style.setProperty(TRACK_LENGTH, `${room}px`);
+  track.style.setProperty(BLOCK_START, `${Math.round((way.scrolled / way.held) * room)}px`);
+  track.style.setProperty(BLOCK_LENGTH, `${Math.round((way.shown / way.held) * room)}px`);
+}
+
+/** Place a holder's scroll marks beside and under its area. */
+function placeScrollBlocks(holder: HTMLElement, area: HTMLElement): void {
+  placeScrollBlock(holder.querySelector(`:scope > .${SCROLL_MARK}:not(.${ACROSS_MARK})`), downOf(holder, area));
+  placeScrollBlock(holder.querySelector(`:scope > .${ACROSS_MARK}`), acrossOf(holder, area));
+}
+
+/** Where an area that holds more than it shows stops: on a whole line of its text, so that no row shows cut in half,
+ * or anywhere, where its rows are no lines of text, as Arrange's. */
+export const AREA_END = { WholeLine: 'WholeLine', Anywhere: 'Anywhere' } as const;
+type UiAreaEnd = (typeof AREA_END)[keyof typeof AREA_END];
+/** The mark on a holder whose area stops anywhere. */
+export const ENDS_ANYWHERE = 'data-ends-anywhere';
+
+/** The reference for what holds an area that scrolls and its scroll marks, marked whenever it is drawn, changes size or
+ * what it holds does, with whether the area holds more than it shows up and down and across, the area ending where its
+ * kind ends, and its scroll marks' blocks placed then and whenever the area scrolls. */
+export function useOverflowMark(end: UiAreaEnd = AREA_END.WholeLine) {
   const holder = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const held = holder.current;
     const area = held?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+    held?.toggleAttribute(ENDS_ANYWHERE, end === AREA_END.Anywhere);
     const mark = () => {
-      if (held && area) {
+      if (held && area && end === AREA_END.WholeLine) {
         endOnWholeLine(held, area);
       }
       held?.toggleAttribute(OVERFLOWS, !!area && area.scrollHeight > area.clientHeight + 1);
+      held?.toggleAttribute(OVERFLOWS_ACROSS, !!area && area.scrollWidth > area.clientWidth + 1);
       if (held && area) {
-        placeScrollBlock(held, area);
+        placeScrollBlocks(held, area);
       }
     };
     mark();
@@ -301,7 +383,7 @@ export function useOverflowMark() {
       sizes.observe(child);
     }
     const scrolled = () => {
-      placeScrollBlock(held, area);
+      placeScrollBlocks(held, area);
     };
     area.addEventListener('scroll', scrolled);
     return () => {

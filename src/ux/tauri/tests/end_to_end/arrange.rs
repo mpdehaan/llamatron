@@ -23,7 +23,7 @@ use serde_json::Value;
 
 use crate::constants::{DOWN, ENTER, LEFT, RIGHT, UNDO, UP};
 use crate::tour::UiTour;
-use crate::{UiDoorStep, UiPageBox};
+use crate::{UiDoorStep, UiMarkScroll, UiPageBox, UiScrolledPlace};
 
 /// How many presses of Right take Arrange's cursor from a scene's header to a place in its row, the "+" columns among
 /// the places counted: the scene by its row from the top; none where its row holds no such place.
@@ -173,6 +173,8 @@ fn is_same(one: f64, other: f64) -> bool {
     (one - other).abs() < SAME_PLACE
 }
 
+/// At the least size: the grid scrolls under its headers beside its scenes, every row whole, and its scroll marks show
+/// where it holds more than the glass shows, down and across, each block dragging the grid.
 pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
     tour: &mut UiTour,
 ) {
@@ -200,6 +202,14 @@ pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_eve
     );
     let is_followed = scrolled.across <= 0.0 || !is_same(header.left, header_after.left);
     tour.expect(is_followed, format!("the headers do not follow the grid across: {scrolled:?}"));
+    for across in [false, true] {
+        let marked: UiMarkScroll =
+            tour.ask(&UiDoorStep::ScrollMark { place: UiScrolledPlace::Arrange, across });
+        tour.expect(
+            marked.is_right(),
+            format!("Arrange's scroll mark, across {across}: {marked:?}"),
+        );
+    }
 }
 
 /// An arrow pressed until the cursor stops moving: each grid cell it stood on after each press that moved it, in

@@ -135,12 +135,6 @@
   padding: 0 var(--column-chevron-width);
 }
 
-/* Every area's text arrows, the tab box's and a boxed list's, show only where it holds more than it has room for, as
-   measured. */
-.scrolled-by-arrows:not([data-overflows]) > .scroll-arrows {
-  display: none;
-}
-
 /* Its fields first, from the left, then two blank lines, then the drawing under them, as a scale's keyboard and a
    draw's slots stand. */
 .tab-box.drawing {
@@ -170,7 +164,7 @@
 }
 
 /* A tab box that holds a tab's body alone takes the lines of the page's tallest tab where the glass has the room, and
-   where it has less, gives up the blank lines first, down to the tab's own: so that its text arrows show only for a
+   where it has less, gives up the blank lines first, down to the tab's own: so that its scroll mark shows only for a
    row past its room, never for blank lines alone. */
 .tab-box.scroll-area:has(> .tab-body:only-child) {
   display: flex;
@@ -803,7 +797,7 @@
   flex: none;
 }
 
-/* A fixed number of rows in a box, scrolling inside it, its text arrows at its right. */
+/* A fixed number of rows in a box, scrolling inside it, its scroll mark at its right. */
 .scroll-box {
   display: flex;
   width: max-content;
@@ -835,22 +829,31 @@
   scroll-snap-type: y mandatory;
 }
 
-/* A tab box under a row of tabs leaves its first line to the row's marks of more tabs past either end: its text arrows
-   and their line start under it, so that nothing on the glass overlaps. */
-.tab-row + .tab-frame > .scroll-arrows {
-  margin-top: var(--glass-line);
+/* A boxed list's scroll mark stands clear of the box's right edge. */
+.scroll-box > .scroll-mark {
+  margin-right: var(--gap);
 }
 
-.scroll-arrows {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 0 var(--glass-cell);
-  border-left: var(--hairline) solid var(--glass-ink);
+/* Arrange's grid beside its scroll mark and over its mark across, no larger than the glass, so that each mark shows
+   where the grid holds more than the glass shows that way. */
+.arrange-frame {
+  display: grid;
+  grid-template: 'grid down' minmax(0, 1fr) 'across .' auto / minmax(0, 1fr) auto;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 100%;
 }
 
-.scroll-arrow {
-  cursor: pointer;
+.arrange-frame > .arrange-grid {
+  grid-area: grid;
+}
+
+.arrange-frame > .scroll-mark:not(.across-mark) {
+  grid-area: down;
+}
+
+.arrange-frame > .across-mark {
+  grid-area: across;
 }
 
 /* A status light: dark when stopped, green while playing, blinking green or amber while queued, the red ban icon
@@ -959,9 +962,8 @@
   grid-template-columns: var(--arrange-columns);
   grid-template-rows: var(--arrange-header-height);
   grid-auto-rows: var(--arrange-row-height);
-  max-height: 100%;
-  width: max-content;
-  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
   scroll-padding: var(--arrange-header-height) 0 0 var(--arrange-scene-width);
   white-space: pre;
 }

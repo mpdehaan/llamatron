@@ -24,7 +24,8 @@ import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { SHAPES_CLASS, roleClass } from '../widgets/Drawing';
 import { GlassTabs } from '../widgets/GlassTabs';
-import { keepInView } from '../widgets/scrolling';
+import { ScrollMark } from '../widgets/ScrollBox';
+import { AREA_END, SCROLL_AREA, SCROLL_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 export const SHADE = 'subwindow-shade';
@@ -68,17 +69,22 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
 
 /** A dialog's tabs' looks, the one shown over those drawn unseen. */
 function TabLooks({ subwindow }: { subwindow: UiOpenDialog }) {
+  // A dialog keeps its size whatever its box shows, so its text stops anywhere rather than on a whole line.
+  const frame = useOverflowMark(AREA_END.Anywhere);
   return (
-    <div class="glass tab-looks">
-      <div class="tab-look">
-        <Look page={subwindow.look} />
-      </div>
-      {subwindow.unseen_tabs.map((page) => (
-        <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
-          <Look page={page} />
+    <div class={`${SCROLL_FRAME} dialog-frame`} ref={frame}>
+      <div class={`glass tab-looks ${SCROLL_AREA}`}>
+        <div class="tab-look">
+          <Look page={subwindow.look} />
         </div>
-      ))}
-      {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
+        {subwindow.unseen_tabs.map((page) => (
+          <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
+            <Look page={page} />
+          </div>
+        ))}
+        {subwindow.text_box?.is_on_last_line && <DialogBox box={subwindow.text_box} />}
+      </div>
+      <ScrollMark />
     </div>
   );
 }
@@ -174,7 +180,10 @@ export function anchorBox(anchor: Element): DOMRect {
 function place(dropdown: HTMLElement, anchor: Element): void {
   const box = anchorBox(anchor);
   const below = window.innerHeight - box.bottom;
-  const isAbove = dropdown.scrollHeight > below && box.top > below;
+  const area = dropdown.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+  // The dropdown's height with every row shown: what its area holds, beside the dropdown's own edges.
+  const wanted = area ? area.scrollHeight + dropdown.offsetHeight - area.clientHeight : dropdown.scrollHeight;
+  const isAbove = wanted > below && box.top > below;
   dropdown.dataset.side = isAbove ? 'above' : 'below';
   const at = { left: box.left, top: box.top, bottom: box.bottom, width: box.width, room: isAbove ? box.top : below };
   for (const [name, pixels] of Object.entries(at)) {
@@ -183,7 +192,7 @@ function place(dropdown: HTMLElement, anchor: Element): void {
 }
 
 export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
-  const frame = useRef<HTMLDivElement>(null);
+  const frame = useOverflowMark();
   const anchor = subwindow?.state === 'Dropdown' ? anchorSelector(subwindow.anchor) : null;
   useLayoutEffect(() => {
     const found = anchor === null ? null : anchorOf(anchor);
@@ -192,24 +201,22 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
     }
   });
   // The cursor's row brought into view as the keys move it past the rows shown; the pointer scrolls it freely between.
-  const cursor = subwindow?.state === 'Dropdown' ? subwindow.list.cursor : null;
-  useLayoutEffect(() => {
-    const row = frame.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
-    if (frame.current && row) {
-      keepInView(frame.current, row);
-    }
-  }, [cursor]);
+  const area = useCursorInView(subwindow?.state === 'Dropdown' ? subwindow.list.cursor : null);
   if (subwindow?.state !== 'Dropdown' || anchor === null) {
     return null;
   }
+  const kind = 'TopBarButton' in subwindow.anchor ? 'dropdown top-bar-dropdown' : 'dropdown';
   return (
     <div
-      class={'TopBarButton' in subwindow.anchor ? 'dropdown top-bar-dropdown' : 'dropdown'}
+      class={`${kind} ${SCROLL_FRAME}`}
       ref={frame}
       data-anchor={anchor}
       data-leaving-closes={subwindow.leaving_closes ?? undefined}
     >
-      <List list={subwindow.list} />
+      <div class={SCROLL_AREA} ref={area}>
+        <List list={subwindow.list} />
+      </div>
+      <ScrollMark />
     </div>
   );
 }

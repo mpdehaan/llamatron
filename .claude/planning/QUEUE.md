@@ -14,7 +14,8 @@ standing out); then the interface items below, in their order.
 
 Listen follows the sidebar (the user, 2026-12-19): "if listen is playing and you change the pattern in the sidebar that
 pattern should start playing instead and listen should continue working on the new pattern": while a pattern's Listen
-plays, choosing another pattern in the sidebar (its page then shown) plays that pattern's Listen in its place.
+plays, choosing another pattern in the sidebar (its page then shown) plays that pattern's Listen in its place, at once
+from its first step (3550 A).
 A double click on Stop in a pattern editor (the user, 2026-12-19, 3549 A) puts the cursor on the first step; on the
 piano roll the view also centers up and down on the note at the first step where there is one.
 The MIDI port mark keeps its width (the user, 2026-12-19): "the step sequencer icon and text on the pattern page should
@@ -34,21 +35,9 @@ it could be thought of as on 0").
 Munge's Clear all (the user, 2026-12-19): "add a 'clear all' to munge that deletes all notes in the current pattern but
 does not change the pattern length": a row "Clear all" on Munge's Clear tab, taking away every step's sound, the
 pattern's length unchanged, as one undo step.
-Help's keys list scrolls up and down where a column is taller than its box (the user, 3537: "it should understand
-scrolling"): the list look (looks/List.tsx, today a plain GlassTable) scrolls by the one scrolling mechanism the tab
-boxes and the sidebar use (ScrollBox, arrows, the cursor kept in view), so every list look does.
-A fault of fades (the user, 2026-12-19): "if you set a fade from 0 to 100% over 4 bars and have a drum hit on 1 (on a
-scene, for example, but the bug may be worse than just this) the very first hit still occurs at full volume, like the
-fades are being processed with some sort of delay." Reproduce on a scene, a clip and a pattern fade, through playback
-and export; find the cause; fix; tests.
 Home (the user, 2026-12-19, 3536 B): Home moves the cursor to the first thing of the region the keys are in, the one
 closest to its upper left: the sidebar's first row in the sidebar, Arrange's corner cell on Arrange, a page's first
 field on a settings page; one rule for every region, in the one key table.
-A fault (the user, 2026-12-19): "The arrange page does not present horizontal and vertical scrollbars when each
-(respectively) gets large enough to need them. It should."
-A fault (the user, 2026-12-19), next after the looping feature: "the accompanyment type for 'keys/band' does not appear
-to work when setting 'chords from' to another track. Guitarify might also be broken in this capacity. Be sure we have
-tests and see what's up." Reproduce through playback as a person sets it, find the cause, fix, and add the tests.
 
 ## Now: the window's port, in the work lane's order
 

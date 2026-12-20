@@ -25,7 +25,7 @@ use crate::constants::{DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, ENTER, LEFT, RIGHT,
 use crate::lists::UiSidebarShown;
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
-use crate::{lists, menus, UiDoorStep, UiPageDoor};
+use crate::{lists, menus, UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace};
 
 /// How the caption of a pattern's page opened from a clip names what it edits.
 const PATTERN_CAPTION: &str = "PATTERN:";
@@ -127,16 +127,6 @@ pub(crate) struct UiColumnVisibility {
     pub(crate) is_whole: bool,
 }
 
-/// A scroll arrow of the glass clicked: whether an area the arrows scroll holds more than it shows, whether an arrow
-/// shows, the lines its area moved and how far the glass itself scrolled.
-#[derive(Deserialize, Debug)]
-struct UiArrowScroll {
-    overflows: bool,
-    is_shown: bool,
-    rows: u32,
-    glass: f64,
-}
-
 /// The first track's page opened from Arrange by a double-click on its name and held to what a track's page does,
 /// then closed by ESC under the keys list.
 pub(crate) fn a_tracks_page(tour: &mut UiTour) {
@@ -146,7 +136,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     tour.at_least_size(
         menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more,
     );
-    the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(
+    the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
         tour, &tabs,
     );
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
@@ -187,31 +177,24 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
 }
 
 /// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both sides
-/// whose own rows stand past the glass shows the arrows, which scroll it a line, and every other shows none.
-fn the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(
+/// whose own rows stand past the glass shows its scroll mark, whose block dragged down scrolls it, and every other
+/// shows none.
+fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
     tour: &mut UiTour,
     tabs: &[UiDetailsDescription],
 ) {
-    let fits: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
+    let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
+    let fits: UiMarkScroll = tour.ask(&down);
     tour.expect(!fits.overflows && !fits.is_shown, format!("the tab box fits the glass: {fits:?}"));
     tour.at_least_size(|tour| {
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
         let mut overflowing = 0;
         for page in tabs {
             let tab = click_side_and_tab(tour, page);
-            let scrolled: UiArrowScroll =
-                tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
-            tour.expect(
-                scrolled.overflows == scrolled.is_shown,
-                format!("{tab}'s arrows show only where it overflows: {scrolled:?}"),
-            );
+            let scrolled: UiMarkScroll = tour.ask(&down);
+            tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
             if scrolled.overflows {
                 overflowing += 1;
-                tour.expect(scrolled.rows == 1, format!("{tab}'s arrow scrolls {scrolled:?}"));
-                tour.expect(
-                    scrolled.glass.abs() < f64::EPSILON,
-                    format!("the glass itself scrolls on {tab}: {scrolled:?}"),
-                );
             }
         }
         tour.expect(overflowing > 0, "no tab stands past the glass at the largest type");

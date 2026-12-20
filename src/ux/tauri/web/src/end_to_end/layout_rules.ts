@@ -8,7 +8,15 @@
 import { RoleValues } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
-import { COLUMN_ROW, OVERFLOWS, SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
+import {
+  COLUMN_ROW,
+  ENDS_ANYWHERE,
+  OVERFLOWS,
+  SCROLL_AREA,
+  SCROLL_FRAME,
+  SCROLL_MARK,
+  lineOf,
+} from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
@@ -479,10 +487,10 @@ export function dialogTabsWhole(): string[] {
   });
 }
 
-/** Rule 16, on the glass: an area that scrolls inside its own box beside its arrows and holds more than it shows ends
- * on a whole line of its text, so that no row shows cut in half (the user, 2026-12-14). */
+/** Rule 16, on the glass: an area of text that scrolls inside its own box beside its scroll mark and holds more than it
+ * shows ends on a whole line of its text, so that no row shows cut in half (the user, 2026-12-14). */
 function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
-  return all(glass, `.${SCROLLED_BY_ARROWS} > .${SCROLL_AREA}`).flatMap((area) => {
+  return all(glass, `.${SCROLL_FRAME}:not([${ENDS_ANYWHERE}]) > .${SCROLL_AREA}`).flatMap((area) => {
     const line = lineOf(area);
     if (line === 0 || area.scrollHeight <= area.clientHeight + 1) {
       return [];
@@ -599,10 +607,10 @@ function charactersFitOneCell(glass: HTMLElement): string[] {
 
 /** The marks a click scrolls by: a row's chevrons (a row of tabs' More marks, a column group's) and an area's text
  * arrows. */
-const SCROLL_MARKS = '[data-scroll-run], [data-scroll-rows]';
+const SCROLL_MARKS = `[data-scroll-run], .${SCROLL_MARK}`;
 
-/** Rule 23: every scroll mark shown on the glass, More, ▲ and ▼ and a column group's chevrons, overlaps no other shown
- * mark and no target shown, so that nothing a person clicks stands over another (3126). */
+/** Rule 23: every scroll mark shown on the glass, More, a scroll mark's track and a column group's chevrons, overlaps no
+ * other shown mark and no target shown, so that nothing a person clicks stands over another (3126). */
 function scrollMarksClear(glass: HTMLElement): string[] {
   const isShown = (element: HTMLElement) => element.getClientRects().length > 0 && !isScrolledAway(element, glass);
   const marks = all(glass, SCROLL_MARKS).filter(isShown);
@@ -733,13 +741,13 @@ function tablePartsRowsLevel(): string[] {
   });
 }
 
-/** What an area that scrolls by text arrows holds that a person reads or clicks, as against its blank room. */
+/** What an area that scrolls holds that a person reads or clicks, as against its blank room. */
 const HELD_THINGS = '[data-target], .table-row, .field, .character-grid';
 
-/** Rule 28: every area's text arrows, the tab box's, a boxed list's and the sidebar list's, show only where something
- * it holds stands past its room, never for blank lines alone. */
-function arrowsShowOnlyForWhatIsHeld(): string[] {
-  const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLLED_BY_ARROWS}[${OVERFLOWS}]`)].filter(
+/** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
+ * where something it holds stands past its room, never for blank lines alone. */
+function marksShowOnlyForWhatIsHeld(): string[] {
+  const frames = [...document.querySelectorAll<HTMLElement>(`.${SCROLL_FRAME}[${OVERFLOWS}]`)].filter(
     (frame) => frame.getClientRects().length > 0 && !frame.closest('.leaving'),
   );
   return frames.flatMap((frame) => {
@@ -754,8 +762,26 @@ function arrowsShowOnlyForWhatIsHeld(): string[] {
     };
     return all(area, HELD_THINGS).some(isPast)
       ? []
-      : [`28: ${area.className} shows its text arrows with only blank lines past its room`];
+      : [`28: ${area.className} shows its scroll mark with only blank lines past its room`];
   });
+}
+
+/** The overflow of a box that scrolls what it holds. */
+const SCROLLING = ['auto', 'scroll'];
+
+/** Rule 34: everything that scrolls is an area that scrolls beside its scroll mark, the one way the window scrolls
+ * (3387 A, the user: "make this consistent everywhere"), so that no other way comes back: no box scrolls on its own,
+ * with the engine's bars or with none. A box to type into scrolls its own text. */
+function everyScrollingBoxHasItsMark(): string[] {
+  const boxes = [...document.querySelectorAll<HTMLElement>('body *:not(input, textarea)')].filter((box) => {
+    const style = getComputedStyle(box);
+    const isDown = SCROLLING.includes(style.overflowY) && box.scrollHeight > box.clientHeight + 1;
+    const isAcross = SCROLLING.includes(style.overflowX) && box.scrollWidth > box.clientWidth + 1;
+    return (isDown || isAcross) && box.getClientRects().length > 0 && !box.closest('.leaving');
+  });
+  return boxes
+    .filter((box) => !box.classList.contains(SCROLL_AREA) || !box.parentElement?.classList.contains(SCROLL_FRAME))
+    .map((box) => `34: ${box.className} scrolls with no scroll mark`);
 }
 
 /** The display of a thing the style sheet leaves out. */
@@ -1044,7 +1070,8 @@ export function brokenRules(): string[] {
     ...columnChevronsClearOfText(),
     ...columnChevronsLevelWithColumns(),
     ...tablePartsRowsLevel(),
-    ...arrowsShowOnlyForWhatIsHeld(),
+    ...marksShowOnlyForWhatIsHeld(),
+    ...everyScrollingBoxHasItsMark(),
     ...scrollBoxesEndOnWholeLines(glass),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),

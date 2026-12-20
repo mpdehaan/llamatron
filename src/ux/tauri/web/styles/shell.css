@@ -499,19 +499,29 @@ body {
   min-width: 0;
 }
 
-/* The scroll mark at the list's right edge, standing only where the list holds more rows than its glass shows (LCD.8):
-   a thin track in a tint of the ink down the list's whole height, and on it a block in the ink as tall as the share of
-   the rows shown, standing where they stand among all the rows. */
-.sidebar-list:not([data-overflows]) > .scroll-mark {
+/* The scroll mark, the one way every area that scrolls shows it (LCD.8, 3387 A): at the area's right edge, or under it
+   for an area that scrolls across, standing only where the area holds more than it shows that way; a thin track in a
+   tint of the ink along the area's whole length, and on it a block in the ink as long as the share shown, standing
+   where it stands in the whole. Dragging the block moves the area with it (3552). */
+.scroll-frame:not([data-overflows]) > .scroll-mark:not(.across-mark),
+.scroll-frame:not([data-overflows-across]) > .scroll-mark.across-mark {
   display: none;
 }
 
 .scroll-mark {
   position: relative;
   align-self: flex-start;
-  height: var(--track-height);
-  flex: 0 0 var(--scroll-block-width);
+  flex: none;
+  width: var(--scroll-block-width);
+  height: var(--track-length);
+  margin-top: var(--track-start);
   margin-left: var(--gap);
+}
+
+.scroll-mark.across-mark {
+  width: var(--track-length);
+  height: var(--scroll-block-width);
+  margin: var(--gap) 0 0 var(--track-start);
 }
 
 .scroll-mark::before {
@@ -524,13 +534,37 @@ body {
   background: var(--thin-rule-ink);
 }
 
+.scroll-mark.across-mark::before {
+  top: calc((var(--scroll-block-width) - var(--heavy-line)) / 2);
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: var(--heavy-line);
+}
+
 .scroll-block {
   position: absolute;
   left: 0;
   width: 100%;
-  top: var(--block-top);
-  height: var(--block-height);
-  background: var(--glass-ink);
+  top: var(--block-start);
+  height: var(--block-length);
+  background: currentColor;
+  cursor: grab;
+  touch-action: none;
+}
+
+.across-mark > .scroll-block {
+  top: 0;
+  left: var(--block-start);
+  width: var(--block-length);
+  height: 100%;
+}
+
+/* A dropdown's choices scroll inside it, beside its mark. */
+.dropdown > .scroll-area {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Every mode's list is as wide as the list's room, whether its rows show pictures or not, so that the cursor's outline
@@ -791,7 +825,13 @@ body {
    size, as wide as its widest text, and keeps it whichever tab is shown. */
 /* A dialog's text starts at its tabs' left edge, as one column, no wider than the dialog's room: a table in parts, as
    Help's keys list, shows there the parts that fit whole, its chevrons in the dialog's margin, clear of its text and
-   inside the room the text scrolls in where it is taller than the window. */
+   inside the room the text scrolls in where it is taller than the window, its scroll mark at its right (3387 A). */
+.subwindow .dialog-frame {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .subwindow .tab-looks {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, max-content);
@@ -803,7 +843,7 @@ body {
 /* Under a dialog's tabs, as Help's, its text starts in the column of its first tab's label: the list's cursor mark and
    the gap after it stand left of that column, the tab's border and its one cell of the tabs' type right of the tabs'
    edge (2478 B). Its first line, under the tabs, is left to the tabs' More marks, as a page's tab box's is (3303 A). */
-.subwindow .tabs-row + .tab-looks {
+.subwindow .tabs-row + .dialog-frame > .tab-looks {
   margin-top: calc(var(--glass-line) - var(--gap));
   margin-left: calc(
     var(--hairline) + var(--tab-size) * var(--glass-advance) - var(--cursor-mark-width) - var(--table-gap) -
@@ -847,7 +887,7 @@ body {
   max-width: calc(100vw - var(--anchor-left));
   max-height: min(var(--dropdown-most-height), var(--anchor-room));
   padding: var(--dropdown-padding);
-  overflow: auto;
+  display: flex;
   border: var(--hairline) solid var(--glass-ink);
   border-radius: 0;
   box-shadow: none;

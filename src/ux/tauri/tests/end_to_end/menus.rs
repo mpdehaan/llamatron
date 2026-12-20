@@ -24,7 +24,7 @@ use crate::constants::{
     DOWN, ENTER, KEYS_LIST_PICTURE, LIT, RIGHT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO, UP,
 };
 use crate::tour::{picture_path, UiTour};
-use crate::{UiDoorStep, UiPageDoor, UiSubwindowShown};
+use crate::{UiDoorStep, UiMarkScroll, UiPageDoor, UiScrolledPlace, UiSubwindowShown};
 
 /// The title of Help, whose first tab is the keys list.
 const KEYS_LIST: &str = "Help";
@@ -118,8 +118,8 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     );
 }
 
-/// On a page: F1 opens the keys list boxed inside the glass, whose picture is saved, and so does the top bar's Keys
-/// button; ESC closes it, then the page.
+/// On a page: F1 opens the keys list boxed inside the glass, whose picture is saved, its scroll mark shown only where
+/// it is taller than the dialog, and so does the top bar's Keys button; ESC closes it, then the page.
 pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(
     tour: &mut UiTour,
 ) {
@@ -148,6 +148,9 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
     let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(is_keys_list(&shown), format!("F1 opens {shown:?}"));
     let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYS_LIST_PICTURE) });
+    let marked: UiMarkScroll =
+        tour.ask(&UiDoorStep::ScrollMark { place: UiScrolledPlace::Dialog, across: false });
+    tour.expect(marked.is_right(), format!("the keys list's scroll mark: {marked:?}"));
     tour.press(&["Escape"]);
     let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(closed.is_none(), "ESC leaves the keys list open");

@@ -26,10 +26,10 @@ import { FieldTable } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { PlayHead } from '../widgets/PlayHead';
-import { ScrollArrows } from '../widgets/ScrollBox';
+import { ScrollMark } from '../widgets/ScrollBox';
 import { Sections } from '../widgets/Sections';
 import { useGlassRoom } from '../widgets/room';
-import { SCROLLED_BY_ARROWS, SCROLL_AREA, TAB_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { SCROLL_AREA, SCROLL_FRAME, TAB_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
   const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
@@ -90,7 +90,7 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
           )}
         </div>
       )}
-      <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
+      <div class={`${TAB_FRAME} ${SCROLL_FRAME}`} ref={frame}>
         <div class={kind} ref={box}>
           {details.opening && <Drawing shown={details.opening} cursor={details.cursor} />}
           {(details.list || details.groups.length > 0 || details.table) && (
@@ -119,7 +119,7 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
           {hasSections && details.closing && <Drawing shown={details.closing} cursor={details.cursor} />}
           {hasPlayHead(details) && <PlayHead />}
         </div>
-        <ScrollArrows />
+        <ScrollMark />
       </div>
       {details.buttons.length > 0 && (
         <div class="page-buttons">

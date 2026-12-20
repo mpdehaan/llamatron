@@ -301,7 +301,7 @@ pub enum UiDoorStep {
     Boxes,
     Cursor,
     ScrollGrid,
-    ScrollArrow { down: bool, count: u32 },
+    ScrollMark { place: UiScrolledPlace, across: bool },
     Names,
     Pluses,
     Gaps,
@@ -333,6 +333,38 @@ pub struct UiSubwindowShown {
     pub width: f64,
     pub height: f64,
     pub cut: Vec<String>,
+}
+
+/// A place whose area scrolls beside its scroll mark: a page's tab box, a dialog's text, Arrange's grid.
+#[cfg(test)]
+#[derive(Serialize, Debug, Clone, Copy)]
+pub enum UiScrolledPlace {
+    TabBox,
+    Dialog,
+    Arrange,
+}
+
+/// A scroll mark's block dragged along its track: whether its area holds more than it shows that way, whether the mark
+/// shows, how far the area and the block moved, in the page's pixels, and how far the glass itself scrolled.
+#[cfg(test)]
+#[derive(Deserialize, Debug)]
+pub struct UiMarkScroll {
+    pub overflows: bool,
+    pub is_shown: bool,
+    pub moved: f64,
+    pub block_moved: f64,
+    pub glass: f64,
+}
+
+#[cfg(test)]
+impl UiMarkScroll {
+    /// Whether the mark shows exactly where its area holds more than it shows, and a drag of its block moves both the
+    /// block and the area, the glass itself left in place.
+    pub fn is_right(&self) -> bool {
+        let is_dragged =
+            self.moved > 0.0 && self.block_moved > 0.0 && self.glass.abs() < f64::EPSILON;
+        self.overflows == self.is_shown && (!self.is_shown || is_dragged)
+    }
 }
 
 /// The pointer leaving a dropdown: whether it stood open as the pointer went from what it opened from onto it, and

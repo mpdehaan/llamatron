@@ -22,7 +22,7 @@ import { Icon, ICON_DRAWINGS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
 import { ScrollMark } from '../widgets/ScrollBox';
-import { SCROLL_AREA, useCursorInView, useOverflowMark } from '../widgets/scrolling';
+import { SCROLL_AREA, SCROLL_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 import { ColorDot } from './ColorDot';
 
 /** A mode icon's classes: chosen where its mode is shown, under the cursor where the keys are on the icons and the
@@ -95,7 +95,7 @@ export function Sidebar({ sidebar, drag }: { sidebar: UiSidebarDescription | nul
                 ref={box}
               />
             </div>
-            <div class="sidebar-list" ref={frame}>
+            <div class={`sidebar-list ${SCROLL_FRAME}`} ref={frame}>
               <div class={SCROLL_AREA} ref={area}>
                 <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} drag={drag} />
               </div>

@@ -15,7 +15,15 @@ import { UNSEEN_TAB, anchorBox, anchorOf } from '../shell/Subwindow';
 import { cellDots, roleClass } from '../widgets/Drawing';
 import { ACROSS, DRAG_FROM, DRAG_ONTO, LANDING_BAR } from '../widgets/dragMarks';
 import { characterSize } from '../widgets/room';
-import { COLUMN_ROW, SCROLL_AREA, SCROLL_BLOCK, SCROLL_MARK, TAB_FRAME } from '../widgets/scrolling';
+import {
+  ACROSS_MARK,
+  COLUMN_ROW,
+  SCROLL_AREA,
+  SCROLL_BLOCK,
+  SCROLL_FRAME,
+  SCROLL_MARK,
+  TAB_FRAME,
+} from '../widgets/scrolling';
 import {
   CUT,
   HALF,
@@ -47,7 +55,7 @@ const STEP = {
   Boxes: 'Boxes',
   Cursor: 'Cursor',
   ScrollGrid: 'ScrollGrid',
-  ScrollArrow: 'ScrollArrow',
+  ScrollMark: 'ScrollMark',
   Names: 'Names',
   Pluses: 'Pluses',
   Gaps: 'Gaps',
@@ -99,7 +107,7 @@ type DoorStep =
   | { step: typeof STEP.Boxes }
   | { step: typeof STEP.Cursor }
   | { step: typeof STEP.ScrollGrid }
-  | { step: typeof STEP.ScrollArrow; down: boolean; count: number }
+  | { step: typeof STEP.ScrollMark; place: UiScrolledPlace; across: boolean }
   | { step: typeof STEP.Names }
   | { step: typeof STEP.Pluses }
   | { step: typeof STEP.Gaps }
@@ -574,32 +582,55 @@ async function scrollGrid(): Promise<object> {
   return { down: grid.scrollTop, across: grid.scrollLeft, before, after: places(), rows };
 }
 
-/** A scroll arrow of the tab box clicked a number of times: whether the tab box holds more than it shows, whether its
- * arrow is shown, the lines it moved, and how far the glass itself scrolled. */
-async function scrollArrow(isDown: boolean, count: number): Promise<object> {
+/** The places whose area that scrolls a test clicks the scroll mark of, and where each is found. */
+type UiScrolledPlace = 'TabBox' | 'Dialog' | 'Arrange';
+const SCROLLED_PLACES: Record<UiScrolledPlace, string> = {
+  TabBox: `.glass:not(.leaving) .${TAB_FRAME}`,
+  Dialog: '.subwindow .dialog-frame',
+  Arrange: '.glass:not(.leaving) .arrange-frame',
+};
+
+/** How far along its track a test drags a scroll mark's block, in pixels. */
+const BLOCK_DRAG = 10;
+
+/** The scroll mark of the area that scrolls in the place a selector names (the tab box, Help's text, Arrange's grid),
+ * its block dragged down its track, or right for the mark across, as a person drags it: whether the area holds more
+ * than it shows that way, whether its mark is shown, how far the drag moved the area, how far its block moved, and how
+ * far the glass itself scrolled. */
+async function scrollMark(place: string, isAcross: boolean): Promise<object> {
   const glass = shownGlass();
-  const frame = glass?.querySelector(`.${TAB_FRAME}`);
+  const frame = document.querySelector(`${place}.${SCROLL_FRAME}, ${place} .${SCROLL_FRAME}`);
   const area = frame?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-  if (!glass || !frame) {
-    return { error: 'no tab box is on the glass' };
+  if (!glass || !frame || !area) {
+    return { error: `no area that scrolls is at ${place}` };
   }
-  const isOverflowing = !!area && area.scrollHeight > area.clientHeight + 1;
-  const arrow = frame.querySelector<HTMLElement>(`:scope > .scroll-arrows [data-scroll-rows="${isDown ? 1 : -1}"]`);
-  if (!arrow || !area || arrow.getBoundingClientRect().height === 0) {
-    return { overflows: isOverflowing, is_shown: false, rows: 0, glass: glass.scrollTop };
+  const isOverflowing = isAcross ? area.scrollWidth > area.clientWidth + 1 : area.scrollHeight > area.clientHeight + 1;
+  const way = isAcross ? `.${ACROSS_MARK}` : `:not(.${ACROSS_MARK})`;
+  const track = frame.querySelector<HTMLElement>(`:scope > .${SCROLL_MARK}${way}`);
+  const block = track?.querySelector<HTMLElement>(`.${SCROLL_BLOCK}`);
+  if (!track || !block || track.getClientRects().length === 0) {
+    return { overflows: isOverflowing, is_shown: false, moved: 0, block_moved: 0, glass: glass.scrollTop };
   }
-  const row = Number.parseFloat(getComputedStyle(area).lineHeight) || 1;
-  // The rows the clicks moved the box by, from its top: keeping the cursor in view may have scrolled it, even to its
-  // end, where a down arrow has nowhere to go.
+  // From the area's start: keeping the cursor in view may have scrolled it, even to its end.
   area.scrollTop = 0;
+  area.scrollLeft = 0;
   await painted();
-  const before = area.scrollTop;
-  for (let click = 0; click < count; click += 1) {
-    clickOn(arrow);
-    await painted();
-  }
-  const rows = Math.round((area.scrollTop - before) / row);
-  return { overflows: isOverflowing, is_shown: true, rows, glass: glass.scrollTop };
+  const startOf = () => (isAcross ? area.scrollLeft : area.scrollTop);
+  const blockAt = () => (isAcross ? block.getBoundingClientRect().left : block.getBoundingClientRect().top);
+  const [before, blockBefore] = [startOf(), blockAt()];
+  const [x, y] = middle(block);
+  const [toX, toY] = isAcross ? [x + BLOCK_DRAG, y] : [x, y + BLOCK_DRAG];
+  pointer('pointerdown', block, x, y);
+  pointer('pointermove', block, toX, toY);
+  pointer('pointerup', block, toX, toY);
+  await painted();
+  return {
+    overflows: isOverflowing,
+    is_shown: true,
+    moved: startOf() - before,
+    block_moved: blockAt() - blockBefore,
+    glass: glass.scrollTop,
+  };
 }
 
 /** Whether an element shows at its middle, nothing drawn over it there. */
@@ -1638,8 +1669,8 @@ async function answer(step: AnsweredStep): Promise<unknown> {
       return focused();
     case STEP.ScrollGrid:
       return scrollGrid();
-    case STEP.ScrollArrow:
-      return scrollArrow(step.down, step.count);
+    case STEP.ScrollMark:
+      return scrollMark(SCROLLED_PLACES[step.place], step.across);
     case STEP.Names:
       return names();
     case STEP.Pluses:

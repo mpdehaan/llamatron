@@ -27,7 +27,8 @@ import { ICON_DRAWINGS, ICONS, Icon } from '../icons';
 import { ACROSS, LANDING_BAR, dragMarks, landingBeside } from '../widgets/dragMarks';
 import { Light } from '../widgets/Light';
 import { BoxPlayHead } from '../widgets/PlayHead';
-import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
+import { ScrollMark } from '../widgets/ScrollBox';
+import { AREA_END, SCROLL_AREA, SCROLL_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 /** The class of a cell of the `+` row under the scenes, which only a drag lands on: no box, and the line before the
  * drum tracks stops above it. */
@@ -313,12 +314,17 @@ function LandingBar({ arrange, drag }: { arrange: UiArrangeDescription; drag: Ui
 
 export function Arrange({ arrange, drag }: { arrange: UiArrangeDescription; drag: UiDragDescription | null }) {
   const area = useCursorInView(arrange.cursor);
+  const frame = useOverflowMark(AREA_END.Anywhere);
   const marks = { cursor: arrange.cursor, drag };
   return (
-    <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
-      <Headers arrange={arrange} marks={marks} />
-      <Scenes arrange={arrange} marks={marks} />
-      <LandingBar arrange={arrange} drag={drag} />
+    <div class={`${SCROLL_FRAME} arrange-frame`} ref={frame}>
+      <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
+        <Headers arrange={arrange} marks={marks} />
+        <Scenes arrange={arrange} marks={marks} />
+        <LandingBar arrange={arrange} drag={drag} />
+      </div>
+      <ScrollMark />
+      <ScrollMark isAcross />
     </div>
   );
 }
