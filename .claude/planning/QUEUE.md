@@ -8,8 +8,9 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
-First finish step recording and MIDI input (every note written sounding once, and any fault found in trying it);
-then the Drone synth's first mode, Drone (SYN-31, 3570 A), its notes chapter and a drawing of its tab first; then the
+Now, in lanes: Drone's swarm, then its feedback, then its machine, each heard by the user before the next (SYN-31.14,
+3584 A); and the Chorus effect's circuits, Slow first, then Quick, Shimmer, Dimensional and the Ensemble's lines, each
+heard before the next (SYN-106.5, 106.6), then the Ultrasawrus's chorus moved onto them (SYN-106.3). Then the
 Organ's held notes and live edits (the user, 2026-12-20: "on the organ I notice
 when notes are held and I adjust the drawbars the sound doesn't change until the next note, this is wrong, and
 probably indicates live editing on most every part of the system doesn't work right, including modulation via the mod
@@ -23,23 +24,11 @@ wet/dry levels as the volume goes way down as the mix is increased. I'm not sure
 discuss"); then at once the vactrol work (V below; the user: "after that, then immediately do the
 Vactrol work"); then the interface items below, in their order.
 
-Lane run 17 landed Listen following the sidebar (cc212bc4d), the double click on Stop (7fa24d509), the MIDI mark's width
-(0092357b9), MIDI keys on Arrange (690b41e22) and Munge's Clear all (c405b4fe1); decisions 7300 to 7303. A part's
-columns keeping the tab's height (3513 A) is committed on the lane branch (9c5f0976f), to land as it is, the drum
-voices' Oscillators tab a line taller (3567 A). Following the play head: Right jumps the view to the cursor and nothing
-more (3564, the user: only what was said); whether every drawing follows waits on 3565. Home's title is "Home" (3566,
-the user). Home and End in a pattern editor's drawing already go to the first and last step.
-
-Pattern editors' Home, End and following the play head (the user, 2026-12-19): "when we press 'home' on a pattern page
-if it's on an editor it should move the cursor to the first step. end should go to the last step. the pattern should
-scroll with the playhead on listen. if the cursor is off screen when this happens the cursor should reset to on screen
-if someone presses left arrow or the screen should jump to the cursor if they press right arrow (only if the cursor is
-off screen because of this scrolling with the playhead." Left puts the cursor on the step the play head is on; once the
-Listen has stopped, the play head counts as on the first step (3548 A, the user: "I had already stopped the play head so
-it could be thought of as on 0").
-Home (the user, 2026-12-19, 3536 B): Home moves the cursor to the first thing of the region the keys are in, the one
-closest to its upper left: the sidebar's first row in the sidebar, Arrange's corner cell on Arrange, a page's first
-field on a settings page; one rule for every region, in the one key table.
+Landed: a part's columns keeping the tab's height (6822c6356, 3583 A); Drone's first mode (a17a6e6c6, decisions 7400
+to 7404); Home (d8b6ba0d8); every drawing of the pattern editor following the play head on Listen (430973802, 3565 A;
+decisions 7330 to 7335). Gaps: following the play head not yet watched in the real window; Drone's labels are
+placeholders until the user names them (SYN-31.15); a live keyboard's note off arriving more than 3 ms after the next
+note on ends a joined drone 30 ms later.
 
 ## Now: the window's port, in the work lane's order
 
