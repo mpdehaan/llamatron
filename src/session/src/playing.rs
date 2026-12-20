@@ -5,11 +5,13 @@
 //! with what the status then says.
 
 use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::ids::SceneId;
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
+use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
@@ -141,6 +143,18 @@ impl SetSession {
             return None;
         };
         Some(PatternToHear { pattern: name.clone(), opened_track: visit.opened_track() })
+    }
+
+    /// A note an edit just wrote on the pattern shown, heard once by the step it starts on (1008 A, 1546 A, MIDI-1.7,
+    /// 3484 A), or, while a Listen plays, from its next time round (2937); one that cannot be heard, such as where no
+    /// sound can play, says nothing, so that writing notes never stops for it. Nothing is heard while the set's Audition
+    /// notes is off (MIDI-1.15).
+    pub(crate) fn hear_note(&mut self, start: usize) {
+        if !self.document.setlist().get(&AUDITION_NOTES) {
+            return;
+        }
+        let Some(listened) = self.pattern_to_hear() else { return };
+        self.playback.hear_note(&self.document, &listened, start).ok();
     }
 
     /// The General MIDI sound under the cursor of an instrument's sound picker open in its dropdown, by its number, with

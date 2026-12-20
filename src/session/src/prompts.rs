@@ -221,7 +221,7 @@ impl SetSession {
     }
 
     /// An operation's result applied once, its undo step made: a refusal shown; else every page open following what
-    /// it renamed or took away, its line in the status and its notice in a dialog.
+    /// it renamed or took away, the note it wrote heard, its line in the status and its notice in a dialog.
     pub(crate) fn apply_result(
         &mut self,
         result: Result<Outcome, Refused>,
@@ -232,6 +232,9 @@ impl SetSession {
             Renames::one(renamed.section, &renamed.old, &renamed.new)
         });
         self.follow_set_change(was_live, &renames);
+        if let Some(start) = outcome.heard_note {
+            self.hear_note(start);
+        }
         match outcome.status.clone() {
             Some(Status::Told(text)) => self.tell(text),
             Some(Status::Refusal(refusal)) => self.show_refusal(refusal),

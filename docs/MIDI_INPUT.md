@@ -67,9 +67,10 @@ is written. Every key held still sounds.
 
 With Audition notes on, every key held sounds on the track's instrument from
 press to release, whatever Recording is, and as loud as the key is struck. A
-note written by a click, by typing,
-by `[` and `]`, or by `Space` on the piano roll also sounds once. With
-Audition notes off, the pattern editor writes notes silently.
+note written or changed in pitch by a click, by typing, by `[` and `]`, by
+`Space` or the period's sharp or flat on the piano roll, or by a chord chosen
+in the Chord dialog also sounds once. With Audition notes off, the pattern
+editor writes notes silently.
 
 ## Trying Instruments
 

@@ -2,11 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll by keys on a melodic pattern's Roll tab, on the wizard's song: each act's key leaves the set as the
-//! session's own act there does, as one undo step, and E asks the entry size.
+//! session's own act there does, as one undo step, the period's sharp or flat heard once with Audition notes on, and E
+//! asks the entry size.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::Document;
 use llamatron_drawing::drawn::{Primitive, Role, DOTS_DOWN};
+use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
 use llamatron_model::objects::pattern::note_edits::{
@@ -15,6 +17,7 @@ use llamatron_model::objects::pattern::note_edits::{
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
+use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
@@ -30,7 +33,7 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
 use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetTable;
-use crate::window::tests::type_and_answer;
+use crate::window::tests::{choose, type_and_answer};
 
 /// The keys this file presses, each by what it does here.
 const ENTRY_SIZE_KEY: Key = Key::Character('e');
@@ -42,6 +45,10 @@ const RIGHT_KEY: Key = Key::Right;
 const SPACE_KEY: Key = Key::Space;
 const BACKSPACE_KEY: Key = Key::Backspace;
 const SPLIT_KEY: Key = Key::Character('x');
+const SHARP_OR_FLAT_KEY: Key = Key::Character('.');
+/// Audition notes on and off, as the Set page's toggle and the headphones turn it.
+pub(super) const AUDITION_ON: bool = true;
+pub(super) const AUDITION_OFF: bool = false;
 /// The step of the new set's second note, a beat on from its first.
 const STEPS_A_BEAT: usize = 4;
 
@@ -51,7 +58,7 @@ const ROLL_KEYS: [(Key, &Operation); 7] = [
     (SPACE_KEY, &PLACE_NOTE),
     (Key::Character(']'), &LENGTHEN_NOTE),
     (Key::Character('['), &SHORTEN_NOTE),
-    (Key::Character('.'), &SHARP_OR_FLAT),
+    (SHARP_OR_FLAT_KEY, &SHARP_OR_FLAT),
     (Key::Character('g'), &GRAB_NOTE),
     (SPLIT_KEY, &SPLIT_NOTE),
     (BACKSPACE_KEY, &ERASE_NOTE),
@@ -64,6 +71,46 @@ pub(super) fn on_roll() -> UiWindow {
     let mut window = on_pattern(&name);
     down_into_drawing(&mut window, tabs::ROLL);
     window
+}
+
+/// The window on the Roll with the set's Audition notes turned on or off, the cursor's step emptied of the note it is
+/// on.
+pub(super) fn on_roll_auditioning(auditions: bool) -> UiWindow {
+    let mut window = on_roll();
+    window.session.document.change_set(|set| {
+        set.set(&AUDITION_NOTES, Some(auditions)).expect("Audition notes turned on or off");
+    });
+    let document = &window.session.document;
+    let shown =
+        shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");
+    if shown.page(document).note_place().note_under_cursor.is_some() {
+        press(&mut window, &[BACKSPACE_KEY]);
+    }
+    window
+}
+
+/// Whether what a person just did is heard, Stop then ending it.
+pub(super) fn is_heard(window: &mut UiWindow) -> bool {
+    let is_heard = window.is_playing();
+    window.perform(choose(Command::Stop));
+    is_heard
+}
+
+/// The period on a note of the Roll steps it sharp or flat, which is heard once while Audition notes is on and made
+/// silently while it is off (3484 A).
+#[test]
+fn a_note_stepped_sharp_or_flat_on_the_roll_is_heard_once_only_with_audition_notes_on() {
+    let is_stepped_heard = |auditions: bool| {
+        let mut window = on_roll_auditioning(auditions);
+        press(&mut window, &[SPACE_KEY]);
+        assert_eq!(is_heard(&mut window), auditions, "the note put");
+        let before = set(&window);
+        press(&mut window, &[SHARP_OR_FLAT_KEY]);
+        assert_ne!(set(&window), before, "the note is stepped sharp or flat");
+        is_heard(&mut window)
+    };
+    assert!(is_stepped_heard(AUDITION_ON), "heard with Audition notes on");
+    assert!(!is_stepped_heard(AUDITION_OFF), "silent with Audition notes off");
 }
 
 #[test]

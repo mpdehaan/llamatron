@@ -332,6 +332,33 @@ impl Pattern {
         PATTERN_ROWS.iter().position(|name| *name == row)
     }
 
+    /// A step's value on a row, the row's blank where the pattern holds none of it.
+    fn held(&self, row: &str, step: usize) -> Data {
+        match Self::place_of(row).and_then(|place| self.rows[place].as_ref()) {
+            Some(values) => values.get(step).cloned().unwrap_or_else(|| blank(row)),
+            None => blank(row),
+        }
+    }
+
+    /// What a step plays, apart from how long and how loud: its degree, octave, sharp or flat and chord.
+    fn pitch(&self, step: usize) -> Vec<Data> {
+        PITCH_ROWS.iter().map(|row| self.held(row, step)).collect()
+    }
+
+    /// An edit of the note a step starts, made; its outcome hears the note once where the edit changed what the step
+    /// plays and the step still holds a note of its own (3484 A), so that every note written is heard by one rule.
+    pub(crate) fn edit_heard(
+        &mut self,
+        step: usize,
+        edit: impl FnOnce(&mut Pattern) -> Result<(), Refused>,
+    ) -> Result<Outcome, Refused> {
+        let before = self.pitch(step);
+        edit(self)?;
+        let holds_note = !self.held(PatternRowWords::DEGREE, step).is_null();
+        let is_written = holds_note && self.pitch(step) != before;
+        Ok(Outcome::hearing(is_written.then_some(step)))
+    }
+
     /// A row's values as held, made blank first where no step used it.
     fn row_mut(&mut self, row: &str) -> Option<&mut Vec<Data>> {
         let place = Self::place_of(row)?;

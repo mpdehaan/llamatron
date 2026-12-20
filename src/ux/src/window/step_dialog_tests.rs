@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The dialogs of a pattern's step, as a person opens and answers them on the wizard's song: H on the Roll opens the
-//! Chord dialog on the note under the cursor, the step following each change, OK keeping the chord as one undo step and
+//! Chord dialog on the note under the cursor, the step following each change and heard with Audition notes on, OK
+//! keeping the chord as one undo step and
 //! ESC putting it back; a click flips a tension and opens a Borrow scale row's fly-out, which ESC closes alone, and one
 //! click on a fly-out's row borrows it; K opens the Keyswitch dialog, a click flipping a slot; a double click flips a
 //! tension or a slot once; and the Chord dialog keeps its size as its values change.
@@ -20,7 +21,7 @@ use llamatron_session::input::key::Key;
 use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
 use super::pattern_edits_tests::press;
-use super::roll_keys_tests::on_roll;
+use super::roll_keys_tests::{is_heard, on_roll, on_roll_auditioning, AUDITION_OFF, AUDITION_ON};
 use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
 use crate::description::page::UiPageDescription;
@@ -128,6 +129,23 @@ fn h_opens_the_chord_dialog_the_step_follows_each_change_and_esc_puts_it_back() 
     press(&mut window, &[ESCAPE_KEY]);
     assert!(dialog_drawing(&mut window).is_none(), "ESC closes the dialog");
     assert_eq!(chord_at(&window, &name, step), before, "ESC puts the step's chord back");
+}
+
+/// A chord chosen in the Chord dialog writes the step's chord, which is heard once while Audition notes is on and
+/// written silently while it is off (3484 A).
+#[test]
+fn a_chord_chosen_in_the_chord_dialog_is_heard_once_only_with_audition_notes_on() {
+    let is_chosen_heard = |auditions: bool| {
+        let mut window = on_roll_auditioning(auditions);
+        press(&mut window, &[CHORD_KEY]);
+        assert_eq!(is_heard(&mut window), auditions, "the note H put");
+        let (name, step) = roll_note(&window);
+        press(&mut window, &[DOWN_KEY]);
+        assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[0])), "chosen");
+        is_heard(&mut window)
+    };
+    assert!(is_chosen_heard(AUDITION_ON), "heard with Audition notes on");
+    assert!(!is_chosen_heard(AUDITION_OFF), "silent with Audition notes off");
 }
 
 #[test]

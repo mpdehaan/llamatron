@@ -29,14 +29,6 @@ const LENGTH_ROWS: [&str; 3] = [
 ];
 
 impl Pattern {
-    /// A step's value on a row, the row's blank where the pattern holds none of it.
-    fn held(&self, row: &str, step: usize) -> Data {
-        match Self::place_of(row).and_then(|place| self.rows[place].as_ref()) {
-            Some(values) => values.get(step).cloned().unwrap_or_else(|| blank(row)),
-            None => blank(row),
-        }
-    }
-
     /// Put a value on a step with no check, for a value another step of this pattern already held; a blank on a row the
     /// pattern holds none of leaves it so.
     fn hold(&mut self, row: &str, step: usize, value: Data) {
@@ -57,11 +49,6 @@ impl Pattern {
     /// The rows that make a step's note, which a rest holds none of.
     fn sound_rows() -> impl Iterator<Item = &'static str> {
         PATTERN_ROWS.iter().copied().filter(|row| !is_held_by_rest(row))
-    }
-
-    /// What a step plays, apart from how long and how loud: its degree, octave, sharp or flat and chord.
-    fn pitch(&self, step: usize) -> Vec<Data> {
-        PITCH_ROWS.iter().map(|row| self.held(row, step)).collect()
     }
 
     /// The steps that hold a note of their own, leaving out a step that only grabs one.

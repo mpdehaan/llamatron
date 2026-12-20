@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll's commands, on a pattern's Roll tab (what a key does on the
-//! roll's cell is the session's): a note put of the entry size where the cursor is and heard once, `[` and `]` shorten
-//! and lengthen it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G
-//! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.
-//! Each change is the model's operation, one step of the set's history; a refusal is shown as every refusal is.
+//! roll's cell is the session's): a note put of the entry size where the cursor is, `[` and `]` shorten and lengthen
+//! it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G grabs it, E
+//! asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog. Each change
+//! is the model's operation, one step of the set's history, a note whose pitch it wrote heard as its outcome says; a
+//! refusal is shown as every refusal is.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Target};
@@ -20,8 +21,8 @@ use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first, unheard,
-    /// where there is none.
+    /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first where
+    /// there is none.
     pub(crate) fn pick_chord_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let place = shown.page(&self.session.document).note_place();
@@ -52,12 +53,9 @@ impl UiWindow {
         self.run_on_cell(operation, Target::Note(place.clone())).then_some(place)
     }
 
-    /// Space or ENTER: a note put where the cursor is and heard once, or the note there taken away.
+    /// Space or ENTER: a note put where the cursor is, or the note there taken away.
     pub(crate) fn place_note(&mut self) {
-        let put = self.act_on_roll(&PLACE_NOTE).filter(|place| place.note_under_cursor.is_none());
-        if let Some(place) = put {
-            self.hear_note(place.step);
-        }
+        self.act_on_roll(&PLACE_NOTE);
     }
 
     /// Sharp or flat: the note under the cursor stepped sharp or flat, the cursor following it to its new pitch.

@@ -11,8 +11,8 @@ use crate::objects::ids::{SceneId, TrackId};
 use crate::pages::lists::ListRowId;
 
 /// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, the
-/// item of a list it renamed, which every page open on it follows, and what it asks the program to do, where it gives
-/// them.
+/// item of a list it renamed, which every page open on it follows, what it asks the program to do, and the note whose
+/// pitch it wrote, by the step of the pattern shown it starts on, to be heard once, where it gives them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub focus_after: Option<FocusAfter>,
@@ -20,6 +20,7 @@ pub struct Outcome {
     pub notice: Option<Dialog>,
     pub renamed: Option<Renamed>,
     pub request: Option<ProgramRequest>,
+    pub heard_note: Option<usize>,
 }
 
 /// What only the program can do, asked of it by an operation once applied: the system's chooser asking where to save
@@ -92,6 +93,11 @@ impl Outcome {
     /// The outcome moving the focus to a step, where it gives one.
     pub fn at_step(step: Option<usize>) -> Outcome {
         Outcome { focus_after: step.map(FocusAfter::Step), ..Outcome::default() }
+    }
+
+    /// The outcome hearing a note once by the step it starts on, where it gives one.
+    pub fn hearing(step: Option<usize>) -> Outcome {
+        Outcome { heard_note: step, ..Outcome::default() }
     }
 
     /// The outcome asking the program to do something.

@@ -141,8 +141,9 @@ pub(crate) fn note_sizes(scope: &mut EditScope<'_>, name: &str) -> Option<NoteSi
     Some(NoteSizes { step, entry })
 }
 
-/// An edit of the pattern a request's note place names, through the pattern's own methods; nothing for a request of
-/// anything else or a pattern the set does not hold.
+/// An edit of the pattern a request's note place names, through the pattern's own methods, the note the cursor is on,
+/// else the one put on its step, heard where its pitch was written; nothing for a request of anything else or a pattern
+/// the set does not hold.
 fn on_note(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -153,8 +154,8 @@ fn on_note(
     let Some(pattern) = scope.setlist.pattern_mut(&place.name) else {
         return Ok(Outcome::default());
     };
-    edit(pattern, place, sizes)?;
-    Ok(Outcome::default())
+    let start = place.note_under_cursor.unwrap_or(place.step);
+    pattern.edit_heard(start, |pattern| edit(pattern, place, sizes))
 }
 
 /// A note dragged, made on the pattern as it stood when the drag began.

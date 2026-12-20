@@ -201,11 +201,8 @@ impl UiWindow {
             return self.ask_on_row(at, question);
         }
         if edit.rows.changes() {
-            let writes_pitch = edit.rows.writes_pitch();
             let write = StepWrite { name: at.name.clone(), step: at.step, rows: edit.rows };
-            if self.run_on_cell(&WRITE_STEP, Target::Step(write)) && writes_pitch {
-                self.hear_note(at.step);
-            }
+            self.run_on_cell(&WRITE_STEP, Target::Step(write));
         }
         if let Some(refusal) = edit.refusal {
             self.session.show_refusal(refusal);

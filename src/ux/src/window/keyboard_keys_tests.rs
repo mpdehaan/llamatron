@@ -30,7 +30,7 @@ use super::kit_keys_tests::on_kit;
 use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
 };
-use super::roll_keys_tests::on_roll;
+use super::roll_keys_tests::{on_roll, AUDITION_OFF, AUDITION_ON};
 use super::*;
 use crate::looks::bespoke::pattern::shown_pattern;
 
@@ -45,9 +45,6 @@ const SENT_CHANNEL: u8 = 0;
 const OTHER_CHANNEL: i64 = 2;
 /// Chords enabled, as the Set page's toggle turns them on.
 const CHORDS_ON: bool = true;
-/// Audition notes on and off, as the Set page's toggle and the headphones turn it.
-const AUDITION_ON: bool = true;
-const AUDITION_OFF: bool = false;
 
 /// A key pressed, as a keyboard sends it.
 fn pressed(note: u8) -> KeyMessage {
