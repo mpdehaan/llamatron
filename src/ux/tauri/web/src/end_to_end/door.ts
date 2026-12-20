@@ -20,6 +20,7 @@ import {
   CUT,
   HALF,
   brokenRules,
+  charactersDrawnAlone,
   cursorValueReads,
   dialogTabsWhole,
   fieldBoxes,
@@ -1140,7 +1141,7 @@ async function typeFilter(text: string): Promise<object> {
 }
 
 /** A text typed into the box of the dialog open, in place of its text, as a person selects it all and types; the box's
- * text after. */
+ * text after, and the kinds of element that join its characters into one sign (rule 31). */
 async function typeBox(text: string): Promise<object> {
   const box = document.querySelector<HTMLInputElement>('.subwindow .dialog-box');
   if (!box) {
@@ -1151,7 +1152,7 @@ async function typeBox(text: string): Promise<object> {
   box.dispatchEvent(new Event('input', { bubbles: true }));
   await lastAnswer;
   await painted();
-  return { text: box.value };
+  return { text: box.value, joined: charactersDrawnAlone() };
 }
 
 /** The sidebar's filter box's text, all of it selected, the caret in the box. */

@@ -6,7 +6,7 @@
 //! before the row under the pointer; every tab of both sides of a track's page shows its own rows;
 //! a tab's columns move in blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box,
 //! a drag on a gauge changes its value, a double click on a gauge or a stepped number opens its box, a stepped value
-//! moves no field, a click where nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab
+//! moves no field, letters typed into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab
 //! box taller than the glass shows text arrows that scroll it a line. In the real window alone: a key pressed while
 //! the page slides in acts at once.
 
@@ -21,7 +21,7 @@ use llamatron_ux::testing::constants::{
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, LEFT, RIGHT, UNDO, UP};
+use crate::constants::{DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, ENTER, LEFT, RIGHT, UNDO, UP};
 use crate::lists::UiSidebarShown;
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
@@ -51,6 +51,11 @@ const GAUGE: &str = "Loudness";
 /// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Octave, only
 /// stepped.
 const SET_PAGE_NUMBERS: [(&str, &str); 2] = [("Song", "Tempo"), ("Set", "Octave")];
+/// The set's page's tab holding the set's Description, a box of several lines, and a text typed into it holding each
+/// pair of letters a type joins into one sign: "ff", "fl" and "fi".
+const DESCRIPTION_TAB: &str = "Set";
+const DESCRIPTION: &str = "Description";
+const JOINED_LETTERS: &str = "Off, flat fifths";
 /// A switch on a track's page's first tab.
 const SWITCH: &str = "Mute";
 /// The keys that make the glass's type a size larger and smaller, and ESC, by the web engine's names.
@@ -273,6 +278,29 @@ pub(crate) fn a_double_click_on_a_number_opens_its_box_with_the_caret_in_it(tour
         tour.click(tab);
         double_click_opens_its_box(tour, label);
     }
+}
+
+/// A box's text once typed into, and the kinds of element that join its characters into one sign.
+#[derive(Deserialize)]
+struct UiTypedBox {
+    text: String,
+    joined: Vec<String>,
+}
+
+/// On the set's page: letters a type joins into one sign, typed into the set's Description, its box of several lines,
+/// are each drawn as themselves, and no element of the page joins them; ESC leaves the box with the text, which Undo
+/// takes out again.
+pub(crate) fn letters_typed_into_a_box_are_each_drawn_alone(tour: &mut UiTour) {
+    tour.click(DESCRIPTION_TAB);
+    tour.click(DESCRIPTION);
+    tour.press(&[ENTER]);
+    let typed: UiTypedBox = tour.ask(&UiDoorStep::TypeBox { text: JOINED_LETTERS.into() });
+    tour.expect(
+        typed.text == JOINED_LETTERS,
+        format!("the Description's box holds {:?}", typed.text),
+    );
+    tour.expect(typed.joined.is_empty(), format!("{:?} join {JOINED_LETTERS}", typed.joined));
+    tour.press(&[ESCAPE_KEY, UNDO]);
 }
 
 /// A double click on a field by its label gives its box the caret, and ESC closes the box.

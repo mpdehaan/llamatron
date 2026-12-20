@@ -431,7 +431,11 @@ function naturalWidth(element: HTMLElement): number {
     position: 'absolute',
     visibility: 'hidden',
     whiteSpace: 'pre',
-    font: style.font,
+    // Each part of the font by itself: the engine gives the whole font as no text while its ligatures are off.
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontStyle: style.fontStyle,
+    fontWeight: style.fontWeight,
     letterSpacing: style.letterSpacing,
     textTransform: style.textTransform,
     fontFeatureSettings: style.fontFeatureSettings,
@@ -911,6 +915,23 @@ function textOnDrawingsShapes(drawing: HTMLElement): string[] {
   return [...lineHeightProblems(drawing, cells), ...offProblem, ...cursorOutlineProblems(layer, placed, cells)];
 }
 
+/** What an element that draws each character as itself says of its ligatures: none joins letters, and contextual
+ * alternates, which join nothing, stay. */
+const NO_LIGATURES = 'no-common-ligatures no-discretionary-ligatures no-historical-ligatures';
+
+/** Rule 31: every element of the page, a box to type into as every other, draws each character as itself, never
+ * joined with the next into one sign, so that "ff" typed shows two letters; each kind of element that would join them
+ * is named once. */
+export function charactersDrawnAlone(): string[] {
+  const joining = new Set(
+    all(document.body, '*')
+      .filter((element) => getComputedStyle(element).fontVariantLigatures !== NO_LIGATURES)
+      // A drawing's shapes are SVG elements, whose class is read as an attribute.
+      .map((element) => element.getAttribute('class') || element.tagName),
+  );
+  return [...joining].map((kind) => `31: ${kind} joins characters into ligatures`);
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -1040,6 +1061,7 @@ export function brokenRules(): string[] {
     ...scrollBoxesEndOnWholeLines(glass),
     ...shapesInsideTheirDrawing(glass),
     ...textOnItsShapes(glass),
+    ...charactersDrawnAlone(),
   ];
 }
 

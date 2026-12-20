@@ -194,8 +194,6 @@
   font-family: var(--font-grid);
   font-size: var(--grid-size);
   line-height: var(--grid-line);
-  /* Each character drawn as itself, never joined with the next into one sign. */
-  font-variant-ligatures: none;
 }
 
 /* A drawing whose lines are rows notes stand on as bars, its lines and its layer of shapes as tall as such a row, and
@@ -698,7 +696,6 @@
   font-family: var(--font-grid);
   font-size: var(--grid-size);
   line-height: var(--grid-line);
-  font-variant-ligatures: none;
   white-space: pre;
   scroll-snap-align: start;
   position: relative;

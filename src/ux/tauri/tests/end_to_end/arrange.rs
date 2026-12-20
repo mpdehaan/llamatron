@@ -359,6 +359,7 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
         format!("ENTER on the corner does not open the song's page: {by_keys}"),
     );
     crate::details::a_double_click_on_a_number_opens_its_box_with_the_caret_in_it(tour);
+    crate::details::letters_typed_into_a_box_are_each_drawn_alone(tour);
     let _: Value = tour.ask(&UiDoorStep::Back);
 }
 

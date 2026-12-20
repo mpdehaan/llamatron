@@ -16,6 +16,13 @@ body {
   cursor: default;
 }
 
+/* Every character drawn as itself, never joined with the next into one sign (the glass's type joins "ff", "fi" and
+   "fl"), in every element: a box to type into takes its type's settings from the engine's own style, never from the
+   page around it. A contextual alternate joins nothing and stays, such as the labels' colon raised after capitals. */
+* {
+  font-variant-ligatures: no-common-ligatures no-discretionary-ligatures no-historical-ligatures;
+}
+
 /* The case shows round the panels, the same margin on every side; never smaller than the window's least size, in a
    view smaller still cut at its right and foot. */
 #window {
