@@ -40,6 +40,12 @@ impl Playback {
         &self.keys
     }
 
+    /// Stop the keys' sender as a failing backend stops it, for a test that the next key starts it again.
+    #[cfg(feature = "testing")]
+    pub fn stop_keys_sender(&mut self) {
+        self.keys.stop_sender();
+    }
+
     /// Sound a key of a MIDI keyboard on an instrument until it is let go, as hard as it was struck; refused where the
     /// instrument cannot sound.
     pub fn press_key(

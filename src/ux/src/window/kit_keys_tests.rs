@@ -28,7 +28,7 @@ use crate::window::tests::type_and_answer;
 /// The keys this file presses, each by what it does here.
 const BLANK_PATTERN_KEY: Key = Key::Character('b');
 const HEAR_VOICE_KEY: Key = Key::Character('h');
-const INSTRUMENT_KEY: Key = Key::Character('i');
+pub(super) const INSTRUMENT_KEY: Key = Key::Character('i');
 
 /// The web engine's names of the keys the tests press.
 const DOWN_KEY: Key = Key::Down;

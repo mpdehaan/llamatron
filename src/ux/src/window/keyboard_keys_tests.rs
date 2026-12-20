@@ -24,15 +24,19 @@ use llamatron_model::objects::setlist::midi_input::{
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_playback::realtime::held_keys::SoundingKey;
 use llamatron_playback::realtime::keyboard::KeyMessage;
+use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
+use llamatron_strings::synths::MSG_FILTER_TAB;
 
-use super::kit_keys_tests::on_kit;
+use super::kit_keys_tests::{on_kit, INSTRUMENT_KEY};
 use super::pattern_edits_tests::{
     down_into_drawing, melodic_pattern, on_pattern, operated, press, set, wizard_song,
 };
 use super::roll_keys_tests::{on_roll, AUDITION_OFF, AUDITION_ON};
 use super::*;
+use crate::description::details::UiFieldControl;
 use crate::looks::bespoke::pattern::shown_pattern;
+use crate::testing::constants::TEST_TRACK;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -399,6 +403,61 @@ fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor(
         assert!(sounding(reader.window()).is_empty(), "{place:?}: the key let go ends");
     }
     assert_eq!(set(reader.window()), before, "nothing is written");
+}
+
+/// Whether a key pressed on the page the reader shows sounds through a running sender while it is held, and ends once
+/// it is let go.
+fn is_key_heard(reader: &mut UiDescriptionReader) -> bool {
+    reader.take_midi_key(pressed(G));
+    let is_heard = sounding(reader.window()) == [struck(G)]
+        && reader.window().session.playback.held_keys().is_sending();
+    reader.take_midi_key(released(G));
+    is_heard && sounding(reader.window()).is_empty()
+}
+
+/// On a track's Instrument side a key sounds the track's instrument however the page was reached: opened from
+/// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid.
+#[test]
+fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
+    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(is_key_heard(&mut reader), "opened from Arrange");
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    assert!(is_key_heard(&mut reader), "after a tab change");
+    let gauge = reader.details().and_then(|page| {
+        let mut gauges =
+            page.fields().filter(|field| matches!(field.control, UiFieldControl::Gauge { .. }));
+        gauges.next().map(|field| field.label.clone())
+    });
+    let gauge = gauge.expect("the Filter tab has a gauge");
+    assert!(reader.click(&gauge, UiClickCount::Single));
+    let before = set(reader.window());
+    reader.press(Key::Character(']'));
+    assert_ne!(set(reader.window()), before, "the setting steps");
+    assert!(is_key_heard(&mut reader), "after an edit");
+    let mut from_kit = UiDescriptionReader::of(on_kit());
+    from_kit.press(INSTRUMENT_KEY);
+    assert!(
+        matches!(from_kit.window().page_address(), PageAddress::Track { .. }),
+        "I opens the track"
+    );
+    assert!(is_key_heard(&mut from_kit), "by I from a kit pattern");
+}
+
+/// A key on a track's page whose keys' sender has stopped, as a failing backend stops it, starts the sender again
+/// and sounds, where it sounded nothing until another track's instrument was played.
+#[test]
+fn a_key_after_the_keys_sender_stopped_starts_it_again_and_sounds() {
+    let (mut window, _) = on_rows(MidiRecording::Off);
+    let (track, _) = track_with_clip(&window);
+    window.show_arrange();
+    assert!(window.open(PageAddress::Track { track }), "the track's page opens");
+    window.take_key(pressed(G));
+    window.take_key(released(G));
+    window.session.playback.stop_keys_sender();
+    assert!(!window.session.playback.held_keys().is_sending(), "the sender has stopped");
+    assert!(is_key_heard(&mut UiDescriptionReader::of(window)), "after the sender stopped");
 }
 
 /// `]` on a step's Degree in the rows view writes its note, which is heard once while Audition notes is on and is

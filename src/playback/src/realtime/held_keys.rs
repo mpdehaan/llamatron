@@ -61,8 +61,8 @@ pub struct HeldKeys {
 
 impl HeldKeys {
     /// Sound a key on an instrument until it is let go, the instrument's sound as the set now holds it; a key that
-    /// sounds already is struck again. Every key sounding on another instrument is let go first. Refused where the
-    /// sender does not start or the instrument's sound cannot be compiled.
+    /// sounds already is struck again. Every key sounding on another instrument is let go first, and a sender that has
+    /// stopped is started again. Refused where the sender does not start or the instrument's sound cannot be compiled.
     pub fn press(
         &mut self,
         document: &Document,
@@ -70,9 +70,10 @@ impl HeldKeys {
         key: SoundingKey,
     ) -> Result<(), String> {
         let found = key_route(document, listened)?;
+        self.open_on(&found.route)?;
         if self.route.as_ref() != Some(&found.route) {
             self.release_all();
-            self.open_on(&found.route)?;
+            self.route = Some(found.route.clone());
             self.choose_program_and_pan(&found.route);
         }
         self.ready_sound(document, &found)?;
@@ -112,7 +113,8 @@ impl HeldKeys {
         key_route(document, listened).ok()?.sound
     }
 
-    /// The sender open on a route's port, started afresh where it is open on another or has stopped.
+    /// The sender open on a route's port, started afresh where it is open on another or has stopped; a sender started
+    /// afresh sounds no key and has been sent no route's program.
     fn open_on(&mut self, route: &TrackOutput) -> Result<(), String> {
         let port = opened_port(&route.port);
         let is_open = self.sender.as_ref().is_some_and(BackendSender::is_running);
@@ -120,11 +122,26 @@ impl HeldKeys {
             if let Some(mut sender) = self.sender.take() {
                 sender.close();
             }
+            self.sounding.clear();
+            self.route = None;
             self.sender = Some(BackendSender::start(std::slice::from_ref(&port))?);
             self.port = Some(port);
         }
-        self.route = Some(route.clone());
         Ok(())
+    }
+
+    /// Stop the keys' sender as the backend's thread stops when it fails, for a test that the next key starts it again.
+    #[cfg(feature = "testing")]
+    pub fn stop_sender(&mut self) {
+        if let Some(sender) = self.sender.as_mut() {
+            sender.close();
+        }
+    }
+
+    /// Whether the keys' sender is open and running, for a test of what the keys sound through.
+    #[cfg(feature = "testing")]
+    pub fn is_sending(&self) -> bool {
+        self.sender.as_ref().is_some_and(BackendSender::is_running)
     }
 
     /// The program and the pan a route chooses, sent before its first key.
