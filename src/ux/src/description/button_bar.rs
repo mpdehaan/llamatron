@@ -36,11 +36,20 @@ pub struct UiBarButton {
 pub struct UiButtonFace {
     pub icon: Icon,
     pub text: String,
+    /// The cells of the widest text a face whose text changes can show, whose room its text takes whatever it shows, so
+    /// that its button keeps its width; none for a face whose text never changes.
+    pub widest_cells: Option<u32>,
 }
 
 impl UiButtonFace {
     pub(crate) fn from_face(face: ButtonFace) -> Box<UiButtonFace> {
-        Box::new(UiButtonFace { icon: face.icon, text: face.text.to_string() })
+        Box::new(UiButtonFace { icon: face.icon, text: face.text.to_string(), widest_cells: None })
+    }
+
+    /// The face, its text taking the room of the widest of the texts it can show.
+    pub(crate) fn with_room_of(mut self: Box<Self>, widest_cells: u32) -> Box<UiButtonFace> {
+        self.widest_cells = Some(widest_cells);
+        self
     }
 }
 

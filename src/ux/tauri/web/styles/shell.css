@@ -800,6 +800,12 @@ body {
   gap: calc(var(--glass-cell) / 2);
 }
 
+/* A face's text that changes, as the MIDI mark's word, takes the room of the widest text it can show, so that its
+   button keeps its width; a face whose text never changes sets no room and takes its text's. */
+.button-face .face-text {
+  min-width: calc(var(--face-cells, 0) * 1ch);
+}
+
 .page-marks .button-face .icon {
   width: auto;
   height: var(--tab-size);

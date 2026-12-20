@@ -6,7 +6,7 @@
 // under the pointer; greyed where it does not apply, dim in the greyed ink where it is idle yet still pressed as any
 // other (Save while nothing is unsaved), lit where it is on already, ringed where the keys' cursor is on it; a gap
 // before each group. A press sends the action; whether it does anything is Rust's to say.
-import { AvailabilityValues, type Command, type UiBarButton } from '../generated/descriptions';
+import { AvailabilityValues, type Command, type UiBarButton, type UiButtonFace } from '../generated/descriptions';
 import { ICON_DRAWINGS, Icon } from '../icons';
 
 function buttonClass(button: UiBarButton, cursor: Command | null): string {
@@ -20,6 +20,14 @@ function buttonClass(button: UiBarButton, cursor: Command | null): string {
   return ['bar-button', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
+/** The style sheet's token of the characters of the widest text a face can show, whose room its text takes. */
+const FACE_CELLS_TOKEN = '--face-cells';
+
+/** A face's room: the widest text it can show, where its text changes; nothing for a face whose text never does. */
+function faceRoom(face: UiButtonFace): Record<string, number> {
+  return face.widest_cells === null ? {} : { [FACE_CELLS_TOKEN]: face.widest_cells };
+}
+
 export function ButtonBar({ buttons, cursor = null }: { buttons: UiBarButton[]; cursor?: Command | null }) {
   return (
     <nav class="button-bar">
@@ -30,7 +38,9 @@ export function ButtonBar({ buttons, cursor = null }: { buttons: UiBarButton[]; 
             {button.face && (
               <span class="button-face">
                 <Icon icon={ICON_DRAWINGS[button.face.icon]} />
-                {button.face.text}
+                <span class="face-text" style={faceRoom(button.face)}>
+                  {button.face.text}
+                </span>
               </span>
             )}
             <span class="button-word">{button.title}</span>

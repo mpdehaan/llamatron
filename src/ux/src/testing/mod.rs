@@ -338,6 +338,14 @@ impl UiDescriptionReader {
         faces.map(|face| (face.icon, face.text.clone())).collect()
     }
 
+    /// The cells of room a mark of a command keeps for its word, the widest it can show; none where the page shows no
+    /// such mark or its word never changes.
+    pub fn mark_room(&self, command: Command) -> Option<u32> {
+        let marks = self.details().into_iter().flat_map(|details| &details.marks);
+        let mut marks = marks.filter(|mark| mark.action == command);
+        marks.find_map(|mark| mark.face.as_ref()?.widest_cells)
+    }
+
     /// Whether the page shows a mark of a command dim, as what it shows is off.
     pub fn is_mark_dim(&self, command: Command) -> bool {
         let marks = self.details().into_iter().flat_map(|details| &details.marks);

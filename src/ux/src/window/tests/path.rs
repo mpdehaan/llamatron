@@ -130,8 +130,11 @@ fn the_top_bars_back_stands_after_back_to_arrange_greyed_where_esc_does_nothing_
         );
         let button = buttons.into_iter().find(|button| button.action == Command::Back);
         let face = button.as_ref().and_then(|button| button.face.as_deref().cloned());
-        let expected_face =
-            UiButtonFace { icon: Icon::ArrowLeft, text: MSG_WINDOW_BACK_FACE.into() };
+        let expected_face = UiButtonFace {
+            icon: Icon::ArrowLeft,
+            text: MSG_WINDOW_BACK_FACE.into(),
+            widest_cells: None,
+        };
         assert_eq!(face, Some(expected_face), "the arrow, then its text");
         button.map(|button| button.availability)
     };

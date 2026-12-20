@@ -19,6 +19,7 @@ use llamatron_strings::text::labels::{
 use super::kit_keys_tests::on_kit;
 use super::pattern_edits_tests::{down_into_drawing, melodic_pattern, on_pattern, wizard_song};
 use super::*;
+use crate::looks::details::cells;
 use crate::testing::UiDescriptionReader;
 
 /// A reader of the window on a melodic pattern's rows view, the set as a new set starts.
@@ -64,6 +65,25 @@ fn a_click_on_the_midi_mark_steps_recording_through_its_ways() {
         assert_eq!(reader.marks()[0], (Icon::MidiPort, word.to_string()));
         assert_eq!(reader.is_mark_dim(Command::MidiRecording), way == MidiRecording::Off);
     }
+}
+
+/// The MIDI mark keeps the room of its widest word, CURSOR, whichever of its ways it shows, so that it never changes
+/// width as a click steps it; the headphones keep the room of their one word.
+#[test]
+fn the_midi_mark_keeps_the_room_of_its_widest_word_through_every_way() {
+    let mut reader = on_melodic_pattern();
+    let words = [
+        MSG_RECORDING_OFF_MARK,
+        MSG_STEP_RECORDING_MARK,
+        MSG_CONTINUOUS_STEP_RECORDING_MARK,
+        MSG_CURSOR_RECORDING_MARK,
+    ];
+    let widest = words.iter().map(|word| cells(word)).max();
+    for _ in words {
+        assert_eq!(reader.mark_room(Command::MidiRecording), widest, "{:?}", reader.marks());
+        assert!(reader.click_mark(Command::MidiRecording));
+    }
+    assert_eq!(reader.mark_room(Command::AuditionNotes), Some(cells(MSG_AUDITION_MARK)));
 }
 
 /// A click on the headphones turns Audition notes off, the headphones slashed, and a second turns it back on.

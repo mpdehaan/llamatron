@@ -22,18 +22,19 @@ use crate::commands::outcome::Outcome;
 /// How far a click steps Recording along its ways, after the last back to the first.
 const NEXT_WAY: i64 = 1;
 
-/// A mark the pattern editor shows of a setting of the set: the command a click on it gives, and what it shows as the
-/// set stands.
+/// A mark the pattern editor shows of a setting of the set: the command a click on it gives, what it shows as the set
+/// stands, and every text it can show, whose widest it takes the room of whatever it shows.
 #[derive(Clone, Copy)]
 pub struct SetMark {
     pub command: Command,
     pub face: fn(&Setlist) -> ButtonFace,
+    pub texts: fn() -> Vec<&'static str>,
 }
 
 /// The pattern editor's marks at its upper right, in order: the MIDI port with Recording's word, then the headphones.
 pub static PATTERN_MARKS: [SetMark; 2] = [
-    SetMark { command: Command::MidiRecording, face: recording_face },
-    SetMark { command: Command::AuditionNotes, face: audition_face },
+    SetMark { command: Command::MidiRecording, face: recording_face, texts: recording_texts },
+    SetMark { command: Command::AuditionNotes, face: audition_face, texts: audition_texts },
 ];
 
 /// A click on the MIDI mark: Recording stepped to its next way, after Cursor back to Off.
@@ -59,6 +60,16 @@ impl MidiRecording {
 /// The MIDI mark: the port's picture and Recording's word.
 fn recording_face(setlist: &Setlist) -> ButtonFace {
     ButtonFace { icon: Icon::MidiPort, text: setlist.get(&MIDI_RECORDING).mark_word() }
+}
+
+/// Every word the MIDI mark can show, one for each of Recording's ways.
+fn recording_texts() -> Vec<&'static str> {
+    MidiRecording::ALL.iter().map(|way| way.mark_word()).collect()
+}
+
+/// The one text the headphones show.
+fn audition_texts() -> Vec<&'static str> {
+    vec![labels::MSG_AUDITION_MARK]
 }
 
 /// The headphones, slashed while Audition notes is off.

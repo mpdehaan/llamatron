@@ -10,6 +10,7 @@ use llamatron_model::objects::setlist::midi_marks::PATTERN_MARKS;
 use llamatron_session::pattern_page::PatternShown;
 
 use crate::description::button_bar::{action_button, UiBarButton, UiButtonFace};
+use crate::looks::details::cells;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -26,16 +27,15 @@ impl UiWindow {
         self.session.document.setlist().get(&MIDI_RECORDING) != MidiRecording::Off
     }
 
-    /// The marks at the pattern editor's upper right, each showing its setting as the set stands; none where they
-    /// are hidden.
+    /// The marks at the pattern editor's upper right, each showing its setting as the set stands in the room of the
+    /// widest text it can show; none where they are hidden.
     pub(crate) fn mark_buttons(&self) -> Vec<UiBarButton> {
         let (dispatcher, setlist) = (self.dispatcher(), self.session.document.setlist());
         let marks = PATTERN_MARKS.iter().filter_map(|mark| {
             let button = action_button(&dispatcher, mark.command)?;
-            Some(UiBarButton {
-                face: Some(UiButtonFace::from_face((mark.face)(setlist))),
-                ..button
-            })
+            let widest = (mark.texts)().into_iter().map(cells).max().unwrap_or_default();
+            let face = UiButtonFace::from_face((mark.face)(setlist)).with_room_of(widest);
+            Some(UiBarButton { face: Some(face), ..button })
         });
         marks.collect()
     }
