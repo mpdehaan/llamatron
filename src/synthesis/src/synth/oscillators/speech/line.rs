@@ -1,16 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A typed line of Words read as speech sounds: its words spelled by the exceptions and the letter rules, its digits
+//! A typed line of Words read as speech sounds: its words looked up in the pronouncing dictionary, else spelled by the
+//! letter rules, its digits
 //! one at a time, a letter alone as its name, its sounds between slashes as typed, each word's stress, and a pause at
 //! each comma, full stop, question mark or exclamation mark within it (`.claude/notes/synthesis/SPEECH.md` 2).
 
 use llamatron_core::editing::value_error::ValueError;
 
-use super::constants::words::{DIGIT_WORDS, EXCEPTIONS, LETTER_NAMES};
+use super::constants::words::{DIGIT_WORDS, LETTER_NAMES};
+use super::dictionary::{pronunciation, Pronunciation};
 use super::letter_rules::sound_names_of;
 use super::sounds::{refusal_at, sounds_of_names, SpeechSound, PAUSE_NAME};
-use super::stress::{stressed_vowel, Stress};
+use super::stress::{is_function_word, stressed_vowel, Stress};
 use super::text::{MSG_STRESS_NOT_ON_VOWEL, MSG_UNCLOSED_SLASH};
 
 const SLASH: char = '/';
@@ -199,12 +201,21 @@ fn word_of(piece: Piece<'_>) -> Result<Word, ValueError> {
     }
 }
 
-/// A spelled word's sounds: its exception's where it has one, else its letter rules'.
+/// A spelled word's sounds and stresses: the pronouncing dictionary's where it lists the word, a function word taking
+/// no stress, else the letter rules' and the stress rule's.
 fn spelled_word(typed: &str) -> Word {
     let spelling = typed.to_ascii_uppercase();
-    let exception = EXCEPTIONS.iter().find(|(word, _)| *word == spelling);
-    let names = exception.map_or_else(|| sound_names_of(&spelling), |(_, names)| vec![*names]);
-    Word::by_rule(names_to_sounds(&names), Some(&spelling), emphasis_of(typed))
+    let emphasis = emphasis_of(typed);
+    match pronunciation(&spelling) {
+        Some(Pronunciation { sounds, stressed }) => {
+            let stressed = if is_function_word(&spelling) { Vec::new() } else { stressed };
+            Word { sounds, stressed, emphasis }
+        }
+        None => {
+            let sounds = names_to_sounds(&sound_names_of(&spelling));
+            Word::by_rule(sounds, Some(&spelling), emphasis)
+        }
+    }
 }
 
 /// The sounds of names a table writes, each of which is a sound's (a test holds every table to it).

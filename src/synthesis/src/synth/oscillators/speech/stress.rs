@@ -21,11 +21,17 @@ pub enum Stress {
 pub(super) fn stressed_vowel(sounds: &[SpeechSound], spelling: Option<&str>) -> Option<usize> {
     let vowels: Vec<usize> = (0..sounds.len()).filter(|&at| sounds[at].is_vowel()).collect();
     let passed_over = match (vowels.len(), spelling) {
-        (1, Some(word)) if FUNCTION_WORDS.contains(&word) => return None,
+        (1, Some(word)) if is_function_word(word) => return None,
         (count, Some(word)) if count > 1 && has_unstressed_prefix(word) => 1,
         _ => 0,
     };
     vowels.into_iter().skip(passed_over).find(|&at| !sounds[at].is_weak())
+}
+
+/// Whether a word, spelled in capitals, is one of the words of one syllable that take no stress, however the
+/// pronouncing dictionary stresses it.
+pub(super) fn is_function_word(word: &str) -> bool {
+    FUNCTION_WORDS.contains(&word)
 }
 
 /// Whether a spelling begins with a prefix the stress passes over, with more letters after it.

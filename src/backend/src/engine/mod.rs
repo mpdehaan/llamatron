@@ -23,6 +23,7 @@ use std::collections::BinaryHeap;
 
 use fading::FadeGain;
 use llamatron_synthesis::drums::HitSamples;
+use llamatron_synthesis::synth::oscillators::speech::dictionary::read_pronouncing_dictionary;
 use safety::OutputGuard;
 
 pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
@@ -97,7 +98,10 @@ const SHARED_FOR_SECONDS: f64 = 1.0;
 const FEWEST_SHARED: usize = 2;
 
 impl AudioEngine {
+    /// The engine, made where the program starts playing or exporting, away from the audio thread: the static data
+    /// the instruments read (Speech's pronouncing dictionary) is read here, never when a line is first said.
     pub fn new(rate: f64, bin: Bin) -> AudioEngine {
+        read_pronouncing_dictionary();
         AudioEngine {
             rate,
             instruments: (0..MOST_INSTRUMENTS).map(|_| None).collect(),

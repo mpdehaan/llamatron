@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Speech's reading of known lines: their words, their sounds, their stresses and their refusals.
 
-use super::constants::words::{EXCEPTIONS, LETTER_NAMES};
+use super::constants::words::LETTER_NAMES;
 use super::line::{words_of, Emphasis, Phrase, SpokenSound};
 use super::sounds::sounds_of_names;
 use super::stress::Stress;
@@ -46,9 +46,21 @@ fn note_trigger_says_every_lines_words_one_after_another() {
 }
 
 #[test]
-fn hello_is_spelled_by_the_letter_rules_and_stressed_on_its_first_syllable() {
+fn hello_is_said_as_the_dictionary_lists_it_stressed_on_its_second_syllable() {
     let hello = "hello";
-    assert_eq!(names_of(hello), "hEH'lOW");
+    assert_eq!(names_of(hello), "hAXlOW'");
+}
+
+#[test]
+fn a_word_the_dictionary_lacks_is_spelled_by_the_letter_rules_and_stressed_by_the_rule() {
+    let made_up = "blorf";
+    assert_eq!(names_of(made_up), "blAO'rf");
+}
+
+#[test]
+fn a_function_word_takes_no_stress_though_the_dictionary_stresses_it() {
+    let of = "of";
+    assert_eq!(names_of(of), "AHv");
 }
 
 #[test]
@@ -80,7 +92,7 @@ fn a_letter_alone_on_a_line_is_read_as_its_name() {
 }
 
 #[test]
-fn an_exception_is_said_as_listed_before_the_rules() {
+fn a_word_the_letter_rules_say_wrongly_is_said_as_the_dictionary_lists_it() {
     let seven = "seven";
     assert_eq!(names_of(seven), "sEH'vAXn");
 }
@@ -137,10 +149,9 @@ fn a_word_typed_in_capitals_is_emphasized_and_one_in_small_letters_is_not() {
 }
 
 #[test]
-fn every_table_s_names_are_speech_sounds() {
+fn every_letter_s_name_is_speech_sounds() {
     let place = 1;
-    let tables = EXCEPTIONS.iter().map(|(_, names)| *names);
-    for names in tables.chain(LETTER_NAMES.iter().map(|(_, names)| *names)) {
+    for (_, names) in LETTER_NAMES {
         assert!(sounds_of_names(names, place).is_ok(), "{names}");
     }
 }

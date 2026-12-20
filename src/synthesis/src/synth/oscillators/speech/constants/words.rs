@@ -1,55 +1,55 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The words Speech reads apart from the letter rules: the exceptions, the letters' and digits' names, and the
-//! prefixes and words the stress rule passes over (`.claude/notes/synthesis/SPEECH.md` 2.2).
+//! The words Speech reads apart from the letter rules: the pronouncing dictionary's sounds, the letters' and digits'
+//! names, and the prefixes and words the stress rule passes over (`.claude/notes/synthesis/SPEECH.md` 2.2).
 
-/// Whole words the letter rules say wrongly, each with the names of its sounds, looked up before the rules: the
-/// misses found by running the rules over about 400 of the commonest English words and the words of songs, the
-/// digits' words among them, each written as General American says it.
-pub(in super::super) static EXCEPTIONS: [(&str, &str); 41] = [
-    ("ABOUT", "AXbAWt"),
-    ("BEAUTIFUL", "byUWtIHfAXl"),
-    ("BUSINESS", "bIHznAXs"),
-    ("CITY", "sIHtIY"),
-    ("COLOR", "kAHlER"),
-    ("COMPANY", "kAHmpAXnIY"),
-    ("COUNTRY", "kAHntrIY"),
-    ("DEATH", "dEHTH"),
-    ("DONE", "dAHn"),
-    ("EYE", "AY"),
-    ("FAMILY", "fAEmAXlIY"),
-    ("FRIEND", "frEHnd"),
-    ("GONE", "gAOn"),
-    ("HEART", "hAArt"),
-    ("HEAVEN", "hEHvAXn"),
-    ("HEY", "hEY"),
-    ("HOUSE", "hAWs"),
-    ("HUSBAND", "hAHzbAXnd"),
-    ("JUST", "jAHst"),
-    ("LAUGH", "lAEf"),
-    ("MACHINE", "mAXSHIYn"),
-    ("MAYBE", "mEYbIY"),
-    ("MONEY", "mAHnIY"),
-    ("NUMBER", "nAHmbER"),
-    ("OCEAN", "OWSHAXn"),
-    ("OH", "OW"),
-    ("PEOPLE", "pIYpAXl"),
-    ("RIVER", "rIHvER"),
-    ("SAYS", "sEHz"),
-    ("SEVEN", "sEHvAXn"),
-    ("SON", "sAHn"),
-    ("SOUL", "sOWl"),
-    ("SUCH", "sAHCH"),
-    ("TOGETHER", "tAXgEHDHER"),
-    ("TOMORROW", "tAXmAArOW"),
-    ("TONIGHT", "tAXnAYt"),
-    ("TOUCH", "tAHCH"),
-    ("VERY", "vEHrIY"),
-    ("WOMAN", "wUHmAXn"),
-    ("YEAH", "yAE"),
-    ("ZERO", "zIYrOW"),
+/// Each sound of the CMU Pronouncing Dictionary as the dictionary writes it, with the name of the same sound here.
+/// Its unstressed AH is the weak vowel ([`DICTIONARY_WEAK_VOWEL`]).
+pub(in super::super) static DICTIONARY_SOUNDS: [(&str, &str); 39] = [
+    ("AA", "AA"),
+    ("AE", "AE"),
+    ("AH", "AH"),
+    ("AO", "AO"),
+    ("AW", "AW"),
+    ("AY", "AY"),
+    ("EH", "EH"),
+    ("ER", "ER"),
+    ("EY", "EY"),
+    ("IH", "IH"),
+    ("IY", "IY"),
+    ("OW", "OW"),
+    ("OY", "OY"),
+    ("UH", "UH"),
+    ("UW", "UW"),
+    ("B", "b"),
+    ("CH", "CH"),
+    ("D", "d"),
+    ("DH", "DH"),
+    ("F", "f"),
+    ("G", "g"),
+    ("HH", "h"),
+    ("JH", "j"),
+    ("K", "k"),
+    ("L", "l"),
+    ("M", "m"),
+    ("N", "n"),
+    ("NG", "NG"),
+    ("P", "p"),
+    ("R", "r"),
+    ("S", "s"),
+    ("SH", "SH"),
+    ("T", "t"),
+    ("TH", "TH"),
+    ("V", "v"),
+    ("W", "w"),
+    ("Y", "y"),
+    ("Z", "z"),
+    ("ZH", "ZH"),
 ];
+
+/// The dictionary's unstressed AH, and the name of the weak vowel it is here.
+pub(in super::super) const DICTIONARY_WEAK_VOWEL: (&str, &str) = ("AH", "AX");
 
 /// Each letter's name, as a letter alone on a line is read.
 pub(in super::super) static LETTER_NAMES: [(char, &str); 26] = [
@@ -81,7 +81,7 @@ pub(in super::super) static LETTER_NAMES: [(char, &str); 26] = [
     ('Z', "zIY"),
 ];
 
-/// Each digit's word, spelled through the letter rules as Wasser's PARSE.C reads a number, one digit at a time.
+/// Each digit's word, looked up as a typed word is, one digit at a time as Wasser's PARSE.C reads a number.
 pub(in super::super) static DIGIT_WORDS: [&str; 10] =
     ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"];
 

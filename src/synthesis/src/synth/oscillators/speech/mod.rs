@@ -8,6 +8,7 @@
 
 pub(crate) mod computer;
 mod constants;
+pub mod dictionary;
 pub mod frames;
 mod gauges;
 mod glottal;
@@ -239,7 +240,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Speech,
     glide: GlideSupport::PitchGlide,
     part_config: Some(&super::ONE_VOICE),
-    gain_decibels: 22.31,
+    gain_decibels: 16.91,
 };
 
 #[cfg(test)]

@@ -318,21 +318,23 @@ fn every_toy_setting_changes_what_it_says() {
     }
 }
 
-/// Where "hello" is moved, in chunks: in its vowels, and in its /h/, its one noisy consonant, which Consonants alone
-/// of the gauges moves only there.
+/// Where "hello" is moved, in chunks: in its vowels; where its weak vowel turns through /l/ toward OW, since a move of
+/// Pace changes only how fast the sound changes, and the steady OW after it hides one; and in its /h/, its one noisy
+/// consonant, which Consonants alone of the gauges moves only there.
 const IN_THE_VOWELS: usize = 28;
+const IN_THE_TURN: usize = 24;
 const IN_THE_H: usize = 6;
 
 /// Every gauge of each Mode's that the Mod Matrix moves, and the chunk it is moved at: Toy's, then the Computer's.
 const MOVED_GAUGES: [(&str, &str, usize); 11] = [
     (spec::TOY, spec::SIZE, IN_THE_VOWELS),
-    (spec::TOY, spec::PACE, IN_THE_VOWELS),
+    (spec::TOY, spec::PACE, IN_THE_TURN),
     (spec::TOY, spec::CONSONANTS, IN_THE_H),
     (spec::TOY, spec::BUZZ, IN_THE_VOWELS),
     (spec::TOY, spec::BREATH, IN_THE_VOWELS),
     (spec::TOY, spec::CLOCK, IN_THE_VOWELS),
     (spec::COMPUTER, spec::SIZE, IN_THE_VOWELS),
-    (spec::COMPUTER, spec::PACE, IN_THE_VOWELS),
+    (spec::COMPUTER, spec::PACE, IN_THE_TURN),
     (spec::COMPUTER, spec::CONSONANTS, IN_THE_H),
     (spec::COMPUTER, spec::BREATH, IN_THE_VOWELS),
     (spec::COMPUTER, spec::WIDTH, IN_THE_VOWELS),
