@@ -581,6 +581,12 @@
   overflow: hidden;
 }
 
+/* The line a field's setting declares directly under its value, such as the words a speech synth alone says. */
+.field-remark {
+  grid-column: 3 / -1;
+  white-space: pre;
+}
+
 .field .value,
 .table-row:not(.heading) .cell {
   font-family: var(--font-numbers);

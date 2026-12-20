@@ -84,7 +84,7 @@ shown.
 | Clips | A clip on Arrange | [Clips](CLIPS.md) |
 | Scales | The sidebar's second mode, `Ctrl+L` | [Scales](SCALES.md) |
 | Draws | The sidebar's fourth mode, `Ctrl+D` | [Draws](DRAWS.md) |
-| Grooves | The sidebar's sixth mode, `Ctrl+V` | [Grooves](GROOVES.md) |
+| Grooves | The sidebar's sixth mode, `Ctrl+R` | [Grooves](GROOVES.md) |
 | Mixers | The sidebar's third mode, `Ctrl+M` | [Mixers](MIXERS.md) |
 
 ## Generators

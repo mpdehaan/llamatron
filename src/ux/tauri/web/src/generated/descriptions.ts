@@ -87,7 +87,11 @@ export type UiColumnDescription = { heading: string | null, measure: UiColumnMea
 export type UiColumnFrame = "Unboxed" | "Boxed" | "Joined";
 export const UiColumnFrameValues = { Unboxed: "Unboxed", Boxed: "Boxed", Joined: "Joined", } as const;
 export type UiColumnMeasure = { label_cells: number, value_cells: number, };
-export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, };
+export type UiFieldDescription = { target: UiTargetId, label: string, value_text: string, control: UiFieldControl, source_text: string | null, is_locked: boolean, 
+/**
+ * The line directly under the field, where its setting declares one.
+ */
+remark?: string, };
 export type UiFieldTable = { columns: Array<UiListHeading>, label_cells: number, rows: Array<UiFieldTableRow>, };
 export type UiFieldTableRow = { label: string, cells: Array<UiFieldDescription | null>, remark: string | null, };
 export type UiFieldControl = { "kind": "Gauge", lit: Array<boolean>, } | { "kind": "Stepped" } | { "kind": "Choice", choices: FieldPicker | null, } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" } | { "kind": "TextArea" } & TextArea;

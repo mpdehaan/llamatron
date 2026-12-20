@@ -16,6 +16,7 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::{DragStart, TypedDigits};
 use llamatron_strings::named;
@@ -23,7 +24,9 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
+use crate::description::page::UiPageDescription;
 use crate::window::input::{UiDragPhase, UiDragStep};
+use crate::window::page_moves::{details_stops, step_along, UiPageMove};
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
@@ -97,6 +100,19 @@ impl UiWindow {
             (_, Some(key)) => self.change_field(&edit, FieldEdit::Choose(key.as_deref())),
             (Answer::Text(text), _) => self.change_field(&edit, FieldEdit::Type(&text)),
             _ => {}
+        }
+    }
+
+    /// The page's cursor moved on from a field to the next place in the page's order, as Tab leaving a box of several
+    /// lines moves it (3502 A); left on the field where it is the page's last.
+    pub(crate) fn move_past_field(&mut self, id: &FieldId) {
+        let page = self.describe_page();
+        let UiPageDescription::Details(details) = &*page else { return };
+        let field = Focus::Field(id.clone());
+        if let UiPageMove::Cursor(next) =
+            step_along(&details_stops(details), Some(&field), Key::Down)
+        {
+            self.session.navigation.trail_mut().top_mut().cursor = Some(next);
         }
     }
 

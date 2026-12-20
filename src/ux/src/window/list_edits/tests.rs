@@ -39,7 +39,7 @@ use crate::window::*;
 /// The keys this file presses, each by what it does here.
 const ADD_KEY: Key = Key::Character('a');
 const COPY_KEY: Key = Key::Character('c');
-const ADD_GROUP_KEY: Key = Key::Character('g');
+const ADD_GROUP_KEY: Key = Key::Control('j');
 const MOVE_KEY: Key = Key::Character('m');
 const RENAME_KEY: Key = Key::Character('n');
 
@@ -122,7 +122,7 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
             let before = setlist(&window);
             for key in [ADD_KEY, RENAME_KEY, COPY_KEY, MOVE_KEY, Key::Backspace, Key::Enter] {
                 press_keys(&mut window, &[key]);
-                window.session.go_back();
+                window.go_back();
             }
             assert_eq!(setlist(&window), before, "no key of the lists changes the set in {mode:?}");
             continue;

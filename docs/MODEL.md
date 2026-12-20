@@ -38,10 +38,10 @@ Under the settings stand the buttons **New**, **Open**, **Save** and
 
 ### Description and Notes
 
-The Description is one line. Press `ENTER` to type it. The Notes can be any
-length. The Notes field shows their first line. Press `ENTER` on Notes to
-type them whole in a box of several lines. OK keeps them, and Cancel or `ESC`
-leaves them as they were.
+The Description and the Notes can each be any length. The Description field
+shows every line, and the Notes field shows the first. Press `ENTER` on either
+to type in a box of several lines. OK, `ESC` or `Tab` keeps what is typed,
+and Cancel leaves it as it was. `Tab` also moves on to the next field.
 
 ### Octave Numbering
 

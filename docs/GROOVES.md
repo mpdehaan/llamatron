@@ -29,7 +29,7 @@ its page to make a version that can. A copy of `8th swing 58` is named
 
 ## Grooves List
 
-Click the sixth sidebar mode, or press `Ctrl+V`, to list the factory grooves
+Click the sixth sidebar mode, or press `Ctrl+R`, to list the factory grooves
 and the set's own.
 
 | Key | What it does |

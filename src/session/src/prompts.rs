@@ -65,17 +65,38 @@ pub enum Dropdown {
 pub enum Answered {
     Operation(Outcome),
     Page(PageQuestion, Answer),
-    Field(FieldId, Answer),
+    Field(FieldId, Answer, CursorAfter),
 }
 
-/// A reply to the prompt shown: YES, with the text its box holds where it has one, or a choice of its picker by the
+/// Where the page's cursor goes once a field's box or dropdown is answered: it stays on the field, or, a box of several
+/// lines left by Tab, moves on to the next field (3502 A).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CursorAfter {
+    Stays,
+    NextField,
+}
+
+/// A reply to the prompt shown: YES, with the text its box holds where it has one; a box of several lines left by ESC
+/// or Tab, keeping what it holds as YES does (3502 A), with where the cursor then goes; a choice of its picker by the
 /// key it stores, none for the choice that leaves a field's setting out; or a dialog of its own answered, its change
 /// applied, with the outcome to follow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reply {
     Yes,
+    Leave(CursorAfter),
     Choice(Option<String>),
     Applied(Box<Outcome>),
+}
+
+impl Reply {
+    /// Where the page's cursor goes once the reply answers a field: on to the next field where it leaves a box by Tab,
+    /// else it stays.
+    fn cursor_after(&self) -> CursorAfter {
+        match self {
+            Reply::Leave(after) => *after,
+            _ => CursorAfter::Stays,
+        }
+    }
 }
 
 impl PromptState {
@@ -119,6 +140,11 @@ impl PromptState {
         self.area
     }
 
+    /// Whether the box has several lines, which ESC and Tab leave keeping what it holds (3502 A).
+    pub fn is_area(&self) -> bool {
+        self.area.is_some()
+    }
+
     /// Whether the dialog's picker marks the choice it opens on: a field's marks its value, as on its page; the
     /// dialog's own choice marks only one its values hold.
     pub fn marks_current(&self) -> bool {
@@ -144,18 +170,20 @@ impl PromptState {
     }
 
     /// The answer a reply gives the dialog: YES, a field's choice or text, or the dialog's own choice or text stored in
-    /// its values and read back; nothing where the reply does not answer this dialog.
+    /// its values and read back, a box left as YES answers it; nothing where the reply does not answer this dialog.
     fn answer(&mut self, reply: Reply, setlist: &Setlist) -> Option<Result<Answer, Refused>> {
         let text = self.values.text();
         match (self.dialog.input(), reply) {
             (Some(DialogInput::Choice(_)), Reply::Choice(key)) => {
                 self.values.answer(&self.dialog, FieldEdit::Choose(key.as_deref()), setlist)
             }
-            (Some(DialogInput::TextInput(_)), Reply::Yes) => {
+            (Some(DialogInput::TextInput(_)), Reply::Yes | Reply::Leave(_)) => {
                 self.values.answer(&self.dialog, FieldEdit::Type(&text), setlist)
             }
             (None, Reply::Yes) => Some(Ok(Answer::Yes)),
-            (Some(DialogInput::Field { .. }), Reply::Yes) => Some(Ok(Answer::Text(text))),
+            (Some(DialogInput::Field { .. }), Reply::Yes | Reply::Leave(_)) => {
+                Some(Ok(Answer::Text(text)))
+            }
             (Some(DialogInput::Field { .. }), Reply::Choice(key)) => Some(Ok(Answer::Choice(key))),
             _ => None,
         }
@@ -307,6 +335,7 @@ impl SetSession {
             return Some(Answered::Operation(*outcome));
         }
         let mut state = self.prompt.take()?;
+        let after = reply.cursor_after();
         let answer = match state.answer(reply, self.document.setlist())? {
             Ok(answer) => answer,
             Err(refused) => {
@@ -323,10 +352,10 @@ impl SetSession {
                 Some(Answered::Page(question, answer))
             }
             Asking::Field(field) | Asking::Dropdown(Dropdown::Field(field), _) => {
-                Some(Answered::Field(field, answer))
+                Some(Answered::Field(field, answer, after))
             }
             Asking::Dropdown(Dropdown::Songs, _) => {
-                Some(Answered::Field(FieldId::CurrentSong, answer))
+                Some(Answered::Field(FieldId::CurrentSong, answer, after))
             }
         }
     }
@@ -367,7 +396,7 @@ mod tests {
         let held = session.prompt().and_then(PromptState::text);
         assert_eq!(held.as_deref(), Some(first), "the box starts with the field's value");
         session.type_in_box(typed);
-        let Some(Answered::Field(field, Answer::Text(text))) = session.answer(Reply::Yes) else {
+        let Some(Answered::Field(field, Answer::Text(text), _)) = session.answer(Reply::Yes) else {
             panic!("YES hands the field back");
         };
         assert_eq!((field, text.as_str()), (FieldId::Name, typed));

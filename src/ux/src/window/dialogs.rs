@@ -108,11 +108,18 @@ impl UiWindow {
         Some(UiPicker::new(frame, &FieldPicker::of(&row), prompt).subwindow())
     }
 
+    /// ESC as the session takes it, closing the topmost thing; a box it leaves keeping what it holds answered so.
+    pub(crate) fn go_back(&mut self) {
+        if let Some(reply) = self.session.go_back() {
+            self.answer_prompt(reply);
+        }
+    }
+
     /// Open Help on a tab, over the page whose keys it lists; with any dialog shown, F1 or F3 pressed again, close it
     /// instead.
     pub(crate) fn open_or_close_help(&mut self, tab: TabName) {
         if self.has_subwindow() {
-            return self.session.go_back();
+            return self.go_back();
         }
         self.help_lists = Some(UiHelpDialog::of(self));
         self.session.open_dialog(OpenDialog::Help(tab));

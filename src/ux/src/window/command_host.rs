@@ -63,7 +63,7 @@ impl CommandHost for UiWindow {
 
     fn navigate(&mut self, to: Move) {
         match to {
-            Move::Back => self.session.go_back(),
+            Move::Back => self.go_back(),
             Move::ToArrange => self.show_arrange(),
             Move::Jump => self.jump(),
             Move::SetPage => self.open_or_close_set_settings(),

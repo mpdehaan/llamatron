@@ -35,7 +35,7 @@ mod test_names {
 use test_names::{FIRST_ADDED, GROUP, NEW_GROUP, SECOND_ADDED};
 /// The list's keys that add an item and put a pattern in a group.
 const ADD_KEY: Key = Key::Character('a');
-const ADD_GROUP_KEY: Key = Key::Character('g');
+const ADD_GROUP_KEY: Key = Key::Control('j');
 
 /// The set as the window holds it.
 fn setlist(reader: &UiDescriptionReader) -> &Setlist {

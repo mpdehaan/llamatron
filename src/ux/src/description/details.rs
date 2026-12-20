@@ -270,6 +270,10 @@ pub struct UiFieldDescription {
     pub control: UiFieldControl,
     pub source_text: Option<String>,
     pub is_locked: bool,
+    /// The line directly under the field, where its setting declares one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub remark: Option<String>,
     #[serde(skip)]
     pub subject: Option<UiFieldSubject>,
 }
@@ -301,6 +305,7 @@ impl UiFieldDescription {
             control,
             source_text: None,
             is_locked: false,
+            remark: None,
             subject: Some(subject),
         }
     }

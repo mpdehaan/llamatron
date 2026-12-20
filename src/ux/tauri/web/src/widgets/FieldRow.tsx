@@ -41,18 +41,21 @@ export function Value({ field }: { field: UiFieldDescription }) {
 export function FieldRow({ field, isCursor }: { field: UiFieldDescription; isCursor: boolean }) {
   const hasPicker = field.control.kind === UiFieldControlKinds.Choice;
   return (
-    <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>
-      <span class="cursor-mark" />
-      <span class="label">{field.label}</span>
-      <span class="value">
-        <Value field={field} />
-        {field.source_text !== null && <span>{field.source_text}</span>}
-      </span>
-      <span class="marks">
-        {field.source_text !== null && <Icon icon={ICONS.fromAbove} />}
-        {field.is_locked && <Icon icon={ICONS.locked} />}
-        {hasPicker && <span class="picker-mark" />}
-      </span>
-    </div>
+    <>
+      <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>
+        <span class="cursor-mark" />
+        <span class="label">{field.label}</span>
+        <span class="value">
+          <Value field={field} />
+          {field.source_text !== null && <span>{field.source_text}</span>}
+        </span>
+        <span class="marks">
+          {field.source_text !== null && <Icon icon={ICONS.fromAbove} />}
+          {field.is_locked && <Icon icon={ICONS.locked} />}
+          {hasPicker && <span class="picker-mark" />}
+        </span>
+      </div>
+      {field.remark !== undefined && <div class="field-remark">{field.remark}</div>}
+    </>
   );
 }

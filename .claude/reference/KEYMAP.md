@@ -18,7 +18,7 @@ is fixed.
 - `J` Jump: from a clip on Arrange to its pattern (to the clip's page where it plays several); from a clip's page to
   the pattern under the cursor in its list, else its first
 - The sidebar's modes, wherever no dialog is open: `Ctrl+P` Patterns · `Ctrl+L` Scales · `Ctrl+M` Mixers · `Ctrl+D`
-  Draws · `Ctrl+G` Generators · `Ctrl+V` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
+  Draws · `Ctrl+G` Generators · `Ctrl+R` Grooves (a plain or Shift letter keeps its page's meaning; the digits choose
   no mode)
 - The top bar's buttons, wherever no dialog is open: `Ctrl+A` Back to Arrange · `ESC` Back (`← Esc`) ·
   `Ctrl+F` File settings (the gear) ·
@@ -69,7 +69,7 @@ is fixed.
   left with no pattern going, 3455 A; a generator in use asks first, listing what it is taken out of; anything else
   in use refused, listing its uses); after a deletion the list's cursor goes to the next row, else the row before,
   else, the list empty, the keys to the foot's Add · typing in the search box narrows the list
-- Patterns: `G` or `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the
+- Patterns: `Ctrl+J` Add Group (an empty group by the name typed, the cursor then on its heading, the
   pattern under the cursor left in its own; a name another group has refused, and `ungrouped`, "the name
   (ungrouped) is reserved", 3403 A) · on a group's heading in the
   list, `Space` or `ENTER` open/close, as a click on its `-` or `+` mark does, `N` Rename group, as a double click on
@@ -172,6 +172,9 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   after, `Tab` the tab after (after the last the first), as on Help, and a click on a tab shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
+- A box of several lines (a pattern's Words, the set's Description and Notes): typing, `ENTER` a new line · `ESC` and
+  a click outside it keep what is typed, the cursor staying on the field · `Tab` keeps what is typed, the cursor moving
+  on to the next field · Cancel leaves the field as it was (3502 A)
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it
 - The Chord dialog: arrows move along a list and between lists · `Tab` the next list · `Space` flips a tension or
   opens a Borrow scale row · `ENTER` opens a Borrow scale row, else chooses · in the fly-out, arrows move, Left or `ESC`

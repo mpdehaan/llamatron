@@ -43,7 +43,7 @@ groove, tracks, draws and scenes.
 
 - The six sidebar mode buttons, Patterns, Scales, Mixers, Draws, Generators
   and Grooves, also chosen with `Ctrl+P`, `Ctrl+L`, `Ctrl+M`, `Ctrl+D`,
-  `Ctrl+G` and `Ctrl+V`.
+  `Ctrl+G` and `Ctrl+R`.
 - `←A`, which goes back to Arrange from any page, also with `Ctrl+A`. It is
   lit while another page is shown.
 - `← Esc`, which goes back one page, as `ESC` does. It is dim where there is
@@ -163,7 +163,7 @@ flowchart TD
     ArrangePage -- "Ctrl+M, a row of the sidebar" --> MixerPage
     ArrangePage -- "Ctrl+D, a row of the sidebar" --> DrawPage
     ArrangePage -- "Ctrl+G, a row of the sidebar" --> GeneratorPage
-    ArrangePage -- "Ctrl+V, a row of the sidebar" --> GroovePage
+    ArrangePage -- "Ctrl+R, a row of the sidebar" --> GroovePage
 ```
 <!-- end of the map of screens -->
 

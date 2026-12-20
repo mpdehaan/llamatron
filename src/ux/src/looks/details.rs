@@ -465,6 +465,7 @@ pub(crate) fn field_of(
         control: control_of(row, document),
         source_text: source.map(|source| source.source_text()),
         is_locked: row.locked.is_some(),
+        remark: row.remark.map(str::to_string),
         subject: None,
     }
 }

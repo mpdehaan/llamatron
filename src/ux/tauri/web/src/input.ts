@@ -90,8 +90,8 @@ const OPEN_SUBWINDOW = '.subwindow, .dropdown';
 const ANSWERING_KEY = 'Enter';
 const OPEN_DIALOG = '.subwindow';
 
-/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, for
- * the dialog's answers, which the arrows and ENTER then choose. */
+/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, sent
+ * to Rust as ESC is. */
 const AREA_LEAVING_KEY = 'Tab';
 
 /** The keys Rust takes with Control or Command held wherever the caret is, as its last description said; the menu bar
@@ -109,14 +109,10 @@ function onKey(event: KeyboardEvent): void {
     return;
   }
   const isArea = event.target instanceof HTMLTextAreaElement;
-  if (isArea && event.key === AREA_LEAVING_KEY) {
-    event.preventDefault();
-    event.target.blur();
-    return;
-  }
+  const isLeavingArea = isArea && event.key === AREA_LEAVING_KEY;
   const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
   const isAnswering = !isArea && event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
-  const isLeavingBox = (!isArea && LEAVING_KEYS.includes(event.key)) || isClosing || isAnswering;
+  const isLeavingBox = (!isArea && LEAVING_KEYS.includes(event.key)) || isLeavingArea || isClosing || isAnswering;
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) {
     return;
   }

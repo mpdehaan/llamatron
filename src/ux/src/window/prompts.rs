@@ -14,7 +14,7 @@ use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
-use llamatron_session::prompts::{Answered, Reply};
+use llamatron_session::prompts::{Answered, CursorAfter, Reply};
 
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -31,7 +31,8 @@ impl UiWindow {
     }
 
     /// Answer the prompt shown: an operation's result applied once it asks nothing more, the sidebar's cursor kept in
-    /// its list; a pattern page's question's edit made.
+    /// its list; a pattern page's question's edit made; a field's edit made, the cursor moving on past the field where
+    /// the reply asks it to.
     pub(crate) fn answer_prompt(&mut self, reply: Reply) {
         let neighbours = self.sidebar_neighbours();
         match self.session.answer(reply) {
@@ -40,7 +41,12 @@ impl UiWindow {
                 self.keep_sidebar_cursor(&neighbours);
             }
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
-            Some(Answered::Field(field, answer)) => self.answer_field(&field, answer),
+            Some(Answered::Field(field, answer, after)) => {
+                self.answer_field(&field, answer);
+                if after == CursorAfter::NextField {
+                    self.move_past_field(&field);
+                }
+            }
             None => {}
         }
     }

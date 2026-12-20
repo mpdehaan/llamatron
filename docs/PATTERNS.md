@@ -23,11 +23,11 @@ listed](screenshots/pattern_details.png)
 | `A` or `Ctrl+N`, or the Add button under the list | Adds a melodic pattern by the name typed, in no group, and opens it. By default it is one bar long. |
 | `N` | Renames it |
 | `C` | Copies it |
-| `G` or `Ctrl+J`, or the Add Group button under the list | Adds an empty group by the name typed, its heading shown in the list. The pattern stays in its own group. |
+| `Ctrl+J`, or the Add Group button under the list | Adds an empty group by the name typed, its heading shown in the list. The pattern stays in its own group. |
 | `Bksp` | Deletes it. A pattern no clip plays goes at once. For a pattern clips play, a dialog asks first and says how many clips use it, such as `Used in 3 clips`. YES also takes the pattern out of those clips, and a clip left with no pattern is deleted. |
 
 The buttons under the list, Add, Copy, Add Group and Delete, do the same as
-`A`, `C`, `G` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
+`A`, `C`, `Ctrl+J` and `Bksp`. Copy is dimmed on a group's heading, which cannot be
 copied. A new group's name must differ from every other group's, and
 `ungrouped` is reserved for the patterns in no group. An empty group is saved
 with the set until a pattern joins it. A group whose last pattern leaves it
@@ -69,7 +69,7 @@ click on a tab, shows the next.
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. While the pattern plays in the song's time signature, it is by default the song's, shown with `(from song)`. In a time signature of its own, it is by default the meter's usual grouping. |
 | Entry size | How long a note placed on the roll is. By default it is the song's, shown with `(from song)`, else one step. |
 | Step direction | The order the steps play in. See [Play Directions](#play-directions). |
-| Words | The lines a [Speech](synths/oscillators/SPEECH.md#words) instrument says, the next line each time the pattern plays, or the next word at each note under Note trigger |
+| Words | The lines a [Speech](synths/oscillators/SPEECH.md#words) instrument says, the next line each time the pattern plays, or the next word at each note under Note trigger. Words stands in a column of its own, marked `* Speech synth only` under its box. `ENTER` opens the box to type in, and OK, `ESC` or `Tab` keeps the lines. |
 
 Over the Roll, the Grid and the Kit stand the pattern's fields in two rows:
 Steps, Step size, Kind and Direction over Time, Scale and Entry. They are

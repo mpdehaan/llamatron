@@ -22,7 +22,7 @@ use crate::chord_dialog::open::ChordDialog;
 use crate::input::key::Key;
 use crate::keyswitch_dialog::{step_keyswitch_dialog, KeyswitchPicker};
 use crate::keyswitch_map::{KeyswitchMap, MapColumn};
-use crate::prompts::Reply;
+use crate::prompts::{CursorAfter, PromptState, Reply};
 use crate::set_session::SetSession;
 use crate::settings_dialog::SettingsDialog;
 
@@ -115,14 +115,16 @@ impl SetSession {
     }
 
     /// ESC: close the topmost thing, one layer at a time: a drag under way, put back; the Chord dialog's fly-out, the
-    /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog, the prompt waiting, refused (a
-    /// sound's trial on its picker stopped), then the page on top, never Arrange.
-    pub fn go_back(&mut self) {
+    /// Keyswitch Map's note picker or name's box, a settings dialog's box, a dialog; a box of several lines left keeping
+    /// what it holds, the reply that answers it handed back with the cursor staying on its field (3502 A); the prompt
+    /// waiting, refused (a sound's trial on its picker stopped), then the page on top, never Arrange.
+    pub fn go_back(&mut self) -> Option<Reply> {
         if self.is_dragging() {
-            return self.cancel_drag();
+            self.cancel_drag();
+            return None;
         }
         if self.with_chord(|chord, session| chord.close_flyout(session)) == Some(true) {
-            return;
+            return None;
         }
         let is_layer_closed = match self.dialog.as_mut() {
             Some(OpenDialog::KeyswitchMap(map)) => map.close_layer(),
@@ -130,16 +132,19 @@ impl SetSession {
             _ => false,
         };
         if is_layer_closed {
-            return;
+            return None;
         }
         if self.dialog.is_some() {
             self.close_dialog();
+        } else if self.prompt.as_ref().is_some_and(PromptState::is_area) {
+            return Some(Reply::Leave(CursorAfter::Stays));
         } else if self.prompt.is_some() {
             self.close_prompt();
             self.stop_sound_trial_left(None);
         } else {
             self.navigation.close_page();
         }
+        None
     }
 
     /// A key on the dialog shown (`press_on_dialog`), a sound's trial stopped where the key leaves its sound.
@@ -176,11 +181,13 @@ impl SetSession {
 
     /// A key on the prompt's dialog: on its picker, Up and Down move the cursor within the rows shown, stopping at
     /// either end, the tab keys show another tab, the cursor on its first row, and ENTER chooses the row under the
-    /// cursor; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it.
+    /// cursor; on a question or a box, Left and Right put the cursor on YES and NO, and ENTER answers with it; Tab
+    /// leaves a box of several lines keeping what it holds, the cursor moving on to the next field (3502 A).
     fn press_on_prompt(&mut self, key: Key) -> Option<Reply> {
         let Some(choices) = self.prompt_choices() else {
             let state = self.prompt.as_mut()?;
             match key {
+                Key::Tab if state.is_area() => return Some(Reply::Leave(CursorAfter::NextField)),
                 Key::Left => state.button = AnswerButton::Yes,
                 Key::Right => state.button = AnswerButton::No,
                 Key::Enter => {
@@ -221,8 +228,7 @@ impl SetSession {
     /// elsewhere, none, closes the dialog as ESC does, as a click on the glass round it does (2559).
     fn click_on_dialog(&mut self, spot: Option<DialogSpot>) -> Option<Reply> {
         let Some(spot) = spot else {
-            self.go_back();
-            return None;
+            return self.go_back();
         };
         if let (
             Some(OpenDialog::Settings(dialog)),
@@ -363,14 +369,57 @@ impl SetSession {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::control::TextArea;
     use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 
     use crate::input::key::Key;
     use crate::navigation::focus::FieldId;
     use crate::open_dialog::OpenDialog;
-    use crate::prompts::{Answered, Reply};
+    use crate::prompts::{Answered, CursorAfter, Reply};
     use crate::set_session::SetSession;
+
+    /// The size of the box of several lines the tests ask in, in characters.
+    const AREA: TextArea = TextArea { rows: 4, columns: 20 };
+
+    /// A box of several lines, as the set's Notes are typed in, asked with a text typed into it.
+    fn area_typed_in(session: &mut SetSession, typed: &str) {
+        let dialog = Dialog::text_input(String::new(), String::new(), Check::Text);
+        session.ask_in_box(FieldId::Name, dialog, Some(AREA));
+        session.type_in_box(typed);
+    }
+
+    /// ESC leaves a box of several lines keeping what it holds, the cursor staying on its field; Tab leaves it as well,
+    /// the cursor moving on to the next field (3502 A).
+    #[test]
+    fn esc_and_tab_leave_a_box_of_several_lines_keeping_its_text() {
+        let typed = "one\ntwo";
+        let leaving = [(None, CursorAfter::Stays), (Some(Key::Tab), CursorAfter::NextField)];
+        for (key, cursor_after) in leaving {
+            let mut session = SetSession::new(empty_set());
+            area_typed_in(&mut session, typed);
+            let reply = match key {
+                Some(key) => session.press_in_dialog(key),
+                None => session.go_back(),
+            };
+            let reply = reply.expect("the box is left with a reply");
+            let Some(Answered::Field(_, Answer::Text(text), after)) = session.answer(reply) else {
+                panic!("leaving the box answers its field");
+            };
+            assert_eq!((text.as_str(), after), (typed, cursor_after), "{key:?}");
+            assert!(session.prompt().is_none(), "the box is closed");
+        }
+    }
+
+    /// Tab on a box of one line leaves the box open, answering nothing.
+    #[test]
+    fn tab_on_a_box_of_one_line_answers_nothing() {
+        let mut session = SetSession::new(empty_set());
+        let dialog = Dialog::text_input(String::new(), String::new(), Check::Text);
+        session.ask_in_box(FieldId::Name, dialog, None);
+        assert_eq!(session.press_in_dialog(Key::Tab), None);
+        assert!(session.prompt().is_some(), "the box stays open");
+    }
 
     /// ESC on the prompt's dialog refuses the prompt; a dialog of its own opened refuses it too, and closes with ESC.
     #[test]
@@ -397,7 +446,7 @@ mod tests {
         let (_, opened_on) = session.picker().expect("the songs' dropdown is open");
         session.press_in_dialog(Key::Down);
         let reply = session.press_in_dialog(Key::Enter).expect("ENTER chooses the row");
-        let Some(Answered::Field(field, Answer::Number(row))) = session.answer(reply) else {
+        let Some(Answered::Field(field, Answer::Number(row), _)) = session.answer(reply) else {
             panic!("the choice is handed back as the Song field's");
         };
         assert_eq!(field, FieldId::CurrentSong);

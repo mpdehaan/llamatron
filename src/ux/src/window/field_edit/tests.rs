@@ -11,6 +11,7 @@ use llamatron_document::testing::fixtures::{self, FIXTURES};
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
+use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -24,7 +25,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_NOTES_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
+    MSG_DESCRIPTION_LABEL, MSG_NOTES_LABEL, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
@@ -135,7 +136,7 @@ impl UiWindow {
     /// Close any subwindow, back to the page.
     fn go_back_to_page(&mut self) {
         if self.has_subwindow() {
-            self.session.go_back();
+            self.go_back();
         }
     }
 }
@@ -739,15 +740,80 @@ fn the_sets_notes_show_their_first_line_and_are_typed_whole_in_their_box() {
     assert_eq!(window.session.document.setlist().own(&setlist::NOTES), None, "one undo step");
 }
 
-/// Lines typed into the Notes' box and then refused with ESC, as the text UI's Cancel, change nothing.
+/// The place the page's cursor is on.
+fn page_cursor(window: &UiWindow) -> Option<Focus> {
+    window.session.navigation.trail().top().cursor.clone()
+}
+
+/// ESC leaves the Notes' box keeping the lines typed, one undo step, the cursor on Notes (3502 A).
 #[test]
-fn the_sets_notes_typed_and_cancelled_change_nothing() {
+fn esc_leaves_the_sets_notes_keeping_the_lines_typed() {
     let (mut window, _) = on_track_page();
     assert!(window.open(PageAddress::SetFile));
     let field = field_named(&window, MSG_NOTES_LABEL);
+    let steps = window.session.document.undo_step_count();
     type_notes(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[Key::Escape]);
-    assert_eq!(window.session.document.setlist().own(&setlist::NOTES), None, "nothing stored");
+    assert!(!window.has_subwindow(), "the box is closed");
+    let stored = window.session.document.setlist().own(&setlist::NOTES);
+    assert_eq!(stored.as_deref(), Some(TWO_LINES), "the lines are stored");
+    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+    assert_eq!(page_cursor(&window), Some(Focus::Field(field)), "the cursor on Notes");
+}
+
+/// Tab leaves the Notes' box keeping the lines typed, the cursor moving on to the next field, Protected (3502 A).
+#[test]
+fn tab_leaves_the_sets_notes_keeping_the_lines_and_moves_to_the_next_field() {
+    let (mut window, _) = on_track_page();
+    assert!(window.open(PageAddress::SetFile));
+    let field = field_named(&window, MSG_NOTES_LABEL);
+    let next = field_named(&window, MSG_PROTECTED_LABEL);
+    type_notes(&mut window, &field, TWO_LINES);
+    press_keys(&mut window, &[Key::Tab]);
+    assert!(!window.has_subwindow(), "the box is closed");
+    let stored = window.session.document.setlist().own(&setlist::NOTES);
+    assert_eq!(stored.as_deref(), Some(TWO_LINES), "the lines are stored");
+    assert_eq!(page_cursor(&window), Some(Focus::Field(next)), "the cursor on the next field");
+}
+
+/// The Words box of a pattern's Details, opened and typed into.
+fn words_typed(typed: &str) -> (UiDescriptionReader, String) {
+    let (mut window, _) = on_track_page();
+    let names = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
+    let name = names.into_iter().next().expect("the wizard's song has a pattern");
+    assert!(window.open(PageAddress::pattern(&name)));
+    let mut reader = UiDescriptionReader::of(window);
+    assert!(reader.move_to(MSG_WORDS_LABEL));
+    reader.press(ENTER);
+    assert!(reader.type_in_box(typed), "ENTER opens the box of Words");
+    (reader, name)
+}
+
+/// ESC leaves a pattern's Words box keeping the lines typed, the cursor on Words (3502 A).
+#[test]
+fn esc_leaves_a_patterns_words_keeping_the_lines_typed() {
+    let (mut reader, name) = words_typed(TYPED_WORDS);
+    let words = reader.field_place(None, MSG_WORDS_LABEL);
+    reader.press(Key::Escape);
+    assert!(!reader.window().has_subwindow(), "the box is closed");
+    let lines: Vec<String> = TYPED_WORDS.lines().map(str::to_string).collect();
+    assert_eq!(pattern_words(&reader, &name), Some(lines), "the lines are stored");
+    assert_eq!(reader.cursor(), Some(words), "the cursor on Words");
+}
+
+/// Tab leaves a pattern's Words box keeping the lines typed, and the page's tab stays Details, the cursor moving on
+/// from Words to the next place, else staying on Words, the tab's last field (3502 A).
+#[test]
+fn tab_leaves_a_patterns_words_keeping_the_lines_typed() {
+    let (mut reader, name) = words_typed(TYPED_WORDS);
+    let words = reader.field_place(None, MSG_WORDS_LABEL);
+    reader.press(Key::Tab);
+    assert!(!reader.window().has_subwindow(), "the box is closed");
+    let lines: Vec<String> = TYPED_WORDS.lines().map(str::to_string).collect();
+    assert_eq!(pattern_words(&reader, &name), Some(lines), "the lines are stored");
+    let details = tabs::DETAILS.label();
+    assert_eq!(reader.chosen_tab(), Some(details.as_str()), "Tab shows no other tab");
+    assert_eq!(reader.cursor(), Some(words), "Words is the tab's last field");
 }
 
 /// The lines typed into a pattern's Words, a blank one among them.
@@ -759,7 +825,8 @@ fn pattern_words(reader: &UiDescriptionReader, name: &str) -> Option<Vec<String>
     setlist.pattern(name).map(|pattern| pattern.get(&pattern::WORDS))
 }
 
-/// Words on a pattern's Details, under the remark that only Speech says them, shows (none) until lines are typed into
+/// Words on a pattern's Details, the remark that only a speech synth says them directly under its box, shows (none)
+/// until lines are typed into
 /// the box its ENTER opens; OK stores each line as one line of the pattern's words and shows them all, one undo step,
 /// and undo takes them back.
 #[test]
@@ -769,7 +836,8 @@ fn words_typed_on_a_patterns_details_are_stored_a_line_each_as_one_undo_step() {
     let name = names.into_iter().next().expect("the wizard's song has a pattern");
     assert!(window.open(PageAddress::pattern(&name)));
     let mut reader = UiDescriptionReader::of(window);
-    assert!(reader.details_text().contains(MSG_WORDS_REMARK), "{}", reader.details_text());
+    let remark = reader.field(MSG_WORDS_LABEL).and_then(|field| field.remark.as_deref());
+    assert_eq!(remark, Some(MSG_WORDS_REMARK), "the remark stands under the Words box");
     assert_eq!(reader.value(MSG_WORDS_LABEL), Some(MSG_NONE_SHOWN));
     let steps = reader.window().session.document.undo_step_count();
     assert!(reader.move_to(MSG_WORDS_LABEL));

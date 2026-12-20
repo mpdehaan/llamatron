@@ -273,7 +273,7 @@ impl UiWindow {
             }
             UiUserInput::Action(chosen) => self.act(chosen.action),
             UiUserInput::Pointer(press) => self.point(&press),
-            UiUserInput::Region(_) if self.has_subwindow() => self.session.go_back(),
+            UiUserInput::Region(_) if self.has_subwindow() => self.go_back(),
             UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
                 self.session.navigation.click_sidebar(region);
             }

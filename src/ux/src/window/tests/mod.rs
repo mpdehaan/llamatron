@@ -682,12 +682,12 @@ pub(super) const MODE_KEYS: [Key; 6] = [
     Key::Control('m'),
     Key::Control('d'),
     Key::Control('g'),
-    Key::Control('v'),
+    Key::Control('r'),
 ];
 pub(super) const ARRANGE_KEY: Key = Key::Control('a');
 
 /// The sidebar's modes stand Patterns first, shown as the window opens, then Scales, Mixers, Draws, Generators and
-/// Grooves last (the user, 2026-12-14), Ctrl+P, L, M, D, G and V choosing them in that order.
+/// Grooves last (the user, 2026-12-14), Ctrl+P, L, M, D, G and R choosing them in that order.
 #[test]
 fn patterns_stand_first_and_show_as_the_window_opens_and_the_control_keys_follow_the_modes_order() {
     let mut window = test_window();
