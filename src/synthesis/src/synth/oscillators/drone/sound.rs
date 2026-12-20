@@ -68,7 +68,7 @@ const HIGHEST_BAND: f64 = 18_000.0;
 /// The howl's level at full Howl.
 const HOWL_GAIN: f64 = 0.5;
 /// Growl's band-pass level against the clean band-pass's, so that the voice keeps the piano's loudness on either.
-const GROWL_LEVEL: f64 = 3.8;
+const GROWL_LEVEL: f64 = 0.36;
 /// How far Osc 2 at full Cross mod bends each step of Osc 1's: by its wave's height, up to twice the step and down to a
 /// standstill.
 const CROSS_DEPTH: f64 = 1.0;
