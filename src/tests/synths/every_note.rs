@@ -8,7 +8,9 @@
 
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_synthesis::constants::spec::OSCILLATORS;
+use llamatron_core::data::Data;
+use llamatron_synthesis::constants::file_format::SoundWords;
+use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::testing::note_readings::NoteSpectrum;
 use llamatron_synthesis::dsp::testing::{decibels, rms};
 use llamatron_synthesis::synth::oscillators::{
@@ -43,25 +45,41 @@ struct NoteReading {
 }
 
 impl NoteReading {
-    /// A note of an engine at its defaults, played a quarter second and read over its end.
+    /// A note of an engine at its defaults, played a quarter second and read over its end; the energy folded under it
+    /// read from the engine with its Filter slot empty.
     fn of(engine: &str, pitch: u8) -> NoteReading {
-        let played = played_note(engine, f64::from(pitch));
+        let played = played_note(&at_defaults(engine), f64::from(pitch));
         let read = &played[played.len() - READ_SAMPLES..];
         let spectrum = NoteSpectrum::new(read, RATE);
         let hertz = frequency_of(f64::from(pitch));
+        let unfiltered = played_note(&folding_read_from(engine), f64::from(pitch));
+        let unfiltered_spectrum =
+            NoteSpectrum::new(&unfiltered[unfiltered.len() - READ_SAMPLES..], RATE);
         NoteReading {
             pitch,
             level: decibels(rms(read)),
             cents: TUNED_NOTES.contains(&pitch).then(|| spectrum.cents_from(hertz)).flatten(),
-            folded: spectrum.folded_decibels(hertz),
+            folded: unfiltered_spectrum.folded_decibels(hertz),
             strongest_hertz: spectrum.strongest_hertz(),
         }
     }
 }
 
-/// An engine at its defaults playing one note, held, for a quarter second.
-fn played_note(engine: &str, pitch: f64) -> Vec<f32> {
-    let spec = sent_spec(&instrument(sound(&[(OSCILLATORS, typed(engine))])));
+/// An engine's sound at its defaults.
+fn at_defaults(engine: &str) -> Data {
+    sound(&[(OSCILLATORS, typed(engine))])
+}
+
+/// The sound the energy folded under an engine's notes is read from: the engine at its defaults with its Filter slot
+/// empty, since the limit holds the engine's own aliasing, and a filter that saturates turns the beats of detuned
+/// oscillators into difference tones of its own (8101 A), which the filters' tests hold.
+fn folding_read_from(engine: &str) -> Data {
+    sound(&[(OSCILLATORS, typed(engine)), (SoundWords::FILTER, typed(spec::NONE))])
+}
+
+/// An engine's sound playing one note, held, for a quarter second.
+fn played_note(played: &Data, pitch: f64) -> Vec<f32> {
+    let spec = sent_spec(&instrument(played.clone()));
     let mut patch = Patch::compiled(&spec, RATE);
     let mut voice = Voice::new(NoteStart { pitch, ..first_note() });
     patch.begin(&mut voice);
@@ -157,8 +175,9 @@ fn outside_pitch_limits(notes: &[NoteReading]) -> Vec<String> {
 
 /// Every engine, walked from its registry, at its defaults, plays every note of its suggested range a quarter second
 /// each: no two neighboring notes more than 3 dB apart in level, its middle tuning within 5 cents over C2 to C8 unless
-/// its tracking is its own sound, nothing folded back under a note louder than -40 dB of the whole unless its aliasing is its own sound, and every
-/// note's strongest frequency within the pitch limits. The engines are shared among threads, a share a core.
+/// its tracking is its own sound, nothing folded back under a note louder than -40 dB of the whole, read with its
+/// Filter slot empty, unless its aliasing is its own sound, and every note's strongest frequency within the pitch
+/// limits. The engines are shared among threads, a share a core.
 #[test]
 fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune() {
     let entries: Vec<&OscillatorEntry> =
