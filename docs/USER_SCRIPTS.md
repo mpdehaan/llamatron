@@ -26,9 +26,10 @@ make build
 ### Cleaning
 
 Removes what the builds and the tools make and can make again: the build
-folder, the tools' caches and compiled files. The build folder grows with
-every build until it is cleaned. Files in `output/` stay. The next build
-starts from nothing and takes a few minutes longer.
+folder, the tools' caches and compiled files, and the `scratch/` folder with
+every worktree in it. The build folder grows with every build until it is
+cleaned. Files in `output/` stay. Cleaning refuses while a landing runs. The
+next build starts from nothing and takes a few minutes longer.
 
 ```
 make clean

@@ -127,7 +127,7 @@ dead-code: helper  ## list, by crate, the items nothing uses and those only test
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
 	sh development/scripts/lines_of_code.sh
 
-clean-files:  ## the build folder, the tools' caches, the examples' exports and the compiled files, removed (make clean)
+clean-files:  ## the build folder, the tools' caches, the examples' exports, the compiled files and the scratch folder with its worktrees, removed (make clean)
 	sh development/scripts/clean.sh
 
 on-main:

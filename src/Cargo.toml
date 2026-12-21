@@ -34,15 +34,16 @@ debug = false
 
 # The commit check's build: as optimized as the release, but compiled on many threads, without link-time optimization
 # and reusing earlier work, so that a small change builds in seconds. Every export it makes is held byte for byte to the
-# committed answers, as the release's are; build.sh and the push build and test the release itself. Its programs keep
-# their debug information in the compiled files they were linked from, as the quick build's do, since gathering it into
-# a file of its own at every link would slow each test program's build.
+# committed answers, as the release's are; build.sh and the push build and test the release itself. It has no debug
+# information: kept in the compiled files a program was linked from, the files of every earlier build stayed beside
+# the new ones under new names, never removed, so that one crate's test build grew past seven gigabytes in two days
+# (3923 A); a failing test still says where it panicked.
 [profile.commit-check]
 inherits = "release"
 lto = false
 codegen-units = 16
 incremental = true
-split-debuginfo = "unpacked"
+debug = false
 strip = "none"
 
 # The synths and the spectrum they are measured by are compiled optimized even in the quick build the tests use, since

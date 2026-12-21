@@ -40,7 +40,7 @@ Mandates come before every other rule, whatever the task or a tool permits. A Co
 
 ## How rules work
 
-Every rule is the user's: never change or weaken one without the user's explicit yes. The user's instruction beats any rule but a hard limit, for that one act: name the rule set aside. Two rules disagree, or a rule followed to the letter makes code break one of the five points of elegant architecture: bring it to the user with the measured cost. A passing check shows only what it reads; nearby code that breaks a rule is no precedent. A correction of how Claude works goes into this file under its subject, never only into memory. Never file or draft bug reports on the user's behalf. A rule here says how Claude works or a convention every file follows; this file stays under 3,000 words, and a rule a hook or the check enforces is cut. Follow the existing patterns where they meet the five points (objects with declared settings and layouts, registries, each component whole in its folder, the shared field system); where existing code breaks them, say so and move it rather than copy it; ask whenever a change would break one of those five points.
+Every rule is the user's: never change or weaken one without the user's explicit yes. The user's instruction beats any rule but a hard limit, for that one act: name the rule set aside. Two rules disagree, or a rule followed to the letter makes code break one of the five points of elegant architecture: bring it to the user with the measured cost. A passing check shows only what it reads; nearby code that breaks a rule is no precedent. A correction of how Claude works goes into this file under its subject, never only into memory. Never file or draft bug reports on the user's behalf. A rule here says how Claude works or a convention every file follows; this file stays under 3,000 words. A rule a hook or the check enforces stays written where it is (3894 A, the user: "the rule that says the rule can't exist is wrong"). Follow the existing patterns where they meet the five points (objects with declared settings and layouts, registries, each component whole in its folder, the shared field system); where existing code breaks them, say so and move it rather than copy it; ask whenever a change would break one of those five points.
 
 ## Who decides, asking and telling
 
@@ -94,4 +94,5 @@ make -f Makefile.dev push                          # "the push"; only when asked
 sh build.sh                                        # "the build"
 make -f Makefile.dev compare STEP=render           # every example against its recorded answers
 make -f Makefile.dev                               # every target, development's included
+make clean                                         # the builds, the scratch folder and every worktree removed; never run by Claude (3924 A)
 ```

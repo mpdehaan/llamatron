@@ -125,8 +125,9 @@ make -f Makefile.dev push                        # the one way to push: on main,
                                                  #   (make -f Makefile.dev dead-code, which the integration tests also run),
                                                  #   main pushed, then make -f Makefile.dev publish
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
-                                                 #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
-                                                 #   output/ kept
+                                                 #   caches and scratch folders, the examples' exports, the compiled files, .DS_Store and all of
+                                                 #   scratch/ removed, its worktrees through git (3924 A); output/ kept; refused while a landing
+                                                 #   holds the lock; never run by Claude
 sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makefile.dev prune-builds, with jq: the builds a newer
                                                  #   build of the same thing, built from the same builds of its dependencies, replaced
                                                  #   removed, and every build built from a removed or missing one, the newest of each kept

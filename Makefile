@@ -22,7 +22,7 @@ setup:  ## install make, the tools' environment and the check's tools, then buil
 build:  ## build the release of llamatron
 	sh build.sh
 
-clean:  ## remove what the builds and the tools make and can make again, leaving output/
+clean:  ## remove what the builds and the tools make and can make again, the scratch folder and its worktrees, leaving output/
 	$(MAKE) -f Makefile.dev clean-files
 
 run: build  ## open llamatron, on SET= where given
