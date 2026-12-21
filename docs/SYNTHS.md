@@ -25,7 +25,7 @@ These play notes, for leads, basses, pads and chords.
 | Kind | Synths |
 | --- | --- |
 | Basic | [Basic](synths/oscillators/BASIC.md), one plain oscillator |
-| Analog Mono | [Asheville](synths/oscillators/ASHEVILLE.md), three oscillators and a ladder filter, and [Oh3](synths/oscillators/OH3.md), an acid bass |
+| Analog Mono | [Asheville](synths/oscillators/ASHEVILLE.md), three oscillators and a ladder filter, and [Oh3](synths/oscillators/OH3.md), an acid bass, and [Growl](synths/oscillators/GROWL.md), two raw oscillators that drive the filter hard |
 | Analog Poly | [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md), stacked saws |
 | Drones | [Drone](synths/oscillators/DRONE.md), a held note that keeps moving by itself |
 | Keyboards | [Organ](synths/oscillators/ORGAN.md), the tonewheel organ, and [Stringy](synths/oscillators/STRINGY.md), the divide-down string ensemble |

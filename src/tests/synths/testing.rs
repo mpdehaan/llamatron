@@ -2,8 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the synths' tests share, those of every control and those of one part: an instrument of a sound, its notes
-//! played, the energy of what it plays, and a Mod Matrix route.
+//! played by the patch or by the engine, the energy of what it plays, and a Mod Matrix route.
 
+use llamatron_backend::constants::wire::event::NOTE_ON;
+use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
@@ -12,6 +14,7 @@ use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings};
 
@@ -120,6 +123,63 @@ pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32>
         }
     }
     out
+}
+
+/// An engine playing an instrument as playback sends it.
+pub(crate) fn engine_of(instrument: &Instrument) -> AudioEngine {
+    let mut engine = AudioEngine::new(RATE, None);
+    engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(instrument), RATE)));
+    engine
+}
+
+/// What the engine plays of an instrument holding a note for some seconds: its left and right.
+pub(crate) fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
+    let mut engine = engine_of(instrument);
+    engine.schedule(struck(pitch));
+    rendered(&mut engine, (seconds * RATE) as i64)
+}
+
+/// A note struck at the start, for the engine to play.
+pub(crate) fn struck(pitch: f64) -> EngineEvent {
+    EngineEvent {
+        sample: 0,
+        order: 0,
+        kind: NOTE_ON,
+        instrument: 0,
+        pitch,
+        velocity: VELOCITY * MAX_VELOCITY,
+        hit: None,
+    }
+}
+
+/// What an engine plays up to a sample: its left and right.
+pub(crate) fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let (mut lefts, mut rights) = (Vec::new(), Vec::new());
+    let mut start = 0;
+    while start < end {
+        engine.render(start, &mut left, &mut right);
+        lefts.extend_from_slice(&left);
+        rights.extend_from_slice(&right);
+        start += CHUNK as i64;
+    }
+    (lefts, rights)
+}
+
+/// The left and right summed, as a mono speaker plays them.
+pub(crate) fn mono(left: &[f32], right: &[f32]) -> Vec<f64> {
+    left.iter().zip(right).map(|(left, right)| f64::from(*left) + f64::from(*right)).collect()
+}
+
+/// The energy of samples at one frequency, read by one bin of a Fourier transform.
+pub(crate) fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
+    let turn = std::f64::consts::TAU * hertz / RATE;
+    let (real, imaginary) =
+        samples.iter().enumerate().fold((0.0, 0.0), |(real, imaginary), (place, sample)| {
+            let angle = turn * place as f64;
+            (real + sample * angle.cos(), imaginary + sample * angle.sin())
+        });
+    squared(real) + squared(imaginary)
 }
 
 /// A value squared.

@@ -1,0 +1,573 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Growl's oscillators, played as playback writes their sound (the Growl filter's tests are in `growl.rs`): two saws a
+//! slow beat apart at the defaults, the five waves at their levels, the octaves, Detune, FM, the two levels driving the
+//! filter with no limit, Noise, Uneven on the triangle alone, the tracking, the triangle's edge up high, the Narrow
+//! pulse widening, Drift, Glide on Osc 1 alone, and the two oscillators starting each note apart.
+
+use llamatron_backend::constants::wire::event::NOTE_ON;
+use llamatron_backend::engine::EngineEvent;
+use llamatron_core::data::Data;
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_synthesis::constants::file_format::SoundWords;
+use llamatron_synthesis::constants::spec::{self, ENVELOPES, GLIDES, OSCILLATORS};
+use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::synth::filters::growl::constants as growl_filter;
+use llamatron_synthesis::synth::oscillators::frequency_of;
+use llamatron_synthesis::synth::oscillators::growl::constants as growl;
+use llamatron_tests::sounds::list;
+
+use crate::synths::testing::{
+    differs, energy_of, energy_of_bin, engine_of, held_for, instrument, mono, played_notes,
+    rendered, sound, squared, struck, text, typed, whole, PITCH, RATE,
+};
+
+/// How long the start of a held note is left out of a measure, while the couplings and the envelope settle, and how
+/// long a note is held to be measured, in seconds.
+const SETTLING_SECONDS: f64 = 0.5;
+const MEASURED_SECONDS: f64 = 2.0;
+/// The levels and the drift a test hears an oscillator alone at, in percent.
+const FULL: i128 = 100;
+const NONE: i128 = 0;
+/// Env1 held at full while the key is: its attack, decay and release in milliseconds.
+const QUICK_MS: i128 = 1;
+const SHORT_RELEASE_MS: i128 = 50;
+/// The cents in an octave.
+const CENTS_AN_OCTAVE: f64 = CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE;
+
+/// A Growl instrument heard plainly, with no filter and Env1 held at full: its own settings as given, and where not
+/// given, Osc 2 silent and Drift at none, so that Osc 1 is heard alone and still.
+fn a_growl(own: &[(&str, Data)]) -> Instrument {
+    a_growl_through(own, spec::NONE)
+}
+
+/// A Growl instrument as `a_growl` makes it, through a filter of a type at its defaults.
+fn a_growl_through(own: &[(&str, Data)], filter: &str) -> Instrument {
+    instrument(sound(&growl_sound(own, filter)))
+}
+
+/// The sound of a Growl instrument as `a_growl_through` makes it, each part a name and its data.
+fn growl_sound(own: &[(&str, Data)], filter: &str) -> Vec<(&'static str, Data)> {
+    let mut oscillators = vec![(spec::TYPE, text(growl::NAME))];
+    oscillators.extend(own.iter().cloned());
+    for (name, value) in [(growl::LEVEL2, NONE), (growl::DRIFT, NONE)] {
+        if !own.iter().any(|(given, _)| *given == name) {
+            oscillators.push((name, whole(value)));
+        }
+    }
+    let held = sound(&[
+        (spec::TYPE, text(spec::ADSR)),
+        (spec::ATTACK, whole(QUICK_MS)),
+        (spec::DECAY, whole(QUICK_MS)),
+        (spec::SUSTAIN, whole(FULL)),
+        (spec::RELEASE, whole(SHORT_RELEASE_MS)),
+    ]);
+    vec![
+        (OSCILLATORS, sound(&oscillators)),
+        (ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
+        (SoundWords::FILTER, typed(filter)),
+    ]
+}
+
+/// What an instrument plays of a note held for some seconds past the settling, both sides summed.
+fn heard_for(instrument: &Instrument, pitch: f64, seconds: f64) -> Vec<f64> {
+    let (left, right) = held_for(instrument, pitch, SETTLING_SECONDS + seconds);
+    mono(&left, &right).split_off((SETTLING_SECONDS * RATE) as usize)
+}
+
+/// What an instrument plays of a note held for the measured time past the settling.
+fn heard(instrument: &Instrument, pitch: f64) -> Vec<f64> {
+    heard_for(instrument, pitch, MEASURED_SECONDS)
+}
+
+/// The times, in samples, at which a sound rises through zero, each placed between its two samples.
+fn rises(samples: &[f64]) -> Vec<f64> {
+    let pair_length = 2;
+    samples
+        .windows(pair_length)
+        .enumerate()
+        .filter(|(_, pair)| pair[0] < 0.0 && pair[1] >= 0.0)
+        .map(|(place, pair)| place as f64 + pair[0] / (pair[0] - pair[1]))
+        .collect()
+}
+
+/// The frequency of a wave that rises through zero once a cycle, from its first and last rises, in hertz.
+fn hertz_of(samples: &[f64]) -> f64 {
+    let times = rises(samples);
+    let (first, last) = (times[0], times[times.len() - 1]);
+    (times.len() - 1) as f64 * RATE / (last - first)
+}
+
+/// How far one frequency stands above another, in cents.
+fn cents_between(higher: f64, lower: f64) -> f64 {
+    CENTS_AN_OCTAVE * (higher / lower).log2()
+}
+
+/// The size of a sound's line at a frequency, read through a raised-cosine window so that a line beside it leaks in
+/// little.
+fn line_of(samples: &[f64], hertz: f64) -> f64 {
+    let length = samples.len() as f64;
+    let windowed: Vec<f64> = samples
+        .iter()
+        .enumerate()
+        .map(|(place, sample)| {
+            let turn = std::f64::consts::TAU * place as f64 / length;
+            sample * (1.0 - turn.cos())
+        })
+        .collect();
+    energy_of_bin(&windowed, hertz).sqrt()
+}
+
+/// How loud a sound's harmonic stands against its fundamental, in decibels, at the frequency it plays.
+fn harmonic_decibels(samples: &[f64], harmonic: f64) -> f64 {
+    let fundamental = hertz_of(samples);
+    DECIBELS_A_DECADE
+        * (line_of(samples, fundamental * harmonic) / line_of(samples, fundamental)).log10()
+}
+
+/// The level of a sound, the root of its mean square, in decibels against another's.
+fn level_against(samples: &[f64], other: &[f64]) -> f64 {
+    let mean_square =
+        |samples: &[f64]| samples.iter().map(|s| squared(*s)).sum::<f64>() / samples.len() as f64;
+    DECIBELS_A_DECADE * (mean_square(samples) / mean_square(other)).sqrt().log10()
+}
+
+/// The note the tests mostly play, A two octaves under A 440.
+fn test_hertz() -> f64 {
+    frequency_of(PITCH)
+}
+
+/// How often a level is read while a beat is heard, and how far its loudest reading must stand over its quietest.
+const BEAT_WINDOWS_A_SECOND: f64 = 50.0;
+const BEATING_SWING: f64 = 1.5;
+const BEAT_SECONDS: f64 = 3.0;
+
+/// At its defaults a held note sounds two saws a slow beat apart: its level, read each fiftieth of a second, swings as
+/// the two drift through and out of step.
+#[test]
+fn at_its_defaults_growl_sounds_two_saws_a_slow_beat_apart() {
+    let defaults =
+        a_growl(&[(growl::LEVEL2, whole(STARTING_LEVEL)), (growl::DRIFT, whole(STARTING_DRIFT))]);
+    let samples = heard_for(&defaults, PITCH, BEAT_SECONDS);
+    let window = (RATE / BEAT_WINDOWS_A_SECOND) as usize;
+    let levels: Vec<f64> = samples
+        .chunks(window)
+        .map(|chunk| chunk.iter().map(|s| squared(*s)).sum::<f64>())
+        .collect();
+    let (most, least) = levels
+        .iter()
+        .fold((f64::MIN, f64::MAX), |(most, least), level| (most.max(*level), least.min(*level)));
+    assert!((most / least).sqrt() > BEATING_SWING, "{most} against {least}");
+}
+
+/// Where the levels and Drift start, in percent, as the tab shows them.
+const STARTING_LEVEL: i128 = 70;
+const STARTING_DRIFT: i128 = 50;
+
+/// Each wave on Osc 1 at its level against the saw, in decibels, as its shape gives it at the saw's height, and how
+/// near each must come.
+const WAVE_LEVELS: [(&str, f64); 4] =
+    [(growl::TRIANGLE, -1.0), (growl::SQUARE, 3.0), (growl::PULSE, 2.0), (growl::NARROW, -0.5)];
+const LEVEL_WITHIN: f64 = 2.0;
+
+/// Each of the five waves sounds its own shape, each at the level its shape gives at the saw's height, within 2 dB.
+#[test]
+fn each_wave_sounds_its_own_shape_at_its_level() {
+    let wave = |name: &str| heard(&a_growl(&[(growl::OSC1_WAVE, text(name))]), PITCH);
+    let saw = wave(growl::SAW);
+    let mut shapes = vec![saw.clone()];
+    for (name, expected) in WAVE_LEVELS {
+        let samples = wave(name);
+        let level = level_against(&samples, &saw);
+        assert!((level - expected).abs() < LEVEL_WITHIN, "{name}: {level:.2} dB");
+        shapes.push(samples);
+    }
+    let single = |samples: &[f64]| samples.iter().map(|s| *s as f32).collect::<Vec<f32>>();
+    for (place, first) in shapes.iter().enumerate() {
+        for second in &shapes[place + 1..] {
+            assert!(differs(&single(first), &single(second)), "two waves sound alike");
+        }
+    }
+}
+
+/// The Square's second harmonic, in decibels, and how near it must come.
+const SQUARE_SECOND: f64 = -16.0;
+const SECOND_WITHIN: f64 = 2.0;
+const SECOND: f64 = 2.0;
+
+/// The Square is not a true square: its second harmonic stands about 16 dB under its fundamental.
+#[test]
+fn the_square_is_not_a_true_square() {
+    let square = heard(&a_growl(&[(growl::OSC1_WAVE, text(growl::SQUARE))]), PITCH);
+    let found = harmonic_decibels(&square, SECOND);
+    assert!((found - SQUARE_SECOND).abs() < SECOND_WITHIN, "{found:.1} dB");
+}
+
+/// How much of its energy a wave keeps in its fundamental: the thinner it sounds, the less.
+fn fundamental_share(samples: &[f64]) -> f64 {
+    let whole_line: f64 = samples.iter().map(|s| squared(*s)).sum::<f64>();
+    squared(line_of(samples, hertz_of(samples))) / whole_line
+}
+
+/// The Pulse sounds thinner than the Square, and the Narrow pulse thinner still: less of each one's energy is in its
+/// fundamental.
+#[test]
+fn the_pulse_and_the_narrow_pulse_sound_thinner() {
+    let share =
+        |name: &str| fundamental_share(&heard(&a_growl(&[(growl::OSC1_WAVE, text(name))]), PITCH));
+    let (square, pulse, narrow) = (share(growl::SQUARE), share(growl::PULSE), share(growl::NARROW));
+    assert!(square > pulse && pulse > narrow, "{square} {pulse} {narrow}");
+}
+
+/// The footages Octave offers, longest first, and how near an octave's measure must come, in cents.
+const FOOTAGES: [i128; 5] = [32, 16, 8, 4, 2];
+const NOTE_FOOTAGE: i128 = 8;
+const LOWER_FOOTAGE: i128 = 16;
+const OCTAVE_WITHIN_CENTS: f64 = 30.0;
+const FOUR_OCTAVES: f64 = 4.0;
+
+/// Octave 1 at 16' plays an octave under 8', and 32' to 2' span four octaves.
+#[test]
+fn octave_one_plays_its_footages_an_octave_apart() {
+    let hertz =
+        |feet: i128| hertz_of(&heard(&a_growl(&[(growl::OSC1_OCTAVE, whole(feet))]), PITCH));
+    let under = cents_between(hertz(NOTE_FOOTAGE), hertz(LOWER_FOOTAGE));
+    assert!((under - CENTS_AN_OCTAVE).abs() < OCTAVE_WITHIN_CENTS, "{under:.1} ct");
+    let span = cents_between(hertz(FOOTAGES[FOOTAGES.len() - 1]), hertz(FOOTAGES[0]));
+    assert!((span - FOUR_OCTAVES * CENTS_AN_OCTAVE).abs() < OCTAVE_WITHIN_CENTS, "{span:.1} ct");
+}
+
+/// Detune at its most, in hundredths of a half step, a major third; and how near a measured interval must come, in
+/// cents.
+const MOST_DETUNE: i128 = 400;
+const INTERVAL_WITHIN_CENTS: f64 = 3.0;
+const UNMOVED_WITHIN_CENTS: f64 = 0.5;
+
+/// Detune at +4.00 st sounds Osc 2 a major third over Osc 1, while Osc 1 stays on the note.
+#[test]
+fn detune_sounds_osc_two_a_major_third_over_osc_one() {
+    let detuned = (growl::DETUNE, whole(MOST_DETUNE));
+    let osc1 = hertz_of(&heard(&a_growl(&[]), PITCH));
+    let osc1_detuned = hertz_of(&heard(&a_growl(std::slice::from_ref(&detuned)), PITCH));
+    let osc2_alone =
+        [detuned, (growl::LEVEL1, whole(NONE)), (growl::LEVEL2, whole(STARTING_LEVEL))];
+    let osc2 = hertz_of(&heard(&a_growl(&osc2_alone), PITCH));
+    let third = cents_between(osc2, osc1);
+    assert!((third - MOST_DETUNE as f64).abs() < INTERVAL_WITHIN_CENTS, "{third:.1} ct");
+    assert!(cents_between(osc1_detuned, osc1).abs() < UNMOVED_WITHIN_CENTS, "Osc 1 moved");
+}
+
+/// FM turned half up, Osc 2 two octaves under Osc 1, and how many times stronger its sideband over the note must be
+/// than without it; how far FM at full must raise the average pitch at the least, in cents.
+const HALF_FM: i128 = 50;
+const TWO_OCTAVES_UNDER: i128 = 32;
+const SIDEBAND_STRONGER: f64 = 10.0;
+const LEAST_RISE_CENTS: f64 = 100.0;
+
+/// FM turned up gives Osc 1 sidebands from Osc 2 and raises its average pitch, with Level 2 at 0%: the line a quarter
+/// of the note over it stands out, and Osc 1 runs more cycles a second.
+#[test]
+fn fm_gives_osc_one_sidebands_and_raises_its_average_pitch() {
+    let modulated = |fm: i128| {
+        heard(
+            &a_growl(&[(growl::FM, whole(fm)), (growl::OSC2_OCTAVE, whole(TWO_OCTAVES_UNDER))]),
+            PITCH,
+        )
+    };
+    let (plain, half, full) = (modulated(NONE), modulated(HALF_FM), modulated(FULL));
+    let sideband = test_hertz() * (1.0 + 1.0 / FOUR_OCTAVES);
+    assert!(
+        line_of(&half, sideband) > SIDEBAND_STRONGER * line_of(&plain, sideband),
+        "no sideband"
+    );
+    let cycles = |samples: &[f64]| rises(samples).len() as f64;
+    let rise = CENTS_AN_OCTAVE * (cycles(&full) / cycles(&plain)).log2();
+    assert!(rise > LEAST_RISE_CENTS, "{rise:.0} ct");
+}
+
+/// Osc 2 an octave over Osc 1, so that the two playing together sound lines apart from each other's.
+const OCTAVE_OVER: i128 = 4;
+const THIRD: f64 = 3.0;
+/// How near the sum's energy comes to the two oscillators' apart, as a share, with no filter: nothing limits it.
+const UNLIMITED_WITHIN: f64 = 0.05;
+
+/// Level 1 and Level 2 both at 100% into the Growl filter tear the sound harder than Level 1 alone, its third harmonic
+/// louder against its note, and the two are summed with no limit before the filter: with none, their sum carries
+/// both one's energy and the other's.
+#[test]
+fn both_levels_up_drive_the_growl_filter_harder_with_no_limit() {
+    let osc1 = [(growl::LEVEL1, whole(FULL)), (growl::OSC2_OCTAVE, whole(OCTAVE_OVER))];
+    let both = [osc1[0].clone(), osc1[1].clone(), (growl::LEVEL2, whole(FULL))];
+    let osc2 = [(growl::LEVEL1, whole(NONE)), osc1[1].clone(), (growl::LEVEL2, whole(FULL))];
+    let torn = |own: &[(&str, Data)]| {
+        let samples = heard(&a_growl_through(own, growl_filter::NAME), PITCH);
+        line_of(&samples, test_hertz() * THIRD) / line_of(&samples, test_hertz())
+    };
+    let (alone, together) = (torn(&osc1), torn(&both));
+    assert!(together > alone, "{together} against {alone}");
+    let energy =
+        |own: &[(&str, Data)]| heard(&a_growl(own), PITCH).iter().map(|s| squared(*s)).sum::<f64>();
+    let (one, other, sum) = (energy(&osc1), energy(&osc2), energy(&both));
+    assert!(
+        (sum / (one + other) - 1.0).abs() < UNLIMITED_WITHIN,
+        "{sum} against {one} and {other}"
+    );
+}
+
+/// Noise turned up adds hiss; at 0% there is none: with both levels at none the voice is silent but for it.
+#[test]
+fn noise_adds_hiss_and_none_adds_none() {
+    let silent = [(growl::LEVEL1, whole(NONE))];
+    let hissing = [silent[0].clone(), (growl::NOISE, whole(FULL))];
+    let energy =
+        |own: &[(&str, Data)]| heard(&a_growl(own), PITCH).iter().map(|s| squared(*s)).sum::<f64>();
+    assert_eq!(energy(&silent), 0.0);
+    assert!(energy(&hissing) > 0.0);
+}
+
+/// The triangle's second harmonic at Uneven 0%, under which it stays, and at 30%, about which it stands, in decibels;
+/// the note the triangle is heard at, A 220.
+const CLEAN_SECOND: f64 = -35.0;
+const UNEVEN_SECOND: f64 = -20.0;
+const UNEVEN_WITHIN: f64 = 4.0;
+const STARTING_UNEVEN: i128 = 30;
+const A_220: f64 = 57.0;
+
+/// Uneven at 0% gives the triangle a second harmonic under -35 dB, and at 30% near -20 dB.
+#[test]
+fn uneven_gives_the_triangle_its_second_harmonic() {
+    let second = |uneven: i128| {
+        let own = [(growl::OSC1_WAVE, text(growl::TRIANGLE)), (growl::UNEVEN, whole(uneven))];
+        harmonic_decibels(&heard(&a_growl(&own), A_220), SECOND)
+    };
+    let (clean, uneven) = (second(NONE), second(STARTING_UNEVEN));
+    assert!(clean < CLEAN_SECOND, "at 0%: {clean:.1} dB");
+    assert!((uneven - UNEVEN_SECOND).abs() < UNEVEN_WITHIN, "at 30%: {uneven:.1} dB");
+}
+
+/// Moving Uneven changes nothing on the Saw, Square, Pulse or Narrow, sample for sample.
+#[test]
+fn uneven_changes_nothing_but_the_triangle() {
+    for wave in [growl::SAW, growl::SQUARE, growl::PULSE, growl::NARROW] {
+        let at = |uneven: i128| {
+            heard(
+                &a_growl(&[(growl::OSC1_WAVE, text(wave)), (growl::UNEVEN, whole(uneven))]),
+                PITCH,
+            )
+        };
+        assert_eq!(at(NONE), at(FULL), "{wave}");
+    }
+}
+
+/// The notes the tracking is heard at, F0 at 22 Hz, A 440 and E8 at 5.3 kHz; the cents each plays off its note, as
+/// the measured units did, and how near each must come.
+const LOWEST_NOTE: f64 = 17.0;
+const TUNED_NOTE: f64 = 69.0;
+const HIGHEST_NOTE: f64 = 112.0;
+const LOWEST_SHARP: f64 = 24.0;
+const HIGHEST_FLAT: f64 = -28.0;
+const TRACKING_WITHIN: f64 = 5.0;
+const TUNED_WITHIN: f64 = 0.5;
+
+/// A note at 22 Hz plays about 24 cents sharp, at 440 Hz in tune and at 5.3 kHz about 28 cents flat, whatever Uneven.
+#[test]
+fn growl_tracks_sharp_at_the_bottom_and_flat_at_the_top() {
+    for uneven in [NONE, FULL] {
+        let off = |note: f64| {
+            let samples = heard(&a_growl(&[(growl::UNEVEN, whole(uneven))]), note);
+            cents_between(hertz_of(&samples), frequency_of(note))
+        };
+        let (lowest, tuned, highest) = (off(LOWEST_NOTE), off(TUNED_NOTE), off(HIGHEST_NOTE));
+        assert!((lowest - LOWEST_SHARP).abs() < TRACKING_WITHIN, "{lowest:.1} ct");
+        assert!(tuned.abs() < TUNED_WITHIN, "{tuned:.2} ct");
+        assert!((highest - HIGHEST_FLAT).abs() < TRACKING_WITHIN, "{highest:.1} ct");
+    }
+}
+
+/// The note a triangle's edge is heard at, A 3520; the band it is heard in, in hertz; and how many times more of its
+/// energy than a clean triangle's stands there.
+const A_3520: f64 = 105.0;
+const EDGE_LOWEST: f64 = 5_000.0;
+const EDGE_HIGHEST: f64 = 20_000.0;
+const EDGE_STRONGER: f64 = 10.0;
+
+/// The energy of a sound's even harmonics in the band of the triangle's edge, against its fundamental's: the lines
+/// the spike sounds there, which a clean triangle, symmetric, has none of.
+fn edge_share(samples: &[f64]) -> f64 {
+    let fundamental = hertz_of(samples);
+    let in_band = (1..)
+        .map(|half| SECOND * half as f64 * fundamental)
+        .skip_while(|hertz| *hertz < EDGE_LOWEST)
+        .take_while(|hertz| *hertz < EDGE_HIGHEST);
+    in_band.map(|hertz| squared(line_of(samples, hertz))).sum::<f64>()
+        / squared(line_of(samples, fundamental))
+}
+
+/// A triangle at 3.5 kHz has its spike's edge: its band from 5 to 20 kHz sounds lines a clean triangle, Basic's, does
+/// not, well over what that one sounds there.
+#[test]
+fn a_high_triangle_has_its_edge() {
+    let triangle = [(growl::OSC1_WAVE, text(growl::TRIANGLE)), (growl::UNEVEN, whole(NONE))];
+    let growl_edge = edge_share(&heard(&a_growl(&triangle), A_3520));
+    let basic_triangle = sound(&[(spec::WAVEFORM, text(spec::TRIANGLE))]);
+    let basic =
+        sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![basic_triangle]))]);
+    let clean = instrument(sound(&[(OSCILLATORS, basic), (SoundWords::FILTER, typed(spec::NONE))]));
+    let clean_edge = edge_share(&heard(&clean, A_3520));
+    assert!(growl_edge > EDGE_STRONGER * clean_edge, "{growl_edge} against {clean_edge}");
+}
+
+/// How much more of the Square's fundamental the Narrow pulse sounds at 3.5 kHz than at 220 Hz, at the least and at
+/// the most: as it widens from 8.8% to about 9.3%.
+const LEAST_WIDENING: f64 = 1.03;
+const MOST_WIDENING: f64 = 1.08;
+
+/// The Narrow pulse is wider at 3.5 kHz than at 220 Hz: its fundamental, against the Square's at the same note, whose
+/// width barely moves, grows as a pulse's does from 8.8% to about 9.3% wide.
+#[test]
+fn the_narrow_pulse_widens_at_high_pitch() {
+    let fundamental = |wave: &str, note: f64| {
+        let samples = heard(&a_growl(&[(growl::OSC1_WAVE, text(wave))]), note);
+        line_of(&samples, hertz_of(&samples))
+    };
+    let against_square =
+        |note: f64| fundamental(growl::NARROW, note) / fundamental(growl::SQUARE, note);
+    let widening = against_square(A_3520) / against_square(A_220);
+    assert!((LEAST_WIDENING..MOST_WIDENING).contains(&widening), "{widening:.4}");
+}
+
+/// How long a drifting note is held, how long each stretch its pitch is read over lasts, in seconds; how far each
+/// oscillator wanders at Drift 50%, its spread at the least and the most and from its highest to its lowest, as the
+/// measured units over ten seconds, and at Drift 0%, at the most, in cents; and how alike the two oscillators' wanders
+/// may be at the most.
+const DRIFT_SECONDS: f64 = 10.0;
+const DRIFT_STRETCH_SECONDS: f64 = 0.5;
+const LEAST_DRIFT_CENTS: f64 = 0.6;
+const MOST_DRIFT_CENTS: f64 = 1.6;
+const LEAST_SWING_CENTS: f64 = 2.0;
+const MOST_SWING_CENTS: f64 = 8.0;
+const STILL_CENTS: f64 = 0.02;
+const MOST_ALIKE: f64 = 0.9;
+
+/// The pitch of a note in each stretch of its holding, in cents about its average.
+fn wander(own: &[(&str, Data)]) -> Vec<f64> {
+    let samples = heard_for(&a_growl(own), PITCH, DRIFT_SECONDS);
+    let stretch = (DRIFT_STRETCH_SECONDS * RATE) as usize;
+    let pitches: Vec<f64> = samples.chunks_exact(stretch).map(hertz_of).collect();
+    let average = pitches.iter().sum::<f64>() / pitches.len() as f64;
+    pitches.iter().map(|hertz| cents_between(*hertz, average)).collect()
+}
+
+/// The spread of values whose average is none: the root of their mean square.
+fn deviation(values: &[f64]) -> f64 {
+    (values.iter().map(|value| squared(*value)).sum::<f64>() / values.len() as f64).sqrt()
+}
+
+/// Drift at 50% moves each oscillator about 1 cent, from 2 to 8 cents from its highest to its lowest over ten seconds,
+/// each on its own; at 0% neither moves.
+#[test]
+fn drift_moves_each_oscillator_on_its_own() {
+    let osc1 = |drift: i128| wander(&[(growl::DRIFT, whole(drift))]);
+    let osc2 = |drift: i128| {
+        wander(&[
+            (growl::DRIFT, whole(drift)),
+            (growl::LEVEL1, whole(NONE)),
+            (growl::LEVEL2, whole(STARTING_LEVEL)),
+        ])
+    };
+    let (first, second) = (osc1(STARTING_DRIFT), osc2(STARTING_DRIFT));
+    for wandered in [&first, &second] {
+        let cents = deviation(wandered);
+        assert!((LEAST_DRIFT_CENTS..MOST_DRIFT_CENTS).contains(&cents), "{cents:.2} ct");
+        let (highest, lowest) =
+            wandered.iter().fold((f64::MIN, f64::MAX), |(most, least), cents| {
+                (most.max(*cents), least.min(*cents))
+            });
+        let swing = highest - lowest;
+        assert!((LEAST_SWING_CENTS..MOST_SWING_CENTS).contains(&swing), "{swing:.2} ct");
+    }
+    let alike = first.iter().zip(&second).map(|(a, b)| a * b).sum::<f64>()
+        / (deviation(&first) * deviation(&second) * first.len() as f64);
+    assert!(alike < MOST_ALIKE, "the two wander alike: {alike:.2}");
+    for still in [osc1(NONE), osc2(NONE)] {
+        assert!(deviation(&still) < STILL_CENTS, "{:.3} ct", deviation(&still));
+    }
+}
+
+/// Glide's time, in milliseconds; the notes slid between, C and the G over it; when the pitch is read after the G
+/// starts and for how long, in seconds; how far under the G Osc 1 still is at the least, and how near the G Osc 2 is,
+/// in cents.
+const GLIDE_MS: i128 = 200;
+const SLID_FROM: f64 = 48.0;
+const SLID_TO: f64 = 55.0;
+const READ_AFTER_SECONDS: f64 = 0.02;
+const READ_FOR_SECONDS: f64 = 0.06;
+const STILL_UNDER_CENTS: f64 = 100.0;
+const JUMPED_WITHIN_CENTS: f64 = 15.0;
+
+/// What an instrument gliding plays of C held, then G struck while C still sounds: the stretch read after G starts.
+fn slid(own: &[(&str, Data)]) -> Vec<f64> {
+    let mut gliding = growl_sound(own, spec::NONE);
+    gliding.extend([(GLIDES, Data::Bool(true)), (spec::GLIDE, whole(GLIDE_MS))]);
+    let mut engine = engine_of(&instrument(sound(&gliding)));
+    let second = (SETTLING_SECONDS * RATE) as i64;
+    engine.schedule(struck(SLID_FROM));
+    engine.schedule(EngineEvent { sample: second, kind: NOTE_ON, ..struck(SLID_TO) });
+    let read_from = second as usize + (READ_AFTER_SECONDS * RATE) as usize;
+    let read_to = read_from + (READ_FOR_SECONDS * RATE) as usize;
+    let (left, right) = rendered(&mut engine, read_to as i64);
+    mono(&left, &right)[read_from..read_to].to_vec()
+}
+
+/// Glide on, Glide time 200 ms, C then G: Osc 1 slides to G while Osc 2 jumps to G at once.
+#[test]
+fn glide_slides_osc_one_while_osc_two_jumps() {
+    let at_g = hertz_of(&heard(&a_growl(&[]), SLID_TO));
+    let osc1 = hertz_of(&slid(&[]));
+    let osc2_alone = [
+        (growl::LEVEL1, whole(NONE)),
+        (growl::LEVEL2, whole(STARTING_LEVEL)),
+        (growl::DETUNE, whole(NONE)),
+    ];
+    let osc2 = hertz_of(&slid(&osc2_alone));
+    assert!(
+        cents_between(at_g, osc1) > STILL_UNDER_CENTS,
+        "Osc 1 at {osc1:.1} Hz against {at_g:.1}"
+    );
+    assert!(
+        cents_between(osc2, at_g).abs() < JUMPED_WITHIN_CENTS,
+        "Osc 2 at {osc2:.1} Hz against {at_g:.1}"
+    );
+}
+
+/// How many notes are struck, how much louder two saws in tune are on average than one, and how far apart the
+/// loudest and quietest note's energy stands.
+const NOTES_STRUCK: usize = 8;
+const MIXED_LOUDER: f64 = 1.5;
+const STARTS_APART: f64 = 1.5;
+
+/// Each note starts the two oscillators at their own phases, seeded by the note, and two in tune mix with no lock: two
+/// saws in tune are on average louder than one by as much as two unrelated waves, and each note sounds them at a
+/// level of its own.
+#[test]
+fn each_note_starts_its_oscillators_apart_and_two_in_tune_mix() {
+    let notes = [PITCH; NOTES_STRUCK];
+    let energies = |own: &[(&str, Data)]| {
+        let out = played_notes(&a_growl(own), &notes);
+        let note = out.len() / notes.len();
+        (0..notes.len()).map(|n| energy_of(&out[n * note..(n + 1) * note])).collect::<Vec<f64>>()
+    };
+    let in_tune = [(growl::DETUNE, whole(NONE)), (growl::LEVEL2, whole(STARTING_LEVEL))];
+    let (one, two) = (energies(&[]), energies(&in_tune));
+    let average = |energies: &[f64]| energies.iter().sum::<f64>() / energies.len() as f64;
+    assert!(
+        average(&two) > MIXED_LOUDER * average(&one),
+        "{} against {}",
+        average(&two),
+        average(&one)
+    );
+    let spread =
+        two.iter().copied().fold(f64::MIN, f64::max) / two.iter().copied().fold(f64::MAX, f64::min);
+    assert!(spread > STARTS_APART, "each note starts the oscillators afresh: {spread}");
+}

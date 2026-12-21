@@ -1,0 +1,46 @@
+# Growl
+
+Growl is two analog oscillators after a duophonic synthesizer's, for raw
+basses and leads that bite. Two saws beat slowly against each other by
+default, and turning the levels up drives the filter harder. The oscillators
+are never quite clean. The bottom of the range plays sharp, the top plays
+flat, and each oscillator wanders a little on its own. Growl plays one note
+at a time, or two with Duo. It is designed to use the filter
+[Growl](../filters/GROWL.md).
+
+![Growl on the Oscillators tab](../../screenshots/osc_growl.png)
+
+## Oscillators
+
+| Setting | Choices | What it does |
+| --- | --- | --- |
+| Wave 1, Wave 2 | Triangle, Saw, Square, Pulse, Narrow | Each oscillator's wave. Saw is the default for both. Square is 45% wide, so it is not a true square. Pulse is 20% wide and Narrow 8.8%. The widths are fixed. |
+| Octave 1, Octave 2 | 32', 16', 8', 4', 2' | Each oscillator's octave. 8' plays the note as written and is the default. |
+| Detune | −4.00 to +4.00 st | Tunes Osc 2 against Osc 1, which stays on the note. The default of +0.10 st beats slowly. |
+| FM | 0% to 100% | Osc 2 bends the pitch of Osc 1, for clangorous tones like a ring modulator's. It works whatever Level 2 is. Turning it up also raises the pitch heard. |
+| Duo | on or off | Off by default, one note sounds at a time. On, with two keys held, Osc 1 plays the higher and Osc 2 the lower. With one key held both play it. |
+
+## Mixer
+
+| Setting | Choices | What it does |
+| --- | --- | --- |
+| Level 1, Level 2 | 0% to 100% | Each oscillator's level, 70% by default. The two are added with no limit, so turning both up drives the filter harder. |
+| Noise | 0% to 100% | Adds white noise. It is 0% by default. |
+
+## Character
+
+| Setting | Choices | What it does |
+| --- | --- | --- |
+| Uneven | 0% to 100% | How uneven the triangle is, 30% by default. Uneven acts on the triangle alone and changes nothing on the Saw, Square, Pulse or Narrow. At 0% the triangle is nearly clean. Turning Uneven up flattens and rounds its lower corner, moves that corner off the middle and makes its two halves unequal. |
+| Drift | 0% to 100% | How far each oscillator wanders from its tuning, each on its own. At 50%, the default, each wanders about a cent. At 0% the pitches hold still. |
+
+The triangle also buzzes faintly on low notes and gains a bright edge on high
+ones. The pulses widen a little on high notes. A narrow pulse into a driven
+filter clips on one side first. None of these has a setting.
+
+Glide acts on Osc 1 alone. Osc 2 moves to each new note at once. Glide is
+described in [Voice Settings](../OSCILLATORS.md#voice-settings).
+
+The [Mod Matrix](../MOD_MATRIX.md) can move Osc / Detune, Osc / FM,
+Osc / Level 1, Osc / Level 2, Osc / Noise, Osc / Uneven and Osc / Drift, and
+each oscillator's pitch.

@@ -119,7 +119,7 @@ pub(crate) fn wide_blep(place: f64, step: f64) -> f64 {
 /// The correction near a corner at a cycle's start whose slope rises by some amount a cycle, at a place and a step:
 /// four samples wide where they fit, none where they do not, as a corner aliases far less than a jump.
 #[inline]
-fn wide_blamp(place: f64, step: f64, rise: f64) -> f64 {
+pub(crate) fn wide_blamp(place: f64, step: f64, rise: f64) -> f64 {
     if step <= 0.0 || step >= WIDE_STEP {
         return 0.0;
     }

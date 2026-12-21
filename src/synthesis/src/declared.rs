@@ -16,6 +16,9 @@ use llamatron_strings::text::fill;
 use crate::synth::speeds;
 use crate::{Unit, FULL_PERCENT};
 
+/// The hundredths in one of a unit.
+const HUNDREDTHS: i64 = 100;
+
 /// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown with the hertz it gives there.
 pub(crate) const fn lfo_rate(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, FULL_PERCENT))
@@ -93,6 +96,19 @@ pub(crate) const fn shelf(
         .formatted_as(
             Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign(),
         )
+}
+
+/// A number either way in hundredths, up to its most hundredths, drawn from its middle and shown in its unit's text,
+/// which writes it to the hundredth with its sign, such as a detune in half steps.
+pub(crate) const fn hundredths(
+    name: &'static str,
+    label: &'static str,
+    most: i64,
+    unit: &'static str,
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(-most, most))
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .formatted_as(Format::filled(unit, fill::NUMBER).divided_by(HUNDREDTHS))
 }
 
 /// A whole number from none to its highest, drawn as an even gauge and shown as the zone it is in says.

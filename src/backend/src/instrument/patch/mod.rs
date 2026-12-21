@@ -568,9 +568,10 @@ impl Patch {
             let mut bend =
                 moved.pitch + (moved.detune + moved.fine + modular.tuning_cents) / CENTS_A_SEMITONE;
             voice.gliding_pitch = voice.pitch;
+            let mut slid = 0.0;
             if gliding {
                 let distance = voice.glide_from - voice.pitch;
-                let slid = glide.remaining(distance, (sample - voice.glide_at) as f64);
+                slid = glide.remaining(distance, (sample - voice.glide_at) as f64);
                 bend += slid;
                 voice.gliding_pitch += slid;
             }
@@ -589,6 +590,7 @@ impl Patch {
                 osc_mix: moved.osc_mix,
                 level: moved.level,
                 of_type: moved.of_type,
+                glide: slid,
             };
             let mut wave = 0.0;
             let mut right_wave = 0.0;

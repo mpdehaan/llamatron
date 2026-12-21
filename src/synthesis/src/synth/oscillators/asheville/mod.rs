@@ -18,15 +18,15 @@ use llamatron_core::editing::setting::Setting;
 use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
-use super::{built, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability};
+use super::{
+    built, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability, FOOTAGES,
+};
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part};
 
-/// The footages Osc 1 and Osc 2 offer, each a pipe's length in feet, and Osc 3's, which offers its low range, LO, as
-/// 0, first.
-const FOOTAGES: [i64; 5] = [32, 16, 8, 4, 2];
+/// The footages Osc 3 offers, its low range, LO, as 0, first; Osc 1 and Osc 2 offer the oscillators' footages.
 const LOW_RANGE_FOOTAGES: [i64; 6] = [LOW_RANGE, 32, 16, 8, 4, 2];
 /// Osc 3's low range, for an LFO, stored as 0 among the footages.
 pub(super) const LOW_RANGE: i64 = 0;
@@ -121,7 +121,7 @@ pub static ASHEVILLE: Part = Part {
         destinations: &[
             DestinationOffer::new(
                 spec::OSC1_PITCH,
-                text::MSG_OSC1_PITCH_OFFER,
+                shared::MSG_OSC1_PITCH_OFFER,
                 Destination::OscPitch(0),
             ),
             DestinationOffer::new(
@@ -141,7 +141,7 @@ pub static ASHEVILLE: Part = Part {
             ),
             DestinationOffer::new(
                 spec::OSC2_PITCH,
-                text::MSG_OSC2_PITCH_OFFER,
+                shared::MSG_OSC2_PITCH_OFFER,
                 Destination::OscPitch(1),
             ),
             DestinationOffer::new(

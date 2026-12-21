@@ -28,6 +28,11 @@ Digital tones from patterns of bits. See
 Six tones struck together, for kicks, toms and metal. See
 [Glitch1](oscillators/GLITCH1.md).
 
+## Growl
+
+Two raw analog oscillators that drive the filter hard. See
+[Growl](oscillators/GROWL.md).
+
 ## MechaDrum
 
 A drum machine of eight drums. MechaDrum (Voice) plays one drum on a Drum
@@ -73,8 +78,8 @@ Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
 | --- | --- | --- |
 | Mixer No. | Instrument Settings | Which of the four submixers the instrument plays into, from 1 to 4. The default is 1. |
 | Pan | Instrument Settings | Where the instrument is between the speakers. 0% is left, 50% is the center and the default, and 100% is right. |
-| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville, Oh3 and Drone always play one note at a time and do not have it, nor do drums. Stringy and Organ sound every key held and do not have it. |
-| Glide | Oscillators | Slides between notes, and plays the track's glide steps. It shows only when the synth plays one note at a time. Glitch Computer, Glitch Drum, Pocket, PowerCart and SID have no Glide. Drone has a Glide of its own, described on its page. It is off by default, and the glide steps are then ignored. |
+| Voices | Oscillators | How many notes sound at once, from 1 to 8. Choosing a Type sets it to that synth's default, which is one for SID and Pocket, and four for Basic. Asheville, Oh3, Drone and Growl always play one note at a time and do not have it, nor do drums. Stringy and Organ sound every key held and do not have it. |
+| Glide | Oscillators | Slides between notes, and plays the track's glide steps. It shows only when the synth plays one note at a time. Glitch Computer, Glitch Drum, Pocket, PowerCart and SID have no Glide. Drone has a Glide of its own, described on its page. On Growl, Glide moves Osc 1 alone. It is off by default, and the glide steps are then ignored. |
 | Glide time | Oscillators | How long a slide takes |
 | Glide shape | Oscillators | How the pitch moves. See below. |
 | Filter | Instrument Settings | With more than one voice, "Per note" gives each note its own filter. "Shared" uses one filter, moved by the newest note. |

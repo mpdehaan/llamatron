@@ -10,6 +10,7 @@ mod controls;
 mod drone;
 mod effect_slots;
 mod growl;
+mod growl_oscillator;
 mod held_keys;
 mod kits;
 mod live_edits;

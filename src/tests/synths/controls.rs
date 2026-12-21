@@ -26,6 +26,7 @@ use llamatron_synthesis::dsp::{PlaySeed, MAX_VELOCITY};
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
+use llamatron_synthesis::synth::oscillators::growl::constants as growl;
 use llamatron_synthesis::synth::oscillators::organ::constants as organ;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polyphony, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
@@ -246,7 +247,8 @@ fn a_resonant_ladder() -> Data {
 /// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
 /// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
-/// Organ's percussion switched on, Drone's fast Speed for its Slide and its further voices for its Tuning and Spread.
+/// Organ's percussion switched on, Drone's fast Speed for its Slide and its further voices for its Tuning and Spread,
+/// and Growl's triangle, the one wave Uneven bends.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
@@ -286,18 +288,21 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         }
         (drone::NAME, drone::SLIDE) => &[(drone::SPEED, DRONE_FAST_SPEED)],
         (drone::NAME, drone::TUNING | drone::SPREAD) => &[(drone::VOICES, DRONE_SWARM_VOICES)],
+        (growl::NAME, growl::UNEVEN) => &[(growl::OSC1_WAVE, growl::TRIANGLE)],
         _ => &[],
     }
 }
 
 /// The settings tried apart from the rest: a list of steps, what one note leaves the next, Drone's joining of notes
-/// that touch (`synths/drone.rs`), and the drum's knobs, which a hit renders apart.
+/// that touch (`synths/drone.rs`), Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`), and
+/// the drum's knobs, which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
         (spec::SID, spec::ARPEGGIO)
             | (spec::VACTROL, spec::MEMORY)
             | (drone::NAME, drone::GATE)
+            | (growl::NAME, growl::DUO)
             | (spec::DRUM, _)
     )
 }

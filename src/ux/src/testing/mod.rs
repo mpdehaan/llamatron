@@ -32,7 +32,7 @@ use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
 use crate::description::arrange::UiClipSummary;
-use crate::description::details::{UiDetailsDescription, UiFieldDescription};
+use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldDescription};
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::list::UiListDescription;
@@ -516,6 +516,14 @@ impl UiDescriptionReader {
     /// The text of a field's value.
     pub fn value(&self, label: &str) -> Option<&str> {
         self.field(label).map(|field| field.value_text.as_str())
+    }
+
+    /// Whether a toggle is on; None where the page shows no toggle of that label.
+    pub fn is_on(&self, label: &str) -> Option<bool> {
+        match self.field(label)?.control {
+            UiFieldControl::Toggle { is_on } => Some(is_on),
+            _ => None,
+        }
     }
 
     /// The titles of the tabs of the page shown, in order.

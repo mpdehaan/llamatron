@@ -40,6 +40,9 @@ pub(crate) const MSG_KNOB_LABELS: [&str; 5] = ["Pitch", "Decay", "Color", "Shape
 pub(crate) const MSG_OSC1_OFFER: &str = "Osc 1";
 pub(crate) const MSG_OSC_OFFER: &str = MSG_OSC1_OFFER;
 pub(crate) const MSG_PITCH_OFFER: &str = "Osc / Pitch";
+/// Each of two oscillators' pitch alone, as Asheville and Growl offer it.
+pub(crate) const MSG_OSC1_PITCH_OFFER: &str = "Osc 1 / Pitch";
+pub(crate) const MSG_OSC2_PITCH_OFFER: &str = "Osc 2 / Pitch";
 pub(crate) const MSG_PULSE_WIDTH_OFFER: &str = "Osc / Pulse Width";
 pub(crate) const MSG_DETUNE_OFFER: &str = "Osc / Detune";
 pub(crate) const MSG_FINE_OFFER: &str = "Osc / Fine";

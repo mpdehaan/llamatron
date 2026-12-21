@@ -1,0 +1,120 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Growl: two oscillators after a duophonic synthesizer's, each five fixed waves from one ramp, Osc 2 detuned and
+//! frequency-modulating Osc 1, mixed with noise into the filter with no limit on their sum.
+
+pub mod constants;
+pub(crate) mod settings;
+mod sound;
+pub(crate) mod text;
+mod wave;
+
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
+use llamatron_strings::shown;
+
+pub(crate) use self::sound::*;
+use self::wave::GrowlWave;
+use super::{
+    built, offers, text as shared, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability, FOOTAGES, NOTE_FOOTAGE,
+};
+use crate::constants::spec;
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
+use crate::{declared, MatrixOffers, Part};
+
+/// Detune's end either way, in hundredths of a half step, and where it starts; and the hundredths in a half step.
+const MOST_DETUNE: i64 = 400;
+const HUNDREDTHS: f64 = 100.0;
+const STARTING_DETUNE: i64 = 10;
+/// Where the levels, Uneven and Drift start, in percent.
+const STARTING_LEVEL: i64 = 70;
+const STARTING_UNEVEN: i64 = 30;
+const STARTING_DRIFT: i64 = 50;
+
+pub(crate) static OSC1_WAVE: Setting<ChoiceKind<GrowlWave>> = Setting::new(
+    constants::OSC1_WAVE,
+    text::MSG_OSC1_WAVE,
+    ChoiceKind::named(text::MSG_WAVE_NAMES),
+)
+.defaulting_to(GrowlWave::Saw);
+pub(crate) static OSC1_OCTAVE: Setting<ListedNumberKind> =
+    declared::steps(constants::OSC1_OCTAVE, text::MSG_OSC1_OCTAVE, &FOOTAGES, shown::footage)
+        .defaulting_to(NOTE_FOOTAGE);
+pub(crate) static OSC2_WAVE: Setting<ChoiceKind<GrowlWave>> = Setting::new(
+    constants::OSC2_WAVE,
+    text::MSG_OSC2_WAVE,
+    ChoiceKind::named(text::MSG_WAVE_NAMES),
+)
+.defaulting_to(GrowlWave::Saw);
+pub(crate) static OSC2_OCTAVE: Setting<ListedNumberKind> =
+    declared::steps(constants::OSC2_OCTAVE, text::MSG_OSC2_OCTAVE, &FOOTAGES, shown::footage)
+        .defaulting_to(NOTE_FOOTAGE);
+pub(crate) static DETUNE: Setting<WholeKind> =
+    declared::hundredths(constants::DETUNE, text::MSG_DETUNE, MOST_DETUNE, text::MSG_DETUNE_SHOWN)
+        .defaulting_to(STARTING_DETUNE);
+pub(crate) static FM: Setting<WholeKind> = declared::percent(constants::FM, text::MSG_FM, 0);
+pub(crate) static DUO: Setting<FlagKind> = Setting::new(constants::DUO, text::MSG_DUO, FlagKind);
+pub(crate) static LEVEL1: Setting<WholeKind> =
+    declared::percent(constants::LEVEL1, text::MSG_LEVEL1, STARTING_LEVEL);
+pub(crate) static LEVEL2: Setting<WholeKind> =
+    declared::percent(constants::LEVEL2, text::MSG_LEVEL2, STARTING_LEVEL);
+pub(crate) static NOISE: Setting<WholeKind> =
+    declared::percent(constants::NOISE, text::MSG_NOISE, 0);
+pub(crate) static UNEVEN: Setting<WholeKind> =
+    declared::percent(constants::UNEVEN, text::MSG_UNEVEN, STARTING_UNEVEN);
+pub(crate) static DRIFT: Setting<WholeKind> =
+    declared::percent(constants::DRIFT, text::MSG_DRIFT, STARTING_DRIFT);
+
+/// What each gauge the Mod Matrix moves is called and where in `OscillatorModulation::of_type` its move lands.
+const fn offer(name: &'static str, label: &'static str, index: usize) -> DestinationOffer {
+    DestinationOffer::new(name, label, Destination::OfType(index))
+}
+
+pub static GROWL: Part = Part {
+    name: constants::NAME,
+    shown_name: text::MSG_GROWL_NAME,
+    offers: MatrixOffers {
+        sources: &[offers::OSC],
+        destinations: &[
+            offers::PITCH,
+            DestinationOffer::new(
+                spec::OSC1_PITCH,
+                shared::MSG_OSC1_PITCH_OFFER,
+                Destination::OscPitch(0),
+            ),
+            DestinationOffer::new(
+                spec::OSC2_PITCH,
+                shared::MSG_OSC2_PITCH_OFFER,
+                Destination::OscPitch(1),
+            ),
+            offer(constants::DETUNE, text::MSG_DETUNE_OFFER, type_move::GROWL_DETUNE),
+            offer(constants::FM, text::MSG_FM_OFFER, type_move::GROWL_FM),
+            offer(constants::LEVEL1, text::MSG_LEVEL1_OFFER, type_move::GROWL_LEVEL1),
+            offer(constants::LEVEL2, text::MSG_LEVEL2_OFFER, type_move::GROWL_LEVEL2),
+            offer(constants::NOISE, text::MSG_NOISE_OFFER, type_move::GROWL_NOISE),
+            offer(constants::UNEVEN, text::MSG_UNEVEN_OFFER, type_move::GROWL_UNEVEN),
+            offer(constants::DRIFT, text::MSG_DRIFT_OFFER, type_move::GROWL_DRIFT),
+        ],
+    },
+    unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: GROWL.name,
+    part: &GROWL,
+    build: built::<settings::GrowlOscillators>,
+    tuning: tuned::<settings::GrowlOscillators>,
+    editor: SavedObjectAccess::of::<settings::GrowlOscillators>(),
+    plays: Polyphony::OneVoice,
+    range: Suitability::Any,
+    glide: GlideSupport::Offered,
+    part_config: Some(&super::ONE_VOICE),
+    gain_decibels: -0.7,
+};

@@ -7,25 +7,23 @@
 //! its pitches, beat faster and widen it at its level and loudness.
 
 use llamatron_backend::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
-use llamatron_backend::engine::{AudioEngine, EngineEvent};
-use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
-use llamatron_synthesis::dsp::{
-    CENTS_A_SEMITONE, DECIBELS_A_DECADE, MAX_VELOCITY, SEMITONES_AN_OCTAVE,
-};
+use llamatron_synthesis::dsp::{CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_tests::loudness::integrated_loudness;
 use llamatron_tests::set_text;
-use llamatron_tests::sounds::{sent_spec, settings};
+use llamatron_tests::sounds::settings;
 
 use crate::playing::fluidsynth_wav::exported_set;
 use crate::synths::testing::{
-    differs, instrument, sound, squared, text, whole, CHUNK, HELD_SECONDS, PITCH, RATE, VELOCITY,
+    differs, energy_of_bin, engine_of, held_for, instrument, mono, rendered, sound, squared,
+    struck, text, whole, HELD_SECONDS, PITCH, RATE,
 };
 
 /// The scenario: one note held through each pass of a pattern, the first scene playing it twice.
@@ -158,47 +156,6 @@ fn engine_played(instrument: &Instrument, rest: f64, between: Between) -> Engine
     EnginePlaying { left, right, sounding: engine.sounding() }
 }
 
-/// An engine playing an instrument as playback sends it.
-fn engine_of(instrument: &Instrument) -> AudioEngine {
-    let mut engine = AudioEngine::new(RATE, None);
-    engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(instrument), RATE)));
-    engine
-}
-
-/// What the engine plays of an instrument holding a note for some seconds: its left and right.
-fn held_for(instrument: &Instrument, pitch: f64, seconds: f64) -> (Vec<f32>, Vec<f32>) {
-    let mut engine = engine_of(instrument);
-    engine.schedule(struck(pitch));
-    rendered(&mut engine, (seconds * RATE) as i64)
-}
-
-/// A note struck at the start, for the engine to play.
-fn struck(pitch: f64) -> EngineEvent {
-    EngineEvent {
-        sample: 0,
-        order: 0,
-        kind: NOTE_ON,
-        instrument: 0,
-        pitch,
-        velocity: VELOCITY * MAX_VELOCITY,
-        hit: None,
-    }
-}
-
-/// What an engine plays up to a sample: its left and right.
-fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let (mut lefts, mut rights) = (Vec::new(), Vec::new());
-    let mut start = 0;
-    while start < end {
-        engine.render(start, &mut left, &mut right);
-        lefts.extend_from_slice(&left);
-        rights.extend_from_slice(&right);
-        start += CHUNK as i64;
-    }
-    (lefts, rights)
-}
-
 /// A note starting within DroneGate's time of the last's end takes the held voice on at its own pitch.
 #[test]
 fn notes_that_touch_are_one_held_note() {
@@ -315,11 +272,6 @@ const BEAT_SWING: f64 = 0.1;
 const TWICE: f64 = 2.0;
 /// The most share of its free beating a pulled swarm keeps.
 const SLOWER: f64 = 0.5;
-
-/// The left and right summed, as a mono speaker plays them.
-fn mono(left: &[f32], right: &[f32]) -> Vec<f64> {
-    left.iter().zip(right).map(|(left, right)| f64::from(*left) + f64::from(*right)).collect()
-}
 
 /// The samples past the settling second.
 fn settled(samples: &[f64]) -> &[f64] {
@@ -488,17 +440,6 @@ fn line_at(samples: &[f64], hertz: f64) -> Line {
     let variance =
         energies.iter().map(|(cents, energy)| squared(cents - mean) * energy).sum::<f64>() / whole;
     Line { spread_cents: variance.sqrt(), energy: whole }
-}
-
-/// The energy of samples at one frequency, read by one bin of a Fourier transform.
-fn energy_of_bin(samples: &[f64], hertz: f64) -> f64 {
-    let turn = std::f64::consts::TAU * hertz / RATE;
-    let (real, imaginary) =
-        samples.iter().enumerate().fold((0.0, 0.0), |(real, imaginary), (place, sample)| {
-            let angle = turn * place as f64;
-            (real + sample * angle.cos(), imaginary + sample * angle.sin())
-        });
-    squared(real) + squared(imaginary)
 }
 
 /// What a swarm at its defaults but for its voices and Tuning plays of the test note held, with what widens and beats

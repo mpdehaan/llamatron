@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's Instrument side: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
-//! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; and Preview pattern
-//! opening the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message.
+//! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; Preview pattern opening
+//! the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message; and Growl's
+//! Oscillators tab at its defaults.
 
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::commands::command::Command;
@@ -456,4 +457,34 @@ fn a_bracket_at_either_end_of_drones_voices_leaves_it_there_with_no_message() {
         assert!(status.as_ref().is_none_or(|(is_refusal, _)| !is_refusal), "{status:?}");
         assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
     }
+}
+
+/// The oscillator type Growl, its toggle Duo, and each of its other fields with the value it starts at, as its
+/// Oscillators tab shows them.
+const GROWL_TYPE: &str = "Growl";
+const GROWL_DUO: &str = "Duo";
+const GROWL_STARTS: [(&str, &str); 11] = [
+    ("Wave 1", "Saw"),
+    ("Octave 1", "8'"),
+    ("Wave 2", "Saw"),
+    ("Octave 2", "8'"),
+    ("Detune", "+0.10 st"),
+    ("FM", "0%"),
+    ("Level 1", "70%"),
+    ("Level 2", "70%"),
+    ("Noise", "0%"),
+    ("Uneven", "30%"),
+    ("Drift", "50%"),
+];
+
+/// Growl chosen as an instrument's oscillator type shows its Oscillators tab with every field at its start.
+#[test]
+fn growl_chosen_shows_its_oscillators_tab_at_its_defaults() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
+    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
+    assert!(reader.click_subwindow_row(GROWL_TYPE), "Type offers Growl");
+    for (label, starts) in GROWL_STARTS {
+        assert_eq!(reader.value(label), Some(starts), "{label}");
+    }
+    assert_eq!(reader.is_on(GROWL_DUO), Some(false), "Duo starts off");
 }

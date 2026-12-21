@@ -23,6 +23,7 @@ pub mod drum_voice;
 pub(crate) mod glitch_computer;
 pub(crate) mod glitch_drum;
 pub(crate) mod grain;
+pub mod growl;
 pub mod kit;
 pub(crate) mod offers;
 pub(crate) mod oh3;
@@ -151,6 +152,7 @@ pub struct OscillatorState {
     pub(crate) stringy: stringy::StringyState,
     pub(crate) organ: organ::OrganState,
     pub(crate) drone: drone::DroneState,
+    pub(crate) growl: growl::GrowlOscillatorState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -203,6 +205,7 @@ pub enum CompiledOscillators {
     Stringy(Box<stringy::Stringy>),
     Organ(Box<organ::Organ>),
     Drone(Box<drone::Drone>),
+    Growl(Box<growl::Growl>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -407,6 +410,16 @@ pub(crate) fn starting_config(entry: &OscillatorEntry) -> Data {
 }
 
 /// What a type of one voice starts on over its family's part config.
+/// The footages a two- or three-oscillator type's octave offers, each a pipe's length in feet, and the one that plays
+/// the note itself.
+pub(crate) const FOOTAGES: [i64; 5] = [32, 16, 8, 4, 2];
+pub(crate) const NOTE_FOOTAGE: i64 = 8;
+
+/// How many octaves above the note a footage plays: 8' the note itself, each halving of the pipe an octave up.
+pub(crate) fn footage_octaves(feet: i64) -> f64 {
+    (NOTE_FOOTAGE as f64 / feet as f64).log2()
+}
+
 pub(crate) static ONE_VOICE: PartConfig = PartConfig::Map(&[(spec::VOICES, PartConfig::Whole(1))]);
 
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
@@ -442,6 +455,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     stringy::ENTRY,
     organ::ENTRY,
     drone::ENTRY,
+    growl::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -482,6 +496,9 @@ pub struct OscillatorModulation {
     pub level: f64,
     /// What moves each setting of the type's own, as a share of its whole range either way.
     pub of_type: [f64; type_move::COUNT],
+    /// How far the glide still has to slide, in semitones, already in the pitch: what an oscillator that does not
+    /// glide, such as Growl's Osc 2, takes away.
+    pub glide: f64,
 }
 
 /// The index in `OscillatorModulation::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the
@@ -518,6 +535,14 @@ pub(crate) mod type_move {
     pub(crate) const DRONE_PULSE_AMOUNT: usize = 10;
     pub(crate) const DRONE_SLIDE: usize = 11;
     pub(crate) const DRONE_WANDER: usize = 12;
+    /// Growl's gauges.
+    pub(crate) const GROWL_DETUNE: usize = 0;
+    pub(crate) const GROWL_FM: usize = 1;
+    pub(crate) const GROWL_LEVEL1: usize = 2;
+    pub(crate) const GROWL_LEVEL2: usize = 3;
+    pub(crate) const GROWL_NOISE: usize = 4;
+    pub(crate) const GROWL_UNEVEN: usize = 5;
+    pub(crate) const GROWL_DRIFT: usize = 6;
     pub(crate) const COUNT: usize = 13;
     /// The Organ's drawbars, 16' to 1'.
     pub(crate) const DRAWBARS: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -545,6 +570,7 @@ impl CompiledOscillators {
             CompiledOscillators::Stringy(stringy) => stringy.seed(seed),
             CompiledOscillators::Organ(organ) => organ.seed(seed),
             CompiledOscillators::Drone(drone) => drone.seed(seed),
+            CompiledOscillators::Growl(growl) => growl.seed(seed),
             CompiledOscillators::Ultrasawrus(stack) => stack.seed(seed),
             _ => {}
         }
@@ -567,6 +593,9 @@ impl CompiledOscillators {
     /// nothing of a setting.
     pub fn carry(&self, state: &mut OscillatorState) {
         state.speeds_for = f64::NAN;
+        if let CompiledOscillators::Growl(growl) = self {
+            growl.carry(state);
+        }
     }
 
     /// Tune what a type holds of the note's pitch to a note it now plays, as a restrike or a slide makes it play: the
@@ -640,6 +669,7 @@ impl CompiledOscillators {
             CompiledOscillators::Stringy(_) => stringy::Stringy::free_run(state, random),
             CompiledOscillators::Organ(organ) => organ.free_run(state, random),
             CompiledOscillators::Drone(drone) => drone.free_run(state, random),
+            CompiledOscillators::Growl(growl) => growl.free_run(state, random),
             _ => {}
         }
     }
@@ -745,6 +775,7 @@ impl CompiledOscillators {
             CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
             CompiledOscillators::Organ(organ) => organ.sample(state, note),
             CompiledOscillators::Drone(drone) => drone.sample(state, note),
+            CompiledOscillators::Growl(growl) => growl.sample(state, note),
             CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }
