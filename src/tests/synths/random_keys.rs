@@ -9,18 +9,19 @@ use llamatron_backend::constants::wire::event::{
     CONTROL, NOTE_OFF, NOTE_ON, TEMPO_COARSE, TEMPO_FINE,
 };
 use llamatron_backend::constants::wire::{TEMPO_TENTHS, VALUE_PART};
-use llamatron_backend::engine::{AudioEngine, EngineEvent};
-use llamatron_backend::instrument::patch::Patch;
+use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
-use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_synthesis::synth::{amp, filters};
-use llamatron_tests::sounds::{list, sent_spec};
+use llamatron_tests::sounds::list;
 
-use crate::synths::testing::{instrument, route, sound, text, typed, whole, CHUNK, RATE};
+use crate::synths::testing::{
+    largest_difference, largest_jump, played_in_chunks, route, shares_source, sound, text, typed,
+    whole, CHUNK, CLICK_ABOVE, ONE_SAMPLE, SAME_WITHIN, UNDER_THE_LIMITER,
+};
 
 /// How long the keys are played, in chunks, how many keys are pressed, and in how many chunks from the start, so that
 /// the last rings out.
@@ -50,18 +51,6 @@ const FASTEST_TEMPO: i128 = 180;
 
 /// The envelopes' count, every one of which is a Vactrol in the patches that use them.
 const ENVELOPE_COUNT: usize = 3;
-
-/// The instruments' Volume, in percent, low enough that the output's limiter, which looks a chunk ahead and so
-/// plays a chunk's peaks as the chunk's size has them, never acts.
-const UNDER_THE_LIMITER: i128 = 25;
-
-/// How far apart the keys played in chunks and one sample at a time may be, sample by sample: the rounding of the
-/// float arithmetic, a millionth of full scale.
-const SAME_WITHIN: f32 = 1e-6;
-
-/// A click: a jump from one sample to the next larger, by a thousandth of full scale (-60 dB), than any jump the same
-/// keys make played one sample at a time, which never cuts a voice short at a chunk's edge.
-const CLICK_ABOVE: f32 = 1e-3;
 
 /// One patch of the walk: its name for a failure's message, its sound, and whether its keys sound from one tone source
 /// they share, which plays in spans of its own.
@@ -157,23 +146,6 @@ fn keys_and_moves() -> Vec<EngineEvent> {
     events
 }
 
-/// The left channel of events played on a sound by the engine in chunks of a size.
-fn played(sound: &Data, events: Vec<EngineEvent>, size: usize) -> Vec<f32> {
-    let mut engine = AudioEngine::new(RATE, None);
-    let spec = sent_spec(&instrument(sound.clone()));
-    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
-    for event in events {
-        engine.schedule(event);
-    }
-    let (mut left, mut right) = (vec![0.0; size], vec![0.0; size]);
-    let mut out = Vec::with_capacity(CHUNKS * CHUNK);
-    for chunk in 0..CHUNKS * CHUNK / size {
-        engine.render((chunk * size) as i64, &mut left, &mut right);
-        out.extend_from_slice(&left);
-    }
-    out
-}
-
 /// The keys played on a sound in the tests' chunks, and one sample at a time.
 fn chunked_and_exact(sound: &Data) -> (Vec<f32>, Vec<f32>) {
     chunked_and_exact_of(sound, keys)
@@ -181,13 +153,11 @@ fn chunked_and_exact(sound: &Data) -> (Vec<f32>, Vec<f32>) {
 
 /// Events played on a sound in the tests' chunks, and one sample at a time.
 fn chunked_and_exact_of(sound: &Data, events: fn() -> Vec<EngineEvent>) -> (Vec<f32>, Vec<f32>) {
-    let one_sample = 1;
-    (played(sound, events(), CHUNK), played(sound, events(), one_sample))
-}
-
-/// Whether an engine's keys sound from one tone source they share.
-fn shares_source(engine: &str) -> bool {
-    oscillators::compiled(&typed(engine), RATE).has_shared_source()
+    let samples = CHUNKS * CHUNK;
+    (
+        played_in_chunks(sound, events(), CHUNK, samples),
+        played_in_chunks(sound, events(), ONE_SAMPLE, samples),
+    )
 }
 
 /// An engine's sound that every move reaches: a free LFO, one following the tempo and the mod wheel, each on the
@@ -229,16 +199,6 @@ fn every_event_takes_effect_at_its_own_sample() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
-}
-
-/// The largest difference between two playings, sample by sample.
-fn largest_difference(one: &[f32], other: &[f32]) -> f32 {
-    one.iter().zip(other).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
-}
-
-/// The largest jump of a playing from one sample to the next.
-fn largest_jump(playing: &[f32]) -> f32 {
-    playing.windows(PAIR).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max)
 }
 
 /// What a test finds wrong with each patch it walks, the patches shared among threads: every failure, by the patch's

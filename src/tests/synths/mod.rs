@@ -23,6 +23,7 @@ mod sid;
 mod smoothing;
 mod snail;
 mod stringy;
+mod sweeps;
 mod testing;
 mod texture_space;
 mod tried;

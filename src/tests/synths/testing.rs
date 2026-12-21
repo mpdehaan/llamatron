@@ -10,11 +10,13 @@ use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings};
 
@@ -164,6 +166,59 @@ pub(crate) fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32
         start += CHUNK as i64;
     }
     (lefts, rights)
+}
+
+/// An instrument's Volume, in percent, low enough that the output's limiter, which looks a chunk ahead and so plays a
+/// chunk's peaks as the chunk's size has them, never acts.
+pub(crate) const UNDER_THE_LIMITER: i128 = 25;
+
+/// How far apart a sound played in chunks and one sample at a time may be, sample by sample: the rounding of the float
+/// arithmetic, a millionth of full scale.
+pub(crate) const SAME_WITHIN: f32 = 1e-6;
+
+/// A click: a jump from one sample to the next larger, by a thousandth of full scale (-60 dB), than any jump the same
+/// sound makes played one sample at a time.
+pub(crate) const CLICK_ABOVE: f32 = 1e-3;
+
+/// One chunk a sample long: a sound played one sample at a time.
+pub(crate) const ONE_SAMPLE: usize = 1;
+
+/// The left channel of events played on a sound by the engine for a number of samples, in chunks of a size.
+pub(crate) fn played_in_chunks(
+    sound: &Data,
+    events: Vec<EngineEvent>,
+    size: usize,
+    samples: usize,
+) -> Vec<f32> {
+    let mut engine = AudioEngine::new(RATE, None);
+    let spec = sent_spec(&instrument(sound.clone()));
+    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    for event in events {
+        engine.schedule(event);
+    }
+    let (mut left, mut right) = (vec![0.0; size], vec![0.0; size]);
+    let mut out = Vec::with_capacity(samples);
+    for chunk in 0..samples / size {
+        engine.render((chunk * size) as i64, &mut left, &mut right);
+        out.extend_from_slice(&left);
+    }
+    out
+}
+
+/// Whether an engine's keys sound from one tone source they share, whose sound depends on the chunk's size from a
+/// fresh note's start on.
+pub(crate) fn shares_source(engine: &str) -> bool {
+    oscillators::compiled(&typed(engine), RATE).has_shared_source()
+}
+
+/// The largest difference between two playings, sample by sample.
+pub(crate) fn largest_difference(one: &[f32], other: &[f32]) -> f32 {
+    one.iter().zip(other).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
+}
+
+/// The largest jump of a playing from one sample to the next.
+pub(crate) fn largest_jump(playing: &[f32]) -> f32 {
+    playing.windows(PAIR).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max)
 }
 
 /// The left and right summed, as a mono speaker plays them.
