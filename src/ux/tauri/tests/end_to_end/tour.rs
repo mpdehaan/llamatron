@@ -472,6 +472,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     tour.stop_named(ARRANGE);
     tour.save_picture(ARRANGE);
     tour.reach();
+    arrange::the_cursor_on_either_half_of_a_tracks_header_is_pictured(&mut tour);
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
     tour.at_least_size(

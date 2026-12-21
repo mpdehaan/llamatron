@@ -169,6 +169,19 @@ struct UiDroppedScenes {
 const DROPPED_ON: usize = 2;
 /// The stop of the tour with a scene's drag held over Arrange.
 const SCENE_DRAGGED: &str = "a scene dragged";
+/// The stops of the cursor on each half of a track's header.
+const UPPER_HALF: &str = "a track's upper half";
+const LOWER_HALF: &str = "a track's lower half";
+
+/// The cursor on each half of the first track's header, put there by a click on the track's name and then Down, each
+/// pictured: the cursor inverts the half it is on across the header's whole width.
+pub(crate) fn the_cursor_on_either_half_of_a_tracks_header_is_pictured(tour: &mut UiTour) {
+    let track = crate::test_arrange().tracks().next().map(|track| track.name.clone());
+    tour.click(&track.unwrap_or_default());
+    tour.stop_named(UPPER_HALF);
+    tour.press(&[DOWN]);
+    tour.stop_named(LOWER_HALF);
+}
 
 fn is_same(one: f64, other: f64) -> bool {
     (one - other).abs() < SAME_PLACE
