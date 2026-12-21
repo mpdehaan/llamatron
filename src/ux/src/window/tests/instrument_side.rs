@@ -4,7 +4,7 @@
 //! A track's Instrument side: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
 //! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; and Preview pattern
-//! opening the instrument's own preview pattern.
+//! opening the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message.
 
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::commands::command::Command;
@@ -419,4 +419,41 @@ fn the_filter_tab_keeps_one_height_through_every_circuit_of_a_diode_filter() {
     assert!(circuits.len() > 1, "Circuit steps to another choice");
     let height = circuits.first().map(|(_, rows)| *rows);
     assert!(circuits.iter().all(|(_, rows)| Some(*rows) == height), "{circuits:?}");
+}
+
+/// The Drone oscillator's Type and its Voices field.
+const DRONE_TYPE: &str = "Drone";
+const VOICES_FIELD: &str = "Voices";
+
+/// A key pressed on a field until its value stops changing: the value it stops at.
+fn step_to_end(reader: &mut UiDescriptionReader, label: &str, key: Key) -> String {
+    let mut shown = reader.value(label).unwrap_or_default().to_string();
+    for _ in 0..MOST_STEPS {
+        reader.press(key);
+        let now = reader.value(label).unwrap_or_default().to_string();
+        if now == shown {
+            break;
+        }
+        shown = now;
+    }
+    shown
+}
+
+/// Drone's Voices stepped by `]` to its most and by `[` to its fewest stays there at one more press, showing no
+/// message, as every number does at either end of its range.
+#[test]
+fn a_bracket_at_either_end_of_drones_voices_leaves_it_there_with_no_message() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
+    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
+    assert!(reader.click_subwindow_row(DRONE_TYPE), "Type offers the Drone");
+    assert!(reader.click(VOICES_FIELD, UiClickCount::Single), "the Drone shows its Voices");
+    for key in [Key::Character(']'), Key::Character('[')] {
+        let end = step_to_end(&mut reader, VOICES_FIELD, key);
+        let steps = reader.window().session.document.undo_step_count();
+        reader.press(key);
+        assert_eq!(reader.value(VOICES_FIELD), Some(end.as_str()), "{key:?} at {end}");
+        let status = reader.status().map(|status| (status.is_refusal, status.text.clone()));
+        assert!(status.as_ref().is_none_or(|(is_refusal, _)| !is_refusal), "{status:?}");
+        assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
+    }
 }

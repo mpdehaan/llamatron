@@ -272,22 +272,14 @@ impl UiDescriptionReader {
         true
     }
 
-    /// Drag along a named field's track to a point (0 to 1), let go there; false where no field has the label.
-    pub fn drag(&mut self, label: &str, fraction: f64) -> bool {
+    /// Drag along a named field's track through places along it (shares of its width, 0 to 1, or past either end), let
+    /// go at the last; false where no field has the label.
+    pub fn drag(&mut self, label: &str, places: &[f64]) -> bool {
         let Some(target) = self.field(label).map(|field| field.target) else {
             return false;
         };
-        self.send(press_on(target, UiClickCount::Single));
-        for phase in [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::End] {
-            let modifiers = UiModifiers::default();
-            self.send(UiUserInput::Drag(UiDragStep {
-                target,
-                phase,
-                fraction,
-                over: None,
-                modifiers,
-                cell: None,
-            }));
+        for input in gauge_drag_inputs(target, places, UiModifiers::default()) {
+            self.send(input);
         }
         true
     }
@@ -965,6 +957,28 @@ pub fn click_moving_on(target: UiTargetId) -> Vec<UiUserInput> {
 }
 
 /// A step of a drag begun on a target, the pointer over another.
+/// The inputs the page sends for a drag along a gauge's track: pressed on it, then the pointer at each place along it,
+/// as a share of its width, the drag starting at the first and let go at the last.
+pub fn gauge_drag_inputs(
+    target: UiTargetId,
+    places: &[f64],
+    modifiers: UiModifiers,
+) -> Vec<UiUserInput> {
+    let last = places.len().saturating_sub(1);
+    let phase = |at: usize| match at {
+        0 => UiDragPhase::Start,
+        at if at == last => UiDragPhase::End,
+        _ => UiDragPhase::Move,
+    };
+    let step = |(at, fraction): (usize, &f64)| {
+        let phase = phase(at);
+        let fraction = *fraction;
+        UiUserInput::Drag(UiDragStep { target, phase, fraction, over: None, modifiers, cell: None })
+    };
+    let steps = places.iter().enumerate().map(step);
+    std::iter::once(press_on(target, UiClickCount::Single)).chain(steps).collect()
+}
+
 fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUserInput {
     let modifiers = UiModifiers::default();
     UiUserInput::Drag(UiDragStep {

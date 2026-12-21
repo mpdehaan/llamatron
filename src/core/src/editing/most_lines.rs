@@ -3,7 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The most lines any column of an object can take over every combination of its choices that stepping them reaches,
 //! so that a column whose rows come and go with a choice keeps the room of the most it can show, whatever the object
-//! stands at, and nothing on its tab moves as a choice changes (3513 A, 7311 A).
+//! stands at, and nothing on its tab moves as a choice changes (3513 A, 7311 A); each answer stored for the part's
+//! data, so that building a page again does not search again.
+
+use std::any::TypeId;
+use std::cell::RefCell;
+use std::collections::VecDeque;
 
 use crate::data::Data;
 use crate::editing::column::Column;
@@ -25,11 +30,54 @@ struct LaidOut<O> {
     columns: Vec<Column<O, ()>>,
 }
 
+/// An answer worked out: the object's type, the data and starts it was searched from, and the most lines found.
+struct MostLinesAnswer {
+    object: TypeId,
+    data: Data,
+    starts: Data,
+    most: usize,
+}
+
+/// How many answers are stored, the oldest given up first: room for every part of a few sounds.
+const STORED_ANSWERS: usize = 64;
+
+thread_local! {
+    /// The answers last worked out on this thread, so that a page built again over a part unchanged since does not
+    /// search again; a part changed in any value is searched afresh, as its data then differs.
+    static ANSWERS: RefCell<VecDeque<MostLinesAnswer>> = const { RefCell::new(VecDeque::new()) };
+}
+
 /// The most lines any column of the object some data holds over its starts takes, its heading counted, over every
-/// combination of its choices reached by stepping the choices it shows. Two combinations alike in the rows they show
-/// and in the choices found to change which rows show are counted as one; the search starts again with every such
-/// choice it finds, until it finds no more.
+/// combination of its choices reached by stepping the choices it shows: the answer stored for that type, data and
+/// starts, else searched and stored.
 pub(crate) fn most_lines<O: SavedObject>(data: &Data, starts: &Data) -> usize {
+    let object = TypeId::of::<O>();
+    let is_same = |answer: &&MostLinesAnswer| {
+        answer.object == object && answer.data == *data && answer.starts == *starts
+    };
+    let stored =
+        ANSWERS.with_borrow(|answers| answers.iter().find(is_same).map(|answer| answer.most));
+    if let Some(most) = stored {
+        return most;
+    }
+    let most = searched_most_lines::<O>(data, starts);
+    ANSWERS.with_borrow_mut(|answers| {
+        if answers.len() == STORED_ANSWERS {
+            answers.pop_front();
+        }
+        answers.push_back(MostLinesAnswer {
+            object,
+            data: data.clone(),
+            starts: starts.clone(),
+            most,
+        });
+    });
+    most
+}
+
+/// The most lines, searched: two combinations alike in the rows they show and in the choices found to change which
+/// rows show are counted as one; the search starts again with every such choice it finds, until it finds no more.
+fn searched_most_lines<O: SavedObject>(data: &Data, starts: &Data) -> usize {
     let object = O::from_data_over(data, starts);
     let laid_out = LaidOut::of(&object);
     let mut deciding = Vec::new();

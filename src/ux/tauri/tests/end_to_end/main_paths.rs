@@ -8,7 +8,7 @@
 //! ENTER and by J where J applies there, a clip's pattern by J from the clip's page, a step of its Grid edited by
 //! keys and undone; a scene inserted and deleted, a
 //! clip copied, pasted and deleted, by Arrange's keys; the first row of every sidebar
-//! mode, opened the same three ways; a track's number field stepped, cleared, typed and refused past its end; every
+//! mode, opened the same three ways; a track's number field stepped, cleared, typed and kept at its end; every
 //! button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
@@ -321,7 +321,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     let mut walk = UiMainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
     the_window_opens_on_no_dialog(&mut walk);
     a_control_key_chooses_a_mode_from_the_glass_and_from_a_number_field(&mut walk);
-    a_number_field_is_stepped_cleared_typed_and_refused(&mut walk);
+    a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(&mut walk);
     let firsts = UiArrangeFirsts::needed(&mut walk);
     for thing in firsts.into_iter().flat_map(UiArrangeFirsts::every) {
         for way in WAYS_IN {
@@ -441,9 +441,9 @@ struct UiFieldShown {
 }
 
 /// On the first track's page, its first tab's first number field is stepped by `]`, given back to what it plays left
-/// out by `Bksp`, typed past its end by digits, which stop at the end, and refused past it by `]`, which keeps the value
-/// and lights the status.
-fn a_number_field_is_stepped_cleared_typed_and_refused(walk: &mut UiMainPaths<'_>) {
+/// out by `Bksp`, typed past its end by digits, which stop at the end, and stepped by `]` at the end, which keeps the
+/// value with no refusal in the status.
+fn a_number_field_is_stepped_cleared_typed_and_kept_at_its_end(walk: &mut UiMainPaths<'_>) {
     let first_tab = first_track_tab();
     let number = first_tab
         .as_ref()
@@ -464,9 +464,9 @@ fn a_number_field_is_stepped_cleared_typed_and_refused(walk: &mut UiMainPaths<'_
     walk.tour.expect(cleared.value != stepped.value, format!("Bksp on {label} shows {cleared:?}"));
     let typed = shown(walk, &PAST_THE_END);
     walk.tour.expect(typed.value != cleared.value, format!("digits on {label} show {typed:?}"));
-    let refused = shown(walk, &[STEP_UP]);
-    let is_kept = refused.is_refused && refused.value == typed.value;
-    walk.tour.expect(is_kept, format!("] past the end of {label} shows {refused:?}"));
+    let kept = shown(walk, &[STEP_UP]);
+    let is_kept = !kept.is_refused && kept.value == typed.value;
+    walk.tour.expect(is_kept, format!("] at the end of {label} shows {kept:?}"));
     let undone = shown(walk, &[UNDO; EDITS_MADE]);
     walk.tour.expect(undone.value == before.value, format!("undo on {label} shows {undone:?}"));
     walk.leave();

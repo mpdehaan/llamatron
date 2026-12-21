@@ -29,7 +29,7 @@ use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::set_session::SetSession;
@@ -37,8 +37,8 @@ use llamatron_session::set_session::SetSession;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, with_every_generator};
-use crate::testing::{click_inputs, held_stroke, key_stroke};
-use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::testing::{click_inputs, gauge_drag_inputs, held_stroke, key_stroke};
+use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiUserInput};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
 
@@ -133,6 +133,15 @@ impl UiPageWalk {
     /// Click a target once or twice, as the page sends a click.
     pub(super) fn click(&mut self, target: UiTargetId, clicks: UiClickCount) {
         for input in click_inputs(target, clicks) {
+            self.perform(input);
+        }
+    }
+
+    /// Drag along a field's gauge through places along its track, as shares of its width, as the page sends a drag;
+    /// nothing where the page does not show the field.
+    pub(super) fn drag_gauge(&mut self, name: &FieldId, places: &[f64]) {
+        let Some(target) = self.target(&Focus::Field(name.clone())) else { return };
+        for input in gauge_drag_inputs(target, places, UiModifiers::default()) {
             self.perform(input);
         }
     }
@@ -412,10 +421,6 @@ fn walk_tab(walk: &mut UiPageWalk, address: &PageAddress, settings: &mut BTreeSe
     }
     fields::walk(walk, settings);
     walk.return_to(&visit);
-    if matches!(address, PageAddress::Item { mode: SidebarMode::Mixers, .. }) {
-        fields::walk_every_effect(walk, settings);
-        walk.return_to(&visit);
-    }
     double_click_problems(walk, &visit);
     walk.return_to(&visit);
     if *walk.window.session.document.setlist() != before {

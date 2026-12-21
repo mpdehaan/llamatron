@@ -314,7 +314,3 @@ pub const ERR_XML_ATTRIBUTE_NO_VALUE: &str = "an attribute has no value";
 pub const ERR_MIDI_FILE_ENDS_EARLY: &str = "the file ends early";
 pub const ERR_MIDI_RUNNING_STATUS_ALONE: &str = "running status with no status before";
 pub const ERR_MIDI_HEADER_NOT_FOUND: &str = "MThd not found";
-/// A number stepped past the end of its range, which keeps its value.
-pub const ERR_STEPPED_PAST_LIMIT: &str = "{label}: must be from {lowest} to {highest}, got {value}";
-/// A gauge of choices stepped past its first or last choice, which keeps its value.
-pub const ERR_STEPPED_PAST_CHOICES: &str = "{label}: must be from {lowest} to {highest}";

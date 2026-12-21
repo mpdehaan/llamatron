@@ -14,11 +14,8 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_strings::named;
-use llamatron_strings::text::errors::{ERR_STEPPED_PAST_CHOICES, ERR_STEPPED_PAST_LIMIT};
-use llamatron_strings::text::fill;
 
-use crate::fields::picker::{FieldPicker, PickerChoice};
+use crate::fields::picker::FieldPicker;
 use crate::fields::shown_numbers::{held_number, held_text, numbered, whole_part};
 use crate::objects::setlist::Setlist;
 
@@ -107,26 +104,16 @@ fn chosen(row: &ResolvedRow, key: Option<&str>) -> Edited {
     Edited::Stores(key.and_then(|key| unless_left_out(row, chosen_value(row, key))))
 }
 
-/// A choice stepped to the next in its picker's order; a gauge's step past either end refused, keeping the value.
+/// A choice stepped to the next in its picker's order; a gauge's step out from either end keeps the value.
 fn stepped_choice(row: &ResolvedRow, offset: i64) -> Edited {
-    let picker = FieldPicker::of(row);
-    match picker.stepped_key(row, offset) {
+    match FieldPicker::of(row).stepped_key(row, offset) {
         Some(key) => chosen(row, key.as_deref()),
-        None if row.gauge().is_some() => {
-            let name = |choice: Option<&PickerChoice>| choice.map_or("", |each| &each.name).into();
-            let words = [
-                (fill::LABEL, row.label_with_number(row.label).as_str().into()),
-                (fill::LOWEST, name(picker.choices.first())),
-                (fill::HIGHEST, name(picker.choices.last())),
-            ];
-            Edited::Refused(named(ERR_STEPPED_PAST_CHOICES, &words))
-        }
         None => Edited::Keeps,
     }
 }
 
-/// A number stepped by its gauge's strides, else by ones, in the numbering its field shows, from the value in effect;
-/// a step past either end of its range is refused and keeps the value, one that ends short of it stops at the end.
+/// A number stepped by its gauge's strides, else by ones, in the numbering its field shows, from the value in effect,
+/// held to its range: a step that would pass either end stops there, and one out from an end keeps the value.
 fn stepped(row: &ResolvedRow, offset: i64, setlist: &Setlist) -> Edited {
     let Some((lowest, highest)) = row.range else {
         return Edited::Keeps;
@@ -134,24 +121,17 @@ fn stepped(row: &ResolvedRow, offset: i64, setlist: &Setlist) -> Edited {
     let strides = row.gauge().map_or(Strides::ONES, |gauge| gauge.strides);
     let shown = |held: i64| numbered(&row.format, held, setlist);
     let from = shown(in_effect(row).unwrap_or(lowest));
-    let (lowest, highest) = (shown(lowest), shown(highest));
-    let moved = strides.stepped(from, offset);
-    let kept = moved.clamp(lowest, highest);
-    if kept == from && moved != from {
-        let words = [
-            (fill::LABEL, row.label_with_number(row.label).as_str().into()),
-            (fill::LOWEST, lowest.into()),
-            (fill::HIGHEST, highest.into()),
-            (fill::VALUE, moved.into()),
-        ];
-        return Edited::Refused(named(ERR_STEPPED_PAST_LIMIT, &words));
+    let kept = strides.stepped(from, offset, (shown(lowest), shown(highest)));
+    if kept == from {
+        return Edited::Keeps;
     }
     let held = held_number(&row.format, kept, setlist);
     Edited::Stores(unless_left_out(row, Data::whole(held)))
 }
 
-/// The number in effect: the object's own, else the value from above, else what it plays left out.
-fn in_effect(row: &ResolvedRow) -> Option<i64> {
+/// The number in effect, which `[` and `]` step from: the object's own, else the value from above, else what it plays
+/// left out.
+pub fn in_effect(row: &ResolvedRow) -> Option<i64> {
     let above = row.inherited.as_ref().map(|(_, value)| value);
     let held = [Some(&row.own), above, row.default.as_ref(), row.unset_value.as_ref()];
     let found = held.into_iter().flatten().find_map(whole_part);
@@ -210,4 +190,57 @@ fn chosen_value(row: &ResolvedRow, key: &str) -> Data {
 fn unless_left_out(row: &ResolvedRow, value: Data) -> Option<Data> {
     let left_out = row.default.clone().filter(|_| row.inherited.is_none());
     (left_out.and_then(PlainValue::into_data) != Some(value.clone())).then_some(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::facts::ResolvedRow;
+    use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
+
+    use super::{edit_object, edited, object_rows, Edited, FieldEdit, SettingEdit};
+    use crate::objects::global::midi_input::MIDI_INPUT_CHANNEL;
+    use crate::objects::global::GlobalSettings;
+    use crate::objects::setlist::Setlist;
+
+    /// The MIDI input's Channel, a whole number from 1 to 16, its row once a number is typed into it.
+    fn channel_typed(number: i64) -> (ResolvedRow, Setlist) {
+        let setlist = Setlist::empty().expect("an empty set");
+        let mut global = GlobalSettings::default();
+        let typed = number.to_string();
+        let edit = SettingEdit { setting: MIDI_INPUT_CHANNEL.id(), edit: FieldEdit::Type(&typed) };
+        edit_object(&mut global, &(), edit, &setlist).expect("a channel in range is taken");
+        let rows = object_rows(&global, &());
+        let found = rows.into_iter().find(|(setting, _)| *setting == MIDI_INPUT_CHANNEL.id());
+        (found.expect("the channel's row").1, setlist)
+    }
+
+    #[test]
+    fn a_step_out_from_either_end_of_a_number_keeps_it_with_no_refusal() {
+        for (end, outward) in [(MAX_CHANNEL, 1), (MIN_CHANNEL, -1)] {
+            let (row, setlist) = channel_typed(end);
+            assert_eq!(edited(&row, FieldEdit::Step(outward), &setlist), Edited::Keeps, "at {end}");
+        }
+    }
+
+    #[test]
+    fn a_step_inward_from_either_end_of_a_number_moves_it_one() {
+        for (end, inward) in [(MAX_CHANNEL, -1), (MIN_CHANNEL, 1)] {
+            let (row, setlist) = channel_typed(end);
+            let moved = Edited::Stores(Some(Data::whole(end + inward)));
+            assert_eq!(edited(&row, FieldEdit::Step(inward), &setlist), moved, "from {end}");
+        }
+    }
+
+    #[test]
+    fn a_number_typed_past_either_end_takes_that_end() {
+        let past = 100;
+        let (row, setlist) = channel_typed(MAX_CHANNEL);
+        let beyond = (MAX_CHANNEL + past).to_string();
+        let highest = Edited::Stores(Some(Data::whole(MAX_CHANNEL)));
+        assert_eq!(edited(&row, FieldEdit::Type(&beyond), &setlist), highest);
+        let below = (MIN_CHANNEL - past).to_string();
+        let lowest = Edited::Stores(Some(Data::whole(MIN_CHANNEL)));
+        assert_eq!(edited(&row, FieldEdit::Type(&below), &setlist), lowest);
+    }
 }

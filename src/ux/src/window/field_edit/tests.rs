@@ -30,7 +30,7 @@ use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
-use crate::testing::{click_on, key_stroke, press_keys, press_on, UiDescriptionReader};
+use crate::testing::{click_on, gauge_drag_inputs, key_stroke, press_keys, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::targets::UiTargetId;
 
@@ -140,7 +140,7 @@ impl UiWindow {
 
 /// Every setting shown as a percentage, on every page drawn from a set with a generator of every kind, a shape's Start
 /// and End among them, is drawn as a gauge, and `]` moves its number a twentieth of its range where its setting
-/// declares no gauge of its own, or is refused at its end.
+/// declares no gauge of its own, or leaves it at its end, never refused.
 #[test]
 fn every_percentage_is_a_gauge_that_steps_a_twentieth_of_its_range() {
     let document = with_every_generator((FIXTURES[0].build)());
@@ -205,7 +205,7 @@ impl UiFieldEditWalk {
 }
 
 impl UiFieldEditWalk {
-    /// A percentage's field is a gauge, and `]` moves it a twentieth of its range, or is refused at its end; whether
+    /// A percentage's field is a gauge, and `]` moves it a twentieth of its range, or leaves it at its end; whether
     /// the field was a percentage with no gauge of its own, which the step was tried on.
     fn step_percentage(&mut self, field: &UiWalkedField, page: &str) -> bool {
         let Some(row) = self.row(field).filter(|row| row.format.is_percent()) else {
@@ -226,7 +226,11 @@ impl UiFieldEditWalk {
         let stride = ((highest - lowest) / PERCENT_STEPS).max(1);
         let moved = after.zip(before).map(|(after, before)| after - before);
         let is_stepped = moved.is_some_and(|moved| (1..=stride).contains(&moved));
-        assert!(is_stepped || self.is_refused(), "{at}: `]` moves {before:?} to {after:?}");
+        let setlist = self.window.session.document.setlist();
+        let is_at_end = before == Some(numbered(&row.format, highest, setlist));
+        let is_kept = is_at_end && moved == Some(0);
+        assert!(is_stepped || is_kept, "{at}: `]` moves {before:?} to {after:?}");
+        assert!(!self.is_refused(), "{at}: `]` is refused");
         self.undo_since(steps);
         true
     }
@@ -530,13 +534,8 @@ impl UiFieldEditWalk {
     /// A drag along a gauge through its places, one a step: started, moved and let go.
     fn drag(&mut self, field: &UiWalkedField, places: &[f64], modifiers: UiModifiers) {
         let target = self.target(&field.name);
-        self.window.perform(press_on(target, UiClickCount::Single));
-        let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
-        for (phase, place) in phases.into_iter().zip(places) {
-            let target = self.target(&field.name);
-            let step =
-                UiDragStep { target, phase, fraction: *place, over: None, modifiers, cell: None };
-            self.window.perform(UiUserInput::Drag(step));
+        for input in gauge_drag_inputs(target, places, modifiers) {
+            self.window.perform(input);
         }
     }
 }

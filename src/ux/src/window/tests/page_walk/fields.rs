@@ -2,16 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every setting a tab places, entered as a person enters it, with samples its declaration gives: a number's lowest and
-//! highest typed in its box (or stepped to, where it is only stepped), a step past either refused with its reason, a
-//! word typed in a number's box refused, and a number past its limits typed taking the nearest; each of a choice's
-//! values picked in its picker, one that cannot be taken where the object stands refused; a gauge of choices' first and
-//! last typed, a step past either refused; `[` and `]` once from where
-//! a number or a choice stands; a switch flipped by ENTER, by Space, by a click on its square and by a double click; a
-//! text typed, at its longest and past it, and a name already taken refused. Each value is stored and shown, each field
-//! is drawn as its setting's kind is (a kind that lists its values a picker of exactly those), every change of the set
-//! changes what the field shows, as every flip and step does unless refused with its reason, and undo gives the set
-//! back after each change. A setting the walk cannot enter, or that keeps its value silently, fails, named by its
-//! object and key.
+//! highest typed in its box (or stepped to, where it is only stepped), then `[` at the lowest and `]` at the highest,
+//! and a gauge dragged past either end, each leaving the value there with no message and no undo step; a word typed in
+//! a number's box refused, and a number past either limit typed taking that limit; each of a choice's values picked in
+//! its picker, one that cannot be taken where the object stands refused, and every field a choice brings onto the tab
+//! (an oscillator's, a filter's or an effect's own settings) entered in turn as every field is; a gauge of choices'
+//! first and last typed, a step out from either kept as at a number's ends; `[` and `]` once from where a number or a
+//! choice stands; a switch flipped by ENTER, by Space, by a click on its square and by a double click; a text typed, at
+//! its longest and past it, and a name already taken refused. Each value is stored, shown, and read back the same from
+//! the set's file and the global settings' file; each field is drawn as its setting's kind is (a kind that lists its
+//! values a picker of exactly those), every change of the set changes what the field shows, as every flip and step
+//! does unless refused with its reason, and undo gives the set back after each change. A setting the walk cannot
+//! enter, or that keeps its value silently, fails, named by its object and key.
 
 use std::collections::BTreeSet;
 
@@ -21,11 +23,12 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::commands::command::Command;
+use llamatron_model::fields::field_edits::in_effect;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
-use llamatron_model::pages::page_tab::PageRow;
-use llamatron_model::pages::sound_tabs::mixer_tabs;
+use llamatron_model::objects::global::GlobalSettings;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
@@ -105,6 +108,11 @@ impl UiWalkedSetting {
     fn at(&self) -> String {
         format!("{} ({})", self.label, self.setting.name())
     }
+
+    /// The field's identity on the page, as a text a set of fields holds.
+    fn key(&self) -> String {
+        format!("{:?}", self.name)
+    }
 }
 
 /// Every field of the tab: a setting entered as its declaration says, a switch of a row of names flipped, and every
@@ -127,8 +135,8 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
                     rows: rows.clone(),
                     setting,
                 };
-                walk_setting(walk, &walked, &field.control);
                 entered.insert(format!("{} {}", walk.at, walked.at()));
+                walk_setting(walk, &walked, &field.control, entered);
             }
             (FieldId::Switch { .. }, _) => flip_every_way(walk, (&name, &field.label)),
             (FieldId::Name | FieldId::CurrentSong | FieldId::Size | FieldId::KitVoice(_), _) => {}
@@ -177,8 +185,14 @@ impl UiPageWalk {
     }
 }
 
-/// A setting entered as its declaration says, the set given back by undo after each change.
-fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFieldControl) {
+/// A setting entered as its declaration says, the set given back by undo after each change; the settings a choice of
+/// it brings onto the tab entered too, each added to the list of those entered.
+fn walk_setting(
+    walk: &mut UiPageWalk,
+    field: &UiWalkedSetting,
+    control: &UiFieldControl,
+    entered: &mut BTreeSet<String>,
+) {
     let at = field.at();
     let Some(row) = walk.row(field) else {
         return walk.problem(&format!("{at} has no row"));
@@ -198,7 +212,7 @@ fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFiel
     match takes {
         UiTakes::Number { lowest, highest } => enter_numbers(walk, field, &row, (lowest, highest)),
         UiTakes::SteppedChoice => step_through_choices(walk, field, &row),
-        UiTakes::Choice => pick_every_choice(walk, field, &row),
+        UiTakes::Choice => pick_every_choice(walk, field, &row, entered),
         UiTakes::Flag => flip_every_way(walk, (&field.name, &field.label)),
         UiTakes::Text => enter_texts(walk, field, &row),
         UiTakes::Prompted => enter_prompted(walk, field),
@@ -266,6 +280,7 @@ fn check_change(
                 let said = &walk.window.session.status().text;
                 walk.problem(&format!("{at} stores {stored:?}, not {value:?}: {said}"));
             }
+            read_back(walk, &at);
         }
         UiExpected::Refused | UiExpected::Changed | UiExpected::Anything => {}
     }
@@ -277,6 +292,23 @@ fn check_change(
         }
     }
     take_back_shown(walk, (&field.name, &at), change, must_change);
+}
+
+/// The set and the global settings as they stand written to their files' data, read back and written again, the same
+/// data each time.
+fn read_back(walk: &mut UiPageWalk, at: &str) {
+    let document = &walk.window.session.document;
+    let (set, global) = (document.setlist().to_data(), document.global().to_data());
+    let set_again = Setlist::from_data(&set).map(|read| read.to_data());
+    let global_again = GlobalSettings::from_data(&global).map(|read| read.to_data());
+    if set_again.ok() != Some(set) {
+        walk.problem(&format!("{at}: the set does not read back the same from its file"));
+    }
+    if global_again.ok() != Some(global) {
+        walk.problem(&format!(
+            "{at}: the global settings do not read back the same from their file"
+        ));
+    }
 }
 
 /// Take a change back: it makes one undo step at most, and changes what the field shows where it must; undo gives the
@@ -316,8 +348,9 @@ fn stored_value(row: &ResolvedRow, sample: &PlainValue) -> PlainValue {
     }
 }
 
-/// A number's lowest and highest entered, a step past each refused, a word refused, a number past its limits taking the
-/// nearest, one step from where it stands, and Bksp leaving it out where it takes Bksp.
+/// A number's lowest and highest entered, a step out from each and a drag past each kept there, a word refused, a
+/// number past either limit taking that limit, one step from where it stands, and Bksp leaving it out where it takes
+/// Bksp.
 fn enter_numbers(
     walk: &mut UiPageWalk,
     field: &UiWalkedSetting,
@@ -326,30 +359,28 @@ fn enter_numbers(
 ) {
     let setlist = walk.window.session.document.setlist();
     let typed = |held: i64| numbered(&row.format, held, setlist);
-    let ends = [
-        (lowest, typed(lowest), Key::Character('[')),
-        (highest, typed(highest), Key::Character(']')),
-    ];
-    let past_highest = (typed(highest) + 1).to_string();
-    for (held, shown, past) in ends {
-        let change = walk.begin(format!("{held} entered, then {past:?} past it"));
+    let ends = [(lowest, typed(lowest), UiOutward::Down), (highest, typed(highest), UiOutward::Up)];
+    let past = [(typed(highest) + 1, highest), (typed(lowest) - 1, lowest)];
+    for (held, shown, outward) in ends {
+        let change = walk.begin(format!("{held} entered, then {outward:?} past it"));
         if !walk.type_in_box(&field.name, &shown.to_string()) {
-            step_to_end(walk, &field.name, past);
+            step_to_end(walk, field, outward.key());
         }
         let stored = walk.row(field).map(|row| stored_value(&row, &PlainValue::Whole(held)));
         if stored != Some(PlainValue::Whole(held)) {
             walk.problem(&format!("{}: {held} entered stores {stored:?}", field.at()));
         }
-        walk.put_cursor(&field.name);
-        walk.press(past);
-        check_change(walk, field, change, UiExpected::Refused);
+        keep_at_end(walk, field, outward);
+        walk.take_back(change);
     }
     let change = walk.begin("a word typed".to_string());
     if walk.type_in_box(&field.name, WALKED_TEXT) {
         check_change(walk, field, change, UiExpected::Refused);
-        let change = walk.begin(format!("{past_highest} typed"));
-        walk.type_in_box(&field.name, &past_highest);
-        check_change(walk, field, change, UiExpected::Stored(PlainValue::Whole(highest)));
+        for (typed_past, limit) in past {
+            let change = walk.begin(format!("{typed_past} typed"));
+            walk.type_in_box(&field.name, &typed_past.to_string());
+            check_change(walk, field, change, UiExpected::Stored(PlainValue::Whole(limit)));
+        }
     } else {
         walk.take_back(change);
     }
@@ -359,24 +390,23 @@ fn enter_numbers(
 }
 
 /// A gauge of choices, such as an Over: its picker's first and last choices typed in its box (nothing typed for a
-/// choice that leaves it out), each stored, and a step past either refused with its reason; a word typed refused; `[`
-/// and `]` once from where it stands; Bksp leaving it out.
+/// choice that leaves it out), each stored, and a step out from either and a drag past either kept there; a word typed
+/// refused; `[` and `]` once from where it stands; Bksp leaving it out.
 fn step_through_choices(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
     let keys = FieldPicker::of(row).keys;
     let ends = [
-        (keys.first().cloned().flatten(), Key::Character('[')),
-        (keys.last().cloned().flatten(), Key::Character(']')),
+        (keys.first().cloned().flatten(), UiOutward::Down),
+        (keys.last().cloned().flatten(), UiOutward::Up),
     ];
-    for (key, past) in ends {
-        let change = walk.begin(format!("{key:?} typed, then {past:?} past it"));
+    for (key, outward) in ends {
+        let change = walk.begin(format!("{key:?} typed, then {outward:?} past it"));
         walk.type_in_box(&field.name, key.as_deref().unwrap_or_default());
         let stored = walk.row(field).and_then(|row| row.own.choice_key());
         if stored != key {
             walk.problem(&format!("{}: {key:?} typed stores {stored:?}", field.at()));
         }
-        walk.put_cursor(&field.name);
-        walk.press(past);
-        check_change(walk, field, change, UiExpected::Refused);
+        keep_at_end(walk, field, outward);
+        walk.take_back(change);
     }
     let change = walk.begin("a word typed".to_string());
     if walk.type_in_box(&field.name, WALKED_TEXT) {
@@ -420,15 +450,84 @@ fn light_gauge(
     }
 }
 
-/// Press a bracket until it is refused, as a person steps a number only stepped to its end.
-fn step_to_end(walk: &mut UiPageWalk, name: &FieldId, key: Key) {
-    walk.put_cursor(name);
+/// Press a bracket until the value stops moving, as a person steps a number only stepped to its end.
+fn step_to_end(walk: &mut UiPageWalk, field: &UiWalkedSetting, key: Key) {
+    walk.put_cursor(&field.name);
     for _ in 0..MOST_STEPS {
+        let before = walk.row(field).map(|row| row.effective);
         walk.press(key);
-        if walk.window.session.status().is_refusal {
+        if walk.row(field).map(|row| row.effective) == before {
             return;
         }
     }
+}
+
+/// Which way out from an end of its range a value is pushed: down past its lowest, up past its highest.
+#[derive(Clone, Copy, Debug)]
+enum UiOutward {
+    Down,
+    Up,
+}
+
+impl UiOutward {
+    /// The bracket that steps the value this way.
+    fn key(self) -> Key {
+        match self {
+            UiOutward::Down => Key::Character('['),
+            UiOutward::Up => Key::Character(']'),
+        }
+    }
+
+    /// The pointer's places along a gauge as a drag goes this way, past the gauge's end from wherever the value stands:
+    /// where it is pressed, two moves and where it is let go, as shares of the gauge's width.
+    fn drag_places(self) -> [f64; DRAG_PLACES] {
+        match self {
+            UiOutward::Down => [DRAG_MIDDLE, DRAG_MIDDLE, -DRAG_PAST, -DRAG_PAST],
+            UiOutward::Up => [DRAG_MIDDLE, DRAG_MIDDLE, 1.0 + DRAG_PAST, 1.0 + DRAG_PAST],
+        }
+    }
+}
+
+/// Where a drag along a gauge is pressed, and how far past either end of the gauge it goes, as shares of its width.
+const DRAG_MIDDLE: f64 = 0.5;
+const DRAG_PAST: f64 = 0.5;
+/// The pointer's places a drag along a gauge sends: pressed, two moves, let go.
+const DRAG_PLACES: usize = 4;
+
+/// A value standing at an end of its range pushed out from it, by its bracket and, on a gauge, by a drag past that end
+/// of its track, as a person does: each leaves the value where it was, the field showing it, with no refusal and no
+/// undo step.
+fn keep_at_end(walk: &mut UiPageWalk, field: &UiWalkedSetting, outward: UiOutward) {
+    let is_gauge = matches!(walk.control(&field.name), UiFieldControl::Gauge { .. });
+    let pushes = [Some(UiPush::Bracket), is_gauge.then_some(UiPush::Drag)];
+    for push in pushes.into_iter().flatten() {
+        let change = walk.begin(format!("{push:?} {outward:?} past its end"));
+        let (own, shown) = (walk.row(field).map(|row| row.own), walk.shown(&field.name));
+        walk.put_cursor(&field.name);
+        match push {
+            UiPush::Bracket => walk.press(outward.key()),
+            UiPush::Drag => walk.drag_gauge(&field.name, &outward.drag_places()),
+        }
+        let at = format!("{}: {}", field.at(), change.what);
+        let status = walk.window.session.status();
+        if status.is_refusal {
+            walk.problem(&format!("{at} is refused: {:?}", status.text));
+        }
+        if walk.made(&change) != 0 {
+            walk.problem(&format!("{at} makes {} undo steps", walk.made(&change)));
+        }
+        if walk.row(field).map(|row| row.own) != own || walk.shown(&field.name) != shown {
+            walk.problem(&format!("{at} moves the value from {shown:?}"));
+        }
+        walk.take_back(change);
+    }
+}
+
+/// How a person pushes a value: by its bracket, or by a drag along its gauge.
+#[derive(Clone, Copy, Debug)]
+enum UiPush {
+    Bracket,
+    Drag,
 }
 
 /// A number given a value of its own, then Bksp leaves it out where its row takes Bksp.
@@ -449,8 +548,14 @@ fn clear(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
 }
 
 /// Every row of a choice's picker clicked, each storing its choice, one that cannot be taken refused with its reason;
-/// the picker lists exactly the choices the setting offers; `]` moves it one choice.
-fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
+/// the picker lists exactly the choices the setting offers; every field a choice brings onto the tab entered as every
+/// field is; `]` moves it one choice.
+fn pick_every_choice(
+    walk: &mut UiPageWalk,
+    field: &UiWalkedSetting,
+    row: &ResolvedRow,
+    entered: &mut BTreeSet<String>,
+) {
     let picker = FieldPicker::of(row);
     let offered: BTreeSet<String> = row.choice_values().unwrap_or_default().into_iter().collect();
     let above = row.inherited.as_ref().and_then(|(_, value)| value.choice_key());
@@ -458,18 +563,17 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
     if listed != offered {
         walk.problem(&format!("{}: the picker lists {listed:?}, not {offered:?}", field.at()));
     }
+    let shown_before = field_names(walk);
+    let mut bringing = Vec::new();
     for (at, key) in picker.keys.iter().enumerate() {
         let change = walk.begin(format!("picking {key:?}"));
-        walk.put_cursor(&field.name);
-        walk.click_place(&Focus::Field(field.name.clone()), UiClickCount::Single);
-        let subwindow = walk.window.subwindow();
-        let rows = subwindow_list(&subwindow);
-        let Some(target) = rows.and_then(|list| list.rows.get(at)).map(|row| row.target) else {
-            walk.problem(&format!("{}: a click opens no picker row {at}", field.at()));
+        if !pick(walk, field, at) {
             walk.take_back(change);
             continue;
-        };
-        walk.click(target, UiClickCount::Single);
+        }
+        if setting_fields(walk).iter().any(|shown| !shown_before.contains(&shown.key())) {
+            bringing.push((at, key.clone()));
+        }
         let expected = match (key, is_unavailable(row, key)) {
             (_, true) => UiExpected::Refused,
             (Some(key), false) => UiExpected::StoredOrRefused(PlainValue::Text(key.clone())),
@@ -477,24 +581,92 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
         };
         check_change(walk, field, change, expected);
     }
+    for (at, key) in bringing {
+        enter_brought(walk, (field, at, &key), &shown_before, entered);
+    }
     step_once(walk, field);
 }
 
+/// The row of a choice's picker at a place clicked, the picker opened by a click on its field; false, the problem
+/// named, where the click opens no such row.
+fn pick(walk: &mut UiPageWalk, field: &UiWalkedSetting, at: usize) -> bool {
+    walk.put_cursor(&field.name);
+    walk.click_place(&Focus::Field(field.name.clone()), UiClickCount::Single);
+    let subwindow = walk.window.subwindow();
+    let rows = subwindow_list(&subwindow);
+    let Some(target) = rows.and_then(|list| list.rows.get(at)).map(|row| row.target) else {
+        walk.problem(&format!("{}: a click opens no picker row {at}", field.at()));
+        return false;
+    };
+    walk.click(target, UiClickCount::Single);
+    true
+}
+
+/// A choice picked again, and each field it brings onto the tab entered as every field is, once for each choice of
+/// each setting of that name on any page the walk meets (an oscillator's Type picking Drone brings Drone's Voices,
+/// walked on the first track met), a choice among them bringing its own in turn; undo then takes the choice back.
+fn enter_brought(
+    walk: &mut UiPageWalk,
+    (field, at, key): (&UiWalkedSetting, usize, &Option<String>),
+    shown_before: &BTreeSet<String>,
+    entered: &mut BTreeSet<String>,
+) {
+    let change = walk.begin(format!("{key:?} picked for its own fields"));
+    if pick(walk, field, at) {
+        let brought =
+            setting_fields(walk).into_iter().filter(|shown| !shown_before.contains(&shown.key()));
+        for shown in brought.collect::<Vec<_>>() {
+            let (setting, brought) = (field.setting.name(), shown.setting.name());
+            if entered.insert(format!("{setting} {key:?} brings {brought}")) {
+                let control = walk.control(&shown.name);
+                walk_setting(walk, &shown, &control, entered);
+            }
+        }
+    }
+    walk.take_back(change);
+}
+
+/// The fields of the page shown that change a setting, each by its identity.
+fn field_names(walk: &UiPageWalk) -> BTreeSet<String> {
+    setting_fields(walk).iter().map(UiWalkedSetting::key).collect()
+}
+
 /// `[` and `]` each pressed once from where the value stands, each changing what the field shows, or refused with its
-/// reason; a choice goes round past either end, so only one with no other choice it can take may stay as it is.
+/// reason; a choice goes round past either end, so only one with no other choice it can take may stay as it is, and a
+/// number or a gauge of choices stays where it stands at the end the key steps toward (as `keep_at_end` holds).
 fn step_once(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
-    for key in [Key::Character('['), Key::Character(']')] {
+    for outward in [UiOutward::Down, UiOutward::Up] {
         let Some(row) = walk.row(field) else { return };
         let picker = FieldPicker::of(&row);
         let mut others = picker.keys.iter().enumerate().filter(|(at, _)| *at != picker.current);
         let has_no_other =
             row.choices.is_some() && others.all(|(_, other)| is_unavailable(&row, other));
+        let key = outward.key();
         let change = walk.begin(format!("{key:?} once"));
         walk.put_cursor(&field.name);
         walk.press(key);
-        let expected = if has_no_other { UiExpected::Anything } else { UiExpected::Changed };
+        let may_stay = has_no_other || is_at_end(&row, outward);
+        let expected = if may_stay { UiExpected::Anything } else { UiExpected::Changed };
         check_change(walk, field, change, expected);
     }
+}
+
+/// Whether a value stands at the end of its range a step goes toward: a number at its lowest or highest, a gauge of
+/// choices at its first or last; never a choice that goes round.
+fn is_at_end(row: &ResolvedRow, outward: UiOutward) -> bool {
+    if row.choices.is_some() {
+        let offset = match outward {
+            UiOutward::Down => -1,
+            UiOutward::Up => 1,
+        };
+        return row.gauge().is_some() && FieldPicker::of(row).stepped_key(row, offset).is_none();
+    }
+    let Some((lowest, highest)) = row.range else { return false };
+    let end = match outward {
+        UiOutward::Down => lowest,
+        UiOutward::Up => highest,
+    };
+    in_effect(row).unwrap_or(lowest) == end
 }
 
 /// Whether a picker's choice, by its key, is one the row offers but cannot take where the object stands; the choice
@@ -578,54 +750,6 @@ fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
             "{label}: ENTER opens nothing to edit it in: {}",
             walk.window.session.status().text
         ));
-    }
-}
-
-/// Each effect chosen in a mixer's first effect block, by a click on its FX choice and on its row in the picker, shows
-/// its own settings in the block, each entered as every setting is; undo then takes the choice back.
-pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
-    let document = &walk.window.session.document;
-    let Some(tab) = mixer_tabs(document.scope()).into_iter().next() else { return };
-    let block =
-        tab.block_rows.first().and_then(|row| row.first()).and_then(|block| block.head.first());
-    let Some(&PageRow::Setting { setting: effect, .. }) = block else {
-        return walk.problem("a mixer's first block is not its first effect block");
-    };
-    let shown = setting_fields(walk);
-    let Some(choice) = shown.iter().find(|field| field.setting == effect) else {
-        return walk.problem("the mixer's page shows no FX choice");
-    };
-    let choice = UiWalkedSetting { setting: effect, ..choice.clone() };
-    let Some(row) = walk.row(&choice) else { return };
-    let (keys, empty) = (FieldPicker::of(&row).keys, row.effective.choice_key());
-    // The effects are walked where the block starts empty, as on a new set.
-    if keys.first() != Some(&empty) {
-        return;
-    }
-    let names: BTreeSet<String> = shown.iter().map(|field| format!("{:?}", field.name)).collect();
-    for (at, key) in keys.iter().enumerate().filter(|(_, key)| key.is_some() && **key != empty) {
-        let change = walk.begin(format!("{key:?} chosen"));
-        walk.put_cursor(&choice.name);
-        walk.click_place(&Focus::Field(choice.name.clone()), UiClickCount::Single);
-        let subwindow = walk.window.subwindow();
-        let rows = subwindow_list(&subwindow);
-        let target = rows.and_then(|list| list.rows.get(at)).map(|row| row.target);
-        if let Some(target) = target {
-            walk.click(target, UiClickCount::Single);
-        }
-        let added: Vec<UiWalkedSetting> = setting_fields(walk)
-            .into_iter()
-            .filter(|field| !names.contains(&format!("{:?}", field.name)))
-            .collect();
-        if added.is_empty() {
-            walk.problem(&format!("{key:?} shows no settings in its block"));
-        }
-        for field in &added {
-            let control = walk.control(&field.name);
-            walk_setting(walk, field, &control);
-            entered.insert(format!("{} {key:?} {}", walk.at, field.setting.name()));
-        }
-        walk.take_back(change);
     }
 }
 

@@ -115,18 +115,72 @@ impl Strides {
         found.map_or(self.longest, |(_, stride)| *stride)
     }
 
-    /// A number moved some steps of its stride, landing on the stride's multiples: one between them goes to the next
-    /// multiple in the direction moved, such as 37 to 40 up or to 35 down by fives, and a multiple moves by whole strides.
-    pub fn stepped(self, from: i64, offset: i64) -> i64 {
+    /// A number moved some steps of its stride and held to its lowest and highest: it lands on the stride's multiples,
+    /// one between them going to the next multiple in the direction moved, such as 37 to 40 up or to 35 down by fives,
+    /// and a multiple moving by whole strides; a step that would pass either end stops there, and one from an end
+    /// outward leaves the number where it is.
+    pub fn stepped(self, from: i64, offset: i64, (lowest, highest): (i64, i64)) -> i64 {
         let stride = self.stride_at(from);
         let below = from.div_euclid(stride) * stride;
-        if from == below || offset == 0 {
-            return from + offset * stride;
-        }
-        if offset > 0 {
+        let moved = if from == below || offset == 0 {
+            from + offset * stride
+        } else if offset > 0 {
             below + offset * stride
         } else {
             below + (offset + 1) * stride
-        }
+        };
+        moved.clamp(lowest, highest)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Strides;
+
+    /// A range of numbers stepped by fives, and one stepped by ones.
+    const RANGE: (i64, i64) = (0, 100);
+    const VOICES: (i64, i64) = (2, 6);
+
+    /// Steps up and down.
+    const UP: i64 = 1;
+    const DOWN: i64 = -1;
+
+    #[test]
+    fn a_step_moves_a_number_by_its_stride_onto_the_strides_multiples() {
+        let (between, next_up, next_down) = (37, 40, 35);
+        assert_eq!(Strides::PERCENT.stepped(between, UP, RANGE), next_up);
+        assert_eq!(Strides::PERCENT.stepped(between, DOWN, RANGE), next_down);
+        let (multiple, two_up, after) = (40, 2, 50);
+        assert_eq!(Strides::PERCENT.stepped(multiple, two_up, RANGE), after);
+        let second_voice = 3;
+        assert_eq!(Strides::ONES.stepped(VOICES.0, UP, VOICES), second_voice);
+    }
+
+    #[test]
+    fn a_step_out_from_either_end_leaves_the_number_at_that_end() {
+        let (lowest, highest) = VOICES;
+        assert_eq!(Strides::ONES.stepped(highest, UP, VOICES), highest);
+        assert_eq!(Strides::ONES.stepped(lowest, DOWN, VOICES), lowest);
+        assert_eq!(Strides::PERCENT.stepped(RANGE.1, UP, RANGE), RANGE.1);
+        assert_eq!(Strides::PERCENT.stepped(RANGE.0, DOWN, RANGE), RANGE.0);
+    }
+
+    #[test]
+    fn a_step_that_would_pass_an_end_stops_at_it() {
+        let (near_highest, near_lowest, three_up) = (98, 3, 3);
+        assert_eq!(Strides::PERCENT.stepped(near_highest, UP, RANGE), RANGE.1);
+        assert_eq!(Strides::PERCENT.stepped(near_lowest, DOWN, RANGE), RANGE.0);
+        assert_eq!(Strides::TIME.stepped(RANGE.1, three_up, RANGE), RANGE.1);
+    }
+
+    #[test]
+    fn a_step_finer_near_none_takes_the_stride_beside_its_bound() {
+        let time_range = (0, 10_000);
+        let (short, short_after) = (10, 11);
+        let (middle, middle_after) = (300, 310);
+        let (long, long_before) = (3000, 2900);
+        assert_eq!(Strides::TIME.stepped(short, UP, time_range), short_after);
+        assert_eq!(Strides::TIME.stepped(middle, UP, time_range), middle_after);
+        assert_eq!(Strides::TIME.stepped(long, DOWN, time_range), long_before);
     }
 }
