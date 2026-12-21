@@ -215,6 +215,13 @@ impl Reverb2 {
         (self.decay_seconds * self.rate) as usize
     }
 
+    /// Go on from the Reverb 2 an edit replaces: its converters, which no setting moves, taken over whole, and its tank's
+    /// sound, so that the tail rings on.
+    pub(crate) fn carry(&mut self, from: &mut Reverb2) {
+        std::mem::swap(&mut self.resampler, &mut from.resampler);
+        self.tank.carry(&mut from.tank);
+    }
+
     pub(crate) fn reset(&mut self) {
         self.resampler.reset();
         self.tank.reset();
@@ -254,6 +261,26 @@ impl Reverb2Tank {
             diffuse_right: all_passes(program.diffusers_right),
             lines,
             tuning,
+        }
+    }
+
+    /// Go on from the tank an edit replaces where it runs the same program, its lines as long: every line's sound taken
+    /// over, the other taking this one's, and every filter's state, each with this tank's own gains and times.
+    fn carry(&mut self, from: &mut Reverb2Tank) {
+        if !std::ptr::eq(self.tuning.program, from.tuning.program) {
+            return;
+        }
+        self.band_left.carry(&from.band_left);
+        self.band_right.carry(&from.band_right);
+        self.pre_left.carry(&mut from.pre_left);
+        self.pre_right.carry(&mut from.pre_right);
+        let diffusers = self.diffuse_left.iter_mut().chain(self.diffuse_right.iter_mut());
+        let old_diffusers = from.diffuse_left.iter_mut().chain(from.diffuse_right.iter_mut());
+        for (diffuser, old) in diffusers.zip(old_diffusers) {
+            diffuser.line.carry(&mut old.line);
+        }
+        for (line, old) in self.lines.iter_mut().zip(from.lines.iter_mut()) {
+            line.carry(old);
         }
     }
 
@@ -404,6 +431,16 @@ impl FeedbackDelay {
             high_gain: gain(factored(tuning.decay, tuning.high.factor)),
             low: 0.0,
             under_high: 0.0,
+        }
+    }
+
+    /// Go on from the feedback line an edit replaces: its sound, its diffuser's and its bands' states.
+    fn carry(&mut self, from: &mut FeedbackDelay) {
+        self.delay.carry(&mut from.delay);
+        self.low = from.low;
+        self.under_high = from.under_high;
+        if let (Some(diffuser), Some(old)) = (self.diffuser.as_mut(), from.diffuser.as_mut()) {
+            diffuser.line.carry(&mut old.line);
         }
     }
 

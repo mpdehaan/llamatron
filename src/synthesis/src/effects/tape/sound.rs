@@ -91,6 +91,16 @@ impl Tape {
         }
     }
 
+    /// Go on from the Tape an edit replaces: each side's states, and its transport where both move the tape.
+    pub(crate) fn carry(&mut self, from: &mut Tape) {
+        self.left.carry(&from.left);
+        self.right.carry(&from.right);
+        if let (Some(transports), Some(old)) = (self.transports.as_mut(), from.transports.as_mut())
+        {
+            transports.carry(old);
+        }
+    }
+
     pub(crate) fn reset(&mut self) {
         self.left.reset();
         self.right.reset();

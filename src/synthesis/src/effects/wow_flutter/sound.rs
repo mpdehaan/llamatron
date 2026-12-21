@@ -37,6 +37,11 @@ impl WowFlutter {
         self.transports.reset();
     }
 
+    /// Go on from the Wow & Flutter an edit replaces, its tape and its transport where they stood.
+    pub(crate) fn carry(&mut self, from: &mut WowFlutter) {
+        self.transports.carry(&mut from.transports);
+    }
+
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.transports.process(input)

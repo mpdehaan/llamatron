@@ -358,7 +358,8 @@ impl Effect {
         }
     }
 
-    /// Go on from another effect's motion and settings, if both are of a kind that glides from one to the next; the other
+    /// Go on from the sound of another effect of the same kind, an edit's new settings in place of its own: its motion,
+    /// its delay lines and tails and its filters' states, so that its echoes and tail ring on through the edit; the other
     /// is thrown away after, so a kind may take its sound over whole.
     pub(crate) fn carry(&mut self, from: &mut Effect) {
         match (&mut self.kind, &mut from.kind) {
@@ -373,6 +374,15 @@ impl Effect {
             (CompiledEffect::CutFilter(filter), CompiledEffect::CutFilter(old)) => {
                 filter.carry(old);
             }
+            (CompiledEffect::MultiTap(delay), CompiledEffect::MultiTap(old)) => delay.carry(old),
+            (CompiledEffect::Reverb1(reverb), CompiledEffect::Reverb1(old)) => reverb.carry(old),
+            (CompiledEffect::Reverb2(reverb), CompiledEffect::Reverb2(old)) => reverb.carry(old),
+            (CompiledEffect::Bitcrush(crusher), CompiledEffect::Bitcrush(old)) => {
+                crusher.carry(old);
+            }
+            (CompiledEffect::Tape(tape), CompiledEffect::Tape(old)) => tape.carry(old),
+            (CompiledEffect::WowFlutter(tape), CompiledEffect::WowFlutter(old)) => tape.carry(old),
+            (CompiledEffect::Drive(drive), CompiledEffect::Drive(old)) => drive.carry(old),
             _ => {}
         }
     }

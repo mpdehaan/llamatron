@@ -5,21 +5,26 @@
 //! the edit's new sound goes on from everything the old one remembered, so that what was not edited plays on as it was,
 //! and a voice keeps nothing of the old sound's settings, so that what was edited is heard on the notes sounding.
 
-use llamatron_backend::constants::wire::event::{CONTROL, NOTE_ON, TEMPO_COARSE, TEMPO_FINE};
+use llamatron_backend::constants::wire::event::{
+    CONTROL, NOTE_OFF, NOTE_ON, TEMPO_COARSE, TEMPO_FINE,
+};
 use llamatron_backend::constants::wire::{TEMPO_TENTHS, VALUE_PART};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
-use llamatron_synthesis::constants::spec::{self, FILTER_SHARING, LFOS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{
+    self, EFFECT, EFFECTS, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS,
+};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec};
 
 use crate::synths::testing::{
-    differs, instrument, route, sound, text, typed, whole, CHUNK, PITCH, RATE, VELOCITY,
+    differs, energy_of, instrument, route, sound, text, typed, whole, CHUNK, PITCH, RATE, VELOCITY,
 };
 
 /// How many chunks are played before the edit, and in all.
@@ -32,13 +37,28 @@ const TEMPO: i64 = 128;
 const MOD_WHEEL: f64 = 1.0;
 const WHEEL_VALUE: f64 = 100.0;
 
+/// Whether the chord is held through the edit, or let go before it, so that only what the effects still ring is heard.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Chord {
+    Held,
+    LetGo,
+}
+
+/// The chunk a chord let go ends at, half the way to the edit.
+const LET_GO_CHUNK: usize = CHUNKS_BEFORE / 2;
+
 /// A chord held while one instrument plays, at the song's tempo and with the mod wheel moved, and the instrument the
 /// engine takes in its place partway, if any, sample by sample.
 fn played_across(before: &Instrument, after: Option<&Instrument>) -> Vec<f32> {
+    played_with(before, after, Chord::Held)
+}
+
+/// A chord held or let go while one instrument plays, and the instrument the engine takes in its place partway, if any.
+fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) -> Vec<f32> {
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(before), RATE)));
-    let event = |kind: i64, pitch: f64, velocity: f64| EngineEvent {
-        sample: 0,
+    let event = |sample: i64, kind: i64, pitch: f64, velocity: f64| EngineEvent {
+        sample,
         order: 0,
         kind,
         instrument: 0,
@@ -47,11 +67,15 @@ fn played_across(before: &Instrument, after: Option<&Instrument>) -> Vec<f32> {
         hit: None,
     };
     let tenths = TEMPO * TEMPO_TENTHS;
-    engine.schedule(event(TEMPO_COARSE, 0.0, (tenths / VALUE_PART) as f64));
-    engine.schedule(event(TEMPO_FINE, 0.0, (tenths % VALUE_PART) as f64));
-    engine.schedule(event(CONTROL, MOD_WHEEL, WHEEL_VALUE));
+    engine.schedule(event(0, TEMPO_COARSE, 0.0, (tenths / VALUE_PART) as f64));
+    engine.schedule(event(0, TEMPO_FINE, 0.0, (tenths % VALUE_PART) as f64));
+    engine.schedule(event(0, CONTROL, MOD_WHEEL, WHEEL_VALUE));
+    let let_go = (LET_GO_CHUNK * CHUNK) as i64;
     for pitch in CHORD {
-        engine.schedule(event(NOTE_ON, pitch, VELOCITY * MAX_VELOCITY));
+        engine.schedule(event(0, NOTE_ON, pitch, VELOCITY * MAX_VELOCITY));
+        if chord == Chord::LetGo {
+            engine.schedule(event(let_go, NOTE_OFF, pitch, 0.0));
+        }
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let mut out = Vec::new();
@@ -152,6 +176,35 @@ fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
         assert!(
             is_heard_on_a_held_chord(&starting, &edited),
             "Drone's {setting} is heard on a held chord"
+        );
+    }
+}
+
+/// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps
+/// about four fifths of it, a tail started again from silence almost none.
+const LEAST_TAIL_SHARE: f64 = 0.5;
+
+/// Every effect, walked from its registry, edited while it still rings after a chord is let go goes on from its sound:
+/// with its Mix moved from all to nine tenths, its echoes or its tail ring on through the edit, about nine tenths as
+/// loud, never cut.
+#[test]
+fn every_effect_edited_while_it_rings_rings_on() {
+    let (all, nine_tenths, at_once) = (100, 90, 0);
+    let through = |effect: &str, mix: i128| {
+        let block = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]);
+        let ending_at_once =
+            sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
+        instrument(sound(&[(EFFECTS, list(vec![block])), (ENVELOPES, list(vec![ending_at_once]))]))
+    };
+    let edit = CHUNKS_BEFORE * CHUNK;
+    for effect in effects::REGISTRY.iter().map(|entry| entry.name) {
+        let (before, after) = (through(effect, all), through(effect, nine_tenths));
+        let unedited = played_with(&before, None, Chord::LetGo);
+        let edited = played_with(&before, Some(&after), Chord::LetGo);
+        let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
+        assert!(
+            edited_tail >= LEAST_TAIL_SHARE * tail,
+            "{effect} rings on: {edited_tail} of {tail}"
         );
     }
 }

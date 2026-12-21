@@ -111,6 +111,11 @@ impl LowPass {
         self.state = 0;
     }
 
+    /// Go on from the state of the low pass an edit replaces, keeping its own share.
+    pub(super) fn carry(&mut self, from: &LowPass) {
+        self.state = from.state;
+    }
+
     #[inline]
     pub(super) fn process(&mut self, input: i32) -> i32 {
         self.state += (input * ONE - self.state) * self.share / ONE;
@@ -131,6 +136,11 @@ const SWING: i32 = 4;
 impl Triangle {
     pub(super) fn new(period: i32) -> Triangle {
         Triangle { period, place: 0 }
+    }
+
+    /// Go on from where the triangle an edit replaces stood in its period.
+    pub(super) fn carry(&mut self, from: &Triangle) {
+        self.place = from.place % self.period.max(1);
     }
 
     /// Its value now, from minus `depth` to `depth`.

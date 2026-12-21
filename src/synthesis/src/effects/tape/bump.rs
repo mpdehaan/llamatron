@@ -38,6 +38,14 @@ impl Bump {
         }
     }
 
+    /// Go on from the states of the bump an edit replaces, keeping its own curve.
+    pub(super) fn carry(&mut self, from: &Bump) {
+        self.lift.carry(&from.lift);
+        self.dip.carry(&from.dip);
+        self.ripple.carry(&from.ripple);
+        self.floor.carry(&from.floor);
+    }
+
     pub(super) fn reset(&mut self) {
         self.lift.reset();
         self.dip.reset();

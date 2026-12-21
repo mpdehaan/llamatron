@@ -224,6 +224,18 @@ impl Drive {
     }
 
     /// Back to rest: the halfbands, the last input and the DC blocker silent.
+    /// Go on from the Drive an edit replaces: its oversampling filters' states where it runs as many stages, and the
+    /// samples its curve and its DC blocker remember, so that no edit starts them from rest.
+    pub(crate) fn carry(&mut self, from: &Drive) {
+        if self.stages == from.stages {
+            self.halfbands = from.halfbands;
+            *self.last_step_down = *from.last_step_down;
+        }
+        self.previous = from.previous;
+        self.blocked_in = from.blocked_in;
+        self.blocked_out = from.blocked_out;
+    }
+
     pub(crate) fn reset(&mut self) {
         self.halfbands = [LinearHalfband::default(); FOLDING_STAGES];
         *self.last_step_down = SteepDecimator::default();

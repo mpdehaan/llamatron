@@ -48,6 +48,18 @@ impl Reverb1Chorus {
         }
     }
 
+    /// Go on from the chorus an edit replaces: its memory's words taken over, the other taking this one's, and each
+    /// side's voices and treble where they stood.
+    pub(super) fn carry(&mut self, from: &mut Reverb1Chorus) {
+        std::mem::swap(&mut self.memory, &mut from.memory);
+        for (side, old) in self.sides.iter_mut().zip(&from.sides) {
+            side.treble.carry(&old.treble);
+            for (voice, was) in side.voices.iter_mut().zip(&old.voices) {
+                voice.carry(was);
+            }
+        }
+    }
+
     pub(super) fn reset(&mut self) {
         self.memory.reset();
         for side in self.sides.iter_mut() {

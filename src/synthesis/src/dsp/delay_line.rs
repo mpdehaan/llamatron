@@ -24,6 +24,15 @@ impl DelayLine {
         self.samples.fill(0.0);
     }
 
+    /// Go on from what the line an edit replaces holds, taking its samples over where the two are as long, the other
+    /// taking this one's, to be thrown away.
+    pub(crate) fn carry(&mut self, from: &mut DelayLine) {
+        if self.samples.len() == from.samples.len() {
+            std::mem::swap(&mut self.samples, &mut from.samples);
+            self.latest = from.latest;
+        }
+    }
+
     #[inline]
     pub(crate) fn push(&mut self, sample: f64) {
         self.latest = (self.latest + 1) & self.mask;

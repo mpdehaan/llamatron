@@ -111,7 +111,7 @@ pub(crate) struct TapeSample {
 }
 
 /// The sound with only the oversampling's delay.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct DelayedDry {
     outer: Halfband,
     earlier: Halfband,
@@ -190,6 +190,28 @@ impl TapeSide {
         self.asperity.state = ASPERITY_SEED + number * SEED_STEP + side;
         self.hiss.seed(number * SEED_STEP + side);
         self.wear.seed(number, side);
+    }
+
+    /// Go on from the side an edit replaces: every state its reset clears, each part keeping its own settings.
+    pub(super) fn carry(&mut self, from: &TapeSide) {
+        let shelves =
+            [&mut self.bass, &mut self.bass_undone, &mut self.treble, &mut self.treble_undone];
+        let old_shelves = [&from.bass, &from.bass_undone, &from.treble, &from.treble_undone];
+        for (shelf, old) in shelves.into_iter().zip(old_shelves) {
+            shelf.carry(old);
+        }
+        self.blocker.carry(&from.blocker);
+        self.magnetic.carry(&from.magnetic);
+        self.outer = from.outer;
+        self.earlier = from.earlier;
+        if let (Some(plain), Some(old)) = (self.plain.as_mut(), from.plain.as_ref()) {
+            *plain = *old;
+        }
+        self.bump.carry(&from.bump);
+        self.top = from.top;
+        self.wear.carry(&from.wear);
+        self.hiss.carry(&from.hiss);
+        self.before = from.before;
     }
 
     pub(super) fn reset(&mut self) {

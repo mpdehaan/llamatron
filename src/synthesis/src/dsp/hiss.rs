@@ -47,6 +47,12 @@ impl Hiss {
         self.last = 0.0;
     }
 
+    /// Go on from the level the hiss an edit replaces followed, and its last sample.
+    pub(crate) fn carry(&mut self, from: &Hiss) {
+        self.followed = from.followed;
+        self.last = from.last;
+    }
+
     /// The hiss under a sound.
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {

@@ -165,6 +165,22 @@ impl Reverb1Tank {
         }
     }
 
+    /// Go on from the tank an edit replaces where it runs the same program, its memory laid out alike: the memory's
+    /// words taken over, the other taking this one's, to be thrown away, and each half's filters and wander and the
+    /// level followed where they stood, so that the tail rings on in the edited settings.
+    pub(super) fn carry(&mut self, from: &mut Reverb1Tank) {
+        if !std::ptr::eq(self.program, from.program) {
+            return;
+        }
+        std::mem::swap(&mut self.memory, &mut from.memory);
+        self.level = from.level;
+        for (half, old) in self.halves.iter_mut().zip(&from.halves) {
+            half.crossover.carry(&old.crossover);
+            half.treble.carry(&old.treble);
+            half.wander.carry(&old.wander);
+        }
+    }
+
     pub(super) fn reset(&mut self) {
         self.memory.reset();
         self.level = 0;

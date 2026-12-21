@@ -182,6 +182,12 @@ impl Transports {
         self.right.line.reset();
     }
 
+    /// Go on from the transports an edit replaces, each side from where its tape, its wheels and its wander stood.
+    pub(crate) fn carry(&mut self, from: &mut Transports) {
+        self.left.carry(&mut from.left);
+        self.right.carry(&mut from.right);
+    }
+
     /// One side, as a mono sound plays.
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {
@@ -238,6 +244,24 @@ impl TapePath {
         };
         transport.seed(LEFT_SEED);
         transport
+    }
+
+    /// Go on from the path an edit replaces: the tape on it, where each wheel has turned to, the speed's wander, the
+    /// scrape's band and draws, a catch under way and the path's own draws; how far each moves the tape is the edit's.
+    fn carry(&mut self, from: &mut TapePath) {
+        self.line.carry(&mut from.line);
+        let wheels = [&mut self.reel, &mut self.roller, &mut self.belt, &mut self.capstan];
+        let old_wheels = [&from.reel, &from.roller, &from.belt, &from.capstan];
+        for (wheel, old) in wheels.into_iter().zip(old_wheels) {
+            wheel.turn = old.turn;
+        }
+        let SpeedWander { value, smoothed, target, until_moved, .. } = from.drift;
+        (self.drift.value, self.drift.smoothed) = (value, smoothed);
+        (self.drift.target, self.drift.until_moved) = (target, until_moved);
+        self.scrape.band.carry(&from.scrape.band);
+        self.scrape.random = from.scrape.random.clone();
+        (self.catches.size, self.catches.seconds) = (from.catches.size, from.catches.seconds);
+        self.random = from.random.clone();
     }
 
     fn seed(&mut self, seed: u64) {

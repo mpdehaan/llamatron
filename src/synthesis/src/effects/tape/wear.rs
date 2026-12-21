@@ -46,7 +46,7 @@ pub(super) struct Wear {
 }
 
 /// A moment when the tape leaves the head, if one is under way.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Dropout {
     seconds: f64,
     length: f64,
@@ -94,6 +94,12 @@ impl Wear {
     pub(super) fn reset(&mut self) {
         self.top = 0.0;
         self.dropout = Dropout::default();
+    }
+
+    /// Go on from the wear an edit replaces: its low pass's state and a dropout under way.
+    pub(super) fn carry(&mut self, from: &Wear) {
+        self.top = from.top;
+        self.dropout = from.dropout;
     }
 
     #[inline]

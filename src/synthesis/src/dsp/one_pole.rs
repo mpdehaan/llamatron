@@ -29,6 +29,12 @@ impl OnePoleHighpass {
         self.last_out = 0.0;
     }
 
+    /// Go on from the state of the one an edit replaces, keeping its own corner.
+    pub(crate) fn carry(&mut self, from: &OnePoleHighpass) {
+        self.last_in = from.last_in;
+        self.last_out = from.last_out;
+    }
+
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {
         let out = self.gain * (input - self.last_in) + self.pole * self.last_out;

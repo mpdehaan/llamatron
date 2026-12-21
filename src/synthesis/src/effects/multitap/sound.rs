@@ -226,14 +226,28 @@ impl MultiTap {
         }
         let (change, rate) = (self.change, self.rate);
         for (tap, target) in self.taps.iter_mut().zip(targets) {
-            if (target - tap.target).abs() < SMALLEST_CHANGE {
-                continue;
-            }
-            match change {
-                TimeChange::Glide => tap.target = target,
-                TimeChange::Fade if tap.fade < 1.0 => tap.waiting = Some(target),
-                TimeChange::Fade => start_fade(tap, target, rate),
-            }
+            move_tap(tap, target, change, rate);
+        }
+    }
+
+    /// Go on from the delay an edit replaces: its line's echoes, the loop and its filters' states, and where each tap
+    /// reads, each moving from there to its own new time by Time change, so that the echoes ring on and no read head
+    /// jumps. The Analog mode's device is the edit's own, its chain starting empty.
+    pub(crate) fn carry(&mut self, from: &mut MultiTap) {
+        if self.line.len() == from.line.len() {
+            std::mem::swap(&mut self.line, &mut from.line);
+            self.write = from.write;
+        }
+        self.looped = from.looped;
+        self.tone.state = from.tone.state;
+        self.low_cut.state = from.low_cut.state;
+        let (change, rate) = (self.change, self.rate);
+        for (tap, old) in self.taps.iter_mut().zip(&from.taps) {
+            let target = tap.target;
+            let Tap { behind, target: was, from: read_from, fade, fade_step, waiting, .. } = *old;
+            (tap.behind, tap.target, tap.from) = (behind, was, read_from);
+            (tap.fade, tap.fade_step, tap.waiting) = (fade, fade_step, waiting);
+            move_tap(tap, target, change, rate);
         }
     }
 
@@ -349,6 +363,19 @@ impl MultiTap {
 }
 
 /// Start a tap's crossfade from where it reads now to a new time, over half the new delay, held between 10 and 500 ms.
+/// Move a tap toward a new time by Time change, where it is far enough from the time it heads for: gliding there, or
+/// crossfading there once any crossfade under way is done.
+fn move_tap(tap: &mut Tap, target: f64, change: TimeChange, rate: f64) {
+    if (target - tap.target).abs() < SMALLEST_CHANGE {
+        return;
+    }
+    match change {
+        TimeChange::Glide => tap.target = target,
+        TimeChange::Fade if tap.fade < 1.0 => tap.waiting = Some(target),
+        TimeChange::Fade => start_fade(tap, target, rate),
+    }
+}
+
 /// Move a tap's crossfade on a sample, and where it is done, start the fade to the time waiting for it.
 #[inline]
 fn fade_on(tap: &mut Tap, rate: f64) {

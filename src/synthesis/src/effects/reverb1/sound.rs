@@ -102,6 +102,19 @@ impl Reverb1 {
         (self.tail_seconds * self.rate) as usize
     }
 
+    /// Go on from the Reverb 1 an edit replaces: its converters and their filters, which no setting moves, taken over
+    /// whole, and its machine's sound where it runs the same mode, so that the tail rings on.
+    pub(crate) fn carry(&mut self, from: &mut Reverb1) {
+        std::mem::swap(&mut self.resampler, &mut from.resampler);
+        std::mem::swap(&mut self.input, &mut from.input);
+        std::mem::swap(&mut self.output, &mut from.output);
+        match (&mut self.machine, &mut from.machine) {
+            (Reverb1Mode::Reverb(tank), Reverb1Mode::Reverb(old)) => tank.carry(old),
+            (Reverb1Mode::Chorus(chorus), Reverb1Mode::Chorus(old)) => chorus.carry(old),
+            _ => {}
+        }
+    }
+
     pub(crate) fn reset(&mut self) {
         self.resampler.reset();
         for filters in self.input.iter_mut().chain(self.output.iter_mut()) {

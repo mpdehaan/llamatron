@@ -35,6 +35,11 @@ impl Magnetization {
         *self = Magnetization::new();
     }
 
+    /// Go on from where the elements of the tape an edit replaces stood.
+    pub(super) fn carry(&mut self, from: &Magnetization) {
+        self.places = from.places;
+    }
+
     #[inline]
     pub(super) fn process(&mut self, field: f64) -> f64 {
         let mut lagging = 0.0;

@@ -47,6 +47,12 @@ impl FirstOrderShelf {
         self.last = 0.0;
     }
 
+    /// Go on from the state of the shelf an edit replaces, keeping its own corners.
+    pub(crate) fn carry(&mut self, from: &FirstOrderShelf) {
+        self.last_input = from.last_input;
+        self.last = from.last;
+    }
+
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.last =
