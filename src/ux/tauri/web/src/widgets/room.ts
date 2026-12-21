@@ -61,13 +61,24 @@ function pointerDot(element: Element, event: PointerEvent): { x: number; y: numb
 /** The class of a drawing. */
 const CHARACTER_GRID = 'character-grid';
 
-/** Whether a dot of a drawing lies in one of its drag handles' areas. */
-function isOnHandle(grid: HTMLElement, at: { x: number; y: number }): boolean {
+/** Whether the pointer stands in one of a drawing's drag handles' areas, read in the dots of the shapes laid under the
+ * drawing's text, which stretch over it, so that no character is measured as the pointer moves. */
+function isOnHandle(grid: HTMLElement, event: PointerEvent): boolean {
   const areas = grid.querySelectorAll<SVGRectElement>(`.${roleClass(RoleValues.DragHandle)}`);
+  const shapes = areas.length > 0 ? areas[0].ownerSVGElement : null;
+  if (!shapes) {
+    return false;
+  }
+  const [box, dots] = [shapes.getBoundingClientRect(), shapes.viewBox.baseVal];
+  if (box.width === 0 || box.height === 0) {
+    return false;
+  }
+  const x = ((event.clientX - box.left) / box.width) * dots.width;
+  const y = ((event.clientY - box.top) / box.height) * dots.height;
   return Array.from(areas).some((area) => {
     const [left, top] = [area.x.baseVal.value, area.y.baseVal.value];
     const [width, height] = [area.width.baseVal.value, area.height.baseVal.value];
-    return at.x >= left && at.x < left + width && at.y >= top && at.y < top + height;
+    return x >= left && x < left + width && y >= top && y < top + height;
   });
 }
 
@@ -78,8 +89,7 @@ export function markPointerOverHandle(event: PointerEvent): void {
     grid.classList.remove(OVER_HANDLE_CLASS);
   }
   const grid = event.target instanceof Element ? event.target.closest<HTMLElement>(`.${CHARACTER_GRID}`) : null;
-  const at = grid ? pointerDot(grid, event) : null;
-  if (grid && at && isOnHandle(grid, at)) {
+  if (grid && isOnHandle(grid, event)) {
     grid.classList.add(OVER_HANDLE_CLASS);
   }
 }
