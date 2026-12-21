@@ -1034,14 +1034,24 @@
 }
 
 /* A track's header, two lines tall: each half a place for the cursor across the header's box inside its margin, the
-   cursor's half inverted; over them, taking no pointer so that a click lands on the half under it, the header's face,
-   its light and its name across both lines and the halves' symbols at the right, the music symbol over the kind's
-   own. */
+   cursor's half inverted whole with a bar at its right edge, after the symbols; over them, taking no pointer so that
+   a click lands on the half under it, the header's face, its light and its name on the upper line and the halves'
+   symbols at the right in one column, the music symbol over the kind's own. */
 .track-half {
   position: absolute;
   left: 0;
   right: 0;
   height: 50%;
+}
+
+.track-half.cursor::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--track-half-bar-room);
+  width: var(--track-half-bar-width);
+  background: var(--amber-light);
 }
 
 .track-half.upper {
@@ -1064,32 +1074,17 @@
   pointer-events: none;
 }
 
-/* Over the half the cursor is on, the face is drawn in the cursor's color: that half's symbol, and the half of the
-   name standing on it, the name being centered across the two halves. */
+/* Over the half the cursor is on, the face is drawn in the cursor's color: that half's symbol, and on the upper half
+   the name. */
+.cursor-upper .track-face > .name,
 .cursor-upper .track-face > .symbol.upper,
 .cursor-lower .track-face > .symbol.lower {
   color: var(--amber-light);
 }
 
-.cursor-upper .track-face > .name,
-.cursor-lower .track-face > .name {
-  color: transparent;
-  /* WebKit clips a background to the text only under its own prefix. */
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-.cursor-upper .track-face > .name {
-  background-image: linear-gradient(var(--amber-light) 50%, var(--glass-ink) 50%);
-}
-
-.cursor-lower .track-face > .name {
-  background-image: linear-gradient(var(--glass-ink) 50%, var(--amber-light) 50%);
-}
-
 .track-face > .light,
 .track-face > .name {
-  grid-row: 1 / 3;
+  grid-row: 1;
 }
 
 .track-face > .name {
@@ -1099,7 +1094,7 @@
 .track-face > .symbol {
   display: flex;
   grid-column: 3;
-  justify-self: end;
+  justify-self: center;
 }
 
 .track-face > .symbol.upper {

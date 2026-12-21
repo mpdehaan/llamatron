@@ -187,9 +187,9 @@ function Cell({
 const HALF_CLASSES = ['upper', 'lower'];
 
 /** A track's header, two lines tall, with no line between its halves: each half a place for the cursor across the
- * header's whole width, inverted where the cursor is on it; over them, taking no pointer, the header's face, its light
- * and its name across both lines and each half's symbol at the right, the upper's above the lower's, drawn in the
- * cursor's color over the half chosen. The whole header stands for its upper half, which a drag of the track starts
+ * header's whole width, inverted where the cursor is on it, with a bar at its right edge; over them, taking no
+ * pointer, the header's face, its light and its name on the upper line and each half's symbol at the right, the
+ * upper's above the lower's in one column, drawn in the cursor's color over the half chosen. The whole header stands for its upper half, which a drag of the track starts
  * from and lands on and a press on its name reaches, so that the drag's marks are on the whole header. */
 function TrackHeader({
   track,
