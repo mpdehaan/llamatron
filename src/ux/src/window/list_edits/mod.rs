@@ -49,7 +49,8 @@ impl UiWindow {
     /// The item of the sidebar's list's row under its cursor, wherever the keys are, which the foot's buttons act on.
     pub(in crate::window) fn list_row_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
-        let list = self.sidebar().list;
+        let sidebar = self.sidebar();
+        let list = &sidebar.list;
         let row = list.rows.iter().find(|row| Some(row.target) == list.cursor)?;
         let name = row.name().to_string();
         let section = self.shown_mode().list().row_section(document.scope(), &name)?;
@@ -128,7 +129,7 @@ impl UiWindow {
         if self.key_scope() != KeyScope::SidebarList {
             return None;
         }
-        match self.sidebar().list.cursor_place() {
+        match self.sidebar_cursor_place() {
             Some(Focus::Group(ListGroupKind::Named(name))) => Some(name),
             _ => None,
         }

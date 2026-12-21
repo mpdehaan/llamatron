@@ -7,7 +7,11 @@ export type UiWindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, path: UiPathDescription | null, page: UiPageDescription | null, 
+revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, 
+/**
+ * The sidebar's cursors and its foot's buttons where only they changed, the sidebar left out.
+ */
+sidebar_cursor: UiSidebarCursor | null, path: UiPathDescription | null, page: UiPageDescription | null, 
 /**
  * The page's cursor where it alone moved, the page left out.
  */
@@ -53,6 +57,7 @@ export type Availability = "Enabled" | "Active" | "Idle" | "Disabled" | "Hidden"
 export const AvailabilityValues = { Enabled: "Enabled", Active: "Active", Idle: "Idle", Disabled: "Disabled", Hidden: "Hidden", } as const;
 export type UiSidebarDescription = { keys_in: KeyRegion | null, modes: Array<UiSidebarMode>, mode_cursor: number, filter: UiTargetId, filter_placeholder: string, list: UiListDescription, buttons: Array<UiBarButton>, foot_cursor: Command | null, };
 export type UiSidebarMode = { target: UiTargetId, id: SidebarMode, icon: Icon, title: string, hint: string, is_chosen: boolean, color: PageGroup, };
+export type UiSidebarCursor = { keys_in: KeyRegion | null, mode_cursor: number, cursor: UiTargetId | null, chosen: UiTargetId | null, buttons: Array<UiBarButton>, foot_cursor: Command | null, };
 export type SidebarMode = "Patterns" | "Scales" | "Mixers" | "Draws" | "Generators" | "Grooves";
 export const SidebarModeValues = { Patterns: "Patterns", Scales: "Scales", Mixers: "Mixers", Draws: "Draws", Generators: "Generators", Grooves: "Grooves", } as const;
 export type ListGroupKind = "Ungrouped" | { "Named": string };

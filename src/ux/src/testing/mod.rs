@@ -41,6 +41,7 @@ use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::UiTopBarDescription;
+use crate::description::window::UiCursorRegion;
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
@@ -120,10 +121,13 @@ impl UiDescriptionReader {
         let described = self.window.description();
         self.top_bar = described.top_bar.or(self.top_bar.take());
         self.sidebar = described.sidebar.or(self.sidebar.take());
+        if let (Some(sidebar), Some(cursor)) = (self.sidebar.as_mut(), described.sidebar_cursor) {
+            sidebar.set_cursor_part(cursor);
+        }
         self.path = described.path.or(self.path.take());
         self.page = described.page.or(self.page.take());
         if let (Some(page), Some(cursor)) = (self.page.as_mut(), described.page_cursor) {
-            page.set_cursor(cursor.target);
+            page.set_cursor_part(cursor);
         }
         self.legend = described.legend.or(self.legend.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
@@ -944,8 +948,8 @@ pub fn item_names(list: &UiListDescription) -> Vec<String> {
 /// A click on the sidebar's row of a name, once, as a person clicks it.
 #[expect(clippy::expect_used, reason = "a test names a row the sidebar's list shows")]
 pub fn click_sidebar_row(window: &mut UiWindow, name: &str) {
-    let list = window.sidebar().list;
-    let row = list.rows.iter().find(|row| row.name() == name);
+    let sidebar = window.sidebar();
+    let row = sidebar.list.rows.iter().find(|row| row.name() == name);
     let target = row.expect("the sidebar's list shows the row").target;
     click_on(window, target, UiClickCount::Single);
 }

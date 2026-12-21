@@ -2,13 +2,21 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, the
-// page's cursor given alone moves on the page shown, and the toolkit draws again only a region whose description is
-// another than before, changing only what differs in it; the drag under way, which each description gives whole, drawn on the sidebar, the page and the pointer's label; the
+// page's cursor or the sidebar's cursors given alone move on the region shown, and the toolkit draws again only a
+// region whose description is another than before, changing only what differs in it; the drag under way, which each
+// description gives whole, drawn on the sidebar, the page and the pointer's label; the
 // system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
 // box turns on or off as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
-import type { UiDragDescription, UiPageCursor, UiPageDescription, UiWindowDescription } from './generated/descriptions';
+import type {
+  UiDragDescription,
+  UiPageCursor,
+  UiPageDescription,
+  UiSidebarCursor,
+  UiSidebarDescription,
+  UiWindowDescription,
+} from './generated/descriptions';
 import { takeChordKeys, takeSystemItems } from './input';
 import { power } from './shell/Boot';
 import { DragLabel } from './shell/DragLabel';
@@ -77,9 +85,23 @@ function withCursor(page: UiPageDescription | null, cursor: UiPageCursor | null)
   return page && cursor ? { ...page, cursor: cursor.target } : page;
 }
 
+/** The sidebar shown with its cursors and its foot's buttons where a description that gives them alone puts them,
+ * its list's rows and every other part the very ones shown before. */
+function withSidebarCursor(
+  sidebar: UiSidebarDescription | null,
+  cursor: UiSidebarCursor | null,
+): UiSidebarDescription | null {
+  if (!sidebar || !cursor) {
+    return sidebar;
+  }
+  const list = { ...sidebar.list, cursor: cursor.cursor, chosen: cursor.chosen };
+  const { keys_in, mode_cursor, buttons, foot_cursor } = cursor;
+  return { ...sidebar, keys_in, mode_cursor, buttons, foot_cursor, list };
+}
+
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
-  shown.sidebar = description.sidebar ?? shown.sidebar;
+  shown.sidebar = description.sidebar ?? withSidebarCursor(shown.sidebar, description.sidebar_cursor);
   shown.path = description.path ?? shown.path;
   shown.page = description.page ?? withCursor(shown.page, description.page_cursor);
   shown.legend = description.legend ?? shown.legend;

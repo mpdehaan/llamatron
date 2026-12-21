@@ -13,12 +13,12 @@ use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::UiPathDescription;
-use crate::description::sidebar::UiSidebarDescription;
+use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 
-/// What the window shows now. A region the same as when it was last described is left out, a page whose cursor alone
-/// moved is sent as its cursor, and the page drops a
+/// What the window shows now. A region the same as when it was last described is left out, a page or a sidebar whose
+/// cursor alone moved is sent as its cursor, and the page drops a
 /// description whose revision is older than the last it applied. The system's Edit items that llamatron takes where
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
@@ -30,6 +30,8 @@ pub struct UiWindowDescription {
     pub revision: u64,
     pub top_bar: Option<UiTopBarDescription>,
     pub sidebar: Option<UiSidebarDescription>,
+    /// The sidebar's cursors and its foot's buttons where only they changed, the sidebar left out.
+    pub sidebar_cursor: Option<UiSidebarCursor>,
     pub path: Option<UiPathDescription>,
     pub page: Option<UiPageDescription>,
     /// The page's cursor where it alone moved, the page left out.
@@ -46,4 +48,16 @@ pub struct UiWindowDescription {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub drag: Option<UiDragDescription>,
+}
+
+/// A region with a part that moves while the rest of it stays, such as its cursor, which is sent alone where nothing
+/// else of the region changed since it was last described.
+pub trait UiCursorRegion {
+    type Cursor: Clone + PartialEq;
+
+    /// The part of the region that moves on its own.
+    fn cursor_part(&self) -> Self::Cursor;
+
+    /// Put the part that moves on its own where it is given.
+    fn set_cursor_part(&mut self, cursor: Self::Cursor);
 }

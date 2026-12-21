@@ -16,6 +16,7 @@ use crate::description::details::{UiDetailsDescription, UiFieldControl};
 use crate::description::list::UiListDescription;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
+use crate::window::targets::UiTargetId;
 use crate::window::UiPageInput;
 
 /// What a move on a page asks of the window.
@@ -140,12 +141,13 @@ pub fn step_along(places: &[Focus], current: Option<&Focus>, key: Key) -> UiPage
 
 /// Where Up or Down moves the cursor in the sidebar's list; Down where no row is chosen yet, to its first row.
 pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
-    let rows: Vec<Focus> = list.places().into_iter().map(|(_, place)| place).collect();
-    match list.cursor_place() {
+    let (targets, rows): (Vec<UiTargetId>, Vec<Focus>) = list.places().into_iter().unzip();
+    let at = list.cursor.and_then(|cursor| targets.iter().position(|target| *target == cursor));
+    match at.and_then(|at| rows.get(at)) {
         None if key == Key::Down => {
             rows.into_iter().next().map_or(UiPageMove::Nothing, UiPageMove::Cursor)
         }
-        current => step_along(&rows, current.as_ref(), key),
+        current => step_along(&rows, current, key),
     }
 }
 

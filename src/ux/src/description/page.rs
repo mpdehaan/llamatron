@@ -10,6 +10,7 @@ use ts_rs::TS;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiDetailsDescription;
 use crate::description::list::UiListDescription;
+use crate::description::window::UiCursorRegion;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// Where the page's cursor stands, sent alone where only the cursor moved since the page was last described, so that
@@ -71,5 +72,17 @@ impl UiPageDescription {
             UiPageDescription::List(list) => list.cursor = target,
             UiPageDescription::Arrange(arrange) => arrange.cursor = target,
         }
+    }
+}
+
+impl UiCursorRegion for UiPageDescription {
+    type Cursor = UiPageCursor;
+
+    fn cursor_part(&self) -> UiPageCursor {
+        UiPageCursor { target: self.cursor() }
+    }
+
+    fn set_cursor_part(&mut self, cursor: UiPageCursor) {
+        self.set_cursor(cursor.target);
     }
 }

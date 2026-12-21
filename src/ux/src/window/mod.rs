@@ -127,12 +127,12 @@ use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
-use crate::description::page::{UiPageCursor, UiPageDescription};
+use crate::description::page::UiPageDescription;
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
-use crate::description::window::UiWindowDescription;
+use crate::description::window::{UiCursorRegion, UiWindowDescription};
 use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
@@ -161,6 +161,10 @@ const UPWARD: isize = -1;
 const DOWNWARD: isize = 1;
 /// The sidebar's regions from its top: its mode icons, its filter box and its list.
 const SIDEBAR_REGIONS: [KeyRegion; 3] = [KeyRegion::Modes, KeyRegion::Filter, KeyRegion::List];
+
+/// What the sidebar's cursors are placed from: what it shows, the place its list's cursor is on and its icons'
+/// cursor.
+type UiSidebarPlacing = (SidebarShown, Option<Focus>, usize);
 
 /// What reaches a page: a key by its name, a click on a place, a click on a place with the secondary
 /// button, or a step of a drag on a place.
@@ -198,6 +202,7 @@ pub struct UiWindow {
     placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     cursor_place_cache: UiDescriptionCache<UiShownVisit, Option<Focus>>,
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
+    placed_sidebar_cache: UiDescriptionCache<UiSidebarPlacing, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
@@ -213,28 +218,6 @@ struct UiDescribedRegions {
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
-}
-
-impl UiDescribedRegions {
-    /// The page as it changed since last described: left out where it is the same, its cursor alone where only the
-    /// cursor moved, else whole.
-    fn changed_page(
-        &mut self,
-        now: UiPageDescription,
-    ) -> (Option<UiPageDescription>, Option<UiPageCursor>) {
-        let Some(last) = self.page.as_mut() else {
-            self.page = Some(now.clone());
-            return (Some(now), None);
-        };
-        let target = now.cursor();
-        let is_moved = last.cursor() != target;
-        last.set_cursor(target);
-        if *last == now {
-            return (None, is_moved.then_some(UiPageCursor { target }));
-        }
-        *last = now.clone();
-        (Some(now), None)
-    }
 }
 
 impl UiWindow {
@@ -262,6 +245,7 @@ impl UiWindow {
             placed_page_cache: UiDescriptionCache::default(),
             cursor_place_cache: UiDescriptionCache::default(),
             sidebar_cache: UiDescriptionCache::default(),
+            placed_sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
@@ -345,11 +329,13 @@ impl UiWindow {
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
-        let (page, page_cursor) = described.changed_page(page);
+        let (page, page_cursor) = changed_cursor_region(&mut described.page, page);
+        let (sidebar, sidebar_cursor) = changed_cursor_region(&mut described.sidebar, sidebar);
         let description = UiWindowDescription {
             revision: self.revision,
             top_bar: changed(&mut described.top_bar, top_bar),
-            sidebar: changed(&mut described.sidebar, sidebar),
+            sidebar,
+            sidebar_cursor,
             path: changed(&mut described.path, path),
             page,
             page_cursor,
@@ -397,7 +383,7 @@ impl UiWindow {
     /// The sidebar as described: its foot's buttons, the region of it the keys are in, and its list's cursor only
     /// while the keys are on the list, the row whose page is shown having its dot.
     fn described_sidebar(&self) -> UiSidebarDescription {
-        let mut sidebar = self.sidebar();
+        let mut sidebar = UiSidebarDescription::clone(&self.sidebar());
         sidebar.buttons = self.foot_buttons();
         let region = self.session.navigation.region();
         sidebar.keys_in = region.is_in_sidebar().then_some(region);
@@ -644,16 +630,27 @@ impl UiWindow {
     }
 
     /// The sidebar as it shows now, filtered, its cursors on its row and its mode icon; its foot's buttons are the
-    /// description's. Its rows are built again only once the set, the mode, the filter or a folded group changes.
-    pub(crate) fn sidebar(&self) -> UiSidebarDescription {
+    /// description's. Its rows are built again only once the set, the mode, the filter or a folded group changes, and
+    /// its cursors placed on them again only once those or the cursors change.
+    pub(crate) fn sidebar(&self) -> Arc<UiSidebarDescription> {
         let state = self.session.navigation.sidebar();
         let revision = self.session.document.revision();
-        let rows = self.sidebar_cache.description(revision, &state.shown(), || {
-            describe_sidebar(&self.session.document, state)
-        });
-        let mut sidebar = UiSidebarDescription::clone(&rows);
-        place_cursors(&mut sidebar, state);
-        sidebar
+        let shown = state.shown();
+        let placing: UiSidebarPlacing = (shown.clone(), state.cursor.clone(), state.mode_cursor);
+        self.placed_sidebar_cache.description(revision, &placing, || {
+            let rows = self
+                .sidebar_cache
+                .description(revision, &shown, || describe_sidebar(&self.session.document, state));
+            let mut sidebar = UiSidebarDescription::clone(&rows);
+            place_cursors(&mut sidebar, state);
+            sidebar
+        })
+    }
+
+    /// What the sidebar's list's cursor is on, where the list shows it.
+    pub(crate) fn sidebar_cursor_place(&self) -> Option<Focus> {
+        let cursor = self.session.navigation.sidebar().cursor.clone();
+        self.sidebar().list.cursor.and(cursor)
     }
 
     /// Show a pattern's page's next tab, after its last its first, the cursor where the tab opens; false on any other
@@ -706,7 +703,7 @@ impl UiWindow {
     pub(crate) fn heading_under_cursor(&self) -> Option<Focus> {
         let place = match self.key_scope() {
             KeyScope::Page => self.page_cursor_place(),
-            KeyScope::SidebarList => self.sidebar().list.cursor_place(),
+            KeyScope::SidebarList => self.sidebar_cursor_place(),
             KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
         };
         place.filter(|place| matches!(place, Focus::Section(_) | Focus::Group(_)))
@@ -1001,7 +998,7 @@ impl UiWindow {
     fn sidebar_row(&self) -> Option<PageAddress> {
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
-        let Some(Focus::Row(row)) = sidebar.list.cursor_place() else {
+        let Some(Focus::Row(row)) = self.sidebar_cursor_place() else {
             return None;
         };
         Some(PageAddress::Item { mode, name: row.name().to_string() })
@@ -1261,6 +1258,26 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
     Some(now)
 }
 
+/// A region with a cursor as it changed since last described: left out where it is the same, its cursor alone where
+/// only its cursor moved, else whole.
+fn changed_cursor_region<T: UiCursorRegion + Clone + PartialEq>(
+    last: &mut Option<T>,
+    now: T,
+) -> (Option<T>, Option<T::Cursor>) {
+    let Some(shown) = last.as_mut() else {
+        *last = Some(now.clone());
+        return (Some(now), None);
+    };
+    let cursor = now.cursor_part();
+    let is_moved = shown.cursor_part() != cursor;
+    shown.set_cursor_part(cursor.clone());
+    if *shown == now {
+        return (None, is_moved.then_some(cursor));
+    }
+    *shown = now.clone();
+    (Some(now), None)
+}
+
 /// A page laid out with its cursor on the place a visit puts it, where the visit puts it anywhere and the page shows
 /// that place; else where the page's own description puts it.
 fn with_cursor(page: &UiPageDescription, cursor: Option<&Focus>) -> UiPageDescription {
@@ -1340,11 +1357,11 @@ impl UiWindow {
     /// is chosen, and shown while the sidebar browses; a list of no rows passes them on to its foot's first button,
     /// where the foot has any.
     fn enter_sidebar_list(&mut self) {
-        let list = self.sidebar().list;
-        if self.session.navigation.region() != KeyRegion::List || list.cursor.is_some() {
+        let sidebar = self.sidebar();
+        if self.session.navigation.region() != KeyRegion::List || sidebar.list.cursor.is_some() {
             return;
         }
-        if let UiPageMove::Cursor(first) = sidebar_step(&list, Key::Down) {
+        if let UiPageMove::Cursor(first) = sidebar_step(&sidebar.list, Key::Down) {
             self.browse_sidebar(first);
         } else if !self.bar_actions(KeyRegion::Foot).is_empty() {
             self.session.navigation.set_bar_cursor(KeyRegion::Foot, 0);

@@ -126,6 +126,33 @@ fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
 }
 
 #[test]
+fn an_arrow_in_the_sidebars_list_sends_only_its_cursors_and_foot_where_they_now_stand() {
+    let mut window = test_window();
+    click_mode(&mut window, SidebarMode::Patterns);
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    window.perform(key(Key::Down));
+    window.description();
+    window.perform(key(Key::Down));
+    let after = window.description();
+    let moved = after.sidebar_cursor.expect("the sidebar's cursor moved");
+    assert_eq!(moved, window.described_sidebar().cursor_part());
+    assert!(moved.cursor.is_some(), "the list's cursor is on a row");
+    assert!(after.sidebar.is_none(), "nothing of the sidebar but its cursors changed");
+}
+
+#[test]
+fn a_sidebar_mode_chosen_is_sent_whole_with_its_cursors_and_never_the_cursors_alone() {
+    let mut window = test_window();
+    window.perform(UiUserInput::Region(UiRegionClick { region: KeyRegion::List }));
+    window.description();
+    window.perform(key(MODE_KEYS[1]));
+    let after = window.description();
+    let sidebar = after.sidebar.expect("another mode's list shows");
+    assert_eq!(sidebar, window.described_sidebar());
+    assert!(after.sidebar_cursor.is_none());
+}
+
+#[test]
 fn each_description_has_a_higher_revision_than_the_last() {
     let mut window = test_window();
     let first = window.description().revision;
@@ -1074,7 +1101,7 @@ fn play_where_nothing_can_play_is_refused_in_a_dialog() {
 
 /// The sidebar's mode chosen by a click on its icon.
 fn click_mode(window: &mut UiWindow, mode: SidebarMode) {
-    let modes = window.sidebar().modes;
+    let modes = window.sidebar().modes.clone();
     let target =
         modes.iter().find(|shown| shown.id == mode).expect("the sidebar has the mode").target;
     click(window, target);
@@ -1142,8 +1169,8 @@ fn quick_clicks_on_one_sidebar_row_after_another_each_open_the_row_clicked() {
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
     for name in rows.iter().take(QUICK_CLICKS) {
-        let list = window.sidebar().list;
-        let target = list.rows.iter().find(|row| row.name() == name).map(|row| row.target);
+        let sidebar = window.sidebar();
+        let target = sidebar.list.rows.iter().find(|row| row.name() == name).map(|row| row.target);
         for input in click_moving_on(target.expect("the sidebar's list shows the row")) {
             window.perform(input);
         }
@@ -1534,7 +1561,7 @@ fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrow
         let added = added.unwrap_or_else(|| panic!("{}: Add adds no generator", fixture.name));
         let page = PageAddress::Item { mode: SidebarMode::Generators, name: added.clone() };
         window.show_arrange();
-        let rows = window.sidebar().list.rows;
+        let rows = window.sidebar().list.rows.clone();
         let row = rows.iter().find(|row| row.name() == added).expect("the new generator's row");
         click(&mut window, row.target);
         assert_eq!(*window.page_address(), page, "{}: a click shows its page", fixture.name);

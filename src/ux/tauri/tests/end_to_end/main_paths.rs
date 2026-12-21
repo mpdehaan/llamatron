@@ -51,6 +51,7 @@ use crate::constants::{
 };
 use crate::details::{cut_columns, UiColumnRow, UiFieldBoxes, UiPixelPosition};
 use crate::dialog_tabs::{problems_of_rule, NOTHING_RUNS_PAST_RULE};
+use crate::lists::UiCursorWords;
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::{UiStopReport, UiTopBarShown};
 use crate::{least_window, UiDoorStep};
@@ -1324,12 +1325,6 @@ fn sidebar_rows_shown(walk: &mut UiMainPaths<'_>) -> Vec<String> {
     sidebar.rows
 }
 
-/// Where the keys' cursor is in the sidebar's list: the words of its row, where it is on one.
-#[derive(Deserialize)]
-struct UiSidebarCursor {
-    sidebar: Option<String>,
-}
-
 /// The label of the glass's first field, the highest and then the leftmost.
 fn first_field(walk: &mut UiMainPaths<'_>) -> String {
     let places: UiFieldBoxes = walk.tour.ask(&UiDoorStep::Boxes);
@@ -1361,7 +1356,7 @@ fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPat
     walk.tour.press(&[ESC]);
     walk.tour.stop();
     walk.tour.press(&[LEFT]);
-    let cursor: UiSidebarCursor = walk.tour.ask(&UiDoorStep::Cursor);
+    let cursor: UiCursorWords = walk.tour.ask(&UiDoorStep::Cursor);
     walk.tour.expect(
         cursor.sidebar.is_some(),
         "Left from the scale's first field reaches no row of the patterns",

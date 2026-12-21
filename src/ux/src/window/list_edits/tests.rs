@@ -370,7 +370,7 @@ fn every_mode_that_adds_shows_add_at_its_foot_and_no_list_has_a_row_that_adds() 
     let mut window = wizard_window();
     for mode in window.modes() {
         show_mode(&mut window, mode);
-        let rows = window.sidebar().list.rows;
+        let rows = window.sidebar().list.rows.clone();
         assert!(!rows.iter().any(|row| row.is_new_item), "{mode:?}: a row that adds");
         let adds = mode.list().is_added_to;
         assert_eq!(foot_has(&mut window, Command::Add), adds, "{mode:?}: Add at the foot");
@@ -415,7 +415,7 @@ fn the_foots_copy_stands_after_add_where_the_list_copies_and_copies_the_row_as_c
 fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_songs_groove() {
     let mut window = wizard_window();
     show_mode(&mut window, SidebarMode::Grooves);
-    let rows = window.sidebar().list.rows;
+    let rows = window.sidebar().list.rows.clone();
     let shown: Vec<&str> =
         rows.iter().filter_map(|row| Some(row.cells.first()?.as_str())).collect();
     let straight =
