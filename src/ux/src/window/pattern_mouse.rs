@@ -258,9 +258,11 @@ impl UiWindow {
 
     /// The last step of the note a pattern starts on a step, as it now stands.
     fn note_last_step(&self, name: &str, start: usize) -> usize {
-        let setlist = self.session.document.setlist();
-        let Some(pattern) = setlist.pattern(name) else { return start };
-        start + note_span(pattern, start, setlist.pattern_step_size(pattern)).saturating_sub(1)
+        if self.session.document.setlist().pattern(name).is_none() {
+            return start;
+        }
+        let roll = Roll::of(self.session.document.scope(), name);
+        start + roll.note_span(start).saturating_sub(1)
     }
 
     /// The cell of the shown roll a drag of a note stands on at a character of its drawing, as the window lays it out,
