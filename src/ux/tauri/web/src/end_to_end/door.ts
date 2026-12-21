@@ -88,6 +88,7 @@ const STEP = {
   GlassType: 'GlassType',
   Focused: 'Focused',
   DropFile: 'DropFile',
+  PointOver: 'PointOver',
 } as const;
 
 type DoorStep =
@@ -103,6 +104,7 @@ type DoorStep =
   | { step: typeof STEP.DragRowOver; from: string; onto: string }
   | { step: typeof STEP.LetGo }
   | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
+  | { step: typeof STEP.PointOver; at: [number, number] }
   | { step: typeof STEP.ClickRowCell; label: string }
   | { step: typeof STEP.Boxes }
   | { step: typeof STEP.Cursor }
@@ -445,6 +447,22 @@ async function dragDrawing(from: [number, number], to: [number, number]): Promis
 
 /** A drawing on the glass that takes the pointer. */
 const DRAWING = '.character-grid[data-target]';
+
+/** The pointer the web engine shows as the left-and-right resize arrow. */
+const RESIZE_ARROW = 'ew-resize';
+
+/** The pointer moved onto the middle of a character of the glass's drawing, by its line and column, pressing nothing:
+ * whether the drawing then shows the left-and-right resize arrow, as it does over a drag handle. */
+function pointOver(at: [number, number]): object {
+  const drawing = shownGlass()?.querySelector<HTMLElement>(DRAWING);
+  if (!drawing) {
+    return { error: 'the glass shows no drawing' };
+  }
+  const [clientX, clientY] = characterMiddle(drawing, at);
+  const under = document.elementFromPoint(clientX, clientY) ?? drawing;
+  under.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX, clientY }));
+  return { is_resize_arrow: getComputedStyle(drawing).cursor === RESIZE_ARROW };
+}
 
 /** The middle of a character of a drawing, by its line and column, where a click on it lands. */
 function characterMiddle(drawing: HTMLElement, [line, column]: [number, number]): [number, number] {
@@ -1611,6 +1629,7 @@ const POINTER_STEPS = [
   STEP.ClickShade,
   STEP.PointerLeaves,
   STEP.ClickBlank,
+  STEP.PointOver,
 ] as const;
 type PointerStep = Extract<DoorStep, { step: (typeof POINTER_STEPS)[number] }>;
 type AnsweredStep = Exclude<DoorStep, { step: typeof STEP.Ready }>;
@@ -1652,6 +1671,8 @@ async function answerPointer(step: PointerStep): Promise<unknown> {
       return pointerLeaves();
     case STEP.ClickBlank:
       return clickBlank(step.in_sidebar);
+    case STEP.PointOver:
+      return pointOver(step.at);
   }
 }
 

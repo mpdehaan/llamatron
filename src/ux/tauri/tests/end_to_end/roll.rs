@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The piano roll by the mouse, through the real page as a person's pointer reaches it, on a pattern's Roll: a click
 //! on an empty cell draws a note there, the note dragged by its body two steps on leaves its cell empty and is drawn
-//! there, and dragged by its right edge a step on is drawn a step longer; each is taken back by Undo.
+//! there, the pointer over its right edge is the resize arrow and over its body is not, and dragged by its right edge a
+//! step on is drawn a step longer; each is taken back by Undo.
 
 use serde::Deserialize;
 
@@ -94,8 +95,20 @@ pub(crate) fn drag(tour: &mut UiTour, from: (u32, u32), to: (u32, u32)) -> UiDra
     tour.ask(&UiDoorStep::DragDrawing { from, to })
 }
 
-/// On a pattern's Roll: a note clicked onto an empty cell, dragged on by its body and stretched by its right edge, each
-/// seen in the drawing, then all taken back.
+/// What the drawing shows the pointer as while it stands over a character, as the door read it.
+#[derive(Deserialize)]
+struct UiPointerShown {
+    is_resize_arrow: bool,
+}
+
+/// Whether the drawing shows the left-and-right resize arrow while the pointer stands over a character.
+fn shows_resize_arrow(tour: &mut UiTour, at: (u32, u32)) -> bool {
+    let shown: UiPointerShown = tour.ask(&UiDoorStep::PointOver { at });
+    shown.is_resize_arrow
+}
+
+/// On a pattern's Roll: a note clicked onto an empty cell, dragged on by its body, the resize arrow shown over its right
+/// edge alone, and stretched by that edge, each seen in the drawing, then all taken back.
 pub(crate) fn the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(tour: &mut UiTour) {
     let drawn = drag(tour, CORNER, CORNER);
     let Some((line, column)) = drawn.empty_cell() else {
@@ -114,6 +127,13 @@ pub(crate) fn the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(tour: &mu
     );
     let (before, last) = moved.note_reach(line);
     let end = last.unwrap_or(moved_to);
+    let is_arrow_over_edge = shows_resize_arrow(tour, (line, end));
+    tour.expect(
+        is_arrow_over_edge,
+        "the pointer over the note's right edge is not the resize arrow",
+    );
+    let is_arrow_over_body = shows_resize_arrow(tour, (line, moved_to));
+    tour.expect(!is_arrow_over_body, "the pointer over the note's body is the resize arrow");
     let (after, _) = drag(tour, (line, end), (line, end + STEP_COLUMNS)).note_reach(line);
     tour.expect(
         after > before,
