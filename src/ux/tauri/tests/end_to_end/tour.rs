@@ -497,7 +497,7 @@ fn a_tour_of_the_track_and_scene_pages_keeps_every_rule_of_the_window_at_every_s
         &mut tour,
     );
     details::every_engine_shows_each_of_its_instrument_tabs(&mut tour);
-    crate::step_dialogs::the_instrument_sides_keyswitch_map_opens_with_its_note_picker(&mut tour);
+    crate::step_dialogs::the_instrument_pages_keyswitch_map_opens_with_its_note_picker(&mut tour);
     tour.finish();
 }
 

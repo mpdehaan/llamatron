@@ -348,7 +348,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     the_top_bars_parts_leave_in_their_order_as_the_window_narrows(&mut walk);
     the_keys_skip_the_top_bars_buttons_left_off_at_the_least_size(&mut walk);
-    the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
+    the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     helps_keys_list_is_reached_whole_by_its_chevrons_at_the_least_size(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
@@ -949,7 +949,7 @@ const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "26:";
 /// On a track's Instrument page, each of its tabs at the window's least size, pictured there, and at the pictures' size,
 /// whose pictures are the track's tour's: the tab box shows its text arrows only where a row it holds stands past its
 /// room, never for the blank lines that give it its tallest tab's height.
-fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
+fn the_instrument_pages_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     walk: &mut UiMainPaths<'_>,
 ) {
     walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);

@@ -238,7 +238,7 @@ fn the_maps_name_box_leaves_its_height_as_it_was(tour: &mut UiTour) {
 
 /// The first track's Instrument page: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
 /// and ESC the map; each pictured.
-pub(crate) fn the_instrument_sides_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
+pub(crate) fn the_instrument_pages_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
     let (track, _) = crate::first_track_tabs();
     tour.open_track_page(&track, TrackHalf::Instrument);
     tour.press(&[KEYSWITCH_KEY]);
