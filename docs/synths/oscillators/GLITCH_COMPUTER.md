@@ -9,6 +9,6 @@ to wild noise. Each pattern is in tune with the note.
 | --- | --- |
 | Tone | Square, Stumbling, Broken, Engine, Gargle, Coarse gargle, Data, Static, Coarse static or Noise |
 | Driven by | A second pattern that drives the first, or Off |
-| Grain | Holds the sound for a number of steps in each cycle |
+| Grain | Holds the sound for 8, 4 or 2 steps in each cycle, coarser with fewer, or Off |
 
 Use the [Mod Matrix](../MOD_MATRIX.md) to change any of them within a note.

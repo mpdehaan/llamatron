@@ -22,7 +22,7 @@ pub mod drum;
 pub mod drum_voice;
 pub(crate) mod glitch_computer;
 pub(crate) mod glitch_drum;
-pub(crate) mod grain;
+pub mod grain;
 pub mod growl;
 pub mod kit;
 pub(crate) mod offers;

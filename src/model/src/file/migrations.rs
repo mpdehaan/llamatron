@@ -5,13 +5,14 @@
 //! in order for a file saved before each, so that the reader only ever sees the layout written now: Live's octave
 //! numbers (before 1.0.30), a pattern's scale length, no longer a setting, and the lengths counted in bars, once written
 //! in words or in whole notes (before 1.1.24), Speech and a pattern's Words, both removed, and the MIDI Input settings,
-//! which the global settings now hold (before 1.1.25).
+//! which the global settings now hold, and the Grains finer than any now offered (before 1.1.25).
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::oscillators::grain;
 
 use crate::constants::characters;
 use crate::file::constants::file_format::{
@@ -58,12 +59,13 @@ struct Migration {
 }
 
 /// Every migration, oldest first.
-const MIGRATIONS: [Migration; 5] = [
+const MIGRATIONS: [Migration; 6] = [
     Migration { since: "1.0.30", change: live_octaves },
     Migration { since: "1.1.24", change: without_scale_lengths },
     Migration { since: "1.1.24", change: lengths_in_bars },
     Migration { since: "1.1.25", change: without_speech },
     Migration { since: "1.1.25", change: without_global_settings },
+    Migration { since: "1.1.25", change: grains_at_finest },
 ];
 
 /// The set without the MIDI Input settings it once held, which the global settings now hold in its place (3637 A).
@@ -191,17 +193,44 @@ fn without_scale_lengths(data: Data) -> Data {
 /// instrument's preview pattern's among them, and each Speech instrument's oscillators, the instrument then playing its
 /// sound's starting type, with the Mod Matrix routes that moved Speech's gauges.
 fn without_speech(data: Data) -> Data {
+    let moved = with_each_instrument(data, &without_speech_in);
+    with_each_pattern(moved, |pattern| {
+        pattern.remove(PatternWords::WORDS);
+    })
+}
+
+/// The file's data with a change made to the instrument of each track of every song.
+fn with_each_instrument(data: Data, change: &impl Fn(&mut Data)) -> Data {
     let in_track = |track: &mut Data| {
         if let Some(mut instrument) = track.get(TrackWords::INSTRUMENT).cloned() {
-            without_speech_in(&mut instrument);
+            change(&mut instrument);
             track.set(TrackWords::INSTRUMENT, instrument);
         }
     };
     let in_song =
         |song: &mut Data| *song = with_each_item(song.clone(), SetSectionWords::TRACKS, &in_track);
-    let moved = with_each_item(data, SetSectionWords::SONGS, &in_song);
-    with_each_pattern(moved, |pattern| {
-        pattern.remove(PatternWords::WORDS);
+    with_each_item(data, SetSectionWords::SONGS, &in_song)
+}
+
+/// Every Grain finer than the finest now offered, which files saved before 1.1.25 may hold (256 to 16 steps a cycle),
+/// at the finest, so that the setting stays on (7610 A).
+fn grains_at_finest(data: Data) -> Data {
+    with_each_instrument(data, &|instrument| {
+        let Some(mut sound) = instrument.get(InstrumentWords::SOUND).cloned() else {
+            return;
+        };
+        let Some(mut oscillators) = sound.get(spec::OSCILLATORS).cloned() else {
+            return;
+        };
+        let finer = oscillators
+            .get(spec::GRAIN)
+            .and_then(Data::as_i64)
+            .is_some_and(|steps| steps > grain::FINEST);
+        if finer {
+            oscillators.set(spec::GRAIN, Data::whole(grain::FINEST));
+            sound.set(spec::OSCILLATORS, oscillators);
+            instrument.set(InstrumentWords::SOUND, sound);
+        }
     })
 }
 

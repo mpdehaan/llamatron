@@ -9,6 +9,7 @@ mod chorus;
 mod controls;
 mod drone;
 mod effect_slots;
+mod grain;
 mod growl;
 mod growl_oscillator;
 mod held_keys;

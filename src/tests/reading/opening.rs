@@ -23,8 +23,10 @@ use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
 use llamatron_strings::messages;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
-use llamatron_synthesis::constants::spec::{DESTINATION, KIT_VOICES, MATRIX, OSCILLATORS, TYPE};
-use llamatron_synthesis::synth::oscillators::kit;
+use llamatron_synthesis::constants::spec::{
+    DESTINATION, GRAIN, KIT_VOICES, MATRIX, OSCILLATORS, TYPE,
+};
+use llamatron_synthesis::synth::oscillators::{grain, kit};
 use llamatron_tests::{set_path, set_text, test_names, track_id};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
@@ -363,4 +365,20 @@ fn a_set_saved_with_speech_and_words_opens_without_them() {
     let moved: Vec<&str> =
         routes.iter().filter_map(|route| route.get(DESTINATION).and_then(Data::as_str)).collect();
     assert_eq!(moved, [pitch]);
+}
+
+/// A set saved when Grain offered finer choices opens with each finer Grain at the finest now offered, and a Grain still
+/// offered as it was.
+#[test]
+fn a_set_saved_with_a_finer_grain_opens_at_the_finest() {
+    let (finer, finest) = ("finer", "finest");
+    let setlist = opened("older_grain.yml");
+    let song = song_of(&setlist);
+    let grain_of = |name: &str| {
+        let track = song.track(track_id(song, name)).expect("the track");
+        let sound = song.instrument_of(track).and_then(|it| it.own(&SOUND)).expect("the sound");
+        sound.to_data().get(OSCILLATORS).and_then(|part| part.get(GRAIN)).and_then(Data::as_i64)
+    };
+    assert_eq!(grain_of(finer), Some(grain::FINEST));
+    assert_eq!(grain_of(finest), Some(grain::FINEST));
 }

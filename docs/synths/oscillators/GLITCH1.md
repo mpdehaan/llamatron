@@ -14,7 +14,7 @@ toms, zaps and metal. The note tunes it. Drum tracks can choose it as Glitch1
 | Spread | How the tones are tuned. 0 is harmonic, 5 is like a drum head, and 10 clangs. |
 | Morph | Changes the wave |
 | Fold | Folds the sound back on itself |
-| Grain | Holds the sound for a number of steps in each cycle |
+| Grain | Holds the sound for 8, 4 or 2 steps in each cycle, coarser with fewer, or Off |
 | Attack | A burst of noise when low, a pop in the middle, and a slow start when high |
 | Hold, Decay | How long it stays full, and how long it takes to fall |
 | Curve | The shape of the fall, from straight to steep with a long tail |

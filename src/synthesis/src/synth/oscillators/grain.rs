@@ -12,11 +12,13 @@ use crate::constants::spec;
 use crate::declared;
 use crate::dsp::blep::{next_sample, this_sample};
 
-pub(crate) const CHOICE_COUNT: usize = 7;
+pub(crate) const CHOICE_COUNT: usize = 4;
 
-/// The grain's steps a cycle, none first.
-static CHOICES: [i64; CHOICE_COUNT] = [0, 256, 128, 64, 32, 16, 8];
-const FINEST: f64 = 256.0;
+/// The steps a cycle of the finest grain, which a set saved with a finer one opens with.
+pub const FINEST: i64 = 8;
+
+/// The grain's steps a cycle, none first, each after it half as many as the one before.
+static CHOICES: [i64; CHOICE_COUNT] = [0, FINEST, FINEST / 2, FINEST / 4];
 
 /// The Grain of every type that offers it, starting on none.
 pub(crate) static GRAIN: Setting<ListedNumberKind> =
@@ -42,20 +44,13 @@ pub(crate) fn moved_choice(index: usize, share: f64, count: usize) -> usize {
     (index as f64 + share * last).round().clamp(0.0, last) as usize
 }
 
-/// The steps that a choice holds in a cycle. Each choice after the first has half as many as the one before.
-fn steps_in_cycle(choice: usize) -> f64 {
-    match choice {
-        0 => 0.0,
-        _ => FINEST / (1 << (choice - 1)) as f64,
-    }
-}
-
 impl GrainState {
-    /// `cycle_step` is how much of the note's cycle passes in a sample.
+    /// `cycle_step` is how much of the note's cycle passes in a sample. A grain whose steps are shorter than a sample
+    /// takes a step every sample, reading the input where the step fell, so that every choice but none holds the sound.
     #[inline]
     pub(crate) fn process(&mut self, input: f64, choice: usize, cycle_step: f64) -> f64 {
-        let step = cycle_step * steps_in_cycle(choice);
-        if choice == 0 || step >= 1.0 {
+        let step = cycle_step * CHOICES[choice] as f64;
+        if choice == 0 {
             self.level = input;
             self.last_input = input;
             self.correction = 0.0;

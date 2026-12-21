@@ -1,0 +1,22 @@
+# llamatron: a set saved when Grain offered 256 to 8 steps a cycle, which opens converted: its Glitch Computer's Grain
+# of 64 at 8, the finest now offered, and its other Glitch Computer's Grain of 8 as it was.
+version: 1.1.24
+step_size: 1/16
+
+songs:
+  - name: song
+    tracks:
+      - id: 1
+        name: finer
+        instrument:
+          sound_engine: built_in
+          sound:
+            oscillators: { type: glitch_computer, grain: 64 }
+      - id: 2
+        name: finest
+        instrument:
+          sound_engine: built_in
+          sound:
+            oscillators: { type: glitch_computer, grain: 8 }
+
+    scenes: []
