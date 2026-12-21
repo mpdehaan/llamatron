@@ -16,6 +16,11 @@ pub(crate) const MSG_CHECK_CODE_FORMS: &str =
     "No macro of the code's own, no function named get_, and no unsafe outside the \
 four files that call the operating system or the sampler, test code included; the files named, or else every Rust \
 file of src/ and development/.";
+pub(crate) const MSG_CHECK_CRATE_LINES: &str =
+    "No crate of the program using a crate its line in .claude/core/CODE.md \
+(\"Crates\") does not name, and no difference between those lines and the checks' table of crates; the workspace's \
+folder and the rules file named, or else src/ and .claude/core/CODE.md.";
+pub(crate) const MSG_CHECK_CRATE_LINES_ARGUMENTS: &str = "[WORKSPACE RULES]";
 pub(crate) const MSG_CHECK_DEAD_CODE: &str =
     "By crate, the program's items nothing uses and those only tests reach, read \
 from rust-analyzer's code indexes; those whose use the index may miss listed apart. Run by make -f Makefile.dev \

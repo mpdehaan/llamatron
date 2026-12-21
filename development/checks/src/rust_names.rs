@@ -122,3 +122,29 @@ pub(crate) const NAME: &str = "name";
 pub(crate) const ID: &str = "id";
 pub(crate) const OPTIONAL: &str = "optional";
 pub(crate) const DEFAULTING_TO: &str = "defaulting_to";
+
+/// The program's crates, by the names their lines in `.claude/core/CODE.md` give them (`CORE` above among them), and
+/// the words of a manifest and of those lines the check of the crates' lines reads.
+pub(crate) const MATH: &str = "math";
+pub(crate) const STRINGS: &str = "strings";
+pub(crate) const MIDI: &str = "midi";
+pub(crate) const MUSIC_THEORY: &str = "music_theory";
+pub(crate) const SYNTHESIS: &str = "synthesis";
+pub(crate) const MODEL: &str = "model";
+pub(crate) const ENGINE: &str = "engine";
+pub(crate) const IMPORTERS: &str = "importers";
+pub(crate) const EXPORTERS: &str = "exporters";
+pub(crate) const SONG_WRITING: &str = "song_writing";
+pub(crate) const BACKEND: &str = "backend";
+pub(crate) const DRAWING: &str = "drawing";
+pub(crate) const DOCUMENT: &str = "document";
+pub(crate) const PLAYBACK: &str = "playback";
+pub(crate) const SESSION: &str = "session";
+pub(crate) const UX: &str = "ux";
+pub(crate) const UX_TAURI: &str = "ux_tauri";
+pub(crate) const TESTS: &str = "tests";
+pub(crate) const WORKSPACE: &str = "workspace";
+pub(crate) const MEMBERS: &str = "members";
+pub(crate) const DEPENDENCIES: &str = "dependencies";
+pub(crate) const PATH: &str = "path";
+pub(crate) const BELOW: &str = "below";

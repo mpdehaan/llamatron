@@ -121,6 +121,9 @@ if [ -n "$changed" ]; then
     # No macro of the code's own, no getter named get_, and unsafe only in the four files that call the operating
     # system or the sampler (.claude/core/CODE.md, "Names" and "Files, speed, Rust").
     beside check_code_forms "$helper" check-code-forms
+    # Each crate uses only the crates its line in .claude/core/CODE.md names, and the checks' table of crates and
+    # those lines agree (.claude/core/CODE.md, "Crates").
+    beside check_crate_lines "$helper" check-crate-lines
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
     # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \
@@ -164,7 +167,7 @@ if [ -n "$changed" ]; then
         beside main_paths make -f Makefile.dev test-main-paths $tours
         main_paths=main_paths
     fi
-    settle check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs check_code_forms \
+    settle check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs check_code_forms check_crate_lines \
         rustfmt licenses unused_dependencies clippy tests build $main_paths
     # The boot's frames, timed against a budget of the page's own time between frames, alone once every step above
     # has ended, since each test beside it would lengthen every frame of the computer as a load does.

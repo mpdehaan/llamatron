@@ -93,6 +93,12 @@ writes `unsafe` outside the four files that call the operating system or the
 sampler. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
 reaches 3,000 words.
 
+Each crate uses only the crates its line in `.claude/core/CODE.md` names.
+`llamatron-helper check-crate-lines` holds each crate's manifest to a table of
+the crates each crate may use, in `development/checks/src/crate_lines.rs`, and
+holds that table to the lines, so that a change to either shows. A crate used
+only by a crate's tests is not counted.
+
 ## The Comparisons
 
 Every example is held to llamatron's own recorded answers.

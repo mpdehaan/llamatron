@@ -4,6 +4,7 @@
 //! The helper's subcommands' names, as a person types them.
 
 pub(crate) const CHECK_CODE_FORMS: &str = "check-code-forms";
+pub(crate) const CHECK_CRATE_LINES: &str = "check-crate-lines";
 pub(crate) const CHECK_DEAD_CODE: &str = "check-dead-code";
 pub(crate) const CHECK_IMPORT_GROUPS: &str = "check-import-groups";
 pub(crate) const CHECK_LINT_LIMITS: &str = "check-lint-limits";

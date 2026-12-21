@@ -1,0 +1,5 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A sample crate for the check of the crates' lines, which uses nothing, as its line says.
+[dependencies]

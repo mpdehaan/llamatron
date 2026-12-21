@@ -1,0 +1,15 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A sample crate for the check of the crates' lines: it uses one crate its line does not name, drawing, and one only
+# in its tests, which is passed over.
+[dependencies]
+llamatron-document = { path = "../document" }
+llamatron-drawing = { path = "../drawing" }
+llamatron-math = { path = "../math" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+llamatron-strings = { path = "../strings" }
+
+[dev-dependencies]
+llamatron-ux = { path = "../ux" }
