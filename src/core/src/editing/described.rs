@@ -544,14 +544,35 @@ fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Opt
     (setting.is_optional() || own != settings.default_value(setting)).then(|| held.clone())
 }
 
-/// A page's tab as its settings are placed: its name, the settings it shows above its columns, and its columns, each
-/// headed or not, of the settings it shows, and its remarks, the lines under them.
+/// A column a tab places: its heading, where it has one, and the settings it shows, top to bottom.
+pub type PlacedColumn = (Option<&'static str>, Vec<SettingId>);
+
+/// A page's tab as its settings are placed: its name, the settings it shows above its columns, its column groups, each
+/// a row of columns side by side and each after the first starting a new row under the one before, and its remarks,
+/// the lines under them.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub name: TabName,
     pub top: Vec<SettingId>,
-    pub columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
+    pub column_groups: Vec<Vec<PlacedColumn>>,
     pub remarks: &'static [&'static str],
+}
+
+impl SettingsTab {
+    /// A tab of one column group, with nothing above it and no remarks.
+    pub fn new(name: TabName, columns: Vec<PlacedColumn>) -> SettingsTab {
+        SettingsTab { name, top: Vec::new(), column_groups: vec![columns], remarks: &[] }
+    }
+
+    /// Every column of the tab, its column groups one after another.
+    pub fn columns(&self) -> impl Iterator<Item = &PlacedColumn> {
+        self.column_groups.iter().flatten()
+    }
+
+    /// Every column of the tab, its column groups one after another, to change.
+    pub fn columns_mut(&mut self) -> impl Iterator<Item = &mut PlacedColumn> {
+        self.column_groups.iter_mut().flatten()
+    }
 }
 
 /// An object's entries in its file's order, and the tabs its page places them on.
@@ -588,7 +609,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         name: TabName,
         columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
-        self.with_tab(SettingsTab { name, top: Vec::new(), columns, remarks: &[] })
+        self.with_tab(SettingsTab::new(name, columns))
     }
 
     /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
@@ -666,13 +687,17 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             let mut column_groups = Vec::new();
             if !place.top.is_empty() {
                 let groups = vec![take_placed(&mut entries, &place.top)];
-                column_groups.push(ColumnGroup { columns: vec![Column { heading: None, groups }] });
+                let columns = vec![Column { heading: None, groups }];
+                column_groups.push(ColumnGroup { columns, is_row_start: false });
             }
-            let columns = place.columns.iter().map(|(heading, ids)| Column {
-                heading: heading.map(str::to_string),
-                groups: vec![take_placed(&mut entries, ids)],
-            });
-            column_groups.push(ColumnGroup { columns: columns.collect() });
+            for (at, placed) in place.column_groups.iter().enumerate() {
+                let columns = placed.iter().map(|(heading, ids)| Column {
+                    heading: heading.map(str::to_string),
+                    groups: vec![take_placed(&mut entries, ids)],
+                });
+                column_groups
+                    .push(ColumnGroup { columns: columns.collect(), is_row_start: at > 0 });
+            }
             tabs.push(Tab { column_groups });
         }
         tabs

@@ -628,13 +628,20 @@ impl UiPlacedColumn {
     }
 }
 
-/// A tab's groups of columns as the window places them, one above another: its own columns where it has any, then each
-/// row of its blocks, the row's blocks side by side.
+/// A tab's groups of columns as the window places them, one above another: its own columns where it has any, a new
+/// group at each column that starts a row, then its blocks side by side where it has any.
 fn placed_groups(tab: &PageTab) -> Vec<Vec<UiPlacedColumn>> {
-    let own = |column: &PageColumn| UiPlacedColumn::new(column, UiColumnFrame::Unboxed);
-    let columns: Vec<UiPlacedColumn> = tab.columns.iter().map(own).collect();
-    let rows = tab.block_rows.iter().map(|row| row.iter().flat_map(placed_block).collect());
-    (!columns.is_empty()).then_some(columns).into_iter().chain(rows).collect()
+    let mut groups: Vec<Vec<UiPlacedColumn>> = Vec::new();
+    for column in &tab.columns {
+        let placed = UiPlacedColumn::new(column, UiColumnFrame::Unboxed);
+        match groups.last_mut() {
+            Some(group) if !column.is_row_start => group.push(placed),
+            _ => groups.push(vec![placed]),
+        }
+    }
+    let blocks: Vec<UiPlacedColumn> = tab.blocks.iter().flat_map(placed_block).collect();
+    groups.extend((!blocks.is_empty()).then_some(blocks));
+    groups
 }
 
 /// A block as every block is placed, in one box: its first column under the block's own heading where it has one,
@@ -653,7 +660,7 @@ fn placed_block(block: &PageBlock) -> Vec<UiPlacedColumn> {
     let mut rows = block.head.clone();
     rows.extend(first.iter().flat_map(|column| column.rows.iter().cloned()));
     rows.extend(block.foot.iter().cloned());
-    let boxed = PageColumn { heading, rows, fewest_lines: 0 };
+    let boxed = PageColumn::new(heading, rows);
     let head = UiPlacedColumn {
         fields_above_heading,
         ..UiPlacedColumn::new(&boxed, UiColumnFrame::Boxed)

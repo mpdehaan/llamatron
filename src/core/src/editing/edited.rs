@@ -51,10 +51,12 @@ impl<O: HasLayout<C>, C> SavedObject<C> for O {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RowIndex(usize);
 
-/// A column of rows the object shows as it stands: its heading, and each row shown, by its setting, with its facts.
+/// A column of rows the object shows as it stands: its heading, each row shown, by its setting, with its facts, and
+/// whether it starts a new row of columns under the row before.
 pub struct VisibleColumn {
     pub heading: Option<String>,
     pub rows: Vec<VisibleRow>,
+    pub is_row_start: bool,
 }
 
 pub struct VisibleRow {
@@ -101,12 +103,14 @@ fn visible_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<VisibleCol
     let object = O::from_data_over(data, starts);
     let mut first = 0;
     let mut columns = Vec::new();
-    let every_column =
-        object.tabs().into_iter().flat_map(|tab| tab.column_groups).flat_map(|band| band.columns);
-    for column in every_column {
-        let rows = visible_rows(&column, &object, first);
-        first += column.settings().count();
-        columns.push(VisibleColumn { heading: column.heading, rows });
+    let every_band = object.tabs().into_iter().flat_map(|tab| tab.column_groups);
+    for band in every_band {
+        for (at, column) in band.columns.into_iter().enumerate() {
+            let rows = visible_rows(&column, &object, first);
+            first += column.settings().count();
+            let is_row_start = band.is_row_start && at == 0;
+            columns.push(VisibleColumn { heading: column.heading, rows, is_row_start });
+        }
     }
     columns
 }

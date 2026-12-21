@@ -35,18 +35,20 @@ pub struct PageField {
     pub row: PageRow,
 }
 
-/// A column of a tab: its heading where it has one, its rows, and the fewest lines it takes, its heading's counted, so
-/// that a column whose rows come and go keeps its height.
+/// A column of a tab: its heading where it has one, its rows, the fewest lines it takes, its heading's counted, so
+/// that a column whose rows come and go keeps its height, and whether it starts a new row of columns under the row
+/// before.
 #[derive(Clone, Debug, Default)]
 pub struct PageColumn {
     pub heading: Option<String>,
     pub rows: Vec<PageRow>,
     pub fewest_lines: usize,
+    pub is_row_start: bool,
 }
 
 impl PageColumn {
     pub fn new(heading: Option<String>, rows: Vec<PageRow>) -> PageColumn {
-        PageColumn { heading, rows, fewest_lines: 0 }
+        PageColumn { heading, rows, fewest_lines: 0, is_row_start: false }
     }
 }
 
@@ -103,8 +105,8 @@ pub enum TabHead {
 }
 
 /// A tab of a page: its name, what stands above its rows, its lines of fields side by side above everything else, as
-/// over a pattern's drawing, its rows above its columns, its columns, its blocks under them in rows, each row's blocks
-/// side by side, its table under them, its list in their place, its remarks under everything, its mark where it has
+/// over a pattern's drawing, its rows above its columns, its columns in rows, its blocks side by side under them, its
+/// table under them, its list in their place, its remarks under everything, its mark where it has
 /// one, and whether it starts a group of tabs, as a page's first tab always does.
 #[derive(Clone, Debug)]
 pub struct PageTab {
@@ -113,7 +115,7 @@ pub struct PageTab {
     pub lines: Vec<Vec<PageField>>,
     pub top: Vec<PageRow>,
     pub columns: Vec<PageColumn>,
-    pub block_rows: Vec<Vec<PageBlock>>,
+    pub blocks: Vec<PageBlock>,
     pub table: Option<PageTable>,
     pub list: Option<PageList>,
     pub remarks: &'static [&'static str],
@@ -130,7 +132,7 @@ impl PageTab {
             lines: Vec::new(),
             top: Vec::new(),
             columns: Vec::new(),
-            block_rows: Vec::new(),
+            blocks: Vec::new(),
             table: None,
             list: None,
             remarks: &[],
@@ -147,12 +149,17 @@ impl PageTab {
 
     /// A tab of an object's rows, placed as its layout places them.
     pub fn from_placed(placed: SettingsTab, rows: &SharedRows) -> PageTab {
-        let column = |(heading, settings): (Option<&str>, Vec<SettingId>)| {
-            PageColumn::new(heading.map(str::to_string), PageRow::settings(rows, &settings))
-        };
+        let mut columns = Vec::new();
+        for (row, group) in placed.column_groups.into_iter().enumerate() {
+            for (at, (heading, settings)) in group.into_iter().enumerate() {
+                let rows = PageRow::settings(rows, &settings);
+                let column = PageColumn::new(heading.map(str::to_string), rows);
+                columns.push(PageColumn { is_row_start: row > 0 && at == 0, ..column });
+            }
+        }
         PageTab {
             top: PageRow::settings(rows, &placed.top),
-            columns: placed.columns.into_iter().map(column).collect(),
+            columns,
             remarks: placed.remarks,
             ..PageTab::new(placed.name)
         }

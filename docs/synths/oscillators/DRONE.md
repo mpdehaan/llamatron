@@ -9,8 +9,9 @@ oscillator comes out a little different, the dirt tears at the band, and
 every setting strays slightly over time.
 
 Its Mode is Drone, the only mode so far. Drone plays one note at a time. Its
-settings stand in five columns in the order the sound flows: the
-oscillators, the swarm, the dirt and the band-pass, the tone, and the motion.
+settings stand in five columns in the order the sound flows, read left to
+right and then down. The oscillators, the swarm, and the dirt and the
+band-pass stand on the first row. The tone and the motion stand on the second.
 
 | Setting | What it does |
 | --- | --- |

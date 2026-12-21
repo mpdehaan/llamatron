@@ -5,7 +5,9 @@
 
 use crate::editing::column::Column;
 
-/// A band: its columns, left to right.
+/// A band: its columns, left to right, and whether a page starts a new row of columns with it, under the row before,
+/// where else it stands on the row before.
 pub(crate) struct ColumnGroup<O, C> {
     pub(crate) columns: Vec<Column<O, C>>,
+    pub(crate) is_row_start: bool,
 }

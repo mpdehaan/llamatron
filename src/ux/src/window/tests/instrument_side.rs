@@ -4,8 +4,8 @@
 //! A track's Instrument side: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
 //! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; Preview pattern opening
-//! the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message; and Growl's
-//! Oscillators tab at its defaults.
+//! the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message, and its
+//! columns in two rows, Up and Down crossing between them; and Growl's Oscillators tab at its defaults.
 
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::commands::command::Command;
@@ -26,7 +26,8 @@ use llamatron_strings::synths::{
 use llamatron_strings::{fill, named};
 
 use crate::description::details::{
-    UiColumnFrame, UiFieldControl, UiFieldDescription, UiFieldTable,
+    UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiFieldControl,
+    UiFieldDescription, UiFieldTable,
 };
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
@@ -426,6 +427,61 @@ fn the_filter_tab_keeps_one_height_through_every_circuit_of_a_diode_filter() {
 const DRONE_TYPE: &str = "Drone";
 const VOICES_FIELD: &str = "Voices";
 
+/// Drone's column headings on its first row of columns and on its second.
+const DRONE_FIRST_ROW: [&str; 3] = ["OSCILLATORS", "SWARM", "DIRT"];
+const DRONE_SECOND_ROW: [&str; 2] = ["TONE", "MOTION"];
+
+/// The tests' track's Oscillators tab with the Drone chosen.
+fn on_drone() -> UiDescriptionReader {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
+    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
+    assert!(reader.click_subwindow_row(DRONE_TYPE), "Type offers the Drone");
+    reader
+}
+
+/// The page's rows of columns, each its columns' headings and the places of their first and last fields.
+fn column_rows(reader: &UiDescriptionReader) -> Vec<Vec<(Option<String>, Focus, Focus)>> {
+    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+    let place = |field: Option<&UiFieldDescription>| Some(Focus::Field(field?.id()?.clone()));
+    let ends = |column: &UiColumnDescription| {
+        let (first, last) = (place(column.fields.first())?, place(column.fields.last())?);
+        Some((column.heading.clone(), first, last))
+    };
+    let row = |group: &UiColumnGroupDescription| group.columns.iter().filter_map(ends).collect();
+    groups.iter().map(row).collect()
+}
+
+/// The cursor put on a field, any picker its click opens closed.
+fn put_cursor(reader: &mut UiDescriptionReader, place: &Focus) {
+    assert!(reader.click_place(place, UiClickCount::Single), "{place:?} is shown");
+    if reader.is_subwindow_open() {
+        reader.press(Key::Escape);
+    }
+}
+
+/// Drone's tab stands OSCILLATORS, SWARM and DIRT on a row and TONE and MOTION on the row under it; Down from the last
+/// field of each column of the first row with a column at the same place in the second reaches that column's first
+/// field, and Up from there comes back.
+#[test]
+fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
+    let mut reader = on_drone();
+    let rows = column_rows(&reader);
+    let headings = |row: &Vec<(Option<String>, Focus, Focus)>| -> Vec<String> {
+        row.iter().filter_map(|(heading, ..)| heading.clone()).collect()
+    };
+    let second = rows.iter().position(|row| headings(row) == DRONE_SECOND_ROW);
+    let second = second.expect("TONE and MOTION stand on a row of their own");
+    let first = &rows[second - 1];
+    assert_eq!(headings(first), DRONE_FIRST_ROW, "the row above");
+    for ((_, _, last), (heading, below, _)) in first.iter().zip(&rows[second]) {
+        put_cursor(&mut reader, last);
+        reader.press(Key::Down);
+        assert_eq!(reader.cursor().as_ref(), Some(below), "Down reaches {heading:?}");
+        reader.press(Key::Up);
+        assert_eq!(reader.cursor().as_ref(), Some(last), "Up from {heading:?} comes back");
+    }
+}
+
 /// A key pressed on a field until its value stops changing: the value it stops at.
 fn step_to_end(reader: &mut UiDescriptionReader, label: &str, key: Key) -> String {
     let mut shown = reader.value(label).unwrap_or_default().to_string();
@@ -444,9 +500,7 @@ fn step_to_end(reader: &mut UiDescriptionReader, label: &str, key: Key) -> Strin
 /// message, as every number does at either end of its range.
 #[test]
 fn a_bracket_at_either_end_of_drones_voices_leaves_it_there_with_no_message() {
-    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_OSCILLATORS_TAB);
-    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Oscillators tab shows its Type");
-    assert!(reader.click_subwindow_row(DRONE_TYPE), "Type offers the Drone");
+    let mut reader = on_drone();
     assert!(reader.click(VOICES_FIELD, UiClickCount::Single), "the Drone shows its Voices");
     for key in [Key::Character(']'), Key::Character('[')] {
         let end = step_to_end(&mut reader, VOICES_FIELD, key);

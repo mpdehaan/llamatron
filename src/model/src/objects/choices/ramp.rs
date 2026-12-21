@@ -82,7 +82,7 @@ pub(crate) fn ramps_tab(
     ramps: [Vec<SettingId>; RAMPS_IN_A_TAB],
 ) -> SettingsTab {
     let columns = headings.into_iter().map(Some).zip(ramps).collect();
-    SettingsTab { name, top, columns, remarks: &[] }
+    SettingsTab { top, ..SettingsTab::new(name, columns) }
 }
 
 /// The Fades tab a scene and a pattern show: a column of the fade in's keys and one of the fade out's, and what fades

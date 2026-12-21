@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_core::editing::described::{HasSettings as _, PlacedColumn, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
@@ -91,16 +91,15 @@ impl GeneratorAddress {
             layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
         };
         let columns_holding =
-            |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
+            |id: &SettingId| placed.columns().filter(|(_, ids)| ids.contains(id)).count();
         let shows_its_own =
             |ids: &[SettingId]| ids.iter().any(|id| is_shown(id) && columns_holding(id) == 1);
-        let columns = placed
-            .columns
-            .iter()
-            .filter(|(_, ids)| shows_its_own(ids))
-            .map(|(heading, ids)| (*heading, ids.iter().copied().filter(is_shown).collect()))
-            .collect();
-        placed.columns = columns;
+        let shown = |group: &Vec<PlacedColumn>| {
+            let own = group.iter().filter(|(_, ids)| shows_its_own(ids));
+            own.map(|(heading, ids)| (*heading, ids.iter().copied().filter(is_shown).collect()))
+                .collect()
+        };
+        placed.column_groups = placed.column_groups.iter().map(shown).collect();
         let on_top = placed.top.iter().copied().filter(is_shown);
         placed.top = std::iter::once(ENABLED.id()).chain(on_top).collect();
         Some(placed)

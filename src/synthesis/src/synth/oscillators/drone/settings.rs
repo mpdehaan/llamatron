@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Drone's settings as an object: Mode, Glide and DroneGate above five columns, the oscillators, the swarm, the dirt
-//! and the band-pass with Howl, the low-pass and the sub, and the motion.
+//! Drone's settings as an object: Mode, Glide and DroneGate beside three columns, the oscillators, the swarm, and the
+//! dirt and the band-pass with Howl, over two more, the low-pass and the sub, and the motion.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{
@@ -218,12 +218,16 @@ impl HasLayout for DroneOscillators {
         let tab = SettingsTab {
             name: tabs::OSCILLATORS,
             top: ids(&top),
-            columns: vec![
-                (Some(text::MSG_OSCILLATORS_HEADING), ids(&oscillators)),
-                (Some(text::MSG_SWARM_HEADING), ids(&swarm)),
-                (Some(text::MSG_DIRT_HEADING), ids(&dirt)),
-                (Some(text::MSG_TONE_HEADING), ids(&tone)),
-                (Some(text::MSG_MOTION_HEADING), ids(&motion)),
+            column_groups: vec![
+                vec![
+                    (Some(text::MSG_OSCILLATORS_HEADING), ids(&oscillators)),
+                    (Some(text::MSG_SWARM_HEADING), ids(&swarm)),
+                    (Some(text::MSG_DIRT_HEADING), ids(&dirt)),
+                ],
+                vec![
+                    (Some(text::MSG_TONE_HEADING), ids(&tone)),
+                    (Some(text::MSG_MOTION_HEADING), ids(&motion)),
+                ],
             ],
             remarks: &[],
         };

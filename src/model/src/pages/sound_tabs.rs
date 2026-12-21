@@ -187,7 +187,7 @@ impl SoundTabs<'_> {
 
     /// The Effects tab: an instrument's effect blocks.
     fn effects_tab(&self) -> PageTab {
-        PageTab { block_rows: self.effect_block_rows(), ..PageTab::new(part_tabs::FX) }
+        PageTab { blocks: self.effect_blocks(), ..PageTab::new(part_tabs::FX) }
     }
 
     /// The Modulators tab: a block for each slot, its number over its type, then its modulator's columns.
@@ -197,8 +197,8 @@ impl SoundTabs<'_> {
             let item = BlockItem { list: LFOS, number, rows: rows.shared(), is_chosen: true };
             self.item_block(&ModulatorSlot::block(), item)
         };
-        let block_rows = vec![(1..=LFO_COUNT).map(block).collect()];
-        PageTab { block_rows, is_group_start: true, ..PageTab::new(part_tabs::MODULATORS) }
+        let blocks = (1..=LFO_COUNT).map(block).collect();
+        PageTab { blocks, is_group_start: true, ..PageTab::new(part_tabs::MODULATORS) }
     }
 
     /// The Mod Matrix tab: its table of lanes.
@@ -226,11 +226,11 @@ impl SoundTabs<'_> {
             let text = plays_text(self.scope, index + 1);
             top.push(PageRow::Fixed { label: synths::MSG_PLAYS_LABEL, text });
         }
-        PageTab { top, block_rows: self.effect_block_rows(), ..PageTab::new(mixer.tab()) }
+        PageTab { top, blocks: self.effect_blocks(), ..PageTab::new(mixer.tab()) }
     }
 
     /// The sound's effect blocks in one row, FX 1 to FX 4, each holding its effect's columns where it holds an effect.
-    fn effect_block_rows(&self) -> Vec<Vec<PageBlock>> {
+    fn effect_blocks(&self) -> Vec<PageBlock> {
         let block = |number: usize| {
             let rows = SoundItemRef::<EffectBlock>::new(self.owner.clone(), number, &self.sound);
             let held = self.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
@@ -238,7 +238,7 @@ impl SoundTabs<'_> {
             let item = BlockItem { list: EFFECTS, number, rows: rows.shared(), is_chosen };
             self.item_block(&EffectBlock::block(), item)
         };
-        vec![(1..=EFFECT_BLOCKS).map(block).collect()]
+        (1..=EFFECT_BLOCKS).map(block).collect()
     }
 
     /// The block of an item of one of the sound's lists, as the item's object declares it: its heading filled with its
@@ -278,7 +278,8 @@ impl SoundTabs<'_> {
         let column = |column: VisibleColumn| {
             let row = |row: &VisibleRow| PageRow::Setting { rows: rows.clone(), setting: row.id };
             let rows = column.rows.iter().map(row).collect();
-            PageColumn { fewest_lines, ..PageColumn::new(column.heading, rows) }
+            let is_row_start = column.is_row_start;
+            PageColumn { fewest_lines, is_row_start, ..PageColumn::new(column.heading, rows) }
         };
         part.columns(self.scope).into_iter().map(column).collect()
     }
@@ -318,7 +319,7 @@ fn placed_instrument_tab(name: TabName) -> Option<SettingsTab> {
 /// height.
 fn engine_column_lines(name: TabName) -> usize {
     let placed = placed_instrument_tab(name);
-    let Some((_, engine_column)) = placed.and_then(|tab| tab.columns.last().cloned()) else {
+    let Some((_, engine_column)) = placed.and_then(|tab| tab.columns().last().cloned()) else {
         return 0;
     };
     let layout = Instrument::layout();

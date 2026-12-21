@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where an arrow moves the cursor from a field of a details page, by where the fields stand on the glass (the user,
 //! 2026-12-12): Up and Down first to the next field of the field's own column, and only where the column ends there,
-//! across to the band above or below: from a field in a box, to the first column of the box at the same place in its
-//! row where one stands there (FX 2 and FX 4, whatever their widths), a box's further columns crossing only up, so that
-//! Down and then Up come back; else to its nearest field that overlaps the field across, else
+//! across to the band above or below: to the column at the same place in its row where one stands there, a box and its
+//! further columns counting as one place and arriving in the box's first column (Drone's OSCILLATORS and MOTION,
+//! whatever their widths), a box's further columns crossing only up, so that Down and then Up come back; else to its
+//! nearest field that overlaps the field across, else
 //! to its nearest field (as Up from Transpose reaches the track's Name), never to another column of the field's own
 //! band; Left
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
@@ -51,18 +52,18 @@ struct UiFieldBox {
     left: u32,
     right: u32,
     line: u32,
-    /// The place of the box it stands in among its band's boxes, such as an effect slot's in its row; none for a field
-    /// in no box.
-    boxed: Option<usize>,
+    /// The place of its column among its band's columns, a box and its further columns counting as one, as Drone's
+    /// MOTION stands second in its row; none for a field of a header's lines.
+    place: Option<usize>,
     /// Whether it stands in a box's further column, joined to the box's first, where the box's own rows stand.
     is_joined: bool,
 }
 
 impl UiFieldBox {
-    /// Whether it stands in a box at another place in its row than a field's own box, which Up and Down cross to only
-    /// where no box stands at the same place.
-    fn is_in_another_box(&self, other: &UiFieldBox) -> bool {
-        other.boxed.is_some() && self.boxed != other.boxed
+    /// Whether it stands at another place in its band than a field's own column, which Up and Down cross to only where
+    /// no column stands at the same place.
+    fn is_at_another_place(&self, other: &UiFieldBox) -> bool {
+        other.place.is_some() && self.place != other.place
     }
 
     fn overlaps_across(&self, other: &UiFieldBox) -> bool {
@@ -83,15 +84,17 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
     for (band, group) in details.groups.iter().enumerate() {
         let (mut left, edge) = style_cells(group.style);
         let mut height = 0;
-        let mut boxed: Option<usize> = None;
+        let mut place: Option<usize> = None;
         for (column, each) in group.columns.iter().enumerate() {
-            boxed = match each.frame {
-                UiColumnFrame::Boxed => Some(boxed.map_or(0, |place| place + 1)),
-                UiColumnFrame::Joined => boxed,
-                UiColumnFrame::Unboxed => None,
+            place = match (group.style, each.frame) {
+                (UiGroupStyle::Header, _) => None,
+                (UiGroupStyle::Columns, UiColumnFrame::Joined) => place,
+                (UiGroupStyle::Columns, UiColumnFrame::Boxed | UiColumnFrame::Unboxed) => {
+                    Some(place.map_or(0, |before| before + 1))
+                }
             };
             let width = each.measure.label_cells + each.measure.value_cells + edge;
-            let place = UiColumnPlace { band, column, boxed };
+            let place = UiColumnPlace { band, column, place };
             boxes.extend(column_boxes(each, place, (left, left + width), top));
             height = height.max(each.lines());
             left += width;
@@ -101,20 +104,20 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
     boxes
 }
 
-/// Where a column stands: its band, its place in the band, and the place among the band's boxes of the box it stands
-/// in, if any.
+/// Where a column stands: its band, its index among the band's columns, and its place among them, a box and its further
+/// columns counting as one, if it has one.
 #[derive(Clone, Copy)]
 struct UiColumnPlace {
     band: usize,
     column: usize,
-    boxed: Option<usize>,
+    place: Option<usize>,
 }
 
 /// The fields of one column where they stand, by where the column stands, its left and right edges, and the line its
 /// band starts on.
 fn column_boxes(
     each: &UiColumnDescription,
-    UiColumnPlace { band, column, boxed }: UiColumnPlace,
+    UiColumnPlace { band, column, place }: UiColumnPlace,
     (left, right): (u32, u32),
     top: u32,
 ) -> impl Iterator<Item = UiFieldBox> + '_ {
@@ -122,7 +125,7 @@ fn column_boxes(
     each.fields.iter().enumerate().filter_map(move |(row, field)| {
         let id = field.id()?.clone();
         let line = top + each.line_of(row);
-        Some(UiFieldBox { id, band, column, row, left, right, line, boxed, is_joined })
+        Some(UiFieldBox { id, band, column, row, left, right, line, place, is_joined })
     })
 }
 
@@ -183,8 +186,8 @@ fn columns_toward(details: &UiDetailsDescription, id: &FieldId, key: Key) -> Opt
                 that_way.min_by_key(|each| {
                     let is_beside = !each.overlaps_across(from);
                     let line = each.line.abs_diff(from.line);
-                    let is_past_its_first = from.boxed.is_some() && each.is_joined;
-                    let place = (each.is_in_another_box(from), is_past_its_first);
+                    let is_past_its_first = from.place.is_some() && each.is_joined;
+                    let place = (each.is_at_another_place(from), is_past_its_first);
                     (place, is_beside, line, each.distance_across(from))
                 })
             };

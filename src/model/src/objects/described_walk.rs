@@ -109,7 +109,7 @@ const ANY_TEXT: &str = "walked text";
 fn placed_settings<O: HasSettings, C>(layout: &ObjectLayout<O, C>) -> Vec<SettingId> {
     let tabs = layout.tab_placements();
     let columns =
-        tabs.iter().flat_map(|tab| tab.columns.iter().flat_map(|(_, ids)| ids).chain(&tab.top));
+        tabs.iter().flat_map(|tab| tab.columns().flat_map(|(_, ids)| ids).chain(&tab.top));
     columns.copied().collect()
 }
 

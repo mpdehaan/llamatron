@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::{HasLayout as _, SettingsTab};
 use llamatron_model::objects::song::Draw;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
@@ -23,7 +23,8 @@ fn every_draws_page_shows_its_settings_and_its_values_on_one_screen() {
         let details = reader.details().expect("a draw's page").clone();
         assert!(details.tabs.labels.is_empty(), "{} shows tabs", row.name());
         let placed = Draw::layout().tab_placements();
-        let settings: usize = placed.iter().map(|tab| tab.columns[0].1.len()).sum();
+        let settings: usize =
+            placed.iter().flat_map(SettingsTab::columns).map(|(_, ids)| ids.len()).sum();
         assert_eq!(details.fields().count(), settings, "{}", row.name());
         assert!(details.grid.is_some(), "{} draws its slots", row.name());
         reader.press(Key::Escape);

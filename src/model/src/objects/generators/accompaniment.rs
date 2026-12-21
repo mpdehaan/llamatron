@@ -511,11 +511,11 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         name: tabs::ACCOMPANIMENT,
         top: vec![MODE.id()],
         remarks: &[],
-        columns: vec![
+        column_groups: vec![vec![
             (None, keys_band),
             (Some(MSG_STRUM_HEADING), strum),
             (Some(MSG_FINGERING_HEADING), fingering),
             (Some(MSG_STROKES_HEADING), strokes),
-        ],
+        ]],
     })
 }

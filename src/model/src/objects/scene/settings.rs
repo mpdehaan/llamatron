@@ -232,12 +232,7 @@ pub fn velocity_tab() -> SettingsTab {
 
 /// The tab of the draws a scene and a clip start again.
 pub fn reset_draws_tab() -> SettingsTab {
-    SettingsTab {
-        name: tabs::RESET_DRAWS,
-        top: Vec::new(),
-        columns: vec![(None, vec![RESET_DRAWS.id()])],
-        remarks: &[],
-    }
+    SettingsTab::new(tabs::RESET_DRAWS, vec![(None, vec![RESET_DRAWS.id()])])
 }
 
 /// The draws a scene or a clip may start again, each under its switch's label.
@@ -270,12 +265,7 @@ pub fn shapes_tab() -> SettingsTab {
     let column = |word: &&str| {
         Some((Some(Shape::from_word(word)?.shown_name()), shape_settings(word)?.ids()))
     };
-    SettingsTab {
-        name: tabs::SHAPES,
-        top: Vec::new(),
-        columns: PLACED_SHAPES.iter().filter_map(column).collect(),
-        remarks: &[],
-    }
+    SettingsTab::new(tabs::SHAPES, PLACED_SHAPES.iter().filter_map(column).collect())
 }
 
 /// The tempo ramps in and out, by their place.
