@@ -21,9 +21,8 @@ use llamatron_tests::sounds::{destination_word, list, moved, sent_spec, shown_ro
 use crate::synths::testing::{
     differs, instrument, played, route, sound, text, whole, CHUNK, PITCH, RATE, VELOCITY,
 };
+use crate::synths::tried::FULL_MIX;
 
-/// The block's Mix, at full so that only the space is heard.
-const FULL_MIX: i128 = 100;
 /// A Decay short enough that its tail is gone well within the test, in milliseconds.
 const SHORT_DECAY: i128 = 1000;
 /// A sample at least this large is heard.

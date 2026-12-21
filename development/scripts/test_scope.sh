@@ -13,15 +13,16 @@
 # src/tests/folder_crates.txt names the crates each folder uses, and a folder runs where one of them changed or depends
 # on a crate that did; a change to the tests crate's own files outside its folders runs it whole. A change to what
 # every crate reads (the workspace's own files, the examples, the tests' sets) runs every test. The window's page walk
-# is left to the integration tests. It refuses where a folder of src/tests/main.rs has no line in the table, or the
+# and the walk of every part at its extremes against a speaker's limits are left to the integration tests. It refuses where a folder of src/tests/main.rs has no line in the table, or the
 # table names a folder or crate that does not exist.
 
 set -e
 cd "$(git rev-parse --show-toplevel)"
 tests_crate=llamatron-tests
 table=src/tests/folder_crates.txt
-# The window's walk of every page's fields, pickers and arrows, which only the integration tests run.
-page_walk='test(/^window::tests::page_walk::/)'
+# The walks only the integration tests run: the window's of every page's fields, pickers and arrows, and the one of
+# every part at its extremes, which plays hours of sound.
+integration_only='(test(/^window::tests::page_walk::/) | test(/^synths::speaker_limits::/))'
 folders=$(sed -n 's/^mod \([a-z_]*\);$/\1/p' src/tests/main.rs)
 metadata=$(cargo metadata --manifest-path src/Cargo.toml --no-deps --format-version 1)
 top=$(pwd)
@@ -61,7 +62,7 @@ tests_folders=''
 while read -r path; do
     case "$path" in
         src/Cargo.*|src/*.toml|examples/*|src/tests/data/*)
-            echo "all() - $page_walk"
+            echo "all() - $integration_only"
             exit 0 ;;
     esac
     folder=${path#src/tests/}
@@ -121,5 +122,5 @@ if [ -n "$folder_terms" ]; then
     filter="$filter${filter:+ | }(package(=$tests_crate) & ($folder_terms))"
 fi
 if [ -n "$filter" ]; then
-    echo "($filter) - $page_walk"
+    echo "($filter) - $integration_only"
 fi

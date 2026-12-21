@@ -24,7 +24,8 @@ name = "tests"
 path = "main.rs"
 
 [dependencies]
-llamatron-synthesis = { path = "../synthesis" }
+# The synthesis crate's testing feature gives the speaker's limits the walk of every part is held to.
+llamatron-synthesis = { path = "../synthesis", features = ["testing"] }
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }

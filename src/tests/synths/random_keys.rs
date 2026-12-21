@@ -19,8 +19,8 @@ use llamatron_synthesis::synth::{amp, filters};
 use llamatron_tests::sounds::list;
 
 use crate::synths::testing::{
-    largest_difference, largest_jump, played_in_chunks, route, shares_source, sound, text, typed,
-    whole, CHUNK, CLICK_ABOVE, ONE_SAMPLE, SAME_WITHIN, UNDER_THE_LIMITER,
+    largest_difference, largest_jump, map_on_threads, played_in_chunks, route, shares_source,
+    sound, text, typed, whole, CHUNK, CLICK_ABOVE, ONE_SAMPLE, SAME_WITHIN, UNDER_THE_LIMITER,
 };
 
 /// How long the keys are played, in chunks, how many keys are pressed, and in how many chunks from the start, so that
@@ -221,25 +221,8 @@ fn failures_of(
     patches: &[WalkedPatch],
     wrong: impl Fn(&WalkedPatch) -> Option<String> + Sync,
 ) -> Vec<String> {
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let share = patches.len().div_ceil(threads).max(1);
-    let wrong = &wrong;
-    std::thread::scope(|scope| {
-        let workers: Vec<_> = patches
-            .chunks(share)
-            .map(|part| scope.spawn(move || failures_in(part, wrong)))
-            .collect();
-        workers.into_iter().flat_map(|worker| worker.join().expect("a walk's thread")).collect()
-    })
-}
-
-/// What a test finds wrong with each patch of a share of the walk, by the patch's name.
-fn failures_in(
-    part: &[WalkedPatch],
-    wrong: &impl Fn(&WalkedPatch) -> Option<String>,
-) -> Vec<String> {
     let found = |patch: &WalkedPatch| wrong(patch).map(|why| format!("{}: {why}", patch.name));
-    part.iter().filter_map(found).collect()
+    map_on_threads(patches, found).into_iter().flatten().collect()
 }
 
 /// Keys played in chunks sound exactly as the same keys played one sample at a time, a note that restrikes a voice or

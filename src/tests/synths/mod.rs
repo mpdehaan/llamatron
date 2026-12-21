@@ -22,6 +22,7 @@ mod seeds;
 mod sid;
 mod smoothing;
 mod snail;
+mod speaker_limits;
 mod stringy;
 mod sweeps;
 mod testing;

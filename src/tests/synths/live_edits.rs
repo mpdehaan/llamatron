@@ -24,13 +24,13 @@ use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::texture_space::constants as texture_space;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
-use llamatron_synthesis::synth::sound::editor as sound_editor;
-use llamatron_tests::sounds::{list, moved, sent_spec, shown_rows};
+use llamatron_tests::sounds::{list, sent_spec, shown_rows};
 
 use crate::synths::testing::{
     differs, edit_turns, energy_of, instrument, route, sound, text, typed, whole, EditPlayings,
     CHUNK, PITCH, RATE, VELOCITY,
 };
+use crate::synths::tried::{companies, effect_rows, stored, EffectRow, FULL_MIX};
 
 /// How many chunks are played before the edit, and in all.
 const CHUNKS_BEFORE: usize = 40;
@@ -245,24 +245,13 @@ impl EffectTrial {
     /// Every setting of a number of an effect, each tried once: in the block at its defaults where it shows there,
     /// else at the first choice of a setting of choices it shows with.
     fn every_one_of(effect: &'static str) -> Vec<EffectTrial> {
-        let Some(editor) = sound_editor(EFFECTS, effect) else {
-            return Vec::new();
-        };
-        let mut trials: Vec<EffectTrial> = Vec::new();
-        let rows = companies(effect, FULL_MIX).into_iter().flat_map(|block| {
-            let rows = shown_rows(&editor, &block);
-            rows.into_iter().map(move |row| (block.clone(), row))
-        });
-        for (block, row) in rows {
-            let (Some(setting), Some(range)) = (row.facts.setting, row.facts.range) else {
-                continue;
-            };
-            if trials.iter().any(|trial| trial.setting == setting) {
-                continue;
-            }
-            trials.push(EffectTrial { effect, block, setting, key: row.key, range, editor });
-        }
-        trials
+        effect_rows(effect)
+            .into_iter()
+            .filter_map(|EffectRow { editor, block, row }| {
+                let (setting, range) = (row.facts.setting?, row.facts.range?);
+                Some(EffectTrial { effect, block, setting, key: row.key, range, editor })
+            })
+            .collect()
     }
 
     /// What is wrong with an edit of the setting from the lowest of its range to the highest while a chord is held or
@@ -298,37 +287,6 @@ impl EffectTrial {
 enum EditDirection {
     Up,
     Down,
-}
-
-/// An effect's Mix at its fullest.
-const FULL_MIX: i128 = 100;
-
-/// An effect's block at a Mix in every company it is tried in: at its defaults, and at each choice of each of its
-/// settings of choices, as the page stores it (an analog delay's start in the Analog mode).
-fn companies(effect: &str, mix: i128) -> Vec<Data> {
-    let plain = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]);
-    let Some(editor) = sound_editor(EFFECTS, effect) else {
-        return vec![plain];
-    };
-    let mut blocks = vec![plain.clone()];
-    for row in shown_rows(&editor, &plain).iter().filter(|row| row.facts.choices.is_some()) {
-        let values = moved(&row.facts);
-        blocks.extend(values.iter().filter_map(|value| stored(&editor, &plain, row.key, value)));
-    }
-    blocks
-}
-
-/// An effect's block with one of its rows at a value, as the page stores it; None where the effect refuses the value.
-fn stored(
-    editor: &SavedObjectAccess,
-    block: &Data,
-    key: RowIndex,
-    value: &PlainValue,
-) -> Option<Data> {
-    let changed = (editor.store)(block, &Data::Null, key, value).ok()?;
-    let mut moved = block.clone();
-    moved.set_all(&changed);
-    Some(moved)
 }
 
 /// Every setting of a number of every effect, walked from its registry, edited from the lowest of its range to the

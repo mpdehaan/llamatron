@@ -20,9 +20,11 @@ tests of every crate changed since the branch left `main` and of every crate
 that depends on one, chosen by nextest's `rdeps()` from the workspace's own
 dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
 names the crates each folder uses, and a folder runs where one of them, or a
-crate it depends on, changed. A change to the application walks its main paths and
-leaves the page walk and the tours to the integration tests. A change to the
-application also checks the page's TypeScript as the Rust is checked: its types
+crate it depends on, changed. The walk of every oscillator, filter and effect
+at its settings' extremes, held to a speaker's limits, runs only in the
+integration tests, since it plays hours of sound. A change to the application
+walks its main paths and leaves the page walk and the tours to the integration
+tests. A change to the application also checks the page's TypeScript as the Rust is checked: its types
 with TypeScript, its lint with ESLint and typescript-eslint
 (`src/ux/tauri/web/eslint.config.js`), and its layout with Prettier.
 `make -f Makefile.dev land` lands one branch at a time: a second landing waits

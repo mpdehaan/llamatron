@@ -15,10 +15,11 @@ use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, source_word};
 
 use crate::synths::testing::{
-    differs, largest_difference, largest_jump, played_in_chunks, route, shares_source,
-    sharpest_turn, sound, struck, text, typed, whole, CHUNK, CLICK_ABOVE, CLICK_MARGIN, ONE_SAMPLE,
-    PITCH, RATE, SAME_WITHIN, UNDER_THE_LIMITER,
+    differs, largest_difference, largest_jump, map_on_threads, played_in_chunks, route,
+    shares_source, sharpest_turn, sound, struck, text, typed, whole, CHUNK, CLICK_ABOVE,
+    CLICK_MARGIN, ONE_SAMPLE, PITCH, RATE, SAME_WITHIN, UNDER_THE_LIMITER,
 };
+use crate::synths::tried::FULL_MIX;
 
 /// How long the note is held while it is swept, in seconds: five of the sweep's cycles.
 const SWEPT_SECONDS: f64 = 0.25;
@@ -27,8 +28,6 @@ const FASTEST_RATE: i128 = 100;
 const SWEEP_AMOUNT: i128 = 30;
 /// How far the second slot's sound is routed onto the cutoff, so that what its destination moves is heard.
 const SLOT_ON_CUTOFF: i128 = 30;
-/// An effect's Mix at its fullest.
-const FULL_MIX: i128 = 100;
 /// The sweeping LFO's slot, from 0, and the slot whose own destination it sweeps.
 const SWEEPING_SLOT: usize = 0;
 const SWEPT_SLOT: usize = 1;
@@ -169,17 +168,8 @@ fn sweeps_of(word: &str, moves: Destination) -> Vec<DestinationSweep> {
 #[test]
 fn every_destination_swept_fast_moves_without_steps_or_clicks() {
     let sweeps = sweeps();
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let share = sweeps.len().div_ceil(threads).max(1);
-    let moves: Vec<Option<Result<SweptMove, String>>> = std::thread::scope(|scope| {
-        let running: Vec<_> = sweeps
-            .chunks(share)
-            .map(|part| {
-                scope.spawn(move || part.iter().map(DestinationSweep::moved).collect::<Vec<_>>())
-            })
-            .collect();
-        running.into_iter().flat_map(|thread| thread.join().expect("a sweep's thread")).collect()
-    });
+    let moves: Vec<Option<Result<SweptMove, String>>> =
+        map_on_threads(&sweeps, DestinationSweep::moved);
     let heard = moves.iter().flatten().count();
     let failures: Vec<&String> =
         moves.iter().flatten().filter_map(|moved| moved.as_ref().err()).collect();

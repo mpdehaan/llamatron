@@ -156,10 +156,20 @@ pub(crate) fn struck(pitch: f64) -> EngineEvent {
 
 /// What an engine plays up to a sample: its left and right.
 pub(crate) fn rendered(engine: &mut AudioEngine, end: i64) -> (Vec<f32>, Vec<f32>) {
+    rendered_while(engine, end, |_, _| true)
+}
+
+/// What an engine plays up to a sample, a chunk at a time while it goes on to the next, asked of the engine and the
+/// chunk's first sample: its left and right.
+pub(crate) fn rendered_while(
+    engine: &mut AudioEngine,
+    end: i64,
+    goes_on: impl Fn(&AudioEngine, i64) -> bool,
+) -> (Vec<f32>, Vec<f32>) {
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let (mut lefts, mut rights) = (Vec::new(), Vec::new());
     let mut start = 0;
-    while start < end {
+    while start < end && goes_on(engine, start) {
         engine.render(start, &mut left, &mut right);
         lefts.extend_from_slice(&left);
         rights.extend_from_slice(&right);
@@ -395,4 +405,22 @@ pub(crate) fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> D
     let mut pairs = vec![(SoundWords::FILTER, typed(filter)), (spec::AMP, typed(amp))];
     pairs.extend(connections.iter().cloned());
     sound(&pairs)
+}
+
+/// A walk's work done on each of its items, the items shared among threads, a share a core, since each plays much
+/// sound: what each came to, in the items' order.
+pub(crate) fn map_on_threads<Item: Sync, Outcome: Send>(
+    items: &[Item],
+    work: impl Fn(&Item) -> Outcome + Sync,
+) -> Vec<Outcome> {
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let share = items.len().div_ceil(threads).max(1);
+    let work = &work;
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = items
+            .chunks(share)
+            .map(|part| scope.spawn(move || part.iter().map(work).collect::<Vec<_>>()))
+            .collect();
+        workers.into_iter().flat_map(|worker| worker.join().expect("a walk's thread")).collect()
+    })
 }

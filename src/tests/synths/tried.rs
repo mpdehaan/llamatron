@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound each type of a voice's part is tried in, the settings of it tried, the company each sounds in, and the
-//! sound with one of them moved to a value, as the Instrument page stores it.
+//! sound with one of them moved to a value, as the Instrument page stores it; and each effect's settings likewise, in
+//! the companies its settings of choices give it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{SavedObjectAccess, VisibleRow};
+use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::objects::instrument::sound::Sound;
@@ -276,4 +277,63 @@ impl TriedRow {
         synth.set_part(self.part, changed);
         Some(with_sound(&self.base, &synth.to_data()))
     }
+}
+
+/// An effect's Mix at its fullest.
+pub(crate) const FULL_MIX: i128 = 100;
+
+/// An effect's block at a Mix in every company it is tried in: at its defaults, and at each choice of each of its
+/// settings of choices, as the page stores it (an analog delay's start in the Analog mode).
+pub(crate) fn companies(effect: &str, mix: i128) -> Vec<Data> {
+    let plain = sound(&[(spec::EFFECT, text(effect)), (spec::MIX, whole(mix))]);
+    let Some(editor) = editor(spec::EFFECTS, effect) else {
+        return vec![plain];
+    };
+    let mut blocks = vec![plain.clone()];
+    for row in shown_rows(&editor, &plain).iter().filter(|row| row.facts.choices.is_some()) {
+        let values = moved(&row.facts);
+        blocks.extend(values.iter().filter_map(|value| stored(&editor, &plain, row.key, value)));
+    }
+    blocks
+}
+
+/// An effect's block with one of its rows at a value, as the page stores it; None where the effect refuses the value.
+pub(crate) fn stored(
+    editor: &SavedObjectAccess,
+    block: &Data,
+    key: RowIndex,
+    value: &PlainValue,
+) -> Option<Data> {
+    let changed = (editor.store)(block, &Data::Null, key, value).ok()?;
+    let mut moved = block.clone();
+    moved.set_all(&changed);
+    Some(moved)
+}
+
+/// A setting of an effect as it is tried: the effect's object, its block at full Mix in the first company the setting
+/// shows in, and the setting's row there.
+pub(crate) struct EffectRow {
+    pub(crate) editor: SavedObjectAccess,
+    pub(crate) block: Data,
+    pub(crate) row: VisibleRow,
+}
+
+/// Every setting an effect's page shows, each once, in the first of its companies it shows in; none for an effect no
+/// object edits.
+pub(crate) fn effect_rows(effect: &str) -> Vec<EffectRow> {
+    let Some(editor) = editor(spec::EFFECTS, effect) else {
+        return Vec::new();
+    };
+    let mut rows: Vec<EffectRow> = Vec::new();
+    for block in companies(effect, FULL_MIX) {
+        for row in shown_rows(&editor, &block) {
+            let Some(setting) = row.facts.setting else {
+                continue;
+            };
+            if rows.iter().all(|tried| tried.row.facts.setting != Some(setting)) {
+                rows.push(EffectRow { editor, block: block.clone(), row });
+            }
+        }
+    }
+    rows
 }

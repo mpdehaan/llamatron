@@ -261,6 +261,12 @@ impl AudioEngine {
         sounding
     }
 
+    /// Whether any instrument still has work: a voice sounding, or its effects ringing; what a test of a tail reads.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn is_busy(&self) -> bool {
+        self.instruments.iter().flatten().any(|patch| is_busy(patch))
+    }
+
     /// Whether a held note's end is due with a new note's start, within OVERLAP_TOLERANCE_SECONDS after it, and so taken
     /// out of the queue as having come first. Live, each message's moment becomes a sample by the clock of the audio
     /// callback that takes it, so an end and the next start written for one instant can land a few samples apart, the
