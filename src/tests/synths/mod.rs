@@ -13,7 +13,6 @@ mod growl;
 mod held_keys;
 mod kits;
 mod live_edits;
-mod low_pass_gate;
 mod organ;
 mod rotary;
 mod seeds;

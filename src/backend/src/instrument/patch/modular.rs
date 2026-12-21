@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A voice of parts: the oscillator, the envelopes, the filter, the low-pass gates, the amp, the modulators and
+//! A voice of parts: the oscillator, the envelopes, the filter, the amp, the modulators and
 //! the Mod Matrix an instrument's notes play through.
 
 use llamatron_synthesis::dsp::Random;
@@ -9,13 +9,10 @@ use llamatron_synthesis::effects::knobs::KnobModulation;
 use llamatron_synthesis::synth::amp::{AmpLevel, AmpState, CompiledAmp};
 use llamatron_synthesis::synth::envelopes::{CompiledEnvelope, EnvelopeMemory, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::{CompiledFilter, FilterModulation, FilterState};
-use llamatron_synthesis::synth::low_pass_gate::CompiledGate;
 use llamatron_synthesis::synth::matrix::ModMatrix;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
-
-use crate::instrument::patch::voice::GATE_COUNT;
 
 /// A voice of parts.
 pub(crate) struct PartsVoice {
@@ -23,11 +20,7 @@ pub(crate) struct PartsVoice {
     pub(super) envelopes: [CompiledEnvelope; ENVELOPE_COUNT],
     pub(super) memory: [EnvelopeMemory; ENVELOPE_COUNT],
     pub(super) filter: Option<CompiledFilter>,
-    /// A low-pass gate in the Filter's place, followed by the Amp, and one in the Amp's place, the voice's last stage.
-    pub(super) gates: [Option<CompiledGate>; GATE_COUNT],
-    /// What each gate's own cell remembers of the notes before, as the envelopes' memories do.
-    pub(super) gate_memory: [EnvelopeMemory; GATE_COUNT],
-    /// The Amp the voice ends in, which Env 1 opens (amp.rs), unless a low-pass gate stands in its place.
+    /// The Amp the voice ends in, which Env 1 opens (amp.rs).
     pub(super) amp: CompiledAmp,
     /// Whether the Amp acts once on everything the notes summed, after the shared filter, as a kit's does, each note
     /// then only scaled by its level; and the Amp's memory on each side there.
@@ -70,7 +63,7 @@ impl PartsVoice {
     /// Go on from the memory of the parts an edit replaces: the random numbers the next notes draw; which note is the
     /// newest, with how far its pitch
     /// modulation bent a shared source and what its routes last moved the Snails and the effects by; the shared filter,
-    /// its movement and the whole sound's Amp where they stood; each envelope's and gate's memory of the notes before,
+    /// its movement and the whole sound's Amp where they stood; each envelope's memory of the notes before,
     /// where its part is of the same kind; and the shared source's clock.
     pub(super) fn carry(&mut self, from: &PartsVoice) {
         self.random = from.random.clone();
@@ -88,11 +81,6 @@ impl PartsVoice {
             let (part, was) = (&self.envelopes[place], &from.envelopes[place]);
             if std::mem::discriminant(part) == std::mem::discriminant(was) {
                 self.memory[place] = from.memory[place];
-            }
-        }
-        for place in 0..GATE_COUNT {
-            if self.gates[place].is_some() && from.gates[place].is_some() {
-                self.gate_memory[place] = from.gate_memory[place];
             }
         }
         self.oscillator.carry_source(&from.oscillator);

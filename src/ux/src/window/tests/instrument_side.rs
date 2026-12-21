@@ -379,11 +379,11 @@ fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_
     assert_eq!(reader.subwindow_title(), None, "K opens no Keyswitch Map");
 }
 
-/// The labels of the Filter tab's Type and of the low-pass gate's Trigger, whose choices show different rows, and the
+/// The labels of the Filter tab's Type and of the Diode filter's Circuit, whose choices show different rows, and the
 /// type the test chooses.
 const TYPE_FIELD: &str = "Type";
-const TRIGGER_FIELD: &str = "Trigger";
-const LOW_PASS_GATE_TYPE: &str = "Low-pass gate";
+const CIRCUIT_FIELD: &str = "Circuit";
+const DIODE_TYPE: &str = "Diode";
 /// The most `]` presses a choice is stepped through before the test gives up on it.
 const MOST_STEPS: usize = 64;
 
@@ -408,16 +408,15 @@ fn rows_at_each_choice(reader: &mut UiDescriptionReader, label: &str) -> Vec<(St
     seen
 }
 
-/// The Filter tab keeps one height through every Trigger of a low-pass gate, some of which show more rows than
-/// others, so that nothing on the page moves as Trigger changes (3513 A).
+/// The Filter tab keeps one height through every Circuit of a Diode filter, whose Modded circuit shows a row more than
+/// the other, so that nothing on the page moves as Circuit changes (3513 A).
 #[test]
-fn the_filter_tab_keeps_one_height_through_every_trigger_of_a_low_pass_gate() {
-    // The Mod Matrix's track plays a built-in instrument whose tallest tab is its Filter tab under a low-pass gate.
+fn the_filter_tab_keeps_one_height_through_every_circuit_of_a_diode_filter() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
     assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Filter tab shows its Type");
-    assert!(reader.click_subwindow_row(LOW_PASS_GATE_TYPE), "Type offers the low-pass gate");
-    let triggers = rows_at_each_choice(&mut reader, TRIGGER_FIELD);
-    assert!(triggers.len() > 1, "Trigger steps to another choice");
-    let height = triggers.first().map(|(_, rows)| *rows);
-    assert!(triggers.iter().all(|(_, rows)| Some(*rows) == height), "{triggers:?}");
+    assert!(reader.click_subwindow_row(DIODE_TYPE), "Type offers the Diode filter");
+    let circuits = rows_at_each_choice(&mut reader, CIRCUIT_FIELD);
+    assert!(circuits.len() > 1, "Circuit steps to another choice");
+    let height = circuits.first().map(|(_, rows)| *rows);
+    assert!(circuits.iter().all(|(_, rows)| Some(*rows) == height), "{circuits:?}");
 }

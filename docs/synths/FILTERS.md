@@ -1,7 +1,7 @@
 # Filters
 
 A filter makes a sound darker or brighter by removing part of it. The Filter
-tab has one filter, the low-pass gate, or none.
+tab has one filter or none.
 
 ![The Filter tab of an instrument](../screenshots/instrument_filter.png)
 
@@ -37,14 +37,6 @@ Drive makes it growl. Each instrument's Ladder sounds slightly different, and
 always the same from one play to the next.
 
 See [Ladder](filters/LADDER.md).
-
-## Low-pass Gate
-
-A filter and an amp in one, from modular synths. Notes get darker as they get
-quieter, like a struck object. Use it here to shape tone while Env 1 shapes
-loudness, or on the [Amp tab](amp/LOW_PASS_GATE.md) to shape both.
-
-See [Low-pass Gate](filters/LOW_PASS_GATE.md).
 
 ## Multimode
 

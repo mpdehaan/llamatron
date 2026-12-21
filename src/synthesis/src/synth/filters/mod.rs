@@ -43,7 +43,7 @@ use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
 use crate::synth::sound::PartType;
-use crate::synth::{low_pass_gate, text as synth_text};
+use crate::synth::text as synth_text;
 use crate::{declared, Part, Unit};
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
@@ -53,11 +53,9 @@ pub const NO_FILTER: &str = spec::NONE;
 /// The Filter slot's type, no filter where its data names none.
 pub(crate) static FILTER_TYPE: PartType = PartType::playing(NO_FILTER);
 
-/// What a registered filter is: one of the filters this module runs, or the low-pass gate, a part of its own
-/// (`low_pass_gate/`) that is the voice's filter and amp together.
+/// What a registered filter is: one of the filters this module runs, or none.
 pub(crate) enum FilterChoice {
     Filter(FilterType),
-    Gate,
     /// The slot left empty: no filter.
     Empty,
 }
@@ -135,12 +133,6 @@ pub static REGISTRY: &[FilterEntry] = &[
         part: Some(&ladder::LADDER),
         build: FilterChoice::Filter(FilterType::Ladder),
         editor: Some(SavedObjectAccess::of::<LadderFilter>()),
-    },
-    FilterEntry {
-        name: low_pass_gate::IN_FILTER.name,
-        part: Some(&low_pass_gate::IN_FILTER),
-        build: FilterChoice::Gate,
-        editor: Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
     },
     FilterEntry {
         name: multimode::MULTIMODE.name,
@@ -337,12 +329,12 @@ impl CompiledFilter {
         self.growl.seed(seed);
     }
 
-    /// The filter a part's data holds, or None for none or the low-pass gate.
+    /// The filter a part's data holds, or None for none.
     pub fn compiled(data: &Data, rate: f64) -> Option<CompiledFilter> {
-        // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
+        // No filter, or a name no registry holds, builds no filter.
         match registry::entry(REGISTRY, &FILTER_TYPE.value_in(data))?.build {
             FilterChoice::Filter(kind) => Some(kind.compiled(data, rate)),
-            FilterChoice::Gate | FilterChoice::Empty => None,
+            FilterChoice::Empty => None,
         }
     }
 

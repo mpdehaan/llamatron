@@ -144,7 +144,7 @@ llamatron's built-in synthesizers.
 | [Chip Fall](synths/envelopes/CHIP_FALL.md) | The volume envelope of an early home console. |
 | [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of a 4-bit chip. |
 | [SID ADSR](synths/envelopes/SID_ADSR.md) | The ADSR of an 8-bit sound chip. |
-| [Vactrol](synths/envelopes/VACTROL.md) | The light and sensor of a low-pass gate. |
+| [Vactrol](synths/envelopes/VACTROL.md) | The light and sensor of a modular synth's low-pass gate. |
 
 ### Modulators
 
@@ -162,7 +162,6 @@ llamatron's built-in synthesizers.
 | [Diode](synths/filters/DIODE.md) | The squelchy filter of acid bass lines. |
 | [Growl](synths/filters/GROWL.md) | An aggressive two-pole filter that tears loud notes. |
 | [Ladder](synths/filters/LADDER.md) | The warm filter of classic monosynths. |
-| [Low-pass Gate](synths/filters/LOW_PASS_GATE.md) | A filter and an amp in one. |
 | [Multimode](synths/filters/MULTIMODE.md) | Low-pass, high-pass, band-pass or notch. |
 
 ### Amp
@@ -171,7 +170,6 @@ llamatron's built-in synthesizers.
 | --- | --- |
 | [Amp](synths/AMP.md) | Loudness and its character, and every type of Amp. |
 | [Clean](synths/amp/CLEAN.md) | No color. |
-| [Low-pass Gate](synths/amp/LOW_PASS_GATE.md) | Closes and darkens the sound together. |
 | [OTA](synths/amp/OTA.md) | The amp of polysynths and modular synths. |
 | [Transistor](synths/amp/TRANSISTOR.md) | The amp of classic monosynths. |
 

@@ -306,7 +306,7 @@ impl SynthSound {
     }
 
     /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing in
-    /// its place switches it off, as the low-pass gate does.
+    /// its place switches it off, as the Organ does To Amp.
     pub(crate) fn connection_off(&self, connection: &Setting<FlagKind>) -> bool {
         let unhooked = || VOICE_PARTS.iter().any(|part| self.part_unhooks(part, connection));
         self.own(connection).unwrap_or_else(unhooked)

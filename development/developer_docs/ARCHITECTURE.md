@@ -506,7 +506,6 @@ The parts themselves are the synthesis crate's:
 | Env 1 to Env 3 | `src/synthesis/src/synth/envelopes/`, a folder each |
 | Mod 1 to Mod 4 | `src/synthesis/src/synth/modulators/`, a folder each |
 | Filter | `src/synthesis/src/synth/filters/`, a folder each |
-| Low-pass gate | `src/synthesis/src/synth/low_pass_gate/`, used by the Filter and the Amp |
 | Mod Matrix | `src/synthesis/src/synth/matrix/`, with a slot's description in `slot.rs` |
 | FX 1 to FX 4 | `src/synthesis/src/effects/`, a folder each |
 

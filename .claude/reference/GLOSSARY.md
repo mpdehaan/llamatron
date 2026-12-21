@@ -23,12 +23,11 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | scene, track | a row and a column of Arrange |
 | clip | a clip on Arrange; messages always say clip |
 | pattern | a pattern, shared by every song |
-| LPG, low-pass gate | the type "Low-pass gate", which the Filter and the Amp both offer: one part that is both a filter and the amp's envelope, opened by what its Trigger field chooses. Always "low-pass gate" or "LPG" in full to the user, never "gate" alone, which reads as how long a note sounds |
 | landing | a work lane moving its finished commits onto main through `make -f Makefile.dev land` (1744 A) |
 | step | one step of a pattern, as long as the pattern's step size (else the set's). Never "whole step" or "half step" for it: those are intervals in music |
 | sample | a recorded sound, or one value of an audio signal; never a profiler's measurement, whose results are given as a share of the time or in seconds |
-| gate, gate length | how long a note sounds, a step's Gate; and the Trigger choice "Gate". Never the low-pass gate |
-| toggle, toggle light | a toggle, drawn `▣` on and `□` off. Always "toggle" to the user; "light" never means a toggle, nor what opens a low-pass gate, which is its Trigger |
+| gate, gate length | how long a note sounds, a step's Gate; and the Vactrol's Trigger choice "Gate" |
+| toggle, toggle light | a toggle, drawn `▣` on and `□` off. Always "toggle" to the user; "light" never means a toggle, nor what opens a vactrol, which is its Trigger |
 | Structured | the song wizard that knows song structure (genres, sections, players) |
 | Markov | the second wizard (WIZ-71), building music from the Markov chains of public-domain works |
 | a wizard panel | one part of the song wizard's tree (Genre, Band, a player, Composition, Chords, a section, Apply). Always "wizard panel", never "branch", which reads as a git branch |

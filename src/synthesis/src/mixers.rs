@@ -131,7 +131,7 @@ fn character_type() -> ValueAccess<MixerChannel> {
 
 /// The Amp types a mixer's Character offers, by name.
 fn characters_offered(_mixer: &MixerChannel, _around: &()) -> Vec<LabeledChoice> {
-    let types = sorted_by_name(amp::character_types());
+    let types = sorted_by_name(amp::offered());
     types.into_iter().map(|(kind, shown)| LabeledChoice::word(kind, shown)).collect()
 }
 

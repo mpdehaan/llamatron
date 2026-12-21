@@ -18,10 +18,9 @@ use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FRO
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
-    self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
+    self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENVELOPE_COUNT,
 };
 use llamatron_synthesis::synth::filters::{CompiledFilter, FilterState};
-use llamatron_synthesis::synth::low_pass_gate::CompiledGate;
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
@@ -39,7 +38,6 @@ use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::right::RightChannel;
-use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
     BlockOutcome, CompiledSound, Patch, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
@@ -65,13 +63,8 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
     let oscillator = oscillators::compiled(&oscillators, rate);
     let tuning_cents =
         oscillators::tuning_cents(&oscillators) + percussion_cents(tuned_from, &oscillator);
-    let filter_spec = sound.part(SoundWords::FILTER);
     let envelope = |part: &str| envelopes::compiled(&sound.part(part));
-    let filter = CompiledFilter::compiled(&filter_spec, rate);
-    let amp_spec = sound.part(AMP);
-    let gates =
-        [CompiledGate::compiled(&filter_spec, rate), CompiledGate::compiled(&amp_spec, rate)];
-    let gates_read = |place: usize| gates.iter().flatten().any(|gate| gate.reads_envelope(place));
+    let filter = CompiledFilter::compiled(&sound.part(SoundWords::FILTER), rate);
     let matrix = ModMatrix::compiled(&sound.items(MATRIX));
     let matrix_reads_env2 = matrix.uses(Source::Env2);
     let snail_reads = matrix.snail_outputs_read();
@@ -88,21 +81,18 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
         oscillator,
         envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
-        own_filter: gates[FILTER_GATE].is_some()
-            || sound.get(&FILTER_SHARING) == FilterSharing::PerNote,
-        reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
+        own_filter: sound.get(&FILTER_SHARING) == FilterSharing::PerNote,
+        reads_env2: env2_sweeps || matrix_reads_env2,
         env2_to_filter,
         env1_to_amp,
         matrix_reads_env2,
         snail_reads,
         noted_weights: [[0.0; WEIGHTED_COUNT]; LFO_COUNT],
         noted_knobs: UNMOVED,
-        reads_env3: matrix.uses(Source::Env3) || gates_read(ENV3_PLACE),
+        reads_env3: matrix.uses(Source::Env3),
         tuning_cents,
         filter,
-        gates,
-        gate_memory: [EnvelopeMemory::default(); GATE_COUNT],
-        amp: amp::compiled(&amp_spec),
+        amp: amp::compiled(&sound.part(AMP)),
         amp_on_whole: false,
         whole_amp: AmpState::default(),
         right_whole_amp: AmpState::default(),

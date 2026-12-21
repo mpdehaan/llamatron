@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{AMP, EFFECTS, ENV1, LFOS, OSCILLATORS};
-use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, sound, SHARED};
+use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, sound};
 use llamatron_synthesis::{effects, Part};
 
 /// The parts' files of words, the parts' folder, and the folders of the window's crate and the session.
@@ -45,7 +45,7 @@ fn source() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
-/// Every type a part's registry describes by a Part, the shared parts among them.
+/// Every type a part's registry describes by a Part.
 fn every_type() -> Vec<&'static Part> {
     let mut parts: Vec<&'static Part> =
         oscillators::REGISTRY.iter().map(|entry| entry.part).collect();
@@ -53,7 +53,6 @@ fn every_type() -> Vec<&'static Part> {
     parts.extend(amp::REGISTRY.iter().map(|entry| entry.part));
     parts.extend(envelopes::REGISTRY.iter().filter_map(|entry| entry.part));
     parts.extend(modulators::REGISTRY.iter().map(|entry| entry.part));
-    parts.extend(SHARED.iter().copied());
     parts
 }
 

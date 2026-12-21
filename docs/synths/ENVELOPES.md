@@ -19,9 +19,6 @@ a falling tom or a laser.
 | To Amp, under Env 1 | Connects Env 1 to the amp. It is on by default. When To Amp is off, or Env 1's Type is none, each note plays at full level while its key is held and stops when the key is released. A 3 ms fade at the start and the end of each note keeps it from clicking. |
 | To Filter, under Env 2 | Connects Env 2 to the filter. It is on by default. |
 
-Choosing the [low-pass gate](filters/LOW_PASS_GATE.md) turns some of these
-off. They can be turned on again.
-
 Choose a kind of envelope with Type. Any synth can use any of them.
 
 ## Acid Gate
@@ -72,8 +69,9 @@ See [SID ADSR](envelopes/SID_ADSR.md).
 
 ## Vactrol
 
-A vactrol is a light and a light sensor, used in low-pass gates. Hard hits are
-quick and soft ones linger, so repeated notes sound alive.
+A vactrol is a light and a light sensor, used in the low-pass gates of modular
+synths. Hard hits are quick and soft ones linger, so repeated notes sound
+alive.
 
 See [Vactrol](envelopes/VACTROL.md).
 

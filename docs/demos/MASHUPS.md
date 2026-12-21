@@ -27,7 +27,6 @@ for the guitar. The bass, slide answers, harmonica and solos are new.
 - [Morning Mood as Jungle](#jungle_alarm_clock): `jungle_alarm_clock.yml`
 - [The Moonlight Sonata's Last Movement as an Eighties Synthesizer Action Score](#south_florida_squad): `south_florida_squad.yml`
 - [St. James Infirmary as Trip Hop](#tripped_went_to_hospital): `tripped_went_to_hospital.yml`
-- [The Charleston as Electro Swing](#zap_swing_kapow): `zap_swing_kapow.yml`
 
 <a id="can_can_cant_stop"></a>
 ### The Can-Can as Happy Hardcore: `can_can_cant_stop.yml`
@@ -95,19 +94,6 @@ vibraphone and solos are new.
 | FluidSynth | chords | ties | grooves |
 | :---: | :---: | :---: | :---: |
 | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
-
-<a id="zap_swing_kapow"></a>
-### The Charleston as Electro Swing: `zap_swing_kapow.yml`
-
-The Charleston (James P. Johnson, 1923, public domain) as electro swing, with
-its tune and chords as written. The beat, bass, piano, clarinet, trumpet and
-solos are new.
-
-[`examples/mashups/electronic/zap_swing_kapow.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/mashups/electronic/zap_swing_kapow.yml) · Bb major · 126 BPM · 3:01 · 11 scenes · 10 tracks
-
-| Synth | FluidSynth | chords | ties | grooves |
-| :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../PATTERNS.md#ties) | [✓](../GROOVES.md) |
 
 ## Funk
 

@@ -2,23 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A sounding note: the note struck that a voice is made for, and the voice's own memory of its oscillator, its
-//! envelopes, its filter and its low-pass gates.
+//! envelopes, its filter and its amp.
 
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
-use llamatron_synthesis::synth::low_pass_gate::{GateNote, GateState};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 use llamatron_synthesis::synth::oscillators::OscillatorState;
-
-/// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
-pub(super) const FILTER_GATE: usize = 0;
-
-pub(super) const AMP_GATE: usize = 1;
-
-pub(super) const GATE_COUNT: usize = 2;
 
 /// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
 /// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
@@ -56,12 +48,9 @@ pub struct Voice {
     pub(super) reach: f64,
     pub(super) envelopes: [EnvelopeState; ENVELOPE_COUNT],
     pub(super) filter: FilterState,
-    /// The voice's low-pass gates, in the Filter's place and the Amp's.
-    pub(super) gates: [GateState; GATE_COUNT],
     pub(super) amp: AmpState,
-    /// The right channel's filter, gates and amp, in a stereo instrument.
+    /// The right channel's filter and amp, in a stereo instrument.
     pub(super) right_filter: FilterState,
-    pub(super) right_gates: [GateState; GATE_COUNT],
     pub(super) right_amp: AmpState,
     pub(super) glide_from: f64,
     pub(super) glide_at: i64,
@@ -93,9 +82,7 @@ impl Voice {
     pub(crate) fn restrike_from(&mut self, old: &Voice) {
         self.oscillator = old.oscillator;
         self.filter = old.filter;
-        self.gates = old.gates;
         self.right_filter = old.right_filter;
-        self.right_gates = old.right_gates;
         self.amp = old.amp;
         self.right_amp = old.right_amp;
         self.lfo_cycles = old.lfo_cycles;
@@ -103,19 +90,6 @@ impl Voice {
         self.reach = old.reach;
         for (envelope, earlier) in self.envelopes.iter_mut().zip(old.envelopes.iter()) {
             envelope.start_level = earlier.last;
-        }
-    }
-
-    /// What a gate reads of this voice's note at a sample: how far into the note, its pitch and level, and the cutoff
-    /// moved in octaves.
-    #[inline]
-    pub(super) fn gate_note(&self, sample: i64, octaves: f64, light: f64) -> GateNote {
-        GateNote {
-            place: (sample - self.start) as f64,
-            pitch: self.gliding_pitch,
-            level: self.level,
-            octaves,
-            light,
         }
     }
 
@@ -148,9 +122,7 @@ impl Voice {
             last_wave: 0.0,
             envelopes: [EnvelopeState::default(); ENVELOPE_COUNT],
             filter: FilterState::default(),
-            gates: [GateState::default(); GATE_COUNT],
             right_filter: FilterState::default(),
-            right_gates: [GateState::default(); GATE_COUNT],
             amp: AmpState::default(),
             right_amp: AmpState::default(),
             glide_from: pitch,

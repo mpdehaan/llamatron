@@ -7,9 +7,7 @@
 //! random value; the oscillator, its pitch moved by glide and the matrix; its filter, its cutoff
 //! moved by Env2 through the Env amount, key tracking and the matrix; and the amp, Env1
 //! times its velocity, moved by the matrix. A filter is each note's own, or the instrument's, shared by every note and moved
-//! by the newest, as a paraphonic synth's is. A low-pass gate is always the note's own, lit by its Trigger, the note's own
-//! trigger unless set: in the Filter's place it is the filter, Env2 sweeping none, and in the Amp's place it is the amp,
-//! Env1 opening none.
+//! by the newest, as a paraphonic synth's is.
 //!
 //! A drum instrument's notes replay hits rendered ahead on the reader thread (drums.rs), cutting the last hit unless they
 //! overlap, and choking the others of their group.
@@ -38,7 +36,6 @@ use llamatron_synthesis::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
 use llamatron_synthesis::synth::filters::{FilterModulation, ENVELOPE_OCTAVES};
-use llamatron_synthesis::synth::low_pass_gate::GateStart;
 use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValues};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
@@ -52,7 +49,7 @@ use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, StereoGains};
 use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::right::RightChannel;
-use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
+use crate::instrument::patch::voice::Voice;
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::MixerSend;
 
@@ -255,12 +252,6 @@ impl Patch {
         for place in 0..ENVELOPE_COUNT {
             voice.envelopes[place] =
                 modular.envelopes[place].start(&mut modular.memory[place], voice.level, seconds);
-        }
-        for (place, gate) in modular.gates.iter().enumerate() {
-            if let Some(gate) = gate {
-                let start = GateStart { velocity: voice.level, seconds };
-                gate.start(&mut voice.gates[place], &mut modular.gate_memory[place], start);
-            }
         }
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
@@ -487,23 +478,10 @@ impl Patch {
         let is_newest = voice.id == modular.newest;
         let wants_env2 =
             modular.reads_env2 && (modular.own_filter || is_newest || modular.matrix_reads_env2);
-        // What each envelope's level is scaled by to light an amp or a gate: the note's velocity, unless the envelope
-        // takes velocity itself.
-        let velocity_of: [f64; ENVELOPE_COUNT] = std::array::from_fn(|place| {
-            if modular.envelopes[place].takes_velocity() {
-                1.0
-            } else {
-                voice.level
-            }
-        });
-        // The oscillator is needed unless the first gate the sound meets is fed a ping alone.
-        let first_gate = modular.gates[FILTER_GATE].as_ref().or(modular.gates[AMP_GATE].as_ref());
-        let wants_oscillator = first_gate.is_none_or(|gate| gate.feeds_oscillator);
-        // The envelopes' levels with velocity, which light a gate, worked out only where a gate stands, so that the
-        // many voices with none pay nothing for it.
-        let lit_of = |levels: &[f64; ENVELOPE_COUNT]| -> [f64; ENVELOPE_COUNT] {
-            std::array::from_fn(|place| levels[place] * velocity_of[place])
-        };
+        // What Env 1's level is scaled by to open the Amp: the note's velocity, unless the envelope takes velocity
+        // itself.
+        let env1_velocity =
+            if modular.envelopes[ENV1_PLACE].takes_velocity() { 1.0 } else { voice.level };
         let mut sources =
             SourceValues { velocity: voice.level, random: voice.random, ..SourceValues::default() };
         // The CCs the matrix reads, as their last messages left them, for the chunk ahead.
@@ -591,7 +569,7 @@ impl Patch {
                     }
                     None => voice.silent = true,
                 }
-            } else if wants_oscillator {
+            } else {
                 let sampled = SampledNote {
                     pitch: voice.pitch,
                     seconds: note.age,
@@ -608,12 +586,7 @@ impl Patch {
                     voice.silent = true;
                 }
             }
-            if let Some(gate) = &modular.gates[FILTER_GATE] {
-                let light =
-                    gate.light(&mut voice.gates[FILTER_GATE], note, &lit_of(&sources.envelopes));
-                let gate_note = voice.gate_note(sample, moved.cutoff, light);
-                wave = gate.process(&mut voice.gates[FILTER_GATE], wave, gate_note);
-            } else if modular.filter.is_some() {
+            if modular.filter.is_some() {
                 let env2 = sources.envelopes[ENV2_PLACE];
                 let unfiltered =
                     PreFilterSample { wave, moved: &moved, env2, at: offset + place, is_newest };
@@ -621,70 +594,40 @@ impl Patch {
             }
             let moved_amp =
                 if moved.amp == 0.0 { 1.0 } else { (1.0 + moved.amp).clamp(0.0, MOST_AMP) };
-            // Env 1 opens the Amp while To Amp is on, after a low-pass gate in the Amp's place where one stands, so
-            // that a shorter envelope can ride it; off, a gate in the Amp's place is the amp alone, and with none the
-            // note's gate opens the Amp, as a gate patched into an amp would, its edges rounded so that it never
-            // clicks.
-            let env1_opening = sources.envelopes[0] * velocity_of[0];
-            let opening = if modular.env1_to_amp {
-                env1_opening
+            // Env 1 opens the Amp while To Amp is on; off, the note's gate opens it, as a gate patched into an amp
+            // would, its edges rounded so that it never clicks.
+            let level = if modular.env1_to_amp {
+                sources.envelopes[ENV1_PLACE] * env1_velocity
             } else if rings_out {
                 voice.level
             } else {
                 rounded_gate(note) * voice.level
             };
-            let out = match &modular.gates[AMP_GATE] {
-                Some(gate) => {
-                    let light =
-                        gate.light(&mut voice.gates[AMP_GATE], note, &lit_of(&sources.envelopes));
-                    let gate_note = voice.gate_note(sample, moved.cutoff, light);
-                    let gated = gate.process(&mut voice.gates[AMP_GATE], wave, gate_note);
-                    if modular.env1_to_amp {
-                        let opening = AmpLevel { level: env1_opening, moved: moved_amp };
-                        modular.amp.process(&mut voice.amp, gated, opening)
-                    } else {
-                        gated * moved_amp
-                    }
-                }
-                None => {
-                    let opening = AmpLevel { level: opening, moved: moved_amp };
-                    modular.voice_amp(&mut voice.amp, wave, opening)
-                }
-            };
+            let opening = AmpLevel { level, moved: moved_amp };
+            let out = modular.voice_amp(&mut voice.amp, wave, opening);
             buffer[offset + place] += out as f32;
             if let Some(channel) = right_channel.as_deref_mut() {
                 let side = RightSample {
                     wave: right_wave,
                     moved: &moved,
-                    lit: lit_of(&sources.envelopes),
                     env2: sources.envelopes[ENV2_PLACE],
-                    note,
-                    sample,
-                    opening: AmpLevel { level: opening, moved: moved_amp },
+                    opening,
                 };
                 channel.buffer[offset + place] += right_stage(modular, voice, &side) as f32;
             }
         }
         voice.reach = reach;
-        // The note ends once anything in its path has closed for good, since nothing passes it: a low-pass gate in
-        // either place, Env 1 where it opens the Amp, or the note's gate where it opens the Amp in Env 1's place.
-        let envelopes_done: [bool; ENVELOPE_COUNT] =
-            std::array::from_fn(|place| voice.envelopes[place].done);
-        let gate_done = |place: usize| {
-            modular.gates[place]
-                .as_ref()
-                .is_some_and(|gate| gate.is_done(&voice.gates[place], &envelopes_done))
-        };
+        // The note ends once the Amp has closed for good, since nothing passes it: Env 1 where it opens the Amp, or the
+        // note's gate where it opens the Amp in Env 1's place.
         let chunk_end = NoteTime {
             age: (first + count as i64 - voice.start) as f64 / rate,
             released: voice.release_at.map(|released| (released - voice.start) as f64 / rate),
         };
-        let amp_closed = if modular.env1_to_amp {
-            envelopes_done[ENV1_PLACE]
+        let closed = if modular.env1_to_amp {
+            voice.envelopes[ENV1_PLACE].done
         } else {
-            modular.gates[AMP_GATE].is_none() && !rings_out && rounded_gate_closed(chunk_end)
+            !rings_out && rounded_gate_closed(chunk_end)
         };
-        let closed = gate_done(AMP_GATE) || gate_done(FILTER_GATE) || amp_closed;
         if closed {
             voice.silent = true;
         }
@@ -966,43 +909,24 @@ fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, env2: f64) -> f64 {
 struct RightSample<'m> {
     wave: f64,
     moved: &'m DestinationSums,
-    lit: [f64; ENVELOPE_COUNT],
     env2: f64,
-    note: NoteTime,
-    sample: i64,
     opening: AmpLevel,
 }
 
-/// The right channel through a filter, a gate and an amp like the left's, with memories of their own.
+/// The right channel through a filter and an amp like the left's, with memories of their own.
 fn right_stage(modular: &PartsVoice, voice: &mut Voice, side: &RightSample<'_>) -> f64 {
     let mut wave = side.wave;
-    if let Some(gate) = &modular.gates[FILTER_GATE] {
-        let light = gate.light(&mut voice.right_gates[FILTER_GATE], side.note, &side.lit);
-        let gate_note = voice.gate_note(side.sample, side.moved.cutoff, light);
-        wave = gate.process(&mut voice.right_gates[FILTER_GATE], wave, gate_note);
-    } else if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
+    if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
         let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, side.env2);
         let moves = FilterModulation { octaves, resonance: side.moved.resonance };
         wave = filter.process(&mut voice.right_filter, wave, moves);
     }
-    let Some(gate) = &modular.gates[AMP_GATE] else {
-        return modular.voice_amp(&mut voice.right_amp, wave, side.opening);
-    };
-    let light = gate.light(&mut voice.right_gates[AMP_GATE], side.note, &side.lit);
-    let gate_note = voice.gate_note(side.sample, side.moved.cutoff, light);
-    let gated = gate.process(&mut voice.right_gates[AMP_GATE], wave, gate_note);
-    if modular.env1_to_amp {
-        modular.amp.process(&mut voice.right_amp, gated, side.opening)
-    } else {
-        gated * side.opening.moved
-    }
+    modular.voice_amp(&mut voice.right_amp, wave, side.opening)
 }
 
 /// Tell a sound's modulators that keep a memory of the notes when a note began and was released, in seconds.
 fn tell_release(sound: &mut CompiledSound, began: f64, ended: f64) {
-    let modular = sound.modular_mut();
-    let memories = modular.memory.iter_mut().chain(modular.gate_memory.iter_mut());
-    for memory in memories {
+    for memory in sound.modular_mut().memory.iter_mut() {
         memory.note_released(began, ended);
     }
 }

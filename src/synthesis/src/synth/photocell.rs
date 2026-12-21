@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The photoresistor cell: a lamp lighting a cadmium-sulfide cell, its light rising as the lamp is lit and falling
 //! along a hyperbola after, slowed by the cell's memory of the notes before and by its age, every strike a little its
-//! own. A part several kinds share: the vactrol envelope is one cell, and the low-pass gate's loudness and cutoff are
-//! another's.
+//! own: the vactrol envelope's cell.
 
 use std::f64::consts::TAU;
 
@@ -99,12 +98,6 @@ pub struct Photocell {
     unstable: (f64, f64, f64),
     drift: f64,
     full: f64,
-}
-
-/// A cell's rise and fall in seconds at a Response from 0 (fast) to 1 (lazy), slowed by its Age, as an old cell is.
-pub(crate) fn cell_times(response: f64, age: f64) -> (f64, f64) {
-    let (rise, fall) = rested_times(response);
-    aged_times(rise, fall, age)
 }
 
 /// A new, rested cell's rise and fall in seconds at a Response from 0 (fast) to 1 (lazy), each moving evenly in its

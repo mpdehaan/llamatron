@@ -123,6 +123,6 @@ pub struct Part {
     /// What the part gives the Mod Matrix to read and to move.
     pub(crate) offers: MatrixOffers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
-    /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
+    /// unhooks one, such as Env 1's to the Amp: what an engine in its place makes its own job, as the Organ does.
     pub(crate) unhooks: &'static [SettingId],
 }

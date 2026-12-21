@@ -5,6 +5,5 @@
 
 pub(crate) const AUDIO: &str = "audio";
 pub const CIRCUIT: &str = "circuit";
-pub const LOW_PASS_GATE_AMP: &str = "low_pass_gate_amp";
 pub const MODDED: &str = "modded";
 pub(crate) const VERY_HIGH: &str = "very_high";

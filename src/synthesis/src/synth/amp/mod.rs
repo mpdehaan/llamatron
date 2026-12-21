@@ -6,7 +6,6 @@
 //! from none at zero. Transistor is the discrete VCA of the classic monosynths: it warms and squashes the
 //! loudest notes. OTA is the chip VCA of the polysynths and modulars,
 //! opening exponentially and saturating rounder. Each one's Response sets how Env 1 opens it, from linear to exponential.
-//! (The low-pass gate, the fourth type, is the filters' gate standing in the Amp's place.)
 
 pub mod clean;
 pub(crate) mod ota_vca;
@@ -27,7 +26,6 @@ use crate::constants::{spec, tabs};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
 use crate::registry::{self, Registered};
-use crate::synth::low_pass_gate::{self, GateInAmp};
 use crate::synth::sound::PartType;
 use crate::Part;
 
@@ -118,49 +116,34 @@ impl Default for CompiledAmp {
     }
 }
 
-/// Which Amp type an entry is, each building its type's object: one of the three circuits, or the low-pass gate in
-/// the Amp's place.
+/// Which Amp type an entry is, each building its circuit's object.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum AmpType {
     Clean,
     Transistor,
     Ota,
-    Gate,
 }
 
 impl AmpType {
-    /// The Amp of this type that the part's data holds, as the voice plays it. Beside a gate the Amp's own circuit
-    /// stays clean, opening along the gate's Response.
+    /// The Amp of this type that the part's data holds, as the voice plays it.
     fn compiled(self, data: &Data) -> CompiledAmp {
         match self {
             AmpType::Clean => CleanAmp::from_data(data).compiled(),
             AmpType::Transistor => TransistorAmp::from_data(data).compiled(),
             AmpType::Ota => OtaAmp::from_data(data).compiled(),
-            AmpType::Gate => {
-                let response = GateInAmp::from_data(data).response_share();
-                CompiledAmp::of(AmpCircuit::Clean, response, 0.0, 0.0)
-            }
         }
     }
 }
 
-/// One Amp type as the program knows it: its name, its description, which type it is, whether a mixer offers it, and
-/// those of its settings that act on a mixer, which holds the Amp open: all but its Response, which shapes how a note
-/// opens it.
+/// One Amp type as the program knows it: its name, its description, which type it is, and those of its settings that
+/// act on a mixer, whose Character offers every type and holds the Amp open: all but its Response, which shapes how a
+/// note opens it.
 pub struct AmpEntry {
     pub name: &'static str,
     pub part: &'static Part,
     pub(crate) amp_type: AmpType,
-    pub(crate) mixers: InMixers,
     pub(crate) held_open: &'static [SettingId],
     pub(crate) editor: SavedObjectAccess,
-}
-
-/// Whether an Amp type is offered as a mixer's Character, which holds it open over everything the mixer plays.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum InMixers {
-    Offered,
-    Never,
 }
 
 impl Registered for AmpEntry {
@@ -188,7 +171,6 @@ pub static REGISTRY: &[AmpEntry] = &[
         part: &clean::CLEAN,
         amp_type: AmpType::Clean,
         editor: SavedObjectAccess::of::<CleanAmp>(),
-        mixers: InMixers::Offered,
         held_open: &[clean::AMP_CHARACTER.id()],
     },
     AmpEntry {
@@ -196,7 +178,6 @@ pub static REGISTRY: &[AmpEntry] = &[
         part: &transistor::TRANSISTOR,
         amp_type: AmpType::Transistor,
         editor: SavedObjectAccess::of::<TransistorAmp>(),
-        mixers: InMixers::Offered,
         held_open: &[transistor::DRIVE.id()],
     },
     AmpEntry {
@@ -204,29 +185,9 @@ pub static REGISTRY: &[AmpEntry] = &[
         part: &ota_vca::OTA,
         amp_type: AmpType::Ota,
         editor: SavedObjectAccess::of::<OtaAmp>(),
-        mixers: InMixers::Offered,
         held_open: &[ota_vca::DRIVE.id()],
     },
-    // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
-    // clean beside it.
-    AmpEntry {
-        name: low_pass_gate::IN_AMP.name,
-        part: &low_pass_gate::IN_AMP,
-        amp_type: AmpType::Gate,
-        editor: SavedObjectAccess::of::<GateInAmp>(),
-        mixers: InMixers::Never,
-        held_open: &[],
-    },
 ];
-
-/// The Amp types a mixer's Character offers, each its name and its name on the picker.
-pub(crate) fn character_types() -> Vec<(&'static str, &'static str)> {
-    REGISTRY
-        .iter()
-        .filter(|entry| entry.mixers == InMixers::Offered)
-        .map(|entry| (entry.name, entry.part.shown_name))
-        .collect()
-}
 
 /// The Amp's type, Clean where its data names none.
 pub(crate) static AMP_TYPE: PartType = PartType::playing(spec::CLEAN);

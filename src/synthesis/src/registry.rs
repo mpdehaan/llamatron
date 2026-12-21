@@ -123,15 +123,10 @@ pub(crate) fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'sta
     )]
 }
 
-/// The names of the parts a registry holds, but those several kinds share, which have a folder of their own.
+/// The names of the parts a registry holds.
 #[cfg(test)]
 fn part_names<Kind: Registered>(entries: &'static [Kind]) -> Vec<&'static str> {
-    entries
-        .iter()
-        .filter_map(Registered::part)
-        .map(|part| part.name)
-        .filter(|name| crate::synth::SHARED.iter().all(|shared| shared.name != *name))
-        .collect()
+    entries.iter().filter_map(Registered::part).map(|part| part.name).collect()
 }
 
 /// Every kind of part with the folder that holds its parts, a folder a part, and the names its registry holds.

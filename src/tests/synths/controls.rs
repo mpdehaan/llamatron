@@ -271,10 +271,6 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (spec::ACID_GATE, spec::SOFT_ATTACK) => {
             &[(part_values::CIRCUIT, part_values::MODDED), (spec::ACCENT_THRESHOLD, "127")]
         }
-        (spec::LOW_PASS_GATE, spec::RESONANCE)
-        | (part_values::LOW_PASS_GATE_AMP, spec::RESONANCE) => &[(spec::GATE_MODE, spec::LOWPASS)],
-        (spec::LOW_PASS_GATE, spec::PING_TIME)
-        | (part_values::LOW_PASS_GATE_AMP, spec::PING_TIME) => &[(spec::SIGNAL, spec::PING)],
         (spec::ACID_GATE, part_values::CIRCUIT) => &[(spec::AMP_DECAY, "300")],
         (spec::DIODE, part_values::CIRCUIT) => &[(spec::FILTER_FM, "80")],
         (spec::ASHEVILLE, spec::OSC1_SHAPE)
@@ -301,8 +297,6 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
         (part_type, setting),
         (spec::SID, spec::ARPEGGIO)
             | (spec::VACTROL, spec::MEMORY)
-            | (spec::LOW_PASS_GATE, spec::MEMORY)
-            | (part_values::LOW_PASS_GATE_AMP, spec::MEMORY)
             | (drone::NAME, drone::GATE)
             | (spec::DRUM, _)
     )
@@ -428,8 +422,8 @@ fn unheard_trials() -> Vec<String> {
     })
 }
 
-/// The controls with a memory or a restart that change nothing from one note into the next: the vactrol's memory, an
-/// LFO's restart, and a low pass gate's memory in the Filter's place and the Amp's.
+/// The controls with a memory or a restart that change nothing from one note into the next: the vactrol's memory and
+/// an LFO's restart.
 fn unheard_memories() -> Vec<String> {
     let mut unwired = Vec::new();
     let basic = (OSCILLATORS, typed(spec::BASIC));
@@ -464,22 +458,6 @@ fn unheard_memories() -> Vec<String> {
     };
     if !differs(&restarting(spec::ON_PLAY), &restarting(spec::EACH_NOTE)) {
         unwired.push("lfo restart".to_string());
-    }
-    // A gate's own cell remembers the note before as the vactrol envelope does, in the Filter's place and the Amp's.
-    let gate_remembering = |part: &str, kind: &str, memory: i128| {
-        let gate = sound(&[(spec::TYPE, text(kind)), (spec::MEMORY, whole(memory))]);
-        played_notes(&instrument(sound(&[basic.clone(), (part, gate)])), &[PITCH, PITCH])
-    };
-    for (part, kind, control) in [
-        (SoundWords::FILTER, spec::LOW_PASS_GATE, "filter low_pass_gate memory"),
-        (spec::AMP, part_values::LOW_PASS_GATE_AMP, "amp low_pass_gate_amp memory"),
-    ] {
-        if !differs(
-            &gate_remembering(part, kind, forgetting),
-            &gate_remembering(part, kind, most_memory),
-        ) {
-            unwired.push(control.to_string());
-        }
     }
     unwired
 }
@@ -827,7 +805,7 @@ fn every_engine_plays_the_same_twice_within_its_headroom() {
     }
 }
 
-/// With To Amp off and no low-pass gate on the Amp tab, the note's gate opens the Amp, as a gate patched into an amp
+/// With To Amp off, the note's gate opens the Amp, as a gate patched into an amp
 /// would: Env 1 shapes nothing heard, the note starts without a click, sounds while held and falls silent just after
 /// its release.
 #[test]

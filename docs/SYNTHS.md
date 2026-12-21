@@ -3,7 +3,7 @@
 llamatron has built-in synths that need no DAW, hardware or SoundFont.
 Llamatron's synthesizers have a semi-modular architecture, made of parts that
 can be swapped, so an acid bass can play through a ladder filter, or a chip
-sound through a low-pass gate.
+sound through a vactrol envelope.
 
 ## Choosing a Synth
 
