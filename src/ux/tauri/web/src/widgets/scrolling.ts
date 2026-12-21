@@ -160,26 +160,44 @@ export function fitRow(area: HTMLElement, first: number | null, kept: number): v
   area.parentElement?.toggleAttribute(MORE_AFTER, end < items.length - 1);
 }
 
-/** The reference for a row's area of whole items, fitted again whenever the page is drawn, the area's width changes or
- * the glass's type has loaded, keeping the item a function picks. */
-export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) => number) {
+/** The reference for a row's area of whole items, keeping the item a function picks: fitted again where the row is
+ * drawn from another description than it was last fitted to, where the item kept is another or hidden, where the
+ * area's width changes, and once the glass's type has loaded; a page drawn again with the row as it was, such as a
+ * move of the cursor that stays on the item kept, leaves it as fitted. */
+export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) => number, shown: object) {
   const area = useRef<Area>(null);
+  const keptNow = useRef(kept);
+  keptNow.current = kept;
+  const fitted = useRef<{ shown: object; kept: number } | null>(null);
+  useLayoutEffect(() => {
+    const row = area.current;
+    if (!row) {
+      return;
+    }
+    const items = [...row.children] as HTMLElement[];
+    const item = kept(items);
+    const isAsFitted = fitted.current?.shown === shown && fitted.current.kept === item;
+    if (isAsFitted && !items[item]?.hidden) {
+      return;
+    }
+    fitted.current = { shown, kept: item };
+    fitRow(row, null, item);
+  });
   useLayoutEffect(() => {
     const row = area.current;
     if (!row) {
       return undefined;
     }
     const fit = () => {
-      fitRow(row, null, kept([...row.children]));
+      fitRow(row, null, keptNow.current([...row.children]));
     };
-    fit();
     void document.fonts.ready.then(fit);
     const watcher = new ResizeObserver(fit);
     watcher.observe(row);
     return () => {
       watcher.disconnect();
     };
-  });
+  }, []);
   return area;
 }
 

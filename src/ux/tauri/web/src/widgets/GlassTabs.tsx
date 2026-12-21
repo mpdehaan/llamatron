@@ -33,7 +33,7 @@ export function GlassTabs({
   const labels = tabs.labels;
   const underCursor = labels.findIndex((tab) => tab.target === cursor);
   const shown = underCursor >= 0 ? underCursor : labels.findIndex((tab) => tab.is_chosen);
-  const row = useFittedRow<HTMLElement>(() => shown);
+  const row = useFittedRow<HTMLElement>(() => shown, tabs);
   return (
     <div class={`${TAB_ROW} ${kind}-row`}>
       <span class="chevron before" data-scroll-run="-1">

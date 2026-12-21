@@ -183,7 +183,7 @@ export function GlassTable({ list, cursor, drag = null }: UiTableProps) {
     ? { '--table-width': width(list, every) }
     : { '--table-columns': columns(list, whole).join(' ') };
   const body = isInParts ? (
-    <ColumnRow style={UiGroupStyleValues.Columns}>
+    <ColumnRow style={UiGroupStyleValues.Columns} shown={list}>
       {every.map((part) => (
         <div class="table-part" style={{ '--table-columns': columns(list, part).join(' ') }}>
           <PartRows list={list} cursor={cursor} drag={drag} part={part} />

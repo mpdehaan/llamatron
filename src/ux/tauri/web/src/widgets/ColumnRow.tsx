@@ -4,7 +4,8 @@
 // A column group's columns side by side, moving in blocks as the tracker's do (answer 1138): a column is always shown
 // whole or hidden whole, never cut at the glass's edge; the run shown keeps the cursor's column, and a chevron stands
 // in the glass's margin at each end that has columns past it, a click on it moving the run by one column. A group
-// stands in its style: a settings page's columns, or the text UI's header over a pattern's drawing.
+// stands in its style: a settings page's columns, or the text UI's header over a pattern's drawing. The row is fitted
+// again only where the description it shows or the cursor's column changes.
 import type { ComponentChildren } from 'preact';
 import { type UiGroupStyle, UiGroupStyleValues } from '../generated/descriptions';
 import { Chevron } from './Chevron';
@@ -16,8 +17,16 @@ const STYLE_CLASSES: Record<UiGroupStyle, string> = {
   [UiGroupStyleValues.Header]: `${COLUMN_ROW} header`,
 };
 
-export function ColumnRow({ children, style }: { children: ComponentChildren; style: UiGroupStyle }) {
-  const area = useFittedRow<HTMLDivElement>(itemWithCursor);
+export function ColumnRow({
+  children,
+  style,
+  shown,
+}: {
+  children: ComponentChildren;
+  style: UiGroupStyle;
+  shown: object;
+}) {
+  const area = useFittedRow<HTMLDivElement>(itemWithCursor, shown);
   return (
     <div class={STYLE_CLASSES[style]}>
       <Chevron end="before" />

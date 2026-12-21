@@ -97,7 +97,7 @@ export function Details({ details, drag = null }: { details: UiDetailsDescriptio
             <div class="tab-body" style={{ '--tab-rows': details.tab_box.rows }}>
               {details.list && <GlassTable list={details.list} cursor={details.cursor} drag={drag} />}
               {details.groups.map((group) => (
-                <ColumnRow style={group.style}>
+                <ColumnRow style={group.style} shown={group}>
                   {boxes(group.columns).map((run) =>
                     run[0].frame === 'Unboxed' ? (
                       <Column column={run[0]} cursor={details.cursor} />
