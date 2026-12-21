@@ -114,5 +114,10 @@ pub fn command_keys(command: Command) -> CommandKeys {
 
 /// Whether some command is pressed with a key.
 pub fn is_bound(key: Key) -> bool {
-    KEY_TABLE.iter().any(|(_, keys)| keys.keys.contains(&key))
+    pressed_by(key).next().is_some()
+}
+
+/// The commands a key presses, in the key table's order.
+pub fn pressed_by(key: Key) -> impl Iterator<Item = Command> {
+    KEY_TABLE.iter().filter(move |(_, keys)| keys.keys.contains(&key)).map(|(command, _)| *command)
 }
