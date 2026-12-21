@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Slow circuit, after the two-line chorus of the 1980s polysynths in its slow mode: the dry sound, full range, on
+//! The Slow circuit, a two-line chorus swept slowly: the dry sound, full range, on
 //! both sides, and on each side a copy from its own 256-stage line, the two lines' clocks swept by one triangle, the
 //! second inverted, so that one copy's delay grows while the other's shrinks.
 //!

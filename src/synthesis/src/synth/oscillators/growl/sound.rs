@@ -26,7 +26,7 @@ const OSC2: usize = 1;
 /// square Osc 2 raises Osc 1's average pitch about 2.4 half steps (3705 A).
 const MOST_FM_OCTAVES: f64 = 0.8;
 /// Drift at full: each oscillator's spread over the weather's long run, in cents, an instrument calibrated decades ago,
-/// so that at its start of 15% it spreads what 3.4 cents at half did, about the measured warm units' one cent over ten
+/// so that at its start of 15% it spreads what 3.4 cents at half did, about the published measurements' one cent over ten
 /// seconds, in which the weather's slowest layers barely move (3730 A).
 const MOST_DRIFT_CENTS: f64 = 11.33;
 /// Drift at full: how far each cycle's pitch may stand from the last, either way, the latch's noisy transistors

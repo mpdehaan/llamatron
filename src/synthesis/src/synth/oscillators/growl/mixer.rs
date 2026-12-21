@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Growl's mixer: the summing op-amp, which passes the levels' sum as it is until it nears a rail, then bends it softly
 //! into it, its lower rail about 30% nearer than its upper, as a 1970s op-amp's output swings unevenly, so that loud
-//! levels gain grit before the filter, even harmonics among it (3726 A; a review of an original: "the mixer distorts at
-//! high signal levels").
+//! levels gain grit before the filter, even harmonics among it (3726 A).
 // Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016) of what the rails take away alone, so
 // that a sum inside the knees passes sample for sample; our own model and implementation.
 

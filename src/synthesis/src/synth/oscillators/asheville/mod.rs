@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Asheville: three oscillators of the classic monosynth's panel, each at a footage or an LFO's speed, mixed with
+//! Asheville: three oscillators, each at a footage or an LFO's speed, mixed with
 //! noise, ring modulation and feedback, and drifting as its circuit warms.
 
 pub(crate) mod oscillator;

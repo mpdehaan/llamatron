@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How a unison of oscillators is detuned and placed between the speakers: the classic seven offsets, and each
+//! How a unison of oscillators is detuned and placed between the speakers: Szabo's seven measured offsets, and each
 //! oscillator's place from left to right, neighbors in tune on opposite sides.
 
 use llamatron_math::constants::units::PAIR;
@@ -15,7 +15,7 @@ const CLASSIC_OFFSETS: [f64; 7] =
     [-0.110_023_13, -0.062_884_39, -0.019_523_56, 0.0, 0.019_912_21, 0.062_165_38, 0.107_452_42];
 const CLASSIC_SCALE: f64 = 0.11;
 
-/// The detuning of the classic seven oscillators, in cents, from flat to sharp, the middle one in tune.
+/// The detuning of Szabo's seven oscillators, in cents, from flat to sharp, the middle one in tune.
 pub(crate) fn classic_cents() -> Vec<f64> {
     CLASSIC_OFFSETS
         .iter()

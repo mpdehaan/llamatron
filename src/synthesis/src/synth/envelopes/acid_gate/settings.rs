@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Acid gate's settings as an object: its Circuit, its Accent and the velocity a step is accented from, and on its
-//! Modded circuit the classic modifications' sweep, decays and soft attack.
+//! Modded circuit its added sweep, decays and soft attack.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -23,7 +23,7 @@ pub(crate) struct AcidGateEnvelope {
 }
 
 impl AcidGateEnvelope {
-    /// A classic modification's setting as the sound reads it: its own on the Modded circuit, and on Stock the
+    /// A setting the Modded circuit adds, as the sound reads it: its own on the Modded circuit, and on Stock the
     /// circuit's own value, its start, whatever is written.
     fn modification(&self, key: &'static Setting<WholeKind>) -> i64 {
         match self.get(&CIRCUIT) {
@@ -32,7 +32,7 @@ impl AcidGateEnvelope {
         }
     }
 
-    /// Whether the classic modifications show: only on the Modded circuit, since on Stock the circuit's own values play.
+    /// Whether the settings the Modded circuit adds show: only on the Modded circuit, since on Stock the circuit's own values play.
     fn is_modded(&self) -> bool {
         self.get(&CIRCUIT) == CircuitRevision::Modded
     }

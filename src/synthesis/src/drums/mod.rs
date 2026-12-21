@@ -4,7 +4,7 @@
 //! The built-in drum machine, MechaDrum: each recipe renders one whole hit from its five knobs, Pitch, Decay, Color, Shape
 //! and Sweep, each 0 to 127, a note's pitch tuning it in half steps from middle C and its velocity brightening it.
 //!
-//! The recipes, a file each, honor the classic drum machines' circuits (.claude/notes/synthesis/QUALITY_RESEARCH.md,
+//! The recipes, a file each, model analog drum circuits (.claude/notes/synthesis/QUALITY_RESEARCH.md,
 //! section 9): a sine resonator swept down for the kicks, detuned tones and snapped noise for the snare, noise bursts for
 //! the clap, six clashing squares for the hats, two squares through a band pass for the cowbell; and two are physical
 //! models: the acoustic tom, a struck circular membrane's modes, and the Karplus-Strong drum, a waveguide whose samples

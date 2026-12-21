@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Drone's Drone mode, after the signal path of a boutique drone module's user guide: a ring of
+//! The sound of Drone's Drone mode: a ring of
 //! oscillators (the swarm, `swarm.rs`) that pull on each other and drift, crossfaded, overdriven on each side into a
 //! band-pass the motion sweeps, a howl at the band's frequency, a clean four-pole low-pass the free-running envelope
 //! moves, a sub divided down from Osc 1, and a stereo side from all-passes (`.claude/notes/synthesis/DRONE.md`).

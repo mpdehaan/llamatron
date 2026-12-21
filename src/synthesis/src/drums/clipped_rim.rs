@@ -23,7 +23,7 @@ const KNEE: f64 = 0.6;
 const LOW_HERTZ: f64 = 229.0;
 const LOW_Q: f64 = 1.58;
 
-// The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
+// The circuit's times and levels are from model909's write-up of a drum circuit (DMDaudio, MIT); the recipe is
 // our own.
 pub(super) fn clipped_rim(strike: &DrumHitInputs) -> Vec<f64> {
     let strike = faster(strike);

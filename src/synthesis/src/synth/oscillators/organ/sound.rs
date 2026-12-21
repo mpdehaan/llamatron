@@ -4,7 +4,7 @@
 //! The sound of the Organ: nine footages of each key read from one bank of 91 wheels, through the drawbars.
 //!
 //! A wheel's turn is a function of the motor's time alone, from where the instrument's seed set it as the song began,
-//! so that every key reading a wheel reads the same wheel, as every key's contacts on the real instrument close on the
+//! so that every key reading a wheel reads the same wheel, as every key's contacts close on the
 //! same busbar. Each key closes its nine contacts at moments a little apart, as Key Click spreads them, each contact
 //! making and breaking a few times as it closes, switching its footage's wheel on wherever the wheel is in its turn, so
 //! that the click is made of the key's own wheels; the bouncing contacts are after setBfree's key click

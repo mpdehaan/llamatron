@@ -9,9 +9,9 @@ use crate::effects::frequency_steps::FrequencySteps;
 pub(super) const LOW_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[20, 30, 45, 60, 80, 100, 150], start: 60 };
 
-/// The low boost's capacitor at each low step, in farads, the low cut's being a thirtieth of it. The classic steps'
-/// are the circuit's own; the steps between them take 33 microfarad-hertz over their hertz, as the classic 30, 60 and
-/// 100 Hz steps nearly do.
+/// The low boost's capacitor at each low step, in farads, the low cut's being a thirtieth of it. The 20, 30, 60
+/// and 100 Hz steps' are the circuit's own; the steps between them take 33 microfarad-hertz over their hertz, as the
+/// 30, 60 and 100 Hz steps nearly do.
 const LOW_CAPACITORS: [f64; 7] = [2.2e-6, 1.1e-6, 7.4e-7, 5.6e-7, 4.2e-7, 3.3e-7, 2.2e-7];
 
 /// The high boost's steps, 8 kHz by default in the middle of them.

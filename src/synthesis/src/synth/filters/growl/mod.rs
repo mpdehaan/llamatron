@@ -30,7 +30,7 @@ const STARTING_DRIVE: i64 = 50;
 pub(crate) static STARTS: StartedSettings =
     StartedSettings::new(STARTING_RESONANCE, STARTING_DRIVE);
 
-/// How a Growl's peak behaves when loud: the original circuit's, or with the clamping diodes that add damping as the
+/// How a Growl's peak behaves when loud: the plain circuit's, or with the clamping diodes that add damping as the
 /// band-pass grows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub(crate) enum GrowlPeak {

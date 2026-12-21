@@ -1,16 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Asheville's oscillators, after the classic three-oscillator ladder monosynth of the 1970s: three free-running
+//! Asheville's oscillators: three free-running
 //! oscillators, each its footage, its wave and its tuning, mixed into a mixer that overloads as it is turned up and that
 //! the output may be looped back into (Feedback), and a white noise source of its own in the mix. Each oscillator is also
 //! a Mod Matrix source, Osc 1 to Osc 3, sounding or not, so that one can be an LFO or an audio-rate modulator of another. Model Classic switches each oscillator among the panel's six waves and a sine; Continuous sweeps one Shape from triangle
-//! through saw and square to a narrow pulse, as the later models do. Drift wanders each oscillator's tuning slowly, its
+//! through saw and square to a narrow pulse. Drift wanders each oscillator's tuning slowly, its
 //! own way, and Character sets how settled the instrument is: Warm, Cold Start (wandering further for its first half
 //! minute, as if just switched on) or Worn (beating more and slipping flat high up). Ring is a mixer channel of its own,
 //! Osc 1 times Osc 2, the clangorous sum and difference tones of a ring modulator; Snap pulls each oscillator's Tune
 //! toward unison, fifths and octaves, after the detuning curve of Plaits' virtual-analog engine (Emilie Gillet, MIT).
-//! Beyond the original, each oscillator has a Sine among its waves, and a Sub, a square one or two octaves under it,
+//! Each oscillator also has a Sine among its waves, and a Sub, a square one or two octaves under it,
 //! mixed in at a Sub level of its own.
 //!
 //! Each wave is made from its oscillator's phase and smoothed at its jumps by a two-sample polyBLEP, after stmlib's
@@ -48,7 +48,7 @@ const FASTER_WANDERING: f64 = 0.4;
 const LOWEST_SUB: f64 = 2.0;
 
 /// The waves of the panel: triangle, the shark tooth (between triangle and saw), saw, reverse saw (Osc 3's), square, and
-/// the wide and narrow pulses; and, beyond the original, a sine.
+/// the wide and narrow pulses; and a sine.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Wave {
     Sine,
@@ -61,7 +61,7 @@ pub(crate) enum Wave {
     NarrowPulse,
 }
 
-/// The wide and narrow pulses' widths, as shares of a cycle, the original panel's.
+/// The wide and narrow pulses' widths, as shares of a cycle.
 const WIDE_WIDTH: f64 = 0.32;
 const NARROW_WIDTH: f64 = 0.16;
 /// How far a pulse's width may be moved, never to nothing.
@@ -392,8 +392,7 @@ impl Asheville {
         }
         // The ring modulator hears Osc 1 and Osc 2 whether or not they sound in the mix themselves.
         mix += state.sides[0] * state.sides[1] * self.ring * MIX_GAIN;
-        // The mixer overloads softly as it is turned up; Feedback loops the last output back into it, as the classic
-        // patch of the output into the external input does.
+        // The mixer overloads softly as it is turned up; Feedback loops the last output back into it.
         let fed = mix + self.feedback * MOST_FEEDBACK * state.last_out;
         let out = (fed * MIXER_PUSH).tanh() / MIXER_PUSH;
         state.last_out = out;

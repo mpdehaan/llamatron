@@ -30,7 +30,7 @@ const SNAP_Q: f64 = 0.7;
 const TONES_LEVEL: f64 = 1.4;
 const NOISE_LEVEL: f64 = 0.5;
 
-// The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
+// The circuit's times and levels are from model909's write-up of a drum circuit (DMDaudio, MIT); the recipe is
 // our own.
 pub(super) fn gated_snare(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);

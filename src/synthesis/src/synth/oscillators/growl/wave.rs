@@ -7,8 +7,8 @@
 //! each climb, and three pulses of fixed width a comparator's whose edges slew, wider at high pitch and short of full
 //! height where a pulse is briefer than an edge, all at one height (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
 //! section 18).
-// The circuit read from an open-hardware clone's schematic (CC-BY-SA 3.0, read for its facts only) and published
-// measurements of three original units; the corrections are the program's polyBLAMP (`dsp/blep.rs`); the model and
+// The circuit read from an open-hardware schematic (CC-BY-SA 3.0, read for its facts only) and published
+// measurements of the circuit; the corrections are the program's polyBLAMP (`dsp/blep.rs`); the model and
 // the implementation are our own.
 
 use crate::dsp::blep::{wide_blamp, JUMP};
@@ -18,7 +18,7 @@ use crate::dsp::HALF;
 const RESET_SECONDS: f64 = 3e-6;
 /// How long the saw's buffer takes to climb its whole swing back after a reset, and the comparator its whole swing at a
 /// pulse's edge, in seconds: a 1970s op-amp's slew of about 0.3 V a microsecond over 10 V and over 26 V, which two fits
-/// of recordings of original units, the saw's reset softened as by a 12 kHz pole and the pulses' edges by 5.5 kHz,
+/// of published recordings, the saw's reset softened as by a 12 kHz pole and the pulses' edges by 5.5 kHz,
 /// both give (3725 A).
 const SAW_SLEW_SECONDS: f64 = 33e-6;
 const EDGE_SLEW_SECONDS: f64 = 80e-6;
@@ -43,7 +43,7 @@ const CORNERS: usize = 2;
 /// How many points of a cycle a wave's steady level is read from.
 const LEVEL_POINTS: usize = 512;
 
-/// The share of a cycle each pulse is high at low pitch, as the measured units' medians: the square, the pulse and the
+/// The share of a cycle each pulse is high at low pitch, as the published measurements' medians: the square, the pulse and the
 /// narrow pulse.
 const SQUARE_WIDTH: f64 = 0.45;
 const PULSE_WIDTH: f64 = 0.2;

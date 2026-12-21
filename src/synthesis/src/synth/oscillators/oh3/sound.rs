@@ -22,9 +22,9 @@ const SQUARE_LEVEL: f64 = 0.5;
 /// The high-pass coupling the oscillator into the filter.
 pub(crate) const COUPLING_HIGHPASS_HZ: f64 = 44.486;
 
-/// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `fillWithSquare303`, the 303 square
+/// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `fillWithSquare303`, the square
 /// table.
-/// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `fillWithSaw303`, the 303 saw
+/// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `fillWithSaw303`, the saw
 /// table.
 /// One cycle of the saw as Open303 draws it: rising from 0 to 1 over the first half, then from -1 to 0.
 pub(crate) fn saw_cycle(length: usize) -> Vec<f64> {

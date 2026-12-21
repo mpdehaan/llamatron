@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Ensemble circuit, after the three-line ensembles of the 1970s divide-down string machines: three lines a third
+//! The Ensemble circuit, a three-line ensemble: three lines a third
 //! of a cycle apart, each swept by a slow drift near 0.6 Hz and a shimmer near 6 Hz, mixed to the two sides with no dry
 //! sound.
 //!
 //! Each sweep is a capacitor's charging curve (a quick rise that flattens, then a drop), rounded by the large capacitor
 //! before the line's clock, so that a line's detune is lopsided over its cycle; the phases are only roughly thirds and
-//! the sizes differ a little, as the filter networks that made the hardware's phases left them. A two-pole low-pass at
+//! the sizes differ a little, as filter networks that make such phases leave them. A two-pole low-pass at
 //! 8.5 kHz comes before the memory and one at 7 kHz after each line. Its lines are read heads the sweeps move, not
 //! clocked lines.
 

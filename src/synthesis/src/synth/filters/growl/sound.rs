@@ -15,7 +15,7 @@
 //! clamping diodes across the band-pass add once it grows past their knee, so that a loud ring is held smaller. The
 //! damping never reaches zero, so that the filter cannot ring on by itself: with the offsets at rest and the rails
 //! taking energy only, ln cosh of the two states never grows (`.claude/notes/synthesis/QUALITY_RESEARCH.md`, 3.21).
-// The circuit read from a clone builder's annotated schematic and an open-hardware board's (CC-BY-SA 3.0, read for its
+// The circuit read from an annotated schematic and an open-hardware board's (CC-BY-SA 3.0, read for its
 // facts only) and the programmable op-amp's public datasheet; the trapezoidal solve after Zavalishin's "The Art of VA
 // Filter Design"; the model and the implementation are our own.
 

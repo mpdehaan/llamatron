@@ -4,7 +4,7 @@
 //! The oscillator parts a voice's Oscillators slot holds, each making the raw sound before the filter and the amp:
 //!
 //! - Basic: up to three band-limited table oscillators, each a waveform, a detune in cents and a level.
-//! - SID: one voice of the classic home computer's chip: a triangle, saw, pulse whose width can sweep, or noise clocked by
+//! - SID: one voice of the 1982 home computer's chip: a triangle, saw, pulse whose width can sweep, or noise clocked by
 //!   the pitch, ring modulated or synced by a second oscillator an interval away, an arpeggio stepped 50 times a second.
 //! - Pocket: one voice of the handheld's chip: a pulse of one of four duties, a drawn wave of 32 steps, or a shift
 //!   register's noise, and its pitch sweep moving the chip's period register 128 times a second.
@@ -1013,8 +1013,8 @@ mod tests {
         }
     }
 
-    /// On every type whose keys sound from one shared source, a bend moves every held key by the same ratio, as the
-    /// hardware's moved masters did: A2 and E4 held together and bent an octave each repeat twice as often.
+    /// On every type whose keys sound from one shared source, a bend moves every held key by the same ratio, as
+    /// moving the shared masters does: A2 and E4 held together and bent an octave each repeat twice as often.
     #[test]
     fn a_bend_moves_every_held_key_by_the_same_ratio() {
         let (a2, e4, octave) = (45.0, 64.0, SEMITONES_AN_OCTAVE);

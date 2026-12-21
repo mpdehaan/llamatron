@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An LFO's Speed and Rate, after the range switch of a modular synthesizer's LFO: the Speed chooses a span of rates, Low,
+//! An LFO's Speed and Rate: the Speed, a range switch, chooses a span of rates, Low,
 //! Medium, High or Very High, the last at audio rate, and the Rate, 0 to 100%, sweeps across it evenly in octaves, so that
 //! each step is a like change at any speed. Its Key ratio sets the rate as a multiple of the note's own frequency instead.
 //! An LFO+ adds the Tempo speed, its Rate a division of the beat that follows the song's tempo.

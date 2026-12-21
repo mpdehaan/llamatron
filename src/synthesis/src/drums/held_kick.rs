@@ -24,7 +24,7 @@ const NOISE_HERTZ: f64 = 513.0;
 const NOISE_FALL: f64 = 0.02;
 const MOST_NOISE: f64 = 0.6;
 
-// The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
+// The circuit's times and levels are from model909's write-up of a drum circuit (DMDaudio, MIT); the recipe is
 // our own.
 pub(super) fn held_kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);

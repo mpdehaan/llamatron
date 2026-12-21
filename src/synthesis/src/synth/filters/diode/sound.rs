@@ -5,8 +5,8 @@
 //! `oscillators/oh3/`.
 //!
 //! Open303 (Copyright (c) 2009 Robin Schmidt, www.rs-met.com, released under the MIT license, which is compatible with
-//! this program's GPL) is an open emulation of the acid bass machine, its constants measured from the circuit. This module
-//! follows its work: the filter, four one-pole stages in a ladder with a
+//! this program's GPL) is open-source code of a diode ladder filter, its constants measured from the circuit. Taken from
+//! it: the filter, four one-pole stages in a ladder with a
 //! high-pass inside its feedback loop, which thins the bass as the resonance rises and keeps the peak singing rather than
 //! booming, with Open303's fitted coefficients and its skew of the resonance; the filter run at four times the sample rate;
 //! the all-pass, high-pass and notch after the filter that the circuit's coupling makes; and the measured mapping of the

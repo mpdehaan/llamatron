@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The acid gate: the acid bass's envelope, its accent swelling the amp; on its Modded circuit the classic
-//! modifications' decays and soft attack are its own.
+//! The acid gate: the acid bass's envelope, its accent swelling the amp; on its Modded circuit its decays and soft
+//! attack are settings of its own.
 
 mod settings;
 mod sound;

@@ -32,10 +32,10 @@ const FIFTH: f64 = 7.0;
 /// four.
 const MOST_WIDTH: f64 = 1.0;
 const WIDTH_A_VOICE: f64 = 0.1;
-/// Where among the classic seven offsets the first ring stands, sharp and flat of the middle.
+/// Where among Szabo's seven offsets the first ring stands, sharp and flat of the middle.
 const CLASSIC_SHARP: usize = 4;
 const CLASSIC_FLAT: usize = 2;
-/// Which of the classic seven offsets each further oscillator takes of Spread, the outermost (the flattest) taking all
+/// Which of Szabo's seven offsets each further oscillator takes of Spread, the outermost (the flattest) taking all
 /// of it: Osc 1's on either side of its pitch, Osc 2's likewise and mirrored, so that no two beat in step.
 const CLASSIC_FLATTEST: usize = 0;
 const CLASSIC_SECOND_FLAT: usize = 1;
@@ -61,7 +61,7 @@ pub(super) struct Swarm {
     /// Each pair's distance from the first, in half steps, and the share of Detune added to it.
     pair_semitones: [f64; MOST_PAIRS],
     detune_shares: [f64; MOST_PAIRS],
-    /// Each oscillator's classic offset in cents that Spread scales, none for the first pair's, and the widest of them,
+    /// Each oscillator's offset of Szabo's in cents that Spread scales, none for the first pair's, and the widest of them,
     /// which takes the whole Spread; and how many times its own weather moves each oscillator.
     spread_offsets: [f64; MOST_VOICES],
     widest: f64,

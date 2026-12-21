@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the drums after the 1983 machine's circuits share: a strike rendered at four times the rate, a fall that speeds
+//! What the drums built from circuit write-ups share: a strike rendered at four times the rate, a fall that speeds
 //! up until it stops, and a rounded triangle.
 
 use super::{DrumHitInputs, PhaseAccumulator};

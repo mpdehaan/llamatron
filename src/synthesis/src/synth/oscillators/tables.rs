@@ -179,14 +179,14 @@ pub(crate) fn shift_register_noise(short: bool) -> Arc<Vec<f32>> {
     Arc::new(values)
 }
 
-/// The bits of the SID-style chip's waveform DAC, and its R-2R ladder's resistor ratio and leakage on the 6581: its 2R
+/// The bits of the SID-style chip's waveform DAC, and its R-2R ladder's resistor ratio and leakage on its first revision: its 2R
 /// resistors are about 2.2 times its R ones rather than 2, and bit 0 has no termination resistor, so the lower bits run
 /// together and the higher ones step unevenly; a switched-off transistor still leaks a little.
 const SID_DAC_BITS: usize = 12;
 const SID_TWO_R_OVER_R: f64 = 2.20;
 const SID_LEAKAGE: f64 = 0.0075;
 
-// The 6581's waveform DAC, after reSID's build_dac_table (dac.cc, Dag Lem, 2010, GPL-2.0-or-later): each bit's voltage
+// The chip's waveform DAC, after reSID's build_dac_table (dac.cc, Dag Lem, 2010, GPL-2.0-or-later): each bit's voltage
 // worked out through the unterminated R-2R ladder by parallel substitution and source transformation, and every word's
 // output the superposition of its bits' voltages. The implementation is our own.
 /// The DAC's output for every 12-bit word, from 0 to 1.
@@ -237,7 +237,7 @@ fn sid_dac() -> Vec<f64> {
 }
 
 /// The SID-style chip's saw and triangle as its oscillator makes them: the 12 top bits of its phase accumulator, the
-/// triangle those bits folded by the top one, each through the 6581's uneven DAC, then band-limited as every table is.
+/// triangle those bits folded by the top one, each through the chip's uneven DAC, then band-limited as every table is.
 pub(crate) fn sid_wave_tables(rate: f64) -> (Tables, Tables) {
     let dac = sid_dac();
     let top = (1usize << SID_DAC_BITS) - 1;
@@ -303,7 +303,7 @@ mod tests {
         assert_eq!(shift_register_noise(true).len(), short_period);
     }
 
-    /// The 6581's DAC is uneven as the chip's is: with no termination resistor, bit 0 alone gives what bit 1 alone gives,
+    /// The chip's DAC is uneven: with no termination resistor, bit 0 alone gives what bit 1 alone gives,
     /// and every bit set reaches the top.
     #[test]
     fn the_sid_dac_runs_its_lowest_bits_together() {

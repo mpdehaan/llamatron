@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp, the last part of a voice before its instrument's effects: Env 1 always opens it, and its type sets how. Clean
 //! is a perfect VCA, today's amp, its Character rounding off and gently saturating the loudest moments as warmer VCAs do,
-//! from none at zero. Transistor is the discrete VCA of the classic monosynths: it warms and squashes the
-//! loudest notes. OTA is the chip VCA of the polysynths and modulars,
+//! from none at zero. Transistor is a discrete transistor VCA: it warms and squashes the
+//! loudest notes. OTA is a VCA of one transconductance chip,
 //! opening exponentially and saturating rounder. Each one's Response sets how Env 1 opens it, from linear to exponential.
 
 pub mod clean;

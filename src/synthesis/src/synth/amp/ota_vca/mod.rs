@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The OTA amp: the chip VCA of the polysynths and modulars, opening exponentially and saturating rounder. Its
+//! The OTA amp: a VCA of one transconductance chip, opening exponentially and saturating rounder. Its
 //! settings are its own circuit's, set only in the file.
 
 pub(crate) mod text;

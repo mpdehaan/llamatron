@@ -29,7 +29,7 @@ const HATS_RISE_SECONDS: f64 = 0.0005;
 const HATS_FIXED_LEVEL: f64 = 0.7;
 const HATS_VELOCITY_LEVEL: f64 = 0.3;
 
-/// The six squares' pitches, in hertz, clashing as the classic metal source's do.
+/// The six squares' pitches, in hertz, in clashing ratios.
 const HAT_PITCHES: [f64; 6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
 
 /// The hats: six clashing squares and noise, band-passed and high-passed, Shape opening a gap at their start.
@@ -38,7 +38,7 @@ pub(super) fn hats(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let scale = HATS_SCALE.value(strike.pitch) * strike.tuning;
     let decay = HATS_DECAY.value(strike.decay);
     let count = length(decay, rate);
-    // Six squares in clashing ratios, naive and so a little aliased, as the digital edge of the classic circuit has it.
+    // Six squares in clashing ratios, naive and so a little aliased: the hats' own digital edge.
     let mut source: Vec<f64> = (0..count)
         .map(|place| {
             let t = place as f64 / rate;

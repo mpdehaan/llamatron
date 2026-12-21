@@ -255,7 +255,7 @@ pub struct CompiledFilter {
     pub(crate) ladder: CompiledLadder,
     /// Growl's own settings: Drive's gains, its unit, seeded by the instrument and scaled by Uneven, and its Peak.
     pub(crate) growl: CompiledGrowl,
-    /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, the classic modification.
+    /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, which the Modded circuit adds.
     pub(crate) fm: f64,
     pub(crate) rate: f64,
 }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Shelf EQ: a low shelf and a high shelf, each lifting or cutting its end from a frequency of its own, gently at
-//! 6 dB an octave as the classic hi-fi tone control does, or firmly at 12 dB. At its defaults it is that tone control,
+//! 6 dB an octave as Baxandall's published tone control does, or firmly at 12 dB. At its defaults it is that tone control,
 //! at 100 Hz and 10 kHz.
 
 pub(crate) mod constants;

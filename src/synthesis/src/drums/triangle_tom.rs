@@ -30,7 +30,7 @@ const NOISE_HERTZ: f64 = 900.0;
 const NOISE_FALL: f64 = 0.03;
 const MOST_NOISE: f64 = 0.8;
 
-// The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
+// The circuit's times and levels are from model909's write-up of a drum circuit (DMDaudio, MIT); the recipe is
 // our own.
 pub(super) fn triangle_tom(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);

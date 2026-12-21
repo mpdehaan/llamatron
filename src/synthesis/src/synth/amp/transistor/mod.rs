@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Transistor amp: the classic monosynths' discrete VCA, warming its loudest notes. Its settings are its own
+//! The Transistor amp: a discrete transistor VCA, warming its loudest notes. Its settings are its own
 //! circuit's, set only in the file.
 
 pub(crate) mod text;

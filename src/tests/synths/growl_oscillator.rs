@@ -376,7 +376,7 @@ fn uneven_changes_nothing_but_the_triangle() {
 }
 
 /// The notes the tracking is heard at, F0 at 22 Hz, A 440 and E8 at 5.3 kHz; the cents each plays off its note, as
-/// the measured units did, and how near each must come.
+/// the published measurements give, and how near each must come.
 const LOWEST_NOTE: f64 = 17.0;
 const TUNED_NOTE: f64 = 69.0;
 const HIGHEST_NOTE: f64 = 112.0;
@@ -460,7 +460,7 @@ fn the_narrow_pulse_widens_at_high_pitch() {
 
 /// How long a drifting note is held, how long each stretch its pitch is read over lasts, in seconds; how far each
 /// oscillator wanders at Drift's start, 15%, its spread at the least and the most and from its highest to its lowest, as the
-/// measured units over ten seconds, and at Drift 0%, at the most, in cents; and how alike the two oscillators' wanders
+/// published measurements over ten seconds, and at Drift 0%, at the most, in cents; and how alike the two oscillators' wanders
 /// may be at the most.
 const DRIFT_SECONDS: f64 = 10.0;
 const DRIFT_STRETCH_SECONDS: f64 = 0.5;
@@ -786,7 +786,7 @@ fn with_full_fm_and_a_narrow_osc_two_osc_one_starts_on_its_pitch() {
 }
 
 /// The notes the slewed waves are heard at, A 880 and C7 at 2 kHz; the saw's harmonic read at A 880, its 16th at 14
-/// kHz, and how far at the least it stands under the 1/n of a jump, in decibels, as the original recordings soften
+/// kHz, and how far at the least it stands under the 1/n of a jump, in decibels, as the published recordings soften
 /// it; the band the pulses' edges are heard in, in hertz, and the share of the saw's energy there, against its
 /// fundamental, that the Square's stands under; and the share of its swing at 220 Hz the Narrow pulse keeps at 2 kHz,
 /// at the most.
@@ -814,7 +814,7 @@ fn wave_heard(wave: &str, note: f64) -> Vec<f64> {
     heard(&a_growl(&[(growl::OSC1_WAVE, text(wave))]), note)
 }
 
-/// A saw at 880 Hz has its top harmonics softened as the original recordings show, its buffer climbing back over
+/// A saw at 880 Hz has its top harmonics softened as the published recordings show, its buffer climbing back over
 /// about 33 µs: its 16th harmonic stands more than 2 dB under a jump's 1/n (3725 A).
 #[test]
 fn a_high_saw_has_its_top_harmonics_softened() {

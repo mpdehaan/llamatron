@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Growl: two oscillators after a duophonic synthesizer's, each five fixed waves from one ramp, Osc 2 detuned and
+//! Growl: two oscillators, each five fixed waves from one ramp, Osc 2 detuned and
 //! frequency-modulating Osc 1, mixed with noise into the filter by an op-amp that bends a loud sum into its uneven
 //! rails.
 

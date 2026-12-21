@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A part's circuit, as the Diode filter and the Acid gate offer it: as it left the factory, or with the classic
-//! modifications that add settings of their own.
+//! A part's circuit, as the Diode filter and the Acid gate offer it: Stock, or Modded, which adds settings of its
+//! own.
 
 use llamatron_core::editing::word::ClosedSet;
 
