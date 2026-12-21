@@ -41,10 +41,13 @@ const SONGS_PICTURE: &str = "Songs dropdown";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
 const PLAYING_STOP: &str = "Arrange playing";
-/// The part whose tab stands its columns in two rows, taller than the glass at the window's least size; more presses of
-/// Down than its tab has fields from its top to its foot; and the end of its stop's name at that size.
+/// The part whose tab stands its columns in two rows, taller than the glass at the window's least size; the last field
+/// of its first row's first column and of its second row's; more presses of Down than its tab has fields; and the end
+/// of its stop's name at that size.
 const TWO_ROWS_PART: &str = "Drone";
-const DOWN_TO_THE_FOOT: usize = 30;
+const FIRST_ROWS_FOOT: &str = "DroneGate";
+const SECOND_ROWS_FOOT: &str = "Sub level";
+const MOST_DOWNS: usize = 30;
 const LEAST_SIZE_STOP: &str = "least size";
 
 /// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it,
@@ -296,14 +299,20 @@ fn a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(
     name: &str,
 ) {
     tour.at_least_size(|tour| {
+        tour.click(FIRST_ROWS_FOOT);
         let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
         let scrolled: UiMarkScroll = tour.ask(&down);
         let is_shown = scrolled.overflows && scrolled.is_right();
         tour.expect(is_shown, format!("{name}'s tab box's scroll mark: {scrolled:?}"));
-        tour.press(&[DOWN; DOWN_TO_THE_FOOT]);
-        let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
-        tour.expect(cursor.is_in_view, format!("{name}'s cursor at the foot: {cursor:?}"));
-        tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
+        for _ in 0..MOST_DOWNS {
+            tour.press(&[DOWN]);
+            let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
+            tour.expect(cursor.is_in_view, format!("{name}'s cursor out of view: {cursor:?}"));
+            if cursor.text.as_deref().is_some_and(|text| text.contains(SECOND_ROWS_FOOT)) {
+                return tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
+            }
+        }
+        tour.fault(format!("Down from {FIRST_ROWS_FOOT} never reaches {SECOND_ROWS_FOOT}"));
     });
 }
 
