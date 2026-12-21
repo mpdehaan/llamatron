@@ -51,7 +51,7 @@ use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
 use crate::dsp::resample::StereoPair;
-use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
+use crate::dsp::smoother::{TwoPoleSmoother, GLIDE_SECONDS};
 use crate::registry::{self, Registered};
 use crate::synth::sound::block::{BYPASS, EFFECT};
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
@@ -76,8 +76,9 @@ pub(crate) enum CompiledEffect {
 
 pub(crate) struct Effect {
     kind: CompiledEffect,
-    /// Its Mix, gliding to where an edit sets it, so that a Mix moved on a ringing tail never clicks.
-    mix: Smoother,
+    /// Its Mix, gliding to where an edit sets it with no corner, so that a Mix moved on a ringing tail, or between a
+    /// dry sound and a wet one far behind it, never clicks.
+    mix: TwoPoleSmoother,
     /// Its make-up gain, as an amplitude, on what it sends out.
     gain: f64,
     /// The place of its block among the instrument's blocks, which an empty one takes too.
@@ -96,8 +97,8 @@ pub(crate) fn compiled(blocks: &[Data], rate: f64) -> Vec<Effect> {
         let Some(entry) = entry(&EFFECT.value_in(spec)) else {
             continue;
         };
-        let mix =
-            Smoother::at(entry.mix.map_or(WHOLE, |mix| share_of(spec, mix)), GLIDE_SECONDS, rate);
+        let mix = entry.mix.map_or(WHOLE, |mix| share_of(spec, mix));
+        let mix = TwoPoleSmoother::at(mix, GLIDE_SECONDS, rate);
         let gain = crate::dsp::decibel_gain(entry.gain_decibels);
         let hearing = if BYPASS.value_in(spec) { Hearing::PassedBy } else { Hearing::Heard };
         let mut settings = spec.clone();

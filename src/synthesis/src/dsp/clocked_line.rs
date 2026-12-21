@@ -11,6 +11,7 @@
 //! Smith's, "Practical Modeling of Bucket-Brigade Device Circuits" (DAFx-10), its strength growing with the stages.
 
 use crate::dsp::delay_line::DelayLine;
+use crate::dsp::edited_filter::{EditedFilter, SampleFilter};
 use crate::dsp::hiss::Hiss;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::saturation::{AntialiasedCurve, SOFT_LIMIT};
@@ -47,6 +48,7 @@ pub(crate) struct LowPassSection {
 }
 
 /// A cascade of low-pass sections, every corner scaled by one factor: how a line's filters darken its copy.
+#[derive(Clone)]
 pub(crate) struct LowPassCascade {
     sections: Vec<Biquad>,
 }
@@ -75,12 +77,35 @@ impl LowPassCascade {
     pub(crate) fn reset(&mut self) {
         self.sections.iter_mut().for_each(Biquad::reset);
     }
+}
+
+impl SampleFilter for LowPassCascade {
+    #[inline]
+    fn process(&mut self, input: f64) -> f64 {
+        LowPassCascade::process(self, input)
+    }
 
     /// Go on from where another cascade of the same sections stands, at this one's own corners.
-    pub(crate) fn carry(&mut self, from: &LowPassCascade) {
+    fn carry(&mut self, from: &LowPassCascade) {
         for (section, old) in self.sections.iter_mut().zip(&from.sections) {
             section.carry(old);
         }
+    }
+
+    fn copy_from(&mut self, from: &LowPassCascade) {
+        for (section, old) in self.sections.iter_mut().zip(&from.sections) {
+            *section = *old;
+        }
+    }
+
+    fn has_same_response(&self, other: &LowPassCascade) -> bool {
+        let same = |(own, theirs): (&Biquad, &Biquad)| own.has_same_coefficients(theirs);
+        self.sections.len() == other.sections.len()
+            && self.sections.iter().zip(&other.sections).all(same)
+    }
+
+    fn reset(&mut self) {
+        LowPassCascade::reset(self);
     }
 }
 
@@ -88,13 +113,13 @@ impl LowPassCascade {
 /// written into one delay memory, which each line reads at its own delay.
 pub(crate) struct LineInput {
     limit: AntialiasedCurve,
-    filter: LowPassCascade,
+    filter: EditedFilter<LowPassCascade>,
     memory: DelayLine,
 }
 
 impl LineInput {
     /// An input stage through its filter, its memory as long as a number of samples.
-    pub(crate) fn new(filter: LowPassCascade, longest: usize) -> LineInput {
+    pub(crate) fn new(filter: EditedFilter<LowPassCascade>, longest: usize) -> LineInput {
         LineInput { limit: AntialiasedCurve::default(), filter, memory: DelayLine::new(longest) }
     }
 
@@ -245,7 +270,7 @@ pub(crate) struct ClockedLine {
     last_in: f64,
     lean: f64,
     hiss: Hiss,
-    output: LowPassCascade,
+    output: EditedFilter<LowPassCascade>,
     offset: OnePoleHighpass,
 }
 
@@ -281,7 +306,7 @@ impl ClockedLine {
             last_in: 0.0,
             lean: 0.0,
             hiss: Hiss::new(design.hiss, rate),
-            output: LowPassCascade::new(design.output, tone, rate),
+            output: EditedFilter::new(LowPassCascade::new(design.output, tone, rate), rate),
             offset: OnePoleHighpass::new(DC_HERTZ, rate),
         }
     }
@@ -319,7 +344,7 @@ impl ClockedLine {
         let last = std::mem::replace(&mut self.last_in, read);
         let chip = chip_curve(last, read, self.square * (1.0 + self.lean * age), self.cube);
         let copy = self.output.process(chip * HEADROOM + self.hiss.process(heard) * age);
-        self.output.flush();
+        self.output.filter_mut().flush();
         self.offset.process(copy)
     }
 

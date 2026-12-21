@@ -73,12 +73,6 @@ fn the_mod_wheel_moved_on_a_held_note_glides_without_a_step() {
     assert!((settled / at_top - 1.0).abs() < SETTLED_WITHIN, "{settled} against {at_top}");
 }
 
-/// The sharpest an edit's glide may turn a held note past CLICK_MARGIN times either sound alone, as a share of the turn
-/// a cut from the old sound to the new makes: a resonant filter's own peak rings a little as its Resonance glides up in
-/// 10 ms (five times either sound alone at full Resonance, thirteen thousand times less than a cut), which a slower
-/// glide would not ring.
-const CLICK_UNDER_CUT: f64 = 1e-3;
-
 /// The settings whose edit on a held note still steps: the Ladder's Drive moved from none, which takes the Ladder from
 /// four times the rate to eight, its halfbands' delay changing as it does, until it is decided whether every Ladder runs
 /// at eight times the rate (about half as costly again on a patch of three voices).
@@ -100,8 +94,7 @@ fn unglided_edit(part: &'static str, part_type: &str, setting: &str) -> Option<S
         tried.with_value(&PlainValue::Whole(highest))?,
     );
     let turns = turns_of_edit(&before, &after);
-    let clicks = turns.can_click() && turns.clicks() && turns.across > CLICK_UNDER_CUT * turns.cut;
-    clicks.then(|| {
+    turns.is_unglided().then(|| {
         format!("{part} {part_type} {setting}: {} against {} alone", turns.across, turns.alone)
     })
 }

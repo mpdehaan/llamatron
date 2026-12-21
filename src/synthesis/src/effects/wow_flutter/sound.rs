@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings;
 use super::settings::WowFlutterEffect;
 use super::{MACHINE, STEREO};
 use crate::dsp::resample::StereoPair;
-use crate::dsp::tape_transport::{Sway, Transports};
+use crate::dsp::tape_transport::{Passing, Sway, Transports};
 
 pub(crate) struct WowFlutter {
     transports: Transports,
@@ -20,7 +20,7 @@ impl WowFlutter {
     pub(crate) fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
         let machine = effect.get(&MACHINE).transport();
         WowFlutter {
-            transports: Transports::new(machine, &effect.movement(), rate),
+            transports: Transports::new(machine, &effect.movement(), Passing::Never, rate),
             sway: if effect.get(&STEREO) { Sway::Apart } else { Sway::Alike },
         }
     }

@@ -213,6 +213,16 @@ const AFTER_EDIT: usize = 2048;
 /// and the echoes and copies its effects then ring with, stay within it; a cut from one to the other does not.
 pub(crate) const CLICK_MARGIN: f64 = 3.0;
 
+/// The sharpest an edit's glide may turn the sound past CLICK_MARGIN times either sound alone, as a share of the turn
+/// a cut from the old sound to the new makes: a resonant filter's own peak rings a little as its Resonance glides up in
+/// 10 ms (five times either sound alone at full Resonance, thirteen thousand times less than a cut), which a slower
+/// glide would not ring.
+const CLICK_UNDER_CUT: f64 = 1e-3;
+
+/// The quietest turn across an edit that can be heard, as a share of full scale: 100 dB under it, where a tape's tail
+/// lets go of its last millionths as its Drive glides (its turn 6e-6 against the tail's own 3e-7).
+const QUIETEST_HEARD_TURN: f64 = 1e-5;
+
 /// The cuts from one sound to the other tried at and after an edit, an eighth of the test note's cycle apart (110 Hz
 /// at 48 kHz), so that one falls where the two sounds stand apart, whatever phase the note started at.
 const CUTS: usize = 4;
@@ -296,6 +306,13 @@ impl EditTurns {
     /// Whether the edit clicks: turns the sound sharper than CLICK_MARGIN times either sound alone.
     pub(crate) fn clicks(&self) -> bool {
         self.across > self.alone * CLICK_MARGIN
+    }
+
+    /// Whether the edit clicks where a cut would, by more than CLICK_UNDER_CUT of the cut's turn and louder than
+    /// QUIETEST_HEARD_TURN: not glided.
+    pub(crate) fn is_unglided(&self) -> bool {
+        let heard = self.across > QUIETEST_HEARD_TURN;
+        self.can_click() && self.clicks() && self.across > CLICK_UNDER_CUT * self.cut && heard
     }
 }
 

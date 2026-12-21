@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The play head's bump: a lift of the bass with a dip on each side of it, at the tape's speed.
 
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{Biquad, DECIBELS_A_DECADE, DECIBEL_BASE};
 
 const MOST_DECIBELS: f64 = 6.0;
@@ -22,7 +23,8 @@ pub(super) struct Bump {
     dip: Biquad,
     ripple: Biquad,
     floor: Biquad,
-    amount: f64,
+    /// How much of the contour is added, gliding from where an edit found it.
+    amount: GlidingValue,
 }
 
 impl Bump {
@@ -34,8 +36,13 @@ impl Bump {
             dip: Biquad::band_pass(hertz * DIP_MULTIPLE, SIDE_QUALITY, rate),
             ripple: Biquad::band_pass(hertz * RIPPLE_MULTIPLE, SIDE_QUALITY, rate),
             floor: Biquad::high_pass(hertz * FLOOR_MULTIPLE, FLOOR_QUALITY, rate),
-            amount: lifted,
+            amount: GlidingValue::new(lifted),
         }
+    }
+
+    /// Glide its amount from where the bump an edit replaces stood, with as much of the edit's move left as given.
+    pub(super) fn glide_from(&mut self, from: &Bump, left: f64) {
+        self.amount.glide_from(from.amount, left);
     }
 
     /// Go on from the states of the bump an edit replaces, keeping its own curve.
@@ -53,14 +60,15 @@ impl Bump {
         self.floor.reset();
     }
 
+    /// One sample through the bump, with an edit's move left as given.
     #[inline]
-    pub(super) fn process(&mut self, input: f64) -> f64 {
+    pub(super) fn process(&mut self, input: f64, edit_left: f64) -> f64 {
         let floored = self.floor.process(input);
         let contour = self.lift.process(floored) - DIP_SHARE * self.dip.process(floored)
             + RIPPLE_SHARE * self.ripple.process(floored);
         for filter in [&mut self.lift, &mut self.dip, &mut self.ripple, &mut self.floor] {
             filter.flush();
         }
-        floored + self.amount * contour
+        floored + self.amount.value(edit_left) * contour
     }
 }

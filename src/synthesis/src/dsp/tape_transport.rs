@@ -5,8 +5,9 @@
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_4, PI, TAU};
 
-use crate::dsp::delay_line::DelayLine;
+use crate::dsp::delay_line::{DelayLine, MOSTLY_LEFT};
 use crate::dsp::resample::StereoPair;
+use crate::dsp::smoother::EditShare;
 use crate::dsp::{Biquad, Random};
 
 /// How many times a second each part turns.
@@ -95,7 +96,25 @@ struct TapePath {
     middle: f64,
     random: Random,
     rate: f64,
+    /// Whether the tape plays what comes in as it comes, nothing moving it, which a Tape with no wow and no flutter
+    /// does, its line still filled so that a movement an edit starts has the tape behind it to read.
+    passing: Passing,
+    /// Where the delay last stood, and where an edit found the delay it replaced, which the read blends from as the
+    /// edit's move runs out; a delay of none is the sound as it comes.
+    last_delay: f64,
+    from_delay: f64,
+    edit: EditShare,
 }
+
+/// Whether a transport nothing moves plays the sound as it comes, or as late as its least delay.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Passing {
+    WhenStill,
+    Never,
+}
+
+/// The delay that is no delay: the sound as it comes in.
+const AS_IT_COMES: f64 = 0.0;
 
 /// A part that turns, and how far it moves the delay, in samples.
 struct Wheel {
@@ -159,10 +178,22 @@ pub(crate) enum Sway {
 }
 
 impl Transports {
-    pub(crate) fn new(machine: &TransportRates, movement: &MotionAmounts, rate: f64) -> Transports {
+    pub(crate) fn new(
+        machine: &TransportRates,
+        movement: &MotionAmounts,
+        passing: Passing,
+        rate: f64,
+    ) -> Transports {
+        let still = movement.wow == 0.0
+            && movement.flutter == 0.0
+            && movement.uneven == 0.0
+            && movement.drift == 0.0
+            && movement.scrape == 0.0
+            && movement.catches == 0.0;
+        let passing = if still { passing } else { Passing::Never };
         Transports {
-            left: TapePath::new(machine, movement, rate),
-            right: TapePath::new(machine, movement, rate),
+            left: TapePath::new(machine, movement, passing, rate),
+            right: TapePath::new(machine, movement, passing, rate),
         }
     }
 
@@ -201,7 +232,12 @@ impl Transports {
 }
 
 impl TapePath {
-    fn new(machine: &TransportRates, movement: &MotionAmounts, rate: f64) -> TapePath {
+    fn new(
+        machine: &TransportRates,
+        movement: &MotionAmounts,
+        passing: Passing,
+        rate: f64,
+    ) -> TapePath {
         let wow = MOST_WOW * movement.wow.powf(WOW_CURVE);
         let flutter = MOST_FLUTTER * movement.flutter.powf(FLUTTER_CURVE);
         let wheel = |turns: f64, deviation: f64| Wheel {
@@ -241,14 +277,22 @@ impl TapePath {
             middle: farthest + MARGIN_SECONDS * rate,
             random: Random::new(LEFT_SEED),
             rate,
+            passing,
+            last_delay: AS_IT_COMES,
+            from_delay: AS_IT_COMES,
+            edit: EditShare::settled(rate),
         };
         transport.seed(LEFT_SEED);
         transport
     }
 
     /// Go on from the path an edit replaces: the tape on it, where each wheel has turned to, the speed's wander, the
-    /// scrape's band and draws, a catch under way and the path's own draws; how far each moves the tape is the edit's.
+    /// scrape's band and draws, a catch under way and the path's own draws; how far each moves the tape is the edit's,
+    /// and the read blends from where the other's delay stood as the edit's move runs out.
     fn carry(&mut self, from: &mut TapePath) {
+        let mostly_old = from.edit.left() > MOSTLY_LEFT;
+        self.from_delay = if mostly_old { from.from_delay } else { from.last_delay };
+        self.edit.start();
         self.line.carry(&mut from.line);
         let wheels = [&mut self.reel, &mut self.roller, &mut self.belt, &mut self.capstan];
         let old_wheels = [&from.reel, &from.roller, &from.belt, &from.capstan];
@@ -283,6 +327,29 @@ impl TapePath {
     #[inline]
     fn process(&mut self, input: f64) -> f64 {
         self.line.push(input);
+        let delay = if self.passing == Passing::WhenStill { AS_IT_COMES } else { self.delay() };
+        let own = self.heard_at(delay, input);
+        self.last_delay = delay;
+        if !self.edit.is_moving() {
+            return own;
+        }
+        let left = self.edit.next_left();
+        own + (self.heard_at(self.from_delay, input) - own) * left
+    }
+
+    /// What the head plays with the tape a delay behind, the sound as it comes at a delay of none.
+    #[inline]
+    fn heard_at(&self, delay: f64, input: f64) -> f64 {
+        if delay == AS_IT_COMES {
+            input
+        } else {
+            self.line.read(delay)
+        }
+    }
+
+    /// Where the tape now stands behind the head, every turning part moving it, in samples.
+    #[inline]
+    fn delay(&mut self) -> f64 {
         let mut delay = self.middle;
         delay += self.reel.sway(&mut self.random, self.rate);
         delay += self.roller.sway(&mut self.random, self.rate);
@@ -292,7 +359,7 @@ impl TapePath {
         delay += self.drift.next(&mut self.random, self.rate);
         delay += self.scrape.next();
         delay += self.catches.next(&mut self.random, self.rate);
-        self.line.read(delay)
+        delay
     }
 }
 

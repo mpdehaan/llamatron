@@ -10,7 +10,8 @@ use super::side::{TapeSample, TapeSide};
 use super::{FLUTTER, HISS, STEREO, WOW};
 use crate::dsp::hiss::TAIL_SECONDS;
 use crate::dsp::resample::StereoPair;
-use crate::dsp::tape_transport::{MotionAmounts, Sway, Transports, STUDIO_REEL};
+use crate::dsp::smoother::{EditShare, SETTLED};
+use crate::dsp::tape_transport::{MotionAmounts, Passing, Sway, Transports, STUDIO_REEL};
 use crate::dsp::PERCENT;
 use crate::effects::sides::Side;
 
@@ -20,10 +21,12 @@ const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
 pub(crate) struct Tape {
     left: TapeSide,
     right: TapeSide,
-    transports: Option<Transports>,
+    transports: Transports,
     sides: TapeSides,
     tail_seconds: f64,
     rate: f64,
+    /// How much of an edit's move is left, which the sides' drive, bump and wear glide through.
+    edit: EditShare,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,7 +50,6 @@ impl Tape {
             flutter: of(effect.get(&FLUTTER)).clamp(0.0, 1.0),
             ..MotionAmounts::default()
         };
-        let moves = movement.wow > 0.0 || movement.flutter > 0.0;
         let hisses = of(effect.get(&HISS)) > 0.0;
         let sides = if effect.get(&STEREO) { TapeSides::Two } else { TapeSides::One };
         let mut left = TapeSide::compiled(effect, rate);
@@ -59,10 +61,11 @@ impl Tape {
         Tape {
             left,
             right,
-            transports: moves.then(|| Transports::new(&STUDIO_REEL, &movement, rate)),
+            transports: Transports::new(&STUDIO_REEL, &movement, Passing::WhenStill, rate),
             sides,
             tail_seconds: if hisses { TAIL_SECONDS } else { MOVEMENT_TAIL_SECONDS },
             rate,
+            edit: EditShare::settled(rate),
         }
     }
 
@@ -78,9 +81,7 @@ impl Tape {
     pub(crate) fn seed(&mut self, number: u64) {
         self.left.seed(number);
         self.right.seed(number);
-        if let Some(transports) = self.transports.as_mut() {
-            transports.seed(number, Sway::Alike);
-        }
+        self.transports.seed(number, Sway::Alike);
     }
 
     /// Play one side of a stereo sound, as a tape whose Stereo is off does after a stereo effect: its one track's
@@ -91,42 +92,48 @@ impl Tape {
         }
     }
 
-    /// Go on from the Tape an edit replaces: each side's states, and its transport where both move the tape.
+    /// Go on from the Tape an edit replaces: each side's states, its drive, bump and wear gliding from where the
+    /// other's stood, and its transport, gliding from where the other's delay stood.
     pub(crate) fn carry(&mut self, from: &mut Tape) {
-        self.left.carry(&from.left);
-        self.right.carry(&from.right);
-        if let (Some(transports), Some(old)) = (self.transports.as_mut(), from.transports.as_mut())
-        {
-            transports.carry(old);
-        }
+        let left = from.edit.left();
+        self.left.carry(&from.left, left);
+        self.right.carry(&from.right, left);
+        self.transports.carry(&mut from.transports);
+        self.edit.start();
     }
 
     pub(crate) fn reset(&mut self) {
         self.left.reset();
         self.right.reset();
-        if let Some(transports) = self.transports.as_mut() {
-            transports.reset();
+        self.transports.reset();
+    }
+
+    /// How much of an edit's move is left at this sample.
+    #[inline]
+    fn edit_left(&mut self) -> f64 {
+        if self.edit.is_moving() {
+            self.edit.next_left()
+        } else {
+            SETTLED
         }
     }
 
     /// One side, as a mono sound plays.
     #[inline]
     pub(crate) fn process(&mut self, input: f64) -> TapeSample {
-        let mut sample = self.left.process(input);
-        if let Some(transports) = self.transports.as_mut() {
-            sample.wet = transports.process(sample.wet);
-        }
+        let edit_left = self.edit_left();
+        let mut sample = self.left.process(input, edit_left);
+        sample.wet = self.transports.process(sample.wet);
         sample
     }
 
     #[inline]
     pub(crate) fn process_sides(&mut self, input: StereoPair) -> TapeStereo {
-        let left = self.left.process(input.left);
-        let right = self.right.process(input.right);
-        let mut wet = StereoPair { left: left.wet, right: right.wet };
-        if let Some(transports) = self.transports.as_mut() {
-            wet = transports.process_sides(wet);
-        }
+        let edit_left = self.edit_left();
+        let left = self.left.process(input.left, edit_left);
+        let right = self.right.process(input.right, edit_left);
+        let wet = StereoPair { left: left.wet, right: right.wet };
+        let wet = self.transports.process_sides(wet);
         let dry = StereoPair { left: left.dry, right: right.dry };
         TapeStereo { wet, dry }
     }
@@ -232,7 +239,7 @@ mod tests {
             let response = |hertz: f64| {
                 let mut bump = Bump::new(machine.bump_hertz, whole, RATE);
                 let out: Vec<f32> = (0..SECOND)
-                    .map(|place| bump.process(sine(hertz, quiet, place)) as f32)
+                    .map(|place| bump.process(sine(hertz, quiet, place), SETTLED) as f32)
                     .collect();
                 let full = std::f64::consts::FRAC_1_SQRT_2 * quiet;
                 decibels(rms(&out[SECOND / 2..]) / full)

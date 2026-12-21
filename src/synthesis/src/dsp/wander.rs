@@ -27,6 +27,12 @@ impl Wander {
         Wander { random, from, to, along, step: hertz / rate }
     }
 
+    /// Go on from where the wander an edit replaces stands and the draws it would make, at this one's own rate.
+    pub(crate) fn carry(&mut self, from: &Wander) {
+        self.random = from.random.clone();
+        (self.from, self.to, self.along) = (from.from, from.to, from.along);
+    }
+
     /// Where it stands, from -1 to 1.
     pub(crate) fn value(&self) -> f64 {
         let eased = HALF - HALF * (PI * self.along).cos();

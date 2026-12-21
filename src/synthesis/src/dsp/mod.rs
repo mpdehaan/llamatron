@@ -9,6 +9,7 @@ pub(crate) mod clocked_line;
 pub(crate) mod cutoff;
 pub(crate) mod delay_line;
 pub(crate) mod ear;
+pub(crate) mod edited_filter;
 pub(crate) mod first_order_shelf;
 pub(crate) mod four_stages;
 pub(crate) mod halfband;
@@ -214,6 +215,12 @@ impl Biquad {
     pub(crate) fn carry(&mut self, from: &Biquad) {
         self.s1 = from.s1;
         self.s2 = from.s2;
+    }
+
+    /// Whether it answers every sound as another does: the same coefficients.
+    pub(crate) fn has_same_coefficients(&self, other: &Biquad) -> bool {
+        let own = [self.b0, self.b1, self.b2, self.a1, self.a2];
+        own == [other.b0, other.b1, other.b2, other.a1, other.a2]
     }
 }
 

@@ -16,6 +16,7 @@ use super::sound::{CONTROL_SAMPLES, LONGEST_SECONDS, SETTING_GLIDE_SECONDS};
 use crate::dsp::clocked_line::{
     ClockedLine, LineDesign, LineInput, LineTiming, LowPassCascade, LowPassSection,
 };
+use crate::dsp::edited_filter::EditedFilter;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::smoother::Smoother;
 use crate::dsp::BUTTERWORTH_FOUR_Q;
@@ -91,7 +92,10 @@ impl TwoLines {
         let timing = LineTiming { rate, control_samples: CONTROL_SAMPLES, longest };
         let line = || ClockedLine::new(&LINE, middle_ticks, tone, timing);
         TwoLines {
-            input: LineInput::new(LowPassCascade::new(INPUT, tone, rate), longest),
+            input: LineInput::new(
+                EditedFilter::new(LowPassCascade::new(INPUT, tone, rate), rate),
+                longest,
+            ),
             lines: [line(), line()],
             sweep: TriangleSweep {
                 phase: START_PHASE,

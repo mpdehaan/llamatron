@@ -6,6 +6,7 @@
 use super::arithmetic::{word_of, Allotment, LowPass, Memory, Region, Triangle, ONE};
 use super::machine_settings::Reverb1Values;
 use super::programs::HALVES;
+use crate::dsp::smoother::{EditShare, GlidingValue};
 
 const VOICES: usize = 4;
 /// Where each voice stands, in samples after the pre-delay, and how long its swing takes.
@@ -30,13 +31,20 @@ pub(super) struct Reverb1Chorus {
     sides: [ChorusSide; HALVES],
     pre_delay: usize,
     swing: i32,
+    /// The swing as set, gliding from where an edit found it, which the word above follows, rounded, a sample at a
+    /// time while the edit's move runs out.
+    swing_set: GlidingValue,
+    edit: EditShare,
 }
 
 impl Reverb1Chorus {
     pub(super) fn new(settings: &Reverb1Values) -> Reverb1Chorus {
         let mut allotment = Allotment::default();
         let reach = FARTHEST + SWING_SAMPLES;
+        let swing = (settings.depth * MOST_SWING) as i32;
         Reverb1Chorus {
+            swing_set: GlidingValue::new(swing as f64),
+            edit: EditShare::settled(super::INNER_RATE),
             memory: Memory::new(),
             sides: std::array::from_fn(|index| ChorusSide {
                 region: allotment.region(super::LONGEST_PRE_DELAY, reach),
@@ -44,13 +52,15 @@ impl Reverb1Chorus {
                 treble: LowPass::new(settings.treble),
             }),
             pre_delay: settings.pre_delay,
-            swing: (settings.depth * MOST_SWING) as i32,
+            swing,
         }
     }
 
-    /// Go on from the chorus an edit replaces: its memory's words taken over, the other taking this one's, and each
-    /// side's voices and treble where they stood.
+    /// Go on from the chorus an edit replaces: its memory's words taken over, the other taking this one's, each
+    /// side's voices and treble where they stood, and its swing gliding from the other's.
     pub(super) fn carry(&mut self, from: &mut Reverb1Chorus) {
+        self.swing_set.glide_from(from.swing_set, from.edit.left());
+        self.edit.start();
         std::mem::swap(&mut self.memory, &mut from.memory);
         for (side, old) in self.sides.iter_mut().zip(&from.sides) {
             side.treble.carry(&old.treble);
@@ -69,6 +79,9 @@ impl Reverb1Chorus {
 
     #[inline]
     pub(super) fn process(&mut self, input: [i32; HALVES]) -> [i32; HALVES] {
+        if self.edit.is_moving() {
+            self.swing = self.swing_set.value(self.edit.next_left()).round() as i32;
+        }
         self.memory.advance();
         let mut heard = [0; HALVES];
         for (index, side) in self.sides.iter_mut().enumerate() {

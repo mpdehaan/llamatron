@@ -14,6 +14,7 @@
 use super::settings::ChorusEffect;
 use super::sound::{CONTROL_SAMPLES, LONGEST_SECONDS, SETTING_GLIDE_SECONDS};
 use crate::dsp::clocked_line::{LineInput, LowPassCascade, LowPassSection};
+use crate::dsp::edited_filter::EditedFilter;
 use crate::dsp::hiss::Hiss;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::smoother::Smoother;
@@ -108,7 +109,7 @@ struct EnsembleLine {
     stray: f64,
     delay: f64,
     delay_step: f64,
-    output: LowPassCascade,
+    output: EditedFilter<LowPassCascade>,
     hiss: Hiss,
 }
 
@@ -147,13 +148,13 @@ impl Ensemble {
                 stray: 0.0,
                 delay: CENTER_SECONDS * rate,
                 delay_step: 0.0,
-                output: LowPassCascade::new(OUTPUT, tone, rate),
+                output: EditedFilter::new(LowPassCascade::new(OUTPUT, tone, rate), rate),
                 hiss: Hiss::new(HISS_AMOUNT, rate),
             }
         });
         Ensemble {
             input: LineInput::new(
-                LowPassCascade::new(INPUT, tone, rate),
+                EditedFilter::new(LowPassCascade::new(INPUT, tone, rate), rate),
                 (LONGEST_SECONDS * rate).ceil() as usize,
             ),
             lines,
@@ -234,7 +235,7 @@ impl Ensemble {
             line.delay += line.delay_step;
             let copy = self.input.read(line.delay) + line.hiss.process(mono) * age;
             *out = line.output.process(copy);
-            line.output.flush();
+            line.output.filter_mut().flush();
         }
         let [left, middle, right] = read;
         StereoPair {

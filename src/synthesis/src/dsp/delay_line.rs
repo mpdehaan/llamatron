@@ -14,6 +14,40 @@ pub(crate) struct DelayLine {
 /// How many samples a reading weighs past the one it falls on.
 const READ_AHEAD: usize = 4;
 
+/// A read point an edit can move, a whole number of samples behind the line's latest: read where it stands, blended
+/// from where the old one read as the edit's move runs out, so that the read head never jumps, and a delay moved far
+/// fades across rather than sweeping the pitch over everything between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ReadPoint {
+    from: usize,
+    to: usize,
+}
+
+/// How much of an edit's move may be left for a read point moved again to blend from where the old blend came from.
+pub(crate) const MOSTLY_LEFT: f64 = 0.5;
+
+impl ReadPoint {
+    /// A read point standing a number of samples behind the latest.
+    pub(crate) fn new(delay: usize) -> ReadPoint {
+        ReadPoint { from: delay, to: delay }
+    }
+
+    /// Blend from where the read point an edit replaces mostly read, with as much of that one's own move left.
+    pub(crate) fn glide_from(&mut self, old: ReadPoint, left: f64) {
+        self.from = if left > MOSTLY_LEFT { old.from } else { old.to };
+    }
+
+    /// The line read a number of samples further back than the point, with an edit's move left as given.
+    #[inline]
+    pub(crate) fn at(self, line: &DelayLine, further: usize, left: f64) -> f64 {
+        let own = line.at(self.to + further);
+        if left == 0.0 || self.from == self.to {
+            return own;
+        }
+        own + (line.at(self.from + further) - own) * left
+    }
+}
+
 impl DelayLine {
     pub(crate) fn new(longest: usize) -> DelayLine {
         let length = (longest + READ_AHEAD).next_power_of_two();
@@ -24,12 +58,19 @@ impl DelayLine {
         self.samples.fill(0.0);
     }
 
-    /// Go on from what the line an edit replaces holds, taking its samples over where the two are as long, the other
-    /// taking this one's, to be thrown away.
+    /// Go on from what the line an edit replaces holds, taking its samples over where it is at least as long, the other
+    /// taking this one's, to be thrown away, so that a read the edit moves in can still blend from where the old one
+    /// read; else copying all of its samples into this longer one, making nothing new.
     pub(crate) fn carry(&mut self, from: &mut DelayLine) {
-        if self.samples.len() == from.samples.len() {
+        if self.samples.len() <= from.samples.len() {
             std::mem::swap(&mut self.samples, &mut from.samples);
+            std::mem::swap(&mut self.mask, &mut from.mask);
             self.latest = from.latest;
+            return;
+        }
+        for ago in 0..self.samples.len().min(from.samples.len()) {
+            let place = (self.latest + self.samples.len() - ago) & self.mask;
+            self.samples[place] = from.at(ago);
         }
     }
 

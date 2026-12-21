@@ -11,6 +11,7 @@ use super::settings::{ChorusCircuit, ChorusEffect};
 use super::two_lines::{self, TwoLines};
 use super::CIRCUIT;
 use crate::dsp::clocked_line::{LowPassCascade, LowPassSection};
+use crate::dsp::edited_filter::SampleFilter;
 use crate::dsp::hiss::TAIL_SECONDS;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};

@@ -5,6 +5,7 @@
 
 use std::f64::consts::TAU;
 
+use crate::dsp::smoother::{GlidingValue, SETTLED};
 use crate::dsp::{flushed, Random};
 
 const NEW_HERTZ: f64 = 22_000.0;
@@ -27,7 +28,8 @@ const SEED_STEP: u64 = 7_907;
 const CONTROL_SAMPLES: usize = 16;
 
 pub(super) struct Wear {
-    amount: f64,
+    /// How worn the tape is, from 0 to 1, gliding from where an edit found it.
+    amount: GlidingValue,
     /// The share of control steps that a dropout begins at.
     chance: f64,
     /// The wavering's draws, the track's own, and the dropouts', the tape's.
@@ -68,7 +70,7 @@ impl Wear {
     pub(super) fn new(amount: f64, dropouts: f64, rate: f64) -> Wear {
         let step = CONTROL_SAMPLES as f64 / rate;
         Wear {
-            amount,
+            amount: GlidingValue::new(amount),
             chance: dropouts * MOST_DROPOUTS_A_SECOND * step,
             random: Random::new(SEED),
             dropout_random: Random::new(DROPOUT_SEED),
@@ -108,14 +110,23 @@ impl Wear {
         (self.random, self.dropout_random) = (from.random.clone(), from.dropout_random.clone());
     }
 
+    /// Glide its amount from where the wear an edit replaces stood, with as much of the edit's move left as given.
+    pub(super) fn glide_from(&mut self, from: &Wear, left: f64) {
+        self.amount.glide_from(from.amount, left);
+    }
+
+    /// One sample through the wear, with an edit's move left as given. New tape passes the sound as it comes, its low
+    /// pass standing on it, so that wear an edit brings in starts from the sound as it was.
     #[inline]
-    pub(super) fn process(&mut self, input: f64) -> f64 {
-        if self.amount == 0.0 && self.chance == 0.0 {
+    pub(super) fn process(&mut self, input: f64, edit_left: f64) -> f64 {
+        let amount = self.amount.value(edit_left);
+        if edit_left == SETTLED && amount == 0.0 && self.chance == 0.0 {
+            self.top = input;
             return input;
         }
         if self.until_worked_out == 0 {
             self.until_worked_out = CONTROL_SAMPLES;
-            self.work_out();
+            self.work_out(amount);
         }
         self.until_worked_out -= 1;
         self.gain += self.gain_step;
@@ -123,15 +134,16 @@ impl Wear {
         self.top * self.gain
     }
 
-    fn work_out(&mut self) {
+    /// The low pass and the gain for the next control step, at an amount of wear.
+    fn work_out(&mut self, amount: f64) {
         let step = CONTROL_SAMPLES as f64 / self.rate;
         self.waver_on(step);
         self.drop_out(step);
         let lift = self.dropout.lift();
-        let octaves = WEAR_OCTAVES * self.amount + DROPOUT_OCTAVES * lift;
+        let octaves = WEAR_OCTAVES * amount + DROPOUT_OCTAVES * lift;
         let hertz = NEW_HERTZ * (-octaves).exp2();
         self.top_share = 1.0 - (-TAU * hertz / self.rate).exp();
-        let wavered = 1.0 - MOST_WAVER * self.amount * self.waver;
+        let wavered = 1.0 - MOST_WAVER * amount * self.waver;
         let target = wavered * (1.0 - DROPOUT_LEVEL * lift);
         self.gain_step = (target - self.gain) / CONTROL_SAMPLES as f64;
     }
@@ -168,7 +180,8 @@ mod tests {
 
     fn played(wear: f64, dropouts: f64, hertz: f64, seconds: usize) -> Vec<f32> {
         let mut worn = Wear::new(wear, dropouts, RATE);
-        (0..seconds * SECOND).map(|place| worn.process(sine(hertz, 1.0, place)) as f32).collect()
+        let at = |place: usize| worn.process(sine(hertz, 1.0, place), SETTLED) as f32;
+        (0..seconds * SECOND).map(at).collect()
     }
 
     #[test]

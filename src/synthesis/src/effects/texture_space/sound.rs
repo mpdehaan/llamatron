@@ -13,10 +13,11 @@ use super::{
     DAMPING, HIGH, HOLD, INTERVAL, KILL, LOW, MILLISECONDS_A_SECOND, MOTION, PACE, PRE_DELAY,
     SHIMMER, SIZE, SYNC,
 };
-use crate::dsp::delay_line::DelayLine;
+use crate::dsp::delay_line::{DelayLine, ReadPoint};
+use crate::dsp::edited_filter::EditedFilter;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::StereoPair;
-use crate::dsp::smoother::Smoother;
+use crate::dsp::smoother::{EditShare, Smoother, SETTLED};
 use crate::dsp::turning_network::{NetworkTuning, RotatingAllpass, TurningNetwork};
 use crate::dsp::{
     decibel_gain, Biquad, Random, BUTTERWORTH_Q, FIRST_TEMPO, GOLDEN_GAMMA, HALF, OCTAVE, PERCENT,
@@ -100,13 +101,14 @@ pub(crate) struct TextureSpace {
     input_cuts: [Biquad; SIDES],
     feed: Smoother,
     pre: [DelayLine; SIDES],
-    pre_length: usize,
-    pre_delay: usize,
+    pre_delay: ReadPoint,
     diffusers: [[RotatingAllpass; DIFFUSERS]; SIDES],
     swell: Option<Swell>,
-    lows: [FirstOrderShelf; SIDES],
-    low_gain: f64,
-    highs: [FirstOrderShelf; SIDES],
+    /// The Low level's shelf with its gain after it, and the High level's shelf.
+    lows: [EditedFilter<FirstOrderShelf>; SIDES],
+    highs: [EditedFilter<FirstOrderShelf>; SIDES],
+    /// How much of an edit's move is left, which its pre-delay's read glides through.
+    edit: EditShare,
     /// Hold and Kill as set, each as a share of its knob's turn, and what the Mod Matrix moves them by.
     hold_set: f64,
     kill_set: f64,
@@ -143,11 +145,11 @@ impl TextureSpace {
             })
         });
         let low_gain = decibel_gain(effect.get(&LOW) as f64);
-        let lows =
-            [(); SIDES].map(|_| FirstOrderShelf::new(high_shelf(LOW_HERTZ, 1.0 / low_gain), rate));
-        let high_gain = decibel_gain(effect.get(&HIGH) as f64);
-        let highs =
-            [(); SIDES].map(|_| FirstOrderShelf::new(high_shelf(HIGH_HERTZ, high_gain), rate));
+        let shelf = |corners: ShelfCorners| {
+            [(); SIDES].map(|_| EditedFilter::new(FirstOrderShelf::new(corners, rate), rate))
+        };
+        let lows = shelf(high_shelf(LOW_HERTZ, 1.0 / low_gain)).map(|low| low.with_level(low_gain));
+        let highs = shelf(high_shelf(HIGH_HERTZ, decibel_gain(effect.get(&HIGH) as f64)));
         let gone = decay_seconds * GONE_DECIBELS / DECAY_DECIBELS;
         let tail = ((gone + network.longest_trip_seconds()) * rate) as usize + pre_length;
         let mut space = TextureSpace {
@@ -156,13 +158,12 @@ impl TextureSpace {
                 .map(|_| Biquad::high_pass(INPUT_CUT_HERTZ, BUTTERWORTH_Q, rate)),
             feed: Smoother::at(1.0, FEED_SECONDS, rate),
             pre: [(); SIDES].map(|_| DelayLine::new(pre_length)),
-            pre_length,
-            pre_delay,
+            pre_delay: ReadPoint::new(pre_delay),
             diffusers,
             swell,
             lows,
-            low_gain,
             highs,
+            edit: EditShare::settled(rate),
             hold_set: toggle_place(effect.get(&HOLD)),
             kill_set: toggle_place(effect.get(&KILL)),
             hold_moved: 0.0,
@@ -205,11 +206,19 @@ impl TextureSpace {
     }
 
     /// Go on from the Texture Space an edit replaces, its sound taken over whole where its sizes are the same, so that
-    /// a setting moved while it sounds, Hold among them, leaves the tail as it was.
+    /// a setting moved while it sounds, Hold among them, leaves the tail as it was; its pre-delay's sound taken over at
+    /// any length, its read and its Low and High levels gliding from where the other's stood.
     pub(crate) fn carry(&mut self, from: &mut TextureSpace) {
+        let left = from.edit.left();
+        self.pre_delay.glide_from(from.pre_delay, left);
+        self.edit.start();
         self.network.carry(&mut from.network);
-        if self.pre_length == from.pre_length {
-            std::mem::swap(&mut self.pre, &mut from.pre);
+        for (line, old) in self.pre.iter_mut().zip(from.pre.iter_mut()) {
+            line.carry(old);
+        }
+        let shelves = self.lows.iter_mut().chain(self.highs.iter_mut());
+        for (shelf, old) in shelves.zip(from.lows.iter().chain(from.highs.iter())) {
+            shelf.carry(old);
         }
         if self
             .diffusers
@@ -241,13 +250,17 @@ impl TextureSpace {
 
     #[inline]
     pub(crate) fn process(&mut self, input: StereoPair) -> StereoPair {
+        let edit_left = if self.edit.is_moving() { self.edit.next_left() } else { SETTLED };
         self.feed.advance();
         let feed = self.feed.value();
         self.pre[0].push(self.input_cuts[0].process(input.left) * feed);
         self.pre[1].push(self.input_cuts[1].process(input.right) * feed);
         let mut taken = match self.swell.as_ref() {
             Some(swell) => [swell.tapped(&self.pre[0], 0), swell.tapped(&self.pre[1], 1)],
-            None => [self.pre[0].at(self.pre_delay), self.pre[1].at(self.pre_delay)],
+            None => [
+                self.pre_delay.at(&self.pre[0], 0, edit_left),
+                self.pre_delay.at(&self.pre[1], 0, edit_left),
+            ],
         };
         for (side, sound) in taken.iter_mut().enumerate() {
             for diffuser in self.diffusers[side].iter_mut() {
@@ -255,9 +268,9 @@ impl TextureSpace {
             }
         }
         let (left, right) = self.network.process(taken[0], taken[1]);
-        let shaped = |low: &mut FirstOrderShelf, high: &mut FirstOrderShelf, sound: f64| {
-            high.process(low.process(sound * LEVEL) * self.low_gain)
-        };
+        let shaped = |low: &mut EditedFilter<FirstOrderShelf>,
+                      high: &mut EditedFilter<FirstOrderShelf>,
+                      sound: f64| { high.process(low.process(sound * LEVEL)) };
         let [low_left, low_right] = &mut self.lows;
         let [high_left, high_right] = &mut self.highs;
         StereoPair {

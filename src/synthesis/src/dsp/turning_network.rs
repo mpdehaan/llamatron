@@ -19,6 +19,7 @@ use std::f64::consts::{LN_10, PI};
 
 use super::delay_line::DelayLine;
 use super::pitch_shifter::PitchShifter;
+use super::smoother::{EditShare, GlidingValue, SETTLED};
 use super::wander::Wander;
 use super::{flushed, Random, GOLDEN_GAMMA, HALF};
 
@@ -191,8 +192,12 @@ pub(crate) struct TurningNetwork {
     tuning: NetworkTuning,
     rate: f64,
     low_share: f64,
-    /// How far the reads move at most, in samples.
-    depth: f64,
+    /// How far the reads move at most, in samples, and the shimmer's share as set, each gliding from where an edit
+    /// found it, a control step at a time, as much of the edit's move left as `edit_left` says.
+    depth: GlidingValue,
+    shimmer_set: GlidingValue,
+    edit: EditShare,
+    edit_left: f64,
     /// How far it holds, from 0 to 1, and where it glides to.
     hold: f64,
     hold_target: f64,
@@ -224,10 +229,13 @@ impl TurningNetwork {
             lines,
             pairs,
             shifted,
+            shimmer_set: GlidingValue::new(tuning.shimmer),
             tuning,
             rate,
             low_share,
-            depth,
+            depth: GlidingValue::new(depth),
+            edit: EditShare::settled(rate / CONTROL as f64),
+            edit_left: SETTLED,
             hold: 0.0,
             hold_target: 0.0,
             trim: 1.0,
@@ -280,7 +288,9 @@ impl TurningNetwork {
     }
 
     /// Take over another network's sound and motion whole where both are the same size, so that a setting moved while
-    /// it sounds makes no gap; the other is thrown away after.
+    /// it sounds makes no gap; the other is thrown away after. Its reads, turns and shimmer go on from where the
+    /// other's stood and ramp from there, their depth and share gliding from the other's; its shifters go on where
+    /// they shift alike; only its lines' losses stand at once at its own.
     pub(crate) fn carry(&mut self, from: &mut TurningNetwork) {
         if line_lengths(self.tuning.size, self.rate) != line_lengths(from.tuning.size, from.rate) {
             return;
@@ -288,17 +298,36 @@ impl TurningNetwork {
         for (line, old) in self.lines.iter_mut().zip(from.lines.iter_mut()) {
             std::mem::swap(&mut line.allpass, &mut old.allpass);
             std::mem::swap(&mut line.delay, &mut old.delay);
+            if let (Some(read), Some(old_read)) = (line.read.as_mut(), old.read.as_ref()) {
+                read.wander.carry(&old_read.wander);
+                (read.place, read.step, read.last) = (old_read.place, old_read.step, old_read.last);
+            }
             line.damped = old.damped;
             line.low = old.low;
-            if let (Some(read), Some(old_read)) = (line.read.as_mut(), old.read.as_mut()) {
-                read.last = old_read.last;
-            }
         }
-        std::mem::swap(&mut self.pairs, &mut from.pairs);
+        for (pair, old) in self.pairs.iter_mut().zip(&from.pairs) {
+            pair.wander.carry(&old.wander);
+            (pair.cosine, pair.sine) = (old.cosine, old.sine);
+            (pair.cosine_step, pair.sine_step) = (old.cosine_step, old.sine_step);
+        }
+        let shifts_alike = self.tuning.shift_ratios == from.tuning.shift_ratios
+            && self.tuning.grain_seconds == from.tuning.grain_seconds;
+        if shifts_alike {
+            std::mem::swap(&mut self.shifted, &mut from.shifted);
+        }
         self.hold = from.hold;
         self.trim = from.trim;
         self.shimmer_trim = from.shimmer_trim;
-        self.settle();
+        (self.shimmer, self.shimmer_step) = (from.shimmer, from.shimmer_step);
+        (self.countdown, self.energy) = (from.countdown, from.energy);
+        self.depth.glide_from(from.depth, from.edit_left);
+        self.shimmer_set.glide_from(from.shimmer_set, from.edit_left);
+        self.edit.start();
+        self.edit_left = self.edit.left();
+        let letting = 1.0 - self.hold;
+        for line in self.lines.iter_mut() {
+            line.tune(letting, self.trim, self.tuning.high_decay_ratio);
+        }
     }
 
     pub(crate) fn reset(&mut self) {
@@ -364,6 +393,9 @@ impl TurningNetwork {
             self.reset();
         }
         self.govern(mean);
+        if self.edit.is_moving() {
+            self.edit_left = self.edit.next_left();
+        }
         let glide = CONTROL as f64 / (HOLD_SECONDS * self.rate);
         self.hold = if self.hold < self.hold_target {
             (self.hold + glide).min(self.hold_target)
@@ -395,7 +427,8 @@ impl TurningNetwork {
             line.tune(letting, self.trim, self.tuning.high_decay_ratio);
             if let Some(read) = line.read.as_mut() {
                 read.wander.advance(samples * letting);
-                let target = read_place(line.length, self.depth, read.wander.value());
+                let depth = self.depth.value(self.edit_left);
+                let target = read_place(line.length, depth, read.wander.value());
                 read.step = (target - read.place) / samples;
             }
         }
@@ -405,7 +438,7 @@ impl TurningNetwork {
             pair.cosine_step = (angle.cos() - pair.cosine) / samples;
             pair.sine_step = (angle.sin() - pair.sine) / samples;
         }
-        let shimmer = self.tuning.shimmer * self.shimmer_trim * letting;
+        let shimmer = self.shimmer_set.value(self.edit_left) * self.shimmer_trim * letting;
         self.shimmer_step = (shimmer - self.shimmer) / samples;
     }
 
@@ -415,7 +448,8 @@ impl TurningNetwork {
         for line in self.lines.iter_mut() {
             line.tune(letting, self.trim, self.tuning.high_decay_ratio);
             if let Some(read) = line.read.as_mut() {
-                read.place = read_place(line.length, self.depth, read.wander.value());
+                read.place =
+                    read_place(line.length, self.depth.value(SETTLED), read.wander.value());
                 read.step = 0.0;
             }
         }

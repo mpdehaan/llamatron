@@ -12,6 +12,8 @@ use llamatron_backend::constants::wire::{TEMPO_TENTHS, VALUE_PART};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
 use llamatron_synthesis::constants::spec::{
@@ -19,9 +21,11 @@ use llamatron_synthesis::constants::spec::{
 };
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::effects;
+use llamatron_synthesis::effects::texture_space::constants as texture_space;
 use llamatron_synthesis::synth::oscillators::drone::constants as drone;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
-use llamatron_tests::sounds::{list, sent_spec};
+use llamatron_synthesis::synth::sound::editor as sound_editor;
+use llamatron_tests::sounds::{list, moved, sent_spec, shown_rows};
 
 use crate::synths::testing::{
     differs, edit_turns, energy_of, instrument, route, sound, text, typed, whole, EditPlayings,
@@ -39,7 +43,7 @@ const MOD_WHEEL: f64 = 1.0;
 const WHEEL_VALUE: f64 = 100.0;
 
 /// Whether the chord is held through the edit, or let go before it, so that only what the effects still ring is heard.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Chord {
     Held,
     LetGo,
@@ -184,8 +188,12 @@ fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
 /// An instrument whose notes end at once when let go, through one effect at a Mix, so that only the effect rings
 /// after.
 fn ringing_through(effect: &str, mix: i128) -> Instrument {
+    ending_at_once_through(sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]))
+}
+
+/// An instrument whose notes end at once when let go, through one effect block.
+fn ending_at_once_through(block: Data) -> Instrument {
     let at_once = 0;
-    let block = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]);
     let ending_at_once = sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
     instrument(sound(&[(EFFECTS, list(vec![block])), (ENVELOPES, list(vec![ending_at_once]))]))
 }
@@ -221,25 +229,167 @@ fn every_effects_mix_moved_while_it_rings_glides_without_a_click() {
     assert!(clicking.is_empty(), "{clicking:#?}");
 }
 
+/// A setting of a number of an effect as it is tried: the effect's block at full Mix, in the company of the first of
+/// its choices the setting shows with (an analog delay's Wow shows only in the Analog mode), the setting, its row and
+/// its range.
+struct EffectTrial {
+    effect: &'static str,
+    block: Data,
+    setting: &'static str,
+    key: RowIndex,
+    range: (i64, i64),
+    editor: SavedObjectAccess,
+}
+
+impl EffectTrial {
+    /// Every setting of a number of an effect, each tried once: in the block at its defaults where it shows there,
+    /// else at the first choice of a setting of choices it shows with.
+    fn every_one_of(effect: &'static str) -> Vec<EffectTrial> {
+        let Some(editor) = sound_editor(EFFECTS, effect) else {
+            return Vec::new();
+        };
+        let mut trials: Vec<EffectTrial> = Vec::new();
+        let rows = companies(effect, FULL_MIX).into_iter().flat_map(|block| {
+            let rows = shown_rows(&editor, &block);
+            rows.into_iter().map(move |row| (block.clone(), row))
+        });
+        for (block, row) in rows {
+            let (Some(setting), Some(range)) = (row.facts.setting, row.facts.range) else {
+                continue;
+            };
+            if trials.iter().any(|trial| trial.setting == setting) {
+                continue;
+            }
+            trials.push(EffectTrial { effect, block, setting, key: row.key, range, editor });
+        }
+        trials
+    }
+
+    /// What is wrong with an edit of the setting from the lowest of its range to the highest while a chord is held or
+    /// rings after it is let go: a click, where a cut from the old sound to the new would click.
+    fn unglided_edit(&self, chord: Chord, way: EditDirection) -> Option<String> {
+        if steps_at_an_edit(self.effect, self.setting) {
+            return None;
+        }
+        let (lowest, highest) = self.range;
+        let at = |value: i64| {
+            stored(&self.editor, &self.block, self.key, &PlainValue::Whole(value))
+                .map(ending_at_once_through)
+        };
+        let (from, to) =
+            if way == EditDirection::Up { (lowest, highest) } else { (highest, lowest) };
+        let (before, after) = (at(from)?, at(to)?);
+        let edited = played_with(&before, Some(&after), chord);
+        let unedited = played_with(&before, None, chord);
+        let edited_alone = played_with(&after, None, chord);
+        let turns = edit_turns(&EditPlayings {
+            edited: &edited,
+            unedited: &unedited,
+            edited_alone: &edited_alone,
+            edit: CHUNKS_BEFORE * CHUNK,
+        });
+        let (effect, setting) = (self.effect, self.setting);
+        turns.is_unglided().then(|| {
+            let (across, alone) = (turns.across, turns.alone);
+            format!("{effect} {setting} {from} to {to} {chord:?}: {across} against {alone} alone")
+        })
+    }
+}
+
+/// Which way an edit moves a setting: from the lowest of its range to the highest, or back.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EditDirection {
+    Up,
+    Down,
+}
+
+/// An effect's Mix at its fullest.
+const FULL_MIX: i128 = 100;
+
+/// An effect's block at a Mix in every company it is tried in: at its defaults, and at each choice of each of its
+/// settings of choices, as the page stores it (an analog delay's start in the Analog mode).
+fn companies(effect: &str, mix: i128) -> Vec<Data> {
+    let plain = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]);
+    let Some(editor) = sound_editor(EFFECTS, effect) else {
+        return vec![plain];
+    };
+    let mut blocks = vec![plain.clone()];
+    for row in shown_rows(&editor, &plain).iter().filter(|row| row.facts.choices.is_some()) {
+        let values = moved(&row.facts);
+        blocks.extend(values.iter().filter_map(|value| stored(&editor, &plain, row.key, value)));
+    }
+    blocks
+}
+
+/// The effects' settings whose edit while they sound still steps: Texture Space's Size, which builds its lines anew at
+/// other lengths, its tail starting again, until its lines are kept at their full length and each read glides from its
+/// old length to its new.
+fn steps_at_an_edit(effect: &str, setting: &str) -> bool {
+    matches!((effect, setting), (texture_space::NAME, texture_space::SIZE))
+}
+
+/// An effect's block with one of its rows at a value, as the page stores it; None where the effect refuses the value.
+fn stored(
+    editor: &SavedObjectAccess,
+    block: &Data,
+    key: RowIndex,
+    value: &PlainValue,
+) -> Option<Data> {
+    let changed = (editor.store)(block, &Data::Null, key, value).ok()?;
+    let mut moved = block.clone();
+    moved.set_all(&changed);
+    Some(moved)
+}
+
+/// Every setting of a number of every effect, walked from its registry, edited from the lowest of its range to the
+/// highest and back while a chord is held and while it rings after the chord is let go, glides there: no delay's read point
+/// jumps, no echo or tail starts again from silence, and the sound turns no sharper across the edit than CLICK_MARGIN
+/// times either sound alone, or a thousandth of what a cut from the old sound to the new makes, where a cut clicks.
+/// The settings are tried side by side, one thread a setting.
+#[test]
+fn every_effect_setting_edited_while_it_sounds_glides_without_a_click() {
+    let trials: Vec<EffectTrial> =
+        effects::REGISTRY.iter().flat_map(|entry| EffectTrial::every_one_of(entry.name)).collect();
+    let failures: Vec<String> = std::thread::scope(|scope| {
+        let running: Vec<_> = trials
+            .iter()
+            .flat_map(|trial| [(trial, Chord::Held), (trial, Chord::LetGo)])
+            .flat_map(|(trial, chord)| {
+                [EditDirection::Up, EditDirection::Down].map(|way| (trial, chord, way))
+            })
+            .map(|(trial, chord, way)| scope.spawn(move || trial.unglided_edit(chord, way)))
+            .collect();
+        running
+            .into_iter()
+            .filter_map(|thread| thread.join().expect("a trial runs to its end"))
+            .collect()
+    });
+    assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
+}
+
 /// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps
 /// about four fifths of it, a tail started again from silence almost none.
 const LEAST_TAIL_SHARE: f64 = 0.5;
 
-/// Every effect, walked from its registry, edited while it still rings after a chord is let go goes on from its sound:
-/// with its Mix moved from all to nine tenths, its echoes or its tail ring on through the edit, about nine tenths as
-/// loud, never cut.
+/// Every effect, walked from its registry in every company it is tried in (an analog delay's bucket chain among them),
+/// edited while it still rings after a chord is let go goes on from its sound: with its Mix moved from all to nine
+/// tenths, its echoes or its tail ring on through the edit, about nine tenths as loud, never cut.
 #[test]
 fn every_effect_edited_while_it_rings_rings_on() {
-    let (all, nine_tenths) = (100, 90);
+    let nine_tenths = 90;
     let edit = CHUNKS_BEFORE * CHUNK;
     for effect in effects::REGISTRY.iter().map(|entry| entry.name) {
-        let (before, after) = (ringing_through(effect, all), ringing_through(effect, nine_tenths));
-        let unedited = played_with(&before, None, Chord::LetGo);
-        let edited = played_with(&before, Some(&after), Chord::LetGo);
-        let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
-        assert!(
-            edited_tail >= LEAST_TAIL_SHARE * tail,
-            "{effect} rings on: {edited_tail} of {tail}"
-        );
+        let pairs = companies(effect, FULL_MIX).into_iter().zip(companies(effect, nine_tenths));
+        for (all, less) in pairs {
+            let company = all.as_written();
+            let (before, after) = (ending_at_once_through(all), ending_at_once_through(less));
+            let unedited = played_with(&before, None, Chord::LetGo);
+            let edited = played_with(&before, Some(&after), Chord::LetGo);
+            let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));
+            assert!(
+                edited_tail >= LEAST_TAIL_SHARE * tail,
+                "{effect} as {company} rings on: {edited_tail} of {tail}"
+            );
+        }
     }
 }

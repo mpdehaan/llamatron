@@ -75,48 +75,125 @@ impl Smoother {
     }
 }
 
+/// How many smoothers a two-pole smoother runs through in a row, each for its share of the glide's time.
+const TWO_POLE_STAGES: f64 = 2.0;
+
+/// A value gliding toward its target through two of the shared smoothers in a row, each taking half the time, so that
+/// it leaves where it stood with no corner, which a level moved straight after a held sine would make heard.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct TwoPoleSmoother {
+    first: Smoother,
+    second: Smoother,
+}
+
+impl TwoPoleSmoother {
+    /// A value standing at a place, which glides to a new target in about a time, in seconds, at a sample rate.
+    pub(crate) fn at(value: f64, seconds: f64, rate: f64) -> TwoPoleSmoother {
+        let stage = Smoother::at(value, seconds / TWO_POLE_STAGES, rate);
+        TwoPoleSmoother { first: stage, second: stage }
+    }
+
+    /// Where it now stands.
+    #[inline]
+    pub(crate) fn value(&self) -> f64 {
+        self.second.value()
+    }
+
+    /// Stand at a place at once, still gliding to its target from there.
+    pub(crate) fn stand_at(&mut self, value: f64) {
+        self.first.value = value;
+        self.second.value = value;
+    }
+
+    /// Whether it is still on its way.
+    #[inline]
+    pub(crate) fn is_moving(&self) -> bool {
+        self.first.is_moving() || self.second.is_moving()
+    }
+
+    /// One sample's glide, and where it then stands.
+    #[inline]
+    pub(crate) fn next_value(&mut self) -> f64 {
+        self.second.set_target(self.first.next_value());
+        self.second.next_value()
+    }
+
+    /// Stand where another one stands, and move as it moves, keeping its own target, so that it glides on from there.
+    pub(crate) fn carry(&mut self, from: &TwoPoleSmoother) {
+        self.first.carry(&from.first);
+        self.second.carry(&from.second);
+    }
+}
+
+/// How much of an edit's move is still to go, a sample at a time: all of it as the edit is taken, gliding to none in
+/// the shared glide's time with no corner. A part an edit moves reads it where a value would jump, to blend from where
+/// the old one stood (a delay's read point, a gain) to its own.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct EditShare {
+    left: TwoPoleSmoother,
+}
+
+impl EditShare {
+    /// No edit's move left, at a sample rate.
+    pub(crate) fn settled(rate: f64) -> EditShare {
+        EditShare { left: TwoPoleSmoother::at(SETTLED, GLIDE_SECONDS, rate) }
+    }
+
+    /// Start again as an edit is taken: all of its move still to go.
+    pub(crate) fn start(&mut self) {
+        self.left.stand_at(1.0);
+    }
+
+    /// How much is still to go after the last sample.
+    #[inline]
+    pub(crate) fn left(&self) -> f64 {
+        self.left.value()
+    }
+
+    /// Whether some of an edit's move is still to go.
+    #[inline]
+    pub(crate) fn is_moving(&self) -> bool {
+        self.left.is_moving()
+    }
+
+    /// One sample's glide, and how much is then still to go.
+    #[inline]
+    pub(crate) fn next_left(&mut self) -> f64 {
+        self.left.next_value()
+    }
+}
+
 /// No edit's move left: what a value reads where no edit glides it.
 pub const SETTLED: f64 = 0.0;
 
-/// How much of an edit's move the values it moved have still to go, a sample at a time through the chunk: all of it as
-/// the edit is taken, gliding to none through two of the shared smoothers in a row, each taking half the glide's time,
-/// so that the values leave where they stood with no corner, which a level moved straight after a held sine would make
-/// heard. An instrument has one, which every part it plays reads.
+/// How much of an edit's move the values it moved have still to go, a sample at a time through the chunk, as an edit
+/// share works it out. An instrument has one, which every part it plays reads.
 pub struct EditGlide {
-    first: Smoother,
-    second: Smoother,
+    share: EditShare,
     now: Vec<f64>,
-    rate: f64,
 }
-
-/// How many smoothers the edit glide runs through in a row, each for its share of the glide's time.
-const EDIT_GLIDE_STAGES: f64 = 2.0;
 
 impl EditGlide {
     /// A glide with no edit's move left, at a sample rate.
     pub fn settled(rate: f64) -> EditGlide {
-        let stage = Smoother::at(SETTLED, GLIDE_SECONDS / EDIT_GLIDE_STAGES, rate);
-        EditGlide { first: stage, second: stage, now: vec![SETTLED; MOST_FRAMES], rate }
+        EditGlide { share: EditShare::settled(rate), now: vec![SETTLED; MOST_FRAMES] }
     }
 
     /// Start again as an edit is taken: all of its move still to go.
     pub fn start(&mut self) {
-        let whole_move = Smoother::at(1.0, GLIDE_SECONDS / EDIT_GLIDE_STAGES, self.rate);
-        self.first.carry(&whole_move);
-        self.second.carry(&whole_move);
+        self.share.start();
     }
 
     /// How much is still to go after the last sample worked out.
     pub fn left(&self) -> f64 {
-        self.second.value()
+        self.share.left()
     }
 
     /// Work out a part of the chunk, its places from where the last part ended.
     pub fn advance(&mut self, part: Range<usize>) {
         let part = part.start.min(MOST_FRAMES)..part.end.min(MOST_FRAMES);
         for left in &mut self.now[part] {
-            self.second.set_target(self.first.next_value());
-            *left = self.second.next_value();
+            *left = self.share.next_left();
         }
     }
 

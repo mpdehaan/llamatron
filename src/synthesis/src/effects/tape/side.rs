@@ -18,6 +18,7 @@ use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::hiss::Hiss;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, PERCENT};
 use crate::effects::sides::Side;
 
@@ -74,7 +75,8 @@ pub(super) const FAST: TapeSpeedValues = TapeSpeedValues {
 };
 
 pub(super) struct TapeSide {
-    drive: f64,
+    /// How hard the tape is pushed, as a gain, gliding from where an edit found it.
+    drive: GlidingValue,
     bass: FirstOrderShelf,
     bass_undone: FirstOrderShelf,
     treble: FirstOrderShelf,
@@ -135,7 +137,7 @@ impl TapeSide {
         let bump = share(effect.get(&BUMP)).clamp(0.0, 1.0);
         let decibels = LEAST_DRIVE_DECIBELS + (MOST_DRIVE_DECIBELS - LEAST_DRIVE_DECIBELS) * drive;
         TapeSide {
-            drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
+            drive: GlidingValue::new(DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE)),
             bass: FirstOrderShelf::new(BASS, rate),
             bass_undone: FirstOrderShelf::new(BASS.turned_round(), rate),
             treble: FirstOrderShelf::new(machine.treble, rate),
@@ -174,7 +176,7 @@ impl TapeSide {
     /// track's parts are, and the left head's azimuth a few microseconds late.
     pub(super) fn place_on(&mut self, side: Side) {
         self.side = side;
-        self.drive = side.spread(self.set_drive, SATURATION_SPREAD);
+        self.drive = GlidingValue::new(side.spread(self.set_drive, SATURATION_SPREAD));
         let top = side.spread(self.top_hertz, TOP_SPREAD);
         self.top_share = 1.0 - (-TAU * top / self.rate).exp();
         self.sensitivity = side.spread_level(SENSITIVITY_SPREAD_DECIBELS);
@@ -192,8 +194,16 @@ impl TapeSide {
         self.wear.seed(number, side);
     }
 
-    /// Go on from the side an edit replaces: every state its reset clears, each part keeping its own settings.
-    pub(super) fn carry(&mut self, from: &TapeSide) {
+    /// Go on from the side an edit replaces: every state its reset clears, each part keeping its own settings, its
+    /// drive, bump and wear gliding from where the other's stood with as much of an edit's move left as given, and the
+    /// plain sound kept as late as the other's where the other had one, so that a Mix gliding from it never jumps.
+    pub(super) fn carry(&mut self, from: &TapeSide, left: f64) {
+        self.drive.glide_from(from.drive, left);
+        self.bump.glide_from(&from.bump, left);
+        self.wear.glide_from(&from.wear, left);
+        if self.plain.is_none() {
+            self.plain = from.plain;
+        }
         let shelves =
             [&mut self.bass, &mut self.bass_undone, &mut self.treble, &mut self.treble_undone];
         let old_shelves = [&from.bass, &from.bass_undone, &from.treble, &from.treble_undone];
@@ -236,17 +246,19 @@ impl TapeSide {
         self.before = 0.0;
     }
 
+    /// One sample through the side, with an edit's move left as given.
     #[inline]
-    pub(super) fn process(&mut self, input: f64) -> TapeSample {
-        let lifted = self.treble.process(self.bass.process(input)) * self.drive;
+    pub(super) fn process(&mut self, input: f64, edit_left: f64) -> TapeSample {
+        let drive = self.drive.value(edit_left);
+        let lifted = self.treble.process(self.bass.process(input)) * drive;
         let taped = self.saturated(lifted);
         let restored = self.bass_undone.process(self.treble_undone.process(taped));
-        let played = self.blocker.process(restored) / self.drive;
-        let bumped = self.bump.process(played);
+        let played = self.blocker.process(restored) / drive;
+        let bumped = self.bump.process(played, edit_left);
         self.top = flushed(self.top + (bumped - self.top) * self.top_share);
         let level = self.matched.process(input, self.top);
         let rough = self.asperity.process(level);
-        let worn = self.wear.process(rough);
+        let worn = self.wear.process(rough, edit_left);
         let heard = (worn + self.hiss.process(input)) * self.sensitivity;
         let late = heard + (self.before - heard) * self.azimuth;
         self.before = heard;

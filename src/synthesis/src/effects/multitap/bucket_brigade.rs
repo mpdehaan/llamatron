@@ -540,6 +540,33 @@ impl BucketBrigade {
         self.hiss_random = hiss_random(self.count, self.side, number);
     }
 
+    /// Go on from the device an edit replaces where its chain has as many stages: the chain taken over whole, the other
+    /// taking this one's, to be thrown away; the clock where it stood and its time gliding on from there to this one's;
+    /// the filters', the compander's, the wander's and the offset's states, and the draws; each at this one's settings.
+    pub(crate) fn carry(&mut self, from: &mut BucketBrigade) {
+        if self.count != from.count {
+            return;
+        }
+        std::mem::swap(&mut self.stages, &mut from.stages);
+        (self.write, self.clock, self.tick_samples) = (from.write, from.clock, from.tick_samples);
+        (self.writing, self.longest, self.heard_tempo) =
+            (from.writing, from.longest, from.heard_tempo);
+        (self.input_state, self.input_held, self.input_now) =
+            (from.input_state, from.input_held, from.input_now);
+        (self.input_weights, self.output_weights) = (from.input_weights, from.output_weights);
+        (self.wet, self.fed) = (from.wet, from.fed);
+        let levels = [&mut self.compressor, &mut self.wet_expander, &mut self.fed_expander];
+        for (level, old) in
+            levels.into_iter().zip([from.compressor, from.wet_expander, from.fed_expander])
+        {
+            level.level = old.level;
+        }
+        (self.random, self.hiss_random) = (from.random.clone(), from.hiss_random.clone());
+        (self.wow_phase, self.flutter_phase, self.wander) =
+            (from.wow_phase, from.flutter_phase, from.wander);
+        (self.countdown, self.dc_state) = (from.countdown, from.dc_state);
+    }
+
     /// Back to rest: the chain, the filters and the compander silent.
     pub(crate) fn reset(&mut self) {
         self.stages.fill(0.0);

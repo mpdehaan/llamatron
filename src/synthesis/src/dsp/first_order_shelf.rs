@@ -5,6 +5,7 @@
 
 use std::f64::consts::TAU;
 
+use super::edited_filter::SampleFilter;
 use super::flushed;
 
 /// Where a shelf begins and ends. Turned round, it undoes itself exactly.
@@ -21,6 +22,7 @@ impl ShelfCorners {
 }
 
 /// A shelf of unit gain at 0 Hz.
+#[derive(Clone)]
 pub(crate) struct FirstOrderShelf {
     zero: f64,
     pole: f64,
@@ -59,6 +61,29 @@ impl FirstOrderShelf {
             flushed(self.gain * (input - self.zero * self.last_input) + self.pole * self.last);
         self.last_input = input;
         self.last
+    }
+}
+
+impl SampleFilter for FirstOrderShelf {
+    #[inline]
+    fn process(&mut self, input: f64) -> f64 {
+        FirstOrderShelf::process(self, input)
+    }
+
+    fn carry(&mut self, from: &FirstOrderShelf) {
+        FirstOrderShelf::carry(self, from);
+    }
+
+    fn copy_from(&mut self, from: &FirstOrderShelf) {
+        self.clone_from(from);
+    }
+
+    fn has_same_response(&self, other: &FirstOrderShelf) -> bool {
+        [self.zero, self.pole, self.gain] == [other.zero, other.pole, other.gain]
+    }
+
+    fn reset(&mut self) {
+        FirstOrderShelf::reset(self);
     }
 }
 

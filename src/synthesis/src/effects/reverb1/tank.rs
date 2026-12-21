@@ -9,6 +9,10 @@ use super::arithmetic::{
 use super::machine_settings::Reverb1Values;
 use super::programs::{HalfLengths, Input, Reverb1Structure, DIFFUSERS, HALVES, TAPS};
 use super::INNER_RATE;
+use crate::dsp::smoother::{EditShare, GlidingValue};
+
+/// How many of the tank's words glide at an edit: its diffusion and its near and far gains.
+const GLIDED: usize = 3;
 
 /// How far a first all-pass's end moves, in samples and in thirty-seconds of one.
 const REACH: usize = 9;
@@ -129,6 +133,10 @@ pub(super) struct Reverb1Tank {
     halves: [Half; HALVES],
     near_gain: i32,
     far_gain: i32,
+    /// The diffusion and the near and far gains as set, gliding from where an edit found them: the words above follow
+    /// them, rounded, a sample at a time, while the edit's move runs out.
+    set: [GlidingValue; GLIDED],
+    edit: EditShare,
     mode_depth: i32,
     follows_level: bool,
     level: i32,
@@ -149,7 +157,13 @@ impl Reverb1Tank {
             Half::new(&program.halves[index], &mut allotment, settings)
         });
         set_gains(&mut halves, program, settings);
+        let near_gain = thirty_seconds((1.0 - settings.depth) * HEARD);
+        let far_gain = thirty_seconds(settings.depth * HEARD);
+        let set =
+            [settings.diffusion, near_gain, far_gain].map(|word| GlidingValue::new(word as f64));
         Reverb1Tank {
+            set,
+            edit: EditShare::settled(INNER_RATE),
             program,
             memory: Memory::new(),
             pre_delays: [first_pre_delay, second_pre_delay],
@@ -157,8 +171,8 @@ impl Reverb1Tank {
             diffusers,
             diffusion: settings.diffusion,
             halves,
-            near_gain: thirty_seconds((1.0 - settings.depth) * HEARD),
-            far_gain: thirty_seconds(settings.depth * HEARD),
+            near_gain,
+            far_gain,
             mode_depth: if settings.enhances_modes { MODE_DEPTH } else { 0 },
             follows_level: settings.follows_level,
             level: 0,
@@ -172,6 +186,11 @@ impl Reverb1Tank {
         if !std::ptr::eq(self.program, from.program) {
             return;
         }
+        let left = from.edit.left();
+        for (value, old) in self.set.iter_mut().zip(from.set) {
+            value.glide_from(old, left);
+        }
+        self.edit.start();
         std::mem::swap(&mut self.memory, &mut from.memory);
         self.level = from.level;
         for (half, old) in self.halves.iter_mut().zip(&from.halves) {
@@ -192,6 +211,11 @@ impl Reverb1Tank {
 
     #[inline]
     pub(super) fn process(&mut self, input: [i32; HALVES]) -> [i32; HALVES] {
+        if self.edit.is_moving() {
+            let left = self.edit.next_left();
+            let [diffusion, near, far] = self.set.map(|value| value.value(left).round() as i32);
+            (self.diffusion, self.near_gain, self.far_gain) = (diffusion, near, far);
+        }
         self.memory.advance();
         let fed = self.fed(input);
         let spread = self.spread(fed);

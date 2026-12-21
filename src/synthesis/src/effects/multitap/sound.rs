@@ -119,6 +119,8 @@ pub(crate) struct MultiTap {
     rate: f64,
     analog: Option<Box<BucketBrigade>>,
     looped: f64,
+    /// The song's tempo it was last told, in quarter notes a minute, which an edit's new delay takes up.
+    tempo: f64,
 }
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
@@ -172,6 +174,7 @@ impl MultiTap {
             rate,
             analog: None,
             looped: 0.0,
+            tempo: FIRST_TEMPO,
         };
         // The first times are reached at once: nothing has been written to fade from yet.
         let first = delay.targets(FIRST_TEMPO);
@@ -218,6 +221,7 @@ impl MultiTap {
 
     /// The song's tempo now, in quarter notes a minute: each synced tap moves to its new time, by Fade or Glide.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
+        self.tempo = tempo;
         let targets = self.targets(tempo);
         if let Some(device) = &mut self.analog {
             let longest = targets.iter().copied().fold(SHORTEST_DELAY, f64::max);
@@ -230,25 +234,26 @@ impl MultiTap {
         }
     }
 
-    /// Go on from the delay an edit replaces: its line's echoes, the loop and its filters' states, and where each tap
-    /// reads, each moving from there to its own new time by Time change, so that the echoes ring on and no read head
-    /// jumps. The Analog mode's device is the edit's own, its chain starting empty.
+    /// Go on from the delay an edit replaces: its line's echoes, the loop and its filters' states, the Analog mode's
+    /// chain, and where each tap reads, each moving from there to its own new time at the song's tempo the other was
+    /// told by Time change, so that the echoes ring on and no read head jumps.
     pub(crate) fn carry(&mut self, from: &mut MultiTap) {
         if self.line.len() == from.line.len() {
             std::mem::swap(&mut self.line, &mut from.line);
             self.write = from.write;
         }
         self.looped = from.looped;
+        if let (Some(analog), Some(old)) = (self.analog.as_mut(), from.analog.as_mut()) {
+            analog.carry(old);
+        }
         self.tone.state = from.tone.state;
         self.low_cut.state = from.low_cut.state;
-        let (change, rate) = (self.change, self.rate);
         for (tap, old) in self.taps.iter_mut().zip(&from.taps) {
-            let target = tap.target;
             let Tap { behind, target: was, from: read_from, fade, fade_step, waiting, .. } = *old;
             (tap.behind, tap.target, tap.from) = (behind, was, read_from);
             (tap.fade, tap.fade_step, tap.waiting) = (fade, fade_step, waiting);
-            move_tap(tap, target, change, rate);
         }
+        self.set_tempo(from.tempo);
     }
 
     /// The line's sample a whole number of samples behind the write head.

@@ -16,8 +16,9 @@ use super::{
     DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY, HIGH_FACTOR,
     HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
 };
-use crate::dsp::delay_line::DelayLine;
+use crate::dsp::delay_line::{DelayLine, ReadPoint};
 use crate::dsp::resample::{Resampler, StereoPair};
+use crate::dsp::smoother::{EditShare, GlidingValue, SETTLED};
 use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
 
 const INNER_RATE: f64 = 40_000.0;
@@ -97,12 +98,15 @@ struct Reverb2Tank {
     band_right: Biquad,
     pre_left: DelayLine,
     pre_right: DelayLine,
-    pre_delay: usize,
+    pre_delay: ReadPoint,
     diffuse_left: [Reverb2AllPass; DIFFUSERS],
     diffuse_right: [Reverb2AllPass; DIFFUSERS],
     lines: [FeedbackDelay; LINES],
-    /// What its program's wet sound is turned by, as a gain.
-    heard: f64,
+    /// What the early reflections and the tail are heard at, their program's level and the listener's place in it.
+    early_level: GlidingValue,
+    late_level: GlidingValue,
+    /// How much of an edit's move is left, which its pre-delay, its levels and its lines' decays glide through.
+    edit: EditShare,
 }
 
 struct Reverb2AllPass {
@@ -117,9 +121,10 @@ struct FeedbackDelay {
     diffuser: Option<Reverb2AllPass>,
     low_share: f64,
     high_share: f64,
-    low_gain: f64,
-    middle_gain: f64,
-    high_gain: f64,
+    /// How much of each band comes round, gliding from where an edit found it.
+    low_gain: GlidingValue,
+    middle_gain: GlidingValue,
+    high_gain: GlidingValue,
     low: f64,
     under_high: f64,
 }
@@ -250,26 +255,35 @@ impl Reverb2Tank {
         let longest = (LONGEST_PRE_DELAY * INNER_RATE) as usize + longest_early(program);
         let all_passes = |lengths: [usize; DIFFUSERS]| lengths.map(Reverb2AllPass::new);
         let lines = std::array::from_fn(|index| FeedbackDelay::new(&tuning, index));
+        let heard = DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE);
         Reverb2Tank {
-            heard: DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE),
+            early_level: GlidingValue::new(tuning.early * program.early_level * heard),
+            late_level: GlidingValue::new(tuning.late * program.late_level * heard),
             band_left: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
             band_right: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
             pre_left: DelayLine::new(longest),
             pre_right: DelayLine::new(longest),
-            pre_delay: (tuning.pre_delay * INNER_RATE) as usize,
+            pre_delay: ReadPoint::new((tuning.pre_delay * INNER_RATE) as usize),
             diffuse_left: all_passes(program.diffusers_left),
             diffuse_right: all_passes(program.diffusers_right),
             lines,
             tuning,
+            edit: EditShare::settled(INNER_RATE),
         }
     }
 
     /// Go on from the tank an edit replaces where it runs the same program, its lines as long: every line's sound taken
-    /// over, the other taking this one's, and every filter's state, each with this tank's own gains and times.
+    /// over, the other taking this one's, and every filter's state, each with this tank's own gains and times, its
+    /// pre-delay, levels and decays gliding from where the other's stood.
     fn carry(&mut self, from: &mut Reverb2Tank) {
         if !std::ptr::eq(self.tuning.program, from.tuning.program) {
             return;
         }
+        let left = from.edit.left();
+        self.pre_delay.glide_from(from.pre_delay, left);
+        self.early_level.glide_from(from.early_level, left);
+        self.late_level.glide_from(from.late_level, left);
+        self.edit.start();
         self.band_left.carry(&from.band_left);
         self.band_right.carry(&from.band_right);
         self.pre_left.carry(&mut from.pre_left);
@@ -280,7 +294,7 @@ impl Reverb2Tank {
             diffuser.line.carry(&mut old.line);
         }
         for (line, old) in self.lines.iter_mut().zip(from.lines.iter_mut()) {
-            line.carry(old);
+            line.carry(old, left);
         }
     }
 
@@ -309,11 +323,11 @@ impl Reverb2Tank {
         };
         self.pre_left.push(word_of(self.band_left.process(taken.left) * HEADROOM));
         self.pre_right.push(word_of(self.band_right.process(taken.right) * HEADROOM));
-        let early = self.early();
-        let late = self.late();
-        let program = self.tuning.program;
-        let early_level = self.tuning.early * program.early_level * self.heard;
-        let late_level = self.tuning.late * program.late_level * self.heard;
+        let left = if self.edit.is_moving() { self.edit.next_left() } else { SETTLED };
+        let early = self.early(left);
+        let late = self.late(left);
+        let early_level = self.early_level.value(left);
+        let late_level = self.late_level.value(left);
         StereoPair {
             left: (early.left * early_level + late.left * late_level) / HEADROOM,
             right: (early.right * early_level + late.right * late_level) / HEADROOM,
@@ -321,13 +335,13 @@ impl Reverb2Tank {
     }
 
     #[inline]
-    fn early(&self) -> StereoPair {
-        if self.tuning.early == 0.0 {
+    fn early(&self, edit_left: f64) -> StereoPair {
+        if self.early_level.is_zero() {
             return StereoPair::default();
         }
         let program = self.tuning.program;
-        let left = self.tapped(&self.pre_left, &program.early_left);
-        let right = self.tapped(&self.pre_right, &program.early_right);
+        let left = self.tapped(&self.pre_left, &program.early_left, edit_left);
+        let right = self.tapped(&self.pre_right, &program.early_right, edit_left);
         StereoPair {
             left: left + right * program.early_crossing,
             right: right + left * program.early_crossing,
@@ -335,26 +349,27 @@ impl Reverb2Tank {
     }
 
     #[inline]
-    fn tapped(&self, line: &DelayLine, taps: &[EarlyTap; EARLY_TAPS]) -> f64 {
+    fn tapped(&self, line: &DelayLine, taps: &[EarlyTap; EARLY_TAPS], edit_left: f64) -> f64 {
         let mut sum = 0.0;
         for tap in taps {
-            sum += line.at(self.pre_delay + tap.delay) * tap.level;
+            sum += self.pre_delay.at(line, tap.delay, edit_left) * tap.level;
         }
         sum
     }
 
     #[inline]
-    fn late(&mut self) -> StereoPair {
+    fn late(&mut self, edit_left: f64) -> StereoPair {
         let diffusion = self.tuning.diffusion;
-        let mut left = self.pre_left.at(self.pre_delay);
-        let mut right = self.pre_right.at(self.pre_delay);
+        let mut left = self.pre_delay.at(&self.pre_left, 0, edit_left);
+        let mut right = self.pre_delay.at(&self.pre_right, 0, edit_left);
         for diffuser in self.diffuse_left.iter_mut() {
             left = diffuser.process(left, diffusion);
         }
         for diffuser in self.diffuse_right.iter_mut() {
             right = diffuser.process(right, diffusion);
         }
-        let mut outs: [f64; LINES] = std::array::from_fn(|index| self.lines[index].output());
+        let mut outs: [f64; LINES] =
+            std::array::from_fn(|index| self.lines[index].output(edit_left));
         let mut heard = StereoPair::default();
         for (index, out) in outs.iter().enumerate() {
             heard.left += out * LEFT_SIGNS[index];
@@ -426,16 +441,20 @@ impl FeedbackDelay {
             diffuser: (diffuser > 0).then(|| Reverb2AllPass::new(diffuser)),
             low_share: share(tuning.low.hertz),
             high_share: share(tuning.high.hertz),
-            low_gain: gain(factored(tuning.decay, tuning.low.factor)),
-            middle_gain: gain(tuning.decay),
-            high_gain: gain(factored(tuning.decay, tuning.high.factor)),
+            low_gain: GlidingValue::new(gain(factored(tuning.decay, tuning.low.factor))),
+            middle_gain: GlidingValue::new(gain(tuning.decay)),
+            high_gain: GlidingValue::new(gain(factored(tuning.decay, tuning.high.factor))),
             low: 0.0,
             under_high: 0.0,
         }
     }
 
-    /// Go on from the feedback line an edit replaces: its sound, its diffuser's and its bands' states.
-    fn carry(&mut self, from: &mut FeedbackDelay) {
+    /// Go on from the feedback line an edit replaces: its sound, its diffuser's and its bands' states, and its bands'
+    /// gains gliding from where the other's stood, with as much of its edit's move left as given.
+    fn carry(&mut self, from: &mut FeedbackDelay, left: f64) {
+        self.low_gain.glide_from(from.low_gain, left);
+        self.middle_gain.glide_from(from.middle_gain, left);
+        self.high_gain.glide_from(from.high_gain, left);
         self.delay.carry(&mut from.delay);
         self.low = from.low;
         self.under_high = from.under_high;
@@ -453,15 +472,17 @@ impl FeedbackDelay {
         }
     }
 
-    /// What comes out of the line, each band fallen by its own decay.
+    /// What comes out of the line, each band fallen by its own decay, with an edit's move left as given.
     #[inline]
-    fn output(&mut self) -> f64 {
+    fn output(&mut self, edit_left: f64) -> f64 {
         let out = self.delay.at(self.length - 1);
         self.low = flushed(self.low + (out - self.low) * self.low_share);
         self.under_high = flushed(self.under_high + (out - self.under_high) * self.high_share);
         let high = out - self.under_high;
         let middle = self.under_high - self.low;
-        self.low * self.low_gain + middle * self.middle_gain + high * self.high_gain
+        self.low * self.low_gain.value(edit_left)
+            + middle * self.middle_gain.value(edit_left)
+            + high * self.high_gain.value(edit_left)
     }
 
     #[inline]
