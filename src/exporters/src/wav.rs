@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The WAV export: the current song played offline by playback, written as one 16-bit stereo file and normalized, its
-//! loudest moment 1 dB below full scale, as the demos' WAV files are; one at a time in a process.
+//! loudest moment at the output's ceiling, 3 dB below full scale, as the demos' WAV files are; one at a time in a
+//! process.
 
 use std::path::Path;
 use std::sync::{Mutex, TryLockError};
@@ -11,12 +12,11 @@ use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_playback::offline::render_song;
 use llamatron_strings::errors::ERR_WAV_EXPORT_RUNNING;
-use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
+use llamatron_synthesis::dsp::CEILING;
 
 use crate::constants::wav::{
     CHANNELS, DATA_CHUNK, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, HEADER_BYTES, HIGHEST_SAMPLE,
-    LOWEST_SAMPLE, PCM_BITS, PCM_BYTES, PCM_FORMAT, PEAK_DECIBELS, RIFF_CHUNK,
-    WAVE_AND_FORMAT_CHUNK,
+    LOWEST_SAMPLE, PCM_BITS, PCM_BYTES, PCM_FORMAT, RIFF_CHUNK, WAVE_AND_FORMAT_CHUNK,
 };
 
 /// Held while a WAV export runs in this process. FluidSynth's library crashes playing two songs at once in one process
@@ -42,8 +42,8 @@ pub fn export(
 }
 
 /// Write samples, two to a frame, as a 16-bit stereo WAV file at full level, then normalize it so that its loudest
-/// moment is 1 dB below full scale: the whole file moves by one amount, so that its quiet and loud parts keep their
-/// difference.
+/// moment is at the output's ceiling, 3 dB below full scale: the whole file moves by one amount, so that its quiet and
+/// loud parts keep their difference.
 fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), String> {
     let mut mix = samples[..samples.len() - samples.len() % CHANNELS].to_vec();
     let loudest = mix.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
@@ -77,14 +77,13 @@ fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), String> {
     std::fs::rename(&partial, path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
-/// 16-bit samples moved by one amount so that the loudest is 1 dB below full scale; silence as it is.
+/// 16-bit samples moved by one amount so that the loudest is at the output's ceiling; silence as it is.
 fn normalized(whole: Vec<i16>) -> Vec<i16> {
     let peak = whole.iter().map(|sample| (*sample as i32).abs()).max().unwrap_or(0);
     if peak == 0 {
         return whole;
     }
-    let factor =
-        HIGHEST_SAMPLE * DECIBEL_BASE.powf(PEAK_DECIBELS / DECIBELS_A_DECADE) / peak as f64;
+    let factor = HIGHEST_SAMPLE * CEILING / peak as f64;
     whole
         .iter()
         .map(|sample| {

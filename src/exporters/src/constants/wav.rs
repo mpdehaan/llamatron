@@ -17,7 +17,6 @@ pub(crate) const PCM_FORMAT: u16 = 1;
 pub(crate) const PCM_BITS: u16 = 16;
 pub(crate) const PCM_BYTES: usize = 2;
 pub(crate) const CHANNELS: usize = 2;
-/// A 16-bit sample's most and least, and the level a normalized file peaks at, 1 dB below full scale.
+/// A 16-bit sample's most and least.
 pub(crate) const HIGHEST_SAMPLE: f64 = 32767.0;
 pub(crate) const LOWEST_SAMPLE: f64 = -32768.0;
-pub(crate) const PEAK_DECIBELS: f64 = -1.0;
