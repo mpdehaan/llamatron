@@ -4,9 +4,8 @@
 //! Where the piano roll's cursor and pointer are, for every front end, as the model's note edits take them: the note
 //! the cursor is on, and a note dragged to another step and pitch or stretched.
 
-use llamatron_core::data::Data;
 use llamatron_model::objects::pattern::note_edits::{DragShape, NoteDrag, NotePlace};
-use llamatron_model::objects::pattern::notes::{NoteMove, StepNote};
+use llamatron_model::objects::pattern::notes::NoteMove;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::Pattern;
 
@@ -34,7 +33,7 @@ impl PatternPage<'_> {
             step,
             note_under_cursor,
             covering,
-            note: step_note(&roll, pitch),
+            note: roll.note_at(pitch),
         }
     }
 }
@@ -45,7 +44,7 @@ impl RollDrag {
     pub fn to_note_drag(self, page: &PatternPage<'_>, before: &Pattern) -> NoteDrag {
         let (shape, is_new_pitch) = match self {
             RollDrag::Move { start, to, pitch } => {
-                let note = step_note(&Roll::of(page.document.scope(), page.name), pitch);
+                let note = Roll::of(page.document.scope(), page.name).note_at(pitch);
                 let is_new_pitch = page.view.pitch().is_some_and(|last| last != pitch);
                 (DragShape::Move(NoteMove { start, to, note }), is_new_pitch)
             }
@@ -53,10 +52,4 @@ impl RollDrag {
         };
         NoteDrag { name: page.name.to_string(), before: before.clone(), shape, is_new_pitch }
     }
-}
-
-/// The note a step holds to sound a pitch of the roll.
-fn step_note(roll: &Roll<'_>, pitch: i64) -> StepNote {
-    let (degree, octave, accidental) = roll.note_at(pitch);
-    StepNote { degree: Data::whole(degree), octave, accidental }
 }

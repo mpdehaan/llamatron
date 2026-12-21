@@ -189,10 +189,15 @@ impl Grid for StepCells<'_> {
     }
 }
 
-impl RollCells<'_> {
+impl<'a> RollCells<'a> {
+    /// The pattern as the piano roll shows it.
+    fn roll(&self) -> Roll<'a> {
+        Roll::of(self.0.document.scope(), self.0.name)
+    }
+
     /// The roll's pitches, from the top.
     fn pitches(&self) -> Vec<i64> {
-        Roll::of(self.0.document.scope(), self.0.name).rows()
+        self.roll().rows()
     }
 }
 
@@ -209,7 +214,7 @@ impl Grid for RollCells<'_> {
     }
 
     fn place(&self) -> GridPlace {
-        let roll = Roll::of(self.0.document.scope(), self.0.name);
+        let roll = self.roll();
         let pitches = roll.rows();
         let pitch = roll.cursor_pitch(self.0.view.pitch(), &pitches);
         let line = pitches.iter().position(|each| *each == pitch).unwrap_or(0);
@@ -230,13 +235,13 @@ impl Grid for RollCells<'_> {
         }
     }
 
-    /// A click on an empty cell puts a note as Space does, and two clicks on a note open its Chord dialog; one click
-    /// on a note only moves the cursor, where a drag of the note may begin.
+    /// A click on an empty cell puts a note as Space does, and two clicks on a note open its Chord dialog where the
+    /// pattern plays chords; one click on a note only moves the cursor, where a drag of the note may begin.
     fn click(&self, click: CellClick) -> Option<CellAct> {
         let has_note = self.0.note_place().note_under_cursor.is_some();
         match (click, has_note) {
             (_, false) => self.act(Key::Space, ""),
-            (CellClick::Double, true) => Some(CellAct::PickChord),
+            (CellClick::Double, true) => self.roll().has_chords().then_some(CellAct::PickChord),
             (CellClick::Single, true) => None,
         }
     }

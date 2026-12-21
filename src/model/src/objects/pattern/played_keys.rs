@@ -16,7 +16,7 @@ use crate::addresses::scope::EditScope;
 use crate::commands::operation::{Operation, Target};
 use crate::commands::outcome::{Outcome, Status};
 use crate::file::constants::file_format::{PatternRowWords, INTERVAL_CHORDS};
-use crate::fundamentals::chord_text::{key_degree, key_letter, ChordScale};
+use crate::fundamentals::chord_text::{key_degree, ChordScale};
 use crate::fundamentals::fixed_chords::FIXED_CHORDS;
 use crate::objects::pattern::note_edits::{note_sizes, NoteSizes};
 use crate::objects::pattern::notes::{self, NoteSpan, StepNote};
@@ -67,7 +67,7 @@ fn write_played_keys(scope: &mut EditScope<'_>, played: &PlayedKeys) -> Result<O
         .then(|| Status::Told(messages::MSG_CHORD_NOT_RECOGNIZED.to_string()));
     let root = chord.as_ref().map_or(lowest, |chord| chord.root);
     let note = match is_drum {
-        true => drum_note(root),
+        true => StepNote::from_drum_key(root),
         false => step_note(played.scale.as_ref(), root),
     };
     let (Some(note), Some(sizes)) = (note, note_sizes(scope, &played.name)) else {
@@ -131,13 +131,6 @@ fn write_note(
 fn step_note(scale: Option<&ChordScale>, key: i64) -> Option<StepNote> {
     let (degree, octave, sign) = key_degree(scale, key)?;
     Some(StepNote { degree: Data::whole(degree), octave, accidental: sign.map(ClosedSet::word) })
-}
-
-/// The note a drum's step holds to sound a key: its letter in the Note row, its sign and its octave (3478).
-fn drum_note(key: i64) -> Option<StepNote> {
-    let (letter, octave, sign) = key_letter(key)?;
-    let degree = Data::text(&letter.to_string());
-    Some(StepNote { degree, octave, accidental: sign.map(ClosedSet::word) })
 }
 
 /// The chord the Chord row names that keys held together make, its every note held and no other, in any octave: the

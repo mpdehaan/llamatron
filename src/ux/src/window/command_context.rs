@@ -227,6 +227,8 @@ impl UiWindow {
             (Fact::HasKitInstrument, self.has_kit_instrument()),
             (Fact::OnNotePattern, self.is_on_note_pattern()),
             (Fact::RecordsKeys, self.records_keys()),
+            (Fact::HasChords, self.shown_roll_has(|roll| roll.has_chords())),
+            (Fact::HasNoteLengths, self.shown_roll_has(|roll| roll.plays_lengths())),
         ]
     }
 

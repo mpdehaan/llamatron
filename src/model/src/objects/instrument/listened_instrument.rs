@@ -11,6 +11,7 @@ use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::previews::preview_instrument;
+use crate::objects::instrument::Instrument;
 use crate::objects::setlist::uses::tracks_naming_in;
 use crate::objects::setlist::Setlist;
 use crate::objects::song;
@@ -27,6 +28,20 @@ pub enum ListenInstrument {
     /// The one a MIDI input is tried on, where no track's is played (3640 A): FluidSynth's piano where FluidSynth is
     /// installed, else a new melodic track's.
     Trial,
+}
+
+impl ListenInstrument {
+    /// Whether a note it plays in a set sounds for as long as the note lasts (`Instrument::plays_lengths`); a key the set
+    /// holds no instrument of, and the one a MIDI input is tried on, which plays melodies, do.
+    pub fn plays_lengths(&self, setlist: &Setlist) -> bool {
+        match self {
+            ListenInstrument::Held(key) => {
+                setlist.instrument(key).is_none_or(Instrument::plays_lengths)
+            }
+            ListenInstrument::New(kind) => Instrument::starting(*kind).plays_lengths(),
+            ListenInstrument::Trial => true,
+        }
+    }
 }
 
 /// The key of the instrument a track of a song plays through.

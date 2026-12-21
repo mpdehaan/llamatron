@@ -32,6 +32,7 @@ use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::{cell_dropdown, UiDescriptionReader};
+use crate::window::drum_roll_tests;
 use crate::window::input::{UiDragPhase, UiModifiers, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
@@ -464,6 +465,19 @@ fn two_clicks_on_a_note_open_its_chord_dialog() {
         matches!(window.session.dialog(), Some(OpenDialog::Chord(_))),
         "two clicks on a note open its Chord dialog"
     );
+}
+
+/// Two clicks on a note of a drum voice's roll open no dialog, a drum voice playing no chords (3895 A).
+#[test]
+fn two_clicks_on_a_drum_voices_note_open_no_dialog() {
+    let mut window = drum_roll_tests::on_roll(drum_roll_tests::VOICED_BEAT);
+    let spot = empty_spot(&mut window);
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, cell);
+    assert!(window.session.dialog().is_none(), "one click puts the note");
+    let target = drawing(&mut window);
+    window.perform(pressed(target, cell, UiClickCount::Double));
+    assert!(window.session.dialog().is_none(), "two clicks on the note open no dialog");
 }
 
 #[test]

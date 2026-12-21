@@ -29,7 +29,9 @@ use crate::commands::action::TargetKind::{
     NewScene, NewTrack, PartUnderCursor, SetFile, ShownInstrument, Song,
 };
 use crate::commands::action::{CommandAction, EditRequest};
-use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
+use crate::commands::availability::AvailabilityRule::{
+    Decided, EnabledWhen, NotYet, OfferedWhen, ShownWhen,
+};
 use crate::commands::availability::CommandScope::{
     Arrange, Everywhere, InstrumentPage, Lists, Pattern, Sections, SidebarList, SidebarModes,
     Steps, Tabs,
@@ -240,6 +242,12 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
     CommandDefinition::new(text, icon, Pattern, &NotBuilt)
         .when(EnabledWhen(Fact::OnRoll))
         .keyed_when(Fact::OnRoll)
+}
+
+/// A command of the piano roll that only some patterns offer: hidden where a fact of the pattern shown does not hold,
+/// else as every command of the roll alone is.
+const fn on_roll_offering(text: &'static str, icon: Option<Icon>, fact: Fact) -> CommandDefinition {
+    on_roll(text, icon).when(OfferedWhen { shown: fact, enabled: Fact::OnRoll })
 }
 
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
@@ -600,13 +608,19 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         Command::LoadOver,
         CommandDefinition::new(ActionTitle::LOAD_OVER, Some(Icon::FileImport), Pattern, &NotBuilt),
     ),
-    (Command::Chord, on_roll(ActionTitle::CHORD, Some(Icon::Layers))),
+    (Command::Chord, on_roll_offering(ActionTitle::CHORD, Some(Icon::Layers), Fact::HasChords)),
     (Command::Keyswitch, on_roll(ActionTitle::KEYSWITCH, Some(Icon::Key))),
     (Command::Grab, on_roll(ActionTitle::GRAB, Some(Icon::Hand))),
-    (Command::Split, on_roll(ActionTitle::SPLIT, Some(Icon::Divide))),
+    (
+        Command::Split,
+        on_roll_offering(ActionTitle::SPLIT, Some(Icon::Divide), Fact::HasNoteLengths),
+    ),
     (Command::SharpOrFlat, on_roll(ActionTitle::SHARP_OR_FLAT, None)),
-    (Command::EntrySize, on_roll(ActionTitle::ENTRY_SIZE, Some(Icon::Ruler))),
-    (Command::Adjust, on_roll(ActionTitle::ADJUST, None)),
+    (
+        Command::EntrySize,
+        on_roll_offering(ActionTitle::ENTRY_SIZE, Some(Icon::Ruler), Fact::HasNoteLengths),
+    ),
+    (Command::Adjust, on_roll_offering(ActionTitle::ADJUST, None, Fact::HasNoteLengths)),
     (
         Command::HearVoice,
         CommandDefinition::new(ActionTitle::HEAR_VOICE, None, Pattern, &NotBuilt)

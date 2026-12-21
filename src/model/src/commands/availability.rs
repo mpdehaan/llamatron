@@ -78,6 +78,8 @@ pub enum Fact {
     OnGroupHeading,
     OnNotePattern,
     RecordsKeys,
+    HasChords,
+    HasNoteLengths,
 }
 
 /// The facts that hold where the person is, which a front end gathers once for every command it asks of.
@@ -155,13 +157,14 @@ impl CommandScope {
 }
 
 /// A command's rule of availability where its scope is shown: enabled; enabled where a fact holds and hidden where it
-/// does not; enabled where a fact holds and disabled where it does not; disabled until it is built; or decided by its
-/// own function.
+/// does not; enabled where a fact holds and disabled where it does not; hidden where the first of two facts does not
+/// hold, else enabled or disabled as the second does; disabled until it is built; or decided by its own function.
 #[derive(Clone, Copy)]
 pub enum AvailabilityRule {
     Always,
     ShownWhen(Fact),
     EnabledWhen(Fact),
+    OfferedWhen { shown: Fact, enabled: Fact },
     NotYet,
     Decided(fn(&CommandContext) -> Availability),
 }
@@ -173,6 +176,12 @@ impl AvailabilityRule {
             AvailabilityRule::Always => Availability::Enabled,
             AvailabilityRule::ShownWhen(fact) => Availability::shown_if(context.has(fact)),
             AvailabilityRule::EnabledWhen(fact) => Availability::enabled_if(context.has(fact)),
+            AvailabilityRule::OfferedWhen { shown, .. } if !context.has(shown) => {
+                Availability::Hidden
+            }
+            AvailabilityRule::OfferedWhen { enabled, .. } => {
+                Availability::enabled_if(context.has(enabled))
+            }
             AvailabilityRule::NotYet => Availability::Disabled,
             AvailabilityRule::Decided(decide) => decide(context),
         }

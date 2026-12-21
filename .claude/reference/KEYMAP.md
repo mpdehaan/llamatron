@@ -149,7 +149,7 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
 
 ## Pattern Page
 
-Tabs: Details, then Roll (melodic), Grid (melodic and drum voice) or Kit (drum kit). `Tab` Next tab, after the last
+Tabs: Details, then Roll and Grid (melodic and drum voice) or Kit (drum kit). `Tab` Next tab, after the last
 the first. Down from the tab goes to the pattern's fields over the drawing (Steps, Step size, Kind, Direction over
 Time, Scale, Entry), each edited as on Details, and Down from their lower row into the drawing; Up from the drawing's
 top goes to the fields, from their upper row to the tab; Left from the drawing's first step to the sidebar. `Home`,
@@ -163,7 +163,8 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
   next time round), or takes the note away · `Bksp` erases · `[`, `]` shorten, lengthen the note by a step · `X`
   Split · `.` sharp/flat · `G` Grab · `E` Entry size · `H` Chord dialog (a note put first where there is none) · `K`
   Keyswitch dialog. Mouse: a click on an empty cell puts a note; a double click on a note opens its Chord dialog; a
-  right click erases; a note dragged moves or stretches.
+  right click erases; a note dragged moves or stretches. On a drum voice pattern no `H`; where its drum's hit rings
+  out on its own, no `[`, `]`, `X`, `E` or stretching, each note one step long.
 - **Grid**: `I` Insert step · `D` Remove step (never the last step, nor on a drum's Note row, where D is a letter) ·
   on a heading, `Space` or `ENTER` open/close · by row: digits type a number; `[`, `]` step; `Bksp` clears; Degree:
   `Space` puts or takes a note, `ENTER` asks the number, a letter types a note; Octave: `ENTER` asks; a toggle or a

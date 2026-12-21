@@ -152,12 +152,12 @@ impl PatternView {
         }
     }
 
-    /// The view a pattern's page shows.
+    /// The view a pattern's page shows: a kit's grid on a kit's pattern, else the piano roll or the steps, as chosen.
     pub fn shown(&self, document: &Document, name: &str) -> PatternShown {
         let pattern = document.setlist().pattern(name);
         match pattern.map(|pattern| pattern.get(&TRACK_TYPE)) {
             Some(TrackType::Kit) => PatternShown::KitGrid,
-            Some(TrackType::Normal) if self.melodic == MelodicView::PianoRoll => {
+            Some(TrackType::Normal | TrackType::Drum) if self.melodic == MelodicView::PianoRoll => {
                 PatternShown::PianoRoll
             }
             _ => PatternShown::Steps,

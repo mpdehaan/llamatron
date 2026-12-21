@@ -12,8 +12,10 @@ pub mod steps;
 
 use std::collections::BTreeSet;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::scope::ReadScope;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::pages::pattern_cursor::PatternCursor;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
@@ -66,7 +68,7 @@ impl<'a> PatternDrawing<'a> {
     /// The width of the labels of the steps' rows and the roll, the gap after them counted, so that both views line up.
     pub fn label_width(&self, rows: &PatternRows<'_>, roll: &Roll<'_>) -> usize {
         let rows_width = StepsGrid { rows }.widest_label();
-        if roll.pattern.is_drum() {
+        if roll.pattern.get(&TRACK_TYPE) == TrackType::Kit {
             return rows_width;
         }
         let roll_width = roll.widest_row_labels().iter().map(|label| cell_width(label)).max();

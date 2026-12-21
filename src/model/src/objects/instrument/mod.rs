@@ -297,6 +297,16 @@ impl Instrument {
         self.get(&SOUND_ENGINE) == SoundEngine::Synth
     }
 
+    /// Whether a note it plays sounds for as long as the note lasts: a built-in synth's as its engine plays (a drum's
+    /// hit rings out on its own), and any other instrument's, which is sent each note's end.
+    pub fn plays_lengths(&self) -> bool {
+        if !self.is_built_in() {
+            return true;
+        }
+        let engine = sound::Sound::of(self).part_type(spec::OSCILLATORS);
+        oscillators::plays(&engine).plays_lengths()
+    }
+
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
     pub fn pan_control_in_effect(&self) -> i64 {
         pan_control_of(self.get(&PAN))

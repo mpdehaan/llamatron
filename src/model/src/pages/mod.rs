@@ -229,12 +229,11 @@ fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption>
 }
 
 /// The tabs a pattern is drawn on, before its Details: a kit's grid on a kit pattern, the piano roll and the steps on a
-/// melodic one, the steps alone on a drum's; none for another object.
+/// melodic one and a drum voice's (3895 A); none for another object.
 fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabName] {
     match pattern_kind(object, scope) {
         Some(TrackType::Kit) => &[tabs::KIT],
-        Some(TrackType::Normal) => &[tabs::ROLL, tabs::GRID],
-        Some(TrackType::Drum) => &[tabs::GRID],
+        Some(TrackType::Normal | TrackType::Drum) => &[tabs::ROLL, tabs::GRID],
         None => &[],
     }
 }

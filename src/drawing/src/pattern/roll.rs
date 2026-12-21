@@ -7,7 +7,6 @@
 use llamatron_math::constants::units::HALVES;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
-use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::step_description::step_description;
 use llamatron_strings::marks;
@@ -179,18 +178,18 @@ impl<'a> PatternDrawing<'a> {
 
 /// How many dots across a note's cell on a step fills: its last cell only as much of a step as the note lasts there.
 fn note_dots(roll: &Roll<'_>, start: usize, step: usize) -> u32 {
-    if step == start + note_span(roll.pattern, start, roll.step_size) - 1 {
-        partial_cell(roll.pattern, start, roll.step_size).map_or(CELL_DOTS, filled_dots)
+    if step == start + roll.note_span(start) - 1 {
+        roll.partial_cell(start).map_or(CELL_DOTS, filled_dots)
     } else {
         CELL_DOTS
     }
 }
 
-/// The mark on a note's first cell: a grab's, else its accidental where the pattern plays in no scale.
+/// The mark on a note's first cell: a grab's, else its accidental where the rows are degrees alone.
 fn note_mark(roll: &Roll<'_>, start: usize) -> Option<String> {
     if roll.grabs(start) {
         Some(marks::MSG_GRAB_NOTE_MARK.to_string())
-    } else if roll.scale.is_none() {
+    } else if roll.is_accidental_marked() {
         roll.accidental_symbol(start).map(str::to_string)
     } else {
         None

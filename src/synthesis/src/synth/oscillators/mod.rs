@@ -312,6 +312,12 @@ impl Polyphony {
     pub fn has_voices(self) -> bool {
         matches!(self, Polyphony::Voices(_) | Polyphony::OneVoice | Polyphony::Keys)
     }
+
+    /// Whether a note sounds for as long as it lasts: a voice does, while a drum's or a kit's hit rings out on its own
+    /// whatever the note's length, as the engine plays it.
+    pub fn plays_lengths(self) -> bool {
+        self.has_voices()
+    }
 }
 
 /// Where a type sounds best: Speech's says words, its notes each a line. Only an instrument of one drum offers those

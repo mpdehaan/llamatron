@@ -58,7 +58,7 @@ fn sound_text(roll: &Roll<'_>, song: &Song, step: usize) -> String {
     if value(roll.pattern, PatternRowWords::GRAB, step).is_some_and(Data::is_true) {
         return messages::MSG_GRABBED_SOUND.to_string();
     }
-    let scale_name = roll.scale.clone().or_else(|| song.own(&song::SCALE));
+    let scale_name = roll.scale().map(str::to_string).or_else(|| song.own(&song::SCALE));
     let where_ = if roll.pattern.is_drum() {
         String::new()
     } else {

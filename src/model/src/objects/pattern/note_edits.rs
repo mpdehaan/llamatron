@@ -17,7 +17,7 @@ use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::Outcome;
 use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
-use crate::objects::pattern::{entry_size_above, Pattern, ENTRY_SIZE};
+use crate::objects::pattern::{entry_size_above, roll, Pattern, ENTRY_SIZE};
 
 /// Where the piano roll's cursor is on a pattern: its step, the start of the note it is on and of the note sounding on
 /// its step, and the note a note put there would be.
@@ -133,11 +133,14 @@ pub(crate) struct NoteSizes {
     pub(crate) entry: Rational,
 }
 
-/// The lengths a note of a pattern's roll is put and changed by; none where the set holds no such pattern.
+/// The lengths a note of a pattern's roll is put and changed by, a note put one step long where its instrument's hit
+/// rings out on its own whatever its length; none where the set holds no such pattern.
 pub(crate) fn note_sizes(scope: &mut EditScope<'_>, name: &str) -> Option<NoteSizes> {
     let held = scope.setlist.pattern(name)?;
     let (step, own_entry) = (scope.setlist.pattern_step_size(held), held.own(&ENTRY_SIZE));
+    let plays_lengths = scope.read_scope().is_none_or(|read| roll::plays_lengths(read, name));
     let entry = match own_entry {
+        _ if !plays_lengths => step,
         Some(entry) => entry,
         None => scope.song().map_or(step, |song| entry_size_above(song, step)),
     };

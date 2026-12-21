@@ -13,7 +13,7 @@ use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
 use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
-use llamatron_model::objects::pattern::notes::note_span;
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::pattern_cursor::PatternCursor;
@@ -213,9 +213,11 @@ impl UiWindow {
         };
         let setlist = self.session.document.setlist();
         let Some(before) = setlist.pattern(name).cloned() else { return };
-        let span = note_span(&before, start, setlist.pattern_step_size(&before));
-        // Only the note's last cell's right edge stretches it; any other cell's moves it.
-        let grip = if spot.step + 1 == start + span { spot.grip } else { RollGrip::Body };
+        let roll = Roll::of(self.session.document.scope(), name);
+        // Only the note's last cell's right edge stretches it, where the roll offers its length; any other cell's moves
+        // it.
+        let stretches = roll.plays_lengths() && spot.step + 1 == start + roll.note_span(start);
+        let grip = if stretches { spot.grip } else { RollGrip::Body };
         let press = UiRollPress {
             name: name.to_string(),
             before,

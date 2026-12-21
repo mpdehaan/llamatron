@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::named;
@@ -16,7 +17,7 @@ use llamatron_strings::text::fill;
 use crate::file::constants::file_format::{
     Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
 };
-use crate::fundamentals::chord_text::ChordScale;
+use crate::fundamentals::chord_text::{key_letter, ChordScale};
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::ids::{ClipId, TrackId};
 use crate::objects::instrument::owner::instrument_label;
@@ -336,6 +337,16 @@ pub struct StepNote {
     pub degree: Data,
     pub octave: i64,
     pub accidental: Option<&'static str>,
+}
+
+impl StepNote {
+    /// The note a drum's step holds to sound a MIDI note number: its letter in the Note row, its sign and its octave
+    /// (3478); none for a number no letter is a half step from.
+    pub fn from_drum_key(key: i64) -> Option<StepNote> {
+        let (letter, octave, sign) = key_letter(key)?;
+        let degree = Data::text(&letter.to_string());
+        Some(StepNote { degree, octave, accidental: sign.map(ClosedSet::word) })
+    }
 }
 
 pub struct NoteSpan {

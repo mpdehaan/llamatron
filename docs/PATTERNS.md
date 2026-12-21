@@ -126,15 +126,16 @@ kind cannot be changed.
 | Kind | What it plays | Its tabs |
 | --- | --- | --- |
 | Melodic | Notes and chords of a scale | [Roll](#piano-roll), [Grid](#grid), Details, [Fades](#fades) |
-| Drum voice | One drum, whose notes tune it | [Grid](#grid), Details, [Fades](#fades) |
+| Drum voice | One drum, whose notes tune it | [Roll](#piano-roll), [Grid](#grid), Details, [Fades](#fades) |
 | Drum kit | All the drums of a kit | [Kit](#kit-grid), Details, [Fades](#fades) |
 
 A pattern made from a clip is of its track's kind.
 
 ## Piano Roll
 
-The Roll tab shows a melodic pattern on a piano roll. Each column is a step,
-and each row is a note of the scale. `E3   3` is the E in octave 3, the
+The Roll tab shows a melodic or a drum voice pattern on a piano roll. Each
+column is a step, and each row is a note of the scale, or on a drum voice
+pattern every note ([Drum Voice Patterns](#drum-voice-patterns)). `E3   3` is the E in octave 3, the
 scale's third degree. The rows stand taller than lines of text, so that a
 note reads as a bar. The rows that do not fit the window scroll as the
 cursor moves. The line under the roll names the note under the cursor, such
@@ -199,6 +200,16 @@ remove steps there also.
 
 If the pattern plays in more than one scale, the rows show degrees without
 note names.
+
+### Drum Voice Patterns
+
+On a drum voice pattern, the Roll's rows are every note in every octave, such
+as `C1`, `C#1` and `D1`, with no degrees. A note drawn there writes its letter,
+sharp or flat and octave in the step's Note row. A drum voice has no chords,
+so `H` and the other notes of a chord are not offered. Where the track's drum
+rings out on its own whatever a note's length, as MechaDrum's does, each note
+is drawn one step long, and `E`, `[`, `]`, `X` and dragging a note's right
+edge are not offered.
 
 ## Grid
 
