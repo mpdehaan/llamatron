@@ -25,22 +25,43 @@ impl WholeRange {
     }
 }
 
-/// The length a text typed stands for, above none and at most the longest; refused otherwise.
+/// The length a text typed stands for, one longer than the longest taking the longest, as a whole number past its
+/// bounds takes the nearer; refused where it is no length or not more than none, which has no least length to take.
 pub fn typed_length(text: &str, longest: Rational) -> Result<Rational, Refused> {
     let length = Rational::typed(text)?;
-    if length <= Rational::ZERO || length > longest {
+    if length <= Rational::ZERO {
         let words = [(fill::MOST, longest.to_string().as_str().into())];
         return Err(Refused::said(named(errors::ERR_LENGTH_OUT_OF_RANGE, &words)));
     }
-    Ok(length)
+    Ok(length.min(longest))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::WholeRange;
+    use llamatron_math::Rational;
+
+    use super::{typed_length, WholeRange};
 
     /// The bounds of the tests' box.
     const RANGE: WholeRange = WholeRange { lowest: -3, highest: 12 };
+    /// The longest length the tests' box takes, in whole notes.
+    const LONGEST: i128 = 4;
+    /// A length inside the bounds, three eighths.
+    const INSIDE: (i128, i128) = (3, 8);
+
+    /// A length inside the bounds is taken as typed, one longer than the longest takes the longest, and a word, none
+    /// or a length under none is refused.
+    #[test]
+    fn a_length_typed_past_the_longest_takes_the_longest_and_none_is_refused() {
+        let longest = Rational::whole(LONGEST);
+        let (inside, past) = (Rational::new(INSIDE.0, INSIDE.1), (LONGEST + 1).to_string());
+        assert_eq!(typed_length(&inside.to_string(), longest), Ok(inside));
+        assert_eq!(typed_length(&past, longest), Ok(longest));
+        let (word, none, under_none) = ("long", "0", "-1/4");
+        for refused in [word, none, under_none] {
+            assert!(typed_length(refused, longest).is_err(), "{refused} is refused");
+        }
+    }
 
     /// A number inside the bounds is taken as typed, one past either bound takes that bound, and a word or a fraction
     /// is refused.

@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
+use llamatron_math::rational::Rational;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::PatternRef;
@@ -30,7 +31,7 @@ use llamatron_model::objects::pattern::notes::{has_sound, StepNote};
 use llamatron_model::objects::pattern::step_rows::{StepRows, StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{
-    GROUPING, INSERT_STEP, MIN_STEPS, REMOVE_STEP, TIME_SIGNATURE,
+    GROUPING, INSERT_STEP, MAX_STEP_SIZE, MIN_STEPS, REMOVE_STEP, STEP_SIZE, TIME_SIGNATURE,
 };
 use llamatron_model::objects::setlist::pattern_groups::BlankPattern;
 use llamatron_model::objects::setlist::Setlist;
@@ -281,6 +282,23 @@ fn a_patterns_grouping_is_saved_and_read_back_and_none_is_not_written() {
     rows.edit(&mut scope, GROUPING.id(), FieldEdit::Clear).expect(PUT);
     let data = set.pattern(PATTERN).map(|pattern| pattern.to_data());
     assert_eq!(data.as_ref().and_then(|data| data.get(PatternWords::GROUPING)), None);
+}
+
+/// A step size typed longer than the longest a step may be takes the longest, where it was refused; a word is refused
+/// and the pattern keeps the step size it had.
+#[test]
+fn a_step_size_typed_longer_than_the_longest_takes_the_longest_and_a_word_is_refused() {
+    let mut set = one_pattern(TrackType::Normal, STEPS).expect("a pattern");
+    let rows = PatternRef { name: PATTERN.to_string() };
+    let mut scope =
+        EditScope { setlist: &mut set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
+    let past = (MAX_STEP_SIZE + 1).to_string();
+    rows.edit(&mut scope, STEP_SIZE.id(), FieldEdit::Type(&past)).expect(PUT);
+    let word = "long";
+    let refused = rows.edit(&mut scope, STEP_SIZE.id(), FieldEdit::Type(word));
+    assert!(refused.is_err(), "{word} is no length");
+    let own = set.pattern(PATTERN).and_then(|pattern| pattern.own(&STEP_SIZE));
+    assert_eq!(own, Some(Rational::whole(MAX_STEP_SIZE.into())));
 }
 
 /// A grouping typed that is not groups of two and three beats joined by plus signs is refused in the setting's own

@@ -16,7 +16,7 @@ use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::pattern::rows::RowKind;
+use llamatron_model::objects::pattern::rows::{RowKind, MAX_GATE};
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
@@ -661,6 +661,26 @@ fn a_double_click_on_a_gate_asks_its_length_in_a_box() {
     let answered = "1/8";
     type_and_answer(&mut window, answered);
     assert_eq!(held(&window, &name, gate, step), Some(Data::text(answered)));
+}
+
+/// A gate answered in its box longer than the longest gate takes the longest, with no refusal; one of none is refused.
+#[test]
+fn a_gate_answered_longer_than_the_longest_takes_the_longest() {
+    let (mut window, name, step) = on_grid_note();
+    let gate = PatternRowWords::GATE;
+    let ask = |window: &mut UiWindow, answered: &str| {
+        click_step(window, gate, step, UiClickCount::Single);
+        click_step(window, gate, step, UiClickCount::Double);
+        type_and_answer(window, answered);
+    };
+    ask(&mut window, &(MAX_GATE + 1).to_string());
+    assert!(!window.session.status().is_refusal, "a gate too long shows no refusal");
+    let longest = Data::text(&MAX_GATE.to_string());
+    assert_eq!(held(&window, &name, gate, step), Some(longest.clone()));
+    let none = "0";
+    ask(&mut window, none);
+    assert!(window.session.status().is_refusal, "a gate of none is refused");
+    assert_eq!(held(&window, &name, gate, step), Some(longest), "the gate stays");
 }
 
 #[test]

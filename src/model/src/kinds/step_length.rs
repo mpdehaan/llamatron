@@ -97,8 +97,30 @@ impl ValueKind for StepLengthKind {
         ControlKind::Chosen
     }
 
-    /// A length typed as a whole number or a fraction; one the kind does not take is refused when it is stored.
+    /// A length typed as a whole number or a fraction, one longer than the longest taking the longest; one the kind
+    /// does not take otherwise is refused when it is stored.
     fn typed(&self, text: &str) -> Result<Rational, ValueError> {
-        Rational::typed(text)
+        Ok(Rational::typed(text)?.min(Rational::whole(self.longest.into())))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The longest length of the tests' kind, in whole notes.
+    const LONGEST: i64 = 4;
+    const STEP: StepLengthKind = StepLengthKind::at_most(LONGEST);
+
+    /// A length typed inside the kind is taken as typed, one longer than the longest takes the longest, and a word is
+    /// refused.
+    #[test]
+    fn a_length_typed_past_the_longest_takes_the_longest_and_a_word_is_refused() {
+        let inside = Rational::new(1, SHORTEST_PART);
+        assert_eq!(STEP.typed(&inside.to_string()), Ok(inside));
+        let past = (LONGEST + 1).to_string();
+        assert_eq!(STEP.typed(&past), Ok(Rational::whole(LONGEST.into())));
+        let word = "long";
+        assert!(STEP.typed(word).is_err());
     }
 }
