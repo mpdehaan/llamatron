@@ -19,8 +19,9 @@ use crate::addresses::scope::ReadScope;
 use crate::fields::shown_numbers::clock_from_rational;
 use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use crate::objects::generators::registry::{kind_of, section_label, GENERATOR_REGISTRY};
-use crate::objects::groove::choice::groove_label;
+use crate::objects::groove::choice::{groove_label, groove_place};
 use crate::objects::groove::factory::{groove_cells, is_factory_groove};
+use crate::objects::naming::ListPlace;
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::{NamedScale, KIND, ROOT};
 use crate::objects::setlist::uses::{pattern_use_counts, uses_of};
@@ -103,12 +104,14 @@ pub enum ListedSections {
 }
 
 /// A list of the set's: the sections its items are of, its columns' headings, its rows as the set holds them, how a
-/// row's name shows, and whether a person adds to it, its list ending in the row that adds an item.
+/// row's name shows, where a row stands among the others, and whether a person adds to it, its list ending in the row
+/// that adds an item and its rows standing in their places.
 pub struct ItemList {
     pub sections: ListedSections,
     pub headings: &'static [&'static str],
     pub rows: ListRows,
     pub label: fn(&str) -> &str,
+    pub place: fn(&str) -> ListPlace,
     pub is_added_to: bool,
 }
 
@@ -182,6 +185,7 @@ pub static SCALES: ItemList = ItemList {
     ],
     rows: ListRows::Every(scale_rows),
     label: name_as_it_is,
+    place: ListPlace::from_name,
     is_added_to: true,
 };
 
@@ -197,11 +201,12 @@ pub static PATTERNS: ItemList = ItemList {
     ],
     rows: ListRows::Grouped { groups: pattern_groups, rows: pattern_rows },
     label: name_as_it_is,
+    place: ListPlace::from_name,
     is_added_to: true,
 };
 
-/// The factory grooves, then the set's own, each by its label: where it comes from, its cells, a cell's length and how
-/// many things use it.
+/// Every groove by its label, the one that plays straight first: where it comes from, its cells, a cell's length and
+/// how many things use it.
 pub static GROOVES: ItemList = ItemList {
     sections: ListedSections::One(SetSectionWords::GROOVES),
     headings: &[
@@ -213,6 +218,7 @@ pub static GROOVES: ItemList = ItemList {
     ],
     rows: ListRows::Every(groove_rows),
     label: groove_label,
+    place: groove_place,
     is_added_to: true,
 };
 
@@ -222,6 +228,7 @@ pub static GENERATORS: ItemList = ItemList {
     headings: &[ColumnHeadings::SELECT_ANY_GENERATOR, ColumnHeadings::KIND, ColumnHeadings::USED],
     rows: ListRows::Every(generator_rows),
     label: name_as_it_is,
+    place: ListPlace::from_name,
     is_added_to: true,
 };
 
@@ -231,6 +238,7 @@ pub static MIXERS: ItemList = ItemList {
     headings: &[],
     rows: ListRows::Every(mixer_rows),
     label: name_as_it_is,
+    place: ListPlace::from_name,
     is_added_to: false,
 };
 
@@ -240,6 +248,7 @@ pub static DRAWS: ItemList = ItemList {
     headings: &[],
     rows: ListRows::Every(draw_rows),
     label: name_as_it_is,
+    place: ListPlace::from_name,
     is_added_to: false,
 };
 

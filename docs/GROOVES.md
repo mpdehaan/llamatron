@@ -18,7 +18,7 @@ straight in a swung scene.
 
 | Groove | What it does |
 | --- | --- |
-| `no groove` | Plays straight. This is the default for a new song. |
+| `(no groove)` | Plays straight. This is the default for a new song. |
 | `swing 54`, `swing 58`, `swing 62`, `swing 66` | Swings sixteenths, lightly to heavily |
 | `8th swing 58`, `8th swing 66` | Swings eighths |
 | `push` | Plays the off-beat sixteenths early |
@@ -30,7 +30,8 @@ its page to make a version that can. A copy of `8th swing 58` is named
 ## Grooves List
 
 Click the sixth sidebar mode, or press `Ctrl+R`, to list the factory grooves
-and the set's own.
+and the set's own. `(no groove)` stands first in the list and in every
+Groove's picker. The other grooves follow by name.
 
 | Key | What it does |
 | --- | --- |

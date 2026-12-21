@@ -302,7 +302,7 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
     let first_row = |reader: &mut UiDescriptionReader, title: &str| {
         reader.click_mode(title);
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        // A row by the words the glass shows it by, as a groove's "no groove"; a group's heading opens no page.
+        // A row by the words the glass shows it by, as a groove's "(no groove)"; a group's heading opens no page.
         let first = rows.into_iter().find(|row| row.group.is_none())?;
         first.cells.first().cloned()
     };

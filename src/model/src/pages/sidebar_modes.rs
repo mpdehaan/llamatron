@@ -9,7 +9,6 @@ use llamatron_core::editing::icon::Icon;
 use crate::addresses::scope::ReadScope;
 use crate::commands::action::{CommandAction, Move};
 use crate::commands::command::Command;
-use crate::objects::naming::name_order;
 use crate::pages::artwork::Artwork;
 use crate::pages::lists::{self, ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
 use crate::pages::page::PageGroup;
@@ -149,7 +148,8 @@ fn headed_groups(groups: Vec<ListGroup>) -> Vec<ListGroup> {
 
 impl SidebarMode {
     /// The mode's rows, under their groups' headings where its list has groups. The rows of a list a person adds to
-    /// stand in the order of the names it shows, whatever their letters' case, the file's order left as it is.
+    /// stand in the places the list gives them, a row it puts first ahead of the rest in the order of the names it
+    /// shows, whatever their letters' case, the file's order left as it is.
     pub fn rows(self, scope: ReadScope<'_>) -> ModeRows {
         let list = self.list();
         let mut shown = match list.rows {
@@ -162,7 +162,7 @@ impl SidebarMode {
             }
         };
         if list.is_added_to {
-            shown.rows.sort_by_key(|row| name_order((list.label)(&row.name)));
+            shown.rows.sort_by_key(|row| (list.place)(&row.name));
         }
         shown
     }

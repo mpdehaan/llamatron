@@ -212,9 +212,9 @@ fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
     in_name_order(scale_choices(around.set))
 }
 
-/// Every groove, in name order.
+/// Every groove, in its place among the grooves.
 fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    in_name_order(groove_choices(around.set))
+    groove_choices(around.set)
 }
 
 fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {

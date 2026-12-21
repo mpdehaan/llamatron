@@ -221,9 +221,27 @@ fn numbered_after<S: AsRef<str>>(word: &str, taken: &[S], template: &str) -> Str
     named(template, &[(fill::BASE, word.into()), (fill::NUMBER, (highest + 1).into())])
 }
 
+/// What a name sorts by: its words ignoring capitals, the number it ends in, a copy's number, and the name itself.
+pub type NameOrder = (String, Option<i64>, Option<i64>, String);
+
+/// Where a thing stands in a list or a picker of names: ahead of every other, as the groove that plays straight does,
+/// or among the rest in the order of the name it shows.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ListPlace {
+    First,
+    ByName(NameOrder),
+}
+
+impl ListPlace {
+    /// The place of a thing that stands among the rest by the name it shows.
+    pub fn from_name(name: &str) -> ListPlace {
+        ListPlace::ByName(name_order(name))
+    }
+}
+
 /// What names sort by everywhere: the words ignoring capitals, then the number a name ends in read as a number, then
 /// the number of a copy in parentheses, so that x-2 comes before x-10 and x (2) before x (10).
-pub fn name_order(name: &str) -> (String, Option<i64>, Option<i64>, String) {
+pub fn name_order(name: &str) -> NameOrder {
     let (copied, copy) = match split_number_in_parentheses(name) {
         Some((base, _, number)) => (base, Some(number)),
         None => (name.to_string(), None),

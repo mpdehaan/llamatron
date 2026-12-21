@@ -10,7 +10,7 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::groove::choice::{groove_label, GrooveChoice};
+use crate::objects::groove::choice::{groove_label, groove_place, GrooveChoice};
 use crate::objects::naming::name_order;
 use crate::objects::setlist::Setlist;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -53,21 +53,23 @@ pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
     plain_choices(&scales.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>())
 }
 
-/// The factory grooves, then the set's own, each by its label.
+/// Every groove, the factory grooves' and the set's own, each by its label in its place among the grooves.
 pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let own = set.items(SetSectionWords::GROOVES).iter().map(|(name, _)| name.as_str());
-    let names = FACTORY_GROOVE_NAMES.iter().copied().chain(own);
-    names.map(|name| LabeledChoice::word(name, groove_label(name).to_string())).collect()
+    let mut names: Vec<&str> = FACTORY_GROOVE_NAMES.iter().copied().chain(own).collect();
+    names.sort_by_key(|name| groove_place(name));
+    names
+        .into_iter()
+        .map(|name| LabeledChoice::word(name, groove_label(name).to_string()))
+        .collect()
 }
 
-/// The choices of a Groove that may be off: no groove here, whatever else chooses one, then every groove in name order.
+/// The choices of a Groove that may be off: no groove here, whatever else chooses one, then every groove.
 pub(crate) fn groove_or_off_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let off = LabeledChoice::of(
         GrooveChoice::Without.to_plain(),
         labels::MSG_GROOVE_OFF_OPTION.to_string(),
     )
     .with_short(marks::MSG_GROOVE_OFF_SHOWN.to_string());
-    let mut grooves = groove_choices(set);
-    grooves.sort_by_key(|choice| name_order(&choice.label));
-    std::iter::once(off).chain(grooves).collect()
+    std::iter::once(off).chain(groove_choices(set)).collect()
 }

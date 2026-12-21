@@ -23,17 +23,21 @@ use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
-use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL};
+use llamatron_strings::text::labels::{
+    PageName, MSG_GROOVE_LABEL, MSG_NAME_LABEL, MSG_NO_GROOVE_LABEL,
+};
 
+use crate::description::list::UiListRow;
 use crate::looks::lists::shown_mode;
-use crate::testing::constants::{ADDED_GENERATOR, TEST_SET, WIZARD_SEED};
+use crate::testing::constants::{ADDED_GENERATOR, TEST_SCENE, TEST_SET, TEST_TRACK, WIZARD_SEED};
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{
     box_input, click_sidebar_row, item_names, key_stroke, press_keys, UiDescriptionReader,
 };
 use crate::window::input::UiChosenAction;
-use crate::window::tests::{choose, page_buttons};
+use crate::window::tests::{choose, page_buttons, ARRANGE_KEY};
 use crate::window::*;
 
 /// The keys this file presses, each by what it does here.
@@ -53,6 +57,8 @@ const RENAMED_SECOND_COPY: &str = "renamed by the walk-3";
 const SWING_GROOVE: &str = "8th swing 58";
 const SWING_GROOVE_COPY: &str = "8th swing 58 (2)";
 const SWING_GROOVE_SECOND_COPY: &str = "8th swing 58 (3)";
+/// A groove's name whose first character sorts ahead of the parenthesis the straight groove's label starts with.
+const NAMED_AHEAD: &str = "#1";
 /// Groups' names short enough that a copy's patterns' names, made from them, are not too long.
 const NEW_GROUP: &str = "group a";
 const RENAMED_GROUP: &str = "group b";
@@ -218,8 +224,8 @@ fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
     }
     for names in groups {
         let mut sorted = names.clone();
-        sorted.sort_by_key(|name| name_order((mode.list().label)(name)));
-        assert_eq!(names, sorted, "the list stands in name order in {mode:?}");
+        sorted.sort_by_key(|name| (mode.list().place)(name));
+        assert_eq!(names, sorted, "the list stands in its order in {mode:?}");
     }
 }
 
@@ -434,6 +440,78 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     let UiPageDescription::Details(song) = &*page else { panic!("a song's page") };
     let groove = song.fields().find(|field| field.label == MSG_GROOVE_LABEL).expect("a Groove");
     assert_eq!(groove.value_text, MSG_NO_GROOVE_LABEL, "the song plays straight");
+}
+
+/// A copy of a factory groove renamed to a name whose characters sort ahead of the straight groove's label, as the
+/// set's own groove; Arrange shown after.
+fn own_groove_named_ahead(reader: &mut UiDescriptionReader) {
+    assert!(reader.click_mode(PageName::GROOVES));
+    assert!(reader.click(SWING_GROOVE, UiClickCount::Single), "the list shows {SWING_GROOVE}");
+    reader.press(COPY_KEY);
+    reader.press(RENAME_KEY);
+    assert!(reader.type_in_box(NAMED_AHEAD), "N asks the copy's name in a box");
+    reader.press(Key::Enter);
+    assert!(NAMED_AHEAD < MSG_NO_GROOVE_LABEL, "{NAMED_AHEAD} sorts ahead by its characters");
+    reader.press(ARRANGE_KEY);
+}
+
+/// The labels of the grooves the sidebar's Grooves list shows, in its order.
+fn listed_grooves(reader: &mut UiDescriptionReader) -> Vec<String> {
+    assert!(reader.click_mode(PageName::GROOVES));
+    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let items = rows.into_iter().filter(UiListRow::is_item);
+    items.filter_map(|row| row.cells.first().cloned()).collect()
+}
+
+/// The grooves the picker of a page's Groove offers, by their labels, in its order: the page opened by a double click
+/// on a place of Arrange, the picker by a click on its Groove; the picker and the page closed after.
+fn offered_grooves(
+    reader: &mut UiDescriptionReader,
+    place: &Focus,
+    grooves: &[String],
+) -> Vec<String> {
+    assert!(reader.click_place(place, UiClickCount::Double), "{place:?} opens its page");
+    assert!(
+        reader.click(MSG_GROOVE_LABEL, UiClickCount::Single),
+        "the page of {place:?} shows a Groove"
+    );
+    let offered = reader.subwindow_rows().into_iter().filter(|row| grooves.contains(row)).collect();
+    reader.press(Key::Escape);
+    reader.press(Key::Escape);
+    offered
+}
+
+/// The groove that plays straight stands first in the sidebar's Grooves list, as "(no groove)", ahead of the factory
+/// grooves and of the set's own, even one whose name's characters sort ahead of it; the rest in name order.
+#[test]
+fn the_straight_groove_stands_first_in_the_grooves_list() {
+    let mut reader = UiDescriptionReader::new();
+    own_groove_named_ahead(&mut reader);
+    let listed = listed_grooves(&mut reader);
+    assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
+    let mut rest = listed[1..].to_vec();
+    rest.sort_by_key(|name| name_order(name));
+    assert_eq!(listed[1..], rest, "the rest in name order");
+    assert_eq!(listed.get(1).map(String::as_str), Some(NAMED_AHEAD), "{listed:?}");
+}
+
+/// The pickers of the song's, a scene's and a track's Groove offer the grooves in the Grooves list's order, the groove
+/// that plays straight first, after the choices that stand for no groove of their own.
+#[test]
+fn the_straight_groove_stands_first_in_every_groove_picker() {
+    let mut reader = UiDescriptionReader::new();
+    own_groove_named_ahead(&mut reader);
+    let listed = listed_grooves(&mut reader);
+    assert_eq!(listed.first().map(String::as_str), Some(MSG_NO_GROOVE_LABEL), "{listed:?}");
+    let scene = reader.scene_header(TEST_SCENE).expect("Arrange shows the scene");
+    let track = reader.track_header(TEST_TRACK).expect("Arrange shows the track");
+    for place in [Focus::Corner, scene, track] {
+        assert_eq!(
+            offered_grooves(&mut reader, &place, &listed),
+            listed,
+            "the picker of {place:?}"
+        );
+    }
 }
 
 /// Whether the sidebar's foot's Delete button stands, where the list's row can be deleted.

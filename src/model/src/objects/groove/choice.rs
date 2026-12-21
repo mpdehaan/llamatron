@@ -8,15 +8,26 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_strings::labels::MSG_NO_GROOVE_LABEL;
 
 use crate::file::constants::file_format::GrooveWords;
+use crate::objects::naming::ListPlace;
 use crate::objects::rename::{NamesItems, Rename};
 
 /// A groove's name as a person reads it, on every page and in every list and picker: the factory groove that plays
-/// straight as "no groove", any other as it is named.
+/// straight as "(no groove)", any other as it is named.
 pub fn groove_label(name: &str) -> &str {
     if name == GrooveWords::NO_GROOVE {
         MSG_NO_GROOVE_LABEL
     } else {
         name
+    }
+}
+
+/// Where a groove stands in every list and picker of grooves: the factory groove that plays straight first, as it is
+/// special, every other by its name.
+pub fn groove_place(name: &str) -> ListPlace {
+    if name == GrooveWords::NO_GROOVE {
+        ListPlace::First
+    } else {
+        ListPlace::from_name(name)
     }
 }
 
