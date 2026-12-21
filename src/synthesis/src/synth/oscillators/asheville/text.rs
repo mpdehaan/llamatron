@@ -28,6 +28,7 @@ pub(crate) const MSG_SHORT_RANGE: &str = "Range";
 pub(crate) const MSG_OSC1_WAVE: &str = "Osc 1 wave";
 /// The waves Osc 1 and Osc 2 offer, and Osc 3's, beside the words the file writes.
 pub(crate) static MSG_ASHEVILLE_WAVE_NAMES: &[(&str, &str)] = &[
+    (spec::SINE, "Sine"),
     (spec::TRIANGLE, "Triangle"),
     (spec::SHARK, "Shark tooth"),
     (spec::SAW, "Saw"),
@@ -36,6 +37,7 @@ pub(crate) static MSG_ASHEVILLE_WAVE_NAMES: &[(&str, &str)] = &[
     (spec::NARROW, "Narrow pulse"),
 ];
 pub(crate) static MSG_ASHEVILLE_OSC3_WAVE_NAMES: &[(&str, &str)] = &[
+    (spec::SINE, "Sine"),
     (spec::TRIANGLE, "Triangle"),
     (spec::REVERSE_SAW, "Reverse saw"),
     (spec::SAW, "Saw"),
@@ -52,6 +54,8 @@ pub(crate) const MSG_OSC1_MIX: &str = "Osc 1 mix";
 pub(crate) const MSG_SHORT_MIX: &str = "Mix";
 pub(crate) const MSG_OSC1_SUB: &str = "Osc 1 sub";
 pub(crate) const MSG_SHORT_SUB: &str = "Sub";
+pub(crate) const MSG_OSC1_SUB_LEVEL: &str = "Osc 1 sub level";
+pub(crate) const MSG_SHORT_SUB_LEVEL: &str = "Sub level";
 pub(crate) const MSG_OSC1_ON: &str = "Osc 1 on";
 pub(crate) const MSG_OSC2_SPEED: &str = "Osc 2 speed";
 pub(crate) const MSG_OSC2_RATE: &str = "Osc 2 rate";
@@ -62,6 +66,7 @@ pub(crate) const MSG_OSC2_TUNE: &str = "Osc 2 tune";
 pub(crate) const MSG_OSC2_FINE: &str = "Osc 2 fine";
 pub(crate) const MSG_OSC2_MIX: &str = "Osc 2 mix";
 pub(crate) const MSG_OSC2_SUB: &str = "Osc 2 sub";
+pub(crate) const MSG_OSC2_SUB_LEVEL: &str = "Osc 2 sub level";
 pub(crate) const MSG_OSC2_ON: &str = "Osc 2 on";
 pub(crate) const MSG_OSC3_SPEED: &str = "Osc 3 speed";
 pub(crate) const MSG_OSC3_RATE: &str = "Osc 3 rate";
@@ -72,6 +77,7 @@ pub(crate) const MSG_OSC3_TUNE: &str = "Osc 3 tune";
 pub(crate) const MSG_OSC3_FINE: &str = "Osc 3 fine";
 pub(crate) const MSG_OSC3_MIX: &str = "Osc 3 mix";
 pub(crate) const MSG_OSC3_SUB: &str = "Osc 3 sub";
+pub(crate) const MSG_OSC3_SUB_LEVEL: &str = "Osc 3 sub level";
 pub(crate) const MSG_OSC3_ON: &str = "Osc 3 on";
 pub(crate) const MSG_NOISE_LEVEL: &str = "Noise";
 pub(crate) const MSG_RING: &str = "Ring";

@@ -16,19 +16,20 @@ Each oscillator has these settings:
 | Speed | Audio, Low, Medium, High | Audio plays the note. The others run it as an LFO. |
 | Rate | 0 to 100% | How fast it runs, at Low, Medium or High |
 | Range | 32', 16', 8', 4', 2' | The octave. 8' plays the note as written. Osc 3 also has LO, four octaves lower. |
-| Wave | Triangle, Shark tooth, Saw, Square, Wide pulse, Narrow pulse | The waveform, with the Classic model. Osc 3 has Reverse saw in place of Shark tooth. |
+| Wave | Sine, Triangle, Shark tooth, Saw, Square, Wide pulse, Narrow pulse | The waveform, with the Classic model. Osc 3 has Reverse saw in place of Shark tooth. |
 | Shape | 0 to 100% | With the Continuous model, sweeps from triangle to saw, square and narrow pulse |
 | Tune | −2400 to +2400 cents | Tunes it. A few cents makes it beat, and a fifth or octave makes a chord. |
 | Fine | −10.0 to +10.0 cents | Tunes it finely, for slow beating |
 | Mix | 0% to 100% | Its level |
 | Sub | Off, −1 octave, −2 octaves | Adds a square below it. It is off by default. |
+| Sub level | 0% to 100% | The sub's level, whatever the oscillator's Mix. It is 70% by default. |
 | On | on or off | Whether it is heard. It can still be a source in the [Mod Matrix](../MOD_MATRIX.md) when it is off. |
 
 ## Other Settings
 
 | Setting | Choices | What it does |
 | --- | --- | --- |
-| Model | Classic, Continuous | Six waves to choose from, or one Shape to sweep |
+| Model | Classic, Continuous | Seven waves to choose from, or one Shape to sweep |
 | Character | Warm, Cold Start, Worn | Warm is settled. Cold Start drifts more for half a minute. Worn beats more, and goes flat on high notes. |
 | Noise | 0% to 100% | Adds white noise |
 | Ring | 0% to 100% | Adds Osc 1 multiplied by Osc 2, for bells and clangs |

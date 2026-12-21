@@ -103,6 +103,7 @@ fn oscillator_entries<const PLACE: usize>() -> Vec<ObjectSetting<AshevilleOscill
         ObjectSetting::of(&oscillator.fine),
         ObjectSetting::of(&oscillator.mix),
         ObjectSetting::of(&oscillator.sub),
+        ObjectSetting::of(&oscillator.sub_level),
         ObjectSetting::of(&oscillator.on),
     ]
 }

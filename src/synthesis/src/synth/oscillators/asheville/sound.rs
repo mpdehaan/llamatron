@@ -4,13 +4,14 @@
 //! Asheville's oscillators, after the classic three-oscillator ladder monosynth of the 1970s: three free-running
 //! oscillators, each its footage, its wave and its tuning, mixed into a mixer that overloads as it is turned up and that
 //! the output may be looped back into (Feedback), and a white noise source of its own in the mix. Each oscillator is also
-//! a Mod Matrix source, Osc 1 to Osc 3, sounding or not, so that one can be an LFO or an audio-rate modulator of another. Model Classic switches each oscillator among the panel's six waves; Continuous sweeps one Shape from triangle
+//! a Mod Matrix source, Osc 1 to Osc 3, sounding or not, so that one can be an LFO or an audio-rate modulator of another. Model Classic switches each oscillator among the panel's six waves and a sine; Continuous sweeps one Shape from triangle
 //! through saw and square to a narrow pulse, as the later models do. Drift wanders each oscillator's tuning slowly, its
 //! own way, and Character sets how settled the instrument is: Warm, Cold Start (wandering further for its first half
 //! minute, as if just switched on) or Worn (beating more and slipping flat high up). Ring is a mixer channel of its own,
 //! Osc 1 times Osc 2, the clangorous sum and difference tones of a ring modulator; Snap pulls each oscillator's Tune
 //! toward unison, fifths and octaves, after the detuning curve of Plaits' virtual-analog engine (Emilie Gillet, MIT).
-//! Beyond the original, each oscillator has a Sub, a square one or two octaves under it, mixed in with it.
+//! Beyond the original, each oscillator has a Sine among its waves, and a Sub, a square one or two octaves under it,
+//! mixed in at a Sub level of its own.
 //!
 //! Each wave is made from its oscillator's phase and smoothed at its jumps by a two-sample polyBLEP, after stmlib's
 //! ThisBlepSample and NextBlepSample (stmlib/dsp/polyblep.h) and the variable-shape oscillator of Mutable Instruments'
@@ -25,7 +26,7 @@ use super::settings::AshevilleOscillators;
 use super::{
     CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, LOW_RANGE, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
 };
-use crate::dsp::blep::{pulse, saw, triangle};
+use crate::dsp::blep::{pulse, saw, sine, triangle};
 use crate::dsp::{
     signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT,
     TWICE, UNIFORM_VARIANCE_DIVISOR,
@@ -47,9 +48,10 @@ const FASTER_WANDERING: f64 = 0.4;
 const LOWEST_SUB: f64 = 2.0;
 
 /// The waves of the panel: triangle, the shark tooth (between triangle and saw), saw, reverse saw (Osc 3's), square, and
-/// the wide and narrow pulses.
+/// the wide and narrow pulses; and, beyond the original, a sine.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Wave {
+    Sine,
     Triangle,
     SharkTooth,
     Saw,
@@ -109,15 +111,14 @@ pub(crate) struct Oscillator {
     pub(crate) cents: f64,
     pub(crate) mix: f64,
     pub(crate) on: bool,
-    /// How many octaves under the oscillator its sub sounds, 0 for none.
+    /// How many octaves under the oscillator its sub sounds, 0 for none, and its level in the mix, whatever the
+    /// oscillator's.
     pub(crate) sub: u32,
+    pub(crate) sub_level: f64,
     /// Where its Speed is an LFO's, the rate in hertz it runs at whatever the note, as a modulator; None where it plays
     /// the note at its Range.
     pub(crate) hertz: Option<f64>,
 }
-
-/// A sub's level against its oscillator's.
-const SUB_LEVEL: f64 = 0.7;
 
 /// Asheville's oscillators as a patch compiles them.
 #[derive(Clone, Debug)]
@@ -175,7 +176,8 @@ fn share(percent: i64) -> f64 {
 }
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
-/// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
+/// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub and the sub's level; and whether it
+/// sounds.
 fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
     let own = &OSCILLATORS[place];
     let footage = settings.get(&own.range);
@@ -194,6 +196,7 @@ fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
         mix: share(settings.get(&own.mix)),
         on: settings.get(&own.on),
         sub: (settings.get(&own.sub) as f64).clamp(0.0, LOWEST_SUB) as u32,
+        sub_level: share(settings.get(&own.sub_level)),
         hertz,
     }
 }
@@ -231,6 +234,7 @@ fn white(state: &mut u64) -> f64 {
 fn classic(wave: Wave, place: f64, step: f64, width_moved: f64) -> f64 {
     let width = |base: f64| (base + width_moved).clamp(NARROWEST, WIDEST);
     match wave {
+        Wave::Sine => sine(place),
         Wave::Triangle => triangle(place, step),
         Wave::SharkTooth => 0.5 * (triangle(place, step) + saw(place, step)),
         Wave::Saw => saw(place, step),
@@ -372,14 +376,14 @@ impl Asheville {
             if !oscillator.on {
                 continue;
             }
-            // The Mod Matrix moves the oscillator's level in the mixer, its sub's with it, from none to full.
+            // The Mod Matrix moves the oscillator's level in the mixer from none to full; its sub keeps its own level.
             let level = (oscillator.mix + moves.osc_mix[place]).clamp(0.0, 1.0);
             mix += value * level * MIX_GAIN;
             if oscillator.sub > 0 {
                 // The sub runs at a half or a quarter of its oscillator's step, so that it keeps under it, in step.
                 let sub_step = step / f64::from(1 << oscillator.sub);
                 let sub_at = state.sub_phases[place];
-                mix += pulse(sub_at, sub_step, HALF) * level * MIX_GAIN * SUB_LEVEL;
+                mix += pulse(sub_at, sub_step, HALF) * oscillator.sub_level * MIX_GAIN;
                 state.sub_phases[place] = (sub_at + sub_step).fract();
             }
         }

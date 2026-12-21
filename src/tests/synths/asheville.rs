@@ -1,8 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Asheville, played as playback writes its sound: its drift makes oscillators in tune beat, and its oscillators
-//! are moved one by one.
+//! Asheville, played as playback writes its sound: its drift makes oscillators in tune beat, its oscillators are moved
+//! one by one, each oscillator's sub sounds at a Sub level of its own, and each oscillator plays a Sine.
+
+use std::f64::consts::TAU;
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
@@ -12,11 +14,14 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{DRIFT, ENVELOPES, LFOS, OSCILLATORS};
 use llamatron_synthesis::constants::{file_format, spec};
+use llamatron_synthesis::dsp::DECIBELS_A_DECADE;
+use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_tests::sounds::{list, settings};
 use llamatron_tests::test_names;
 
 use crate::synths::testing::{
-    differs, energy_of, instrument, played, route, sound, text, typed, whole, HELD_SECONDS, RATE,
+    differs, energy_of, energy_of_bin, held_for, instrument, mono, played, route, sound, text,
+    typed, whole, HELD_SECONDS, PITCH, RATE,
 };
 
 const WINDOWS_A_SECOND: f64 = 50.0;
@@ -118,4 +123,127 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
         "each oscillator's Pitch is heard"
     );
     assert!(differs(&first, &second), "each moves its own oscillator");
+}
+
+/// Each oscillator's settings the tests of one oscillator set, Osc 1 to Osc 3.
+const ONS: [&str; 3] = [spec::OSC1_ON, spec::OSC2_ON, spec::OSC3_ON];
+const RANGES: [&str; 3] = [spec::OSC1_RANGE, spec::OSC2_RANGE, spec::OSC3_RANGE];
+const WAVES: [&str; 3] = [spec::OSC1_WAVE, spec::OSC2_WAVE, spec::OSC3_WAVE];
+const MIXES: [&str; 3] = [spec::OSC1_MIX, spec::OSC2_MIX, spec::OSC3_MIX];
+const SUBS: [&str; 3] = [spec::OSC1_SUB, spec::OSC2_SUB, spec::OSC3_SUB];
+const SUB_LEVELS: [&str; 3] = [spec::OSC1_SUB_LEVEL, spec::OSC2_SUB_LEVEL, spec::OSC3_SUB_LEVEL];
+/// The footage that plays the note as written, the sub one octave under, and the levels heard, in percent.
+const EIGHT_FOOT: i128 = 8;
+const ONE_OCTAVE_DOWN: i128 = 1;
+const FULL: i128 = 100;
+const NONE: i128 = 0;
+/// How long a note is held to be measured, and how long its start is left out, in seconds.
+const MEASURED_SECONDS: f64 = 1.0;
+const SETTLING_SECONDS: f64 = 0.1;
+
+/// What Asheville plays of a note held at the test pitch, with no filter, Env1 held at full and Drift at nothing: one
+/// oscillator at 8', the others off, with its own settings as given.
+fn one_oscillator(place: usize, own: &[(&str, Data)]) -> Vec<f64> {
+    let (quick_ms, short_release_ms) = (1, 50);
+    let mut oscillators = vec![(spec::TYPE, text(spec::ASHEVILLE)), (DRIFT, whole(NONE))];
+    for (other, on) in ONS.iter().enumerate() {
+        oscillators.push((on, Data::Bool(other == place)));
+    }
+    oscillators.push((RANGES[place], whole(EIGHT_FOOT)));
+    oscillators.extend(own.iter().cloned());
+    let held = sound(&[
+        (spec::TYPE, text(spec::ADSR)),
+        (spec::ATTACK, whole(quick_ms)),
+        (spec::DECAY, whole(quick_ms)),
+        (spec::SUSTAIN, whole(FULL)),
+        (spec::RELEASE, whole(short_release_ms)),
+    ]);
+    let tried = instrument(sound(&[
+        (OSCILLATORS, sound(&oscillators)),
+        (ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
+        (SoundWords::FILTER, typed(spec::NONE)),
+    ]));
+    let (left, right) = held_for(&tried, PITCH, SETTLING_SECONDS + MEASURED_SECONDS);
+    mono(&left, &right).split_off((SETTLING_SECONDS * RATE) as usize)
+}
+
+/// The size of a sound's line at a frequency, read through a raised-cosine window so that a line beside it leaks in
+/// little.
+fn line_of(samples: &[f64], hertz: f64) -> f64 {
+    let length = samples.len() as f64;
+    let windowed: Vec<f64> = samples
+        .iter()
+        .enumerate()
+        .map(|(place, sample)| sample * (1.0 - (TAU * place as f64 / length).cos()))
+        .collect();
+    energy_of_bin(&windowed, hertz).sqrt()
+}
+
+/// How loud one line stands against another, in decibels.
+fn decibels_between(line: f64, against: f64) -> f64 {
+    DECIBELS_A_DECADE * (line / against).log10()
+}
+
+/// The note's frequency and its sub's, an octave under.
+fn note_hertz() -> f64 {
+    frequency_of(PITCH)
+}
+
+fn sub_hertz() -> f64 {
+    note_hertz() / 2.0
+}
+
+/// Each oscillator's sub sounds at its own Sub level with the oscillator's Mix at none, and is silent at a Sub level of
+/// none.
+#[test]
+fn a_sub_sounds_at_its_own_level_whatever_its_oscillators_mix() {
+    let least_heard = 1e-3;
+    for place in 0..ONS.len() {
+        let sub_at = |level: i128| {
+            let own = [
+                (MIXES[place], whole(NONE)),
+                (SUBS[place], whole(ONE_OCTAVE_DOWN)),
+                (SUB_LEVELS[place], whole(level)),
+            ];
+            line_of(&one_oscillator(place, &own), sub_hertz())
+        };
+        let heard = sub_at(FULL);
+        assert!(heard > least_heard, "Osc {}: the sub at full, {heard}", place + 1);
+        assert!(sub_at(NONE) < least_heard * heard, "Osc {}: the sub at none", place + 1);
+    }
+}
+
+/// Each oscillator's Sub level sets how loud its sub sounds: half the level is about 6 dB under, below where the mixer
+/// overloads.
+#[test]
+fn a_subs_level_sets_how_loud_it_sounds() {
+    let (expected, within, louder, softer) = (-6.0, 0.5, 40, 20);
+    for place in 0..ONS.len() {
+        let sub_at = |level: i128| {
+            let own = [
+                (MIXES[place], whole(NONE)),
+                (SUBS[place], whole(ONE_OCTAVE_DOWN)),
+                (SUB_LEVELS[place], whole(level)),
+            ];
+            line_of(&one_oscillator(place, &own), sub_hertz())
+        };
+        let fall = decibels_between(sub_at(softer), sub_at(louder));
+        assert!((fall - expected).abs() < within, "Osc {}: {fall:.2} dB", place + 1);
+    }
+}
+
+/// Each oscillator plays a Sine: at a low Mix, under the mixer's overload, its second and third harmonics stand far
+/// under its fundamental, where a triangle's third stands about 19 dB under.
+#[test]
+fn each_oscillator_plays_a_sine() {
+    let (second, third, most_harmonic, low_mix) = (2.0, 3.0, -50.0, 20);
+    for place in 0..ONS.len() {
+        let own = [(WAVES[place], text(spec::SINE)), (MIXES[place], whole(low_mix))];
+        let sine = one_oscillator(place, &own);
+        let fundamental = line_of(&sine, note_hertz());
+        for harmonic in [second, third] {
+            let level = decibels_between(line_of(&sine, note_hertz() * harmonic), fundamental);
+            assert!(level < most_harmonic, "Osc {}, harmonic {harmonic}: {level:.1} dB", place + 1);
+        }
+    }
 }

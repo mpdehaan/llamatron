@@ -247,7 +247,7 @@ fn a_resonant_ladder() -> Data {
 /// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
 /// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, the
-/// Organ's percussion switched on, Drone's fast Speed for its Slide and its further voices for its Tuning and Spread,
+/// Organ's percussion switched on, Asheville's sub for its Sub level, Drone's fast Speed for its Slide and its further voices for its Tuning and Spread,
 /// and Growl's triangle, the one wave Uneven bends.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
@@ -283,6 +283,9 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (spec::ASHEVILLE, spec::OSC2_RATE) => &[(spec::OSC2_SPEED, spec::MEDIUM)],
         (spec::ASHEVILLE, spec::OSC3_RATE) => &[(spec::OSC3_SPEED, spec::MEDIUM)],
         (spec::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
+        (spec::ASHEVILLE, spec::OSC1_SUB_LEVEL) => &[(spec::OSC1_SUB, "1")],
+        (spec::ASHEVILLE, spec::OSC2_SUB_LEVEL) => &[(spec::OSC2_SUB, "1")],
+        (spec::ASHEVILLE, spec::OSC3_SUB_LEVEL) => &[(spec::OSC3_SUB, "1")],
         (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
             &[(organ::PERCUSSION, organ::ON)]
         }
