@@ -17,7 +17,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MungeLabel, MungeTabLabel, MSG_DETAILS_TAB};
+use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
+use llamatron_strings::text::window::MSG_WINDOW_ROLL_TAB;
 
 use super::*;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED};
@@ -270,10 +271,10 @@ fn a_munge_chosen_from_a_clicked_tab_is_made() {
     assert_eq!(set(&window), before, "one undo step");
 }
 
-/// Munge's clear all, chosen on its Clear tab, takes away every note of the pattern, its length unchanged, as one undo
-/// step.
+/// Munge's clear all, clicked on its Clear tab over the Roll the pattern's page opens on, takes away every note of the
+/// pattern at once, Munge closing, its length unchanged, as one undo step.
 #[test]
-fn munges_clear_all_takes_away_every_note_and_keeps_the_patterns_length() {
+fn munges_clear_all_clicked_on_the_roll_takes_away_every_note_and_keeps_the_length() {
     let name = melodic_pattern(&wizard_song());
     let mut reader = UiDescriptionReader::of(on_pattern(&name));
     let pattern = |reader: &UiDescriptionReader| {
@@ -281,13 +282,11 @@ fn munges_clear_all_takes_away_every_note_and_keeps_the_patterns_length() {
     };
     let before = pattern(&reader);
     assert!(!note_steps(&before).is_empty(), "the pattern has notes");
-    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
+    assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_ROLL_TAB), "the page opens on its Roll");
     reader.press(MUNGE_KEY);
     assert!(reader.click_subwindow_tab(MungeTabLabel::CLEAR), "Munge has a Clear tab");
     assert!(reader.click_subwindow_row(MungeLabel::CLEAR_ALL), "{:?}", reader.subwindow_rows());
-    if reader.subwindow().is_some() {
-        reader.press(Key::Enter);
-    }
+    assert!(!reader.is_subwindow_open(), "the click chooses the row, closing Munge");
     let after = pattern(&reader);
     assert!(note_steps(&after).is_empty(), "no note is left");
     assert_eq!(after.step_count(), before.step_count(), "the length is unchanged");
