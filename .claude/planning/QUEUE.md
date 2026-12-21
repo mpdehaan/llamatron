@@ -67,7 +67,8 @@ taken and under what license (the compliance rule), with a rule in the code rule
 width 100 to 120 columns, its own commit (3747 A). Then, each its own refactoring landing only on negative measured
 net lines: the holders of parts that hold only their settings given by one shared type, each part keeping only its own
 layout (3749 A); the function limits no longer lowered, and functions of three statements or fewer used once folded
-into their one caller (3750 A); the closed lists organized around the choice setting they serve (3760 A): the trait
+into their one caller where their name adds nothing, a function whose name states a question or a meaningful step
+staying even when used once (3750 A, 3865 A); the closed lists organized around the choice setting they serve (3760 A): the trait
 ClosedSet renamed SettingChoices and moved beside ChoiceKind in core's choice.rs, each enum given one TABLE of case,
 file word (a named constant, 3748 C) and label from which its cases, words and labels are read, each enum beside the
 object whose setting offers it (objects/choices/ dissolved, as 2318 A says), and the few readers of a value's word
@@ -89,7 +90,9 @@ unchanged (3797 A): a let else whose braces hold one statement on one line; loop
 map, filter and collect; a two-armed match on an Option with a plain None arm as map_or; Data::pairs and Data::items
 for the map and list forms of `.as_map().unwrap_or(&[])`, two generator registry lookups for the inline searches,
 trait default bodies, one ordering for the three event heaps. The 85 bare bool arguments become two-value enums, as the
-rule says (3796 A). A sound part's setting declares how the sound reads it (a Curve on a Knob, as
+rule says (3796 A). The program's own repeated chains named for what they mean (rust_idioms.md section 1, P7a to
+P7j but P7d, 3860 A, the user: "this is very important for readability"), and the long chains that ask several
+questions split into named steps, judged by reading each of the 18 longest (3861 A). A sound part's setting declares how the sound reads it (a Curve on a Knob, as
 scratch/reviews/clean_slate_architecture.md A1 shows), in place of the getters that only convert a percent (3788 A).
 A sound part's keys, texts and settings in one declaration file in place of constants.rs, text.rs and settings.rs, the
 rule "a file holds one responsibility" read as "a part's declaration is one responsibility", its wording brought to the
