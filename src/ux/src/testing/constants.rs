@@ -6,7 +6,7 @@
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{MSG_INSTRUMENT_SIDE, MSG_KIND_LABEL, MSG_PATTERNS_LABEL};
 use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
-use llamatron_strings::text::window::MSG_WINDOW_FILE_SETTINGS_CAPTION;
+use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
 /// The set the window's tests open: an example of four tracks with clips, patterns, draws, mixers and generators.
 pub const TEST_SET: &str =
@@ -17,7 +17,7 @@ pub const TEST_SCENE: &str = "intro";
 /// A clip's page's tab of the patterns it plays.
 pub const PATTERNS_TAB: &str = MSG_PATTERNS_LABEL;
 /// The name the set's own page shows: its caption.
-pub const SET_PAGE: &str = MSG_WINDOW_FILE_SETTINGS_CAPTION;
+pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 /// A track's page's side of its instrument, and the field there that chooses what makes its sound.
 pub const INSTRUMENT_SIDE: &str = MSG_INSTRUMENT_SIDE;
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;

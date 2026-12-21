@@ -153,7 +153,7 @@ or `Ctrl+A` goes back to Arrange.
 ```mermaid
 flowchart TD
     ArrangePage["Arrange"]
-    SetPage["File settings: Set and Song tabs"]
+    SetPage["Global/File Settings: Global, Set and Song tabs"]
     ClipPage["Clip"]
     ScenePage["Scene"]
     TrackPage["Track"]

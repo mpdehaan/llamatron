@@ -14,10 +14,10 @@
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::testing::test_names::{NOWHERE, OTHER};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::{Instrument, DEVICE, SOUND_ENGINE};
 use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
@@ -251,15 +251,15 @@ fn a_note_put_on_the_roll_of_a_pattern_one_track_plays_is_heard_through_that_tra
     assert!(played.is_put_note_heard(), "the note is heard through the track that plays it");
 }
 
-/// With the set's Audition notes off, a note put on the roll is put silently (MIDI-1.15).
+/// With the global Audition notes off, a note put on the roll is put silently (MIDI-1.15).
 #[test]
 fn a_note_put_on_the_roll_with_audition_notes_off_is_put_silently() {
     let mut played = played_by_one_track(TrackType::Normal);
     played.sound_only_through(played.track);
     played.open_from_sidebar();
-    played.window.session.document.change_set(|set| {
-        set.set(&AUDITION_NOTES, Some(false)).expect("Audition notes turned off");
-    });
+    let session = &mut played.window.session;
+    let turned = session.edit(|scope, _| Ok(scope.global.set(&AUDITION_NOTES, Some(false))?));
+    turned.expect("Audition notes turned off");
     assert!(!played.is_put_note_heard(), "the note is put silently");
 }
 

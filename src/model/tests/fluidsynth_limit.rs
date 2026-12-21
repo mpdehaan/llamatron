@@ -17,6 +17,7 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SoundEngineWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::fluidsynth_tracks::{fluidsynth_limit, MOST_FLUIDSYNTH_TRACKS};
+use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
@@ -29,7 +30,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 
 use crate::list_operations::add_track;
-use crate::operations::{apply, first_prompt, one_song_set, SONG};
+use crate::operations::{apply, first_prompt, one_song_set, GLOBAL, SONG};
 
 /// A set whose song has as many melodic tracks through FluidSynth as FluidSynth has channels, the first of them
 /// returned, and one melodic track more on another engine, returned second.
@@ -50,14 +51,16 @@ fn full_set() -> Option<(Setlist, TrackId, TrackId)> {
 fn give_engine(set: &mut Setlist, track: TrackId, engine: SoundEngine) -> Result<(), Refused> {
     let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
     let chosen = SOUND_ENGINE.kind().to_plain(&engine).into_data();
-    let mut scope = EditScope { setlist: set, song: SONG.to_string() };
+    let mut scope =
+        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
     instrument.write(&mut scope, SOUND_ENGINE.id(), chosen)
 }
 
 /// A person's edit of a track's Engine field, such as `]`, stored as the field stores it.
 fn edit_engine(set: &mut Setlist, track: TrackId, edit: FieldEdit<'_>) -> Result<(), Refused> {
     let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
-    let mut scope = EditScope { setlist: set, song: SONG.to_string() };
+    let mut scope =
+        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
     llamatron_model::addresses::addressed::SettingRows::edit(
         &instrument,
         &mut scope,
@@ -69,7 +72,7 @@ fn edit_engine(set: &mut Setlist, track: TrackId, edit: FieldEdit<'_>) -> Result
 /// The engine a track's instrument holds itself; None where it leaves it out.
 fn engine_of(set: &Setlist, track: TrackId) -> Option<Data> {
     let instrument = InstrumentRef { name: InstrumentOwner { song: SONG, track }.key() };
-    instrument.stored_value(ReadScope::new(set, SONG)?, SOUND_ENGINE.id())
+    instrument.stored_value(ReadScope::new(set, &GLOBAL, SONG)?, SOUND_ENGINE.id())
 }
 
 /// An engine as a track's instrument holds it.
@@ -79,7 +82,8 @@ fn held(engine: SoundEngine) -> Option<Data> {
 
 /// A track's Mute field given a value, as the field stores it.
 fn store_mute(set: &mut Setlist, track: TrackId, muted: Data) -> Result<(), Refused> {
-    let mut scope = EditScope { setlist: set, song: SONG.to_string() };
+    let mut scope =
+        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
     TrackRef { id: track }.write(&mut scope, MUTE.id(), Some(muted))
 }
 

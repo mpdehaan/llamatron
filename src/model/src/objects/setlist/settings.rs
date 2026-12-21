@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's settings, each declared once, and where they stand: in the file's order, and on the File/Global page's
-//! File tab, its settings that describe the set apart from the defaults its patterns and clips take. The set stands on
-//! its own, so its rows need nothing around it.
+//! The set's settings, each declared once, and where they stand: in the file's order, and on the Global/File Settings
+//! page's Set tab, its settings that describe the set apart from the defaults its patterns and clips take. The set
+//! stands on its own, so its rows need nothing around it.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, TextArea};
@@ -21,7 +21,6 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, labels};
 
-use super::midi_input::midi_input_entries;
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::tabs;
@@ -157,9 +156,7 @@ impl HasLayout for Setlist {
             DEFAULT_OCTAVE.id(),
             STEP_SIZE.id(),
         ];
-        let midi_input = midi_input_entries();
-        let keyboard = midi_input.iter().map(ObjectSetting::id).collect();
-        let mut entries = vec![
+        let entries = vec![
             ObjectSetting::of(&VERSION),
             ObjectSetting::of(&TITLE),
             ObjectSetting::of(&AUTHOR),
@@ -175,13 +172,11 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&EMPTY_PATTERN_GROUPS),
             ObjectSetting::of(&PROTECTED),
         ];
-        entries.extend(midi_input);
         ObjectLayout::filed(entries).tab(
             tabs::SET,
             vec![
                 (Some(labels::MSG_GENERAL_HEADING), general),
                 (Some(labels::MSG_DEFAULTS_HEADING), starting),
-                (Some(labels::MSG_MIDI_INPUT_HEADING), keyboard),
             ],
         )
     }

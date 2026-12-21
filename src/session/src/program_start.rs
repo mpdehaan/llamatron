@@ -1,12 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set a program opens as a person starts it, whichever front end it opens.
+//! The set a program opens as a person starts it, whichever front end it opens, and the global settings it is edited
+//! under.
 
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
+use llamatron_document::global_file::GlobalFile;
 use llamatron_document::{Document, LoadedDocument};
+
+use crate::set_session::SetSession;
 
 /// The folder the program was started in, where it was started from a terminal; none where it was started from the
 /// desktop, which gives it no terminal.
@@ -15,6 +19,18 @@ pub(crate) fn terminal_folder() -> Option<PathBuf> {
         return None;
     }
     std::env::current_dir().ok()
+}
+
+impl SetSession {
+    /// Edit every set under the global settings of the person running the program, as their home folder's settings
+    /// file holds them; where that file cannot be read, under the settings' start, which are then never saved over it,
+    /// the reason told on the status line.
+    pub fn use_home_global_settings(&mut self) {
+        match GlobalFile::at_home() {
+            Ok(file) => self.document.use_global_file(file),
+            Err(error) => self.tell(error),
+        }
+    }
 }
 
 /// The set a program opens: the one named, with the note an older file's conversion gives, refused with its path; else

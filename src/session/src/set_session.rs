@@ -75,13 +75,14 @@ impl SetSession {
         }
     }
 
-    /// Open a set in place of the one open, whatever played of it stopped, the person back on Arrange of its first song,
-    /// and Open's chooser starting next in the set's folder where it has a file.
-    pub fn open_set(&mut self, document: Document) {
+    /// Open a set in place of the one open, under the same global settings, whatever played of it stopped, the person
+    /// back on Arrange of its first song, and Open's chooser starting next in the set's folder where it has a file.
+    pub fn open_set(&mut self, mut document: Document) {
         self.playback.stop();
         if let Some(folder) = document.path().and_then(Path::parent) {
             self.open_folder = Some(folder.to_path_buf());
         }
+        document.copy_global_file_from(&self.document);
         self.document = document;
         self.navigation.start_over();
     }
@@ -91,17 +92,20 @@ impl SetSession {
         self.open_folder = terminal_folder();
     }
 
-    /// Hold a draft of a set over the set being edited: every page opened meanwhile edits and plays the draft, and the
+    /// Hold a draft of a set over the set being edited, under the same global settings: every page opened meanwhile edits and plays the draft, and the
     /// set cannot be saved, opened over or exported until the draft is closed. Nothing of either set plays on.
-    pub fn open_draft(&mut self, draft: Document) {
+    pub fn open_draft(&mut self, mut draft: Document) {
         self.playback.stop();
+        draft.copy_global_file_from(&self.document);
         self.behind_draft = Some(std::mem::replace(&mut self.document, draft));
     }
 
-    /// Put the set being edited back, and hand back the draft that was held over it; None where none was.
+    /// Put the set being edited back, under the global settings as the draft left them, and hand back the draft that
+    /// was held over it; None where none was.
     pub fn close_draft(&mut self) -> Option<Document> {
-        let behind = self.behind_draft.take()?;
+        let mut behind = self.behind_draft.take()?;
         self.playback.stop();
+        behind.copy_global_file_from(&self.document);
         Some(std::mem::replace(&mut self.document, behind))
     }
 

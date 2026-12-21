@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! llamatron's open set, the document: the set being edited, with its file, its current song, its undo history and
-//! what its random edits draw from, through which every change of the set passes.
+//! llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what
+//! its random edits draw from and the global settings it is edited under, through which every change of the set passes.
 
+pub mod global_file;
 pub mod history;
 pub mod saving;
 #[cfg(any(test, feature = "testing"))]
@@ -23,12 +24,14 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::version::PROGRAM_VERSION;
 use llamatron_model::file::writing::dump_file_layout;
+use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::new_set::new_set;
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named};
 
+use crate::global_file::GlobalFile;
 use crate::history::{describe_change, renamed_items, History, Renames, Snapshot};
 
 /// What an undo or a redo did: what it changed, as its message says it, and the items it renamed.
@@ -59,6 +62,8 @@ pub struct Document {
     revision: u64,
     /// What an edit that shuffles or randomizes, such as a munge, draws from.
     random: MersenneTwister,
+    /// The global settings the set is edited under, with their file, which no undo step and no save of the set touches.
+    global: GlobalFile,
 }
 
 /// The next revision of any set the program holds, none the same as another's.
@@ -67,19 +72,25 @@ fn next_revision() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
-/// A change made on a copy of a set, on a song of it, drawing from a random source: what the change answers, the set
-/// changed and the song it then stands on, which follows the song's own rename or deletion; or its refusal.
+/// A copy of the set, of the global settings beside it and of the song it stands on, which a change is made on.
+struct SetCopy {
+    setlist: Setlist,
+    global: GlobalSettings,
+    song: String,
+}
+
+/// A change made on a copy of a set, drawing from a random source: what the change answers, and the copy changed, its
+/// song following the song's own rename or deletion; or its refusal.
 fn change_copy<T, E>(
-    setlist: &Setlist,
-    song: &str,
+    mut copy: SetCopy,
     change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     random: &mut MersenneTwister,
-) -> Result<(T, Setlist, String), E> {
-    let mut changed = setlist.clone();
-    let mut copy = EditScope { setlist: &mut changed, song: song.to_string() };
-    let answered = change(&mut copy, random)?;
-    let song = copy.song;
-    Ok((answered, changed, song))
+) -> Result<(T, SetCopy), E> {
+    let mut scope =
+        EditScope { setlist: &mut copy.setlist, global: &mut copy.global, song: copy.song };
+    let answered = change(&mut scope, random)?;
+    copy.song = scope.song;
+    Ok((answered, copy))
 }
 
 impl Document {
@@ -100,6 +111,7 @@ impl Document {
             steps_made: 0,
             revision: next_revision(),
             random: MersenneTwister::unseeded(),
+            global: GlobalFile::default(),
         }
     }
 
@@ -251,7 +263,8 @@ impl Document {
         reason = "the document's own methods keep the current song in the set"
     )]
     pub fn scope(&self) -> ReadScope<'_> {
-        ReadScope::new(&self.setlist, &self.current).expect("the current song is always in the set")
+        ReadScope::new(&self.setlist, self.global.settings(), &self.current)
+            .expect("the current song is always in the set")
     }
 
     /// Changes the set on the current song, the change drawing from the random source edits draw from, the current song
@@ -262,15 +275,50 @@ impl Document {
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     ) -> Result<T, E> {
-        let (answered, changed, song) =
-            change_copy(&self.setlist, &self.current, change, &mut self.random)?;
-        if changed != self.setlist || song != self.current {
-            self.setlist = changed;
-            self.current = song;
+        let (answered, changed) = change_copy(self.copy(), change, &mut self.random)?;
+        if changed.setlist != self.setlist || changed.song != self.current {
+            self.setlist = changed.setlist;
+            self.current = changed.song;
             self.dirty = true;
             self.revision = next_revision();
         }
+        if changed.global != *self.global.settings() {
+            *self.global.settings_mut() = changed.global;
+            self.revision = next_revision();
+        }
         Ok(answered)
+    }
+
+    /// A copy of the set, the global settings and the current song, for a change to be made on.
+    fn copy(&self) -> SetCopy {
+        SetCopy {
+            setlist: self.setlist.clone(),
+            global: self.global.settings().clone(),
+            song: self.current.clone(),
+        }
+    }
+
+    /// The global settings every set is edited under.
+    pub fn global(&self) -> &GlobalSettings {
+        self.global.settings()
+    }
+
+    /// Take the global settings, and the file they are saved to, of another set the program held, such as the one this
+    /// opens in place of, so that every set the program opens is edited under the same global settings.
+    pub fn copy_global_file_from(&mut self, other: &Document) {
+        self.global = other.global.clone();
+        self.revision = next_revision();
+    }
+
+    /// Use the global settings of a file from now on, as the program's start reads them.
+    pub fn use_global_file(&mut self, file: GlobalFile) {
+        self.global = file;
+        self.revision = next_revision();
+    }
+
+    /// Write the global settings to their file where an edit changed them since it was last written (3639 A).
+    pub fn save_global_settings(&mut self) -> Result<(), String> {
+        self.global.save_changes()
     }
 
     /// Whether a change could be made of the set on the current song: made on a copy of the set and of the random
@@ -281,7 +329,7 @@ impl Document {
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, E>,
     ) -> Result<T, E> {
         let random = &mut self.random.clone();
-        change_copy(&self.setlist, &self.current, change, random).map(|(answered, ..)| answered)
+        change_copy(self.copy(), change, random).map(|(answered, _)| answered)
     }
 
     fn snapshot(&self) -> Snapshot {

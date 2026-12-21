@@ -13,7 +13,7 @@ use llamatron_model::commands::bars::{
 };
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::menus::{Menu, MenuEntry, SystemMenuItem, MENU_BAR};
-use llamatron_model::objects::setlist::midi_marks::PATTERN_MARKS;
+use llamatron_model::objects::global::midi_marks::PATTERN_MARKS;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;

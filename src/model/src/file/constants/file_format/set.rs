@@ -36,22 +36,6 @@ impl SetlistWords {
     pub const GENERATOR_ORDER: &'static str = "generator_order";
     pub const EMPTY_PATTERN_GROUPS: &'static str = "empty_pattern_groups";
     pub const PROTECTED: &'static str = "protected";
-    pub const MIDI_INPUT: &'static str = "midi_input";
-    pub const MIDI_INPUT_CHANNEL: &'static str = "midi_input_channel";
-    pub const MIDI_RECORDING: &'static str = "midi_recording";
-    pub const AUDITION_NOTES: &'static str = "audition_notes";
-    pub const CHORDS_ENABLED: &'static str = "chords_enabled";
-}
-
-/// How a MIDI keyboard's keys write into the pattern editor: not at all, at the cursor moving it on, or at the cursor
-/// alone.
-pub struct MidiRecordingWords;
-
-impl MidiRecordingWords {
-    pub const OFF: &'static str = "off";
-    pub const STEP: &'static str = "step";
-    pub const STEP_CONTINUOUS: &'static str = "step_continuous";
-    pub const CURSOR: &'static str = "cursor";
 }
 
 pub struct OctaveLabelsWords;

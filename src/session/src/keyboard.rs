@@ -1,18 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A MIDI keyboard as one person's input: the computer's input the set chooses, opened once it is chosen, its keys
-//! sent where the program's start said; and the keys held down on the channel the set hears, each sounding the
+//! A MIDI keyboard as one person's input: the computer's input the global settings choose, opened once it is chosen, its
+//! keys sent where the program's start said; and the keys held down on the channel they hear, each sounding the
 //! instrument the page shown plays them on while it is held, and gathered into what they play together, which is
 //! written once all of them are let go.
 
 use std::sync::mpsc::Sender;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::global::midi_input::{AUDITION_NOTES, MIDI_INPUT};
 use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, listened_instrument, ListenInstrument,
 };
-use llamatron_model::objects::setlist::midi_input::{AUDITION_NOTES, MIDI_INPUT};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::held_keys::SoundingKey;
 use llamatron_playback::realtime::keyboard::{KeyMessage, KeyMotion, KeyboardInput};
@@ -59,17 +59,18 @@ impl MidiKeyboard {
 }
 
 impl SetSession {
-    /// Send the keyboard's keys to `keys` from now on, as the program's start asks, the input the set chooses opened.
+    /// Send the keyboard's keys to `keys` from now on, as the program's start asks, the input the global settings choose
+    /// opened.
     pub fn send_keyboard_keys_to(&mut self, keys: Sender<KeyMessage>) {
         self.keyboard.keys = Some(keys);
         self.keyboard.input = None;
         self.open_chosen_keyboard();
     }
 
-    /// Open the input the set chooses where it is not the one open, closing the one open; none where the set chooses
-    /// none, or nothing was told where its keys go.
+    /// Open the input the global settings choose where it is not the one open, closing the one open; none where they
+    /// choose none, or nothing was told where its keys go.
     pub fn open_chosen_keyboard(&mut self) {
-        let chosen = self.document.setlist().own(&MIDI_INPUT);
+        let chosen = self.document.global().own(&MIDI_INPUT);
         let open = self.keyboard.input.as_ref().map(KeyboardInput::name);
         if chosen.as_deref() == open {
             return;
@@ -78,26 +79,27 @@ impl SetSession {
         self.keyboard.input = chosen.zip(keys).map(|(name, keys)| KeyboardInput::open(&name, keys));
     }
 
-    /// A key of the keyboard pressed or let go, on a channel the set hears: sounded from its press to its release where
+    /// A key of the keyboard pressed or let go, on a channel the global settings hear: sounded from its press to its release where
     /// the page shown sounds the keys; and the keys played together, from the first pressed, once all of them are let
     /// go; nothing until then, nor for a key on another channel.
     pub fn take_key(&mut self, key: KeyMessage) -> Option<Vec<i64>> {
-        if !self.document.setlist().hears_midi_channel(key.channel) {
+        if !self.document.global().hears_midi_channel(key.channel) {
             return None;
         }
         self.sound_key(key);
         self.keyboard.take(key)
     }
 
-    /// A key pressed sounding the instrument the page shown plays the keys on, as hard as it was struck, whatever
-    /// Recording is and whatever chord the keys held make (MIDI-1.10, 1.11, 1.16); a key let go ending, wherever it was
-    /// pressed. A key that cannot sound, such as where no sound can play, says nothing, so that playing never stops
-    /// for it.
+    /// A key pressed sounding the instrument the page shown plays the keys on, as hard as it was struck or at Audition
+    /// velocity where it is set (3556 A), whatever Recording is and whatever chord the keys held make (MIDI-1.10, 1.11,
+    /// 1.16); a key let go ending, wherever it was pressed. A key that cannot sound, such as where no sound can play,
+    /// says nothing, so that playing never stops for it.
     fn sound_key(&mut self, key: KeyMessage) {
         match key.motion {
             KeyMotion::Pressed => {
                 let Some(instrument) = self.keys_instrument() else { return };
-                let sounding = SoundingKey { note: key.note, velocity: key.velocity };
+                let velocity = self.document.global().sounded_velocity(key.velocity);
+                let sounding = SoundingKey { note: key.note, velocity };
                 self.playback.press_key(&self.document, &instrument, sounding).ok();
             }
             KeyMotion::Released => self.playback.release_key(key.note),
@@ -105,21 +107,23 @@ impl SetSession {
     }
 
     /// The instrument the keyboard's keys sound on the page shown: in a pattern's editor, the one its Listen plays
-    /// through, while the set's Audition notes is on and the pattern is not a kit's; on a track's page, its Instrument
+    /// through, while the global Audition notes is on and the pattern is not a kit's; on a track's page, its Instrument
     /// side included, and on a clip's, that track's instrument, always (3490 B, 3491 A); on Arrange with its cursor on a
-    /// track's header or a clip, that track's instrument, as on the track's page; none anywhere else.
+    /// track's header or a clip, that track's instrument, as on the track's page; on the Global/File Settings page, on
+    /// every tab, the one a MIDI input is tried on (3640 A); none anywhere else.
     pub fn keys_instrument(&self) -> Option<ListenInstrument> {
         let visit = self.navigation.trail().top();
         let scope = self.document.scope();
         let track = match &visit.address {
             PageAddress::Item { mode: SidebarMode::Patterns, name } => {
                 let is_kit = visit.pattern.shown(&self.document, name) == PatternShown::KitGrid;
-                let auditions = self.document.setlist().get(&AUDITION_NOTES);
+                let auditions = self.document.global().get(&AUDITION_NOTES);
                 return (auditions && !is_kit)
                     .then(|| listened_instrument(scope, name, visit.opened_track()));
             }
             PageAddress::Track { track } | PageAddress::Clip { track, .. } => *track,
             PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
+            PageAddress::SetFile => return Some(ListenInstrument::Trial),
             _ => return None,
         };
         instrument_key(scope.setlist(), scope.song_name(), track).map(ListenInstrument::Held)

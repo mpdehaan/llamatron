@@ -1,0 +1,94 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The global settings: what holds for every set the program opens and no set's file holds, namely what a MIDI
+//! keyboard plugged into the computer does; their layout on the Global tab, what they start as, and their file's text.
+
+pub mod midi_input;
+pub mod midi_marks;
+
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::settings::Settings;
+use llamatron_strings::{errors, labels};
+
+use self::midi_input::{midi_input_entries, AUDITION_VELOCITY, STARTING_AUDITION_VELOCITY};
+use crate::constants::tabs;
+use crate::file::data::loading::load;
+use crate::file::writing::dump_settings;
+use crate::objects::setlist::SongFileError;
+
+/// The global settings, as the program holds them and as their file stores them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GlobalSettings {
+    settings: Settings,
+}
+
+impl GlobalSettings {
+    /// The global settings as they start where no file holds them yet: each at its default, Audition velocity at 100
+    /// (3556 A).
+    pub fn new() -> GlobalSettings {
+        let mut global = GlobalSettings::of(Settings::default());
+        // The starting velocity lies within every velocity's range, so Audition velocity never refuses it.
+        global.set(&AUDITION_VELOCITY, Some(STARTING_AUDITION_VELOCITY)).ok();
+        global
+    }
+
+    /// The global settings a file's text holds, each value read as its setting takes it, one that cannot be used taking
+    /// the nearest value its setting allows or playing its default; refused where the text is not settings.
+    pub fn read_text(text: &str) -> Result<GlobalSettings, SongFileError> {
+        let data = load(text).map_err(|problem| SongFileError::plain(problem.0))?;
+        GlobalSettings::from_data(&data)
+    }
+
+    /// The global settings some data holds, as `read_text` reads them; an empty file's none holding no setting.
+    pub fn from_data(data: &Data) -> Result<GlobalSettings, SongFileError> {
+        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
+        if !matches!(data, Data::Map(_)) {
+            return Err(SongFileError::plain(errors::ERR_NOT_GLOBAL_SETTINGS.to_string()));
+        }
+        Ok(GlobalSettings::of(GlobalSettings::layout().settings_of(&data)))
+    }
+
+    /// Their data: each setting written as its data writes it, in the file's order.
+    pub fn to_data(&self) -> Data {
+        let named = |(name, value): (&str, Data)| (Data::text(name), value);
+        let written = GlobalSettings::layout().written(&self.settings).into_iter().map(named);
+        Data::Map(written.collect())
+    }
+
+    /// The text of their file.
+    pub fn to_text(&self) -> String {
+        dump_settings(&self.to_data())
+    }
+}
+
+impl Default for GlobalSettings {
+    fn default() -> GlobalSettings {
+        GlobalSettings::new()
+    }
+}
+
+impl HasSettings for GlobalSettings {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for GlobalSettings {
+    fn of(settings: Settings) -> GlobalSettings {
+        GlobalSettings { settings }
+    }
+
+    /// The global settings in their file's order, and the Global tab: the MIDI Input group.
+    fn layout() -> ObjectLayout<GlobalSettings> {
+        let entries = midi_input_entries();
+        let midi_input = entries.iter().map(ObjectSetting::id).collect();
+        ObjectLayout::filed(entries)
+            .tab(tabs::GLOBAL, vec![(Some(labels::MSG_MIDI_INPUT_HEADING), midi_input)])
+    }
+}

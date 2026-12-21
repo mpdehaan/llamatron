@@ -9,7 +9,8 @@ use llamatron_core::editing::tab_name::TabName;
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::generator_address::GeneratorAddress;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::{GeneratorOwner, SongRef};
+use crate::addresses::{GeneratorOwner, GlobalRef, SongRef};
+use crate::objects::global::GlobalSettings;
 use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::page_object::PageObject;
@@ -162,14 +163,15 @@ pub enum PageHead {
 }
 
 /// Where some of a page's tabs come from: the object's own tabs of its rows, as its type's layout places them, but
-/// those another source of the page places on their own; one of those tabs, where its source stands; the current
-/// song's tabs, the choice of the current song above the first; a tab for each generator the object holds
+/// those another source of the page places on their own; one of those tabs, where its source stands; the global
+/// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
 /// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs a front end draws
 /// the object on, as it stands; or a tab for each of the current song's mixers.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
     OwnTab(OwnTab),
+    Global,
     CurrentSong,
     Mixers,
     Generators { is_group_start: bool },
@@ -214,6 +216,7 @@ impl TabSource {
                 own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
             }
             TabSource::Mixers => mixer_tabs(scope),
+            TabSource::Global => PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()),
             TabSource::CurrentSong => {
                 let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());
                 if let Some(first) = tabs.first_mut() {

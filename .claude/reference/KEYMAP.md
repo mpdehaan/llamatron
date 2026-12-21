@@ -97,7 +97,8 @@ is fixed.
 
 ## Settings Pages
 
-The pages of fields: the file settings' Set and Song tabs, a track's, a scene's and a clip's tabs, an instrument's
+The pages of fields: the Global/File Settings page's Global, Set and Song tabs (MIDI keys there play a piano through
+FluidSynth, else Basic, writing nothing), a track's, a scene's and a clip's tabs, an instrument's
 tabs, a scale's, a draw's and a mixer's page, a pattern's Details tab.
 
 - Up and Down pick a field; Left and Right move along a line, then to the column beside it

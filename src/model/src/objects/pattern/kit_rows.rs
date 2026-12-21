@@ -63,7 +63,7 @@ pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackI
     let setlist = scope.setlist();
     let instrument = match listened_instrument(scope, pattern, opened_track) {
         ListenInstrument::Held(key) => setlist.instrument(&key),
-        ListenInstrument::New(_) => None,
+        ListenInstrument::New(_) | ListenInstrument::Trial => None,
     };
     let is_mechadrum = instrument.is_none_or(Instrument::is_built_in);
     let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };

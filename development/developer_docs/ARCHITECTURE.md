@@ -173,6 +173,7 @@ flowchart TD
     engine --> model
     engine --> music_theory
     engine --> strings
+    engine --> synthesis
     drawing --> core
     drawing --> math
     drawing --> model
@@ -209,16 +210,16 @@ flowchart TD
 | strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `shown`, `spoken`, `template`, `text`, `utils` |
 | core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the window draws. | `data`, `editing`, `units` |
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `instrument_spec`, `mixers`, `song_mixers`, `synth` |
-| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
+| backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender, the MIDI input reader and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `key_message`, `midi_input`, `mixers`, `protocol`, `sender` |
 | model | `src/model/` | llamatron's model: everything that exists and every operation on it, the set's objects, their settings and layouts, the pages, lists, bars, commands, prompts and addresses. | `addresses`, `commands`, `constants`, `fields`, `file`, `fundamentals`, `kinds`, `objects`, `pages`, `schema`, `values` |
 | drawing | `src/drawing/` | llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's cells: lines of styled cells, with the styles and helpers for fitting text they are drawn with, and the one description of a drawing every front end shows. | `chord_dialog`, `constants`, `drawn`, `geometry`, `keyboard`, `map`, `pattern`, `pattern_grid`, `roll_grid`, `row_grid`, `scale_keyboard`, `slot_strip`, `step_grid`, `step_row`, `style`, `text`, `theme`, `vertical_gauge`, `viewport` |
-| engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `generators`, `groove`, `order`, `positions`, `realizer`, `registers`, `row_clock`, `shapes`, `song_events`, `sound`, `timing`, `units` |
+| engine | `src/engine/` | llamatron's engine: realizes a song into timed notes, and answers what follows from a realized song (its timing, lengths, a scene's notes). | `clip`, `error`, `fades`, `generators`, `groove`, `order`, `pattern_plays`, `positions`, `realizer`, `registers`, `row_clock`, `shapes`, `song_events`, `sound`, `timing`, `units` |
 | importers | `src/importers/` | llamatron's importers: files in, a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `constants`, `import`, `import_choices`, `import_dialog`, `reading`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `choices`, `chorus_methods`, `chorus_tune`, `contrast`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `last_chorus`, `own_chords`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `subgenre`, `touch`, `verse_tune`, `writing` |
-| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history and what its random edits draw from, through which every change of the set passes. | `history`, `saving`, `testing`, `whole_pattern` |
+| document | `src/document/` | llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what its random edits draw from and the global settings it is edited under, through which every change of the set passes. | `global_file`, `history`, `saving`, `testing`, `whole_pattern` |
 | playback | `src/playback/` | llamatron's playback: the open set turned into sound, read from the document and never changing it, in real time through the transport, the player and the pattern preview, or offline through the renderer of the WAV export. | `clock`, `constants`, `launches`, `offline`, `realtime`, `sound_spec`, `testing` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, as an Ableton Live set, and as a WAV file of the song played offline; each kind written into a folder. | `constants`, `live`, `midi`, `set_export`, `wav`, `writing`, `xml` |
-| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `editing`, `file_chooser`, `history`, `input`, `keyswitch_dialog`, `keyswitch_map`, `launch`, `navigation`, `open_dialog`, `own_editor`, `pattern_page`, `playing`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `status` |
+| session | `src/session/` | llamatron's session, shared by every front end: the open set with its playback, where the person is in it, and what a page shows worked out from the set. | `chord_dialog`, `clipboard`, `commands`, `constants`, `dialog_values`, `dragging`, `editing`, `file_chooser`, `history`, `input`, `keyboard`, `keyswitch_dialog`, `keyswitch_map`, `launch`, `navigation`, `open_dialog`, `own_editor`, `pattern_page`, `playing`, `program_start`, `prompts`, `set_session`, `settings_dialog`, `status` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `fresh`, `headroom`, `import`, `players`, `records`, `renders`, `shell_command`, `stale_build`, `steps`, `subcommands`, `text`, `workspace` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
@@ -334,7 +335,10 @@ sends each key and click to the session. The application's program
 The document (the `document` crate, `src/document/`) holds the set, the file it
 came from, the current song and whether there are unsaved changes; every
 change to the set passes through it. Undo and redo keep the set as each edit
-left it (`src/document/src/history.rs`).
+left it (`src/document/src/history.rs`). It also holds the global settings,
+which every set is edited under, with their file, `~/.llamatron/settings.yml`
+(`src/document/src/global_file.rs`): a change to them is saved at once and is
+no undo step, and the session hands them on to each set it opens.
 
 ### Look
 

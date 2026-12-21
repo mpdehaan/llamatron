@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a MIDI keyboard's keys do in the pattern editor while the set's Recording is on: the keys played together
+//! What a MIDI keyboard's keys do in the pattern editor while the global Recording is on: the keys played together
 //! written where the cursor stands, in the rows view on the cursor's step, on the piano roll as a note of the Entry
 //! size, as the model's operation, one step of the set's history; Step-Recording then moves the cursor past what was
 //! written, continuous step recording growing the pattern to do so, and Cursor leaves it. On a kit pattern the keys
@@ -11,10 +11,10 @@ use std::sync::mpsc::Sender;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::commands::operation::Target;
+use llamatron_model::objects::global::midi_input::{MidiRecording, MIDI_RECORDING};
 use llamatron_model::objects::pattern::notes::played_scale;
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
 use llamatron_model::objects::pattern::roll::Roll;
-use llamatron_model::objects::setlist::midi_input::{MidiRecording, MIDI_RECORDING};
 use llamatron_model::pages::is_pattern_drawing;
 pub use llamatron_playback::realtime::keyboard::KeyMessage;
 use llamatron_session::pattern_page::PatternShown;
@@ -29,10 +29,10 @@ impl UiWindow {
     }
 
     /// A key of the MIDI keyboard pressed or let go: once the keys played together are let go, written where the
-    /// pattern editor's cursor stands, as the set's Recording says.
+    /// pattern editor's cursor stands, as the global Recording says.
     pub fn take_key(&mut self, key: KeyMessage) {
         let Some(played) = self.session.take_key(key) else { return };
-        let recording = self.session.document.setlist().get(&MIDI_RECORDING);
+        let recording = self.session.document.global().get(&MIDI_RECORDING);
         if recording != MidiRecording::Off {
             self.write_played_keys(&played, recording);
         }
@@ -56,7 +56,7 @@ impl UiWindow {
         let played = PlayedKeys {
             name: shown.name.clone(),
             step,
-            keys: setlist.written_keys(played),
+            keys: document.global().written_keys(played),
             scale: played_scale(setlist, document.song(), &shown.name, shown.opened_clip),
             span,
             grows: recording == MidiRecording::ContinuousStepRecording,

@@ -4,6 +4,8 @@
 //! The model's operations asked and applied as a front end runs them: the prompt each asks of its target, the outcome
 //! of its answer, and what each refuses.
 
+use std::sync::LazyLock;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
@@ -24,6 +26,7 @@ use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::generators::registry::{
     kinds_by_label, listed_generator, GENERATOR_REGISTRY,
 };
+use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::previews::{preview_key, OPEN_PREVIEW};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
@@ -44,6 +47,8 @@ use llamatron_strings::text::window::MSG_WINDOW_UNGROUPED;
 use crate::list_operations::add_track;
 
 pub(crate) const SONG: &str = "a song";
+/// The global settings every test's scope reads, as they start.
+pub(crate) static GLOBAL: LazyLock<GlobalSettings> = LazyLock::new(GlobalSettings::new);
 const SECOND_SONG: &str = "a second song";
 pub(crate) const RIFF: &str = "main riff";
 pub(crate) const SECOND_RIFF: &str = "low riff";
@@ -74,7 +79,7 @@ pub(crate) fn first_prompt(
     operation: &Operation,
     target: Target,
 ) -> Result<Option<Dialog>, Refused> {
-    let Some(scope) = ReadScope::new(set, SONG) else { return Ok(None) };
+    let Some(scope) = ReadScope::new(set, &GLOBAL, SONG) else { return Ok(None) };
     operation.dialog(scope, &Request::new(target))
 }
 
@@ -85,7 +90,8 @@ pub(crate) fn apply(
     target: Target,
     answers: Vec<Answer>,
 ) -> Result<Outcome, Refused> {
-    let mut scope = EditScope { setlist: set, song: SONG.to_string() };
+    let mut scope =
+        EditScope { setlist: set, global: &mut GlobalSettings::new(), song: SONG.to_string() };
     let mut random = MersenneTwister::new(Seed::Whole(SEED));
     let request = Request { target, answers };
     operation.apply(&mut scope, &request, &mut random)
@@ -377,7 +383,7 @@ fn listing_a_generator_offers_each_by_its_kind_and_name_and_lists_the_one_chosen
     let outcome = apply(&mut set, &LIST_GENERATOR, first_scene(), chosen).expect("the arp listed");
     assert_eq!(outcome.focus_after, Some(FocusAfter::PageRow(ListRowId::new(&shown))));
     let Target::Generators(holder) = first_scene() else { panic!("a scene holds generators") };
-    let scope = ReadScope::new(&set, SONG).expect("the song");
+    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
     assert_eq!(holder.listed(scope), [FIRST_ARP]);
 }
 
@@ -386,7 +392,7 @@ fn one_pattern() -> Option<(Setlist, Target)> {
     let mut set = one_song_set()?;
     apply(&mut set, &ADD_PATTERN, Target::Song, vec![Answer::Text(RIFF.to_string())]).ok()?;
     let first_step = 0;
-    let pattern = WholePattern::new(ReadScope::new(&set, SONG)?, RIFF, first_step)?;
+    let pattern = WholePattern::new(ReadScope::new(&set, &GLOBAL, SONG)?, RIFF, first_step)?;
     Some((set, Target::Pattern(pattern)))
 }
 

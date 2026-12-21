@@ -146,6 +146,7 @@ pub const MSG_OCTAVE_LABELS_LABEL: &str = "Octave labels";
 pub const MSG_NEW_SET_BUTTON: &str = "New";
 pub const MSG_SAVE_AS_BUTTON: &str = "Save As";
 pub const MSG_SET_TAB: &str = "Set";
+pub const MSG_GLOBAL_TAB: &str = "Global";
 pub const MSG_SONG_TAB: &str = "Song";
 /// The song wizard's page: its tabs, its fields, its buttons and what its summary shows.
 pub const MSG_WIZARD_GENRE_TAB: &str = "Genre";
@@ -458,9 +459,12 @@ pub const MSG_VERSION_LABEL: &str = "Version";
 pub const MSG_REAL_TIME_LABEL: &str = "Real time";
 pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_EMPTY_PATTERN_GROUPS_LABEL: &str = "Empty pattern groups";
-/// The Set tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is heard
-/// on, whether its keys write into a pattern, and whether written notes sound.
+/// The Global tab's group of what a MIDI keyboard plugged into the computer does: the input it is, the channel it is
+/// heard on, whether its keys write into a pattern, whether written notes sound, and how loud its keys sound.
 pub const MSG_MIDI_INPUT_HEADING: &str = "MIDI Input";
+pub const MSG_AUDITION_VELOCITY_LABEL: &str = "Audition velocity";
+/// Audition velocity's value where the keys sound as hard as they are struck.
+pub const MSG_KEYBOARD_VELOCITY: &str = "(keyboard)";
 pub const MSG_MIDI_RECORDING_LABEL: &str = "Recording";
 pub const MSG_AUDITION_NOTES_LABEL: &str = "Audition notes";
 pub const MSG_ANY_CHANNEL: &str = "Any";

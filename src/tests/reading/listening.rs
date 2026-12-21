@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The instrument Listen plays a pattern through, and a kit pattern's rows, which are that instrument's voices.
 
+use std::sync::LazyLock;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::drums::{GmDrum, HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::instrument::listened_instrument::{
     listened_instrument, ListenInstrument,
 };
@@ -29,12 +32,15 @@ const UNUSED_BEAT: &str = "unused beat";
 const DEFAULT: &str = "default track";
 const SAMPLED_BEAT: &str = "sampled beat";
 
+/// The global settings every scope here reads, as they start.
+static GLOBAL: LazyLock<GlobalSettings> = LazyLock::new(GlobalSettings::new);
+
 fn listening() -> Setlist {
     read_set("pages/listening.yml")
 }
 
 fn scope(setlist: &Setlist) -> ReadScope<'_> {
-    ReadScope::new(setlist, SONG).expect("the set has its song")
+    ReadScope::new(setlist, &GLOBAL, SONG).expect("the set has its song")
 }
 
 /// The track whose instrument Listen plays a pattern through, or None for a new track's.
@@ -43,7 +49,7 @@ fn heard_track(setlist: &Setlist, pattern: &str, opened: Option<&str>) -> Option
     let opened = opened.map(|track| track_id(scope.song(), track));
     match listened_instrument(scope, pattern, opened) {
         ListenInstrument::Held(key) => Some(instrument_label(setlist, &key)),
-        ListenInstrument::New(_) => None,
+        ListenInstrument::New(_) | ListenInstrument::Trial => None,
     }
 }
 

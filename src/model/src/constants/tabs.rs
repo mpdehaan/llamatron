@@ -34,6 +34,7 @@ pub const RESET_DRAWS: TabName =
     TabName::new("reset_draws", labels::MSG_RESET_DRAWS_TAB).with_icon(Icon::RotateLeft);
 pub const SONG: TabName = TabName::new("song", labels::MSG_SONG_TAB).with_icon(Icon::Music);
 pub const SET: TabName = TabName::new("set", labels::MSG_SET_TAB).with_icon(Icon::FolderOpen);
+pub const GLOBAL: TabName = TabName::new("global", labels::MSG_GLOBAL_TAB).with_icon(Icon::Globe);
 pub const DETAILS: TabName =
     TabName::new("details", labels::MSG_DETAILS_TAB).with_icon(Icon::Wrench);
 pub const INSTRUMENT_SETTINGS: TabName =

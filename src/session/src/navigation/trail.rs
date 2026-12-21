@@ -117,9 +117,9 @@ impl PageVisit {
         })
     }
 
-    /// Whether the page is the set's page on a tab of a name, its first, Set, where it names none.
-    pub fn is_set_page_tab(&self, name: TabName) -> bool {
-        self.address == PageAddress::SetFile && self.tab.unwrap_or(tabs::SET) == name
+    /// Whether the page is the set's page showing a tab of a name, its first where it names none.
+    pub fn is_set_page_tab(&self, scope: ReadScope<'_>, name: TabName) -> bool {
+        self.address == PageAddress::SetFile && self.shown_tab(scope) == Some(name)
     }
 
     /// The item the page stands for, which its Rename and Delete act on: a track, a scene, the current song on the set's
@@ -128,7 +128,7 @@ impl PageVisit {
         match &self.address {
             PageAddress::Track { track } => Some(ListedItem::Track(*track)),
             PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
-            PageAddress::SetFile if self.is_set_page_tab(tabs::SONG) => {
+            PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG) => {
                 Some(ListedItem::song(scope.song_name()))
             }
             PageAddress::Item { mode, name } => {

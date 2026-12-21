@@ -39,8 +39,8 @@ pub const MSG_WINDOW_ARRANGE_CAPTION: &str = "ARRANGE";
 pub const MSG_WINDOW_PATH_SEPARATOR: &str = ">";
 /// The words before a scene's name in its page's part of the path.
 pub const MSG_WINDOW_SCENE_CAPTION: &str = "SCENE:";
-/// The caption of the set's own page, which the top bar's gear opens.
-pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "FILE SETTINGS (ALL SONGS IN SET)";
+/// The caption of the page of the global settings and the set's own, which the top bar's gear opens.
+pub const MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION: &str = "GLOBAL/FILE SETTINGS";
 /// What parts an action's keys where it has more than one, as the keys list shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 /// The words before a track's name in its page's part of the path, on its Track side.

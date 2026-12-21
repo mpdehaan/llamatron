@@ -47,7 +47,7 @@ use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD, MS
 use llamatron_strings::{fill, named};
 
 use crate::operations::{
-    apply, first_prompt, listed_pattern, one_song_set, RIFF, SECOND_RIFF, SONG,
+    apply, first_prompt, listed_pattern, one_song_set, GLOBAL, RIFF, SECOND_RIFF, SONG,
 };
 
 /// A third pattern a clip's Patterns takes.
@@ -374,10 +374,10 @@ fn bksp_on_more_generators_takes_the_generator_of_the_row_out_of_the_list() {
     let list = Target::Generators(holder.clone());
     let listed = vec![Answer::Name(name.clone())];
     apply(&mut set, &LIST_GENERATOR, list.clone(), listed).expect("the arp listed");
-    let scope = ReadScope::new(&set, SONG).expect("the song");
+    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
     assert_eq!(holder.listed(scope), [name]);
     apply(&mut set, &UNLIST_GENERATOR, first_row(list), Vec::new()).expect("the arp taken out");
-    let scope = ReadScope::new(&set, SONG).expect("the song");
+    let scope = ReadScope::new(&set, &GLOBAL, SONG).expect("the song");
     assert!(holder.listed(scope).is_empty());
 }
 
@@ -387,7 +387,7 @@ fn a_kits_voice_renamed_as_typed_and_given_back_its_slots_name_when_nothing_is_t
     let kit = add_track(&mut set, TrackType::Kit).expect("a kit track");
     let owner = SoundOwner::Instrument(InstrumentOwner { song: SONG, track: kit }.key());
     let name_of = |set: &Setlist| {
-        let scope = ReadScope::new(set, SONG).expect("the song");
+        let scope = ReadScope::new(set, &GLOBAL, SONG).expect("the song");
         voice_name(&owner.sound_in(scope).expect("the kit's sound"), FIRST_VOICE)
     };
     let slot_name = name_of(&set);

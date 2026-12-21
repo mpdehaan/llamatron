@@ -9,9 +9,9 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::rows_address::RowsAddress;
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
-use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
@@ -198,10 +198,10 @@ impl SetSession {
 
     /// A note an edit just wrote on the pattern shown, heard once by the step it starts on (1008 A, 1546 A, MIDI-1.7,
     /// 3484 A), or, while a Listen plays, from its next time round (2937); one that cannot be heard, such as where no
-    /// sound can play, says nothing, so that writing notes never stops for it. Nothing is heard while the set's Audition
-    /// notes is off (MIDI-1.15).
+    /// sound can play, says nothing, so that writing notes never stops for it. Nothing is heard while the global
+    /// Audition notes is off (MIDI-1.15).
     pub(crate) fn hear_note(&mut self, start: usize) {
-        if !self.document.setlist().get(&AUDITION_NOTES) {
+        if !self.document.global().get(&AUDITION_NOTES) {
             return;
         }
         let Some(listened) = self.pattern_to_hear() else { return };

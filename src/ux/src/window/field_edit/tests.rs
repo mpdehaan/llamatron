@@ -567,10 +567,16 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
     panic!("a page of the set has a gauge of a long range");
 }
 
-/// The set's page, from a track's page on the wizard's song.
+/// The set's page shown on its Set tab, as PgDn shows it from the Global tab the page opens on.
+fn show_set_tab(window: &mut UiWindow) {
+    assert!(window.open(PageAddress::SetFile));
+    press_keys(window, &[Key::PageDown]);
+}
+
+/// The set's page on its Set tab, from a track's page on the wizard's song.
 fn on_set_page() -> UiWindow {
     let (mut window, _) = on_track_page();
-    assert!(window.open(PageAddress::SetFile));
+    show_set_tab(&mut window);
     window
 }
 
@@ -669,7 +675,7 @@ const TWO_LINES: &str = "A set for the walk.\nIts second line.";
 #[test]
 fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let (mut window, _) = on_track_page();
-    assert!(window.open(PageAddress::SetFile));
+    show_set_tab(&mut window);
     let field = field_named(&window, MSG_DESCRIPTION_LABEL);
     let page = window.live_page().expect("the File page is live");
     let shown = page.field(&field).expect("the page shows Description");
@@ -725,7 +731,7 @@ fn shown_notes(window: &UiWindow, field: &FieldId) -> Option<String> {
 #[test]
 fn the_sets_notes_show_their_first_line_and_are_typed_whole_in_their_box() {
     let (mut window, _) = on_track_page();
-    assert!(window.open(PageAddress::SetFile));
+    show_set_tab(&mut window);
     let field = field_named(&window, MSG_NOTES_LABEL);
     type_notes(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[ENTER]);
@@ -746,7 +752,7 @@ fn page_cursor(window: &UiWindow) -> Option<Focus> {
 #[test]
 fn esc_leaves_the_sets_notes_keeping_the_lines_typed() {
     let (mut window, _) = on_track_page();
-    assert!(window.open(PageAddress::SetFile));
+    show_set_tab(&mut window);
     let field = field_named(&window, MSG_NOTES_LABEL);
     let steps = window.session.document.undo_step_count();
     type_notes(&mut window, &field, TWO_LINES);
@@ -762,7 +768,7 @@ fn esc_leaves_the_sets_notes_keeping_the_lines_typed() {
 #[test]
 fn tab_leaves_the_sets_notes_keeping_the_lines_and_moves_to_the_next_field() {
     let (mut window, _) = on_track_page();
-    assert!(window.open(PageAddress::SetFile));
+    show_set_tab(&mut window);
     let field = field_named(&window, MSG_NOTES_LABEL);
     let next = field_named(&window, MSG_PROTECTED_LABEL);
     type_notes(&mut window, &field, TWO_LINES);

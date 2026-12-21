@@ -62,10 +62,10 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the crumbs | the path at the left of every header |
 | a picker | a dialog with a list of choices |
 | a settings page, a list page | a page of fields, and a page of rows with a `+` row at the bottom |
-| protected | the Protected toggle on the File/Global page |
+| protected | the Protected toggle on the Set tab of the Global/File Settings page |
 | the demos, the examples | the sets in `examples/` |
 | the ideas files | the `*_IDEAS.md` files of `../llamatron_designs/`, one a topic |
-| follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Default follow action on the File/Global page |
+| follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Default follow action on the Set tab of the Global/File Settings page |
 | launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off |
 | an instrument, a device | a track's Instrument side, with its Device and Channel |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment |

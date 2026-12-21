@@ -93,6 +93,14 @@ impl Instrument {
         instrument
     }
 
+    /// FluidSynth's first General MIDI sound, the piano, as a new melodic track choosing FluidSynth starts on it.
+    pub fn piano() -> Instrument {
+        let mut piano = Instrument::playing_on(SoundEngine::Fluidsynth);
+        // The piano lies within General MIDI's sounds, so choosing FluidSynth is never refused.
+        piano.start_engine(TrackType::Normal).ok();
+        piano
+    }
+
     /// Brings what choosing its engine brings, on a track of a type: FluidSynth starts a normal track's instrument with no
     /// General MIDI sound on the first, the piano, and the built-in synth fits its sound to the track.
     pub(crate) fn start_engine(&mut self, track: TrackType) -> Result<(), ValueError> {

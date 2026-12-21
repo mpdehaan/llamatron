@@ -47,6 +47,7 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::output_port_names;
+use crate::realtime::held_keys::trial_instrument;
 use crate::realtime::player::ClipLaunch;
 use crate::realtime::timeline::TrackOutput;
 use crate::realtime::transport::{device_of, fluidsynth_port, instrument, routes, Transport};
@@ -127,7 +128,7 @@ impl PatternPreview {
     pub fn refusal(document: &Document, listened: &PatternToHear) -> Option<Refused> {
         match listened.instrument(document) {
             ListenInstrument::Held(key) => Self::instrument_refusal(document, &key),
-            ListenInstrument::New(_) => None,
+            ListenInstrument::New(_) | ListenInstrument::Trial => None,
         }
     }
 
@@ -568,10 +569,12 @@ struct PreviewClip<'a> {
     default_velocity: Option<i64>,
 }
 
-/// The instrument settings of a preview's track: a use of the track that has the instrument, or a new track's.
+/// The instrument settings of a preview's track: a use of the track that has the instrument, a new track's, or the one
+/// a MIDI input is tried on.
 fn instrument_setting(instrument: &ListenInstrument) -> Data {
     match instrument {
         ListenInstrument::New(kind) => Instrument::starting(*kind).to_data(),
+        ListenInstrument::Trial => trial_instrument().to_data(),
         ListenInstrument::Held(key) => {
             let owner = InstrumentOwner::of_key(key).map(|owner| owner.track);
             Instrument::through_track(owner.unwrap_or_default()).to_data()
@@ -747,7 +750,7 @@ fn passes_to_come_round(steps: usize, direction: StepDirection) -> i64 {
 fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: TrackId) -> TrackOutput {
     match instrument {
         ListenInstrument::Held(key) => instrument_route(copy, key, track),
-        ListenInstrument::New(_) => {
+        ListenInstrument::New(_) | ListenInstrument::Trial => {
             let held = InstrumentOwner { song: copy.current_song_name(), track };
             instrument_route(copy, &held.key(), track)
         }

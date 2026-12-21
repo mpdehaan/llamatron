@@ -26,10 +26,10 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_strings::text::window::{
     MSG_WINDOW_CLIP_CAPTION, MSG_WINDOW_CLIP_NAME, MSG_WINDOW_DRAW_CAPTION,
-    MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, MSG_WINDOW_FILE_SETTINGS_CAPTION,
-    MSG_WINDOW_GENERATOR_CAPTION, MSG_WINDOW_GROOVE_CAPTION, MSG_WINDOW_INSTRUMENT_CAPTION,
-    MSG_WINDOW_KIT_VOICES, MSG_WINDOW_PATTERN_CAPTION, MSG_WINDOW_SCALE_CAPTION,
-    MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
+    MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, MSG_WINDOW_GENERATOR_CAPTION,
+    MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION, MSG_WINDOW_GROOVE_CAPTION,
+    MSG_WINDOW_INSTRUMENT_CAPTION, MSG_WINDOW_KIT_VOICES, MSG_WINDOW_PATTERN_CAPTION,
+    MSG_WINDOW_SCALE_CAPTION, MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_TRACK_CAPTION,
 };
 use llamatron_strings::{fill, labels, named};
 
@@ -180,14 +180,19 @@ pub static MIXERS_PAGE: Page = Page::new(
     &[TabSource::Mixers],
 );
 
-/// The set's: its own tab, then the current song's, under the choice of the current song and its name.
+/// The set's: the global settings' tab first (3638 A), then its own tab, then the current song's, under the choice of
+/// the current song and its name.
 pub static SET_PAGE: Page = Page::new(
     PageStripe {
         group: PageGroup::Set,
-        caption: PageCaption::Text(MSG_WINDOW_FILE_SETTINGS_CAPTION),
+        caption: PageCaption::Text(MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION),
     },
     PageHead::Nothing,
-    &[TabSource::Own(PageTab::all_placed::<Setlist, ()>), TabSource::CurrentSong],
+    &[
+        TabSource::Global,
+        TabSource::Own(PageTab::all_placed::<Setlist, ()>),
+        TabSource::CurrentSong,
+    ],
 );
 
 /// The More Generators tab of a track, a scene and a clip: the generators it lists, each by its kind and name.

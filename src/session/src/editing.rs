@@ -12,14 +12,18 @@ use crate::set_session::SetSession;
 
 impl SetSession {
     /// Make an edit of the set as one undo step, whole or not at all: refused, nothing changed; a change that leaves the
-    /// set as it was leaves its unsaved changes as they were, and only ends an undo step it was continuing (3090 A).
-    /// What the change answers is given back.
+    /// set as it was leaves its unsaved changes as they were, and only ends an undo step it was continuing (3090 A). A
+    /// change of the global settings is saved to their file at once and makes no undo step (3639 A), a save that fails
+    /// told on the status line. What the change answers is given back.
     pub fn edit<T>(
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>, &mut MersenneTwister) -> Result<T, Refused>,
     ) -> Result<T, Refused> {
         let answered = self.document.change_whole_set(change)?;
         self.document.record_edit();
+        if let Err(error) = self.document.save_global_settings() {
+            self.tell(error);
+        }
         Ok(answered)
     }
 }

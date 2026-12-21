@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The objects a set file stores.
+//! The objects a set file stores, and the global settings, which their own file stores.
 
 pub(crate) mod built_ins;
 pub mod choices;
@@ -11,6 +11,7 @@ mod described_walk;
 pub mod fluidsynth_tracks;
 pub(crate) mod fracturing;
 pub mod generators;
+pub mod global;
 pub mod groove;
 pub mod ids;
 pub mod instrument;

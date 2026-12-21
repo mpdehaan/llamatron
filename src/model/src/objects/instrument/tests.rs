@@ -52,3 +52,11 @@ fn a_keyswitch_map_comes_back_slot_by_slot_and_gives_each_slots_note() {
     let read = Instrument::from_data(&short).expect("an instrument whose map is left out");
     assert_eq!(read.own(&KEYSWITCHES), None);
 }
+
+/// The piano a MIDI input is tried on where FluidSynth is installed is FluidSynth's General MIDI piano (3640 A).
+#[test]
+fn the_piano_plays_fluidsynths_general_midi_piano() {
+    let piano = Instrument::piano();
+    assert!(piano.uses_fluidsynth());
+    assert_eq!(piano.own(&GM_SOUND), Some(STARTING_GM_SOUND), "General MIDI's piano");
+}

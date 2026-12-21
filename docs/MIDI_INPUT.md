@@ -9,10 +9,14 @@ change.
 ## Setting Up
 
 1. Plug in the keyboard.
-2. Click the gear in the top bar, or press `Ctrl+F`, and stay on the Set tab.
+2. Click the gear in the top bar, or press `Ctrl+F`. The settings page opens
+   on its [Global tab](MODEL.md#global-tab).
 3. In the **MIDI Input** group, set **Device** to the keyboard. The picker
    lists the computer's MIDI inputs as it opens.
-4. Set **Recording** to the way keys write into a pattern. Recording is Off by
+4. Play a few keys. On every tab of the settings page the keys play a piano
+   through FluidSynth where it is installed, else the built-in synth's Basic
+   sound, so the keyboard can be checked before going on. Nothing is written.
+5. Set **Recording** to the way keys write into a pattern. Recording is Off by
    default, so the keys only play.
 
 | Setting | What it does |
@@ -22,8 +26,10 @@ change.
 | Recording | How keys write into a pattern: Off, Step-Recording, Step recording (continuous) or Cursor. See [Step Recording](#step-recording). |
 | Audition notes | Whether notes sound as they are written. On by default. See [Audition Notes](#audition-notes). |
 | Chords enabled | Whether keys held together are written as a chord. Off by default. See [Chords](#chords). |
+| Audition velocity | How loud every key sounds, whatever it is struck at. 100 by default. `Bksp` clears it to `(keyboard)`, and the keys then sound as loud as they are struck. A key's velocity is never written. |
 
-The set saves every one of these.
+These settings apply to every set and are saved at once in
+`~/.llamatron/settings.yml`, never in a set's file.
 
 ## Marks in the Pattern Editor
 
@@ -66,7 +72,7 @@ is written. Every key held still sounds.
 ## Audition Notes
 
 With Audition notes on, every key held sounds on the track's instrument from
-press to release, whatever Recording is, and as loud as the key is struck. A
+press to release, whatever Recording is, at Audition velocity. A
 note written or changed in pitch by a click, by typing, by `[` and `]`, by
 `Space` or the period's sharp or flat on the piano roll, or by a chord chosen
 in the Chord dialog also sounds once. A note dragged up or down on the piano
@@ -76,8 +82,8 @@ silent. With Audition notes off, the pattern editor writes notes silently.
 ## Trying Instruments
 
 On a track's page, a clip's page and an instrument page, the keys always play
-that track's instrument, every key held sounding as long and as loud as it is
-played, and write nothing. These pages show no marks. On Arrange the keys
+that track's instrument, every key held sounding as long as it is held, at
+Audition velocity, and write nothing. These pages show no marks. On Arrange the keys
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. A change to the instrument's sound made while a key is held
 reaches that key at once, without pressing it again.

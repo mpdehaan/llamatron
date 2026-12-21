@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern editor's two marks of the set's MIDI Input (MIDI-1.2): what each shows as the set stands, and the edit a
-//! click on each makes, the MIDI mark stepping Recording to its next way and the headphones turning Audition notes on
-//! or off.
+//! The pattern editor's two marks of the global MIDI Input (MIDI-1.2): what each shows as the global settings stand, and
+//! the edit a click on each makes, the MIDI mark stepping Recording to its next way and the headphones turning Audition
+//! notes on or off.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
@@ -13,7 +13,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::labels;
 
 use super::midi_input::{MidiRecording, AUDITION_NOTES, MIDI_RECORDING};
-use super::Setlist;
+use super::GlobalSettings;
 use crate::addresses::scope::EditScope;
 use crate::commands::command::{ButtonFace, Command};
 use crate::commands::operation::{Change, Operation, Request};
@@ -22,19 +22,19 @@ use crate::commands::outcome::Outcome;
 /// How far a click steps Recording along its ways, after the last back to the first.
 const NEXT_WAY: i64 = 1;
 
-/// A mark the pattern editor shows of a setting of the set: the command a click on it gives, what it shows as the set
-/// stands, and every text it can show, whose widest it takes the room of whatever it shows.
+/// A mark the pattern editor shows of a global setting: the command a click on it gives, what it shows as the global
+/// settings stand, and every text it can show, whose widest it takes the room of whatever it shows.
 #[derive(Clone, Copy)]
-pub struct SetMark {
+pub struct GlobalMark {
     pub command: Command,
-    pub face: fn(&Setlist) -> ButtonFace,
+    pub face: fn(&GlobalSettings) -> ButtonFace,
     pub texts: fn() -> Vec<&'static str>,
 }
 
 /// The pattern editor's marks at its upper right, in order: the MIDI port with Recording's word, then the headphones.
-pub static PATTERN_MARKS: [SetMark; 2] = [
-    SetMark { command: Command::MidiRecording, face: recording_face, texts: recording_texts },
-    SetMark { command: Command::AuditionNotes, face: audition_face, texts: audition_texts },
+pub static PATTERN_MARKS: [GlobalMark; 2] = [
+    GlobalMark { command: Command::MidiRecording, face: recording_face, texts: recording_texts },
+    GlobalMark { command: Command::AuditionNotes, face: audition_face, texts: audition_texts },
 ];
 
 /// A click on the MIDI mark: Recording stepped to its next way, after Cursor back to Off.
@@ -58,8 +58,8 @@ impl MidiRecording {
 }
 
 /// The MIDI mark: the port's picture and Recording's word.
-fn recording_face(setlist: &Setlist) -> ButtonFace {
-    ButtonFace { icon: Icon::MidiPort, text: setlist.get(&MIDI_RECORDING).mark_word() }
+fn recording_face(global: &GlobalSettings) -> ButtonFace {
+    ButtonFace { icon: Icon::MidiPort, text: global.get(&MIDI_RECORDING).mark_word() }
 }
 
 /// Every word the MIDI mark can show, one for each of Recording's ways.
@@ -73,9 +73,8 @@ fn audition_texts() -> Vec<&'static str> {
 }
 
 /// The headphones, slashed while Audition notes is off.
-fn audition_face(setlist: &Setlist) -> ButtonFace {
-    let icon =
-        if setlist.get(&AUDITION_NOTES) { Icon::Headphones } else { Icon::HeadphonesSlashed };
+fn audition_face(global: &GlobalSettings) -> ButtonFace {
+    let icon = if global.get(&AUDITION_NOTES) { Icon::Headphones } else { Icon::HeadphonesSlashed };
     ButtonFace { icon, text: labels::MSG_AUDITION_MARK }
 }
 
@@ -84,8 +83,8 @@ fn cycle_recording(
     _: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let next = scope.setlist.get(&MIDI_RECORDING).cycle(NEXT_WAY);
-    scope.setlist.set(&MIDI_RECORDING, Some(next))?;
+    let next = scope.global.get(&MIDI_RECORDING).cycle(NEXT_WAY);
+    scope.global.set(&MIDI_RECORDING, Some(next))?;
     Ok(Outcome::default())
 }
 
@@ -94,7 +93,7 @@ fn toggle_audition(
     _: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let is_on = scope.setlist.get(&AUDITION_NOTES);
-    scope.setlist.set(&AUDITION_NOTES, Some(!is_on))?;
+    let is_on = scope.global.get(&AUDITION_NOTES);
+    scope.global.set(&AUDITION_NOTES, Some(!is_on))?;
     Ok(Outcome::default())
 }

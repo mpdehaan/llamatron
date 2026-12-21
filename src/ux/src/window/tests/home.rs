@@ -9,7 +9,9 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::labels::{MSG_INSTRUMENT_SIDE, MSG_SET_TAB, MSG_SONG_TAB, MSG_TRACK_SIDE};
+use llamatron_strings::labels::{
+    MSG_GLOBAL_TAB, MSG_INSTRUMENT_SIDE, MSG_SONG_TAB, MSG_TRACK_SIDE,
+};
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::ActionTitle;
@@ -55,7 +57,7 @@ fn home_on_arrange_puts_the_cursor_on_the_corner() {
     assert!(!reader.click_legend(ActionTitle::HOME), "the legend leaves Home to the keys list");
 }
 
-/// On the set's page, Home from a field of its Song tab shows its Set tab, the cursor on it.
+/// On the set's page, Home from a field of its Song tab shows its first tab, Global, the cursor on it.
 #[test]
 fn home_on_a_page_of_tabs_shows_its_first_tab_with_the_cursor_on_it() {
     let mut reader = UiDescriptionReader::new();
@@ -64,8 +66,8 @@ fn home_on_a_page_of_tabs_shows_its_first_tab_with_the_cursor_on_it() {
     reader.press(Key::Down);
     assert!(matches!(reader.cursor(), Some(Focus::Field(_))), "the cursor on a field of Song");
     reader.press(Key::Home);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
-    assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_SET_TAB)));
+    assert_eq!(reader.chosen_tab(), Some(MSG_GLOBAL_TAB));
+    assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_GLOBAL_TAB)));
 }
 
 /// A track's page opened on its Instrument side on a tab, the cursor on a field of it.

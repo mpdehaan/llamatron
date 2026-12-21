@@ -8,9 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::setlist::midi_input::{
-    MidiRecording, AUDITION_NOTES, MIDI_RECORDING,
-};
+use llamatron_model::objects::global::midi_input::{MidiRecording, AUDITION_NOTES, MIDI_RECORDING};
 use llamatron_strings::text::labels::{
     MSG_AUDITION_MARK, MSG_CONTINUOUS_STEP_RECORDING_MARK, MSG_CURSOR_RECORDING_MARK,
     MSG_RECORDING_OFF_MARK, MSG_STEP_RECORDING_MARK,
@@ -31,7 +29,7 @@ fn on_melodic_pattern() -> UiDescriptionReader {
 
 /// The set's Recording, as the window holds it.
 fn recording(reader: &UiDescriptionReader) -> MidiRecording {
-    reader.window().session.document.setlist().get(&MIDI_RECORDING)
+    reader.window().session.document.global().get(&MIDI_RECORDING)
 }
 
 /// A melodic pattern's editor shows the MIDI port with OFF, dim, then the headphones, not slashed, as Audition notes
@@ -91,7 +89,7 @@ fn the_midi_mark_keeps_the_room_of_its_widest_word_through_every_way() {
 fn a_click_on_the_headphones_turns_audition_notes_off_and_on() {
     let mut reader = on_melodic_pattern();
     let audition = |reader: &UiDescriptionReader| {
-        reader.window().session.document.setlist().get(&AUDITION_NOTES)
+        reader.window().session.document.global().get(&AUDITION_NOTES)
     };
     assert!(reader.click_mark(Command::AuditionNotes), "the headphones show");
     assert!(!audition(&reader));
@@ -101,13 +99,17 @@ fn a_click_on_the_headphones_turns_audition_notes_off_and_on() {
     assert_eq!(reader.marks()[1].0, Icon::Headphones);
 }
 
-/// A click on a mark is one undo step.
+/// A click on a mark changes a global setting, which no undo takes back and which leaves the set with no unsaved
+/// changes (3639 A).
 #[test]
-fn a_click_on_a_mark_is_undone_in_one_step() {
+fn a_click_on_a_mark_is_no_undo_step_and_leaves_the_set_unchanged() {
     let mut reader = on_melodic_pattern();
     assert!(reader.click_mark(Command::MidiRecording));
+    let stepped = recording(&reader);
+    assert_ne!(stepped, MidiRecording::Off, "the click steps Recording");
+    assert!(!reader.window().session.document.is_dirty(), "the set has no unsaved changes");
     reader.send(UiUserInput::Action(UiChosenAction { action: Command::Undo }));
-    assert_eq!(recording(&reader), MidiRecording::Off);
+    assert_eq!(recording(&reader), stepped, "Undo leaves Recording as it is");
 }
 
 /// A kit pattern's editor shows neither mark.

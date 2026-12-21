@@ -17,7 +17,9 @@ use llamatron_model::objects::instrument::listened_instrument::ListenInstrument;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::shown::drums_from;
+use llamatron_model::objects::track_type::TrackType;
 
+use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::BackendSender;
 use crate::realtime::player::Sender as _;
 use crate::realtime::preview::outside_route;
@@ -221,13 +223,23 @@ impl HeldKeys {
     }
 }
 
+/// The instrument a MIDI input is tried on (3640 A): FluidSynth's piano where FluidSynth is installed, else a new
+/// melodic track's, which starts on Basic.
+pub(crate) fn trial_instrument() -> Instrument {
+    match fluidsynth_installed() {
+        true => Instrument::piano(),
+        false => Instrument::starting(TrackType::Normal),
+    }
+}
+
 /// The track the keys' events are tagged with.
 fn keys_track() -> TrackId {
     TrackId::first_free(std::iter::empty())
 }
 
 /// What the keys sound an instrument through: a built-in synth of their own playing its sound, else the route Listen
-/// takes outside llamatron; a new track's instrument, where the instrument is one, through its kind's starting sound.
+/// takes outside llamatron; a new track's instrument, where the instrument is one, through its kind's starting sound;
+/// the one a MIDI input is tried on through FluidSynth's piano where FluidSynth is installed, else Basic (3640 A).
 /// Refused, by the instrument's key, where the set holds no such instrument, and where its sound cannot be compiled.
 fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, String> {
     let (held, name, track, is_drum) = match listened {
@@ -242,6 +254,7 @@ fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRout
         ListenInstrument::New(kind) => {
             (Instrument::starting(*kind), String::new(), None, kind.is_drum())
         }
+        ListenInstrument::Trial => (trial_instrument(), String::new(), None, false),
     };
     if !held.is_built_in() {
         return Ok(KeyRoute { route: outside_route(Some(&held), is_drum), track, sound: None });

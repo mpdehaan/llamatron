@@ -24,6 +24,9 @@ pub enum ListenInstrument {
     Held(String),
     /// The one of a new track of a kind.
     New(TrackType),
+    /// The one a MIDI input is tried on, where no track's is played (3640 A): FluidSynth's piano where FluidSynth is
+    /// installed, else a new melodic track's.
+    Trial,
 }
 
 /// The key of the instrument a track of a song plays through.

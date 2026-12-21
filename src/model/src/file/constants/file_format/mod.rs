@@ -1,13 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set file's names: its sections, each object's settings, and the values a setting takes, each a constant every
-//! crate reads from here.
+//! The set file's names, and the global settings' file's: its sections, each object's settings, and the values a setting
+//! takes, each a constant every crate reads from here.
 
 mod chords;
 mod clip;
 mod draws;
 mod generators;
+mod global;
 mod instrument;
 mod named;
 mod pattern;
@@ -36,6 +37,7 @@ pub(crate) use generators::{
     AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,
     TuningWords,
 };
+pub use global::{GlobalWords, MidiRecordingWords};
 pub(crate) use instrument::RetiredSpeechWords;
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
@@ -47,8 +49,8 @@ pub use pattern::{
 };
 pub use scene::{FadeWords, SceneWords, SectionKindWords, VelocityWords};
 pub use set::{
-    FileLayout, MidiRecordingWords, OctaveLabelsWords, SetSectionWords, SetlistWords,
-    LIVE_OCTAVE_OFFSET, SET_EXTENSIONS,
+    FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
+    SET_EXTENSIONS,
 };
 pub use song::{
     LiveResponsivenessWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,

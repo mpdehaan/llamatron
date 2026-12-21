@@ -11,13 +11,13 @@ use llamatron_drawing::drawn::{Primitive, Role, DOTS_DOWN};
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::operation::{Operation, Target};
 use llamatron_model::file::constants::file_format::NOTE_LETTERS;
+use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::pattern::note_edits::{
     ERASE_NOTE, GRAB_NOTE, LENGTHEN_NOTE, PLACE_NOTE, SHARP_OR_FLAT, SHORTEN_NOTE, SPLIT_NOTE,
 };
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
-use llamatron_model::objects::setlist::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::history::HistoryDirection;
 use llamatron_session::input::key::Key;
@@ -73,13 +73,13 @@ pub(super) fn on_roll() -> UiWindow {
     window
 }
 
-/// The window on the Roll with the set's Audition notes turned on or off, the cursor's step emptied of the note it is
+/// The window on the Roll with the global Audition notes turned on or off, the cursor's step emptied of the note it is
 /// on.
 pub(super) fn on_roll_auditioning(auditions: bool) -> UiWindow {
     let mut window = on_roll();
-    window.session.document.change_set(|set| {
-        set.set(&AUDITION_NOTES, Some(auditions)).expect("Audition notes turned on or off");
-    });
+    let turned =
+        window.session.edit(|scope, _| Ok(scope.global.set(&AUDITION_NOTES, Some(auditions))?));
+    turned.expect("Audition notes turned on or off");
     let document = &window.session.document;
     let shown =
         shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");

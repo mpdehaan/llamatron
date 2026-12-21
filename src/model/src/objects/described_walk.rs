@@ -18,6 +18,7 @@ use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::clip::{ClipSlot, MIN_MORPH_REPEAT};
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
+use crate::objects::global::GlobalSettings;
 use crate::objects::groove::Groove;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
@@ -239,6 +240,14 @@ fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_p
     let read = |data: &Data| Setlist::from_data(data).expect("a set it wrote reads");
     let new = Setlist::empty().expect("an empty set");
     walk_object(&new, &read, &Setlist::to_data);
+}
+
+#[test]
+fn every_global_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits()
+{
+    let read = |data: &Data| GlobalSettings::from_data(data).expect("settings it wrote read");
+    let new = read(&Data::map_of(Vec::new()));
+    walk_object(&new, &read, &GlobalSettings::to_data);
 }
 
 #[test]

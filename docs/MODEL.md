@@ -4,13 +4,26 @@ A set is one file that can hold several songs. The songs share patterns,
 scales, generators and grooves. This page covers the settings of the
 set and of each song.
 
+## Global Tab
+
+Click the gear in the top bar, or press `Ctrl+F`, for the settings page. Its
+caption is `GLOBAL/FILE SETTINGS`. It opens on the Global tab, followed by the
+[Set](#set-tab) and [Song](#song-tab) tabs.
+
+![The Global tab of the settings page](screenshots/global.png)
+
+The Global tab holds the settings that apply to every set. Its **MIDI Input**
+group sets up a MIDI keyboard plugged into the computer. See
+[MIDI Input](MIDI_INPUT.md). These settings are stored in
+`~/.llamatron/settings.yml`, never in a set's file. A change is saved at once,
+and Undo does not take it back. Saving the set leaves them alone, and quitting
+never asks about them.
+
 ## Set Tab
 
-Click the gear in the top bar, or press `Ctrl+F`, for the set's title, notes
-and defaults. The page's caption is `FILE SETTINGS (ALL SONGS IN SET)`, and
-it has two tabs, Set and [Song](#song-tab).
+The Set tab holds the set's title, notes and defaults.
 
-![The Set tab of the file settings](screenshots/set.png)
+![The Set tab of the settings page](screenshots/set.png)
 
 **General**
 
@@ -29,9 +42,6 @@ it has two tabs, Set and [Song](#song-tab).
 | Drum octave | The octave a new drum note goes in. |
 | Octave | The octave a new note goes in. |
 | Step size | How long a step is, from 1/64 to a whole note. Change it for one pattern on the pattern's Details tab. |
-
-**MIDI Input** holds what a MIDI keyboard plugged into the computer does. See
-[MIDI Input](MIDI_INPUT.md).
 
 Under the settings stand the buttons **New**, **Open**, **Save** and
 **Save As**. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
@@ -76,7 +86,7 @@ stand in the left column, and Genre and Subgenre, which describe it, in the
 right. The Delete button under the tab deletes the song shown, after asking. A
 set needs at least one song.
 
-![The Song tab of the file settings](screenshots/song.png)
+![The Song tab of the settings page](screenshots/song.png)
 
 | Setting | What it does |
 | --- | --- |

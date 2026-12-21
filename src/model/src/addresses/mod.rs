@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The addresses of the set's objects a page edits, such as a track by its name or a clip by its scene and track, and how
-//! each finds its object and changes it.
+//! The addresses of the set's objects a page edits, such as a track by its name or a clip by its scene and track, and of
+//! the global settings, and how each finds its object and changes it.
 
 pub mod addressed;
 pub mod effect_moves;
@@ -28,6 +28,7 @@ use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::objects::clip::{self, ClipContext, ClipSlot};
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::global::GlobalSettings;
 use crate::objects::groove::factory::named_groove;
 use crate::objects::groove::Groove;
 use crate::objects::ids::TrackId;
@@ -42,6 +43,10 @@ use crate::objects::track_type::TrackType;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SetRef;
+
+/// The global settings, which every set is edited under.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GlobalRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScaleRef {
@@ -173,6 +178,28 @@ impl AddressedObject for SetRef {
         change: impl FnOnce(&mut Setlist) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(Some(&mut *edited.setlist), change)
+    }
+}
+
+impl AddressedObject for GlobalRef {
+    type Object = GlobalSettings;
+
+    type Context<'a> = ();
+
+    fn address(&self) -> RowsAddress {
+        RowsAddress::Global(*self)
+    }
+
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, GlobalSettings>, ())> {
+        Some((Cow::Borrowed(scope.global()), ()))
+    }
+
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut GlobalSettings) -> Result<(), ValueError>,
+    ) -> Result<(), String> {
+        changed(Some(&mut *edited.global), change)
     }
 }
 

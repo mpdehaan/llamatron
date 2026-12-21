@@ -101,7 +101,7 @@ use llamatron_model::commands::bars::{
 use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_model::fields::picker::FieldPicker;
-use llamatron_model::objects::setlist::midi_input::list_midi_inputs_with;
+use llamatron_model::objects::global::midi_input::list_midi_inputs_with;
 use llamatron_model::pages::lists::{songs_by_name, ListRowId};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::realtime::backend::choose_sound_output;
@@ -914,7 +914,8 @@ impl UiWindow {
 
     /// Whether the page shown is the set's page on its Set tab, under which Save and Save As stand.
     pub(crate) fn is_on_set_tab(&self) -> bool {
-        self.session.navigation.trail().top().is_set_page_tab(tabs::SET)
+        let scope = self.session.document.scope();
+        self.session.navigation.trail().top().is_set_page_tab(scope, tabs::SET)
     }
 
     /// Open the set's page on a tab of a name over the page shown, the keys going to it.
@@ -1159,7 +1160,8 @@ impl UiWindow {
 }
 
 impl UiWindow {
-    /// The window as the program starts it, on the set named, else a new set, the run's sound sent to the sound output
+    /// The window as the program starts it, on the set named, else a new set, under the global settings of the home
+    /// folder's settings file, the run's sound sent to the sound output
     /// named, else the computer's default output, Open's chooser starting in the folder the program was started in
     /// from a terminal, and the launch asked for begun, a recording opening without the boot; refused where the set
     /// does not open or the launch is refused.
@@ -1169,6 +1171,7 @@ impl UiWindow {
         launch: LaunchOptions,
     ) -> Result<UiWindow, String> {
         let mut window = UiWindow::on_set(path)?;
+        window.session.use_home_global_settings();
         window.session.start_open_in_terminal_folder();
         window.begin_launch(launch)?;
         choose_sound_output(sound_output);

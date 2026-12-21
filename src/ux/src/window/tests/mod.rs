@@ -8,6 +8,7 @@ mod effect_slots;
 mod exporting;
 mod fades;
 pub(super) mod fluidsynth_full;
+mod global_tab;
 mod head_fields;
 mod home;
 mod import_midi;

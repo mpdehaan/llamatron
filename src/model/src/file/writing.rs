@@ -6,7 +6,7 @@
 //! the order its layout gives them,
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets; a song's tracks and scenes a line each, its id first, and its clips a line
-//! each, `[scene id, track id, { settings }]`.
+//! each, `[scene id, track id, { settings }]`; and a file of settings alone, such as the global settings', a line each.
 
 use llamatron_core::data::Data;
 use llamatron_strings::characters::NEWLINE;
@@ -299,6 +299,17 @@ pub fn dump_file_layout(setlist: &Data) -> String {
     let written: Vec<Vec<String>> =
         sections.into_iter().filter(|section| !section.is_empty()).collect();
     joined(&written) + "\n"
+}
+
+/// A file of settings alone, such as the global settings', as its text: a setting a line, in the data's order.
+pub fn dump_settings(settings: &Data) -> String {
+    let lines: Vec<String> = settings
+        .as_map()
+        .unwrap_or(&[])
+        .iter()
+        .map(|(key, value)| format!("{}{NEWLINE}", setting(&text(key), &text(value))))
+        .collect();
+    lines.concat()
 }
 
 /// Sections joined with a blank line between, except after one ending in a blank line, which kept notes' block would absorb.

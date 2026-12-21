@@ -15,7 +15,7 @@ use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
+use llamatron_strings::labels::{MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
 use llamatron_strings::messages::{
     MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE, MSG_QUIT_WITHOUT_SAVING_TITLE, MSG_STARTED_NEW,
 };
@@ -23,7 +23,9 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
+use crate::testing::constants::{
+    DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, SET_PAGE, WINDOW_TESTS_FOLDER,
+};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
@@ -51,14 +53,18 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
     );
 }
 
-/// The set's page shows its Set tab, then its Song tab, New, Open, Save and Save As standing under the Set tab alone,
-/// the song's Delete under the Song tab.
+/// The set's page, named Global/File Settings in the crumbs, shows its Global tab first with no buttons under it, then
+/// its Set tab, then its Song tab (3638 A), New, Open, Save and Save As standing under the Set tab alone, the song's
+/// Delete under the Song tab.
 #[test]
-fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
+fn the_sets_page_shows_its_global_tab_then_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::SetSettings));
-    assert_eq!(reader.tab_titles(), [MSG_SET_TAB, MSG_SONG_TAB]);
-    assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
+    assert_eq!(reader.caption().as_deref(), Some(SET_PAGE), "the crumbs name the page");
+    assert_eq!(reader.tab_titles(), [MSG_GLOBAL_TAB, MSG_SET_TAB, MSG_SONG_TAB]);
+    assert_eq!(reader.chosen_tab(), Some(MSG_GLOBAL_TAB));
+    assert!(page_buttons(&reader).is_empty(), "no buttons under the Global tab");
+    assert!(reader.click(MSG_SET_TAB, UiClickCount::Single));
     let buttons = [Command::NewSet, Command::Open, Command::Save, Command::SaveAs];
     assert_eq!(page_buttons(&reader), buttons);
     assert!(reader.click(MSG_SONG_TAB, UiClickCount::Single));
@@ -73,6 +79,10 @@ fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
 fn closing_the_sets_page_from_its_buttons_gives_the_keys_to_the_page_shown() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(Command::SetSettings));
+    assert!(
+        reader.click(MSG_SET_TAB, UiClickCount::Single),
+        "the Set tab, whose buttons Save stands among"
+    );
     let on_buttons = |reader: &UiDescriptionReader| {
         reader.details().is_some_and(|details| details.button_cursor.is_some())
     };

@@ -4,9 +4,11 @@
 //! The migrations: each moves a set file's data from the layout before one breaking change to the layout after it, run
 //! in order for a file saved before each, so that the reader only ever sees the layout written now: Live's octave
 //! numbers (before 1.0.30), a pattern's scale length, no longer a setting, and the lengths counted in bars, once written
-//! in words or in whole notes (before 1.1.24), and Speech and a pattern's Words, both removed (before 1.1.25).
+//! in words or in whole notes (before 1.1.24), Speech and a pattern's Words, both removed, and the MIDI Input settings,
+//! which the global settings now hold (before 1.1.25).
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 use llamatron_synthesis::constants::spec;
@@ -18,6 +20,7 @@ use crate::file::constants::file_format::{
 };
 use crate::kinds::length::LengthKind;
 use crate::objects::generators::{self, shapes};
+use crate::objects::global::GlobalSettings;
 use crate::objects::scene;
 use crate::schema::validation::{bars_written, fraction_data, number};
 use crate::values::time_signature::TimeSignature;
@@ -55,12 +58,22 @@ struct Migration {
 }
 
 /// Every migration, oldest first.
-const MIGRATIONS: [Migration; 4] = [
+const MIGRATIONS: [Migration; 5] = [
     Migration { since: "1.0.30", change: live_octaves },
     Migration { since: "1.1.24", change: without_scale_lengths },
     Migration { since: "1.1.24", change: lengths_in_bars },
     Migration { since: "1.1.25", change: without_speech },
+    Migration { since: "1.1.25", change: without_global_settings },
 ];
+
+/// The set without the MIDI Input settings it once held, which the global settings now hold in its place (3637 A).
+fn without_global_settings(data: Data) -> Data {
+    let mut moved = data;
+    for name in GlobalSettings::names() {
+        moved.remove(name);
+    }
+    moved
+}
 
 /// The file's data with a change made to each pattern of its list.
 fn with_each_pattern(data: Data, change: impl Fn(&mut Data)) -> Data {

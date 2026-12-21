@@ -30,6 +30,7 @@ pub enum Icon {
     FolderPlus,
     Gauge,
     Gear,
+    Globe,
     Grid,
     Guitar,
     Hand,

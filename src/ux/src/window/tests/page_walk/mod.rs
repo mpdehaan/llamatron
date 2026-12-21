@@ -20,6 +20,7 @@ use llamatron_document::testing::fixtures::FIXTURES;
 use llamatron_document::Document;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::global::GlobalSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
@@ -160,23 +161,36 @@ impl UiPageWalk {
 
     /// A change about to be made, by what it is.
     pub(super) fn begin(&self, what: String) -> UiChange {
-        let set = self.window.session.document.setlist().clone();
-        UiChange { what, steps: self.steps(), undone: self.undone, set }
+        let document = &self.window.session.document;
+        let (set, global) = (document.setlist().clone(), document.global().clone());
+        UiChange { what, steps: self.steps(), undone: self.undone, set, global }
     }
 
-    /// The steps a change made since it began and left standing, changes begun within it taken back.
+    /// The steps a change made since it began and left standing, changes begun within it taken back: its undo steps,
+    /// and a change of the global settings, which makes none (3639 A).
     pub(super) fn made(&self, change: &UiChange) -> u64 {
+        let is_global_changed = *self.window.session.document.global() != change.global;
+        self.undo_steps(change) + u64::from(is_global_changed)
+    }
+
+    /// The undo steps a change made since it began and left standing.
+    fn undo_steps(&self, change: &UiChange) -> u64 {
         (self.steps() - change.steps) - (self.undone - change.undone)
     }
 
-    /// Undo every step a change made, each by its key; the set must then be as it was before it.
+    /// Undo every step a change made, each by its key, and set the global settings back as they stood, which no undo
+    /// does; the set must then be as it was before it.
     pub(super) fn take_back(&mut self, change: UiChange) {
-        for _ in 0..self.made(&change) {
+        for _ in 0..self.undo_steps(&change) {
             self.press(UNDO_KEY);
             self.undone += 1;
         }
-        let UiChange { what, set, .. } = change;
-        if *self.window.session.document.setlist() != set {
+        let UiChange { what, set, global, .. } = change;
+        let restored = self.window.session.edit(|scope, _| {
+            *scope.global = global;
+            Ok(())
+        });
+        if restored.is_err() || *self.window.session.document.setlist() != set {
             self.problem(&format!("undo after {what} does not give the set back"));
         }
     }
@@ -220,13 +234,14 @@ impl UiPageWalk {
 /// The most ESC a walk presses to close what is open over the page.
 const MOST_CLOSES: usize = 4;
 
-/// A change the walk makes: what it is, the steps of the set's history made and taken back before it, and the set as
-/// it stood.
+/// A change the walk makes: what it is, the steps of the set's history made and taken back before it, and the set and
+/// the global settings as they stood.
 pub(super) struct UiChange {
     what: String,
     steps: u64,
     undone: u64,
     set: Setlist,
+    global: GlobalSettings,
 }
 
 /// What a walk found: what went wrong, the inputs sent, and the settings entered.
