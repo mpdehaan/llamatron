@@ -37,8 +37,8 @@ use self::settings::{
     PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, SpeechVoice, VoiceSource,
 };
 use super::{
-    offers, tuned, type_move, Aliasing, CompiledOscillators, Tracking, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, OSCILLATORS_TYPE,
+    offers, tuned, type_move, Aliasing, CompiledOscillators, GlideSupport, OscillatorEntry,
+    Polyphony, Suitability, Tracking, OSCILLATORS_TYPE,
 };
 use crate::constants::spec;
 use crate::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
