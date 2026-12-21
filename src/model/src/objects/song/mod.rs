@@ -49,7 +49,7 @@ use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fluidsynth_tracks::fluidsynth_limit_text;
-use crate::objects::fracturing::{FracturedClips, PatternCopies};
+use crate::objects::fracturing::{CopiedClip, FracturePlan, FracturedClips, PatternCopies};
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::ids::{SceneId, TrackId};
@@ -722,13 +722,13 @@ impl Song {
         Ok(())
     }
 
-    /// Gives each of the clips chosen patterns of its own, every other clip keeping its patterns, reading the scenes
-    /// from the top and each scene's tracks in the file's order.
-    pub(crate) fn fracture_clips(
-        &mut self,
+    /// What giving each of the clips chosen patterns of its own changes, every other clip keeping its patterns,
+    /// reading the scenes from the top and each scene's tracks in the file's order.
+    pub(crate) fn fracture_plan(
+        &self,
         chosen: FracturedClips,
-        fracturing: &mut PatternCopies,
-    ) -> Result<(), ValueError> {
+        mut fracturing: PatternCopies,
+    ) -> FracturePlan {
         let tracks = self.track_ids();
         for scene in &self.scenes {
             let kept = tracks.iter().filter(|track| !chosen.holds(scene.id(), **track));
@@ -736,13 +736,27 @@ impl Song {
                 fracturing.keep_patterns(clip);
             }
         }
-        for scene in &mut self.scenes {
-            let id = scene.id();
-            for track in tracks.iter().filter(|track| chosen.holds(id, **track)) {
-                if let Some(clip) = scene.clip_slot_mut(*track) {
-                    fracturing.give_own_patterns(clip)?;
+        let mut changed = Vec::new();
+        for scene in &self.scenes {
+            for track in tracks.iter().filter(|track| chosen.holds(scene.id(), **track)) {
+                let Some(clip) = scene.clip_slot(*track) else { continue };
+                let own = fracturing.own_patterns(clip);
+                if !own.is_empty() {
+                    changed.push(CopiedClip::new(scene.id(), *track, own));
                 }
             }
+        }
+        fracturing.into_plan(changed)
+    }
+
+    /// Has each clip of a plan play the copies it names in place of its patterns.
+    pub(crate) fn play_copies(&mut self, plan: &FracturePlan) -> Result<(), ValueError> {
+        for copied in plan.clips() {
+            let at = self.scenes.iter_mut().find(|each| each.id() == copied.scene());
+            let Some(clip) = at.and_then(|each| each.clip_slot_mut(copied.track())) else {
+                continue;
+            };
+            clip.play_renamed_patterns(&|name| copied.renamed(name))?;
         }
         Ok(())
     }
@@ -1036,11 +1050,15 @@ pub(crate) fn add_starting_track(
     song.add_track(&NewTrack { name: &name, place, kind }, Instrument::starting(kind))
 }
 
-/// Asked before anything changes, except of one clip.
-fn fracture_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
-    let is_one_clip = FracturedClips::of(target).is_some_and(FracturedClips::is_one_clip);
-    let question = Dialog::yes_no(messages::MSG_FRACTURE_TITLE.to_string(), Vec::new());
-    Ok((!is_one_clip).then_some(question))
+/// Asked before anything changes, except of one clip, titled with how many clips would play copies.
+fn fracture_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    let Some(chosen) = FracturedClips::of(target) else { return Ok(None) };
+    if chosen.is_one_clip() {
+        return Ok(None);
+    }
+    let count = scope.setlist().fracture_plan(scope.song_name(), chosen).clip_count();
+    let title = named(messages::MSG_FRACTURE_TITLE, &[(fill::COUNT, count.into())]);
+    Ok(Some(Dialog::yes_no(title, Vec::new())))
 }
 
 /// The clips the target points at given patterns of their own, the status saying how many patterns were copied, or

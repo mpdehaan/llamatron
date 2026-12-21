@@ -41,7 +41,7 @@ use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::set_section::SetSection;
-use crate::objects::fracturing::{FracturedClips, PatternCopies};
+use crate::objects::fracturing::{FracturePlan, FracturedClips, PatternCopies};
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove::Groove;
@@ -393,17 +393,26 @@ impl Setlist {
         song: &str,
         chosen: FracturedClips,
     ) -> Result<Vec<String>, ValueError> {
-        let taken =
-            self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
-        let mut fracturing = PatternCopies::of(taken);
+        let plan = self.fracture_plan(song, chosen);
         if let Some(held) = self.song_mut(song) {
-            held.fracture_clips(chosen, &mut fracturing)?;
+            held.play_copies(&plan)?;
         }
-        let copies = fracturing.copies();
-        for (old, new) in &copies {
+        for (old, new) in plan.copies() {
             self.copy_item(SetSectionWords::PATTERNS, old, new)?;
         }
-        Ok(copies.into_iter().map(|(_, new)| new).collect())
+        Ok(plan.copies().iter().map(|(_, new)| new.clone()).collect())
+    }
+
+    /// What giving the clips chosen of a song patterns of their own changes, as `fracture` gives them; nothing where
+    /// the set holds no song of that name.
+    pub fn fracture_plan(&self, song: &str, chosen: FracturedClips) -> FracturePlan {
+        let taken =
+            self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
+        let fracturing = PatternCopies::of(taken);
+        match self.song(song) {
+            Some(held) => held.fracture_plan(chosen, fracturing),
+            None => fracturing.into_plan(Vec::new()),
+        }
     }
 
     /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the

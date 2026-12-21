@@ -97,14 +97,27 @@ fn fracture_at(reader: &mut UiDescriptionReader, place: &Focus) -> bool {
     fracture(reader)
 }
 
-/// Presses F where the cursor stands, answering YES where it asks; whether it asked.
+/// How many clips of a song play other patterns after than before.
+fn changed_clip_count(before: &Song, after: &Song) -> usize {
+    clips(before)
+        .iter()
+        .zip(&clips(after))
+        .filter(|(was, now)| was.patterns != now.patterns)
+        .count()
+}
+
+/// Presses F where the cursor stands, answering YES where it asks; whether it asked. The question is titled with how
+/// many clips the answer changes, naming no scene or track.
 fn fracture(reader: &mut UiDescriptionReader) -> bool {
+    let before = song(reader).clone();
     reader.press(FRACTURE_KEY);
-    let is_asked = reader.subwindow_title() == Some(MSG_FRACTURE_TITLE);
-    if is_asked {
-        reader.press(Key::Enter);
-    }
-    is_asked
+    let title = reader.subwindow_title().map(str::to_string);
+    let Some(title) = title else { return false };
+    reader.press(Key::Enter);
+    let changed = changed_clip_count(&before, song(reader));
+    let asked = named(MSG_FRACTURE_TITLE, &[(fill::COUNT, changed.into())]);
+    assert_eq!(title, asked, "the question counts the clips it changes");
+    true
 }
 
 /// What Fracture holds to of a song before and after: every clip not chosen keeps its patterns; a chosen clip plays

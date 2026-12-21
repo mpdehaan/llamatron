@@ -6,7 +6,6 @@
 //! the copies once every clip has its names.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
 
 use crate::commands::operation::Target;
 use crate::objects::clip::{ClipSlot, PATTERNS};
@@ -71,9 +70,10 @@ impl PatternCopies {
         self.seen.extend(clip.get(&PATTERNS));
     }
 
-    /// Gives a clip patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice
-    /// in its own list staying one.
-    pub(crate) fn give_own_patterns(&mut self, clip: &mut ClipSlot) -> Result<(), ValueError> {
+    /// The patterns a clip given patterns of its own plays in place of those it names, each the pattern it names and
+    /// its copy: each it names that an earlier clip played becomes a copy, a pattern named twice in its own list
+    /// staying one; none where the clip keeps every pattern it names.
+    pub(crate) fn own_patterns(&mut self, clip: &ClipSlot) -> Vec<(String, String)> {
         let mut own: Vec<(String, String)> = Vec::new();
         for name in clip.get(&PATTERNS) {
             if own.iter().any(|(old, _)| *old == name) {
@@ -83,15 +83,14 @@ impl PatternCopies {
             own.push((name, new));
         }
         self.seen.extend(own.iter().map(|(_, new)| new.clone()));
-        let renamed = |name: &str| {
-            own.iter().find(|(old, _)| old == name).map_or(name.to_string(), |(_, new)| new.clone())
-        };
-        clip.play_renamed_patterns(&renamed)
+        own.retain(|(old, new)| old != new);
+        own
     }
 
-    /// The copies to make, each the pattern copied and the copy's name, in the order the clips asked for them.
-    pub(crate) fn copies(self) -> Vec<(String, String)> {
-        self.copies
+    /// The plan of the clips that play copies, each by its scene and its track with the patterns it plays in place of
+    /// those it names, and of the copies to make.
+    pub(crate) fn into_plan(self, clips: Vec<CopiedClip>) -> FracturePlan {
+        FracturePlan { clips, copies: self.copies }
     }
 
     /// The pattern a clip plays for one it names: the pattern itself the first time it is played, else a new copy.
@@ -103,5 +102,62 @@ impl PatternCopies {
         self.taken.push(new.clone());
         self.copies.push((name.to_string(), new.clone()));
         new
+    }
+}
+
+/// What giving clips patterns of their own changes: each clip that plays copies, by its scene and its track, with the
+/// patterns it plays in place of those it names, and the copies to make, each the pattern copied and the copy's name,
+/// in the order the clips asked for them.
+pub struct FracturePlan {
+    clips: Vec<CopiedClip>,
+    copies: Vec<(String, String)>,
+}
+
+/// A clip that plays copies, by its scene and its track, with the patterns it plays in place of those it names, each
+/// the pattern it names and its copy.
+pub(crate) struct CopiedClip {
+    scene: SceneId,
+    track: TrackId,
+    renames: Vec<(String, String)>,
+}
+
+impl CopiedClip {
+    pub(crate) fn new(
+        scene: SceneId,
+        track: TrackId,
+        renames: Vec<(String, String)>,
+    ) -> CopiedClip {
+        CopiedClip { scene, track, renames }
+    }
+
+    pub(crate) fn scene(&self) -> SceneId {
+        self.scene
+    }
+
+    pub(crate) fn track(&self) -> TrackId {
+        self.track
+    }
+
+    /// The pattern the clip plays for one it names: its copy, else the pattern itself.
+    pub(crate) fn renamed(&self, name: &str) -> String {
+        let copy = self.renames.iter().find(|(old, _)| old == name);
+        copy.map_or(name.to_string(), |(_, new)| new.clone())
+    }
+}
+
+impl FracturePlan {
+    /// How many clips play copies.
+    pub fn clip_count(&self) -> usize {
+        self.clips.len()
+    }
+
+    /// Each clip that plays copies.
+    pub(crate) fn clips(&self) -> &[CopiedClip] {
+        &self.clips
+    }
+
+    /// The copies to make, each the pattern copied and the copy's name.
+    pub(crate) fn copies(&self) -> &[(String, String)] {
+        &self.copies
     }
 }

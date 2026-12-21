@@ -165,14 +165,16 @@ Press `F` where the cursor stands to choose the clips:
 | The corner | Every clip of the song |
 
 Fracture acts at once on one clip and asks first for a scene, a track or the
-song. The status stripe then says how many patterns were copied. `Ctrl+Z`
-undoes it.
+song. The question is "Uniqueify patterns in indicated clips (3)?", where the
+number counts the clips that would play copies. The status stripe then says
+how many patterns were copied. `Ctrl+Z` undoes it.
 
 Every clip outside the ones chosen keeps the pattern it plays, and each chosen
 clip that shares a pattern with one of them plays a numbered copy. Where chosen
 clips share a pattern that no other clip plays, the first keeps it and the
-others play copies. Clips are counted from the top scene down. A pattern `bass` used by three clips of a track becomes
-`bass`, `bass-2` and `bass-3` when `F` is pressed on the track's name.
+others play copies. Clips are counted from the top scene down. A pattern
+`bass` used by three clips of a track becomes `bass`, `bass-2` and `bass-3`
+when `F` is pressed on the track's name.
 
 ## Details View
 
