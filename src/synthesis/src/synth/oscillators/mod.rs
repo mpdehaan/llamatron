@@ -61,8 +61,9 @@ use crate::synth::sound::PartType;
 use crate::synth::text::MSG_PART_HEADINGS;
 use crate::{Part, PartConfig};
 
-const MIDDLE_A: f64 = 69.0;
-const A_FREQUENCY: f64 = 440.0;
+/// Concert A, the pitch every tuning is equal tempered from, as a MIDI number and in hertz.
+pub(crate) const MIDDLE_A: f64 = 69.0;
+pub(crate) const A_FREQUENCY: f64 = 440.0;
 const NARROWEST: f64 = 0.1;
 /// A pulse's width where nothing moves it: a square.
 const PULSE_MIDDLE: f64 = 0.5;

@@ -6,21 +6,23 @@
 //! filter, the mixer passing their starting levels and bending full ones unevenly, Noise, Uneven on the triangle
 //! alone, the tracking, the triangle's edge up high, the Narrow pulse widening, Drift, its jitter and hum, Glide on
 //! Osc 1 alone, Duo on the keys held, the two oscillators starting each note apart, a note starting with its couplings
-//! settled, and the waves slewing as the circuit's slow op-amps pass them.
+//! settled, the waves slewing as the circuit's slow op-amps pass them, and each oscillator's own parts, drawn for each
+//! instrument and play.
 
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_backend::engine::EngineEvent;
+use llamatron_backend::engine::{AudioEngine, EngineEvent};
+use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, ENVELOPES, GLIDES, OSCILLATORS};
 use llamatron_synthesis::dsp::{
-    Biquad, BUTTERWORTH_FOUR_Q, CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN_OCTAVE,
+    Biquad, PlaySeed, BUTTERWORTH_FOUR_Q, CENTS_A_SEMITONE, DECIBELS_A_DECADE, SEMITONES_AN_OCTAVE,
 };
 use llamatron_synthesis::synth::filters::growl::constants as growl_filter;
 use llamatron_synthesis::synth::oscillators::frequency_of;
 use llamatron_synthesis::synth::oscillators::growl::constants as growl;
-use llamatron_tests::sounds::list;
+use llamatron_tests::sounds::{list, sent_spec};
 
 use crate::synths::testing::{
     differs, energy_of, energy_of_bin, engine_of, held_for, instrument, mono, played_notes,
@@ -220,17 +222,20 @@ fn each_wave_sounds_its_own_shape_at_its_level() {
     }
 }
 
-/// The Square's second harmonic, in decibels, and how near it must come.
-const SQUARE_SECOND: f64 = -16.0;
-const SECOND_WITHIN: f64 = 2.0;
+/// The Square's second harmonic at the least and the most, in decibels: where the measured widths, 42.5% to 49.5%
+/// (3728 A), put it, about 12.6 and 36 dB under its fundamental, with the buffer's climb widening it a little at the
+/// note.
+const SQUARE_SECOND: (f64, f64) = (-45.0, -11.0);
 const SECOND: f64 = 2.0;
 
-/// The Square is not a true square: its second harmonic stands about 16 dB under its fundamental.
+/// The Square is not a true square: its second harmonic stands between 11 and 45 dB under its fundamental, as its
+/// unit's width puts it.
 #[test]
 fn the_square_is_not_a_true_square() {
     let square = heard(&a_growl(&[(growl::OSC1_WAVE, text(growl::SQUARE))]), PITCH);
     let found = harmonic_decibels(&square, SECOND);
-    assert!((found - SQUARE_SECOND).abs() < SECOND_WITHIN, "{found:.1} dB");
+    let (least, most) = SQUARE_SECOND;
+    assert!((least..most).contains(&found), "{found:.1} dB");
 }
 
 /// How much of its energy a wave keeps in its fundamental: the thinner it sounds, the less.
@@ -275,15 +280,17 @@ const MOST_DETUNE: i128 = 400;
 const INTERVAL_WITHIN_CENTS: f64 = 3.0;
 const UNMOVED_WITHIN_CENTS: f64 = 0.5;
 
-/// Detune at +4.00 st sounds Osc 2 a major third over Osc 1, while Osc 1 stays on the note.
+/// Detune at +4.00 st sounds Osc 2 a major third over Osc 1, while Osc 1 stays on the note: heard at A 440, where each
+/// oscillator is tuned, so that their own scales, which part them a few cents further from it (3728 A), barely move
+/// the third.
 #[test]
 fn detune_sounds_osc_two_a_major_third_over_osc_one() {
     let detuned = (growl::DETUNE, whole(MOST_DETUNE));
-    let osc1 = hertz_of(&heard(&a_growl(&[]), PITCH));
-    let osc1_detuned = hertz_of(&heard(&a_growl(std::slice::from_ref(&detuned)), PITCH));
+    let osc1 = hertz_of(&heard(&a_growl(&[]), A_440));
+    let osc1_detuned = hertz_of(&heard(&a_growl(std::slice::from_ref(&detuned)), A_440));
     let osc2_alone =
         [detuned, (growl::LEVEL1, whole(NONE)), (growl::LEVEL2, whole(STARTING_LEVEL))];
-    let osc2 = hertz_of(&heard(&a_growl(&osc2_alone), PITCH));
+    let osc2 = hertz_of(&heard(&a_growl(&osc2_alone), A_440));
     let third = cents_between(osc2, osc1);
     assert!((third - MOST_DETUNE as f64).abs() < INTERVAL_WITHIN_CENTS, "{third:.1} ct");
     assert!(cents_between(osc1_detuned, osc1).abs() < UNMOVED_WITHIN_CENTS, "Osc 1 moved");
@@ -370,11 +377,12 @@ fn noise_adds_hiss_and_none_adds_none() {
     assert!(energy(&hissing) > 0.0);
 }
 
-/// The triangle's second harmonic at Uneven 0%, under which it stays, and at 30%, about which it stands, in decibels;
-/// the note the triangle is heard at, A 220.
+/// The triangle's second harmonic at Uneven 0%, under which it stays, and at 30%, about which it stands, in decibels,
+/// within 4 dB and the 2 dB either way each oscillator's own rectifier moves it (3728 A); the note the triangle is
+/// heard at, A 220.
 const CLEAN_SECOND: f64 = -35.0;
 const UNEVEN_SECOND: f64 = -20.0;
-const UNEVEN_WITHIN: f64 = 4.0;
+const UNEVEN_WITHIN: f64 = 6.0;
 const STARTING_UNEVEN: i128 = 30;
 const A_220: f64 = 57.0;
 
@@ -404,28 +412,29 @@ fn uneven_changes_nothing_but_the_triangle() {
     }
 }
 
-/// The notes the tracking is heard at, F0 at 22 Hz, A 440 and E8 at 5.3 kHz; the cents each plays off its note, as
-/// the published measurements give, and how near each must come.
+/// The notes the tracking is heard at, F0 at 22 Hz, A 440 and E8 at 5.3 kHz; the cents each plays off its note at the
+/// least and the most, as the published measurements' units, 7 to 39 cents sharp at the bottom, and as each
+/// oscillator's own leak, reset and scale spread it (3728 A); and how near A 440 must come.
 const LOWEST_NOTE: f64 = 17.0;
 const TUNED_NOTE: f64 = 69.0;
 const HIGHEST_NOTE: f64 = 112.0;
-const LOWEST_SHARP: f64 = 24.0;
-const HIGHEST_FLAT: f64 = -28.0;
-const TRACKING_WITHIN: f64 = 5.0;
+const LOWEST_SHARP: (f64, f64) = (7.0, 39.0);
+const HIGHEST_FLAT: (f64, f64) = (-43.0, -13.0);
 const TUNED_WITHIN: f64 = 0.5;
 
-/// A note at 22 Hz plays about 24 cents sharp, at 440 Hz in tune and at 5.3 kHz about 28 cents flat, whatever Uneven.
+/// A note at 22 Hz plays 7 to 39 cents sharp, at 440 Hz in tune and at 5.3 kHz 13 to 43 cents flat, whatever Uneven.
 #[test]
 fn growl_tracks_sharp_at_the_bottom_and_flat_at_the_top() {
+    let within = |cents: f64, (least, most): (f64, f64)| (least..most).contains(&cents);
     for uneven in [NONE, FULL] {
         let off = |note: f64| {
             let samples = heard(&a_growl(&[(growl::UNEVEN, whole(uneven))]), note);
             cents_between(hertz_near(&samples, frequency_of(note)), frequency_of(note))
         };
         let (lowest, tuned, highest) = (off(LOWEST_NOTE), off(TUNED_NOTE), off(HIGHEST_NOTE));
-        assert!((lowest - LOWEST_SHARP).abs() < TRACKING_WITHIN, "{lowest:.1} ct");
+        assert!(within(lowest, LOWEST_SHARP), "{lowest:.1} ct");
         assert!(tuned.abs() < TUNED_WITHIN, "{tuned:.2} ct");
-        assert!((highest - HIGHEST_FLAT).abs() < TRACKING_WITHIN, "{highest:.1} ct");
+        assert!(within(highest, HIGHEST_FLAT), "{highest:.1} ct");
     }
 }
 
@@ -1035,4 +1044,139 @@ fn drift_hums_the_pitch_at_a_hundred_hertz() {
     let ((humming, beside), (still, _)) = (hum_and_beside(MIDDLE_DRIFT), hum_and_beside(NONE));
     assert!(humming > HUM_HEARD * beside, "at 50%: {humming:.3} against {beside:.3}");
     assert!(still * NO_HUM_SHARE < humming, "at 0%: {still:.3} against {humming:.3}");
+}
+
+/// The note a pulse's width is read at, A1 at 55 Hz, low enough that the buffer's climb widens it by under a tenth of
+/// a percent; the play seed the tests of the units play by, and a second; the instrument slots a unit is heard in.
+const A_55: f64 = 33.0;
+const PLAY: u32 = 7;
+const OTHER_PLAY: u32 = 8;
+const FIRST_SLOT: usize = 0;
+const SECOND_SLOT: usize = 1;
+const SLOTS_READ: usize = 3;
+/// The pulses and the widths the published measurements of three units give each, the narrowest and the widest; how
+/// much wider the buffer's climb may make one at A1; and how far apart two units' widths must stand, at the least.
+const PULSE_WIDTHS: [(&str, (f64, f64)); 3] =
+    [(growl::SQUARE, (0.425, 0.495)), (growl::PULSE, (0.19, 0.21)), (growl::NARROW, (0.08, 0.09))];
+const CLIMB_WIDENING: f64 = 0.001;
+const WIDTHS_APART: f64 = 0.0005;
+/// The harmonics a triangle's shape is read from, the second to the fifth; how far apart two oscillators' triangles
+/// must stand at Uneven's start in the one that differs most, in decibels, and their lowest notes' tracking, in cents,
+/// at the least.
+const TRIANGLE_HARMONICS: [f64; 4] = [2.0, 3.0, 4.0, 5.0];
+const TRIANGLES_APART_DB: f64 = 0.1;
+const TRACKING_APART_CENTS: f64 = 0.5;
+
+/// What the engine plays of a Growl in an instrument slot, in a play, as `a_growl` makes it: a note held for the
+/// measured time past the settling, both sides summed.
+fn heard_in(own: &[(&str, Data)], slot: usize, play: u32, pitch: f64) -> Vec<f64> {
+    let mut engine = AudioEngine::new(RATE, None);
+    engine.set_play_seed(PlaySeed::new(play));
+    engine.set_instrument(slot, Box::new(Patch::compiled(&sent_spec(&a_growl(own)), RATE)));
+    engine.schedule(EngineEvent { instrument: slot, ..struck(pitch) });
+    let end = ((SETTLING_SECONDS + MEASURED_SECONDS) * RATE) as i64;
+    let (left, right) = rendered(&mut engine, end);
+    mono(&left, &right).split_off((SETTLING_SECONDS * RATE) as usize)
+}
+
+/// One oscillator alone, Osc 1 or Osc 2, on a wave, in tune, still, at Uneven's start.
+fn alone_on(wave: &str, alone: usize) -> Vec<(&'static str, Data)> {
+    let levels = [(STARTING_LEVEL, NONE), (NONE, STARTING_LEVEL)][alone];
+    let wave_setting = [growl::OSC1_WAVE, growl::OSC2_WAVE][alone];
+    vec![
+        (wave_setting, text(wave)),
+        (growl::DETUNE, whole(NONE)),
+        (growl::LEVEL1, whole(levels.0)),
+        (growl::LEVEL2, whole(levels.1)),
+        (growl::UNEVEN, whole(STARTING_UNEVEN)),
+    ]
+}
+
+/// The harmonics a pulse's width is read from, the second and the fourth, which the coupling and the output's high pass
+/// barely touch; and a quarter of a cycle, past which a pulse's fourth harmonic turns against its second.
+const WIDTH_HARMONICS: (f64, f64) = (2.0, 4.0);
+const QUARTER: f64 = 0.25;
+
+/// The share of a cycle a pulse heard at a note is high, given the widths it may take, from its fourth harmonic against
+/// its second, which for a pulse of width w stand as |cos(2 pi w)|, cos(2 pi w) itself under 0 for a pulse high more
+/// than a quarter of the cycle: read from the lines, not the wave, which the output's high pass bends.
+fn pulse_width(samples: &[f64], pitch: f64, widths: (f64, f64)) -> f64 {
+    let fundamental = hertz_near(samples, frequency_of(pitch));
+    let (lower, higher) = WIDTH_HARMONICS;
+    let ratio = line_of(samples, higher * fundamental) / line_of(samples, lower * fundamental);
+    let signed = if widths.0 > QUARTER { -ratio } else { ratio };
+    signed.acos() / std::f64::consts::TAU
+}
+
+/// The widths a pulse wave may take, as the published measurements give them.
+fn widths_of(wave: &str) -> (f64, f64) {
+    PULSE_WIDTHS.iter().find(|(name, _)| *name == wave).expect("a pulse wave").1
+}
+
+/// A pulse wave's width as one oscillator of the Growl in a slot and a play plays it, at A1.
+fn width_in(wave: &str, alone: usize, slot: usize, play: u32) -> f64 {
+    pulse_width(&heard_in(&alone_on(wave, alone), slot, play, A_55), A_55, widths_of(wave))
+}
+
+/// The two oscillators of one Growl, on the same wave and note, differ slightly, as two circuits' do: their Square's
+/// widths, their triangles' second harmonics and how sharp their lowest notes play (3728 A).
+#[test]
+fn growls_two_oscillators_differ_slightly_in_width_triangle_and_tracking() {
+    let square_range = PULSE_WIDTHS[0].1;
+    let widths = [OSC1, OSC2].map(|alone| width_in(growl::SQUARE, alone, FIRST_SLOT, PLAY));
+    let apart = (widths[0] - widths[1]).abs();
+    assert!(apart > WIDTHS_APART, "{widths:?}");
+    assert!(apart < square_range.1 - square_range.0, "{widths:?}");
+    let triangles = [OSC1, OSC2].map(|alone| {
+        let samples = heard_in(&alone_on(growl::TRIANGLE, alone), FIRST_SLOT, PLAY, A_220);
+        TRIANGLE_HARMONICS.map(|harmonic| harmonic_decibels(&samples, harmonic))
+    });
+    let triangles_apart = triangles[0]
+        .iter()
+        .zip(&triangles[1])
+        .fold(0.0_f64, |most, (first, second)| most.max((first - second).abs()));
+    assert!(triangles_apart > TRIANGLES_APART_DB, "{triangles:?} dB");
+    assert!(triangles_apart < UNEVEN_WITHIN, "{triangles:?} dB");
+    let lowest = [OSC1, OSC2].map(|alone| {
+        let samples = heard_in(&alone_on(growl::SAW, alone), FIRST_SLOT, PLAY, LOWEST_NOTE);
+        cents_between(hertz_near(&samples, frequency_of(LOWEST_NOTE)), frequency_of(LOWEST_NOTE))
+    });
+    assert!((lowest[0] - lowest[1]).abs() > TRACKING_APART_CENTS, "{lowest:?} ct");
+}
+
+/// Two Growl instruments in one play are two units: the same oscillator's Square is a different width in each.
+#[test]
+fn two_growl_instruments_are_two_units() {
+    let [first, second] =
+        [FIRST_SLOT, SECOND_SLOT].map(|slot| width_in(growl::SQUARE, OSC1, slot, PLAY));
+    assert!((first - second).abs() > WIDTHS_APART, "{first} against {second}");
+}
+
+/// Every unit's pulses keep within the widths the published measurements give over three units: each pulse of each
+/// oscillator, in each of three instruments.
+#[test]
+fn every_growl_units_pulses_keep_within_the_measured_widths() {
+    for (wave, (least, most)) in PULSE_WIDTHS {
+        for (slot, alone) in (0..SLOTS_READ).flat_map(|slot| [(slot, OSC1), (slot, OSC2)]) {
+            let width = width_in(wave, alone, slot, PLAY);
+            let is_within = (least..most + CLIMB_WIDENING).contains(&width);
+            assert!(is_within, "{wave}, slot {slot}, oscillator {alone}: {width:.4}");
+        }
+    }
+}
+
+/// Each play draws its own units: one instrument in two plays sounds a different width.
+#[test]
+fn each_play_draws_its_own_growl_units() {
+    let [first, second] =
+        [PLAY, OTHER_PLAY].map(|play| width_in(growl::SQUARE, OSC1, FIRST_SLOT, play));
+    assert!((first - second).abs() > WIDTHS_APART, "{first} against {second}");
+}
+
+/// A play's seed fixes its units: one instrument in one play sounds the same twice, sample for sample, as the tests
+/// and the export comparisons need.
+#[test]
+fn one_play_seed_plays_the_same_growl_units_again() {
+    let played = || heard_in(&alone_on(growl::SQUARE, OSC1), FIRST_SLOT, PLAY, A_55);
+    assert_eq!(played(), played());
 }

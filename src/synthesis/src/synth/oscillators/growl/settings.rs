@@ -12,10 +12,10 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::share;
 
-use super::wave::{GrowlRectifier, GrowlWave};
+use super::wave::GrowlWave;
 use super::{
-    constants, text, Growl, DETUNE, DRIFT, DUO, FM, HUNDREDTHS, LEVEL1, LEVEL2, NOISE, OSC1_OCTAVE,
-    OSC1_WAVE, OSC2_OCTAVE, OSC2_WAVE, UNEVEN,
+    constants, oscillator_units, text, Growl, DETUNE, DRIFT, DUO, FM, HUNDREDTHS, LEVEL1, LEVEL2,
+    NOISE, OSC1_OCTAVE, OSC1_WAVE, OSC2_OCTAVE, OSC2_WAVE, UNEVEN,
 };
 use crate::constants::tabs;
 use crate::registry::part_heading;
@@ -46,6 +46,9 @@ pub(crate) struct GrowlOscillators {
 impl GrowlOscillators {
     /// The voice as its settings set it, at a sample rate.
     fn growl(&self, rate: f64) -> Growl {
+        let uneven = share(self.get(&UNEVEN));
+        // The parts of seed 0 until the instrument seeds its own.
+        let units = oscillator_units(0);
         Growl {
             waves: [self.get(&OSC1_WAVE), self.get(&OSC2_WAVE)],
             octaves: [
@@ -57,8 +60,9 @@ impl GrowlOscillators {
             is_duo: self.get(&DUO),
             levels: [share(self.get(&LEVEL1)), share(self.get(&LEVEL2))],
             noise: share(self.get(&NOISE)),
-            uneven: share(self.get(&UNEVEN)),
-            rectifier: GrowlRectifier::new(share(self.get(&UNEVEN))),
+            uneven,
+            units,
+            shapes: units.map(|unit| unit.shape(uneven)),
             drift: share(self.get(&DRIFT)),
             seed: 0,
             rate,

@@ -14,7 +14,7 @@ at a time, or two with Duo. It is designed to use the filter
 
 | Setting | Choices | What it does |
 | --- | --- | --- |
-| Wave 1, Wave 2 | Triangle, Saw, Square, Pulse, Narrow | Each oscillator's wave. Saw is the default for both. Square is 45% wide, so it is not a true square. Pulse is 20% wide and Narrow 8.8%. The widths are fixed. |
+| Wave 1, Wave 2 | Triangle, Saw, Square, Pulse, Narrow | Each oscillator's wave. Saw is the default for both. Square is 42.5% to 49.5% wide, so it is not a true square. Pulse is 19% to 21% wide and Narrow 8% to 9%. Each oscillator has its own width within these, which no setting changes. |
 | Octave 1, Octave 2 | 32', 16', 8', 4', 2' | Each oscillator's octave. 8' plays the note as written and is the default. |
 | Detune | −4.00 to +4.00 st | Tunes Osc 2 against Osc 1, which stays on the note. The default of +0.10 st beats slowly. |
 | FM | 0% to 100% | Osc 2 bends the pitch of Osc 1, for clangorous tones like a ring modulator's. At 100% it bends Osc 1 about 0.8 octave either way. It works whatever Level 2 is. Turning it up also raises the pitch heard, about 2.4 semitones at 100% with Osc 2 a Square. |
@@ -40,7 +40,10 @@ bright edge on high ones. The pulses have soft edges and widen on high notes.
 Above about 1 kHz the Narrow pulse no longer reaches full height and grows
 quieter and duller, and the Pulse does the same above about 2.5 kHz. A narrow
 pulse into a driven filter clips on one side first. Each note starts cleanly,
-with no thump and no dip in pitch. None of these has a setting.
+with no thump and no dip in pitch. The two oscillators differ a little, as two
+circuits do, in their pulses' widths, their triangles and how sharp their
+lowest notes play. Each instrument's Growl differs again, and each play draws
+its parts afresh. None of these has a setting.
 
 Glide acts on Osc 1 alone. Osc 2 moves to each new note at once. Glide is
 described in [Voice Settings](../OSCILLATORS.md#voice-settings).

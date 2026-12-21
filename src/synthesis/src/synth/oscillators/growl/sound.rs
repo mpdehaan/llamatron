@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Growl's voice: Osc 1 and Osc 2, each its wave, its octave and its own drift, hum and jitter, Osc 2
+//! The sound of Growl's voice: Osc 1 and Osc 2, each its wave, its octave, its own parts and its own drift, hum and
+//! jitter, Osc 2
 //! detuned and moving Osc 1's pitch in octaves by FM, with Duo the two on the highest and lowest keys held, each through
 //! its coupling capacitor, then the two levels and the noise summed by the mixer's op-amp, which bends a loud sum into
 //! its uneven rails (`../llamatron_designs/notes/synthesis/ENGINES_RESEARCH.md`, section 18).
@@ -9,13 +10,15 @@
 use std::f64::consts::TAU;
 
 use super::mixer::GrowlMixer;
-use super::wave::{steady_level, tracked_hertz, wave, GrowlPhase, GrowlRectifier, GrowlWave};
+use super::wave::{
+    steady_level, wave, GrowlOscillatorUnit, GrowlPhase, GrowlShape, GrowlTracking, GrowlWave,
+};
 use super::{HUNDREDTHS, MOST_DETUNE};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::weather::Weather;
 use crate::dsp::{signed_draw, CENTS_A_SEMITONE, GOLDEN_GAMMA, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{
-    free_phase, frequency_of, type_move, OscillatorSample, OscillatorState, SampledNote,
+    free_phase, type_move, OscillatorSample, OscillatorState, SampledNote,
 };
 
 /// The two oscillators.
@@ -38,15 +41,16 @@ const HUM_HERTZ: f64 = 100.0;
 /// The coupling capacitor after each wave, whose corner takes away its steady level, so that a narrow pulse swings
 /// one-sided about its average.
 const COUPLING_HERTZ: f64 = 5.0;
-/// What sets each oscillator's drift, hum and jitter and the noise apart from the instrument's other draws.
+/// What sets each oscillator's parts, drift, hum and jitter and the noise apart from the instrument's other draws.
+const UNIT_SEED: u64 = 0x554e_4954;
 const DRIFT_SEED: u64 = 0x4752_4f57;
 const NOISE_SEED: u64 = 0x4e4f_4953;
 const HUM_SEED: u64 = 0x4855_4d21;
 const JITTER_SEED: u64 = 0x4a49_5454;
 
 /// Growl's settings as its voice plays them: each oscillator's wave and octave, Detune in semitones, FM, the levels,
-/// the noise and Uneven from 0 to 1, the triangle's rectifier by Uneven, Drift from 0 to 1, whether Duo plays the
-/// highest and lowest keys held, and the instrument's seed.
+/// the noise and Uneven from 0 to 1, each oscillator's own parts and its waves' shape at Uneven, Drift from 0 to 1,
+/// whether Duo plays the highest and lowest keys held, and the instrument's seed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Growl {
     pub(super) waves: [GrowlWave; OSCILLATORS],
@@ -57,21 +61,30 @@ pub struct Growl {
     pub(super) levels: [f64; OSCILLATORS],
     pub(super) noise: f64,
     pub(super) uneven: f64,
-    pub(super) rectifier: GrowlRectifier,
+    pub(super) units: [GrowlOscillatorUnit; OSCILLATORS],
+    pub(super) shapes: [GrowlShape; OSCILLATORS],
     pub(super) drift: f64,
     pub(super) seed: u64,
     pub(super) rate: f64,
 }
 
-/// Growl's settings after the Mod Matrix's moves for a sample: Detune in semitones and the shares, each held to its
-/// range.
+/// Growl's settings after the Mod Matrix's moves for a sample: Detune in semitones, the shares, each held to its
+/// range, and each oscillator's waves' shape.
 struct MovedGrowl {
     detune: f64,
     fm: f64,
     levels: [f64; OSCILLATORS],
     noise: f64,
     drift: f64,
-    rectifier: GrowlRectifier,
+    shapes: [GrowlShape; OSCILLATORS],
+}
+
+/// Each oscillator's own parts, drawn from the instrument's seed, as the circuit's two oscillators' parts differ
+/// (3728 A).
+pub(super) fn oscillator_units(seed: u64) -> [GrowlOscillatorUnit; OSCILLATORS] {
+    std::array::from_fn(|place| {
+        GrowlOscillatorUnit::seeded((seed ^ UNIT_SEED).wrapping_add(place as u64))
+    })
 }
 
 /// What a voice of Growl keeps from sample to sample: each oscillator's phase and coupling, whether the couplings are
@@ -90,9 +103,11 @@ pub(crate) struct GrowlOscillatorState {
 }
 
 impl Growl {
-    /// Set the instrument's drift apart from another's by its number.
+    /// Set the instrument's oscillators' parts and drift apart from another's by its number.
     pub(crate) fn seed(&mut self, number: u64) {
         self.seed = number;
+        self.units = oscillator_units(number);
+        self.shapes = self.units.map(|unit| unit.shape(self.uneven));
     }
 
     /// Whether the voice plays the keys held down (Duo), going on while any is held.
@@ -136,16 +151,16 @@ impl Growl {
         drift * (weather + hum) / CENTS_A_SEMITONE
     }
 
-    /// The settings the Mod Matrix's gauges move, each moved by a share of its whole range and held to it; Uneven's
-    /// rectifier worked out again only where Uneven is moved.
+    /// The settings the Mod Matrix's gauges move, each moved by a share of its whole range and held to it; the waves'
+    /// shapes worked out again only where Uneven is moved.
     fn moved(&self, of_type: &[f64; type_move::COUNT]) -> MovedGrowl {
         let most_detune = MOST_DETUNE as f64 / HUNDREDTHS;
         let shared = |value: f64, index: usize| (value + of_type[index]).clamp(0.0, 1.0);
-        let uneven_move = of_type[type_move::GROWL_UNEVEN];
-        let rectifier = if uneven_move == 0.0 {
-            self.rectifier
+        let shapes = if of_type[type_move::GROWL_UNEVEN] == 0.0 {
+            self.shapes
         } else {
-            GrowlRectifier::new((self.uneven + uneven_move).clamp(0.0, 1.0))
+            let uneven = shared(self.uneven, type_move::GROWL_UNEVEN);
+            self.units.map(|unit| unit.shape(uneven))
         };
         MovedGrowl {
             detune: (self.detune + of_type[type_move::GROWL_DETUNE] * 2.0 * most_detune)
@@ -157,7 +172,7 @@ impl Growl {
             ],
             noise: shared(self.noise, type_move::GROWL_NOISE),
             drift: shared(self.drift, type_move::GROWL_DRIFT),
-            rectifier,
+            shapes,
         }
     }
 
@@ -191,7 +206,7 @@ impl Growl {
             let pitch = pitches[place] + jitter;
             let played =
                 PlayedOscillator { place, kind: self.waves[place], pitch, rate: self.rate };
-            let coupled = growl.play(played, &moved.rectifier);
+            let coupled = growl.play(played, &self.units[place].tracking, &moved.shapes[place]);
             if place == OSC2 {
                 growl.last_osc2 = coupled;
             }
@@ -213,17 +228,22 @@ struct PlayedOscillator {
 }
 
 impl GrowlOscillatorState {
-    /// One oscillator's sample: its wave through its coupling, the coupling charged first at a note's start; its phase
-    /// moved on, and a new jitter drawn as each of its cycles begins.
+    /// One oscillator's sample, at its pitch as its tracking plays it and in its shape: its wave through its coupling,
+    /// the coupling charged first at a note's start; its phase moved on, and a new jitter drawn as each of its cycles
+    /// begins.
     #[inline]
-    fn play(&mut self, played: PlayedOscillator, rectifier: &GrowlRectifier) -> f64 {
+    fn play(
+        &mut self,
+        played: PlayedOscillator,
+        tracking: &GrowlTracking,
+        shape: &GrowlShape,
+    ) -> f64 {
         let PlayedOscillator { place, kind, pitch, rate } = played;
-        let hertz = tracked_hertz(frequency_of(pitch));
-        let phase = GrowlPhase::new(self.phases[place], hertz, rate);
+        let phase = GrowlPhase::new(self.phases[place], tracking.hertz(pitch), rate);
         if !self.has_charged_couplings {
-            self.couplings[place].charge(steady_level(kind, phase, rectifier));
+            self.couplings[place].charge(steady_level(kind, phase, shape));
         }
-        let coupled = self.couplings[place].process(wave(kind, phase, rectifier));
+        let coupled = self.couplings[place].process(wave(kind, phase, shape));
         let next = self.phases[place] + phase.step;
         if next >= 1.0 {
             self.jitters[place] = signed_draw(&mut self.jitter_draws, JITTER_SEED);
@@ -240,7 +260,8 @@ mod tests {
 
     /// A Growl at its proposed defaults but for the settings a test changes.
     fn a_growl() -> Growl {
-        let (level, uneven, drift, detune) = (0.7, 0.3, 0.5, 0.1);
+        let (level, uneven, drift, detune, seed) = (0.7, 0.3, 0.5, 0.1, 1);
+        let units = oscillator_units(seed);
         Growl {
             waves: [GrowlWave::Saw; OSCILLATORS],
             octaves: [0.0; OSCILLATORS],
@@ -250,9 +271,10 @@ mod tests {
             levels: [level; OSCILLATORS],
             noise: 0.0,
             uneven,
-            rectifier: GrowlRectifier::new(uneven),
+            units,
+            shapes: units.map(|unit| unit.shape(uneven)),
             drift,
-            seed: 1,
+            seed,
             rate: RATE,
         }
     }
