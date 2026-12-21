@@ -12,6 +12,7 @@
 # - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in
 #   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
 #   docs/USER_SCRIPTS.md.
+# - CLAUDE.md stays under 3,000 words.
 #
 # It prints each problem on a line and fails where it prints any.
 
@@ -84,6 +85,12 @@ folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
         fi
     done
 done >> "$problems"
+# CLAUDE.md stays under 3,000 words (CLAUDE.md, "How rules work"), counted as wc counts them.
+most_rule_words=2999
+rule_words=$(wc -w < CLAUDE.md)
+if [ "$rule_words" -gt "$most_rule_words" ]; then
+    echo "CLAUDE.md: $rule_words words, more than $most_rule_words: it stays under 3,000" >> "$problems"
+fi
 if ! grep -qE '`(src|development)/[A-Za-z0-9_./-]+\.(rs|sh|md)`' CLAUDE.md; then
     echo 'CLAUDE.md: names no path, so the paths check would check nothing' >> "$problems"
 fi

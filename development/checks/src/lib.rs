@@ -10,6 +10,7 @@ use std::process::{Command, ExitCode};
 use crate::rename_only::is_rename_only;
 
 pub mod chains;
+pub mod code_forms;
 pub mod dead_code;
 pub mod import_groups;
 pub mod lint_limits;

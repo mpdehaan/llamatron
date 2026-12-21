@@ -50,6 +50,8 @@ pub(crate) const MAIN_PATHS_STEPS: [&str; 8] = [
 ];
 pub(crate) const GIT: &str = "git";
 pub(crate) const LIB_FILE: &str = "lib.rs";
+/// The macro that defines a macro.
+pub(crate) const MACRO_RULES: &str = "macro_rules";
 pub(crate) const MAIN: &str = "main";
 pub(crate) const MAIN_FILE: &str = "main.rs";
 pub(crate) const MATCHES: &str = "matches";

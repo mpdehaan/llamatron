@@ -87,6 +87,12 @@ check-sound-outputs` fails where a sound output device is chosen anywhere but
 `choose_sound_output` in `src/playback/src/realtime/backend.rs`, or where the libraries that open the sound
 card and MIDI ports are named outside the backend's files that open them.
 
+Some forms of Rust are never written. `llamatron-helper check-code-forms`
+fails where the code defines a macro of its own, names a function `get_`, or
+writes `unsafe` outside the four files that call the operating system or the
+sampler. `development/scripts/check_repository.sh` fails where `CLAUDE.md`
+reaches 3,000 words.
+
 ## The Comparisons
 
 Every example is held to llamatron's own recorded answers.

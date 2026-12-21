@@ -12,6 +12,10 @@ pub(crate) const MSG_NO_SUCH_SUBCOMMAND: &str = "llamatron-helper: no subcommand
 
 pub(crate) const MSG_FILES_ARGUMENTS: &str = "[FILE ...]";
 
+pub(crate) const MSG_CHECK_CODE_FORMS: &str =
+    "No macro of the code's own, no function named get_, and no unsafe outside the \
+four files that call the operating system or the sampler, test code included; the files named, or else every Rust \
+file of src/ and development/.";
 pub(crate) const MSG_CHECK_DEAD_CODE: &str =
     "By crate, the program's items nothing uses and those only tests reach, read \
 from rust-analyzer's code indexes; those whose use the index may miss listed apart. Run by make -f Makefile.dev \

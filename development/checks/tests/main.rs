@@ -62,6 +62,7 @@ pub(crate) fn marked_and_reported(
 }
 
 mod chains;
+mod code_forms;
 mod dead_code;
 mod import_groups;
 mod lint_limits;

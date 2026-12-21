@@ -203,7 +203,7 @@ flowchart TD
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. | `chains`, `dead_code`, `import_groups`, `lint_limits`, `main_paths`, `named_values`, `object_privacy`, `preludes`, `rename_only`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
+| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. | `chains`, `code_forms`, `dead_code`, `import_groups`, `lint_limits`, `main_paths`, `named_values`, `object_privacy`, `preludes`, `rename_only`, `retired_names`, `setting_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `constants`, `mersenne_twister`, `number`, `rational` |
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next; and how long a length lasts at a tempo. | `constants`, `hook_measures`, `numeral`, `tempo`, `tune` |
