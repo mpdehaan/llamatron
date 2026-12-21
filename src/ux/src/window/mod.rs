@@ -195,6 +195,7 @@ pub struct UiWindow {
     glass_color: UiGlassColor,
     type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
+    placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
     press: Option<UiPress>,
@@ -235,6 +236,7 @@ impl UiWindow {
             glass_color: UiGlassColor::default(),
             type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
+            placed_page_cache: UiDescriptionCache::default(),
             sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
             press: None,
@@ -533,15 +535,19 @@ impl UiWindow {
         UiLightReport::of(&self.session, &self.arrangement(), UiPatternPlayHead { pattern, span })
     }
 
-    /// The page shown, as its look describes it: the one place a page's description comes from, built again only once
-    /// the set or the visit changes; the stress table, which shows the window's revision, every time.
+    /// The page shown, as its look describes it, its cursor where the visit puts it: the one place a page's
+    /// description comes from, laid out again only once the set or the visit apart from its cursor changes, so that a
+    /// move of the cursor only places it; the stress table, which shows the window's revision, every time.
     pub(crate) fn describe_page(&self) -> Arc<UiPageDescription> {
         let shown = self.shown_visit();
+        let mut laid_out = shown.clone();
+        let cursor = laid_out.visit.cursor.take();
         if shown.visit.address == PageAddress::StressTable {
-            return Arc::new(self.build_page(&shown));
+            return Arc::new(with_cursor(&self.build_page(&laid_out), cursor.as_ref()));
         }
         let revision = self.session.document.revision();
-        self.page_cache.description(revision, &shown, || self.build_page(&shown))
+        let page = self.page_cache.description(revision, &laid_out, || self.build_page(&laid_out));
+        self.placed_page_cache.description(revision, &shown, || with_cursor(&page, cursor.as_ref()))
     }
 
     /// The page on top as the window shows it, in the room the glass has, with its pattern's drawing scrolled.
@@ -557,25 +563,17 @@ impl UiWindow {
             .description(revision, &(), || describe_arrange(&self.session.document))
     }
 
-    /// The page shown, described now.
+    /// The page shown, described now, its cursor where the page's own description puts it.
     fn build_page(&self, shown: &UiShownVisit) -> UiPageDescription {
-        let visit = &shown.visit;
-        if let Some(mut live) = describe_live_page(&self.session.document, shown) {
-            if let Some(place) = visit.cursor.as_ref() {
-                live.cursor = UiTargetTable::of(live.places()).target(place);
-            }
+        if let Some(live) = describe_live_page(&self.session.document, shown) {
             return UiPageDescription::Details(Box::new(live));
         }
-        let mut page = match visit.address {
+        match shown.visit.address {
             PageAddress::StressTable => {
                 UiPageDescription::List(describe_stress_table(self.revision))
             }
             _ => UiPageDescription::Arrange(self.arrangement().arrange.clone()),
-        };
-        if let Some(place) = visit.cursor.as_ref() {
-            page.set_cursor(UiTargetTable::of(page.places()).target(place));
         }
-        page
     }
 
     /// The page shown where it is an object's page, on the tab its visit shows, its cursor where the visit puts it;
@@ -1208,6 +1206,16 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
     }
     *last = Some(now.clone());
     Some(now)
+}
+
+/// A page laid out with its cursor on the place a visit puts it, where the visit puts it anywhere and the page shows
+/// that place; else where the page's own description puts it.
+fn with_cursor(page: &UiPageDescription, cursor: Option<&Focus>) -> UiPageDescription {
+    let mut placed = page.clone();
+    if let Some(place) = cursor {
+        placed.set_cursor(UiTargetTable::of(page.places()).target(place));
+    }
+    placed
 }
 
 impl UiWindow {
