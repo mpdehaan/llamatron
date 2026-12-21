@@ -47,6 +47,11 @@ let markDescribed;
 const described = new Promise((resolve) => (markDescribed = resolve));
 /** Settled once the first description is drawn. */
 const drawn = described.then(() => page.evaluate(() => new Promise((frame) => requestAnimationFrame(frame))));
+/** Settled once the page has registered its door, which it loads apart from the rest of the page and may register
+ * after the first description is drawn; no door step is given before. */
+let markDoorOpen;
+const doorOpen = new Promise((resolve) => (markDoorOpen = resolve));
+await page.exposeFunction('llamatronDoorOpened', () => markDoorOpen());
 await page.exposeFunction('llamatronCall', async (cmd, args) => {
   if (cmd === DOOR_ANSWER) {
     process.stdout.write(`${ANSWER_MARK}${args.text}\n`);
@@ -71,7 +76,10 @@ await page.addInitScript(
       },
       async invoke(cmd, args) {
         if (cmd !== listen) return window.llamatronCall(cmd, args ?? {});
-        if (args.event === doorEvent) window.llamatronDoor = callbacks.get(args.handler);
+        if (args.event === doorEvent) {
+          window.llamatronDoor = callbacks.get(args.handler);
+          void window.llamatronDoorOpened();
+        }
         return args.handler;
       },
     };
@@ -83,8 +91,8 @@ await page.route(`${ORIGIN}/**`, (route) => {
   return route.fulfill({ path: join(dist, path === '/' ? 'index.html' : path) });
 });
 
-/** A step given to the page's door once the page has drawn its first description; a picture taken, or the page's
- * size changed, here. */
+/** A step given to the page's door once the page has drawn its first description and registered its door; a picture
+ * taken, or the page's size changed, here, once the first description is drawn. */
 async function step(line) {
   await drawn;
   const { step: name, path, width, height } = JSON.parse(line);
@@ -94,6 +102,7 @@ async function step(line) {
     // The page measures its new size in the next frame's rendering, before which no step reads it.
     await page.evaluate(() => new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame))));
   } else {
+    await doorOpen;
     // Given, never awaited: the step answers through the door, and the test may end the page once it has.
     await page.evaluate(([event, payload]) => void window.llamatronDoor({ event, id: 0, payload }), [DOOR_EVENT, line]);
     return;
