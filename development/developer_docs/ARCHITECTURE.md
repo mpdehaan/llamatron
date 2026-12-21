@@ -288,9 +288,11 @@ The playback crate's transport
 out where each track plays, renders the song into a score
 (`src/playback/src/realtime/score.rs`), and hands it to the player
 (`src/playback/src/realtime/player.rs`), which launches scenes and clips as
-each clip's Follow action and each scene's Launch together say. An edit made
-while a song plays is rendered again with the same seed once the keys settle,
-and taken from the moment the song's live response says. The pattern preview,
+each clip's Follow action and each scene's Launch together say. An edit of an
+instrument's sound made while a song plays is sent to the sound at once, and
+the song is not rendered again. An edit of the music is rendered again with
+the same seed once the keys settle, and taken from the moment the song's live
+response says. The pattern preview,
 which plays Listen, has its own transport
 (`src/playback/src/realtime/preview.rs`), so it plays beside the song. The
 keys of a MIDI keyboard held down sound on a sender of their own

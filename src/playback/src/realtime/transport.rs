@@ -27,6 +27,7 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER};
 use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::setlist::music::SetMusic;
 use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
@@ -70,21 +71,25 @@ pub struct Transport {
     seeds: Option<MersenneTwister>,
     /// What plays was made from, for hearing an edit made while it plays.
     following: Option<ScoreInputs>,
+    /// How many scores this transport has made, for a test of whether an edit rendered the song again.
+    #[cfg(feature = "testing")]
+    scores_made: usize,
 }
 
-/// What a play's score was made from, which an edit made while it plays is measured against: the set's revision, the
-/// routes, each scene's id by its place, and the revision last seen changing, with when.
+/// What a play's score was made from, which an edit made while it plays is measured against: the set's revision heard,
+/// its music, the routes, each scene's id by its place, and the revision last seen changing, with when.
 struct ScoreInputs {
     revision: u64,
+    music: SetMusic,
     routes: Vec<(TrackId, TrackOutput)>,
     scenes: Vec<SceneId>,
     seen: u64,
     changed_at: std::time::Instant,
 }
 
-/// How long the set must stay unchanged after an edit before the song is rendered again, so that typing a number of
-/// several digits renders once.
-const LIVE_SETTLE: std::time::Duration = std::time::Duration::from_millis(150);
+/// How long the set must stay unchanged after an edit of its music before the song is rendered again, so that typing a
+/// number of several digits renders once.
+pub const LIVE_SETTLE: std::time::Duration = std::time::Duration::from_millis(150);
 /// The scene a program change sent for an edit is tagged with, which no clip's play has.
 const EDIT_SCENE: usize = usize::MAX;
 
@@ -251,9 +256,9 @@ impl Transport {
         ended
     }
 
-    /// Hear an edit to the document made while its song plays, once the edit has settled, and plan ahead; what the status
-    /// line says of an edit that cannot be heard, if anything. Another song made current stops what plays, since nothing on
-    /// screen could show or stop it any more.
+    /// Hear an edit to the document made while its song plays, and plan ahead; what the status line says of an edit that
+    /// cannot be heard, if anything. Another song made current stops what plays, since nothing on screen could show or
+    /// stop it any more.
     pub fn tick(&mut self, document: &Document) -> Option<String> {
         let mut said = None;
         if self.is_playing() && self.following.is_some() {
@@ -261,13 +266,44 @@ impl Transport {
                 self.stop_all();
                 return None;
             }
-            let revision = document.revision();
-            if self.is_edit_stable(revision) {
-                said = self.follow(document, revision, routes(document));
-            }
+            said = self.hear_edit(document);
         }
         self.plan_ahead();
         said
+    }
+
+    /// Hear an edit made while the song plays: an edit of sounds alone at once, its sounds sent without the song
+    /// rendered again; an edit of the music once it has settled, the song rendered again.
+    fn hear_edit(&mut self, document: &Document) -> Option<String> {
+        let revision = document.revision();
+        if self.following.as_ref().is_some_and(|following| following.revision == revision) {
+            return None;
+        }
+        let new_routes = routes(document);
+        if self.is_sound_edit(document, revision, &new_routes) {
+            self.follows_revision(revision);
+            let sender = self.sender.as_mut()?;
+            return send_sounds(sender, document, &new_routes).err().map(ValueError::into_message);
+        }
+        if self.is_edit_stable(revision) {
+            return self.follow(document, revision, new_routes);
+        }
+        None
+    }
+
+    /// Whether the set has moved on to a revision this play has not seen whose routes and music are the score's, so
+    /// that the edit changed only sounds.
+    fn is_sound_edit(
+        &self,
+        document: &Document,
+        revision: u64,
+        new_routes: &[(TrackId, TrackOutput)],
+    ) -> bool {
+        self.following.as_ref().is_some_and(|following| {
+            revision != following.seen
+                && following.routes == new_routes
+                && following.music == document.setlist().music()
+        })
     }
 
     /// Whether the set has moved on to a revision this play has not heard, and stayed there long enough to be rendered.
@@ -322,17 +358,16 @@ impl Transport {
                 ));
             }
         };
+        #[cfg(feature = "testing")]
+        {
+            self.scores_made += 1;
+        }
+        following.music = document.setlist().music();
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return None;
         };
-        match sounds(document, &new_routes) {
-            Ok(sounds) => sender.set_sounds(&sounds),
-            Err(refusal) => return Some(refusal.into_message()),
-        }
-        let fluid = fluid_channels(document.song(), &new_routes);
-        match mixers_spec(document.song(), &fluid) {
-            Ok(mixers) => sender.set_mixers(&mixers),
-            Err(refusal) => return Some(refusal.into_message()),
+        if let Err(refusal) = send_sounds(sender, document, &new_routes) {
+            return Some(refusal.into_message());
         }
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
@@ -390,6 +425,20 @@ impl Transport {
     #[cfg(feature = "testing")]
     pub fn play_seed(&self) -> Option<i64> {
         self.seed
+    }
+
+    /// How many scores this transport has made, each play's and each rendering again of the song an edit asked for.
+    #[cfg(feature = "testing")]
+    pub fn scores_made(&self) -> usize {
+        self.scores_made
+    }
+
+    /// The sound a track's built-in route was sent last, for a test of what plays; none where it was sent none.
+    #[cfg(feature = "testing")]
+    pub fn sent_sound(&self, track: TrackId) -> Option<&Data> {
+        let routes = &self.following.as_ref()?.routes;
+        let (_, route) = routes.iter().find(|(each, _)| *each == track)?;
+        self.sender.as_ref()?.sent_sound(&route.port, route.channel)
     }
 
     /// The play's seed the built-in sound was given last, or None while no sender is open.
@@ -550,15 +599,18 @@ impl Transport {
         let song = document.song();
         let score = PlayableSong::new(setlist, song, &routes, self.seed)
             .map_err(|problem| format!("{problem:?}"))?;
+        #[cfg(feature = "testing")]
+        {
+            self.scores_made += 1;
+        }
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_play_seed(sound_seed(seed));
-        sender.set_sounds(&sounds(document, &routes).map_err(ValueError::into_message)?);
-        let mixers = mixers_spec(song, &fluid_channels(song, &routes));
-        sender.set_mixers(&mixers.map_err(ValueError::into_message)?);
+        send_sounds(sender, document, &routes).map_err(ValueError::into_message)?;
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(ScoreInputs {
             revision: document.revision(),
+            music: setlist.music(),
             routes,
             scenes: scene_ids(song),
             seen: document.revision(),
@@ -762,6 +814,19 @@ fn sounds(
         }
     }
     Ok(found)
+}
+
+/// Give a sender the sounds of a document's built-in routes and its song's mixers as the set holds them, sending only
+/// what changed; refused where a sound's spec or the mixers' is.
+fn send_sounds(
+    sender: &mut BackendSender,
+    document: &Document,
+    routes: &[(TrackId, TrackOutput)],
+) -> Result<(), ValueError> {
+    sender.set_sounds(&sounds(document, routes)?);
+    let song = document.song();
+    sender.set_mixers(&mixers_spec(song, &fluid_channels(song, routes))?);
+    Ok(())
 }
 
 /// The port and channel pairs the set's instruments use on the devices connected now, each once.

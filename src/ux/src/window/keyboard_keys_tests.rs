@@ -429,9 +429,9 @@ fn is_key_heard(reader: &mut UiDescriptionReader) -> bool {
     is_heard && sounding(reader.window()).is_empty()
 }
 
-/// The tests' track's Instrument side opened from Arrange on its Filter tab, the cursor on the tab's first gauge.
-fn on_filter_gauge() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
+/// The tests' track's Instrument side opened from Arrange, where a reader stands, on its Filter tab, the cursor on the
+/// tab's first gauge.
+pub(crate) fn on_filter_gauge(mut reader: UiDescriptionReader) -> UiDescriptionReader {
     assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
     assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
     assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
@@ -446,7 +446,7 @@ fn on_filter_gauge() -> UiDescriptionReader {
 }
 
 /// `]` on the gauge under the cursor, which changes the set.
-fn step_up(reader: &mut UiDescriptionReader) {
+pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
     let before = set(reader.window());
     reader.press(Key::Character(']'));
     assert_ne!(set(reader.window()), before, "the setting steps");
@@ -460,7 +460,7 @@ fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
     assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
     assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
     assert!(is_key_heard(&mut reader), "opened from Arrange");
-    let mut reader = on_filter_gauge();
+    let mut reader = on_filter_gauge(UiDescriptionReader::new());
     assert!(is_key_heard(&mut reader), "after a tab change");
     step_up(&mut reader);
     assert!(is_key_heard(&mut reader), "after an edit");
@@ -477,7 +477,7 @@ fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
 /// sender the sound as edited, the key still held, where before the edit was heard only from the next key.
 #[test]
 fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
-    let mut reader = on_filter_gauge();
+    let mut reader = on_filter_gauge(UiDescriptionReader::new());
     reader.take_midi_key(pressed(G));
     let sent = |reader: &UiDescriptionReader| {
         reader.window().session.playback.held_keys().sent_sound().cloned()

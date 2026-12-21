@@ -8,6 +8,7 @@
 
 mod generator_order;
 mod list_actions;
+pub mod music;
 mod names;
 pub mod new_set;
 pub mod new_song;
