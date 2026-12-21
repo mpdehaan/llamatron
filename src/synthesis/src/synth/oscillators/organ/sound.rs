@@ -225,6 +225,11 @@ impl Organ {
         }
     }
 
+    /// Go on from the wheels of the Organ an edit replaces.
+    pub(crate) fn carry_source(&mut self, from: &Organ) {
+        self.wheels.carry(&from.wheels);
+    }
+
     /// Where the instrument's wheels stood as the song began, and their spread by age, drawn from its number.
     pub(crate) fn seed(&mut self, seed: u64) {
         self.wheels.seed(seed, self.wheel_age);

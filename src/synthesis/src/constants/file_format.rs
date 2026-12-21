@@ -22,11 +22,11 @@ impl SoundPart {
     pub(crate) const ENV3: &'static str = "env3";
 }
 
-pub(crate) struct FilterSharingWords;
+pub struct FilterSharingWords;
 
 impl FilterSharingWords {
     pub(crate) const PER_NOTE: &'static str = "per_note";
-    pub(crate) const SHARED: &'static str = "shared";
+    pub const SHARED: &'static str = "shared";
 }
 
 pub(crate) struct GlideShapeWords;

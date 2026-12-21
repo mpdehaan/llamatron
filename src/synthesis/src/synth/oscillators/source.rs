@@ -74,6 +74,14 @@ impl SourceClock {
         self.at = span.at;
     }
 
+    /// Go on from the clock an edit replaces: its time, the sample it runs to next and its bend's speed, so that the
+    /// source neither jumps back to the song's time nor loses its bend.
+    pub(crate) fn carry(&mut self, from: &SourceClock) {
+        self.seconds = from.seconds;
+        self.next = from.next;
+        self.speed = from.speed;
+    }
+
     /// A sample's place in the span, from its place in the chunk.
     #[inline]
     pub(crate) fn place(&self, at: usize) -> usize {

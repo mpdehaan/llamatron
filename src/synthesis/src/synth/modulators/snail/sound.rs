@@ -360,6 +360,17 @@ impl Snail {
         snail
     }
 
+    /// Go on along the path of the Snail an edit replaces, each circuit from where it stood, so that its wandering
+    /// never starts again; its weightings, trips and what it hears are its own.
+    pub(crate) fn carry(&mut self, from: &Snail) {
+        for (circuit, old) in self.circuits.iter_mut().zip(from.circuits.iter()) {
+            circuit.state = old.state;
+            circuit.before = old.before;
+            circuit.after = old.after;
+            circuit.into_step = old.into_step;
+        }
+    }
+
     /// Hear only the outputs something reads, by their places among the nine, so that a lane none of whose outputs is
     /// read is never stepped and an output nobody reads is never worked out.
     pub(crate) fn hear_only(&mut self, read: &[usize]) {

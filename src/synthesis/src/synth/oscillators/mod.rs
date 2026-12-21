@@ -562,6 +562,13 @@ impl CompiledOscillators {
         self.retune(state, pitch, Sweep::Restarts);
     }
 
+    /// Ready a voice carried into this sound from another while it sounds: the read speeds it worked out from the old
+    /// sound's tuning (Basic's Detune and Fine, Oh3's) are worked out again at its next sample, so that a voice holds
+    /// nothing of a setting.
+    pub fn carry(&self, state: &mut OscillatorState) {
+        state.speeds_for = f64::NAN;
+    }
+
     /// Tune what a type holds of the note's pitch to a note it now plays, as a restrike or a slide makes it play: the
     /// handheld chip's period register, set from the pitch, its sweep starting again from there where a new note is
     /// struck, as one written to the chip does, and going on through a slide. A type that reads the pitch as it plays
@@ -646,6 +653,19 @@ impl CompiledOscillators {
     /// Whether every key of the type sounds from one source the instrument shares, which is worked out a span at a time.
     pub fn has_shared_source(&self) -> bool {
         matches!(self, CompiledOscillators::Stringy(_) | CompiledOscillators::Organ(_))
+    }
+
+    /// Go on from the shared source of the oscillators an edit replaces, where both are of the type that has it.
+    pub fn carry_source(&mut self, from: &CompiledOscillators) {
+        match (self, from) {
+            (CompiledOscillators::Stringy(stringy), CompiledOscillators::Stringy(old)) => {
+                stringy.carry_source(old);
+            }
+            (CompiledOscillators::Organ(organ), CompiledOscillators::Organ(old)) => {
+                organ.carry_source(old);
+            }
+            _ => {}
+        }
     }
 
     /// Work out the shared source through a span, for the keys of the pitches given, where the type has one.

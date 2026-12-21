@@ -341,7 +341,7 @@ impl Drone {
         *drone = DroneState::default();
         drone.phases = std::array::from_fn(|place| free_phase(random, slot(place)));
         drone.howl_phase = free_phase(random, COMPANION_SLOT);
-        drone.drift.begin(random, &self.unit, &self.swarm);
+        drone.drift.begin(random, &self.unit);
         drone.sides = SIDE_CUTOFFS.map(|cutoff| OnePoleAllpass::new(cutoff, self.rate));
     }
 
@@ -403,7 +403,7 @@ impl Drone {
     fn update_controls(&self, drone: &mut DroneState, moves: &OscillatorModulation, seconds: f64) {
         let of_type = &moves.of_type;
         let wander = (self.wander + of_type[type_move::DRONE_WANDER]).clamp(0.0, 1.0);
-        let amounts = DriftAmounts { wander, parameters: self.parameter_drift };
+        let amounts = DriftAmounts::new(wander, self.parameter_drift, &self.swarm);
         let moved = Moved { of_type, drifted: drone.drift.drifted(seconds, amounts, &self.unit) };
         let mut controls = self.controls(&moved, wander);
         let freq_octaves = (FREQ_HERTZ.1 as f64 / FREQ_HERTZ.0 as f64).log2();

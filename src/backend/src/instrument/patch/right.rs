@@ -42,6 +42,11 @@ impl RightChannel {
         }
     }
 
+    /// Go on from the shared filter's state of the right channel an edit replaces.
+    pub(super) fn carry(&mut self, from: &RightChannel) {
+        self.shared = from.shared;
+    }
+
     pub(super) fn tail_samples(&self) -> usize {
         self.chorus.as_ref().map_or(0, StereoChorus::tail_samples)
     }

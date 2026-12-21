@@ -111,6 +111,8 @@ pub struct Patch {
     pub(crate) controls: [f64; CONTROL_COUNT],
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub(crate) tempo_coarse: f64,
+    /// The song's tempo as last sent, in quarter notes a minute, none until one is.
+    tempo: Option<f64>,
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
     pub(crate) playing: VoiceList,
@@ -157,12 +159,23 @@ impl Patch {
         modular.oscillator.seed_unit(seed);
     }
 
-    /// Go on from the motion of the effects of the sound an edit replaces, which is thrown away after, and from how long
-    /// they still ring, so that a tail or a held sound goes on after an edit made once the last note has ended.
-    pub(crate) fn carry_effects(&mut self, from: &mut Patch) {
+    /// Go on from the memory of the sound an edit replaces, which is thrown away after, as its voices go on from
+    /// theirs (carry): its effects' motion and how long they still ring, so that a tail or a held sound goes on after
+    /// an edit made once the last note has ended; its LFOs and Snails where they stood, at the song's tempo; each CC's
+    /// last value; and the memory of its parts (modular's carry). Only the settings are the edit's.
+    pub(crate) fn carry_memory(&mut self, from: &mut Patch) {
         self.effects.carry(&mut from.effects);
         self.tail_left = from.tail_left;
-        self.sound.modular_mut().noted_knobs = from.sound.modular().noted_knobs;
+        self.lfos.carry(&from.lfos);
+        if let Some(tempo) = from.tempo {
+            self.set_tempo(tempo);
+        }
+        self.controls = from.controls;
+        self.tempo_coarse = from.tempo_coarse;
+        self.sound.modular_mut().carry(from.sound.modular());
+        if let (Some(channel), Some(old)) = (self.right.as_deref_mut(), from.right.as_deref()) {
+            channel.carry(old);
+        }
     }
 
     /// Take a MIDI CC's new value, 0 to 127, for the Mod Matrix's CC sources.
@@ -257,10 +270,12 @@ impl Patch {
 
     /// Ready a voice carried into this sound from another while it sounds, as a live edit swaps an instrument's sound:
     /// each part of a kind the old sound's was not, its oscillators or an envelope, starts afresh for this one, an
-    /// envelope rising from where the old one had reached; a part of the same kind goes on as it was. Its LFOs, its
+    /// envelope rising from where the old one had reached; a part of the same kind goes on as it was, keeping nothing it
+    /// worked out from the old sound's settings (the oscillators' carry). Its LFOs, its
     /// randomness and the instrument's memory are left as they are, since no new note is struck.
     pub(crate) fn carry(&self, voice: &mut Voice, from: &Patch) {
         let (new, old) = (self.sound.modular(), from.sound.modular());
+        new.oscillator.carry(&mut voice.oscillator);
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
             new.oscillator.begin(&mut voice.oscillator, voice.pitch);
             let began = voice.start as f64 / self.rate;
@@ -690,6 +705,7 @@ impl Patch {
 
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
     pub(crate) fn set_tempo(&mut self, tempo: f64) {
+        self.tempo = Some(tempo);
         self.lfos.set_tempo(tempo);
         self.effects.set_tempo(tempo);
     }

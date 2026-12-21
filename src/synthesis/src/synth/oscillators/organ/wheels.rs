@@ -198,6 +198,11 @@ impl Wheels {
         self.sounds[wheel][self.clock.place(at)]
     }
 
+    /// Go on turning from where the wheels an edit replaces stood, their motor's clock carried.
+    pub(super) fn carry(&mut self, from: &Wheels) {
+        self.clock.carry(&from.clock);
+    }
+
     /// Draw where each wheel stood as the song began, and its level's spread and its wear at an age, for an instrument.
     pub(super) fn seed(&mut self, seed: u64, age: f64) {
         let mut random = Random::new(SEED.wrapping_add(seed));

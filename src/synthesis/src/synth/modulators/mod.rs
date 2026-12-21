@@ -373,6 +373,26 @@ impl LfoBank {
             && (self.lfos.iter().any(Option::is_some) || self.snails.iter().any(Option::is_some))
     }
 
+    /// Go on from the bank an edit replaces: each slot holding an LFO where it held one goes on from its phase, each
+    /// holding a Snail where it held one from its path, and the bank from what each gave last and whether playback
+    /// moves it, so that an edit never starts the modulation again.
+    pub fn carry(&mut self, from: &LfoBank) {
+        for (lfo, old) in self.lfos.iter_mut().zip(&from.lfos) {
+            if let (Some(lfo), Some(old)) = (lfo.as_mut(), old.as_ref()) {
+                lfo.cycles = old.cycles;
+            }
+        }
+        for (snail, old) in self.snails.iter_mut().zip(&from.snails) {
+            if let (Some(snail), Some(old)) = (snail.as_mut(), old.as_ref()) {
+                snail.carry(old);
+            }
+        }
+        self.last = from.last;
+        self.snail_last = from.snail_last;
+        self.players = from.players;
+        self.stopped = from.stopped;
+    }
+
     /// Seed every Snail and the sample-and-hold's values by its instrument's number, so that two instruments' Snails
     /// wander differently and their random steps differ; the values are drawn again in place, nothing made.
     pub fn seed(&mut self, instrument: u64) {

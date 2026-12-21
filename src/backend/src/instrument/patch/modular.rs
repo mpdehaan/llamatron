@@ -67,6 +67,37 @@ pub(crate) struct PartsVoice {
 }
 
 impl PartsVoice {
+    /// Go on from the memory of the parts an edit replaces: the random numbers the next notes draw; which note is the
+    /// newest, with how far its pitch
+    /// modulation bent a shared source and what its routes last moved the Snails and the effects by; the shared filter,
+    /// its movement and the whole sound's Amp where they stood; each envelope's and gate's memory of the notes before,
+    /// where its part is of the same kind; and the shared source's clock.
+    pub(super) fn carry(&mut self, from: &PartsVoice) {
+        self.random = from.random.clone();
+        self.newest = from.newest;
+        self.newest_bend = from.newest_bend;
+        self.last_pitch = from.last_pitch;
+        self.noted_weights = from.noted_weights;
+        self.noted_knobs = from.noted_knobs;
+        self.shared = from.shared;
+        self.last_octaves = from.last_octaves;
+        self.last_resonance = from.last_resonance;
+        self.whole_amp = from.whole_amp;
+        self.right_whole_amp = from.right_whole_amp;
+        for place in 0..ENVELOPE_COUNT {
+            let (part, was) = (&self.envelopes[place], &from.envelopes[place]);
+            if std::mem::discriminant(part) == std::mem::discriminant(was) {
+                self.memory[place] = from.memory[place];
+            }
+        }
+        for place in 0..GATE_COUNT {
+            if self.gates[place].is_some() && from.gates[place].is_some() {
+                self.gate_memory[place] = from.gate_memory[place];
+            }
+        }
+        self.oscillator.carry_source(&from.oscillator);
+    }
+
     /// Filter a chunk that every note was summed into, where the notes share one filter.
     pub(super) fn filter_shared(&self, state: &mut FilterState, buffer: &mut [f32]) {
         let (Some(filter), false) = (&self.filter, self.own_filter) else {

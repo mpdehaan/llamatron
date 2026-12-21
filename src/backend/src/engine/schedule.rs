@@ -25,7 +25,7 @@ impl AudioEngine {
         };
         patch.seed_unit(number, self.play_seed);
         if let Some(old) = slot.as_mut() {
-            patch.carry_effects(old);
+            patch.carry_memory(old);
             // The sounding notes play on with the new instrument, as many as it has room for, the audio thread making and
             // freeing nothing.
             let mut playing = std::mem::take(&mut patch.playing);

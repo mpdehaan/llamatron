@@ -107,11 +107,26 @@ impl Drifted {
 }
 
 /// How far each of the drifts reaches, from 0 to 1: Wander's (Pitch drift's) over the pitches and Parameter drift's over
-/// the band and the gauges.
+/// the band and the gauges; and over which of the ring's oscillators, each moved by its own weather some times, as the
+/// swarm's Voices and Spread set them now, so that an edit of either is heard on a sounding note.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct DriftAmounts {
-    pub(super) wander: f64,
-    pub(super) parameters: f64,
+    wander: f64,
+    parameters: f64,
+    voices: usize,
+    own_scales: [f64; DRIFTING],
+}
+
+impl DriftAmounts {
+    /// The drifts' reach at a Wander and a Parameter drift, over the oscillators of a swarm.
+    pub(super) fn new(wander: f64, parameters: f64, swarm: &Swarm) -> DriftAmounts {
+        DriftAmounts {
+            wander,
+            parameters,
+            voices: swarm.voices(),
+            own_scales: *swarm.drift_scales(),
+        }
+    }
 }
 
 /// How rough each cycle of the ring is, from Wander's slight jitter and from Rasp.
@@ -121,13 +136,10 @@ pub(super) struct Roughness {
     pub(super) rasp: f64,
 }
 
-/// What a voice's drift keeps: how many oscillators of the ring drift and how many times its own weather moves each,
-/// the note's weathers, the draws of its cycles' strays and of Rasp's roughness, and each oscillator's stray for the
+/// What a voice's drift keeps: the note's weathers, the draws of its cycles' strays and of Rasp's roughness, and each oscillator's stray for the
 /// cycle it is in, as a share of its step, and Rasp's share of its height.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct DriftState {
-    voices: usize,
-    own_scales: [f64; DRIFTING],
     weathers: [Weather; WEATHERS],
     gauge_weathers: [Weather; GAUGES],
     noise: u64,
@@ -138,10 +150,8 @@ pub(super) struct DriftState {
 
 impl DriftState {
     /// A note's drift for a ring, its weathers seeded by the note and the instrument, so that every export is alike.
-    pub(super) fn begin(&mut self, random: f64, unit: &DriftUnit, swarm: &Swarm) {
+    pub(super) fn begin(&mut self, random: f64, unit: &DriftUnit) {
         let note = random.to_bits() ^ unit.seed;
-        self.voices = swarm.voices();
-        self.own_scales = *swarm.drift_scales();
         let weather = |place: usize| {
             Weather::new(note.wrapping_add((place as u64 + 1).wrapping_mul(GOLDEN_GAMMA)))
         };
@@ -160,10 +170,10 @@ impl DriftState {
         let wander = amounts.wander;
         let shared = self.weathers[SHARED_WEATHER].at(seconds);
         let semitones = std::array::from_fn(|place| {
-            if place >= self.voices {
+            if place >= amounts.voices {
                 return 0.0;
             }
-            let own = self.own_scales[place] * self.weathers[1 + slot(place)].at(seconds);
+            let own = amounts.own_scales[place] * self.weathers[1 + slot(place)].at(seconds);
             let weather = SHARED.sqrt() * shared + (1.0 - SHARED).sqrt() * own;
             (unit.spread_cents[place] + wander * WANDER_CENTS * weather) / CENTS_A_SEMITONE
         });
@@ -221,8 +231,8 @@ mod tests {
         let unit = DriftUnit::seeded(instrument);
         let swarm = Swarm::new(MOST_VOICES, DroneTuning::Unison, 0.0);
         let mut drift = DriftState::default();
-        drift.begin(NOTE_DRAW, &unit, &swarm);
-        let amounts = DriftAmounts { wander: 0.0, parameters };
+        drift.begin(NOTE_DRAW, &unit);
+        let amounts = DriftAmounts::new(0.0, parameters, &swarm);
         (0..READ_SECONDS * READS_A_SECOND)
             .map(|read| drift.drifted(read as f64 / READS_A_SECOND as f64, amounts, &unit).gauges)
             .collect()
@@ -239,8 +249,9 @@ mod tests {
         assert!(strays(INSTRUMENT, 0.0).iter().flatten().all(|stray| *stray == 0.0));
         let unit = DriftUnit::seeded(INSTRUMENT);
         let mut drift = DriftState::default();
-        drift.begin(NOTE_DRAW, &unit, &Swarm::new(MOST_VOICES, DroneTuning::Unison, 0.0));
-        let still = DriftAmounts { wander: 0.0, parameters: 0.0 };
+        drift.begin(NOTE_DRAW, &unit);
+        let swarm = Swarm::new(MOST_VOICES, DroneTuning::Unison, 0.0);
+        let still = DriftAmounts::new(0.0, 0.0, &swarm);
         for read in 0..READ_SECONDS {
             assert_eq!(drift.drifted(read as f64, still, &unit).octaves, unit.band_spread);
         }

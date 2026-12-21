@@ -293,6 +293,7 @@ impl PlaySeed {
 }
 
 /// A seeded random source, splitmix64, giving uniform and normal numbers, the same every time for one seed.
+#[derive(Clone)]
 pub struct Random {
     state: u64,
     spare: Option<f64>,

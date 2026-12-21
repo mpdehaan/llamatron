@@ -360,6 +360,11 @@ impl Stringy {
         }
     }
 
+    /// Go on from the dividers' clock of the Stringy an edit replaces.
+    pub(crate) fn carry_source(&mut self, from: &Stringy) {
+        self.dividers.clock.carry(&from.dividers.clock);
+    }
+
     /// Where the instrument's counters stand as the song begins, its masters' drifts and its dividers' wobbles, drawn
     /// from its number.
     pub(crate) fn seed(&mut self, seed: u64) {
