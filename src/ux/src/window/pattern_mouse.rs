@@ -93,7 +93,7 @@ impl UiWindow {
         if is_click && level.is_some() {
             self.begin_press(UiPressOrigin::GaugeStep(gesture));
         }
-        let spot = self.roll_spot(&shown, cell).filter(|_| shown.tab == tabs::ROLL);
+        let spot = (shown.tab == tabs::ROLL).then(|| self.roll_spot(&shown, cell)).flatten();
         if let (true, Some(spot)) = (is_click, spot) {
             self.begin_roll_press(&shown.name, spot);
         }

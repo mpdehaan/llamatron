@@ -28,10 +28,11 @@ use crate::LABEL_GAP;
 /// The characters a cell's text takes, inside its borders.
 pub const CELL_TEXT_WIDTH: usize = 5;
 
-/// The steps on screen, the step under the cursor and the width of the labels.
+/// The steps on screen, the row and the step under the cursor and the width of the labels.
 #[derive(Clone, Copy)]
 pub struct RowsGridView<'a> {
     pub span: StepSpan<'a>,
+    pub row: &'a RowName,
     pub step: usize,
     pub label_width: usize,
 }
@@ -157,17 +158,18 @@ impl StepsGrid<'_> {
             + LABEL_GAP
     }
 
-    fn row_part(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> StepGridPart {
-        let RowsGridView { span: StepSpan { first, last, .. }, step, .. } = *view;
+    /// A row's lines as they stand in the grid, its labels and whether it is a section's heading, its cells left out.
+    fn row_outline(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> RowLines {
+        let RowsGridView { span: StepSpan { first, last, .. }, .. } = *view;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
         let label_kinds = (0..labels.len())
             .map(|number| label_kind(row, on_row && number == cursor_line))
             .collect();
-        let mut lines = RowLines {
+        RowLines {
             labels,
             label_kinds,
-            heading: true,
+            heading: is_heading(row),
             cells: Vec::new(),
             first,
             last,
@@ -176,9 +178,20 @@ impl StepsGrid<'_> {
             inherited: Vec::new(),
             gauge: Vec::new(),
             filled: Vec::new(),
-        };
-        if !is_heading(row) {
-            lines.heading = false;
+        }
+    }
+
+    /// A row's part of the grid with its outline's lines, which stand where the drawn row's do, and nothing more.
+    fn outline_part(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> StepGridPart {
+        StepGridPart::Row(Box::new(self.row_outline(row, on_row, view)))
+    }
+
+    /// A row's part of the grid as drawn: its outline, and a row that is no heading its cells on every step shown.
+    fn row_part(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> StepGridPart {
+        let RowsGridView { span: StepSpan { first, last, .. }, step, .. } = *view;
+        let mut lines = self.row_outline(row, on_row, view);
+        let cursor_line = lines.labels.len() - 1;
+        if !lines.heading {
             lines.cells = (first..last).map(|each| self.cell_lines(row, each)).collect();
             lines.selected = on_row.then_some((step, cursor_line));
             lines.blocked =
@@ -206,10 +219,21 @@ impl StepsGrid<'_> {
         }
     }
 
-    /// The grid of the pinned rows and the rows shown under them, the cursor on a row.
-    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &RowsGridView<'_>) -> StepGrid {
+    /// The grid of the pinned rows and the rows shown under them, the cursor on the view's row.
+    pub fn grid(&self, rows: &[RowName], view: &RowsGridView<'_>) -> StepGrid {
+        self.laid_grid(view, self.grid_parts(rows, view, Self::row_part))
+    }
+
+    /// The grid of the pinned rows and the rows shown under them laid out as drawn, each row's cells left out: where
+    /// each row and step stands, for finding what is drawn at a place.
+    fn outline(&self, rows: &[RowName], view: &RowsGridView<'_>) -> StepGrid {
+        self.laid_grid(view, self.grid_parts(rows, view, Self::outline_part))
+    }
+
+    /// A grid of parts across the steps a view shows.
+    fn laid_grid(&self, view: &RowsGridView<'_>, parts: Vec<StepGridPart>) -> StepGrid {
         StepGrid {
-            parts: self.grid_parts(rows, cursor, view),
+            parts,
             first: view.span.first,
             last: view.span.last,
             beats: view.span.beats.clone(),
@@ -217,11 +241,13 @@ impl StepsGrid<'_> {
         }
     }
 
+    /// The grid's parts from its head to its bottom rule, each row's part made by a function of the row, whether the
+    /// cursor is on it, and the view.
     fn grid_parts(
         &self,
         rows: &[RowName],
-        cursor: &RowName,
         view: &RowsGridView<'_>,
+        part: fn(&Self, &RowName, bool, &RowsGridView<'_>) -> StepGridPart,
     ) -> Vec<StepGridPart> {
         let mut parts = StepGridPart::head();
         let mut all =
@@ -232,7 +258,7 @@ impl StepsGrid<'_> {
             if *rule_before {
                 parts.push(StepGridPart::Rule(RuledLineKind::Inner));
             }
-            parts.push(self.row_part(row, row == cursor, view));
+            parts.push(part(self, row, row == view.row, view));
             if self.rule_after(row) && number + 1 < blocks.len() {
                 parts.push(StepGridPart::Rule(RuledLineKind::Inner));
             }
@@ -273,8 +299,8 @@ impl PatternDrawing<'_> {
     /// box, ending the last section's drawing where it is open and else apart.
     pub fn steps_sections(&self, width: usize) -> StepsDrawing {
         let rows = self.rows();
-        let every_row = rows.every_row();
-        let (header, mut grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        let (header, mut grid) =
+            self.steps_drawn(&rows, width, |grid, shown, view| grid.grid(shown, view));
         let mut parts = std::mem::take(&mut grid.parts);
         let closing: Vec<StepGridPart> = parts.pop().into_iter().collect();
         let mut above = Vec::new();
@@ -321,7 +347,7 @@ impl PatternDrawing<'_> {
     ) -> Option<(usize, usize)> {
         let rows = self.rows();
         let every_row = rows.every_row();
-        let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        let (header, grid) = self.steps_outline(&rows, width);
         let grid_line = match line {
             StepsLine::Above(line) => line.checked_sub(header.len())?,
             StepsLine::Section(section, line) => {
@@ -359,8 +385,7 @@ impl PatternDrawing<'_> {
         if !rows.has_gauge() {
             return None;
         }
-        let every_row = rows.every_row();
-        let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        let (header, grid) = self.steps_outline(&rows, width);
         // The Degree row is the grid's first.
         let top = header.len() + grid.row_top(0)?;
         let gauge = i64::try_from(rows.gauge_rows()).ok()?;
@@ -369,15 +394,23 @@ impl PatternDrawing<'_> {
         Some((gauge - from_top, gauge))
     }
 
-    /// The line of the steps on screen over the steps, and the grid of the rows shown, across a width.
+    /// The line of the steps on screen over the steps, and the outline of the grid of every row, across a width: where
+    /// each row and step stands as drawn, no cell drawn.
+    fn steps_outline(&self, rows: &PatternRows<'_>, width: usize) -> (Vec<Text>, StepGrid) {
+        self.steps_drawn(rows, width, |grid, shown, view| grid.outline(shown, view))
+    }
+
+    /// The line of the steps on screen over the steps, and the grid of every row under the pinned rows, across a
+    /// width, laid out by a function of the steps' grid: drawn whole, or its outline alone.
     fn steps_drawn(
         &self,
         rows: &PatternRows<'_>,
-        shown: &[RowName],
         width: usize,
+        lay: impl FnOnce(&StepsGrid<'_>, &[RowName], &RowsGridView<'_>) -> StepGrid,
     ) -> (Vec<Text>, StepGrid) {
+        let every_row = rows.every_row();
         let roll = self.roll();
-        let label_width = self.label_width(&roll);
+        let label_width = self.label_width(rows, &roll);
         let count = roll.pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
         let (_, cursor) = rows.reachable_row(self.cursor.row);
@@ -386,9 +419,10 @@ impl PatternDrawing<'_> {
         let grid = StepsGrid { rows };
         let view = RowsGridView {
             span: StepSpan { first, last, beats: &beats },
+            row: &cursor,
             step: self.cursor.step,
             label_width: label_width.max(grid.widest_label()),
         };
-        (lines, grid.grid(shown, &cursor, &view))
+        (lines, lay(&grid, &every_row[PINNED_ROWS..], &view))
     }
 }

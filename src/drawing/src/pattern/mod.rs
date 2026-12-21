@@ -63,9 +63,9 @@ impl<'a> PatternDrawing<'a> {
         Roll::of(self.scope, self.name)
     }
 
-    /// The width of the labels of the steps and the roll, the gap after them counted, so that both views line up.
-    pub fn label_width(&self, roll: &Roll<'_>) -> usize {
-        let rows_width = StepsGrid { rows: &self.rows() }.widest_label();
+    /// The width of the labels of the steps' rows and the roll, the gap after them counted, so that both views line up.
+    pub fn label_width(&self, rows: &PatternRows<'_>, roll: &Roll<'_>) -> usize {
+        let rows_width = StepsGrid { rows }.widest_label();
         if roll.pattern.is_drum() {
             return rows_width;
         }

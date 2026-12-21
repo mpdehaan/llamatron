@@ -81,7 +81,7 @@ impl<'a> PatternDrawing<'a> {
         let count = roll.pattern.step_count() as usize;
         let mut laid = *self;
         laid.cursor.step = self.cursor_step(count);
-        let steps_shown = visible_step_count(body.width, laid.label_width(&roll));
+        let steps_shown = visible_step_count(body.width, laid.label_width(&self.rows(), &roll));
         laid.scroll.first_step = laid.shown_steps(count, steps_shown).0;
         let rows = roll.rows();
         let pitch = roll.cursor_pitch(laid.cursor.pitch, &rows);
@@ -148,7 +148,7 @@ impl<'a> PatternDrawing<'a> {
         let roll = self.roll();
         let rows = roll.rows();
         let pitch = roll.cursor_pitch(self.cursor.pitch, &rows);
-        let label_width = self.label_width(&roll);
+        let label_width = self.label_width(&self.rows(), &roll);
         let count = roll.pattern.step_count() as usize;
         let (first, last) = self.shown_steps(count, visible_step_count(width, label_width));
         let span = PitchSpan { rows: &rows, pitch, room: pitch_room(height) };
