@@ -47,7 +47,7 @@ if [ -n "$changed" ]; then
         npm --prefix "$page" run --silent check
         npm --prefix "$page" run --silent lint
         npm --prefix "$page" run --silent format-check
-        npm --prefix "$page" run --silent build-for-tests
+        make -f Makefile.dev page-for-tests
     fi
 fi
 if [ -n "$changed" ]; then
