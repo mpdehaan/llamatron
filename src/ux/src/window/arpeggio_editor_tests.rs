@@ -127,7 +127,7 @@ fn a_double_click_on_arpeggio_opens_its_editor() {
 }
 
 #[test]
-fn the_editors_part_of_the_path_stands_after_the_instrument_side_its_field_stands_on() {
+fn the_editors_part_of_the_path_stands_after_the_instrument_page_its_field_stands_on() {
     let mut reader = on_arpeggio_field();
     let on_field = reader.path();
     let color = |reader: &UiDescriptionReader| reader.details().map(|page| page.color);

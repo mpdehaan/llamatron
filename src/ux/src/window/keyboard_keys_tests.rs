@@ -458,7 +458,7 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
 /// On a track's Instrument page a key sounds the track's instrument however the page was reached: opened from
 /// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid.
 #[test]
-fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
+fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(is_key_heard(&mut reader), "opened from Arrange");

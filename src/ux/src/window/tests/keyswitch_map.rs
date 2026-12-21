@@ -39,7 +39,7 @@ const RENAME_KEY: Key = Key::Character('n');
 const UNDO_KEY: Key = Key::Control('z');
 
 /// A track's Instrument page opened on its settings, by clicks.
-fn instrument_side() -> UiDescriptionReader {
+fn instrument_page() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
@@ -48,7 +48,7 @@ fn instrument_side() -> UiDescriptionReader {
 
 /// The Keyswitch Map opened on a track's Instrument page by K.
 fn open_map() -> UiDescriptionReader {
-    let mut reader = instrument_side();
+    let mut reader = instrument_page();
     reader.press(KEYSWITCH_MAP_KEY);
     assert!(map(&reader).is_some(), "K opens the Keyswitch Map");
     reader
