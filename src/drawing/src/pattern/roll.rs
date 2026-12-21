@@ -112,6 +112,15 @@ impl<'a> PatternDrawing<'a> {
         grid.cell_at(line.checked_sub(header.len())?, x)
     }
 
+    /// The cell of the piano roll a drag of a note stands on at a line and a dot across of its drawing, in the room the
+    /// window has: the cell drawn there, else past the steps drawn the step next beyond them; none past the pattern's
+    /// steps.
+    pub fn roll_drag_spot(&self, body: Size, line: usize, x: u32) -> Option<RollSpot> {
+        let (header, grid) = self.roll_drawn(body);
+        let spot = grid.drag_cell_at(line.checked_sub(header.len())?, x)?;
+        (spot.step < self.roll().pattern.step_count() as usize).then_some(spot)
+    }
+
     fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &VisibleSteps) -> RollPart {
         let (first, last, beats) = (window.first, window.last, &window.beats);
         let on_row = pitch == window.cursor_pitch;

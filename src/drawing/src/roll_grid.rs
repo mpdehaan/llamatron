@@ -127,6 +127,25 @@ impl RollGrid {
         Some(RollSpot { pitch: row.pitch, step, grip: RollGrip::Body })
     }
 
+    /// The cell a drag of a note stands on at a line of the grid and a dot across: the cell drawn there, else on a
+    /// pitch's row past the steps on screen the step just after them, or before them the step just before them, so
+    /// that a drag goes on beyond what the roll shows; none off the pitches' rows.
+    pub fn drag_cell_at(&self, line: usize, x: u32) -> Option<RollSpot> {
+        if let Some(spot) = self.cell_at(line, x) {
+            return Some(spot);
+        }
+        let RollPart::Pitch(row) = self.parts.get(line)? else { return None };
+        let columns = self.columns();
+        let step = if x >= columns.line_dot(self.last)? {
+            self.last
+        } else if x < columns.line_dot(self.first)? {
+            self.first.checked_sub(1)?
+        } else {
+            return None;
+        };
+        Some(RollSpot { pitch: row.pitch, step, grip: RollGrip::Body })
+    }
+
     /// The dots either side of a note's right edge a drag of its length starts from: a quarter step (3288).
     fn drag_reach(&self) -> u32 {
         self.columns().step_dots() / QUARTERS_OF_A_STEP

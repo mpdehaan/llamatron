@@ -8,6 +8,7 @@
 //! On the steps one click, wherever the cursor stood, flips a toggle and opens a row of choices' picker under its cell.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::drawn::{DotArea, Primitive, Role};
 use llamatron_model::commands::dialog::DialogInput;
@@ -17,6 +18,7 @@ use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::notes::{note_span, value};
 use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::pattern::rows::{RowKind, MAX_GATE};
+use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_rows::RowName;
 use llamatron_playback::realtime::preview::PreviewSource;
@@ -295,6 +297,40 @@ fn a_note_dragged_by_its_right_edge_ends_on_the_step_let_go() {
     let shorter = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
     drag(&mut window, edge, &[shorter]);
     assert_eq!(span(&window), 1, "shortened to its own step");
+}
+
+/// With Entry size 1/16, a note put on the pattern's first step and dragged by its right edge past the last step the
+/// roll draws goes on growing as the pointer moves on past it, the roll scrolling along, as far as the pattern's last
+/// step.
+#[test]
+fn a_note_on_the_first_step_dragged_past_the_steps_drawn_stretches_to_the_patterns_end() {
+    let mut window = on_empty_roll();
+    let name = roll_name(&window);
+    let sixteenth = "1/16";
+    let lengths = ENTRY_SIZE.kind().lengths();
+    let sixteenth = lengths.into_iter().find(|size| size.to_string() == sixteenth);
+    let sixteenth = sixteenth.expect("Entry size offers 1/16");
+    let sized = window.session.document.change_pattern(&name, |pattern| {
+        pattern.set(&ENTRY_SIZE, Some(sixteenth)).map_err(Refused::from)
+    });
+    assert!(sized.is_ok(), "Entry size 1/16");
+    let pitch = empty_spot(&mut window).pitch;
+    let first = spot_cell(&mut window, pitch, 0, RollGrip::Body);
+    click(&mut window, first);
+    let first_last = span_at(&window, 0) - 1;
+    let edge = spot_cell(&mut window, pitch, first_last, RollGrip::RightEdge);
+    let steps = window.session.document.setlist().pattern(&name).expect("the pattern").step_count();
+    let steps = steps as usize;
+    let line_end = drawn_cells(&window)
+        .into_iter()
+        .filter(|cell| cell.line == edge.line)
+        .map(|cell| cell.column)
+        .max()
+        .expect("the note's row");
+    let past: Vec<UiGridCell> =
+        (1..=steps as u32).map(|beyond| UiGridCell::new(edge.line, line_end + beyond)).collect();
+    drag(&mut window, edge, &past);
+    assert_eq!(span_at(&window, 0), steps, "stretched to the pattern's last step");
 }
 
 /// The area of the one box the page's drawing draws in a role.

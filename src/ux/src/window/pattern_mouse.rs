@@ -227,21 +227,46 @@ impl UiWindow {
         self.begin_press(UiPressOrigin::RollNote(Box::new(press)));
     }
 
-    /// A step of a drag of a note of the roll: the note moved or stretched to the cell under the pointer, from the
-    /// pattern as it stood when pressed, joined to the drag's undo step; a moved note takes the cursor with it.
+    /// A step of a drag of a note of the roll: the note moved or stretched to the cell under the pointer, or past the
+    /// steps drawn to the step next beyond them, from the pattern as it stood when pressed, joined to the drag's undo
+    /// step; a moved note takes the cursor with it, and a stretched note's last step takes it, so that the roll scrolls
+    /// along with the drag.
     pub(crate) fn drag_roll_note(&mut self, press: &UiRollPress, step: &UiDragStep) {
         let shown = self.shown_pattern();
         let Some(shown) = shown.filter(|shown| shown.name == press.name) else { return };
-        let Some(spot) = step.cell.and_then(|cell| self.roll_spot(&shown, cell)) else { return };
+        let Some(spot) = step.cell.and_then(|cell| self.roll_drag_spot(&shown, cell)) else {
+            return;
+        };
         let drag = press.drag_to(spot);
         let note_drag = drag.to_note_drag(&shown.page(&self.session.document), &press.before);
         self.session.document.continue_gesture(press.gesture);
-        let is_changed = self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag)));
-        if let (true, RollDrag::Move { to, pitch, .. }) = (is_changed, drag) {
-            let visit = self.session.navigation.trail_mut().top_mut();
-            visit.pattern.go_to_step(to + press.offset);
-            visit.pattern.go_to_pitch(Some(pitch));
+        if !self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag))) {
+            return;
         }
+        let (step, pitch) = match drag {
+            RollDrag::Move { to, pitch, .. } => (to + press.offset, Some(pitch)),
+            RollDrag::Stretch { start, .. } => (self.note_last_step(&press.name, start), None),
+        };
+        let visit = self.session.navigation.trail_mut().top_mut();
+        visit.pattern.go_to_step(step);
+        if pitch.is_some() {
+            visit.pattern.go_to_pitch(pitch);
+        }
+    }
+
+    /// The last step of the note a pattern starts on a step, as it now stands.
+    fn note_last_step(&self, name: &str, start: usize) -> usize {
+        let setlist = self.session.document.setlist();
+        let Some(pattern) = setlist.pattern(name) else { return start };
+        start + note_span(pattern, start, setlist.pattern_step_size(pattern)).saturating_sub(1)
+    }
+
+    /// The cell of the shown roll a drag of a note stands on at a character of its drawing, as the window lays it out,
+    /// past the steps drawn the step next beyond them.
+    fn roll_drag_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
+        let room = drawing_room(self.room);
+        let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
+        drawing.roll_laid_out(room).roll_drag_spot(room, cell.line as usize, cell.x())
     }
 }
 

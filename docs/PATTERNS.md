@@ -170,7 +170,9 @@ as `Step 1: G1 in G Major, gate 1/8`.
 A held note is one unbroken bar. A note shorter than a step fills part of the
 cell. The cursor is an outline around the note or the empty cell it is on.
 Over a note's right edge, the pointer turns into a left-and-right arrow, and
-dragging there makes the note longer or shorter.
+dragging there makes the note longer or shorter. A drag past the steps on
+screen goes on a step at a time as the pointer moves, and the roll scrolls
+along with it, as far as the pattern's last step.
 
 While the pattern plays, a thin glowing line sweeps across the roll at the
 moment playing. The line sweeps right to left where the pattern plays
