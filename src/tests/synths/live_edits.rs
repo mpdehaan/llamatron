@@ -24,7 +24,8 @@ use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_tests::sounds::{list, sent_spec};
 
 use crate::synths::testing::{
-    differs, energy_of, instrument, route, sound, text, typed, whole, CHUNK, PITCH, RATE, VELOCITY,
+    differs, edit_turns, energy_of, instrument, route, sound, text, typed, whole, EditPlayings,
+    CHUNK, PITCH, RATE, VELOCITY,
 };
 
 /// How many chunks are played before the edit, and in all.
@@ -180,6 +181,46 @@ fn tuning_and_the_swarm_edited_on_a_held_chord_are_heard() {
     }
 }
 
+/// An instrument whose notes end at once when let go, through one effect at a Mix, so that only the effect rings
+/// after.
+fn ringing_through(effect: &str, mix: i128) -> Instrument {
+    let at_once = 0;
+    let block = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]);
+    let ending_at_once = sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
+    instrument(sound(&[(EFFECTS, list(vec![block])), (ENVELOPES, list(vec![ending_at_once]))]))
+}
+
+/// Every effect, walked from its registry, its Mix moved from all to none while it rings after a chord is let go,
+/// fades its echoes or its tail out over the glide with no click, wherever a cut from the one sound to the other would
+/// click.
+#[test]
+fn every_effects_mix_moved_while_it_rings_glides_without_a_click() {
+    let (all, none) = (100, 0);
+    let (mut could_click, mut clicking) = (0, Vec::new());
+    for effect in effects::REGISTRY.iter().map(|entry| entry.name) {
+        let (before, after) = (ringing_through(effect, all), ringing_through(effect, none));
+        let edited = played_with(&before, Some(&after), Chord::LetGo);
+        let unedited = played_with(&before, None, Chord::LetGo);
+        let edited_alone = played_with(&after, None, Chord::LetGo);
+        let edit = CHUNKS_BEFORE * CHUNK;
+        let turns = edit_turns(&EditPlayings {
+            edited: &edited,
+            unedited: &unedited,
+            edited_alone: &edited_alone,
+            edit,
+        });
+        if !turns.can_click() {
+            continue;
+        }
+        could_click += 1;
+        if turns.clicks() {
+            clicking.push(format!("{effect}: {} against {}", turns.across, turns.alone));
+        }
+    }
+    assert!(could_click > 0, "no effect's Mix cut on its tail clicks");
+    assert!(clicking.is_empty(), "{clicking:#?}");
+}
+
 /// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps
 /// about four fifths of it, a tail started again from silence almost none.
 const LEAST_TAIL_SHARE: f64 = 0.5;
@@ -189,16 +230,10 @@ const LEAST_TAIL_SHARE: f64 = 0.5;
 /// loud, never cut.
 #[test]
 fn every_effect_edited_while_it_rings_rings_on() {
-    let (all, nine_tenths, at_once) = (100, 90, 0);
-    let through = |effect: &str, mix: i128| {
-        let block = sound(&[(EFFECT, text(effect)), (spec::MIX, whole(mix))]);
-        let ending_at_once =
-            sound(&[(spec::TYPE, text(spec::ADSR)), (spec::RELEASE, whole(at_once))]);
-        instrument(sound(&[(EFFECTS, list(vec![block])), (ENVELOPES, list(vec![ending_at_once]))]))
-    };
+    let (all, nine_tenths) = (100, 90);
     let edit = CHUNKS_BEFORE * CHUNK;
     for effect in effects::REGISTRY.iter().map(|entry| entry.name) {
-        let (before, after) = (through(effect, all), through(effect, nine_tenths));
+        let (before, after) = (ringing_through(effect, all), ringing_through(effect, nine_tenths));
         let unedited = played_with(&before, None, Chord::LetGo);
         let edited = played_with(&before, Some(&after), Chord::LetGo);
         let (tail, edited_tail) = (energy_of(&unedited[edit..]), energy_of(&edited[edit..]));

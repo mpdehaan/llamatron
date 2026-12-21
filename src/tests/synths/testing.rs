@@ -205,6 +205,100 @@ pub(crate) fn sharpest_turn(samples: &[f32]) -> f64 {
     samples.windows(THIRD_DIFFERENCE.len()).map(turn).fold(0.0, f64::max)
 }
 
+/// How far before and after an edit a click is looked for, in samples: past the longest fade.
+const BEFORE_EDIT: usize = 256;
+const AFTER_EDIT: usize = 2048;
+
+/// How much sharper than either sound alone the sound across an edit may turn: a fade's or a glide's blend of the two,
+/// and the echoes and copies its effects then ring with, stay within it; a cut from one to the other does not.
+pub(crate) const CLICK_MARGIN: f64 = 3.0;
+
+/// The cuts from one sound to the other tried at and after an edit, an eighth of the test note's cycle apart (110 Hz
+/// at 48 kHz), so that one falls where the two sounds stand apart, whatever phase the note started at.
+const CUTS: usize = 4;
+const CUT_SPACING: usize = 55;
+
+/// A sound edited at a sample, played three ways: with the edit, without it, and as the edit leaves it from the start.
+pub(crate) struct EditPlayings<'p> {
+    pub(crate) edited: &'p [f32],
+    pub(crate) unedited: &'p [f32],
+    pub(crate) edited_alone: &'p [f32],
+    pub(crate) edit: usize,
+}
+
+/// How sharply a sound turns about an edit: across the edit, either sound alone there, and the sharpest of the cuts
+/// from the unedited sound to the edited one about it.
+pub(crate) struct EditTurns {
+    pub(crate) across: f64,
+    pub(crate) alone: f64,
+    pub(crate) cut: f64,
+}
+
+/// How many chunks a note is held before an edit, and in all; and the sample the edit is taken at.
+const CHUNKS_BEFORE_EDIT: usize = 40;
+const EDITED_CHUNKS: usize = 80;
+pub(crate) const EDITED_AT: usize = CHUNKS_BEFORE_EDIT * CHUNK;
+
+/// A note held while one instrument plays, and the edit that makes it another taken by the engine at EDITED_AT, as
+/// playback sends both, sample by sample.
+pub(crate) fn held_through_edit(before: &Instrument, after: &Instrument) -> Vec<f32> {
+    let mut engine = engine_of(before);
+    engine.schedule(struck(PITCH));
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut out = Vec::new();
+    for chunk in 0..EDITED_CHUNKS {
+        if chunk == CHUNKS_BEFORE_EDIT {
+            engine.set_instrument(0, Box::new(Patch::compiled(&sent_spec(after), RATE)));
+        }
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        out.extend_from_slice(&left);
+    }
+    out
+}
+
+/// How sharply a held note's sound turns about an edit from one instrument to another.
+pub(crate) fn turns_of_edit(before: &Instrument, after: &Instrument) -> EditTurns {
+    let edited = held_through_edit(before, after);
+    let unedited = held_through_edit(before, before);
+    let edited_alone = held_through_edit(after, after);
+    edit_turns(&EditPlayings {
+        edited: &edited,
+        unedited: &unedited,
+        edited_alone: &edited_alone,
+        edit: EDITED_AT,
+    })
+}
+
+/// The sharpest turn of a playing about an edit at a sample.
+pub(crate) fn sharpest_turn_about(playing: &[f32], edit: usize) -> f64 {
+    sharpest_turn(&playing[edit - BEFORE_EDIT..edit + AFTER_EDIT])
+}
+
+/// How sharply a sound edited while it plays turns about the edit, played three ways.
+pub(crate) fn edit_turns(playings: &EditPlayings<'_>) -> EditTurns {
+    let EditPlayings { edited, unedited, edited_alone, edit } = *playings;
+    let alone = sharpest_turn_about(unedited, edit).max(sharpest_turn_about(edited_alone, edit));
+    let cut_at = |place: usize| -> Vec<f32> {
+        unedited[..place].iter().chain(&edited_alone[place..]).copied().collect()
+    };
+    let cut = (0..CUTS)
+        .map(|cut| sharpest_turn_about(&cut_at(edit + cut * CUT_SPACING), edit))
+        .fold(0.0, f64::max);
+    EditTurns { across: sharpest_turn_about(edited, edit), alone, cut }
+}
+
+impl EditTurns {
+    /// Whether a cut from one sound to the other clicks there, and so whether the edit could.
+    pub(crate) fn can_click(&self) -> bool {
+        self.cut > self.alone * CLICK_MARGIN
+    }
+
+    /// Whether the edit clicks: turns the sound sharper than CLICK_MARGIN times either sound alone.
+    pub(crate) fn clicks(&self) -> bool {
+        self.across > self.alone * CLICK_MARGIN
+    }
+}
+
 /// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
 pub(crate) fn differs(first: &[f32], second: &[f32]) -> bool {
     let difference: f64 =

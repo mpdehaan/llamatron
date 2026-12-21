@@ -35,9 +35,10 @@ impl Magnetization {
         *self = Magnetization::new();
     }
 
-    /// Go on from where the elements of the tape an edit replaces stood.
+    /// Go on from where the elements of the tape an edit replaces stood, and from its curve's last sample.
     pub(super) fn carry(&mut self, from: &Magnetization) {
         self.places = from.places;
+        self.curve = from.curve;
     }
 
     #[inline]

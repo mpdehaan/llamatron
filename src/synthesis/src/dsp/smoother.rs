@@ -57,6 +57,13 @@ impl Smoother {
         self.value = self.target - left * self.keeps;
     }
 
+    /// One sample's glide, and where it then stands.
+    #[inline]
+    pub(crate) fn next_value(&mut self) -> f64 {
+        self.advance();
+        self.value
+    }
+
     /// Stand where another one stands, keeping its own target, so that it glides on from there.
     pub(crate) fn carry(&mut self, from: &Smoother) {
         self.value = from.value;

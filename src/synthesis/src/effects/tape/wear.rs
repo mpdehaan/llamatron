@@ -96,10 +96,16 @@ impl Wear {
         self.dropout = Dropout::default();
     }
 
-    /// Go on from the wear an edit replaces: its low pass's state and a dropout under way.
+    /// Go on from the wear an edit replaces: its low pass's state, a dropout under way, the waver and the gain where
+    /// they stood and were going, and its draws.
     pub(super) fn carry(&mut self, from: &Wear) {
         self.top = from.top;
         self.dropout = from.dropout;
+        (self.waver, self.waver_target, self.until_waver) =
+            (from.waver, from.waver_target, from.until_waver);
+        (self.gain, self.gain_step, self.until_worked_out) =
+            (from.gain, from.gain_step, from.until_worked_out);
+        (self.random, self.dropout_random) = (from.random.clone(), from.dropout_random.clone());
     }
 
     #[inline]

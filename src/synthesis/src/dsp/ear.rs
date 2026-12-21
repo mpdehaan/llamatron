@@ -46,6 +46,13 @@ impl LoudnessMatch {
         }
     }
 
+    /// Go on from the match an edit replaces: what each ear has heard, and the gain it had reached.
+    pub(crate) fn carry(&mut self, from: &LoudnessMatch) {
+        self.before.carry(&from.before);
+        self.after.carry(&from.after);
+        self.gain = from.gain;
+    }
+
     /// The part's output scaled to the input's loudness.
     #[inline]
     pub(crate) fn process(&mut self, before: f64, after: f64) -> f64 {
@@ -69,6 +76,13 @@ impl Ear {
             bass: OnePoleHighpass::new(BASS_HERTZ, rate),
             power: 0.0,
         }
+    }
+
+    /// Go on from what another ear has heard: its weighting's states and the power it follows.
+    fn carry(&mut self, from: &Ear) {
+        self.treble.carry(&from.treble);
+        self.bass.carry(&from.bass);
+        self.power = from.power;
     }
 
     /// The power follows each sample's by a share of the way.

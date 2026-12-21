@@ -51,6 +51,7 @@ use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
 use crate::dsp::resample::StereoPair;
+use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::registry::{self, Registered};
 use crate::synth::sound::block::{BYPASS, EFFECT};
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
@@ -75,7 +76,8 @@ pub(crate) enum CompiledEffect {
 
 pub(crate) struct Effect {
     kind: CompiledEffect,
-    mix: f64,
+    /// Its Mix, gliding to where an edit sets it, so that a Mix moved on a ringing tail never clicks.
+    mix: Smoother,
     /// Its make-up gain, as an amplitude, on what it sends out.
     gain: f64,
     /// The place of its block among the instrument's blocks, which an empty one takes too.
@@ -94,7 +96,8 @@ pub(crate) fn compiled(blocks: &[Data], rate: f64) -> Vec<Effect> {
         let Some(entry) = entry(&EFFECT.value_in(spec)) else {
             continue;
         };
-        let mix = entry.mix.map_or(WHOLE, |mix| share_of(spec, mix));
+        let mix =
+            Smoother::at(entry.mix.map_or(WHOLE, |mix| share_of(spec, mix)), GLIDE_SECONDS, rate);
         let gain = crate::dsp::decibel_gain(entry.gain_decibels);
         let hearing = if BYPASS.value_in(spec) { Hearing::PassedBy } else { Hearing::Heard };
         let mut settings = spec.clone();
@@ -230,18 +233,18 @@ impl Effect {
 
     /// Shape a chunk of the instrument's mix in place.
     pub(crate) fn apply(&mut self, buffer: &mut [f32]) {
-        let mix = self.mix;
+        let mix = &mut self.mix;
         match &mut self.kind {
             CompiledEffect::Bitcrush(crusher) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = crusher.process(dry);
-                    *sample = (dry + (wet - dry) * mix) as f32;
+                    *sample = (dry + (wet - dry) * mix.next_value()) as f32;
                 }
             }
             CompiledEffect::Drive(drive) => {
                 for sample in buffer.iter_mut() {
-                    *sample = drive.process(*sample as f64, mix) as f32;
+                    *sample = drive.process(*sample as f64, mix.next_value()) as f32;
                 }
             }
             CompiledEffect::MultiTap(delay) => {
@@ -249,7 +252,7 @@ impl Effect {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = delay.process(dry);
-                    *sample = (dry + wet * mix) as f32;
+                    *sample = (dry + wet * mix.next_value()) as f32;
                 }
             }
             CompiledEffect::CutFilter(filter) => {
@@ -261,20 +264,20 @@ impl Effect {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = eq.process(dry);
-                    *sample = (dry + (wet - dry) * mix) as f32;
+                    *sample = (dry + (wet - dry) * mix.next_value()) as f32;
                 }
             }
             CompiledEffect::Tape(tape) => {
                 for sample in buffer.iter_mut() {
                     let TapeSample { wet, dry } = tape.process(*sample as f64);
-                    *sample = (dry + (wet - dry) * mix) as f32;
+                    *sample = (dry + (wet - dry) * mix.next_value()) as f32;
                 }
             }
             CompiledEffect::WowFlutter(tape) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = tape.process(dry);
-                    *sample = (dry + (wet - dry) * mix) as f32;
+                    *sample = (dry + (wet - dry) * mix.next_value()) as f32;
                 }
             }
             CompiledEffect::Reverb1(_)
@@ -313,8 +316,8 @@ impl Effect {
 
     /// Shape both sides in place, for an effect that is stereo.
     pub(crate) fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
-        let mix = self.mix;
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
+            let mix = self.mix.next_value();
             let mut dry = StereoPair { left: *left as f64, right: *right as f64 };
             let wet = match &mut self.kind {
                 CompiledEffect::Reverb1(reverb) => reverb.process(dry),
@@ -358,10 +361,12 @@ impl Effect {
         }
     }
 
-    /// Go on from the sound of another effect of the same kind, an edit's new settings in place of its own: its motion,
+    /// Go on from the sound of another effect of the same kind, an edit's new settings in place of its own: its Mix,
+    /// gliding from where the other's stood to its own, its motion,
     /// its delay lines and tails and its filters' states, so that its echoes and tail ring on through the edit; the other
     /// is thrown away after, so a kind may take its sound over whole.
     pub(crate) fn carry(&mut self, from: &mut Effect) {
+        self.mix.carry(&from.mix);
         match (&mut self.kind, &mut from.kind) {
             (CompiledEffect::Rotary(rotary), CompiledEffect::Rotary(old)) => rotary.carry(old),
             (CompiledEffect::Chorus(chorus), CompiledEffect::Chorus(old)) => chorus.carry(old),

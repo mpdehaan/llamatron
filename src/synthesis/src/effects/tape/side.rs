@@ -208,6 +208,9 @@ impl TapeSide {
             *plain = *old;
         }
         self.bump.carry(&from.bump);
+        self.matched.carry(&from.matched);
+        self.asperity.band.carry(&from.asperity.band);
+        self.asperity.state = from.asperity.state;
         self.top = from.top;
         self.wear.carry(&from.wear);
         self.hiss.carry(&from.hiss);
