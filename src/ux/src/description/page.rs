@@ -12,6 +12,13 @@ use crate::description::details::UiDetailsDescription;
 use crate::description::list::UiListDescription;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
+/// Where the page's cursor stands, sent alone where only the cursor moved since the page was last described, so that
+/// the page puts it on the page it shows without the page sent again.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
+pub struct UiPageCursor {
+    pub target: Option<UiTargetId>,
+}
+
 /// What the page region shows, in one of the three looks.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "look", deny_unknown_fields)]

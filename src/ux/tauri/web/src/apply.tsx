@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
-// toolkit draws again only a region whose description is another than before, changing only what differs in it; the
-// drag under way, which each description gives whole, drawn on the sidebar, the page and the pointer's label; the
+// Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, the
+// page's cursor given alone moves on the page shown, and the toolkit draws again only a region whose description is
+// another than before, changing only what differs in it; the drag under way, which each description gives whole, drawn on the sidebar, the page and the pointer's label; the
 // system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
 // box turns on or off as the description says.
 import { render } from 'preact';
 import { memo } from 'preact/compat';
-import type { UiDragDescription, UiWindowDescription } from './generated/descriptions';
+import type { UiDragDescription, UiPageCursor, UiPageDescription, UiWindowDescription } from './generated/descriptions';
 import { takeChordKeys, takeSystemItems } from './input';
 import { power } from './shell/Boot';
 import { DragLabel } from './shell/DragLabel';
@@ -71,11 +71,17 @@ function showTypeSize(percent: number): void {
   document.documentElement.style.setProperty(GLASS_SCALE, String(percent / PERCENT));
 }
 
+/** The page shown with its cursor where a description that gives the cursor alone puts it, every other part of it the
+ * very one shown before, so that only what the cursor touches is drawn again. */
+function withCursor(page: UiPageDescription | null, cursor: UiPageCursor | null): UiPageDescription | null {
+  return page && cursor ? { ...page, cursor: cursor.target } : page;
+}
+
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? shown.sidebar;
   shown.path = description.path ?? shown.path;
-  shown.page = description.page ?? shown.page;
+  shown.page = description.page ?? withCursor(shown.page, description.page_cursor);
   shown.legend = description.legend ?? shown.legend;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;

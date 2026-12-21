@@ -11,13 +11,14 @@ use ts_rs::TS;
 use crate::description::boot::UiBootDescription;
 use crate::description::drag::UiDragDescription;
 use crate::description::legend::UiLegendDescription;
-use crate::description::page::UiPageDescription;
+use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 
-/// What the window shows now. A region the same as when it was last described is left out, and the page drops a
+/// What the window shows now. A region the same as when it was last described is left out, a page whose cursor alone
+/// moved is sent as its cursor, and the page drops a
 /// description whose revision is older than the last it applied. The system's Edit items that llamatron takes where
 /// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
 /// each is greyed, and the page answers from them. The first description alone carries the boot the page plays as the
@@ -31,6 +32,8 @@ pub struct UiWindowDescription {
     pub sidebar: Option<UiSidebarDescription>,
     pub path: Option<UiPathDescription>,
     pub page: Option<UiPageDescription>,
+    /// The page's cursor where it alone moved, the page left out.
+    pub page_cursor: Option<UiPageCursor>,
     pub legend: Option<UiLegendDescription>,
     pub subwindow: Option<UiSubwindowDescription>,
     pub status: Option<StatusMessage>,

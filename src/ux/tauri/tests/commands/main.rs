@@ -28,15 +28,17 @@ struct UiWindowAnswer {
     top_bar: Option<IgnoredAny>,
     sidebar: Option<IgnoredAny>,
     page: Option<IgnoredAny>,
+    page_cursor: Option<IgnoredAny>,
     subwindow: Option<IgnoredAny>,
     status: Option<StatusMessage>,
 }
 
 #[cfg(test)]
 impl UiWindowAnswer {
-    /// Whether each region but the page is left out.
-    fn is_only_the_page(&self) -> bool {
-        self.page.is_some()
+    /// Whether the page's cursor alone is given, every region left out.
+    fn is_only_the_page_cursor(&self) -> bool {
+        self.page_cursor.is_some()
+            && self.page.is_none()
             && self.top_bar.is_none()
             && self.sidebar.is_none()
             && self.subwindow.is_none()
@@ -77,7 +79,10 @@ fn a_key_gives_back_only_the_regions_it_changed() {
     let (_app, window) = program();
     let first: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     let moved: UiWindowAnswer = call(&window, PERFORM, key("ArrowRight"));
-    assert!(moved.is_only_the_page(), "the cursor moved on the page, and nothing else changed");
+    assert!(
+        moved.is_only_the_page_cursor(),
+        "the cursor moved on the page, and nothing else changed"
+    );
     assert!(moved.revision > first.revision);
 }
 
@@ -122,7 +127,7 @@ fn a_panic_inside_the_window_shows_in_the_status_and_the_next_input_is_answered(
     let status = shown.status.expect("the status changed");
     assert_eq!(status.text, "a failure in the window");
     let answered: UiWindowAnswer = call(&window, PERFORM, key("ArrowRight"));
-    assert!(answered.page.is_some(), "the next input still moves the cursor");
+    assert!(answered.page_cursor.is_some(), "the next input still moves the cursor");
     assert_eq!(answered.status.map(|bar| bar.text).as_deref(), Some(""));
 }
 

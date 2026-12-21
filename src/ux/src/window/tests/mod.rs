@@ -102,13 +102,27 @@ fn the_first_description_holds_every_region_and_an_unchanged_one_is_left_out_of_
 }
 
 #[test]
-fn a_key_on_the_page_describes_the_page_again_and_never_the_sidebar() {
+fn an_arrow_on_the_page_sends_only_the_cursor_where_it_now_stands_and_never_the_sidebar() {
     let mut window = test_window();
     window.description();
     window.perform(key(Key::Down));
     let after = window.description();
-    assert!(after.page.is_some());
+    let moved = after.page_cursor.expect("the cursor moved");
+    assert_eq!(moved.target, window.describe_page().cursor());
+    assert!(after.page.is_none(), "nothing on the page but its cursor changed");
     assert!(after.sidebar.is_none() && after.top_bar.is_none());
+}
+
+#[test]
+fn a_page_opened_is_sent_whole_with_its_cursor_and_never_the_cursor_alone() {
+    let mut window = test_window();
+    window.description();
+    window.perform(key(Key::Down));
+    window.perform(key(Key::Enter));
+    let after = window.description();
+    let page = after.page.expect("another page shows");
+    assert_eq!(page.cursor(), window.describe_page().cursor());
+    assert!(after.page_cursor.is_none());
 }
 
 #[test]

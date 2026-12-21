@@ -127,7 +127,7 @@ use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::UiDetailsDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
-use crate::description::page::UiPageDescription;
+use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::UiPathDescription;
 use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::UiSubwindowDescription;
@@ -212,6 +212,28 @@ struct UiDescribedRegions {
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
+}
+
+impl UiDescribedRegions {
+    /// The page as it changed since last described: left out where it is the same, its cursor alone where only the
+    /// cursor moved, else whole.
+    fn changed_page(
+        &mut self,
+        now: UiPageDescription,
+    ) -> (Option<UiPageDescription>, Option<UiPageCursor>) {
+        let Some(last) = self.page.as_mut() else {
+            self.page = Some(now.clone());
+            return (Some(now), None);
+        };
+        let target = now.cursor();
+        let is_moved = last.cursor() != target;
+        last.set_cursor(target);
+        if *last == now {
+            return (None, is_moved.then_some(UiPageCursor { target }));
+        }
+        *last = now.clone();
+        (Some(now), None)
+    }
 }
 
 impl UiWindow {
@@ -311,6 +333,40 @@ impl UiWindow {
         self.revision += 1;
         self.lay_out_roll();
         self.store_context();
+        let page = self.described_page();
+        let sidebar = self.described_sidebar();
+        let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
+        let top_bar = self.top_bar();
+        let path = self.path();
+        let legend = UiLegendDescription { keys: self.page_legend() };
+        let status = self.status();
+        let subwindow = self.subwindow();
+        let taken = system_items_taken(&self.dispatcher());
+        let described = &mut self.described;
+        let (page, page_cursor) = described.changed_page(page);
+        let description = UiWindowDescription {
+            revision: self.revision,
+            top_bar: changed(&mut described.top_bar, top_bar),
+            sidebar: changed(&mut described.sidebar, sidebar),
+            path: changed(&mut described.path, path),
+            page,
+            page_cursor,
+            legend: changed(&mut described.legend, legend),
+            subwindow: changed(&mut described.subwindow, subwindow),
+            status: changed(&mut described.status, status),
+            system_items_taken: taken,
+            chord_keys: chord_keys(),
+            boot: self.boot.take(),
+            drag,
+        };
+        #[cfg(test)]
+        crate::testing::record::record_description(&description, &self.lights());
+        description
+    }
+
+    /// The page as described: a details page's own buttons, the one the keys' cursor is on, and its marks; Arrange's
+    /// corner; and its cursor only while the keys are on the page.
+    fn described_page(&self) -> UiPageDescription {
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
@@ -333,32 +389,7 @@ impl UiWindow {
         if self.session.navigation.region() != KeyRegion::Page {
             page.set_cursor(None);
         }
-        let sidebar = self.described_sidebar();
-        let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
-        let top_bar = self.top_bar();
-        let path = self.path();
-        let legend = UiLegendDescription { keys: self.page_legend() };
-        let status = self.status();
-        let subwindow = self.subwindow();
-        let taken = system_items_taken(&self.dispatcher());
-        let described = &mut self.described;
-        let description = UiWindowDescription {
-            revision: self.revision,
-            top_bar: changed(&mut described.top_bar, top_bar),
-            sidebar: changed(&mut described.sidebar, sidebar),
-            path: changed(&mut described.path, path),
-            page: changed(&mut described.page, page),
-            legend: changed(&mut described.legend, legend),
-            subwindow: changed(&mut described.subwindow, subwindow),
-            status: changed(&mut described.status, status),
-            system_items_taken: taken,
-            chord_keys: chord_keys(),
-            boot: self.boot.take(),
-            drag,
-        };
-        #[cfg(test)]
-        crate::testing::record::record_description(&description, &self.lights());
-        description
+        page
     }
 
     /// The sidebar as described: its foot's buttons, the region of it the keys are in, and its list's cursor only

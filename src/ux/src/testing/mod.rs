@@ -122,6 +122,9 @@ impl UiDescriptionReader {
         self.sidebar = described.sidebar.or(self.sidebar.take());
         self.path = described.path.or(self.path.take());
         self.page = described.page.or(self.page.take());
+        if let (Some(page), Some(cursor)) = (self.page.as_mut(), described.page_cursor) {
+            page.set_cursor(cursor.target);
+        }
         self.legend = described.legend.or(self.legend.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());

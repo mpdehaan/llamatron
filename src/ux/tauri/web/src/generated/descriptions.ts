@@ -7,7 +7,11 @@ export type UiWindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, path: UiPathDescription | null, page: UiPageDescription | null, legend: UiLegendDescription | null, subwindow: UiSubwindowDescription | null, status: StatusMessage | null, system_items_taken: Array<Command>, 
+revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, path: UiPathDescription | null, page: UiPageDescription | null, 
+/**
+ * The page's cursor where it alone moved, the page left out.
+ */
+page_cursor: UiPageCursor | null, legend: UiLegendDescription | null, subwindow: UiSubwindowDescription | null, status: StatusMessage | null, system_items_taken: Array<Command>, 
 /**
  * The keys, by the web engine's names, that the window takes with Control or Command held wherever a text box
  * has the caret; the menu bar takes every other Command chord.
@@ -55,6 +59,7 @@ export type ListGroupKind = "Ungrouped" | { "Named": string };
 export type StatusMessage = { text: string, is_refusal: boolean, };
 export type UiPageDescription = { "look": "Details" } & UiDetailsDescription | { "look": "List" } & UiListDescription | { "look": "Arrange" } & UiArrangeDescription;
 export const UiPageDescriptionLooks = { Details: "Details", List: "List", Arrange: "Arrange", } as const;
+export type UiPageCursor = { target: UiTargetId | null, };
 export type UiSubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, style: UiSubwindowStyle, close: Command | null, close_button: UiBarButton | null, tabs: UiTabRow, look: UiPageDescription, unseen_tabs: Array<UiPageDescription>, text_box: UiTextBox | null, buttons: Array<UiBarButton>, button_cursor: Command | null, } | { "state": "Dropdown", anchor: UiDropdownAnchor, list: UiListDescription, leaving_closes: Command | null, };
 export const UiSubwindowDescriptionStates = { Closed: "Closed", Open: "Open", Dropdown: "Dropdown", } as const;
 export type UiSubwindowStyle = "Plain" | "Wide";

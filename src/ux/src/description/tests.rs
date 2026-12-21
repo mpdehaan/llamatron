@@ -35,7 +35,7 @@ use crate::description::drag::{UiDragDescription, UiLanding};
 use crate::description::drawing::UiDrawing;
 use crate::description::legend::{UiLegendDescription, UiLegendKey};
 use crate::description::list::{UiListDescription, UiListHeading, UiListMark, UiListRow};
-use crate::description::page::UiPageDescription;
+use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::{UiPathDescription, UiPathPart};
 use crate::description::sidebar::{UiSidebarDescription, UiSidebarMode};
 use crate::description::subwindow::{
@@ -65,7 +65,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 92] = [
+const DECLARATIONS: [fn(&Config) -> String; 93] = [
     UiWindowDescription::decl,
     UiDragDescription::decl,
     UiLanding::decl,
@@ -88,6 +88,7 @@ const DECLARATIONS: [fn(&Config) -> String; 92] = [
     ListGroupKind::decl,
     StatusMessage::decl,
     UiPageDescription::decl,
+    UiPageCursor::decl,
     UiSubwindowDescription::decl,
     UiSubwindowStyle::decl,
     UiDropdownAnchor::decl,
