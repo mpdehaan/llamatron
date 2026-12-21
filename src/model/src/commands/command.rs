@@ -25,8 +25,8 @@ use crate::commands::action::Move::{
 };
 use crate::commands::action::PlaybackRequest::{Listen, Loop, Play, Silence, Stop};
 use crate::commands::action::TargetKind::{
-    ArrangeHeader, Arranged, ArrangedTrack, Exports, GroupHeading, ListRow, NewScene, NewTrack,
-    PartUnderCursor, SetFile, ShownInstrument, Song,
+    ArrangeHeader, Arranged, ArrangedClips, ArrangedTrack, Exports, GroupHeading, ListRow,
+    NewScene, NewTrack, PartUnderCursor, SetFile, ShownInstrument, Song,
 };
 use crate::commands::action::{CommandAction, EditRequest};
 use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
@@ -453,8 +453,9 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
             ActionTitle::FRACTURE,
             Some(Icon::Burst),
             Arrange,
-            &Operation(&FRACTURE, Song),
-        ),
+            &Operation(&FRACTURE, ArrangedClips),
+        )
+        .when(EnabledWhen(Fact::OnClips)),
     ),
     (
         Command::SceneView,

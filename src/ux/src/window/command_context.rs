@@ -191,6 +191,7 @@ impl UiWindow {
                 matches!(place, Some(Focus::Corner | Focus::SceneHeader(_)))
                     || self.is_on_clip() == Some(true),
             ),
+            (Fact::OnClips, self.is_on_clips()),
             (Fact::OnAddTrack, matches!(place, Some(Focus::AddTrack { .. }))),
             (Fact::OnAddScene, place == Some(Focus::AddScene)),
         ]

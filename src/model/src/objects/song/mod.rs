@@ -49,7 +49,7 @@ use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fluidsynth_tracks::fluidsynth_limit_text;
-use crate::objects::fracturing::PatternCopies;
+use crate::objects::fracturing::{FracturedClips, PatternCopies};
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::ids::{SceneId, TrackId};
@@ -722,14 +722,23 @@ impl Song {
         Ok(())
     }
 
-    /// Gives each clip patterns of its own, reading the scenes from the top and each scene's tracks in the file's order.
+    /// Gives each of the clips chosen patterns of its own, every other clip keeping its patterns, reading the scenes
+    /// from the top and each scene's tracks in the file's order.
     pub(crate) fn fracture_clips(
         &mut self,
+        chosen: FracturedClips,
         fracturing: &mut PatternCopies,
     ) -> Result<(), ValueError> {
         let tracks = self.track_ids();
+        for scene in &self.scenes {
+            let kept = tracks.iter().filter(|track| !chosen.holds(scene.id(), **track));
+            for clip in kept.filter_map(|track| scene.clip_slot(*track)) {
+                fracturing.keep_patterns(clip);
+            }
+        }
         for scene in &mut self.scenes {
-            for track in &tracks {
+            let id = scene.id();
+            for track in tracks.iter().filter(|track| chosen.holds(id, **track)) {
                 if let Some(clip) = scene.clip_slot_mut(*track) {
                     fracturing.give_own_patterns(clip)?;
                 }
@@ -975,8 +984,8 @@ impl Song {
 pub static ADD_TRACK: Operation =
     Operation::asks_once(ActionTitle::ADD_TRACK, drum_kind_choice, Change::Edit(add_track));
 
-/// Fracture: asked first, then every clip of the song given a pattern of its own, the status saying how many patterns
-/// were copied.
+/// Fracture: the clips Arrange's cursor points at given patterns of their own (a clip's at once, a scene's, a track's
+/// or the song's asked first), the status saying how many patterns were copied.
 pub static FRACTURE: Operation =
     Operation::asks_once(ActionTitle::FRACTURE, fracture_question, Change::Edit(fracture));
 
@@ -1027,19 +1036,22 @@ pub(crate) fn add_starting_track(
     song.add_track(&NewTrack { name: &name, place, kind }, Instrument::starting(kind))
 }
 
-/// Asked before anything changes.
-fn fracture_question(_: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
-    Ok(Some(Dialog::yes_no(messages::MSG_FRACTURE_TITLE.to_string(), Vec::new())))
+/// Asked before anything changes, except of one clip.
+fn fracture_question(_: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, Refused> {
+    let is_one_clip = FracturedClips::of(target).is_some_and(FracturedClips::is_one_clip);
+    let question = Dialog::yes_no(messages::MSG_FRACTURE_TITLE.to_string(), Vec::new());
+    Ok((!is_one_clip).then_some(question))
 }
 
-/// Every clip of the song given a pattern of its own, the status saying how many patterns were copied, or that none
-/// needed one; refused where the set refuses a copy.
+/// The clips the target points at given patterns of their own, the status saying how many patterns were copied, or
+/// that none needed one; refused where the set refuses a copy.
 fn fracture(
     scope: &mut EditScope<'_>,
-    _: &Request,
+    request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let copies = scope.setlist.fracture(&scope.song)?;
+    let Some(chosen) = FracturedClips::of(&request.target) else { return Ok(Outcome::default()) };
+    let copies = scope.setlist.fracture(&scope.song, chosen)?;
     let said = if copies.is_empty() {
         messages::MSG_NOTHING_TO_FRACTURE.to_string()
     } else {

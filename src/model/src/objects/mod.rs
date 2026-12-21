@@ -9,7 +9,7 @@ pub mod clip;
 #[cfg(test)]
 mod described_walk;
 pub mod fluidsynth_tracks;
-pub(crate) mod fracturing;
+pub mod fracturing;
 pub mod generators;
 pub mod global;
 pub mod groove;

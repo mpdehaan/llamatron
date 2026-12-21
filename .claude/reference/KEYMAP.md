@@ -59,7 +59,9 @@ is fixed.
   opens) · `P` Add pattern (the same, Arrange staying) · `B` Blank pattern (its page opens) · `M`, `S` · `I` Insert
   scene · `V`
 - **row after the scenes**: `ENTER` Add scene
-- Anywhere: `F` Fracture (asks first) · `L` Stop while something plays
+- `F` Fracture on the corner, a track's name (either half), a scene's name or a clip: the song's, the track's or the
+  scene's clips, asking first, or the clip at once
+- Anywhere: `L` Stop while something plays
 - Mouse: a click puts the cursor; a double click opens; a click on a scene's or a clip's play button plays it, or
   stops it while it plays; a scene's or a track's name dragged onto another of its kind moves it; a pattern dragged
   from the sidebar onto a cell puts a clip of it there or has the cell's clip play it; a scale or a groove dragged onto

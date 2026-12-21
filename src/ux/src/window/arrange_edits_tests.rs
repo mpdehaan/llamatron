@@ -34,7 +34,6 @@ const ADD_PATTERN_KEY: Key = Key::Character('p');
 const BLANK_PATTERN_KEY: Key = Key::Character('b');
 const COPY_KEY: Key = Key::Character('c');
 const CUT_KEY: Key = Key::Character('x');
-const FRACTURE_KEY: Key = Key::Character('f');
 const INSERT_KEY: Key = Key::Character('i');
 const MUTE_KEY: Key = Key::Character('m');
 const PASTE_KEY: Key = Key::Character('v');
@@ -517,25 +516,5 @@ fn n_renames_a_track_or_a_scene_and_tracks_sharing_a_name_show_apart() {
     press_keys(&mut window, &[RENAME_KEY]);
     type_and_answer(&mut window, RENAMED_SCENE);
     assert_eq!(song(&window).scene_name(0), RENAMED_SCENE);
-    undo_to(&mut window, &before);
-}
-
-#[test]
-fn f_asks_and_then_gives_every_clip_a_pattern_of_its_own() {
-    let mut window = wizard_window();
-    let before = set(&window);
-    press_keys(&mut window, &[FRACTURE_KEY]);
-    assert!(window.has_answer());
-    press_keys(&mut window, &[Key::Enter]);
-    let mut played: Vec<String> = song(&window)
-        .scenes()
-        .iter()
-        .flat_map(|scene| scene.clip_slots())
-        .flat_map(|(_, clip)| clip.get(&clip::PATTERNS))
-        .collect();
-    let count = played.len();
-    played.sort();
-    played.dedup();
-    assert_eq!(played.len(), count, "no two clips play one pattern");
     undo_to(&mut window, &before);
 }

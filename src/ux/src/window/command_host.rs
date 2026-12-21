@@ -8,6 +8,7 @@
 use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, TargetKind};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::outcome::ProgramRequest;
+use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::commands::dispatcher::TAB_AFTER;
@@ -41,6 +42,10 @@ impl CommandHost for UiWindow {
                 let place = self.arrange_place().as_ref().and_then(arranged)?;
                 Some(Target::Arranged { place, is_playing })
             }
+            TargetKind::ArrangedClips => match self.clips_under_cursor()? {
+                FracturedClips::Song => Some(Target::Song),
+                FracturedClips::At(place) => Some(Target::Arranged { place, is_playing }),
+            },
             TargetKind::ArrangedTrack => {
                 let place = ArrangePlace::Track(self.cursor_track()?);
                 Some(Target::Arranged { place, is_playing })

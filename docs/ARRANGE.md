@@ -114,7 +114,7 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | A clip | `C` | Copies the clip. `V` on another cell pastes it there. |
 | A clip | `X` | Cuts the clip. `V` on another cell moves it there. |
 | A clip | `Bksp` | Deletes the clip, asking first |
-| Anywhere | `F` | Gives every clip its own pattern ([Fracture](#fracture)) |
+| A clip, a scene's or a track's name, the corner | `F` | Gives the clip, the scene's clips, the track's clips or every clip its own pattern ([Fracture](#fracture)) |
 
 ## Mouse
 
@@ -151,14 +151,28 @@ A clip's marks stand together at the right edge of its cell.
 
 ## Fracture
 
-Clips that share a pattern all change when it is edited. Press `F` to give
-every clip a pattern of its own, so that each can be edited separately. The
-song sounds the same afterward. Fracture asks first, and the status stripe
-then says how many patterns were copied.
+Clips that share a pattern all change when it is edited. Fracture gives clips
+patterns of their own, so that each can be edited separately. The song sounds
+the same afterward.
 
-The first clip to play a pattern keeps it, and later clips play numbered
-copies. A pattern `bass` used by three clips becomes `bass`, `bass-2` and
-`bass-3`. `Ctrl+Z` undoes it.
+Press `F` where the cursor stands to choose the clips:
+
+| Cursor on | Clips given their own patterns |
+| --- | --- |
+| A clip | That clip |
+| A scene's name | Every clip of the scene |
+| A track's name, either half | Every clip of the track |
+| The corner | Every clip of the song |
+
+Fracture acts at once on one clip and asks first for a scene, a track or the
+song. The status stripe then says how many patterns were copied. `Ctrl+Z`
+undoes it.
+
+Every clip outside the ones chosen keeps the pattern it plays, and each chosen
+clip that shares a pattern with one of them plays a numbered copy. Where chosen
+clips share a pattern that no other clip plays, the first keeps it and the
+others play copies. Clips are counted from the top scene down. A pattern `bass` used by three clips of a track becomes
+`bass`, `bass-2` and `bass-3` when `F` is pressed on the track's name.
 
 ## Details View
 

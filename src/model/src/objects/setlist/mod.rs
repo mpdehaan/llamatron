@@ -41,7 +41,7 @@ use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::set_section::SetSection;
-use crate::objects::fracturing::PatternCopies;
+use crate::objects::fracturing::{FracturedClips, PatternCopies};
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove::Groove;
@@ -383,16 +383,21 @@ impl Setlist {
         Setlist::from_data(&self.to_data()).map(|_| ()).map_err(|problem| problem.message)
     }
 
-    /// Gives every clip of a song a pattern of its own, and names the copies made: the first clip to play a pattern,
-    /// reading the scenes from the top and each scene's tracks in the file's order, keeps it, and every later clip that
-    /// plays it plays a copy, named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its
-    /// own list stays one pattern there.
-    pub fn fracture(&mut self, song: &str) -> Result<Vec<String>, ValueError> {
+    /// Gives the clips chosen of a song patterns of their own, and names the copies made: every other clip of the song
+    /// keeps its patterns, the first clip chosen to play a pattern no other clip plays, reading the scenes from the top
+    /// and each scene's tracks in the file's order, keeps it, and every later clip chosen that plays it plays a copy,
+    /// named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its own list stays one
+    /// pattern there.
+    pub fn fracture(
+        &mut self,
+        song: &str,
+        chosen: FracturedClips,
+    ) -> Result<Vec<String>, ValueError> {
         let taken =
             self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
         let mut fracturing = PatternCopies::of(taken);
         if let Some(held) = self.song_mut(song) {
-            held.fracture_clips(&mut fracturing)?;
+            held.fracture_clips(chosen, &mut fracturing)?;
         }
         let copies = fracturing.copies();
         for (old, new) in &copies {

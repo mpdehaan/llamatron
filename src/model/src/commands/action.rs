@@ -27,7 +27,8 @@ pub enum CommandAction {
 }
 
 /// What an operation a command runs acts on: the set's file; the current song; every kind of export offered; what
-/// Arrange's cursor is on; the track of the column it is in; the place of a new scene or a new track by where it is;
+/// Arrange's cursor is on; the clips it points at (a cell's, a scene's, a track's, or on the corner the song's); the
+/// track of the column it is in; the place of a new scene or a new track by where it is;
 /// the track or scene whose header it is on; the item under a list's cursor; the group of patterns whose heading the
 /// sidebar's list's cursor is on;
 /// the part of a sound under the cursor; or the instrument the Instrument page shown plays through.
@@ -37,6 +38,7 @@ pub enum TargetKind {
     Song,
     Exports,
     Arranged,
+    ArrangedClips,
     ArrangedTrack,
     NewScene,
     NewTrack,

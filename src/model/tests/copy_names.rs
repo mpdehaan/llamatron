@@ -11,6 +11,7 @@ use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::commands::outcome::FocusAfter;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
@@ -154,6 +155,6 @@ fn a_pattern_a_second_clip_plays_is_given_to_it_as_a_copy_taking_a_hyphen() {
     let second = add_scene(&mut set).expect("a second scene");
     assert!(drop_on(&mut set, scene, track, RIFF));
     assert!(drop_on(&mut set, second, track, RIFF));
-    let copies = set.fracture(SONG).expect("each clip given its own pattern");
+    let copies = set.fracture(SONG, FracturedClips::Song).expect("each clip given its own pattern");
     assert_eq!(copies, vec![FIRST_RIFF_COPY.to_string()]);
 }

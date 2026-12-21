@@ -11,6 +11,7 @@ use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::operation::Target;
 use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::pages::track_half::TrackHalf;
@@ -54,6 +55,24 @@ impl UiWindow {
     pub(crate) fn is_on_clip(&self) -> Option<bool> {
         let (scene, track) = self.cursor_cell()?;
         Some(self.session.document.song().scenes().get(scene)?.clip_slot(track).is_some())
+    }
+
+    /// The clips Arrange's cursor points at: a clip's cell, the clips of a scene or a track by its header, or on the
+    /// corner the song's; none on a cell without a clip or anywhere else.
+    pub(crate) fn clips_under_cursor(&self) -> Option<FracturedClips> {
+        let place = self.arrange_place()?;
+        if place == Focus::Corner {
+            return Some(FracturedClips::Song);
+        }
+        if self.is_on_clip() == Some(false) {
+            return None;
+        }
+        arranged(&place).map(FracturedClips::At)
+    }
+
+    /// Whether Arrange's cursor points at clips, as `clips_under_cursor` reads them.
+    pub(crate) fn is_on_clips(&self) -> bool {
+        self.clips_under_cursor().is_some()
     }
 
     /// The scene of the row Arrange's cursor is on, its header or a cell; none on any other row, a new scene then going

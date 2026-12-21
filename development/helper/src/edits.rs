@@ -14,6 +14,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::fracturing::FracturedClips;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::objects::setlist::generator_sections;
@@ -289,7 +290,9 @@ pub(super) fn song_edits(
         edits::FRACTURE,
         song,
         "",
-        changed_copy(setlist, |copy| copy.fracture(song).map(|_| ())),
+        changed_copy(setlist, |copy| {
+            copy.fracture(song, FracturedClips::Song).map(|_| ())
+        }),
     ));
     results.extend(scene_edits(setlist, song));
     results

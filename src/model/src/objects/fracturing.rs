@@ -1,14 +1,55 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Giving every clip of a song patterns of its own: the first clip to play a pattern keeps it, and every later clip that
-//! plays it plays a copy, named as a duplicate is. The set makes the copies once every clip has its names.
+//! Giving clips of a song patterns of their own: every clip outside them keeps the pattern it plays, the first of them to
+//! play a pattern no clip outside plays keeps it, and every other plays a copy, named as a duplicate is. The set makes
+//! the copies once every clip has its names.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 
+use crate::commands::operation::Target;
 use crate::objects::clip::{ClipSlot, PATTERNS};
+use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::naming::copy_name;
+use crate::objects::song::clipboard::ArrangePlace;
+
+/// The clips given patterns of their own: every clip of the song, or those at a place of Arrange (a cell's clip, a
+/// scene's clips or a track's).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FracturedClips {
+    Song,
+    At(ArrangePlace),
+}
+
+impl FracturedClips {
+    /// The clips an operation's target points at: the song's, or those at the place of Arrange it is; none for any
+    /// other target.
+    pub fn of(target: &Target) -> Option<FracturedClips> {
+        match target {
+            Target::Song => Some(FracturedClips::Song),
+            Target::Arranged { place, .. } => Some(FracturedClips::At(*place)),
+            _ => None,
+        }
+    }
+
+    /// Whether the clips are one cell's alone.
+    pub fn is_one_clip(self) -> bool {
+        matches!(self, FracturedClips::At(ArrangePlace::Cell { .. }))
+    }
+
+    /// Whether the clip of a cell, by its scene and its track, is among the clips.
+    pub(crate) fn holds(self, scene: SceneId, track: TrackId) -> bool {
+        match self {
+            FracturedClips::Song => true,
+            FracturedClips::At(ArrangePlace::Scene(id)) => id == scene,
+            FracturedClips::At(ArrangePlace::Track(id)) => id == track,
+            FracturedClips::At(ArrangePlace::Cell { scene: at, track: on }) => {
+                at == scene && on == track
+            }
+        }
+    }
+}
 
 /// The names taken so far, the patterns a clip has played, and the copies to make, each the pattern copied and the
 /// copy's name.
@@ -22,6 +63,12 @@ impl PatternCopies {
     /// Starts with the names of the set's patterns taken.
     pub(crate) fn of(taken: Vec<String>) -> PatternCopies {
         PatternCopies { taken, seen: Vec::new(), copies: Vec::new() }
+    }
+
+    /// Marks the patterns a clip that keeps its own plays as played, so that every clip given patterns of its own plays
+    /// copies of them.
+    pub(crate) fn keep_patterns(&mut self, clip: &ClipSlot) {
+        self.seen.extend(clip.get(&PATTERNS));
     }
 
     /// Gives a clip patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice
