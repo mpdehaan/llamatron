@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drone: one held voice that keeps moving by itself, a ring of two to six oscillators, roughened each cycle and Osc 2
 //! bending Osc 1, pulling on each other through an overdriven band-pass that a slow saw and a pulse sweep, a howl at the band's frequency, a clean low-pass a
-//! free-running envelope opens and closes, a sub, and a slow wander (`.claude/notes/synthesis/DRONE.md`).
+//! free-running envelope opens and closes, a sub, and a slow wander (`../llamatron_designs/notes/synthesis/DRONE.md`).
 
 pub mod constants;
 mod dirt;

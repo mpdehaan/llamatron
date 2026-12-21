@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drone's Dirt stage: the oscillators' mix driven through the curve its Dirt type chooses, each averaged over the
-//! sample's span by its antiderivative (`.claude/notes/synthesis/DRONE.md`, section 4).
+//! sample's span by its antiderivative (`../llamatron_designs/notes/synthesis/DRONE.md`, section 4).
 // Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016); the curves and the implementation are
 // our own.
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of the rotary speaker (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 6): each rotor is a source that moves
+//! The sound of the rotary speaker (../llamatron_designs/notes/synthesis/EFFECTS_RESEARCH.md, 6): each rotor is a source that moves
 //! toward and away from each microphone, and points at it and away.
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};

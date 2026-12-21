@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tape going past a head (.claude/notes/synthesis/TAPE.md, 7): a delay whose length each turning part moves.
+//! A tape going past a head (../llamatron_designs/notes/synthesis/TAPE.md, 7): a delay whose length each turning part moves.
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_4, PI, TAU};
 

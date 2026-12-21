@@ -2,7 +2,6 @@
 paths:
   - "src/backend/**"
   - "src/synthesis/**"
-  - ".claude/notes/synthesis/**"
 ---
 
 # How the Built-In Synths Sound
@@ -11,7 +10,7 @@ How the sound of every built-in engine, effect, filter and modulator is made. Th
 
 ## Notes first
 
-Before building or changing an engine, effect, filter or modulator, read its chapter in `.claude/notes/synthesis/`, and add what the work teaches to that chapter, written as a chapter that teaches it: what the device does, its equations and coefficients, and where each came from. Each kind of device (each filter, each drum, each effect) has a chapter with its full mathematics and coefficients.
+Before building or changing an engine, effect, filter or modulator, read its chapter in `../llamatron_designs/notes/synthesis/` (outside git, 3743 A), and add what the work teaches to that chapter, written as a chapter that teaches it: what the device does, its equations and coefficients, and where each came from. Each kind of device (each filter, each drum, each effect) has a chapter with its full mathematics and coefficients.
 
 ## Sound before cost
 

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Multimode filter: a state-variable filter whose damping grows with its peak, as diodes across its damping path make
 //! it, so that a loud peak is held round and stays in tune. Its band-pass is solved each step by Newton's method at four
-//! times the rate (.claude/notes/synthesis/QUALITY_RESEARCH.md, 3.18).
+//! times the rate (../llamatron_designs/notes/synthesis/QUALITY_RESEARCH.md, 3.18).
 
 use crate::dsp::cutoff::prewarped;
 use crate::dsp::flushed;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of PowerCart (.claude/notes/synthesis/CHIP_TABLES.md, 6).
+//! The sound of PowerCart (../llamatron_designs/notes/synthesis/CHIP_TABLES.md, 6).
 
 use std::f64::consts::TAU;
 

@@ -4,7 +4,7 @@
 //! A pitch shifter of long grains, for a sound that passes through a reverb's diffusion before it is heard: the sound
 //! is written into a line, and four grains at a time read it back faster or slower by the ratio, each windowed by a
 //! Hann window a quarter of a grain after the one before, so that the windows' sum and their powers' sum stand still
-//! (`.claude/notes/research/shimmer.md`, sections 3.1 to 3.3, and `.claude/notes/synthesis/EFFECTS_RESEARCH.md`,
+//! (`.claude/notes/research/shimmer.md`, sections 3.1 to 3.3, and `../llamatron_designs/notes/synthesis/EFFECTS_RESEARCH.md`,
 //! 7.10). Each grain starts at a seeded random delay, a whole number of samples, so that no two grains' phases stand
 //! in a fixed relation and no comb forms; a grain keeps the ratio it started with to its end. The feed loses its
 //! bass, which grains this long would smear, and for a ratio over one passes a halfband first, so that reading up to

@@ -112,7 +112,7 @@ const HIGH_TOM: &[PartConfig] = &[
 ];
 
 /// What each voice starts as, in order. Every hit has one peak, so the levels are what balances the kit to the ear
-/// (.claude/notes/synthesis/QUALITY_RESEARCH.md, 9.8).
+/// (../llamatron_designs/notes/synthesis/QUALITY_RESEARCH.md, 9.8).
 static STARTING_VOICES: [PartConfig; VOICE_COUNT] = [
     PartConfig::Map(&[
         machine(spec::KICK),

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One side of Tape's machine (.claude/notes/synthesis/TAPE.md, 3.7 and 4): the equalization before the tape and its
+//! One side of Tape's machine (../llamatron_designs/notes/synthesis/TAPE.md, 3.7 and 4): the equalization before the tape and its
 //! inverse after, the tape's magnetism between them, then the play head's bump and losses, and what wears and hisses.
 
 use std::f64::consts::TAU;

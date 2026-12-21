@@ -42,7 +42,13 @@ pattern rows declared with the setting kinds plus the facts only a row has, thei
 Then the layer contracts (3784 A, scratch/reviews/code_size_analysis.md section 5's table): each crate's line in
 CODE.md gains what it offers and never lets out, its wording brought to the user before it is written; the check of
 crate lines refuses file-format paths outside the set crate and the importers, and `Data::` in the session, ux and
-drawing, once 3754 has removed today's uses.
+drawing, once 3754 has removed today's uses. Then the idioms review's small refactorings
+(scratch/reviews/rust_idioms.md), each landing only on negative measured net lines with every export and description
+unchanged (3797 A): a let else whose braces hold one statement on one line; loops that fill a new list written with
+map, filter and collect; a two-armed match on an Option with a plain None arm as map_or; Data::pairs and Data::items
+for the map and list forms of `.as_map().unwrap_or(&[])`, two generator registry lookups for the inline searches,
+trait default bodies, one ordering for the three event heaps. The 85 bare bool arguments become two-value enums, as the
+rule says (3796 A).
 
 After the history rewrite: the rule files moved into .claude/rules/ (CODE, WORKFLOW, INTERFACE, TESTING from
 .claude/core/, and GLOSSARY from .claude/reference/, 3740 A; KEYMAP and COMMANDS stay), CLAUDE.md's imports replaced

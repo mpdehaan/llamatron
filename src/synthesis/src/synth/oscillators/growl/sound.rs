@@ -4,7 +4,7 @@
 //! The sound of Growl's voice: Osc 1 and Osc 2, each its wave, its octave and its own drift, hum and jitter, Osc 2
 //! detuned and moving Osc 1's pitch in octaves by FM, with Duo the two on the highest and lowest keys held, each through
 //! its coupling capacitor, then the two levels and the noise summed by the mixer's op-amp, which bends a loud sum into
-//! its uneven rails (`.claude/notes/synthesis/ENGINES_RESEARCH.md`, section 18).
+//! its uneven rails (`../llamatron_designs/notes/synthesis/ENGINES_RESEARCH.md`, section 18).
 
 use std::f64::consts::TAU;
 

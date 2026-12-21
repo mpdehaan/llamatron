@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The envelope parts a voice's three slots hold (.claude/notes/synthesis/ENVELOPES.md, CHIP_ENVELOPES.md): the snappy
+//! The envelope parts a voice's three slots hold (../llamatron_designs/notes/synthesis/ENVELOPES.md, CHIP_ENVELOPES.md): the snappy
 //! ADSR, AR and ASR, the SID chip's own ADSR from its rate table, the vactrol with its hyperbolic fall, age and stability,
 //! the acid bass's gate with its accent and charging capacitor, and the handheld chip's sixteen steps.
 //!

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A network of sixteen long delay lines for a space far larger than a room, every junction lossless
-//! (`.claude/notes/synthesis/EFFECTS_RESEARCH.md`, 7.10): each line an all-pass in its normalized, rotating form and a
+//! (`../llamatron_designs/notes/synthesis/EFFECTS_RESEARCH.md`, 7.10): each line an all-pass in its normalized, rotating form and a
 //! delay, eight of them read at a wandering place through an all-pass interpolator; the lines mixed by a Hadamard
 //! matrix and then turned in eight pairs by wandering angles. Each line loses by its own decay gain, its highs by a
 //! one-pole low-pass and its lows by a shelf, all worked out from its length (Jot and Chaigne, "Digital delay networks

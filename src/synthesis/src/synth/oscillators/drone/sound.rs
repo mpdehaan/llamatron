@@ -4,7 +4,7 @@
 //! The sound of Drone's Drone mode: a ring of
 //! oscillators (the swarm, `swarm.rs`) that pull on each other and drift, crossfaded, overdriven on each side into a
 //! band-pass the motion sweeps, a howl at the band's frequency, a clean four-pole low-pass the free-running envelope
-//! moves, a sub divided down from Osc 1, and a stereo side from all-passes (`.claude/notes/synthesis/DRONE.md`).
+//! moves, a sub divided down from Osc 1, and a stereo side from all-passes (`../llamatron_designs/notes/synthesis/DRONE.md`).
 //!
 //! The waves are the program's band-limited ones (`dsp/blep.rs`, after stmlib's polyBLEP, Emilie Gillet, MIT); the
 //! overdrive, the band-pass and the howl run at twice the rate between halfbands, Growl's circuit at four times

@@ -6,7 +6,7 @@
 //! was lit and by its memory of the notes before, slowed by its age, every strike a little its own: the vactrol
 //! envelope's cell.
 //!
-//! The law (`.claude/notes/synthesis/QUALITY_RESEARCH.md` 8.3): the rise and the fall each in a quick part and a slow
+//! The law (`../llamatron_designs/notes/synthesis/QUALITY_RESEARCH.md` 8.3): the rise and the fall each in a quick part and a slow
 //! one, after the vactrol of Mutable Instruments' Streams (streams/vactrol.cc, Emilie Gillet, 2014, MIT license), whose
 //! cell moves ten times faster at first; the fall's quick part, about a twelfth of the fall, and the dose, which fills
 //! as the traps of the cell's material do, after Najnudel, Müller, Hélie and Roze, "Power-balanced dynamic modeling of

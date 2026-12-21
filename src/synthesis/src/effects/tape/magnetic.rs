@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tape's magnetism (.claude/notes/synthesis/TAPE.md, 3.7): elements that each lag the sound by a reach of their own,
+//! The tape's magnetism (../llamatron_designs/notes/synthesis/TAPE.md, 3.7): elements that each lag the sound by a reach of their own,
 //! and a curve that they saturate through.
 
 use crate::dsp::saturation::SmoothTanh;

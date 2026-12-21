@@ -5,7 +5,7 @@
 //! top, and its five waves made from that one ramp as the circuit's slow op-amps pass it: the saw climbing back after
 //! each reset at its buffer's slew, the triangle a diode rectifier's of that saw, uneven by Uneven and dipping through
 //! each climb, and three pulses of fixed width a comparator's whose edges slew, wider at high pitch and short of full
-//! height where a pulse is briefer than an edge, all at one height (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
+//! height where a pulse is briefer than an edge, all at one height (`../llamatron_designs/notes/synthesis/ENGINES_RESEARCH.md`,
 //! section 18).
 // The circuit read from an open-hardware schematic (CC-BY-SA 3.0, read for its facts only) and published
 // measurements of the circuit; the corrections are the program's polyBLAMP (`dsp/blep.rs`); the model and

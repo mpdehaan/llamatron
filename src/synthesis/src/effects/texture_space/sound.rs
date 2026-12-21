@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Texture Space (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.10): the sound cut below 20 Hz and fed in
+//! The sound of Texture Space (../llamatron_designs/notes/synthesis/EFFECTS_RESEARCH.md, 7.10): the sound cut below 20 Hz and fed in
 //! through a gain that Kill and Hold close; a pre-delay, read once on the decay side or by a row of rising taps on the
 //! swell side; four rotating all-passes a side; the turning network of sixteen lines; and the Low and High levels after
 //! it, outside every loop.

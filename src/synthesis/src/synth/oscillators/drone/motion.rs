@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drone's motion, all of it starting with the note: the slow saw at Speed, the pulse locked to it and slid into its own
-//! inverse once each saw cycle, and the free-running envelope (`.claude/notes/synthesis/DRONE.md`, sections 4 and 5).
+//! inverse once each saw cycle, and the free-running envelope (`../llamatron_designs/notes/synthesis/DRONE.md`, sections 4 and 5).
 
 use crate::dsp::{HALF, TWICE};
 

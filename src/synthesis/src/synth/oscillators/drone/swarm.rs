@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drone's swarm: how many oscillators stand in the ring, where each sits in pitch and between the speakers, how loud
-//! each is, and which it pulls (`.claude/notes/synthesis/DRONE.md`, section 9).
+//! each is, and which it pulls (`../llamatron_designs/notes/synthesis/DRONE.md`, section 9).
 //!
 //! The oscillators alternate Osc 1's and Osc 2's wave and pitch, two to a pair; the first pair is Drone's two
 //! oscillators as they were before the swarm. The further pairs' detuning under Unison takes the first ring of Szabo's
