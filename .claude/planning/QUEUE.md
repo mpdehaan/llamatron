@@ -8,6 +8,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
+First for the next lane free: the AR named AD (SYN-189), every example, demo and test set moved with it.
+
 Then, for the next synth lane free: the Growl oscillator's character (SYN-180.9), measured before and after;
 levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped
 with the component they name (SYN-188). Then the chip oscillators (the user, 3732 A, every one approved): the table
