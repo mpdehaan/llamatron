@@ -9,7 +9,9 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
 Then, for the next synth lane free: Grain made audible (SYN-184); Asheville's sub levels and sine waves (SYN-185);
-levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped with the component they name (SYN-188).
+the Growl filter's defaults (SYN-180.8); the Growl oscillator's character (SYN-180.9), measured before and after;
+levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped
+with the component they name (SYN-188).
 
 Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-72).
 
