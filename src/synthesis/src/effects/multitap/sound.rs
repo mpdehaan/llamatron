@@ -21,6 +21,7 @@ use super::{
     DARKNESS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC, TAPS,
     TIME_CHANGE, TONE, WOW,
 };
+use crate::dsp::hiss::TAIL_SECONDS;
 use crate::dsp::{
     flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
 };
@@ -325,7 +326,8 @@ impl MultiTap {
     }
 
     /// How many samples the delay keeps sounding after its input falls silent: its longest sounding tap, repeated through
-    /// the feedback until the echoes have fallen 120 dB, never past the line's length a few times over.
+    /// the feedback until the echoes have fallen 120 dB, never past the line's length a few times over; and where the
+    /// Analog mode hisses, the hiss's fall after them, as a tape's.
     pub(crate) fn tail_samples(&self) -> usize {
         let longest = self
             .taps
@@ -337,7 +339,10 @@ impl MultiTap {
             if self.feedback > 0.0 { (TAIL_FLOOR.ln() / self.feedback.ln()).ceil() } else { 0.0 };
         let samples =
             longest * (1.0 + repeats.min(MOST_TAIL_REPEATS)) + self.rate * TAIL_MARGIN_SECONDS;
-        samples.min(self.line.len() as f64 * MOST_TAIL_REPEATS) as usize
+        let echoes = samples.min(self.line.len() as f64 * MOST_TAIL_REPEATS) as usize;
+        let hisses = self.analog.as_ref().is_some_and(|device| device.has_hiss());
+        let hiss_fall = if hisses { (TAIL_SECONDS * self.rate) as usize } else { 0 };
+        echoes + hiss_fall
     }
 
     /// Play one side of a stereo sound: in the Analog mode, the device's parts are that side's; the Digital mode has

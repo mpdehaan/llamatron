@@ -16,23 +16,56 @@ pub(crate) const TAIL_SECONDS: f64 = 4.0;
 const BRIGHTNESS: f64 = 0.4;
 const SEED: u64 = 4_159;
 
-pub(crate) struct Hiss {
-    level: f64,
+/// How much of a device's hiss is heard for the sound passing through it: all of it from a level of 0.02 up, less
+/// below, following the sound within 10 ms and falling away over 0.7 s once it stops.
+#[derive(Clone, Copy)]
+pub(crate) struct HissShare {
     followed: f64,
     attack_share: f64,
     release_share: f64,
+}
+
+impl HissShare {
+    pub(crate) fn new(rate: f64) -> HissShare {
+        let share = |seconds: f64| 1.0 - (-1.0 / (seconds * rate)).exp();
+        HissShare {
+            followed: 0.0,
+            attack_share: share(ATTACK_SECONDS),
+            release_share: share(RELEASE_SECONDS),
+        }
+    }
+
+    pub(crate) fn reset(&mut self) {
+        self.followed = 0.0;
+    }
+
+    /// Go on from the share the hiss an edit replaces followed.
+    pub(crate) fn carry(&mut self, from: &HissShare) {
+        self.followed = from.followed;
+    }
+
+    /// The share of the hiss heard with one more sample of the sound passing through, from 0 to 1.
+    #[inline]
+    pub(crate) fn follow(&mut self, input: f64) -> f64 {
+        let heard = (input.abs() / FULL_FROM).min(1.0);
+        let share = if heard > self.followed { self.attack_share } else { self.release_share };
+        self.followed += (heard - self.followed) * share;
+        self.followed
+    }
+}
+
+pub(crate) struct Hiss {
+    level: f64,
+    share: HissShare,
     last: f64,
     random: Random,
 }
 
 impl Hiss {
     pub(crate) fn new(amount: f64, rate: f64) -> Hiss {
-        let share = |seconds: f64| 1.0 - (-1.0 / (seconds * rate)).exp();
         Hiss {
             level: LOUDEST * amount * amount,
-            followed: 0.0,
-            attack_share: share(ATTACK_SECONDS),
-            release_share: share(RELEASE_SECONDS),
+            share: HissShare::new(rate),
             last: 0.0,
             random: Random::new(SEED),
         }
@@ -43,13 +76,13 @@ impl Hiss {
     }
 
     pub(crate) fn reset(&mut self) {
-        self.followed = 0.0;
+        self.share.reset();
         self.last = 0.0;
     }
 
     /// Go on from the level the hiss an edit replaces followed, and its last sample.
     pub(crate) fn carry(&mut self, from: &Hiss) {
-        self.followed = from.followed;
+        self.share.carry(&from.share);
         self.last = from.last;
     }
 
@@ -59,12 +92,10 @@ impl Hiss {
         if self.level == 0.0 {
             return 0.0;
         }
-        let heard = (input.abs() / FULL_FROM).min(1.0);
-        let share = if heard > self.followed { self.attack_share } else { self.release_share };
-        self.followed += (heard - self.followed) * share;
+        let heard = self.share.follow(input);
         let noise = self.random.between(-1.0, 1.0);
         let bright = noise - self.last * BRIGHTNESS;
         self.last = noise;
-        bright * self.level * self.followed
+        bright * self.level * heard
     }
 }

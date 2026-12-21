@@ -7,10 +7,12 @@
 //! One clock moves the whole chain, so that every tap's time is a share of the longest tap's, and a tempo change, or the
 //! slow wow and fast flutter of the clock, bends every echo together. The fewer the stages (more Darkness), the slower
 //! the clock runs for the same time, and the darker and grainier the echoes. The sound is compressed going in and
-//! expanded coming out, so that the hiss inside breathes with it, and each stage it enters saturates softly.
+//! expanded coming out, so that the hiss inside breathes with it, and each stage it enters saturates softly. The hiss
+//! is heard only while sound passes through, falling away once it stops, as a tape's is.
 
 use std::f64::consts::TAU;
 
+use crate::dsp::hiss::HissShare;
 use crate::dsp::{flushed, Random, DECIBELS_A_DECADE, DECIBEL_BASE, UNSEEDED};
 use crate::effects::sides::Side;
 
@@ -298,6 +300,7 @@ pub(crate) struct BucketBrigade {
     lean: f64,
     lean_offset: f64,
     hiss: f64,
+    hiss_share: HissShare,
     /// The clock's wander, which both sides of a stereo unit share, and each side's own chip noise, by the side it
     /// plays.
     random: Random,
@@ -382,6 +385,7 @@ impl BucketBrigade {
             lean,
             lean_offset: lean.tanh(),
             hiss,
+            hiss_share: HissShare::new(rate),
             random: clock_random(count, UNSEEDED),
             hiss_random: hiss_random(count, Side::Middle, UNSEEDED),
             side: Side::Middle,
@@ -448,15 +452,15 @@ impl BucketBrigade {
         self.countdown = CONTROL_SAMPLES;
     }
 
-    /// One stage's new value: the filtered input, saturated, with the device's hiss.
+    /// One stage's new value: the filtered input, saturated, with the device's hiss at a level.
     #[inline]
-    fn stage_value(&mut self) -> f64 {
+    fn stage_value(&mut self, hiss_level: f64) -> f64 {
         let mut filtered = self.input_filter.still_gain * self.input_now;
         for (weight, state) in self.input_weights.now.iter().zip(&self.input_held) {
             filtered += weight.times(*state).re;
         }
         let saturated = ((self.push * filtered + self.lean).tanh() - self.lean_offset) / self.push;
-        let hiss = if self.hiss > 0.0 { self.hiss * self.hiss_random.normal() } else { 0.0 };
+        let hiss = if self.hiss > 0.0 { hiss_level * self.hiss_random.normal() } else { 0.0 };
         saturated + hiss
     }
 
@@ -477,9 +481,10 @@ impl BucketBrigade {
         {
             *held = state.plus(ratio.scaled(compressed));
         }
+        let hiss_level = self.hiss * self.hiss_share.follow(input);
         while self.clock < 1.0 {
             if self.writing {
-                let value = self.stage_value();
+                let value = self.stage_value(hiss_level);
                 self.stages[self.write] = value as f32;
                 self.write = (self.write + 1) & self.mask;
             } else {
@@ -562,9 +567,15 @@ impl BucketBrigade {
             level.level = old.level;
         }
         (self.random, self.hiss_random) = (from.random.clone(), from.hiss_random.clone());
+        self.hiss_share.carry(&from.hiss_share);
         (self.wow_phase, self.flutter_phase, self.wander) =
             (from.wow_phase, from.flutter_phase, from.wander);
         (self.countdown, self.dc_state) = (from.countdown, from.dc_state);
+    }
+
+    /// Whether the device hisses, its Noise above 0%.
+    pub(crate) fn has_hiss(&self) -> bool {
+        self.hiss > 0.0
     }
 
     /// Back to rest: the chain, the filters and the compander silent.
@@ -576,6 +587,7 @@ impl BucketBrigade {
         for level in [&mut self.compressor, &mut self.wet_expander, &mut self.fed_expander] {
             level.level = QUIETEST_LEVEL;
         }
+        self.hiss_share.reset();
         self.dc_state = 0.0;
     }
 }
@@ -724,5 +736,28 @@ mod tests {
         }
         let loudest_hiss = DECIBEL_BASE.powf(LOUDEST_HISS_DECIBELS / DECIBELS_A_DECADE);
         assert!(quiet_level < loudest_hiss, "{quiet_level}");
+    }
+
+    /// The hiss is heard while sound passes through and falls away once it stops: at Noise 100%, a tone a second long
+    /// comes out other than at Noise 0% while it plays, and 3 s after it ends the device is under -120 dB of full
+    /// scale, where without falling away its hiss would go on at a steady level.
+    #[test]
+    fn the_hiss_falls_away_once_the_sound_stops() {
+        let (tone, level, short, seconds, quietest) = (440.0, 0.25, 0.2, 4, 1e-6);
+        let played = |noise: f64| -> Vec<f64> {
+            let mut device = BucketBrigade::new(&Design { noise, ..design(0.0) }, short, RATE);
+            (0..seconds * SECOND)
+                .map(|place| {
+                    let input = if place < SECOND { sine(tone, level, place) } else { 0.0 };
+                    device.process(input).0
+                })
+                .collect()
+        };
+        let (noisy, clean) = (played(1.0), played(0.0));
+        let differs = noisy[..SECOND].iter().zip(&clean[..SECOND]).any(|(one, other)| one != other);
+        assert!(differs, "the hiss is heard while the tone plays");
+        let end = &noisy[(seconds * SECOND) - HALF_SECOND..];
+        let loudest = end.iter().fold(0.0_f64, |most, sample| most.max(sample.abs()));
+        assert!(loudest < quietest, "{loudest}");
     }
 }
