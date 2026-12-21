@@ -26,7 +26,7 @@ pub(crate) mod testing;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
+use llamatron_core::editing::described::{self, HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -71,16 +71,36 @@ const STARTING_KEY_TRACK: i64 = 50;
 pub(crate) static CUTOFF: Setting<WholeKind> =
     declared::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
         .defaulting_to(STARTING_CUTOFF);
-pub(crate) static RESONANCE: Setting<WholeKind> =
-    declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, STARTING_RESONANCE);
-
 pub(crate) static ENV_AMOUNT: Setting<WholeKind> =
     declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
         .defaulting_to(STARTING_ENV_AMOUNT);
 pub(crate) static KEY_TRACK: Setting<WholeKind> =
     declared::percent(spec::KEY_TRACK, synth_text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
-pub(crate) static DRIVE: Setting<WholeKind> =
-    declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, 0);
+
+/// The settings every filter has that each type starts at values of its own, its Resonance and Drive, declared by the
+/// type beside it under the shared keys, so that its page, its file and its sound read the one start.
+pub(crate) struct StartedSettings {
+    pub(crate) resonance: Setting<WholeKind>,
+    pub(crate) drive: Setting<WholeKind>,
+}
+
+impl StartedSettings {
+    /// The shared Resonance and Drive starting at a type's values, each in percent.
+    pub(crate) const fn new(resonance: i64, drive: i64) -> StartedSettings {
+        StartedSettings {
+            resonance: declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, resonance),
+            drive: declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, drive),
+        }
+    }
+}
+
+/// Where a type starts Resonance and Drive unless it declares its own.
+pub(crate) static USUAL_STARTS: StartedSettings = StartedSettings::new(STARTING_RESONANCE, 0);
+
+/// A type of filter's object: its settings, and the starts it declares for the settings every filter has.
+pub(crate) trait FilterObject: HasSettings {
+    const STARTS: &'static StartedSettings;
+}
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {

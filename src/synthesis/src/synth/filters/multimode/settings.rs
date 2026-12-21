@@ -13,8 +13,8 @@ use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
-    DRIVE, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterObject, FilterType,
+    StartedSettings, TypeSettings, CUTOFF, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, USUAL_STARTS,
 };
 
 impl ClosedSet for FilterMode {
@@ -48,6 +48,10 @@ impl HasSettings for MultimodeFilter {
     }
 }
 
+impl FilterObject for MultimodeFilter {
+    const STARTS: &'static StartedSettings = &USUAL_STARTS;
+}
+
 impl HasLayout for MultimodeFilter {
     fn of(settings: Settings) -> MultimodeFilter {
         MultimodeFilter { settings }
@@ -56,11 +60,11 @@ impl HasLayout for MultimodeFilter {
     fn layout() -> ObjectLayout<MultimodeFilter> {
         filter_layout(vec![
             ObjectSetting::of(&CUTOFF),
-            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&Self::STARTS.resonance),
             ObjectSetting::of(&MODE),
             ObjectSetting::of(&ENV_AMOUNT),
             ObjectSetting::of(&KEY_TRACK),
-            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&Self::STARTS.drive),
         ])
     }
 

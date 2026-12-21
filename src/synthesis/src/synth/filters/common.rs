@@ -2,12 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What every filter type holds, read once for them all as the compile reads it: its Cutoff, Resonance, Env amount, Key
-//! track and Drive, each type's object holding them by their shared keys.
+//! track and Drive, each type's object holding them by their shared keys, its Resonance and Drive as the type starts them.
 
-use llamatron_core::editing::described::HasSettings;
 use llamatron_core::units::share;
 
-use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
+use super::{FilterObject, CUTOFF, ENV_AMOUNT, KEY_TRACK};
 
 /// A filter's shared settings as the compile reads them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,13 +20,13 @@ pub(crate) struct CompiledCommon {
 
 impl CompiledCommon {
     /// A filter's shared settings, the cutoff in hertz and the rest as shares.
-    pub(crate) fn of<O: HasSettings>(filter: &O) -> CompiledCommon {
+    pub(crate) fn of<O: FilterObject>(filter: &O) -> CompiledCommon {
         CompiledCommon {
             cutoff: filter.get(&CUTOFF) as f64,
-            resonance: share(filter.get(&RESONANCE)),
+            resonance: share(filter.get(&O::STARTS.resonance)),
             amount: share(filter.get(&ENV_AMOUNT)),
             key_track: share(filter.get(&KEY_TRACK)),
-            drive: share(filter.get(&DRIVE)),
+            drive: share(filter.get(&O::STARTS.drive)),
         }
     }
 }

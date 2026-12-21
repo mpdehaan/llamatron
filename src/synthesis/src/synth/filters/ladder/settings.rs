@@ -14,8 +14,8 @@ use crate::dsp::four_stages::STAGES;
 use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
-    DRIVE, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterObject, FilterType,
+    StartedSettings, TypeSettings, CUTOFF, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, USUAL_STARTS,
 };
 
 /// How steep a pole of the Ladder is, in decibels an octave.
@@ -51,6 +51,10 @@ impl HasSettings for LadderFilter {
     }
 }
 
+impl FilterObject for LadderFilter {
+    const STARTS: &'static StartedSettings = &USUAL_STARTS;
+}
+
 impl HasLayout for LadderFilter {
     fn of(settings: Settings) -> LadderFilter {
         LadderFilter { settings }
@@ -59,11 +63,11 @@ impl HasLayout for LadderFilter {
     fn layout() -> ObjectLayout<LadderFilter> {
         filter_layout(vec![
             ObjectSetting::of(&CUTOFF),
-            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&Self::STARTS.resonance),
             ObjectSetting::of(&SLOPE),
             ObjectSetting::of(&ENV_AMOUNT),
             ObjectSetting::of(&KEY_TRACK),
-            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&Self::STARTS.drive),
             ObjectSetting::of(&BASS_COMPENSATION),
         ])
     }

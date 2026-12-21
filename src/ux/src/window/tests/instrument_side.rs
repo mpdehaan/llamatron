@@ -5,15 +5,19 @@
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
 //! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; Preview pattern opening
 //! the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message, and its
-//! columns in two rows, Up and Down crossing between them; and Growl's Oscillators tab at its defaults.
+//! columns in two rows, Up and Down crossing between them; Growl's Oscillators tab at its defaults; and the Growl and
+//! Ladder filters each starting at its own values.
 
+use llamatron_document::Document;
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::previews::preview_key;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{
     MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
@@ -37,6 +41,7 @@ use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::input::UiClickCount;
 use crate::window::tests::choose;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
+use crate::window::UiWindow;
 
 /// The keys of Undo and of Reset part.
 const UNDO_KEY: Key = Key::Control('z');
@@ -77,7 +82,15 @@ fn headings(reader: &UiDescriptionReader) -> Vec<String> {
 
 /// A track's Instrument side opened on a tab, by clicks.
 fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
+    open_instrument_tab_of(UiDescriptionReader::new(), track, tab)
+}
+
+/// A track's Instrument side opened on a tab of a window, by clicks.
+fn open_instrument_tab_of(
+    mut reader: UiDescriptionReader,
+    track: &str,
+    tab: &str,
+) -> UiDescriptionReader {
     assert!(reader.click(track, UiClickCount::Double), "the track opens");
     assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
     assert!(reader.click(tab, UiClickCount::Single));
@@ -541,4 +554,48 @@ fn growl_chosen_shows_its_oscillators_tab_at_its_defaults() {
         assert_eq!(reader.value(label), Some(starts), "{label}");
     }
     assert_eq!(reader.is_on(GROWL_DUO), Some(false), "Duo starts off");
+}
+
+/// The filter types Growl and Ladder, and the fields each starts at values of its own, as the Filter tab shows them.
+const GROWL_FILTER_STARTS: [(&str, &str); 3] =
+    [("Resonance", "50%"), ("Drive", "50%"), ("Uneven", "50%")];
+const LADDER_TYPE: &str = "Ladder";
+const LADDER_STARTS: [(&str, &str); 2] = [("Resonance", "25%"), ("Drive", "0%")];
+
+/// The Filter tab with a type chosen from Type's picker.
+fn filter_chosen(reader: &mut UiDescriptionReader, kind: &str) {
+    assert!(reader.click(TYPE_FIELD, UiClickCount::Single), "the Filter tab shows its Type");
+    assert!(reader.click_subwindow_row(kind), "Type offers {kind}");
+}
+
+/// A Growl filter chosen starts its Resonance, Drive and Uneven at half, and a Ladder chosen after it still starts its
+/// Resonance at a quarter and its Drive at none.
+#[test]
+fn a_growl_filter_starts_at_half_resonance_drive_and_uneven_and_a_ladder_at_its_own() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
+    filter_chosen(&mut reader, GROWL_TYPE);
+    for (label, starts) in GROWL_FILTER_STARTS {
+        assert_eq!(reader.value(label), Some(starts), "Growl's {label}");
+    }
+    filter_chosen(&mut reader, LADDER_TYPE);
+    for (label, starts) in LADDER_STARTS {
+        assert_eq!(reader.value(label), Some(starts), "the Ladder's {label}");
+    }
+}
+
+/// A Growl filter at its starts, the set saved and opened again, shows the same Resonance, Drive and Uneven.
+#[test]
+fn a_growl_filter_at_its_starts_reads_back_the_same_from_a_saved_set() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_FILTER_TAB);
+    filter_chosen(&mut reader, GROWL_TYPE);
+    let text = reader.window().session.document.file_text();
+    let setlist = Setlist::read_text(&text).expect("the saved set opens");
+    let opened = UiWindow::new(SetSession::new(Document::new(setlist, None)));
+    let reader =
+        open_instrument_tab_of(UiDescriptionReader::of(opened), MATRIX_TRACK, MSG_FILTER_TAB);
+    let kind = reader.value(TYPE_FIELD);
+    assert!(kind.is_some_and(|kind| kind.starts_with(GROWL_TYPE)), "still a Growl: {kind:?}");
+    for (label, starts) in GROWL_FILTER_STARTS {
+        assert_eq!(reader.value(label), Some(starts), "Growl's {label}");
+    }
 }

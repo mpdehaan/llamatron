@@ -16,8 +16,8 @@ use crate::registry::part_heading;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
-    DRIVE, ENVELOPE_OCTAVES, ENV_AMOUNT, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterObject, FilterType,
+    StartedSettings, TypeSettings, CUTOFF, ENVELOPE_OCTAVES, ENV_AMOUNT, KEY_TRACK, USUAL_STARTS,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -57,6 +57,10 @@ impl HasSettings for DiodeFilter {
     }
 }
 
+impl FilterObject for DiodeFilter {
+    const STARTS: &'static StartedSettings = &USUAL_STARTS;
+}
+
 impl HasLayout for DiodeFilter {
     fn of(settings: Settings) -> DiodeFilter {
         DiodeFilter { settings }
@@ -67,12 +71,12 @@ impl HasLayout for DiodeFilter {
         filter_layout(vec![
             ObjectSetting::of(&CIRCUIT),
             ObjectSetting::of(&CUTOFF),
-            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&Self::STARTS.resonance),
             ObjectSetting::of(&ENV_AMOUNT),
             ObjectSetting::of(&FILTER_FM)
                 .when(|diode: &DiodeFilter| diode.get(&CIRCUIT) == CircuitRevision::Modded),
             ObjectSetting::of(&KEY_TRACK),
-            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&Self::STARTS.drive),
         ])
     }
 

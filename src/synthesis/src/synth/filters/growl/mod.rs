@@ -16,13 +16,19 @@ use llamatron_core::editing::word::ClosedSet;
 
 pub(crate) use self::settings::GrowlFilter;
 pub(crate) use self::sound::*;
-use super::FilterMode;
+use super::{FilterMode, StartedSettings};
 use crate::constants::spec;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// How uneven a Growl starts: the circuit's own spread of offsets and mismatch, as two chips and two resistors give it.
-const STARTING_UNEVEN: i64 = 30;
+const STARTING_UNEVEN: i64 = 50;
+/// Where a Growl starts its Resonance and Drive, in percent: halfway, so that a new Growl already growls.
+const STARTING_RESONANCE: i64 = 50;
+const STARTING_DRIVE: i64 = 50;
+/// The shared Resonance and Drive as a Growl starts them.
+pub(crate) static STARTS: StartedSettings =
+    StartedSettings::new(STARTING_RESONANCE, STARTING_DRIVE);
 
 /// How a Growl's peak behaves when loud: the original circuit's, or with the clamping diodes that add damping as the
 /// band-pass grows.

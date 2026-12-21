@@ -8,12 +8,12 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
-use super::{constants, MODE, PEAK, UNEVEN};
+use super::{constants, MODE, PEAK, STARTS, UNEVEN};
 use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, CompiledFilter, FilterBuild, FilterType, TypeSettings, CUTOFF, DRIVE,
-    ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterObject, FilterType, StartedSettings,
+    TypeSettings, CUTOFF, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -45,6 +45,10 @@ impl HasSettings for GrowlFilter {
     }
 }
 
+impl FilterObject for GrowlFilter {
+    const STARTS: &'static StartedSettings = &STARTS;
+}
+
 impl HasLayout for GrowlFilter {
     fn of(settings: Settings) -> GrowlFilter {
         GrowlFilter { settings }
@@ -53,12 +57,12 @@ impl HasLayout for GrowlFilter {
     fn layout() -> ObjectLayout<GrowlFilter> {
         filter_layout(vec![
             ObjectSetting::of(&CUTOFF),
-            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&Self::STARTS.resonance),
             ObjectSetting::of(&PEAK),
             ObjectSetting::of(&MODE),
             ObjectSetting::of(&ENV_AMOUNT),
             ObjectSetting::of(&KEY_TRACK),
-            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&Self::STARTS.drive),
             ObjectSetting::of(&UNEVEN),
         ])
     }

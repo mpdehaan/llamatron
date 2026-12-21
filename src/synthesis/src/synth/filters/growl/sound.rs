@@ -380,8 +380,15 @@ mod tests {
     const SEED: u64 = 1;
 
     /// A Growl at a cutoff with the shares and the other settings given, its unit seeded.
+    ///
+    /// Where a test's Growl stands where it gives no Resonance or Drive: the other filters' starts, a quarter and none,
+    /// so that a test hears only what it sets.
     fn growl(cutoff: f64, shares: &[(&str, f64)], others: &[(&str, Data)]) -> CompiledFilter {
-        let mut data = filter_data(NAME, cutoff, shares);
+        let plain = [(spec::RESONANCE, STARTING_RESONANCE as f64 / PERCENT), (spec::DRIVE, 0.0)];
+        let is_left_out = |(key, _): &&(&str, f64)| shares.iter().all(|(given, _)| given != key);
+        let mut all: Vec<(&str, f64)> = plain.iter().filter(is_left_out).copied().collect();
+        all.extend_from_slice(shares);
+        let mut data = filter_data(NAME, cutoff, &all);
         for (key, value) in others {
             data.set(key, value.clone());
         }
