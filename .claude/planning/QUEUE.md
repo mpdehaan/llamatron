@@ -11,6 +11,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 Then, for the next synth lane free: Grain made audible (SYN-184); Asheville's sub levels and sine waves (SYN-185);
 levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped with the component they name (SYN-188).
 
+Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-72).
+
 Next for the first lane free: the Low-pass gate type removed from the Filter and the Amp, the Vactrol envelope and the
 photocell kept (3686 A); no older set is converted (3687, the user); the one demo using it, Zap swing kapow
 (examples/mashups/electronic/zap_swing_kapow.yml), deleted with every page and recorded answer naming it (3688, the
