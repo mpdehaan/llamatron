@@ -1,11 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sound of Growl's voice: Osc 1 and Osc 2, each its wave, its octave and its own drift, Osc 2 detuned and moving
-//! Osc 1's pitch in octaves by FM, with Duo the two on the highest and lowest keys held, each through its coupling
-//! capacitor, then the two levels and the noise summed with no limit (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
-//! section 18).
+//! The sound of Growl's voice: Osc 1 and Osc 2, each its wave, its octave and its own drift, hum and jitter, Osc 2
+//! detuned and moving Osc 1's pitch in octaves by FM, with Duo the two on the highest and lowest keys held, each through
+//! its coupling capacitor, then the two levels and the noise summed by the mixer's op-amp, which bends a loud sum into
+//! its uneven rails (`.claude/notes/synthesis/ENGINES_RESEARCH.md`, section 18).
 
+use std::f64::consts::TAU;
+
+use super::mixer::GrowlMixer;
 use super::wave::{steady_level, tracked_hertz, wave, GrowlPhase, GrowlRectifier, GrowlWave};
 use super::{HUNDREDTHS, MOST_DETUNE};
 use crate::dsp::one_pole::OnePoleHighpass;
@@ -22,15 +25,24 @@ const OSC2: usize = 1;
 /// FM at full: how far Osc 2's coupled wave, at its saw's height, moves Osc 1, in octaves, either way; so that a
 /// square Osc 2 raises Osc 1's average pitch about 2.4 half steps (3705 A).
 const MOST_FM_OCTAVES: f64 = 0.8;
-/// Drift at full: each oscillator's spread over the weather's long run, in cents, so that at half it spreads about the
-/// measured units' one cent over ten seconds, in which the weather's slowest layers barely move.
-const MOST_DRIFT_CENTS: f64 = 3.4;
+/// Drift at full: each oscillator's spread over the weather's long run, in cents, an instrument calibrated decades ago,
+/// so that at its start of 15% it spreads what 3.4 cents at half did, about the measured warm units' one cent over ten
+/// seconds, in which the weather's slowest layers barely move (3730 A).
+const MOST_DRIFT_CENTS: f64 = 11.33;
+/// Drift at full: how far each cycle's pitch may stand from the last, either way, the latch's noisy transistors
+/// tripping a little early or late, and how far the mains' ripple on the ramp's rail moves the pitch at twice the
+/// mains' 50 Hz, in cents (3727 A); a quarter and an eighth of a cent at Drift's start.
+const MOST_JITTER_CENTS: f64 = 2.0;
+const MOST_HUM_CENTS: f64 = 1.0;
+const HUM_HERTZ: f64 = 100.0;
 /// The coupling capacitor after each wave, whose corner takes away its steady level, so that a narrow pulse swings
 /// one-sided about its average.
 const COUPLING_HERTZ: f64 = 5.0;
-/// What sets each oscillator's drift and the noise apart from the instrument's other draws.
+/// What sets each oscillator's drift, hum and jitter and the noise apart from the instrument's other draws.
 const DRIFT_SEED: u64 = 0x4752_4f57;
 const NOISE_SEED: u64 = 0x4e4f_4953;
+const HUM_SEED: u64 = 0x4855_4d21;
+const JITTER_SEED: u64 = 0x4a49_5454;
 
 /// Growl's settings as its voice plays them: each oscillator's wave and octave, Detune in semitones, FM, the levels,
 /// the noise and Uneven from 0 to 1, the triangle's rectifier by Uneven, Drift from 0 to 1, whether Duo plays the
@@ -69,8 +81,12 @@ pub(crate) struct GrowlOscillatorState {
     phases: [f64; OSCILLATORS],
     couplings: [OnePoleHighpass; OSCILLATORS],
     has_charged_couplings: bool,
+    /// Each oscillator's jitter for its cycle, from -1 to 1, and the draws it is taken from.
+    jitters: [f64; OSCILLATORS],
+    jitter_draws: u64,
     last_osc2: f64,
     noise: u64,
+    mixer: GrowlMixer,
 }
 
 impl Growl {
@@ -92,8 +108,11 @@ impl Growl {
         growl.phases = std::array::from_fn(|place| free_phase(random, place));
         growl.couplings = [OnePoleHighpass::new(COUPLING_HERTZ, self.rate); OSCILLATORS];
         growl.has_charged_couplings = false;
+        growl.jitters = [0.0; OSCILLATORS];
+        growl.jitter_draws = self.seed.wrapping_mul(GOLDEN_GAMMA) ^ JITTER_SEED ^ random.to_bits();
         growl.last_osc2 = 0.0;
         growl.noise = self.seed.wrapping_mul(GOLDEN_GAMMA) ^ NOISE_SEED ^ random.to_bits();
+        growl.mixer = GrowlMixer::default();
     }
 
     /// Ready a voice carried into Growl while it sounds: each coupling at this sound's corner, going on from where it
@@ -107,10 +126,14 @@ impl Growl {
         state.growl.has_charged_couplings = true;
     }
 
-    /// An oscillator's drift at a moment at a Drift from 0 to 1, in semitones.
+    /// An oscillator's drift at a moment at a Drift from 0 to 1, in semitones: its slow weather and the mains' hum.
     fn drifted(&self, place: usize, drift: f64, seconds: f64) -> f64 {
         let seed = (self.seed ^ DRIFT_SEED).wrapping_add(place as u64).wrapping_mul(GOLDEN_GAMMA);
-        drift * MOST_DRIFT_CENTS * Weather::new(seed).at(seconds) / CENTS_A_SEMITONE
+        let weather = MOST_DRIFT_CENTS * Weather::new(seed).at(seconds);
+        // Each oscillator hums at a phase of its own, drawn from its seed.
+        let hum_turn = (seed ^ HUM_SEED).wrapping_mul(GOLDEN_GAMMA) as f64 / u64::MAX as f64;
+        let hum = MOST_HUM_CENTS * (TAU * (HUM_HERTZ * seconds + hum_turn)).sin();
+        drift * (weather + hum) / CENTS_A_SEMITONE
     }
 
     /// The settings the Mod Matrix's gauges move, each moved by a share of its whole range and held to it; Uneven's
@@ -164,23 +187,49 @@ impl Growl {
         let pitches = [pitch(OSC1) + fm, pitch(OSC2) + moved.detune];
         let mut mixed = 0.0;
         for place in [OSC2, OSC1] {
-            let hertz = tracked_hertz(frequency_of(pitches[place]));
-            let phase = GrowlPhase::new(growl.phases[place], hertz, self.rate);
-            let shaped = wave(self.waves[place], phase, &moved.rectifier);
-            if !growl.has_charged_couplings {
-                let level = steady_level(self.waves[place], phase, &moved.rectifier);
-                growl.couplings[place].charge(level);
-            }
-            let coupled = growl.couplings[place].process(shaped);
+            let jitter = moved.drift * MOST_JITTER_CENTS * growl.jitters[place] / CENTS_A_SEMITONE;
+            let pitch = pitches[place] + jitter;
+            let played =
+                PlayedOscillator { place, kind: self.waves[place], pitch, rate: self.rate };
+            let coupled = growl.play(played, &moved.rectifier);
             if place == OSC2 {
                 growl.last_osc2 = coupled;
             }
             mixed += moved.levels[place] * coupled;
-            growl.phases[place] = (growl.phases[place] + phase.step).fract();
         }
         growl.has_charged_couplings = true;
         let noise = signed_draw(&mut growl.noise, NOISE_SEED);
-        OscillatorSample::mono(mixed + moved.noise * noise)
+        OscillatorSample::mono(growl.mixer.process(mixed + moved.noise * noise))
+    }
+}
+
+/// One oscillator as a sample plays it: its place, its wave, its pitch, and the sample rate.
+#[derive(Clone, Copy)]
+struct PlayedOscillator {
+    place: usize,
+    kind: GrowlWave,
+    pitch: f64,
+    rate: f64,
+}
+
+impl GrowlOscillatorState {
+    /// One oscillator's sample: its wave through its coupling, the coupling charged first at a note's start; its phase
+    /// moved on, and a new jitter drawn as each of its cycles begins.
+    #[inline]
+    fn play(&mut self, played: PlayedOscillator, rectifier: &GrowlRectifier) -> f64 {
+        let PlayedOscillator { place, kind, pitch, rate } = played;
+        let hertz = tracked_hertz(frequency_of(pitch));
+        let phase = GrowlPhase::new(self.phases[place], hertz, rate);
+        if !self.has_charged_couplings {
+            self.couplings[place].charge(steady_level(kind, phase, rectifier));
+        }
+        let coupled = self.couplings[place].process(wave(kind, phase, rectifier));
+        let next = self.phases[place] + phase.step;
+        if next >= 1.0 {
+            self.jitters[place] = signed_draw(&mut self.jitter_draws, JITTER_SEED);
+        }
+        self.phases[place] = next.fract();
+        coupled
     }
 }
 

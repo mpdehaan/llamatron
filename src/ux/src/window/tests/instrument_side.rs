@@ -541,7 +541,7 @@ const GROWL_STARTS: [(&str, &str); 11] = [
     ("Level 2", "70%"),
     ("Noise", "0%"),
     ("Uneven", "30%"),
-    ("Drift", "50%"),
+    ("Drift", "15%"),
 ];
 
 /// Growl chosen as an instrument's oscillator type shows its Oscillators tab with every field at its start.

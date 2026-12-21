@@ -24,7 +24,7 @@ at a time, or two with Duo. It is designed to use the filter
 
 | Setting | Choices | What it does |
 | --- | --- | --- |
-| Level 1, Level 2 | 0% to 100% | Each oscillator's level, 70% by default. The two are added with no limit, so turning both up drives the filter harder. |
+| Level 1, Level 2 | 0% to 100% | Each oscillator's level, 70% by default. Turning both up drives the filter harder. Near full, the mixer itself starts to distort, more on one side than the other, which adds grit before the filter. |
 | Noise | 0% to 100% | Adds white noise. It is 0% by default. |
 
 ## Character
@@ -32,7 +32,7 @@ at a time, or two with Duo. It is designed to use the filter
 | Setting | Choices | What it does |
 | --- | --- | --- |
 | Uneven | 0% to 100% | How uneven the triangle is, 30% by default. Uneven acts on the triangle alone and changes nothing on the Saw, Square, Pulse or Narrow. At 0% the triangle is nearly clean. Turning Uneven up flattens and rounds its lower corner, moves that corner off the middle and makes its two halves unequal. |
-| Drift | 0% to 100% | How far each oscillator wanders from its tuning, each on its own. At 50%, the default, each wanders about a cent. At 0% the pitches hold still. |
+| Drift | 0% to 100% | How far each oscillator wanders from its tuning, each on its own. At 15%, the default, each wanders about a cent, like a warmed-up, freshly tuned unit. At 100% each wanders 10 to 15 cents, like an old unit out of tune. Drift also makes each cycle's pitch differ a little from the last and adds a faint 100 Hz hum to the pitch. At 0% the pitches hold still. |
 
 The waves change only as fast as the original's slow parts allow. High saws
 lose some of their top and lean. The triangle buzzes on low notes and gains a
