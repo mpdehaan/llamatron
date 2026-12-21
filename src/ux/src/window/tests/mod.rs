@@ -136,7 +136,7 @@ fn an_arrow_in_the_sidebars_list_sends_only_its_cursors_and_foot_where_they_now_
     window.perform(key(Key::Down));
     let after = window.description();
     let moved = after.sidebar_cursor.expect("the sidebar's cursor moved");
-    assert_eq!(moved, window.described_sidebar().cursor_part());
+    assert_eq!(moved, window.sidebar_cursor(&window.sidebar()));
     assert!(moved.cursor.is_some(), "the list's cursor is on a row");
     assert!(after.sidebar.is_none(), "nothing of the sidebar but its cursors changed");
 }
@@ -149,7 +149,9 @@ fn a_sidebar_mode_chosen_is_sent_whole_with_its_cursors_and_never_the_cursors_al
     window.perform(key(MODE_KEYS[1]));
     let after = window.description();
     let sidebar = after.sidebar.expect("another mode's list shows");
-    assert_eq!(sidebar, window.described_sidebar());
+    let mut described = UiSidebarDescription::clone(&window.sidebar());
+    described.set_cursor_part(window.sidebar_cursor(&described));
+    assert_eq!(sidebar, described);
     assert!(after.sidebar_cursor.is_none());
 }
 

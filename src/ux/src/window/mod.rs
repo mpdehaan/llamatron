@@ -123,13 +123,13 @@ use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_SONG_CORNER};
 
 use crate::actions::{perform, perform_second_click};
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
-use crate::description::button_bar::{action_button, bar_buttons};
+use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::details::UiDetailsDescription;
 use crate::description::legend::UiLegendDescription;
 use crate::description::menu_bar::system_items_taken;
-use crate::description::page::UiPageDescription;
+use crate::description::page::{UiPageCursor, UiPageDescription};
 use crate::description::path::UiPathDescription;
-use crate::description::sidebar::{UiSidebarDescription, MODES_A_ROW};
+use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiCursorRegion, UiWindowDescription};
@@ -200,6 +200,7 @@ pub struct UiWindow {
     type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
+    described_page_cache: UiDescriptionCache<(UiShownVisit, UiPageAdditions), UiPageDescription>,
     cursor_place_cache: UiDescriptionCache<UiShownVisit, Option<Focus>>,
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
     placed_sidebar_cache: UiDescriptionCache<UiSidebarPlacing, UiSidebarDescription>,
@@ -208,13 +209,14 @@ pub struct UiWindow {
     first_click: Option<UiClickedPlace>,
 }
 
-/// What the window last described of each region, so that a region the same as then is left out.
+/// What the window last described of each region, so that a region the same as then is left out: the page and the
+/// sidebar as stored, each with its cursor part as sent.
 #[derive(Default)]
 struct UiDescribedRegions {
     top_bar: Option<UiTopBarDescription>,
-    sidebar: Option<UiSidebarDescription>,
+    sidebar: Option<(Arc<UiSidebarDescription>, UiSidebarCursor)>,
     path: Option<UiPathDescription>,
-    page: Option<UiPageDescription>,
+    page: Option<(Arc<UiPageDescription>, UiPageCursor)>,
     legend: Option<UiLegendDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<StatusMessage>,
@@ -243,6 +245,7 @@ impl UiWindow {
             type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
             placed_page_cache: UiDescriptionCache::default(),
+            described_page_cache: UiDescriptionCache::default(),
             cursor_place_cache: UiDescriptionCache::default(),
             sidebar_cache: UiDescriptionCache::default(),
             placed_sidebar_cache: UiDescriptionCache::default(),
@@ -319,8 +322,9 @@ impl UiWindow {
         self.revision += 1;
         self.lay_out_roll();
         self.store_context();
-        let page = self.described_page();
-        let sidebar = self.described_sidebar();
+        let (page, page_cursor) = self.described_page();
+        let sidebar = self.sidebar();
+        let sidebar_cursor = self.sidebar_cursor(&sidebar);
         let drag = self.session.drag().map(|drag| describe_drag(drag, &page, &sidebar.list));
         let top_bar = self.top_bar();
         let path = self.path();
@@ -329,8 +333,9 @@ impl UiWindow {
         let subwindow = self.subwindow();
         let taken = system_items_taken(&self.dispatcher());
         let described = &mut self.described;
-        let (page, page_cursor) = changed_cursor_region(&mut described.page, page);
-        let (sidebar, sidebar_cursor) = changed_cursor_region(&mut described.sidebar, sidebar);
+        let (page, page_cursor) = changed_cursor_region(&mut described.page, &page, page_cursor);
+        let (sidebar, sidebar_cursor) =
+            changed_cursor_region(&mut described.sidebar, &sidebar, sidebar_cursor);
         let description = UiWindowDescription {
             revision: self.revision,
             top_bar: changed(&mut described.top_bar, top_bar),
@@ -352,46 +357,57 @@ impl UiWindow {
         description
     }
 
-    /// The page as described: a details page's own buttons, the one the keys' cursor is on, and its marks; Arrange's
-    /// corner; and its cursor only while the keys are on the page.
-    fn described_page(&self) -> UiPageDescription {
-        let mut page = UiPageDescription::clone(&self.describe_page());
-        match &mut page {
-            UiPageDescription::Details(details) => {
-                details.buttons = self.page_buttons();
-                details.button_cursor = (self.session.navigation.region()
-                    == KeyRegion::PageButtons)
-                    .then(|| self.bar_action(KeyRegion::PageButtons))
-                    .flatten();
-                details.marks = self.mark_buttons();
-            }
-            UiPageDescription::Arrange(arrange) => {
-                arrange.song_settings = action_button(&self.dispatcher(), Command::SongSettings);
-                arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
-                arrange.play_hint = Some(ActionTitle::PLAY.to_string());
-            }
-            UiPageDescription::List(_) => {}
-        }
+    /// The page as described, with what the window adds to it, built again only once the page laid out or what is
+    /// added changes, and its cursor apart, so that a move of the cursor copies nothing.
+    fn described_page(&self) -> (Arc<UiPageDescription>, UiPageCursor) {
+        let additions = self.page_additions();
+        let (laid_out, page) = self.laid_out_page();
+        let described = if laid_out.visit.address == PageAddress::StressTable {
+            Arc::new(additions.added_to(&page))
+        } else {
+            let revision = self.session.document.revision();
+            let shown = (laid_out, additions.clone());
+            self.described_page_cache.description(revision, &shown, || additions.added_to(&page))
+        };
         // One cursor in the whole window, where the keys are: the page's and the sidebar list's show only while the
         // keys are in their region, and under a subwindow what it opened from still shows its cursor.
-        if self.session.navigation.region() != KeyRegion::Page {
-            page.set_cursor(None);
-        }
-        page
+        let is_shown = self.session.navigation.region() == KeyRegion::Page;
+        let cursor = UiPageCursor { target: self.describe_page().cursor().filter(|_| is_shown) };
+        (described, cursor)
     }
 
-    /// The sidebar as described: its foot's buttons, the region of it the keys are in, and its list's cursor only
-    /// while the keys are on the list, the row whose page is shown having its dot.
-    fn described_sidebar(&self) -> UiSidebarDescription {
-        let mut sidebar = UiSidebarDescription::clone(&self.sidebar());
-        sidebar.buttons = self.foot_buttons();
+    /// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is
+    /// on, and its marks; Arrange's corner's button.
+    fn page_additions(&self) -> UiPageAdditions {
+        match self.describe_page().as_ref() {
+            UiPageDescription::Details(_) => UiPageAdditions::Details {
+                buttons: self.page_buttons(),
+                button_cursor: (self.session.navigation.region() == KeyRegion::PageButtons)
+                    .then(|| self.bar_action(KeyRegion::PageButtons))
+                    .flatten(),
+                marks: self.mark_buttons(),
+            },
+            UiPageDescription::Arrange(_) => UiPageAdditions::Arrange {
+                song_settings: action_button(&self.dispatcher(), Command::SongSettings),
+            },
+            UiPageDescription::List(_) => UiPageAdditions::List,
+        }
+    }
+
+    /// The sidebar's cursors and its foot's buttons as described: the region of it the keys are in, and its list's
+    /// cursor only while the keys are on the list, the row whose page is shown having its dot.
+    fn sidebar_cursor(&self, sidebar: &UiSidebarDescription) -> UiSidebarCursor {
         let region = self.session.navigation.region();
-        sidebar.keys_in = region.is_in_sidebar().then_some(region);
-        sidebar.foot_cursor =
-            (region == KeyRegion::Foot).then(|| self.bar_action(KeyRegion::Foot)).flatten();
-        sidebar.list.chosen = self.shown_sidebar_row(&sidebar);
-        sidebar.list.cursor = sidebar.list.cursor.filter(|_| region == KeyRegion::List);
-        sidebar
+        UiSidebarCursor {
+            keys_in: region.is_in_sidebar().then_some(region),
+            mode_cursor: sidebar.mode_cursor,
+            cursor: sidebar.list.cursor.filter(|_| region == KeyRegion::List),
+            chosen: self.shown_sidebar_row(sidebar),
+            buttons: self.foot_buttons(),
+            foot_cursor: (region == KeyRegion::Foot)
+                .then(|| self.bar_action(KeyRegion::Foot))
+                .flatten(),
+        }
     }
 
     /// The sidebar's row whose page is the one on the glass, which its dot marks wherever the list's cursor stands;
@@ -563,11 +579,23 @@ impl UiWindow {
             return Arc::new(self.build_placed_page(&shown));
         }
         let revision = self.session.document.revision();
-        let mut laid_out = shown.clone();
-        laid_out.visit.cursor = None;
-        let page = self.page_cache.description(revision, &laid_out, || self.build_page(&laid_out));
+        let (_, page) = self.laid_out_page();
         let cursor = shown.visit.cursor.as_ref();
         self.placed_page_cache.description(revision, &shown, || with_cursor(&page, cursor))
+    }
+
+    /// The page shown as its look lays it out, before its cursor is placed, with the visit it is laid out from; the
+    /// stress table, which shows the window's revision, laid out every time.
+    fn laid_out_page(&self) -> (UiShownVisit, Arc<UiPageDescription>) {
+        let mut laid_out = self.shown_visit();
+        laid_out.visit.cursor = None;
+        if laid_out.visit.address == PageAddress::StressTable {
+            let page = Arc::new(self.build_page(&laid_out));
+            return (laid_out, page);
+        }
+        let revision = self.session.document.revision();
+        let page = self.page_cache.description(revision, &laid_out, || self.build_page(&laid_out));
+        (laid_out, page)
     }
 
     /// What the page's cursor is on, found among the page's places once for the set and the visit, as its description
@@ -1258,24 +1286,75 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
     Some(now)
 }
 
-/// A region with a cursor as it changed since last described: left out where it is the same, its cursor alone where
-/// only its cursor moved, else whole.
-fn changed_cursor_region<T: UiCursorRegion + Clone + PartialEq>(
-    last: &mut Option<T>,
-    now: T,
-) -> (Option<T>, Option<T::Cursor>) {
-    let Some(shown) = last.as_mut() else {
-        *last = Some(now.clone());
-        return (Some(now), None);
-    };
-    let cursor = now.cursor_part();
-    let is_moved = shown.cursor_part() != cursor;
-    shown.set_cursor_part(cursor.clone());
-    if *shown == now {
-        return (None, is_moved.then_some(cursor));
+/// What the window adds to the page its look describes: a details page's own buttons, the one the keys' cursor is on,
+/// and its marks; Arrange's corner's button, title and play button's hint.
+#[derive(Clone, PartialEq)]
+enum UiPageAdditions {
+    Details { buttons: Vec<UiBarButton>, button_cursor: Option<Command>, marks: Vec<UiBarButton> },
+    Arrange { song_settings: Option<UiBarButton> },
+    List,
+}
+
+impl UiPageAdditions {
+    /// The page with these added to it.
+    fn added_to(&self, page: &UiPageDescription) -> UiPageDescription {
+        let mut page = page.clone();
+        match (&mut page, self) {
+            (
+                UiPageDescription::Details(details),
+                UiPageAdditions::Details { buttons, button_cursor, marks },
+            ) => {
+                details.buttons = buttons.clone();
+                details.button_cursor = *button_cursor;
+                details.marks = marks.clone();
+            }
+            (UiPageDescription::Arrange(arrange), UiPageAdditions::Arrange { song_settings }) => {
+                arrange.song_settings = song_settings.clone();
+                arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
+                arrange.play_hint = Some(ActionTitle::PLAY.to_string());
+            }
+            _ => {}
+        }
+        page
     }
-    *shown = now.clone();
-    (Some(now), None)
+}
+
+/// A region with a cursor as it changed since last described, given as stored with its cursor part apart: left out
+/// where it is the same, its cursor part alone where only that moved, else whole with its cursor part; copied only to
+/// be sent whole.
+fn changed_cursor_region<T: UiCursorRegion + Clone + PartialEq>(
+    last: &mut Option<(Arc<T>, T::Cursor)>,
+    now: &Arc<T>,
+    cursor: T::Cursor,
+) -> (Option<T>, Option<T::Cursor>) {
+    let shown = last.replace((Arc::clone(now), cursor.clone()));
+    match shown {
+        Some((region, shown_cursor)) if is_same_apart_from_cursor(&region, now) => {
+            (None, (shown_cursor != cursor).then_some(cursor))
+        }
+        _ => {
+            let mut whole = T::clone(now);
+            whole.set_cursor_part(cursor);
+            (Some(whole), None)
+        }
+    }
+}
+
+/// Whether two regions are the same apart from their cursor parts: the very one, or equal once given one cursor part.
+fn is_same_apart_from_cursor<T: UiCursorRegion + Clone + PartialEq>(
+    shown: &Arc<T>,
+    now: &Arc<T>,
+) -> bool {
+    if Arc::ptr_eq(shown, now) {
+        return true;
+    }
+    let cursor = now.cursor_part();
+    if shown.cursor_part() == cursor {
+        return **shown == **now;
+    }
+    let mut moved = T::clone(shown);
+    moved.set_cursor_part(cursor);
+    moved == **now
 }
 
 /// A page laid out with its cursor on the place a visit puts it, where the visit puts it anywhere and the page shows
