@@ -1053,12 +1053,14 @@ mod tests {
         }
     }
 
-    /// No two engines that play notes sound alike: a second of A3 from each, brought to one level, differs from every
-    /// other's by more than its own level at some sample. Speech is left out: a note alone says no line, so it is silent
-    /// here, and its own tests hear it.
+    /// No two engines that play notes sound alike: a second of A3 from each, heard and brought to one level, differs
+    /// from every other's by more than its own level at some sample. Speech is left out: a note alone says no line, so
+    /// it is silent here, and its own tests hear it.
     #[test]
     fn no_two_engines_sound_alike() {
         let a3 = 57.0;
+        // Sixty decibels under full scale: an engine any quieter is silent, and silence would differ from every sound.
+        let least_heard = 1e-3;
         let heard: Vec<(&str, Vec<f64>)> = REGISTRY
             .iter()
             .filter(|entry| entry.plays.has_voices() && entry.range != Suitability::Speech)
@@ -1066,8 +1068,8 @@ mod tests {
                 let samples = played(vec![(spec::TYPE, entry.name.into())], a3);
                 let level = (samples.iter().map(|sample| sample * sample).sum::<f64>()
                     / samples.len() as f64)
-                    .sqrt()
-                    .max(f64::MIN_POSITIVE);
+                    .sqrt();
+                assert!(level > least_heard, "{} is silent: {level}", entry.name);
                 (entry.name, samples.iter().map(|sample| sample / level).collect())
             })
             .collect();
@@ -1091,8 +1093,10 @@ mod tests {
                 |bend: f64| played_keys(vec![(spec::TYPE, entry.name.into())], &[a2, e4], bend);
             let (unbent, bent) = (keys(0.0), keys(octave));
             for (still, moved) in unbent.iter().zip(&bent) {
-                let ratio = period(still) as f64 / period(moved) as f64;
-                assert!((ratio - OCTAVE).abs() < OCTAVE * near, "{}: {ratio}", entry.name);
+                let (unbent_period, bent_period) = (period(still), period(moved));
+                let ratio = unbent_period / bent_period;
+                let periods = format!("{unbent_period} and {bent_period} samples");
+                assert!((ratio - OCTAVE).abs() < OCTAVE * near, "{}: {periods}", entry.name);
             }
         }
     }
