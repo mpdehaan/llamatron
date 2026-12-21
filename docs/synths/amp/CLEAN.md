@@ -7,4 +7,4 @@ Adds no color by default.
 | Setting | Range | What it does |
 | --- | --- | --- |
 | Response | 0 to 100% | Described above |
-| Amount | 0 to 100% | Warms the loudest moments |
+| Amount | 0 to 100% | Drives the amp up to five times harder into a soft limit, adding harmonics while a full note keeps its level. Quieter notes and tails come up. |

@@ -13,7 +13,7 @@ pub const ADSR: &str = "adsr";
 pub(crate) const AGE: &str = "age";
 pub const AMOUNT: &str = "amount";
 pub const AMP: &str = "amp";
-pub(crate) const AMP_CHARACTER: &str = "amp_character";
+pub const AMP_CHARACTER: &str = "amp_character";
 pub const AMP_DECAY: &str = "amp_decay";
 pub const ANALOG: &str = "analog";
 pub const AR: &str = "ar";
@@ -240,7 +240,7 @@ pub const RATE_PERCENT: &str = "rate_percent";
 pub const RATIO: &str = "ratio";
 pub const RELEASE: &str = "release";
 pub const RESONANCE: &str = "resonance";
-pub(crate) const RESPONSE: &str = "response";
+pub const RESPONSE: &str = "response";
 pub const RESTART: &str = "restart";
 
 /// The rotating speaker cabinet's name as an effect block writes it, shared beyond its part because the song wizard

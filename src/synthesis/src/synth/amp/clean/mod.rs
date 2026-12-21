@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Clean amp: a perfect VCA, its Character gently rounding off its loudest moments. Its settings are its own
+//! The Clean amp: a perfect VCA, its Character pushing it up to five times harder into a soft limit, its level held
+//! for a note at full level. Its settings are its own
 //! circuit's, set only in the file.
 
 mod settings;
@@ -15,7 +16,7 @@ use crate::constants::spec;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
-/// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
+/// How Env 1 opens a Clean amp, from linear to exponential, and how hard its Character pushes it into its soft limit.
 pub(crate) static RESPONSE: Setting<WholeKind> =
     declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, 0);
 pub(crate) static AMP_CHARACTER: Setting<WholeKind> =
@@ -37,7 +38,8 @@ mod tests {
     use crate::synth::amp::testing::{amp, loudest, FULL, LINEAR};
     use crate::synth::amp::{compiled, AmpLevel, AmpState};
 
-    /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
+    /// A Clean amp's Character at full rounds off a loud note, its peak under the sine's own, and brings a quiet one up,
+    /// since its level is held for a note at full level.
     #[test]
     fn a_clean_amps_character_rounds_off_loud_notes() {
         let warm = compiled(&Data::Map(vec![
@@ -45,9 +47,9 @@ mod tests {
             (spec::AMP_CHARACTER.into(), Data::whole(FULL)),
         ]));
         let (quiet, loud, open) = (0.05, 1.0, 1.0);
-        let (near_unity, squashed) = (0.05, 0.9);
-        assert!((loudest(&warm, quiet, open) / quiet - 1.0).abs() < near_unity);
+        let (squashed, brought_up) = (0.9, 2.0);
         assert!(loudest(&warm, loud, open) < loud * squashed);
+        assert!(loudest(&warm, quiet, open) > quiet * brought_up);
     }
 
     /// Clean at a linear Response is the signal times its opening; an exponential Response opens it later.

@@ -15,6 +15,8 @@ pub(crate) mod testing;
 pub mod text;
 pub(crate) mod transistor;
 
+use std::f64::consts::TAU;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
@@ -25,7 +27,8 @@ use self::saturating::{OtaAmp, TransistorAmp};
 use crate::constants::{spec, tabs};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
-use crate::dsp::smoother::GlidingValue;
+use crate::dsp::smoother::{GlidingValue, SETTLED};
+use crate::dsp::HALF;
 use crate::registry::{self, Registered};
 use crate::synth::sound::PartType;
 use crate::Part;
@@ -46,14 +49,22 @@ pub struct CompiledAmp {
     response: GlidingValue,
     /// How hard the loudest notes saturate, 0 to 1.
     drive: GlidingValue,
-    /// A Clean amp's warmth, 0 perfectly clean to 1 a gentle saturation of its loudest moments.
+    /// A Clean amp's warmth, 0 perfectly clean to 1 a saturation pushed MOST_DRIVE times harder, and what its curve's
+    /// output is scaled by to hold its level, worked out once as it is compiled and gliding with it.
     character: GlidingValue,
+    character_scale: GlidingValue,
 }
 
 /// How steep the exponential response is: the curve exp(k x) - 1 over exp(k) - 1.
 const EXPONENTIAL_STEEPNESS: f64 = 5.0;
 /// How much harder full Drive pushes the saturation.
 const MOST_DRIVE: f64 = 4.0;
+
+/// How hard a Clean amp's Character, a share, pushes the sound into its soft limit.
+#[inline]
+fn character_push(character: f64) -> f64 {
+    1.0 + character * MOST_DRIVE
+}
 /// Each saturating circuit's push at no Drive: enough that the loudest notes warm, none that a quiet one changes.
 const TRANSISTOR_PUSH: f64 = 1.2;
 const OTA_PUSH: f64 = 1.0;
@@ -73,11 +84,38 @@ fn rounded_area(x: f64) -> f64 {
 
 static ROUNDED: SaturationCurve = SaturationCurve { value: rounded, antiderivative: rounded_area };
 
-/// How an amp shapes a sound: its curve, how hard the sound is pushed into it, and the share of the result heard.
+/// How an amp shapes a sound: its curve, how hard the sound is pushed into it, what the curve's output is scaled by on
+/// the way out, and the share of the result heard.
 struct AmpCurve {
     curve: &'static SaturationCurve,
     push: f64,
+    scale: f64,
     wet: f64,
+}
+
+impl AmpCurve {
+    /// A curve whose output is brought back down by its push, so that a quiet sound passes at its own level and a loud
+    /// one is squashed.
+    fn squashing(curve: &'static SaturationCurve, push: f64) -> AmpCurve {
+        AmpCurve { curve, push, scale: 1.0 / push, wet: 1.0 }
+    }
+}
+
+/// How many points of a sine's cycle a level-holding curve is measured at.
+const SINE_POINTS: usize = 256;
+
+/// What a curve's output is scaled by so that a sine at full level, pushed into it, comes out as loud as it went in.
+fn level_holding_scale(curve: &SaturationCurve, push: f64) -> f64 {
+    let mean_square = |shaped: &dyn Fn(f64) -> f64| {
+        let squares = (0..SINE_POINTS).map(|point| {
+            let value = shaped((TAU * (point as f64 + HALF) / SINE_POINTS as f64).sin());
+            value * value
+        });
+        squares.sum::<f64>() / SINE_POINTS as f64
+    };
+    let pushed = mean_square(&|value| (curve.value)(value * push));
+    let plain = mean_square(&|value| value);
+    (plain / pushed).sqrt()
 }
 
 /// One side's memory of a saturating amp: its oversampling and its curve.
@@ -99,7 +137,7 @@ impl AmpState {
 
     #[inline]
     fn step(&mut self, shape: &AmpCurve, input: f64) -> f64 {
-        let curved = self.curve.process(shape.curve, input * shape.push) / shape.push;
+        let curved = self.curve.process(shape.curve, input * shape.push) * shape.scale;
         input * (1.0 - shape.wet) + curved * shape.wet
     }
 }
@@ -226,11 +264,14 @@ impl CompiledAmp {
     /// each held between none and full.
     pub(crate) fn of(kind: AmpCircuit, response: f64, drive: f64, character: f64) -> CompiledAmp {
         let share = |value: f64| GlidingValue::new(value.clamp(0.0, 1.0));
+        let character = share(character);
+        let push = character_push(character.value(SETTLED));
         CompiledAmp {
             kind,
             response: share(response),
             drive: share(drive),
-            character: share(character),
+            character,
+            character_scale: GlidingValue::new(level_holding_scale(&SOFT_LIMIT, push)),
         }
     }
 }
@@ -246,6 +287,7 @@ impl CompiledAmp {
         self.response.glide_from(old.response, left);
         self.drive.glide_from(old.drive, left);
         self.character.glide_from(old.character, left);
+        self.character_scale.glide_from(old.character_scale, left);
     }
 
     /// The gain Env 1's level gives, along the Response's curve from linear to exponential.
@@ -267,13 +309,18 @@ impl CompiledAmp {
         let drive = self.drive.value(opening.edit_left) * MOST_DRIVE;
         match self.kind {
             AmpCircuit::Clean if self.character.is_zero() => gained,
-            // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
-            // moments pass untouched and loud ones round off.
+            // Warmth: the soft-limited signal faded in by Character, pushed up to MOST_DRIVE times harder as it rises,
+            // as the other amps' Drive pushes them, its level held.
             // A Character an edit moves from none fades from the untouched signal into the shaped one, whose halfbands
             // start empty and delay it, so that the sound does not jump to them.
             AmpCircuit::Clean => {
                 let character = self.character.value(opening.edit_left);
-                let shape = AmpCurve { curve: &SOFT_LIMIT, push: 1.0 + character, wet: character };
+                let shape = AmpCurve {
+                    curve: &SOFT_LIMIT,
+                    push: character_push(character),
+                    scale: self.character_scale.value(opening.edit_left),
+                    wet: character,
+                };
                 let shaped = state.shaped(&shape, gained);
                 if self.character.from() == 0.0 {
                     return shaped + (gained - shaped) * opening.edit_left;
@@ -281,12 +328,11 @@ impl CompiledAmp {
                 shaped
             }
             AmpCircuit::Transistor => {
-                let shape =
-                    AmpCurve { curve: &SOFT_LIMIT, push: TRANSISTOR_PUSH + drive, wet: 1.0 };
+                let shape = AmpCurve::squashing(&SOFT_LIMIT, TRANSISTOR_PUSH + drive);
                 state.shaped(&shape, gained)
             }
             AmpCircuit::Ota => {
-                let shape = AmpCurve { curve: &ROUNDED, push: OTA_PUSH + drive, wet: 1.0 };
+                let shape = AmpCurve::squashing(&ROUNDED, OTA_PUSH + drive);
                 state.shaped(&shape, gained)
             }
         }
