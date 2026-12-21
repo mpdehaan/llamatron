@@ -18,18 +18,13 @@ use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiFieldSubject;
-use crate::description::page::UiPageDescription;
 use crate::window::UiWindow;
 
 impl UiWindow {
     /// The place Arrange's cursor is on; none on any other page, which it never describes, since the actions' standing
     /// asks it on every key.
     pub(crate) fn arrange_place(&self) -> Option<Focus> {
-        if *self.page_address() != PageAddress::Arrange {
-            return None;
-        }
-        let page = self.describe_page();
-        matches!(*page, UiPageDescription::Arrange(_)).then(|| page.cursor_place()).flatten()
+        (*self.page_address() == PageAddress::Arrange).then(|| self.page_cursor_place()).flatten()
     }
 
     /// The track of the column Arrange's cursor is on: its header's or a cell's.

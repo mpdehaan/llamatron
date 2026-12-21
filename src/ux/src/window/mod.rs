@@ -196,6 +196,7 @@ pub struct UiWindow {
     type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
     placed_page_cache: UiDescriptionCache<UiShownVisit, UiPageDescription>,
+    cursor_place_cache: UiDescriptionCache<UiShownVisit, Option<Focus>>,
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
     press: Option<UiPress>,
@@ -259,6 +260,7 @@ impl UiWindow {
             type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
             placed_page_cache: UiDescriptionCache::default(),
+            cursor_place_cache: UiDescriptionCache::default(),
             sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
             press: None,
@@ -582,6 +584,20 @@ impl UiWindow {
         self.placed_page_cache.description(revision, &shown, || with_cursor(&page, cursor))
     }
 
+    /// What the page's cursor is on, found among the page's places once for the set and the visit, as its description
+    /// is laid out; on the stress table, which shows the window's revision, every time.
+    pub(crate) fn page_cursor_place(&self) -> Option<Focus> {
+        let shown = self.shown_visit();
+        if shown.visit.address == PageAddress::StressTable {
+            return self.describe_page().cursor_place();
+        }
+        let revision = self.session.document.revision();
+        let place = self
+            .cursor_place_cache
+            .description(revision, &shown, || self.describe_page().cursor_place());
+        Option::clone(&place)
+    }
+
     /// The page shown, described now, its cursor where the visit puts it.
     fn build_placed_page(&self, shown: &UiShownVisit) -> UiPageDescription {
         with_cursor(&self.build_page(shown), shown.visit.cursor.as_ref())
@@ -689,7 +705,7 @@ impl UiWindow {
     /// group's of the sidebar's list; none on anything else.
     pub(crate) fn heading_under_cursor(&self) -> Option<Focus> {
         let place = match self.key_scope() {
-            KeyScope::Page => self.describe_page().cursor_place(),
+            KeyScope::Page => self.page_cursor_place(),
             KeyScope::SidebarList => self.sidebar().list.cursor_place(),
             KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
         };
@@ -997,7 +1013,7 @@ impl UiWindow {
         match self.key_scope() {
             KeyScope::SidebarList => self.sidebar_row(),
             KeyScope::Page => {
-                let cursor = self.describe_page().cursor_place();
+                let cursor = self.page_cursor_place();
                 self.page_address().jump_target(self.session.document.song(), cursor.as_ref())
             }
             KeyScope::Dialog | KeyScope::AboveList | KeyScope::Bar => None,
