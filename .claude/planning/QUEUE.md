@@ -35,12 +35,29 @@ more, by common methods (possibly with parameters), structs and other changes, t
 "it seems that every synth is possibly very much doing its own thing. The different sounds are important, but this may
 cause maintaince headaches and code sprawl"); its findings come to the user as questions.
 
+For the window lane: a Grid click building the pattern's rows once per input, where it builds them about eight
+times (3841, the user: yes; 0.36 to 0.39 ms a click today), measured before and after.
+
 Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-81). Then
 the track header's two halves (UX-82): Arrange captured and its drawing brought to the user before building. Then
 what a page's object is used in, the crumbs as a call stack with the llama for ARRANGE, and the sidebar selecting
 without opening with Arrange tinting what uses the selection (UX-83): its drawing brought to the user before building.
 Then the on-screen keyboard and preview patterns gone (UX-84): the keyboard's drawing brought to the user first, then
-the Chord dialog's and the Scale page's keyboards redrawn with it once the user likes it.
+the Chord dialog's and the Scale page's keyboards redrawn with it once the user likes it. Then the scene strip
+(UX-85), its drawing brought to the user first.
+
+Speaker safety's rest, for lane: the MultiTap's tail covering its noise's fade-out (3833 A), then land T1 (0334eeb6d
+on branch lane) with it; T3, the examples check, dropped (3835, the user: "I don't know that we should even be using
+examples here"), its uncommitted code in the lane's worktree removed; the ultrasonic limit read above 20 kHz in place of 18 kHz,
+where nobody hears, the guard and duck_blur left as they are (3834 A; the user: "it's normal practice to trim that off
+anyway because it's wasted space in recordings"); the speaker-limit measure also reading a note's first seconds, and
+Growl's 6 to 8 Hz closed as fixed (d474f2029), its note-start settle left to the output guard (3839 A). Then an
+every-note test (3837 A): every engine at its defaults plays every note of its range a quarter second each, held to a
+largest level jump between neighboring notes, tuning within a set number of cents, aliasing under a limit and the
+pitch limits, the amounts measured first and brought to the user, with the integration tests only. Each engine declares the range of notes it is made for, shown on
+its guide page and labeled "suggested range", the every-note test playing only within it, notes outside it playing as
+today (3838 A). A window test may open a demo of examples/ as its input (3836 B, the user: "it's okay to use examples in
+tests").
 
 First once the synthesis notes have left git's history (3743 A to 3746 B): every comment that says what a module is
 modeled on, inspired by or "after" removed, a credit of an open-source project with its license kept as only what was
