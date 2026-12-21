@@ -46,12 +46,13 @@ const WHOLE_PIXEL: f64 = 1.0;
 const GROOVES: &str = "Grooves";
 const ADDED_ITEMS: usize = 24;
 
-/// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
-/// what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
+/// The words of the glass's cursor and of the sidebar's, whether the glass's is in view inside the area it scrolls in,
+/// whether the sidebar's row is in view inside the list's area, what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
 /// are in the filter box, and the action of the top bar's or the foot's button they are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
 pub(crate) struct UiCursorWords {
     pub(crate) text: Option<String>,
+    pub(crate) is_in_view: bool,
     pub(crate) sidebar: Option<String>,
     is_sidebar_in_view: bool,
     pub(crate) mode: Option<String>,

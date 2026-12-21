@@ -515,9 +515,6 @@ async function settled(): Promise<void> {
   await Promise.all(slides.map((animation) => animation.finished));
 }
 
-/** The words of whatever the cursor is on, on the glass and in the sidebar, whether the sidebar's is in view inside
- * the area its list scrolls in, and what the mode icon under the icons' cursor says under the pointer, where the keys
- * are on the icons; whether the keys are on the group's name, and whether the filter box has the caret. */
 /** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the info bar
  * shows a refusal. */
 function field(label: string): object {
@@ -530,6 +527,10 @@ function field(label: string): object {
   };
 }
 
+/** The words of whatever the cursor is on, on the glass and in the sidebar, whether the glass's is in view inside the
+ * area it scrolls in, where it stands in one, and the sidebar's inside the area its list scrolls in, and what the mode
+ * icon under the icons' cursor says under the pointer, where the keys are on the icons; whether the keys are on the
+ * group's name, and whether the filter box has the caret. */
 function cursor(): object {
   const row = document.querySelector('.sidebar-list .cursor');
   const area = row?.closest(`.${SCROLL_AREA}`);
@@ -537,8 +538,11 @@ function cursor(): object {
   const mode = document.querySelector<HTMLElement>('.modes .cursor')?.title ?? null;
   const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
   const cell = grid?.querySelector<HTMLElement>('.cursor');
+  const shown = shownGlass()?.querySelector('.cursor');
+  const shownArea = shown?.closest(`.${SCROLL_AREA}`);
   return {
-    text: words(shownGlass()?.querySelector('.cursor')),
+    text: words(shown),
+    is_in_view: shown && shownArea ? isInside(shown.getBoundingClientRect(), shownArea.getBoundingClientRect()) : true,
     arrange_cell:
       grid && cell
         ? {

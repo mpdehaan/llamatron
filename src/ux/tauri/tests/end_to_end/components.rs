@@ -24,10 +24,11 @@ use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
 use serde_json::Value;
 
-use crate::constants::{ENTER, RIGHT, UNDO};
+use crate::constants::{DOWN, ENTER, RIGHT, UNDO};
+use crate::lists::UiCursorWords;
 use crate::tour::UiTour;
 use crate::window::UiShown;
-use crate::UiDoorStep;
+use crate::{UiDoorStep, UiMarkScroll, UiScrolledPlace};
 
 /// The keys that open Help on its keys list, close what is open and move right, by the web engine's names.
 const HELP_KEY: &str = "F1";
@@ -40,6 +41,11 @@ const SONGS_PICTURE: &str = "Songs dropdown";
 const KEYS_LIST_PICTURE: &str = "Help keys list";
 const EXPORT_PICTURE: &str = "Export dialog";
 const PLAYING_STOP: &str = "Arrange playing";
+/// The part whose tab stands its columns in two rows, taller than the glass at the window's least size; more presses of
+/// Down than its tab has fields from its top to its foot; and the end of its stop's name at that size.
+const TWO_ROWS_PART: &str = "Drone";
+const DOWN_TO_THE_FOOT: usize = 30;
+const LEAST_SIZE_STOP: &str = "least size";
 
 /// One part's stop: the track it is chosen on, by its kind and name, the tab, the label of the field that chooses it,
 /// its choice, and whether the field already holds it.
@@ -273,11 +279,32 @@ fn every_part_shows_its_settings(tour: &mut UiTour) {
         let name = format!("{} {} {}", stop.track.kind, stop.field, stop.choice);
         let shown = tour.stop_named(&name).shown;
         tour.expect(shown.text.contains(&stop.choice), format!("{stop:?} shows {shown:?}"));
+        if stop.choice == TWO_ROWS_PART {
+            a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(tour, &name);
+        }
         if !stop.is_current {
             tour.press(&[UNDO]);
         }
     }
     let _: Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// At the window's least size, a tab taller than its glass shows the tab box's scroll mark, whose block dragged scrolls
+/// it; Down to the tab's foot keeps the cursor in view, pictured there.
+fn a_tab_taller_than_its_glass_scrolls_by_its_mark_the_cursor_in_view(
+    tour: &mut UiTour,
+    name: &str,
+) {
+    tour.at_least_size(|tour| {
+        let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
+        let scrolled: UiMarkScroll = tour.ask(&down);
+        let is_shown = scrolled.overflows && scrolled.is_right();
+        tour.expect(is_shown, format!("{name}'s tab box's scroll mark: {scrolled:?}"));
+        tour.press(&[DOWN; DOWN_TO_THE_FOOT]);
+        let cursor: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
+        tour.expect(cursor.is_in_view, format!("{name}'s cursor at the foot: {cursor:?}"));
+        tour.picture_named(&format!("{name} {LEAST_SIZE_STOP}"));
+    });
 }
 
 /// From Arrange: pictures of the songs dropped down, Help's keys list and the Export dialog, each closed by ESC; and
