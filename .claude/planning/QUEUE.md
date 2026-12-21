@@ -8,6 +8,9 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
+Then, for the next synth lane free: Grain made audible (SYN-184); Asheville's sub levels and sine waves (SYN-185);
+levels that follow how loud they sound (SYN-186).
+
 Next for the first lane free: the Low-pass gate type removed from the Filter and the Amp, the Vactrol envelope and the
 photocell kept (3686 A); no older set is converted (3687, the user); the one demo using it, Zap swing kapow
 (examples/mashups/electronic/zap_swing_kapow.yml), deleted with every page and recorded answer naming it (3688, the
