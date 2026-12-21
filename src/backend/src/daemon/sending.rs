@@ -392,6 +392,7 @@ mod tests {
             kind: NOTE_ON,
             number: PITCH,
             value: VELOCITY,
+            words_line: None,
         };
         for request in [
             LiveRequest::Open(setup),

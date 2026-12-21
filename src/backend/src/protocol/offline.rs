@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::dsp::PlaySeed;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::protocol::FluidSetup;
 
@@ -38,6 +39,8 @@ pub struct ScheduledNote {
     pub instrument: usize,
     pub pitch: f64,
     pub velocity: f64,
+    /// The line of Words a bar line starts, which only a speech synth says, on the note that says it.
+    pub words_line: Option<SaidLine>,
 }
 
 /// A MIDI message for FluidSynth, timed in seconds from zero: its status and two data bytes.

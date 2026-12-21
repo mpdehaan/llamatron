@@ -24,7 +24,7 @@ pub(crate) fn played_keys(pairs: Vec<(&str, Data)>, pitches: &[f64], bend: f64) 
         .iter()
         .map(|pitch| {
             let mut state = OscillatorState::default();
-            part.begin(&mut state, *pitch);
+            part.begin(&mut state, *pitch, None);
             part.choose_band(&mut state, *pitch, 0.0);
             state
         })

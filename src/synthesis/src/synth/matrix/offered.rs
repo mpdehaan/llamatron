@@ -6,6 +6,7 @@
 
 use std::sync::OnceLock;
 
+use llamatron_core::data::Data;
 use llamatron_strings::{fill, named, synths};
 
 use super::text::{MSG_NONE, MSG_SLOT_OFFER};
@@ -30,12 +31,14 @@ impl SourceOffer {
     }
 }
 
-/// A destination a part offers: its word, its name, and what it moves, as a source offer is.
+/// A destination a part offers: its word, its name, and what it moves, as a source offer is; and, where the part offers
+/// it only as its settings stand, such as a gauge of one Mode, whether its spec offers it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DestinationOffer {
     word: &'static str,
     name: &'static str,
     moves: Destination,
+    offered_by: Option<fn(&Data) -> bool>,
 }
 
 impl DestinationOffer {
@@ -44,7 +47,16 @@ impl DestinationOffer {
         name: &'static str,
         moves: Destination,
     ) -> DestinationOffer {
-        DestinationOffer { word, name, moves }
+        DestinationOffer { word, name, moves, offered_by: None }
+    }
+
+    /// The offer, made only where the part's spec says so.
+    pub(crate) const fn offered_when(self, offered_by: fn(&Data) -> bool) -> DestinationOffer {
+        DestinationOffer { offered_by: Some(offered_by), ..self }
+    }
+
+    fn is_offered_by(&self, part: &Data) -> bool {
+        self.offered_by.is_none_or(|offered_by| offered_by(part))
     }
 }
 
@@ -142,6 +154,16 @@ impl OfferTable {
             Offered { word, name, what: each.moves.in_slot(place) }
         });
         OfferTable { sources: sources.collect(), destinations: destinations.collect() }
+    }
+
+    /// A part's offers in a place as its spec stands: its destinations that the spec does not offer left out.
+    pub(crate) fn spelled_for(offers: &MatrixOffers, at: OfferPlace, part: &Data) -> OfferTable {
+        let mut table = OfferTable::spelled(offers, at);
+        let kept = offers.destinations.iter().map(|each| each.is_offered_by(part));
+        let destinations = table.destinations.into_iter().zip(kept);
+        table.destinations =
+            destinations.filter(|(_, is_kept)| *is_kept).map(|(offer, _)| offer).collect();
+        table
     }
 
     /// Every word the table holds, sources and destinations.

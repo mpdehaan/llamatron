@@ -121,11 +121,11 @@ impl SoundTabs<'_> {
         tab
     }
 
-    /// The Oscillators tab: the type, Voices and Glide over the oscillators' settings, or, for a kit,
+    /// The Oscillators tab: the type, Voices and Glide, or Pitch glide, over the oscillators' settings, or, for a kit,
     /// its voices.
     fn oscillators_tab(&self, kit_voice: usize) -> PageTab {
         let mut top = self.type_rows(OSCILLATORS);
-        let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()];
+        let voice = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE.id().again(), GLIDE_SHAPE.id()];
         top.extend(self.sound_rows(&voice));
         let mut columns = self.kit_columns(kit_voice);
         columns.extend(self.part_columns(VoicePlace::Part(OSCILLATORS)));

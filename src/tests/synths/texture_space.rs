@@ -109,6 +109,7 @@ fn after_the_note(
         pitch,
         velocity,
         hit: None,
+        words_line: None,
     };
     let (note_ends, raised_at) = (0.2, 0.5);
     engine.schedule(event(0.0, NOTE_ON, PITCH, VELOCITY * MAX_VELOCITY));

@@ -70,6 +70,7 @@ fn played_with(before: &Instrument, after: Option<&Instrument>, chord: Chord) ->
         pitch,
         velocity,
         hit: None,
+        words_line: None,
     };
     let tenths = TEMPO * TEMPO_TENTHS;
     engine.schedule(event(0, TEMPO_COARSE, 0.0, (tenths / VALUE_PART) as f64));

@@ -9,11 +9,13 @@ use llamatron_math::Rational;
 use llamatron_midi::{control, midi_file, ALL_NOTES_OFF, ALL_SOUND_OFF};
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_synthesis::synth::oscillators::speech::SaidLine;
 
 use crate::clip::FinishedClip;
 use crate::error::Rendered;
 use crate::fades::gain_changes;
 use crate::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
+use crate::said_lines::line_notes;
 use crate::timing::{keyswitch_events, microseconds_a_quarter, timed_events, NoteEvent};
 
 pub const TICKS_PER_BEAT: i128 = 480;
@@ -41,6 +43,8 @@ pub struct SongEvent {
     pub kind: SongEventKind,
     pub number: i64,
     pub value: i64,
+    /// The line of Words a pass of a pattern starts, which only a speech synth says, on the note that says it.
+    pub words_line: Option<SaidLine>,
 }
 
 /// A fraction of a whole note in ticks, rounding once, so that times never drift.
@@ -54,6 +58,7 @@ pub fn time_signature_event(tick: i128, signature: &TimeSignature) -> SongEvent 
         kind: SongEventKind::TimeSignature,
         number: signature.beats(),
         value: signature.unit(),
+        words_line: None,
     }
 }
 
@@ -64,6 +69,7 @@ pub fn tempo_event(tick: i128, tempo: f64) -> SongEvent {
         kind: SongEventKind::SetTempo,
         number: 0,
         value: microseconds_a_quarter(tempo),
+        words_line: None,
     }
 }
 
@@ -148,17 +154,26 @@ pub enum Keyswitches {
     Unset,
 }
 
-/// A note's start, of a kind, and its end, as events from a start tick, none for a note of no length.
+/// A note's start, of a kind, and its end, as events from a start tick, none for a note of no length. A note saying a
+/// line of Words carries the line on both, so that only a speech synth hears either.
 fn note_events(note: &NoteEvent, kind: SongEventKind, start: i128) -> Vec<SongEvent> {
     let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
     if note_end <= note_start {
         return Vec::new();
     }
-    let number = note.midi_number;
+    let (number, words_line) = (note.midi_number, note.words_line);
     vec![
-        SongEvent { tick: note_start, kind, number, value: note.velocity },
-        SongEvent { tick: note_end, kind: SongEventKind::NoteOff, number, value: 0 },
+        SongEvent { tick: note_start, kind, number, value: note.velocity, words_line },
+        SongEvent { tick: note_end, kind: SongEventKind::NoteOff, number, value: 0, words_line },
     ]
+}
+
+/// The notes a clip's passes say its lines of Words on, as events from a start tick, which only what a track sounds
+/// reads: a file a DAW opens never holds them.
+fn line_events(clip: &FinishedClip, start: i128) -> Rendered<Vec<SongEvent>> {
+    let (notes, _) = timed_events(clip)?;
+    let lines = line_notes(clip, &notes);
+    Ok(lines.iter().flat_map(|line| note_events(line, SongEventKind::NoteOn, start)).collect())
 }
 
 /// A clip's notes, its keyswitch notes where asked, and its CC values as events from a start tick. A file a General MIDI
@@ -187,6 +202,7 @@ pub fn clip_events(
             kind: SongEventKind::ControlChange,
             number,
             value,
+            words_line: None,
         });
     }
     Ok(events)
@@ -279,13 +295,14 @@ pub struct TimedTrack {
     pub gains: Vec<(f64, f64)>,
 }
 
-/// A note's start, with its pitch and its velocity, or its end, with a velocity of 0, in seconds from the song's
-/// start.
+/// A note's start, with its pitch, its velocity and the line of Words it says, or its end, with a velocity of 0 and
+/// the same line, in seconds from the song's start.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimedNote {
     pub seconds: f64,
     pub pitch: i64,
     pub velocity: i64,
+    pub words_line: Option<SaidLine>,
 }
 
 /// The controls that end every note, and the one the real-time player marks a clip's start with.
@@ -302,6 +319,11 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
     let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
     // What a track sounds leaves out its keyswitches, which sound nothing.
     let mut events = track_events(grid, column, &starts, Keyswitches::Unset)?;
+    for (row, start) in grid.rows.iter().zip(&starts) {
+        if let Some(clip) = row.clip_of(column.id) {
+            events.extend(line_events(clip, ticks(*start))?);
+        }
+    }
     events.sort();
     let mut timed = TimedTrack {
         notes: Vec::new(),
@@ -327,10 +349,14 @@ pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<Timed
                     seconds: now,
                     pitch: event.number,
                     velocity: event.value,
+                    words_line: event.words_line,
                 });
             }
             SongEventKind::NoteOn | SongEventKind::NoteOff => {
-                timed.notes.push(TimedNote { seconds: now, pitch: event.number, velocity: 0 });
+                let words_line = event.words_line;
+                let ending =
+                    TimedNote { seconds: now, pitch: event.number, velocity: 0, words_line };
+                timed.notes.push(ending);
             }
             SongEventKind::ControlChange if ENDING_CONTROLS.contains(&event.number) => {
                 timed.endings.push(now);

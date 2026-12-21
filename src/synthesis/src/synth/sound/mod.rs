@@ -293,6 +293,12 @@ impl SynthSound {
         oscillators::offers_glide(&self.part_type(spec::OSCILLATORS)) && self.plays_one_note()
     }
 
+    /// Whether its notes always slide its sounding voice to their pitch, at a glide time shown as Pitch glide.
+    pub(crate) fn has_pitch_glide(&self) -> bool {
+        oscillators::glide_support(&self.part_type(spec::OSCILLATORS))
+            == oscillators::GlideSupport::PitchGlide
+    }
+
     /// Whether Env 2 reaches a filter it may be switched off from: it is on, and the filter does not take it apart.
     pub(crate) fn reaches_filter(&self) -> bool {
         let filter_unhooks = self.part_unhooks(SoundWords::FILTER, &DISCONNECT_FILTER);

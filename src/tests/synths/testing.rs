@@ -18,7 +18,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
-use llamatron_tests::sounds::{built_in, sent_spec, settings};
+use llamatron_tests::sounds::{built_in, sent_spec, settings, SAID_LINE_PLACE};
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
 pub(crate) const RATE: f64 = 48000.0;
@@ -29,7 +29,16 @@ pub(crate) const VELOCITY: f64 = 0.9;
 
 /// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
 pub(crate) fn first_note() -> NoteStart {
-    NoteStart { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
+    let words_line = SAID_LINE_PLACE;
+    NoteStart {
+        id: 1,
+        instrument: 0,
+        pitch: PITCH,
+        start: 0,
+        level: VELOCITY,
+        hit: None,
+        words_line,
+    }
 }
 
 pub(crate) const HELD_SECONDS: f64 = 0.5;
@@ -151,6 +160,7 @@ pub(crate) fn struck(pitch: f64) -> EngineEvent {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        words_line: None,
     }
 }
 

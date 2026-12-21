@@ -18,11 +18,11 @@ pub(crate) struct Glide {
 }
 
 impl Glide {
-    /// The glide a sound plays, taking no time where its oscillators' type offers none, whatever time its data holds
-    /// from another type.
+    /// The glide a sound plays, taking no time where its oscillators' type slides by none (neither Glide nor Pitch
+    /// glide), whatever time its data holds from another type.
     pub(crate) fn compiled(sound: &SynthSound, rate: f64) -> Self {
         let shape = sound.get(&GLIDE_SHAPE);
-        let is_offered = oscillators::offers_glide_of(&sound.part(OSCILLATORS));
+        let is_offered = oscillators::has_glide_time_of(&sound.part(OSCILLATORS));
         let milliseconds = if is_offered { sound.get(&GLIDE) } else { 0 };
         let seconds = milliseconds as f64 / MILLISECONDS_A_SECOND;
         Self { shape, samples: seconds * rate }

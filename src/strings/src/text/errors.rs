@@ -110,6 +110,8 @@ pub const ERR_NOT_TRUE_OR_FALSE: &str = "{name} must be true or false, got {valu
 pub const ERR_NOT_TEXT_VALUE: &str = "{name} must be text, got {value!r}";
 pub const ERR_NOT_A_LIST_OF_PLACES: &str = "{name} must be a list, each place blank or a value, got {value!r}";
 pub const ERR_NOT_LINES_OF_TEXT: &str = "{name} must be a list of lines of text, got {value!r}";
+/// A line of a pattern's Words that Speech cannot read, its line counted from 1 before the reading's refusal.
+pub const ERR_WORDS_LINE: &str = "line {number}, {value}";
 pub const ERR_SCENE_EXPECTED_SETTINGS: &str = "expected scene settings";
 /// A value of another kind than its setting holds, handed to the setting's row.
 pub const ERR_WRONG_KIND_OF_VALUE: &str = "expected a value of the setting's own kind";

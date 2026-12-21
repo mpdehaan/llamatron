@@ -2,11 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A run across the written-out scenes: where a generator's starts, as its Restart says, how far into it a scene is,
-//! and how long it lasts.
+//! how long it lasts, and the clips a track played in it since its scene was launched.
+
+use std::rc::Rc;
 
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::GeneratorRestart;
+use llamatron_model::objects::ids::TrackId;
 
+use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::realizer::{SceneRepeat, SongRealizer};
 
@@ -53,6 +57,19 @@ impl<'a> SongRealizer<'a> {
             offset = offset + self.scene_length(written)?;
         }
         Ok(offset)
+    }
+
+    /// The clips a track played in the plays of a scene before this one since the scene was launched, in order: its
+    /// earlier repeats, none on its first play.
+    pub(crate) fn clips_since_launch(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: TrackId,
+    ) -> Rendered<Vec<Rc<Clip>>> {
+        let launched = self.run_start(scene, Some(GeneratorRestart::OnNewScene));
+        let earlier = &self.scenes[launched..(scene.number - 1) as usize];
+        let clips = earlier.iter().map(|written| self.realized_clip(written, track));
+        Ok(clips.collect::<Rendered<Vec<_>>>()?.into_iter().flatten().collect())
     }
 
     /// How long a generator's whole run lasts: the clip, every play of the scene in a row, or the whole song.

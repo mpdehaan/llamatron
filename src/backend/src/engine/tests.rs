@@ -99,7 +99,16 @@ fn gliding_one_voice() -> Box<Patch> {
 
 fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
     let velocity = VELOCITY;
-    EngineEvent { sample, order: 0, kind, instrument: 0, pitch, velocity, hit: None }
+    EngineEvent {
+        sample,
+        order: 0,
+        kind,
+        instrument: 0,
+        pitch,
+        velocity,
+        hit: None,
+        words_line: None,
+    }
 }
 
 /// Whether Env 2 reaches the filter's cutoff, as the sound's Disconnect filter says.
@@ -574,12 +583,14 @@ fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize
 const RISE_HAIR: f32 = 2e-4;
 
 /// Every oscillator type that plays one voice where its Voices is one, by its defaults, or at settings whose every cycle
-/// is alike: not a type that plays every key held.
+/// is alike: not a type that plays every key held, nor one that says Words, whose voice a bar line starts and its notes
+/// only steer (its own tests in `src/tests/synths/speech.rs` hold how its notes move it).
 fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
-    use llamatron_synthesis::synth::oscillators::{self, Polyphony};
+    use llamatron_synthesis::synth::oscillators::{self, Polyphony, Suitability};
     oscillators::REGISTRY
         .iter()
         .filter(|entry| entry.plays.has_voices() && entry.plays != Polyphony::Keys)
+        .filter(|entry| entry.range != Suitability::Speech)
         .map(|entry| (entry.name, steady_spec(entry.part)))
         .collect()
 }
@@ -596,7 +607,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
         let steady = match name {
             spec::TONE => spec::TONE_A.into(),
-            spec::SPREAD | spec::SUB => Data::whole(0),
+            spec::SPREAD | spec::SUB | spec::BREATH => Data::whole(0),
             spec::OSC2_ON | spec::OSC3_ON => false.into(),
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),

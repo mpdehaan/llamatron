@@ -114,6 +114,7 @@ fn heard_in_play(sound: &Data, notes: &[(f64, i64)], seed: PlaySeed) -> KitStere
             pitch,
             velocity: VELOCITY,
             hit: hits.hit(&struck, RATE),
+            words_line: None,
         });
     }
     let mut heard =

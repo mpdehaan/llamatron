@@ -30,7 +30,7 @@ use std::ops::Range;
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::{
-    PlaySeed, Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
+    PlaySeed, Random, CENTS_A_SEMITONE, FIRST_TEMPO, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
 };
 use llamatron_synthesis::effects::chain::EffectChain;
 use llamatron_synthesis::effects::knobs::UNMOVED;
@@ -245,6 +245,15 @@ impl Patch {
         }
     }
 
+    /// Whether the instrument says lines of Words, each started by a pass of a pattern, its notes only steering its
+    /// pitch (SYN-37.16).
+    pub(crate) fn says_words(&self) -> bool {
+        match &self.sound {
+            CompiledSound::Modular(modular) => modular.oscillator.says_words(),
+            CompiledSound::Drums(..) => false,
+        }
+    }
+
     /// Whether a note rings past its end, by an envelope of its oscillator's own.
     pub(crate) fn rings_out(&self) -> bool {
         match &self.sound {
@@ -299,7 +308,8 @@ impl Patch {
             voice.envelopes[place] =
                 modular.envelopes[place].start(&mut modular.memory[place], voice.level, seconds);
         }
-        modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
+        let words_line = voice.oscillator.words_line;
+        modular.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
         modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
         modular.newest = voice.id;
@@ -315,7 +325,8 @@ impl Patch {
         let (new, old) = (self.sound.modular(), from.sound.modular());
         new.oscillator.carry(&mut voice.oscillator);
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
-            new.oscillator.begin(&mut voice.oscillator, voice.pitch);
+            let words_line = voice.oscillator.words_line;
+            new.oscillator.begin(&mut voice.oscillator, voice.pitch, words_line);
             let began = voice.start as f64 / self.rate;
             new.oscillator.free_run(&mut voice.oscillator, voice.random, began);
         }
@@ -733,6 +744,12 @@ impl Patch {
         self.tempo = Some(tempo);
         self.lfos.set_tempo(tempo);
         self.effects.set_tempo(tempo);
+    }
+
+    /// The song's tempo as last sent, in quarter notes a minute, or the first tempo until one is, which a speech
+    /// synth's line is fitted to its pass by.
+    pub(crate) fn tempo(&self) -> f64 {
+        self.tempo.unwrap_or(FIRST_TEMPO)
     }
 
     /// Move the knobs of the effects that offer the Mod Matrix some, by the newest note's routes and by the whole

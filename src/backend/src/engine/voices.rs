@@ -34,12 +34,22 @@ impl AudioEngine {
         patch.playing = playing;
         match event.kind {
             NOTE_ON => self.note_on(event),
-            NOTE_OFF => self.release_pitch(instrument, event.pitch, event.sample),
+            // A speech synth's line ends once it is said whole, whatever its notes do, and the end of a note saying a
+            // line is no other instrument's (SYN-37.15).
+            NOTE_OFF if !self.says_words(instrument) && event.words_line.is_none() => {
+                self.release_pitch(instrument, event.pitch, event.sample);
+            }
+            NOTE_OFF => {}
             ALL_OFF => self.end_every_note(instrument, event.sample),
             FADE_COARSE => self.instrument_gains[instrument].set_coarse(event.velocity),
             FADE_FINE => self.instrument_gains[instrument].set_fine(event.velocity),
             _ => self.tell_instrument(&event),
         }
+    }
+
+    /// Whether an instrument in its place says lines of Words.
+    fn says_words(&self, instrument: usize) -> bool {
+        self.instruments[instrument].as_ref().is_some_and(|patch| patch.says_words())
     }
 
     /// Release an instrument's held notes of a pitch at a sample, or a moment later where its notes that touch are one
@@ -139,6 +149,12 @@ impl AudioEngine {
         if patch.drums().is_some() && event.hit.is_none() {
             return;
         }
+        // A line of Words starts only a speech synth's voice, which every other note only steers (SYN-37.15).
+        match (patch.says_words(), event.words_line) {
+            (true, None) => return steer_lines(patch, playing, &event),
+            (false, Some(_)) => return,
+            _ => {}
+        }
         if is_above_lower_note(patch, playing, &event) {
             self.throw_away_hit(event.hit.take());
             return;
@@ -159,6 +175,7 @@ impl AudioEngine {
             start: event.sample,
             level: event.velocity / MAX_VELOCITY,
             hit: event.hit.take(),
+            words_line: event.words_line.map(|said| said.spoken(patch.tempo())),
         });
         voice.keys_down = keys_down_at(playing, event.sample);
         let Some(mut voice) = take_over_voice(patch, playing, voice) else {
@@ -360,6 +377,14 @@ fn is_above_lower_note(patch: &Patch, playing: &VoiceList, event: &EngineEvent) 
         && playing.iter().any(|voice| {
             voice.start == event.sample && voice.pitch <= event.pitch && voice.cut_at.is_none()
         })
+}
+
+/// Steer a speech synth's lines being said to a note's pitch, at the instrument's Glide time, mid-word where it falls
+/// there: its notes say nothing of their own (SYN-37.15).
+fn steer_lines(patch: &mut Patch, playing: &mut VoiceList, event: &EngineEvent) {
+    for voice in playing.iter_mut().filter(|voice| voice.cut_at.is_none()) {
+        patch.slide_to(voice, event.pitch, event.sample);
+    }
 }
 
 /// A tone restruck in a voice it takes over: a one-voice instrument's sounding voice in place, or, where every voice

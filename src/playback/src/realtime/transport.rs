@@ -28,7 +28,6 @@ use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::music::SetMusic;
-use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
@@ -46,7 +45,7 @@ use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player,
 use crate::realtime::score::PlayableSong;
 use crate::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
 use crate::sound_spec::{
-    fluid_channel_effects, mixers_spec, sound_seed, synth_spec, FluidChannels,
+    fluid_channel_effects, mixers_spec, sound_seed, synth_spec, FluidChannels, SetGiven,
 };
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
@@ -810,7 +809,7 @@ fn sounds(
         };
         let key = (route.port.clone(), route.channel);
         if !found.iter().any(|(held_key, _): &RouteSound| *held_key == key) {
-            found.push((key, synth_spec(held, drums_from(document.setlist()))?));
+            found.push((key, synth_spec(held, SetGiven::of(document.setlist(), held))?));
         }
     }
     Ok(found)
@@ -886,6 +885,7 @@ fn program_changes(
             value: 0,
             tag: ClipTag { scene: EDIT_SCENE, track: *track, play: 0 },
             switch: false,
+            words_line: None,
         });
     }
     changes

@@ -380,7 +380,7 @@ mod tests {
         let part = oscillators::compiled(&Data::Map(spec), RATE);
         let mut state = OscillatorState::default();
         let (random, seconds) = (0.0, 0.0);
-        part.begin(&mut state, pitch);
+        part.begin(&mut state, pitch, None);
         part.free_run(&mut state, random, seconds);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for _ in 0..SECOND + SECOND {

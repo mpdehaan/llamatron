@@ -104,6 +104,7 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         pitch,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        words_line: None,
     };
     engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
     engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));
@@ -129,8 +130,9 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
 }
 
 /// The settings tried apart from the rest: a list of steps, what one note leaves the next, Drone's joining of notes
-/// that touch (`synths/drone.rs`), Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`), and
-/// the drum's knobs, which a hit renders apart.
+/// that touch (`synths/drone.rs`), Growl's Duo, which acts only with two keys held (`synths/growl_oscillator.rs`),
+/// Speech's Note trigger, which changes what each note of a pattern says (`synths/speech.rs`), and the drum's knobs,
+/// which a hit renders apart.
 fn tried_apart(part_type: &str, setting: &str) -> bool {
     matches!(
         (part_type, setting),
@@ -138,6 +140,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (spec::VACTROL, spec::MEMORY)
             | (drone::NAME, drone::GATE)
             | (growl::NAME, growl::DUO)
+            | (spec::SPEECH, spec::NOTE_TRIGGER)
             | (spec::DRUM, _)
     )
 }
@@ -500,6 +503,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             pitch,
             velocity: VELOCITY * MAX_VELOCITY,
             hit: None,
+            words_line: None,
         };
         engine.schedule(note(0, llamatron_backend::constants::wire::event::NOTE_ON, first));
         engine.schedule(note(held, llamatron_backend::constants::wire::event::NOTE_ON, second));

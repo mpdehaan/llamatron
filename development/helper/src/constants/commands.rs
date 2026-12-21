@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of the comparison steps, and of the messages playback sends the backend that share them.
 
+/// The line of Words every note the headroom's measure plays says, the only one its sound holds, which only a speech
+/// synth reads.
+pub(crate) const SAID_LINE: &str = "hello";
 pub(crate) const EDITS: &str = "edits";
 pub(crate) const IMPORT: &str = "import";
 pub(crate) const LAYOUT: &str = "layout";

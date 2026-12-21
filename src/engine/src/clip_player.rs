@@ -19,11 +19,13 @@ use llamatron_model::objects::generators::musician::TUNE_FROM;
 use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::{scene, setlist, track};
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
+use llamatron_synthesis::synth::oscillators::speech::SpeechCue;
 
 use crate::chord_source::ChordSource;
 use crate::clip::{Clip, ControlChange};
@@ -46,11 +48,13 @@ use crate::pattern_plays::{PatternPlay, PatternPlays};
 use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
 use crate::registers::{draw_place, DrawAccess};
+use crate::said_lines::{count_said, line_cues, Cueing, LineCue, PassCounts, WordsLines};
 use crate::shapes::{
     shape_values, ClipLoudness, ClipShapes, PlacedRamp, PlacedShape, PlacedVelocity, ShapeParts,
     StoredLoudness, PLACED_SHAPES, SHAPES,
 };
 use crate::sound::Playable;
+use crate::timing::note_starts;
 
 const PROBABILITY_SEED: &str = "{seed}/{scene}/{track}";
 const DIRECTION_SEED: &str = "{seed}/{scene}/{track}/direction";
@@ -158,7 +162,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let fades = if counting { Vec::new() } else { self.fades(&plays, end)? };
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
         let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
-        let finished = Clip {
+        let mut finished = Clip {
             name: Some(self.clip_slot.display_name()),
             sounds,
             scale,
@@ -170,8 +174,34 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             keyswitches,
             fades,
             plays: PatternPlays(plays),
+            lines: Vec::new(),
         };
+        if !counting {
+            finished.lines = self.line_cues(&finished, end)?;
+        }
         Ok(finished)
+    }
+
+    /// The pieces of Words each pass of the clip says, as the track's sound cues them, the count going on from those
+    /// the track said in the scene's plays before this one since the scene was launched.
+    fn line_cues(&self, clip: &Clip, clip_end: Rational) -> Rendered<Vec<LineCue>> {
+        let setlist = self.realizer.setlist();
+        let cue =
+            self.instrument()?.map_or(SpeechCue::EachPass, |found| Sound::of(found).speech_cue());
+        let note_starts = match cue {
+            SpeechCue::EachPass => Vec::new(),
+            SpeechCue::EachNote => note_starts(clip)?,
+        };
+        let words_of = |name: &str| WordsLines {
+            first: setlist.first_words_line(name, cue),
+            count: setlist.words_line_count(name, cue),
+        };
+        let mut before = PassCounts::new();
+        for earlier in self.realizer.clips_since_launch(self.scene, self.track)? {
+            count_said(&mut before, &earlier.plays.0, &earlier.lines);
+        }
+        let cueing = Cueing { cue, note_starts, before };
+        Ok(line_cues(&clip.plays.0, clip_end, words_of, &cueing))
     }
 
     /// The fades the clip plays with: its scene's across the scene's whole play, every repeat together, and those of

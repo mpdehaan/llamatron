@@ -38,6 +38,7 @@ fn played_as(number: usize, seed: PlaySeed) -> Vec<f32> {
         pitch: PITCH,
         velocity: VELOCITY * MAX_VELOCITY,
         hit: None,
+        words_line: None,
     });
     let (mut left, mut right) = (vec![0.0; CHUNK * CHUNKS], vec![0.0; CHUNK * CHUNKS]);
     for (place, (left, right)) in left.chunks_mut(CHUNK).zip(right.chunks_mut(CHUNK)).enumerate() {

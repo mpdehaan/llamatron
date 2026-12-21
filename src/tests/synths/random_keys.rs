@@ -109,7 +109,16 @@ fn with_and_without_vactrols(types: PatchTypes) -> Vec<WalkedPatch> {
 
 /// An event for the first instrument at a sample: its kind, and its pitch and velocity, or a CC's number and value.
 fn event(sample: i128, kind: i64, pitch: f64, velocity: f64) -> EngineEvent {
-    EngineEvent { sample: sample as i64, order: 0, kind, instrument: 0, pitch, velocity, hit: None }
+    EngineEvent {
+        sample: sample as i64,
+        order: 0,
+        kind,
+        instrument: 0,
+        pitch,
+        velocity,
+        hit: None,
+        words_line: None,
+    }
 }
 
 /// The keys pressed, each a note's start and end, in the order they come.

@@ -14,6 +14,7 @@ impl PatternWords {
     pub const VOICES: &'static str = "voices";
     pub const DIRECTION: &'static str = "direction";
     pub const GROUP: &'static str = "group";
+    pub const WORDS: &'static str = "words";
     /// The scale length a pattern was written for, which files saved before 1.1.24 may carry and only their migration
     /// reads.
     pub const SCALE_LENGTH: &'static str = "scale_length";

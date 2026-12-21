@@ -18,6 +18,7 @@ pub mod shown;
 #[cfg(test)]
 mod tests;
 pub mod uses;
+mod words;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};

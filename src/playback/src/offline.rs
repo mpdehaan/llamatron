@@ -31,7 +31,6 @@ use llamatron_midi::{
 };
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
@@ -40,7 +39,7 @@ use crate::constants::environment;
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{fade_parts, tempo_parts, TrackOutput};
 use crate::realtime::transport::{fluid_channels, fluidsynth_port, routes};
-use crate::sound_spec::{mixers_spec, sound_seed, synth_spec};
+use crate::sound_spec::{mixers_spec, sound_seed, synth_spec, SetGiven};
 
 /// Where install_fluidsynth.sh puts FluidSynth, the Apple Silicon Homebrew's and then an Intel Mac's, and its SoundFont.
 const HOMEBREW_FLUIDSYNTHS: [&str; 2] =
@@ -117,7 +116,8 @@ pub fn render_song(
         if !instrument.is_built_in() {
             continue;
         }
-        let spec = synth_spec(instrument, drums_from(setlist)).map_err(ValueError::into_message)?;
+        let given = SetGiven::of(setlist, instrument);
+        let spec = synth_spec(instrument, given).map_err(ValueError::into_message)?;
         if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
             built_in.push((spec, timed));
         }
@@ -383,7 +383,8 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
             midi.push(at(*start, CONTROL_CHANGE, i64::from(PAN_CONTROL), pan));
         }
     }
-    for note in &timed.notes {
+    // A note saying a line of Words is a speech synth's alone.
+    for note in timed.notes.iter().filter(|note| note.words_line.is_none()) {
         let kind = if note.velocity == 0 { NOTE_OFF_STATUS } else { NOTE_ON_STATUS };
         midi.push(at(note.seconds, kind, note.pitch, note.velocity));
     }
@@ -403,7 +404,7 @@ fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
 }
 
 /// A track's clip starts, notes, endings, tempos and fades' gains as the backend takes notes: seconds, kind,
-/// instrument, pitch and velocity.
+/// instrument, pitch and velocity, and a note's start the line of Words it says.
 fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
     let note = |seconds: f64, kind: i64, pitch: i64, velocity: i64| ScheduledNote {
         seconds,
@@ -411,13 +412,15 @@ fn offline_notes(instrument: usize, timed: &TimedTrack) -> Vec<ScheduledNote> {
         instrument,
         pitch: pitch as f64,
         velocity: velocity as f64,
+        words_line: None,
     };
     let song_start = 0.0;
     let mut notes = vec![note(song_start, PLAY_STARTED, 0, 0)];
     notes.extend(timed.scene_starts.iter().map(|when| note(*when, SCENE_STARTED, 0, 0)));
     for timed_note in &timed.notes {
         let kind = if timed_note.velocity == 0 { NOTE_OFF } else { NOTE_ON };
-        notes.push(note(timed_note.seconds, kind, timed_note.pitch, timed_note.velocity));
+        let struck = note(timed_note.seconds, kind, timed_note.pitch, timed_note.velocity);
+        notes.push(ScheduledNote { words_line: timed_note.words_line, ..struck });
     }
     notes.extend(timed.endings.iter().map(|when| note(*when, ALL_OFF, 0, 0)));
     notes.extend(

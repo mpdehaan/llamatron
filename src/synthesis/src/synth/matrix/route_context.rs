@@ -78,9 +78,15 @@ impl RouteContext {
                 .collect(),
         };
         let held_oscillators = sound.part_type(spec::OSCILLATORS);
+        let held_part = sound.part(spec::OSCILLATORS);
         for entry in oscillators::REGISTRY {
-            let names = OfferTable::spelled(&entry.part.offers, OfferPlace::Whole).words();
-            let offered = if entry.name == held_oscillators { names.clone() } else { Vec::new() };
+            let offers = &entry.part.offers;
+            let names = OfferTable::spelled(offers, OfferPlace::Whole).words();
+            let offered = if entry.name == held_oscillators {
+                OfferTable::spelled_for(offers, OfferPlace::Whole, &held_part).words()
+            } else {
+                Vec::new()
+            };
             around.oscillators.add_offered(names, offered);
         }
         for number in 1..=modulators::LFO_COUNT {
@@ -184,4 +190,36 @@ fn envelope_type(sound: &SynthSound, part: &str) -> Option<&'static str> {
     let held = sound.part_type(part);
     let entry = envelopes::REGISTRY.iter().find(|entry| entry.name == held)?;
     entry.part.map(|part| part.shown_name)
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+
+    /// A sound whose oscillators are Speech in a Mode.
+    fn speech_in(mode: &str) -> SynthSound {
+        let part = Data::map_of(vec![
+            (spec::TYPE, Data::text(spec::SPEECH)),
+            (spec::MODE, Data::text(mode)),
+        ]);
+        SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, part)]))
+    }
+
+    /// A route offers Speech's Buzz and Clock to move only with Toy chosen, and its Width only with the Computer,
+    /// each Mode's own gauges; Size, offered by both, stands in both.
+    #[test]
+    fn speech_offers_each_modes_own_gauges_only_in_that_mode() {
+        let nothing_held = "";
+        let (toy, computer) =
+            (RouteContext::of(&speech_in(spec::TOY)), RouteContext::of(&speech_in(spec::COMPUTER)));
+        for toys_own in [spec::BUZZ, spec::CLOCK] {
+            assert!(toy.offers(toys_own, nothing_held), "Toy offers {toys_own}");
+            assert!(!computer.offers(toys_own, nothing_held), "the Computer offers no {toys_own}");
+        }
+        assert!(computer.offers(spec::WIDTH, nothing_held), "the Computer offers Width");
+        assert!(!toy.offers(spec::WIDTH, nothing_held), "Toy offers no Width");
+        assert!(toy.offers(spec::SIZE, nothing_held) && computer.offers(spec::SIZE, nothing_held));
+    }
 }

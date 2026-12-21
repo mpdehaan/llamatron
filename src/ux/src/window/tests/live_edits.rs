@@ -6,9 +6,8 @@
 
 use llamatron_document::testing::found::track_named;
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::setlist::shown::drums_from;
 use llamatron_playback::realtime::transport::LIVE_SETTLE;
-use llamatron_playback::sound_spec::synth_spec;
+use llamatron_playback::sound_spec::{synth_spec, SetGiven};
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_MUTE_LABEL;
 
@@ -55,7 +54,8 @@ fn a_sound_edit_while_the_song_plays_is_heard_at_the_next_tick_without_rendering
     reader.tick();
     let document = &reader.window().session.document;
     let instrument = document.song().track_instrument(track).expect("the track's instrument");
-    let edited = synth_spec(instrument, drums_from(document.setlist())).expect("its sound");
+    let given = SetGiven::of(document.setlist(), instrument);
+    let edited = synth_spec(instrument, given).expect("its sound");
     assert_eq!(sent(&reader), Some(edited), "the edited sound is sent at the next tick");
     assert_ne!(sent(&reader), before);
     tick_past_settle(&mut reader);
