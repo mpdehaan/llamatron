@@ -107,19 +107,25 @@ fn hertz_of(samples: &[f64]) -> f64 {
     (times.len() - 1) as f64 * RATE / (last - first)
 }
 
-/// The frequency of a low note expected near a frequency, in hertz: its rises counted after a low pass an octave over
-/// the expected frequency has settled. The output's high pass at 20 Hz turns the phase of a fundamental under 30 Hz
-/// against its harmonics, so that the wave itself can rise through zero more than once a cycle; the low pass leaves
-/// the fundamental nearly alone, and a filter moves no steady wave's rises off its own frequency, so it cannot pull
-/// the reading.
-fn hertz_near(samples: &[f64], expected: f64) -> f64 {
+/// A note's sound expected near a frequency with its harmonics taken down, for its rises to be read: through a low
+/// pass an octave over the expected frequency, once the low pass has settled. The output's high pass at 20 Hz turns
+/// the phase of a low fundamental against its harmonics, so that the wave itself can rise through zero more than once
+/// a cycle (under 30 Hz), and its slope where it rises through zero bends, so that a rise placed between two samples
+/// moves from cycle to cycle (at 110 Hz by 0.031 samples); the low pass leaves the fundamental nearly alone, and a
+/// filter moves no steady wave's rises off its own frequency, so it cannot pull the reading.
+fn near_its_fundamental(samples: &[f64], expected: f64) -> Vec<f64> {
     let cutoff = OCTAVE * expected;
     let mut sections = BUTTERWORTH_FOUR_Q.map(|quality| Biquad::low_pass(cutoff, quality, RATE));
-    let smoothed: Vec<f64> = samples
+    let mut smoothed: Vec<f64> = samples
         .iter()
         .map(|sample| sections.iter_mut().fold(*sample, |passed, section| section.process(passed)))
         .collect();
-    hertz_of(&smoothed[(LOW_PASS_SETTLING_SECONDS * RATE) as usize..])
+    smoothed.split_off((LOW_PASS_SETTLING_SECONDS * RATE) as usize)
+}
+
+/// The frequency of a note expected near a frequency, in hertz, from the rises of its sound near its fundamental.
+fn hertz_near(samples: &[f64], expected: f64) -> f64 {
+    hertz_of(&near_its_fundamental(samples, expected))
 }
 
 /// How far one frequency stands above another, in cents.
@@ -971,7 +977,8 @@ fn cycle_changes(drift: i128, alone: usize) -> Vec<f64> {
         (growl::LEVEL1, whole(levels.0)),
         (growl::LEVEL2, whole(levels.1)),
     ];
-    let times = rises(&heard_for(&a_growl(&own), PITCH, CYCLES_SECONDS));
+    let heard = heard_for(&a_growl(&own), PITCH, CYCLES_SECONDS + LOW_PASS_SETTLING_SECONDS);
+    let times = rises(&near_its_fundamental(&heard, frequency_of(PITCH)));
     let lengths: Vec<f64> = times.windows(PAIR_LENGTH).map(|pair| pair[1] - pair[0]).collect();
     lengths.windows(PAIR_LENGTH).map(|pair| pair[1] - pair[0]).collect()
 }
