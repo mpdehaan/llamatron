@@ -119,9 +119,7 @@ fn insert_step_puts_in_no_step_past_the_most_an_arpeggio_holds() {
 #[test]
 fn a_double_click_on_arpeggio_opens_its_editor() {
     let mut reader = on_arpeggio_field();
-    // A double click arrives as the page sends it: its first click, then the second.
-    assert!(reader.click(MSG_ARPEGGIO_LABEL, UiClickCount::Single), "the field is clicked");
-    assert!(reader.click(MSG_ARPEGGIO_LABEL, UiClickCount::Double), "and clicked again");
+    assert!(reader.click(MSG_ARPEGGIO_LABEL, UiClickCount::Double), "the field is clicked twice");
     assert!(is_on_editor(&reader), "a double click opens the editor");
     reader.press(Key::Escape);
     assert!(!is_on_editor(&reader), "ESC goes back");

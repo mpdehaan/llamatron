@@ -200,7 +200,6 @@ fn more_generators_adds_by_a_opens_by_enter_and_takes_out_by_backspace() {
 fn a_double_click_on_a_typed_field_opens_its_box_as_enter_does() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click(TEST_SCENE, UiClickCount::Double));
-    assert!(reader.click(MSG_NAME_LABEL, UiClickCount::Single));
     assert!(reader.click(MSG_NAME_LABEL, UiClickCount::Double));
     let is_box = |reader: &UiDescriptionReader| {
         matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { text_box: Some(_), .. }))

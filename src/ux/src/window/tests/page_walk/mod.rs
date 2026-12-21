@@ -533,7 +533,6 @@ fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
         let change = walk.begin(format!("a double click on {place:?}"));
         let on_double = match walk.target(&place) {
             Some(target) => {
-                walk.click(target, UiClickCount::Single);
                 walk.click(target, UiClickCount::Double);
                 seen(walk, &change)
             }

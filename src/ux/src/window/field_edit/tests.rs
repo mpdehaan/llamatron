@@ -195,7 +195,6 @@ impl UiFieldEditWalk {
         let mut shut = Vec::new();
         for field in numbers.collect::<Vec<_>>() {
             self.window.go_back_to_page();
-            self.click(&field.name, UiClickCount::Single);
             self.click(&field.name, UiClickCount::Double);
             let is_box = matches!(
                 self.window.subwindow(),

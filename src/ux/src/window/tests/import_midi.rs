@@ -275,7 +275,6 @@ fn a_click_puts_the_cursor_on_a_field_and_a_double_click_opens_it() {
     let mut reader = import_dialog(test);
     assert!(reader.click_dialog_field(MSG_IMPORT_LONGEST, UiClickCount::Single));
     assert!(reader.is_dialog_cursor_on(MSG_IMPORT_LONGEST));
-    assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Single));
     assert!(reader.click_dialog_field(MSG_IMPORT_SONG_NAME, UiClickCount::Double));
     assert!(reader.type_in_box(TYPED_NAME), "the double click opens the name's box");
 }

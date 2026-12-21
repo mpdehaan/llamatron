@@ -210,7 +210,6 @@ fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
 fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_its_pattern() {
     let (lead, bass, intro) = ("lead", "bass", "intro");
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(lead, intro, UiClickCount::Single));
     assert!(reader.click_cell(lead, intro, UiClickCount::Double));
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     let asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { title, .. }) if title == MSG_PATTERN_FOR_CLIP_TITLE);
@@ -222,6 +221,21 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
     reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Double));
     assert!(reader.details().is_some());
+}
+
+/// A double click on a clip opens its page, and ESC comes back to Arrange with the cursor on the clip clicked, as a click
+/// puts the cursor on what it lands on.
+#[test]
+fn esc_from_a_page_a_double_click_opened_comes_back_to_arrange_on_the_clip_clicked() {
+    let (bass, intro) = ("bass", "intro");
+    let mut reader = UiDescriptionReader::new();
+    let clicked = reader.cell(bass, intro).expect("the bass clip of the intro");
+    assert_ne!(reader.cursor(), Some(clicked.clone()), "the cursor starts elsewhere");
+    assert!(reader.click_cell(bass, intro, UiClickCount::Double));
+    assert!(reader.details().is_some(), "the clip's page opens");
+    reader.press(Key::Escape);
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
+    assert_eq!(reader.cursor(), Some(clicked), "the cursor stands on the clip clicked");
 }
 
 /// The names a page must show of its object: a track or a scene by the name Arrange shows it by, the set's own page by

@@ -245,8 +245,8 @@ impl UiDescriptionReader {
         self.click_target(target, clicks)
     }
 
-    /// Click a target with the main button; false where there is none. One click is let go where it was pressed, as
-    /// the page sends it; the second of two is pressed alone, as the page starts no drag from it.
+    /// Click a target with the main button, once or twice, as the page sends it (`click_inputs`); false where there is
+    /// none.
     fn click_target(&mut self, target: Option<UiTargetId>, clicks: UiClickCount) -> bool {
         let Some(target) = target else {
             return false;
@@ -966,13 +966,15 @@ pub fn click_sidebar_row(window: &mut UiWindow, name: &str) {
     click_on(window, target, UiClickCount::Single);
 }
 
-/// The inputs the page sends for a click on a target, once or twice.
+/// The inputs the page sends for a click on a target, once or twice: one click pressed and let go where it was
+/// pressed; two, the first click whole and then the second pressed alone, as the page starts no drag from it.
 pub fn click_inputs(target: UiTargetId, clicks: UiClickCount) -> Vec<UiUserInput> {
-    let mut inputs = vec![press_on(target, clicks)];
-    if clicks == UiClickCount::Single {
-        inputs.push(drag_step(target, UiDragPhase::End, target));
+    let single =
+        [press_on(target, UiClickCount::Single), drag_step(target, UiDragPhase::End, target)];
+    match clicks {
+        UiClickCount::Single => single.to_vec(),
+        UiClickCount::Double => single.into_iter().chain([press_on(target, clicks)]).collect(),
     }
-    inputs
 }
 
 /// The inputs the page sends for one click whose pointer moves a little before it is let go, never leaving the target,

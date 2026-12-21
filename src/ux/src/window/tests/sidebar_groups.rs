@@ -253,7 +253,6 @@ fn a_double_click_on_a_groups_heading_asks_its_new_name() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Patterns"));
     let heading = section_heading(GROUP, SectionState::Open);
-    assert!(reader.click(&heading, UiClickCount::Single));
     assert!(reader.click(&heading, UiClickCount::Double), "the first click folds nothing");
     let asked = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, GROUP.into())]);
     assert_eq!(reader.subwindow_title(), Some(asked.as_str()));
