@@ -12,7 +12,10 @@ Then, for the next synth lane free: the Growl oscillator's character (SYN-180.9)
 levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped
 with the component they name (SYN-188). Then the chip oscillators (the user, 3732 A, every one approved): the table
 oscillators' level and bands (SYN-26), then SID closer to its chip (SYN-27), then Pocket closer to its chip (SYN-28),
-SID's Ring and synced triangle (SYN-90) and SID's envelope allocating nothing (SYN-100). Then the oscillators'
+SID's Ring and synced triangle (SYN-90) and SID's envelope allocating nothing (SYN-100). Then Drone's motion its own and its slow evolutions (SYN-31.23), its
+design and a drawing of the tab first, with whatever of 3766 to 3769 is agreed. Then Glitch1 made its own (SYN-146:
+one Wave gauge, Decay and Body, the Roll mode). Then Tape as glue (SYN-159), its new setting's name asked of the
+user before that part is built. Then the oscillators'
 character (SYN-96, the user: "lets put it in the queue"), each engine's values from its own notes and the general
 chapter (QUALITY_RESEARCH.md), never from Growl's; which engines beyond Basic and Oh3 it covers is asked first.
 
@@ -33,7 +36,17 @@ into their one caller (3750 A); the closed lists organized around the choice set
 ClosedSet renamed SettingChoices and moved beside ChoiceKind in core's choice.rs, each enum given one TABLE of case,
 file word (a named constant, 3748 C) and label from which its cases, words and labels are read, each enum beside the
 object whose setting offers it (objects/choices/ dissolved, as 2318 A says), and the few readers of a value's word
-going through its setting.
+going through its setting; every crate reaching a setting only through its declaration, never by its file key, code
+that builds an object's file data by hand (such as the pattern preview's clip) building the object instead (3754 A);
+pattern rows declared with the setting kinds plus the facts only a row has, their own value type gone (3756 A).
+Then the layer contracts (3784 A, scratch/reviews/code_size_analysis.md section 5's table): each crate's line in
+CODE.md gains what it offers and never lets out, its wording brought to the user before it is written; the check of
+crate lines refuses file-format paths outside the set crate and the importers, and `Data::` in the session, ux and
+drawing, once 3754 has removed today's uses.
+
+After the history rewrite: the rule files moved into .claude/rules/ (CODE, WORKFLOW, INTERFACE, TESTING from
+.claude/core/, and GLOSSARY from .claude/reference/, 3740 A; KEYMAP and COMMANDS stay), CLAUDE.md's imports replaced
+by one line, every path naming them moved, with the four faults the drafts found fixed (3752 B, 3742 B).
 
 Live edits, left open: Listen and the held keys hear a sound edit only after the 150 ms wait (gap 5b); the sweep test
 cannot hear a destination stepping at its part's control rate nor those unheard at the defaults (gap 8); Stringy and
@@ -519,11 +532,9 @@ mockup.
 - SYN-157 The reverbs closer to their units.
 - SYN-129 Ultrasawrus evolved into a wavetable synth.
 - SYN-158 MultiTap's Analog mode closer to the device.
-- SYN-159 Tape as glue.
 - SYN-169 BoxBlaster (its settings' names and mockup with the user first).
 - SYN-171 Shimmer (a scratch model, then its settings' names and mockup with the user).
 - SYN-168 A germanium fuzz (designed with the user first).
-- SYN-146 Glitch1 made its own.
 - SYN-145 Stereo Enhancer (designed with the user first).
 - SYN-106 An ensemble effect.
 - SYN-128 SyncDrum.
