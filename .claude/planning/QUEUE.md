@@ -38,7 +38,13 @@ file word (a named constant, 3748 C) and label from which its cases, words and l
 object whose setting offers it (objects/choices/ dissolved, as 2318 A says), and the few readers of a value's word
 going through its setting; every crate reaching a setting only through its declaration, never by its file key, code
 that builds an object's file data by hand (such as the pattern preview's clip) building the object instead (3754 A);
-pattern rows declared with the setting kinds plus the facts only a row has, their own value type gone (3756 A).
+pattern rows declared with the setting kinds plus the facts only a row has, their own value type gone (3756 A); the
+plain-value types down to two, Data only where a file is read or written and PlainValue above it, Plain gone with
+3756, TemplateValue and Number kept (3757 A). Then the set as one tree of objects of registered kinds (3789 A): one
+address type, one registry of kinds (each kind's file key, lists of children, page and sidebar list) and one walk
+for finding, renaming, copying, deleting, reading and writing, the five enums of kinds and the 13 address types
+replaced, the window's lists reading the registry; a large rewrite, designed and brought to the user first, with core's
+crate line changed for the tree's general types.
 Then the layer contracts (3784 A, scratch/reviews/code_size_analysis.md section 5's table): each crate's line in
 CODE.md gains what it offers and never lets out, its wording brought to the user before it is written; the check of
 crate lines refuses file-format paths outside the set crate and the importers, and `Data::` in the session, ux and
@@ -55,7 +61,9 @@ rule "a file holds one responsibility" read as "a part's declaration is one resp
 user before it is written (3790 A).
 
 After the history rewrite: the rule files moved into .claude/rules/ (CODE, WORKFLOW, INTERFACE, TESTING from
-.claude/core/, and GLOSSARY from .claude/reference/, 3740 A; KEYMAP and COMMANDS stay), CLAUDE.md's imports replaced
+.claude/core/, and GLOSSARY from .claude/reference/, 3740 A; KEYMAP and COMMANDS stay; SONG_WIZARD.md from
+.claude/features/ and EXAMPLES.md from .claude/format/, each with paths frontmatter loading it only for its own work,
+3741 A), CLAUDE.md's imports replaced
 by one line, every path naming them moved, with the four faults the drafts found fixed (3752 B, 3742 B).
 
 Live edits, left open: Listen and the held keys hear a sound edit only after the 150 ms wait (gap 5b); the sweep test
