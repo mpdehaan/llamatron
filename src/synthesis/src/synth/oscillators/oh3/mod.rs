@@ -15,7 +15,7 @@ use llamatron_strings::marks;
 
 use self::settings::AcidWave;
 pub(crate) use self::sound::*;
-use super::{built, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability};
+use super::{built, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::spec;
 use crate::{declared, Part};
 
@@ -50,6 +50,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::Oh3Oscillators>(),
     plays: Polyphony::OneVoice,
     range: Suitability::Bass,
+    suggested_range: Some(0..=127),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 0.6,

@@ -2,8 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the backend's tests share: the sample rate they play at, a second's and half a second's samples at it, the
-//! tones they play through a part, how far apart two renders of one sound are, and the limits a speaker's sake sets.
+//! tones they play through a part, how far apart two renders of one sound are, the limits a speaker's sake sets, and
+//! the readings of one played note.
 
+pub mod note_readings;
 pub mod speaker_limits;
 
 use std::f64::consts::TAU;
@@ -24,6 +26,13 @@ pub const TWO_SECONDS: usize = 96000;
 
 /// The decibels a render's difference is written in when two renders are the same to the last bit.
 pub const NO_DIFFERENCE: f64 = f64::NEG_INFINITY;
+
+/// The smallest energy a ratio is taken of, so that silence divides by nothing.
+pub(crate) const SMALLEST_ENERGY: f64 = 1e-30;
+
+/// The four terms of the Blackman-Harris window, each the weight of the cosine of its own multiple of the angle: its
+/// side lobes lie 92 dB under its peak.
+pub(crate) const BLACKMAN_HARRIS: [f64; 4] = [0.35875, -0.48829, 0.14128, -0.01168];
 
 /// A sine at a frequency and a level, at a sample of the tests' rate.
 pub fn sine(hertz: f64, level: f64, place: usize) -> f64 {

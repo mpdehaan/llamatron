@@ -19,7 +19,8 @@ use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
 use super::{
-    built, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability, FOOTAGES,
+    built, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+    FOOTAGES,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
@@ -198,6 +199,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::AshevilleOscillators>(),
     plays: Polyphony::OneVoice,
     range: Suitability::Any,
+    suggested_range: Some(0..=127),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 4.9,

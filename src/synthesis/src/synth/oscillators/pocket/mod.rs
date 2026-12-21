@@ -19,7 +19,7 @@ use self::settings::WaveShape;
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
 use super::{
-    built, text as shared, tuned, ChipChannel, GlideSupport, OscillatorEntry, Polyphony,
+    built, text as shared, tuned, Aliasing, ChipChannel, GlideSupport, OscillatorEntry, Polyphony,
     Suitability,
 };
 use crate::constants::spec;
@@ -79,6 +79,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::PocketOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
+    suggested_range: Some(0..=119),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 0.2,

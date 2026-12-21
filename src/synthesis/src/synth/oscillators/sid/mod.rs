@@ -17,7 +17,9 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{errors, marks, synths};
 
 pub(crate) use self::sound::*;
-use super::{built, offers, tuned, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability};
+use super::{
+    built, offers, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability,
+};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -88,6 +90,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::SidOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
+    suggested_range: Some(0..=120),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: -5.5,

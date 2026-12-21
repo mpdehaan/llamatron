@@ -40,6 +40,7 @@ pub(crate) mod testing;
 pub mod text;
 pub(crate) mod ultrasawrus;
 
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
@@ -333,10 +334,11 @@ impl Suitability {
 }
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, whether it offers Glide, its part config: the whole sound an instrument starts with when it
-/// plays the type, for the first type of a family, and for any other what it starts on over its family's, such as its
-/// own Voices; and its gain in decibels, which brings it at its defaults to the loudness of the General MIDI piano
-/// playing the same notes (the user's level match, 1495 B).
+/// where it sounds best, the notes it is made for and whether its aliasing is its own sound, whether it offers Glide,
+/// its part config: the whole sound an instrument starts with when it plays the type, for the first type of a family,
+/// and for any other what it starts on over its family's, such as its own Voices; and its gain in decibels, which
+/// brings it at its defaults to the loudness of the General MIDI piano playing the same notes (the user's level match,
+/// 1495 B).
 pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
@@ -345,9 +347,21 @@ pub struct OscillatorEntry {
     pub(crate) editor: SavedObjectAccess,
     pub plays: Polyphony,
     pub range: Suitability,
+    /// The notes the type is made for, by MIDI number, which its guide page gives as its suggested range; notes
+    /// outside it play as well. None for a drum's or a kit's, which play hits.
+    pub suggested_range: Option<RangeInclusive<u8>>,
+    pub aliasing: Aliasing,
     pub(crate) glide: GlideSupport,
     pub(crate) part_config: Option<&'static PartConfig>,
     pub(crate) gain_decibels: f64,
+}
+
+/// Whether a type's aliasing is avoided, as every wave's is band-limited, or is the instrument's own sound, kept on
+/// purpose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aliasing {
+    Avoided,
+    OwnSound,
 }
 
 /// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time; or, as a speech

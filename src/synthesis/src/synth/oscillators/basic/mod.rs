@@ -16,7 +16,7 @@ use llamatron_core::editing::setting::Setting;
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
 use super::{
-    detuning, offers, text as shared, untuned, GlideSupport, OscillatorEntry, Polyphony,
+    detuning, offers, text as shared, untuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
     Suitability,
 };
 use crate::constants::spec;
@@ -71,6 +71,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: settings::EDITOR,
     plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
+    suggested_range: Some(0..=120),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Offered,
     part_config: Some(&part_config::PART_CONFIG),
     gain_decibels: -3.8,

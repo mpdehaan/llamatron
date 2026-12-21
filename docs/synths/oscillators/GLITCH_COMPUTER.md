@@ -3,6 +3,9 @@
 Glitch Computer makes digital tones from patterns of bits, from plain squares
 to wild noise. Each pattern is in tune with the note.
 
+Glitch Computer's suggested range, the notes it is made for, is C-1 to G9.
+Notes outside it also play.
+
 ![Glitch Computer on the Oscillators tab, with Tone, Driven by and Grain](../../screenshots/osc_glitch_computer.png)
 
 | Setting | What it does |

@@ -20,9 +20,9 @@ set -e
 cd "$(git rev-parse --show-toplevel)"
 tests_crate=llamatron-tests
 table=src/tests/folder_crates.txt
-# The walks only the integration tests run: the window's of every page's fields, pickers and arrows, and the one of
-# every part at its extremes, which plays hours of sound.
-integration_only='(test(/^window::tests::page_walk::/) | test(/^synths::speaker_limits::/))'
+# The walks only the integration tests run: the window's of every page's fields, pickers and arrows, the one of every
+# part at its extremes, which plays hours of sound, and the one of every engine's every note.
+integration_only='(test(/^window::tests::page_walk::/) | test(/^synths::speaker_limits::/) | test(/^synths::every_note::/))'
 folders=$(sed -n 's/^mod \([a-z_]*\);$/\1/p' src/tests/main.rs)
 metadata=$(cargo metadata --manifest-path src/Cargo.toml --no-deps --format-version 1)
 top=$(pwd)

@@ -20,7 +20,8 @@ use self::settings::{CartChannel, Channel};
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
 use super::{
-    built, offers, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
 };
 use crate::constants::spec;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -81,6 +82,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::PowerCartOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Any,
+    suggested_range: Some(0..=118),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 0.3,

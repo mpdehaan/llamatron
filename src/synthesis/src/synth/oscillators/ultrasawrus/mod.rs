@@ -17,7 +17,8 @@ use llamatron_core::editing::setting::Setting;
 use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -94,6 +95,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::UltrasawrusOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Chords,
+    suggested_range: Some(31..=126),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Offered,
     part_config: Some(&PART_CONFIG),
     gain_decibels: -1.7,

@@ -22,7 +22,11 @@ dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
 names the crates each folder uses, and a folder runs where one of them, or a
 crate it depends on, changed. The walk of every oscillator, filter and effect
 at its settings' extremes, held to a speaker's limits, runs only in the
-integration tests, since it plays hours of sound. A change to the application
+integration tests, since it plays hours of sound. So does the walk of every
+engine's every note, each engine at its defaults playing each note of its
+suggested range a quarter second, held to the level between neighboring
+notes, its tuning, the energy folded back under a note and the pitch limits.
+A change to the application
 walks its main paths and leaves the page walk and the tours to the integration
 tests. A change to the application also checks the page's TypeScript as the Rust is checked: its types
 with TypeScript, its lint with ESLint and typescript-eslint

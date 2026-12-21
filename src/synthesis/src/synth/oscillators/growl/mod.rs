@@ -23,8 +23,8 @@ use llamatron_strings::shown;
 pub(crate) use self::sound::*;
 use self::wave::GrowlWave;
 use super::{
-    built, offers, text as shared, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability, FOOTAGES, NOTE_FOOTAGE,
+    built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry,
+    Polyphony, Suitability, FOOTAGES, NOTE_FOOTAGE,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -116,6 +116,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::GrowlOscillators>(),
     plays: Polyphony::OneVoice,
     range: Suitability::Any,
+    suggested_range: Some(0..=119),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: -0.7,

@@ -18,7 +18,8 @@ use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
 use self::waves::WaveSource;
 use super::{
-    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -158,6 +159,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::GlitchDrumOscillators>(),
     plays: Polyphony::Voices(MAX_VOICES),
     range: Suitability::Drum,
+    suggested_range: None,
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: -0.9,

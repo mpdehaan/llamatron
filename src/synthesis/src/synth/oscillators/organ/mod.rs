@@ -20,7 +20,8 @@ use self::settings::{Percussion, PercussionDecay, PercussionHarmonic, Percussion
 pub use self::sound::KeysDown;
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+    built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -132,6 +133,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::OrganOscillators>(),
     plays: Polyphony::Keys,
     range: Suitability::Chords,
+    suggested_range: Some(0..=127),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     gain_decibels: -0.5,

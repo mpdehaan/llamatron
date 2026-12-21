@@ -2,17 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The limits a side of the program's sound is held to for a speaker's sake, and how each is measured, for the tests
-//! of the output guard, of every part and of every example's export (QUALITY_RESEARCH.md, section 14).
+//! of the output guard and of every part (QUALITY_RESEARCH.md, section 14).
 
 use std::f64::consts::{PI, TAU};
 
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
+use super::{BLACKMAN_HARRIS, SMALLEST_ENERGY};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBELS_A_POWER_DECADE, HALF, PERCENT};
-
-/// The smallest energy a ratio is taken of, so that silence divides by nothing.
-const SMALLEST_ENERGY: f64 = 1e-30;
 
 /// The bins a raised-cosine window spreads the steady level over, the first two, which no band reads.
 const STEADY_BINS: usize = 2;
@@ -48,9 +46,6 @@ const TAIL_WINDOW_SECONDS: f64 = 0.05;
 /// The true peak's interpolation: four points between each pair of samples, from a windowed sinc of 48 taps a point.
 const PHASES: usize = 4;
 const TAPS_A_PHASE: usize = 48;
-/// The four terms of the Blackman-Harris window the sinc is read through, each the weight of the cosine of its own
-/// multiple of the angle.
-const BLACKMAN_HARRIS: [f64; 4] = [0.35875, -0.48829, 0.14128, -0.01168];
 
 /// One limit a side of the program's sound is held to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

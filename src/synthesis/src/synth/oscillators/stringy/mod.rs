@@ -16,7 +16,8 @@ use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::sound::*;
 use super::{
-    built, offers, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+    built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -99,6 +100,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::StringyOscillators>(),
     plays: Polyphony::Keys,
     range: Suitability::Chords,
+    suggested_range: Some(0..=115),
+    aliasing: Aliasing::Avoided,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     gain_decibels: -1.2,

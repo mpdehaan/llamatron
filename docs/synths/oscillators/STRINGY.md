@@ -5,6 +5,9 @@ sweeping chords and soft brass. Every key plays from one shared set of tones,
 so octaves never beat against each other and a chord sounds as one wide,
 even wash.
 
+Stringy's suggested range, the notes it is made for, is C-1 to G8. Notes
+outside it also play.
+
 ![Stringy on the Oscillators tab, with the levels of its sections and its tone](../../screenshots/osc_stringy.png)
 
 | Setting | What it does |
