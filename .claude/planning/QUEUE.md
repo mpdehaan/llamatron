@@ -8,6 +8,11 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
+Next for the first lane free: the Low-pass gate type removed from the Filter and the Amp, the Vactrol envelope and the
+photocell kept (3686 A); no older set is converted (3687, the user); the one demo using it, Zap swing kapow
+(examples/mashups/electronic/zap_swing_kapow.yml), deleted with every page and recorded answer naming it (3688, the
+user: "just delete this example demo").
+
 Now, in lanes: the legend back in the glass (3621 A, 3622 A), then Growl's edge (SYN-180.5); Drone's grit and
 Parameter drift (SYN-31.20, 31.21); a fresh play seed for every play (3630 A). Next: Home by position on the page (the
 user: on an instrument page's Wave, Home goes to Track); live edits heard at once, starting with MIDI keys on the
@@ -908,6 +913,21 @@ player (its library, memory and cost, the crash two songs at once cause, wav.rs:
 path (3667 A). One field-input handler in the session serving pages and dialogs alike, every field one object whatever
 holds it, the window deciding nothing of what keys do to a field (3669 A, the user: "They should use the same field
 objects"). Scene View's code is kept (3670 B).
+
+### WR. From the whole window's review (scratch/reviews/window_review.md), as the user answered
+On a field the legend shows `[ ]` Adjust; the keys list does not list typing letters or digits (3677). `Tab` shows the
+next tab on every page with tabs and Shift+Tab the one before; PgUp and PgDn scroll a long page (3678 A). Every
+picker searches as a person types, narrowing its list (3679 A). On Arrange, deleting a clip, an empty scene or a track
+with no clips happens at once, Ctrl+Z bringing it back, as the sidebar's unused items do (3689 A); deleting a generator
+something uses asks, naming how many things use it, and Yes also takes it out of them, as a pattern in use does; the
+interface rules gain that case (3690 A). Exporting asks before writing over an existing Ableton Live set, the first
+time in a session (3691 A). A WAV export in which a track would be silent (one through FluidSynth when FluidSynth is
+not installed) fails, with an error dialog saying "N tracks cannot be exported: FluidSynth is not installed" (3692, 3694, the user's
+words). Opening a set in which tracks cannot
+play shows a dialog with OK to dismiss it, saying "N tracks cannot play: FluidSynth is not installed" (3693), and for
+tracks sending MIDI to a device that is not connected, "N tracks cannot play: MIDI device (name) is not connected"
+(3695, the user's words), one line for each device with its own count, in the one dialog with the FluidSynth line
+(3696 A); with one track, "1 track cannot play" and "1 track cannot be exported" (3697 A). The review's other findings wait for the user's yes.
 
 ### SA. The session audit's leftovers (scratch/reviews/session_audit.md; its six moves have commits)
 Where the cursor goes after an outcome, worked out today by the window describing the page (prompts.rs focus), into
