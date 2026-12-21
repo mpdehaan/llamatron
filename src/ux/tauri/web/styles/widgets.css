@@ -1046,24 +1046,14 @@
 }
 
 /* A track's header, two lines tall: each half a place for the cursor across the header's box inside its margin, the
-   cursor's half inverted whole with a bar at its right edge, after the symbols; over them, taking no pointer so that
-   a click lands on the half under it, the header's face, its light and its name on the upper line and the halves'
-   symbols at the right in one column, the music symbol over the kind's own. */
+   cursor's half inverted whole; over them, taking no pointer so that a click lands on the half under it, the
+   header's face, its light and its name on the upper line and the halves' symbols at the right edge in one column,
+   the music symbol over the kind's own. */
 .track-half {
   position: absolute;
   left: 0;
   right: 0;
   height: 50%;
-}
-
-.track-half.cursor::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: var(--track-half-bar-room);
-  width: var(--track-half-bar-width);
-  background: var(--amber-light);
 }
 
 .track-half.upper {

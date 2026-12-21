@@ -181,10 +181,6 @@
   --arrange-scene-width: calc(25 * var(--glass-cell) + 2 * var(--arrange-margin));
   --arrange-add-width: calc(5 * var(--glass-cell) + 2 * var(--arrange-margin));
   --arrange-cell-padding: 4px;
-  /* The bar beside the half of a track's header the cursor is on: half a character wide, in the header's padding
-     after the symbols, a quarter of a character in from its right edge. */
-  --track-half-bar-width: calc(var(--glass-cell) / 2);
-  --track-half-bar-room: calc(var(--glass-cell) / 4);
   --arrange-header-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */

@@ -11,9 +11,8 @@ the track.
 A track's header on Arrange is two lines tall. The track's name stands on the
 upper line. At the header's right, the music symbol stands above the symbol of
 the track's kind: a keyboard for a melodic track, a drum for a drum voice, and a
-steel drum for a drum kit. The half the cursor is on is drawn inverted, with a
-bar at its right edge. Each half of the header opens one of the track's two
-pages:
+steel drum for a drum kit. The half the cursor is on is drawn inverted. Each
+half of the header opens one of the track's two pages:
 
 | Half | Page | What it is for |
 | --- | --- | --- |
