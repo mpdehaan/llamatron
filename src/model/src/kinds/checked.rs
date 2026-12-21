@@ -195,3 +195,19 @@ pub(crate) fn leave_out_listed(
     names.retain(|each| each != name);
     settings.set(key, Some(names).filter(|names| !names.is_empty()))
 }
+
+/// Whether a checked list of names holds a name, as `get` reads the list, without copying the names where the store
+/// holds them as the check takes them, as a clip's patterns are asked of every clip for each pattern shown.
+pub(crate) fn is_listed(
+    settings: &Settings,
+    key: &Setting<CheckedKind<Vec<String>>>,
+    name: &str,
+) -> bool {
+    let held = settings.written(key).filter(|held| (key.kind().check)(held, None).is_ok());
+    let is_name =
+        |item: &Data| item.as_str().map_or_else(|| item.as_written() == name, |text| text == name);
+    match held.and_then(Data::as_list) {
+        Some(items) => items.iter().any(is_name),
+        None => settings.get(key).iter().any(|each| each == name),
+    }
+}

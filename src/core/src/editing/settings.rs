@@ -56,6 +56,12 @@ impl Settings {
         self.values.iter().find(|(held, _)| *held == name).map(|(_, data)| data)
     }
 
+    /// The value the object is set to under a setting, as the data writes it, for a kind of the model's to read without
+    /// copying it; None where the setting is left out.
+    pub fn written<K: ValueKind>(&self, setting: &Setting<K>) -> Option<&Data> {
+        self.held(setting.name())
+    }
+
     /// The value the object is set to; None where the setting is left out, or set to what it does not take.
     pub(crate) fn own<K: ValueKind>(&self, setting: &Setting<K>) -> Option<K::Value> {
         setting.taken(self.held(setting.name())?).ok()

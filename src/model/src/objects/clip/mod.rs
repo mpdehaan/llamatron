@@ -23,7 +23,7 @@ pub use self::settings::{
     VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
-use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
+use crate::kinds::checked::{is_listed, leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
@@ -296,8 +296,7 @@ impl ClipSlot {
 
     /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.
     pub fn plays_pattern(&self, name: &str) -> bool {
-        let own = self.get(&PATTERNS).iter().any(|pattern| pattern == name);
-        own || self.own(&MORPH_TO).as_deref() == Some(name)
+        is_listed(&self.settings, &PATTERNS, name) || self.own(&MORPH_TO).as_deref() == Some(name)
     }
 
     /// The settings of the generator of a kind built into the clip; None where the clip builds in none.

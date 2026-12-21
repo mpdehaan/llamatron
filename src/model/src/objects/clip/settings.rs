@@ -50,8 +50,8 @@ use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::{
-    as_value_of, check_settings_map, check_track_id, names_in, refused, refused_unless, Blank,
-    KnownNames, Lookup,
+    as_value_of, check_settings_map, check_track_id, refused, refused_unless, Blank, KnownNames,
+    Lookup,
 };
 
 /// The longest a clip's name is, in characters.
@@ -373,18 +373,22 @@ fn check_name(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), Neare
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
 fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
-    let Some(patterns) = names_in(value).filter(|patterns| !patterns.is_empty()) else {
+    // Read without collecting the names, as every clip's patterns are checked each time a pattern's clips are found.
+    let is_names =
+        |items: &&[Data]| !items.is_empty() && items.iter().all(|item| item.as_str().is_some());
+    let Some(items) = value.as_list().filter(is_names) else {
         return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
     };
     let Some(song) = names else { return Ok(()) };
-    if let Some(missing) = patterns.iter().find(|name| !song.has_pattern(name)) {
+    let mut patterns = items.iter().filter_map(Data::as_str);
+    if let Some(missing) = patterns.clone().find(|name| !song.has_pattern(name)) {
         return refused(
             errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-            &[(FileLayout::NAME, (*missing).into())],
+            &[(FileLayout::NAME, missing.into())],
         );
     }
-    let first_kind = patterns.first().and_then(|name| song.pattern_kind(name));
-    if patterns.iter().any(|name| song.pattern_kind(name) != first_kind) {
+    let first_kind = patterns.clone().next().and_then(|name| song.pattern_kind(name));
+    if patterns.any(|name| song.pattern_kind(name) != first_kind) {
         return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
     }
     Ok(())
