@@ -157,25 +157,33 @@ impl PatternRows<'_> {
         }
     }
 
+    /// The songs and tracks whose clips play the pattern, each once, found the first time a CC lane's label asks, as the
+    /// labels of every lane ask on each drawing.
+    fn players(&self) -> &[(String, TrackId)] {
+        self.players.get_or_init(|| {
+            let mut plays: Vec<(String, TrackId)> = Vec::new();
+            for (song, _, _, track) in
+                clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, self.name)
+            {
+                if !plays.contains(&(song.clone(), track)) {
+                    plays.push((song, track));
+                }
+            }
+            plays
+        })
+    }
+
     /// A CC lane's label with the CC number the tracks playing the pattern give it: off, the number, or varies where they
     /// differ; the plain label where no track plays it.
     fn cc_label(&self, name: &str) -> String {
         let label = row_label(name).to_string();
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
-        let mut plays: Vec<(String, TrackId)> = Vec::new();
-        for (song, _, _, track) in
-            clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, self.name)
-        {
-            if !plays.contains(&(song.clone(), track)) {
-                plays.push((song, track));
-            }
-        }
         let mut numbers: Vec<Option<i64>> = Vec::new();
-        for (song, track) in plays {
+        for (song, track) in self.players() {
             let number = self
                 .setlist
-                .song(&song)
-                .and_then(|song| song.track(track))
+                .song(song)
+                .and_then(|song| song.track(*track))
                 .and_then(|held| held.get(&track::CC).get(lane).copied().flatten());
             if !numbers.contains(&number) {
                 numbers.push(number);

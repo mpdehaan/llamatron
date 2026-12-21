@@ -9,6 +9,7 @@ pub mod edits;
 pub mod shown;
 pub mod statements;
 
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
@@ -59,6 +60,7 @@ pub struct PatternRows<'a> {
     default_velocity: i64,
     keyswitch_slots: Vec<usize>,
     slot_names: Vec<String>,
+    players: OnceCell<Vec<(String, TrackId)>>,
 }
 
 #[expect(
@@ -177,8 +179,8 @@ impl<'a> PatternRows<'a> {
         let setlist = scope.setlist();
         let song = scope.song();
         let pattern = setlist.pattern(name)?;
-        let keyswitch_slots = slot_rows(scope, name, opened_track);
         let (instrument, _) = keyswitch_instrument(scope, name, opened_track);
+        let keyswitch_slots = slot_rows(scope, name, instrument.as_deref());
         let keyswitches = instrument_keyswitches(scope, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
         Some(PatternRows {
@@ -192,6 +194,7 @@ impl<'a> PatternRows<'a> {
             default_velocity: song.default_velocity_of(opened_track),
             keyswitch_slots,
             slot_names,
+            players: OnceCell::new(),
         })
     }
 

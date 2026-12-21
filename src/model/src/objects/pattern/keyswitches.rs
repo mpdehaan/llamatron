@@ -161,17 +161,16 @@ fn used_slots(scope: ReadScope<'_>, pattern: &str) -> Vec<usize> {
     used
 }
 
-/// The keyswitch slots a pattern's rows show, in order: those its steps use, and where its instrument is certain, those
-/// its instrument's keyswitches name.
-pub fn slot_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackId>) -> Vec<usize> {
-    let (instrument, _) = keyswitch_instrument(scope, pattern, opened_track);
+/// The keyswitch slots a pattern's rows show, in order: those its steps use, and where its instrument is certain (as
+/// `keyswitch_instrument` finds it), those its instrument's keyswitches name.
+pub fn slot_rows(scope: ReadScope<'_>, pattern: &str, instrument: Option<&str>) -> Vec<usize> {
     let mut used = used_slots(scope, pattern);
     let Some(instrument) = instrument else {
         used.sort_unstable();
         used.dedup();
         return used;
     };
-    let mapped = instrument_keyswitches(scope, Some(&instrument))
+    let mapped = instrument_keyswitches(scope, Some(instrument))
         .iter()
         .enumerate()
         .filter(|(_, keyswitch)| !keyswitch.is_empty())
