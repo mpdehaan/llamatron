@@ -18,7 +18,7 @@ at a time, or two with Duo. It is designed to use the filter
 | Octave 1, Octave 2 | 32', 16', 8', 4', 2' | Each oscillator's octave. 8' plays the note as written and is the default. |
 | Detune | −4.00 to +4.00 st | Tunes Osc 2 against Osc 1, which stays on the note. The default of +0.10 st beats slowly. |
 | FM | 0% to 100% | Osc 2 bends the pitch of Osc 1, for clangorous tones like a ring modulator's. At 100% it bends Osc 1 about 0.8 octave either way. It works whatever Level 2 is. Turning it up also raises the pitch heard, about 2.4 semitones at 100% with Osc 2 a Square. |
-| Duo | on or off | Off by default, one note sounds at a time. On, with two keys held, Osc 1 plays the higher and Osc 2 the lower. With one key held both play it. |
+| Duo | on or off | Off by default, one note sounds at a time. On, with two keys held, Osc 1 plays the higher and Osc 2 the lower. With one key held both play it. Letting either of two keys go moves both to the key still held. The note goes on until the last key is let go. |
 
 ## Mixer
 

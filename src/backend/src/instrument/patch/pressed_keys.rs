@@ -38,11 +38,17 @@ impl PressedKeys {
         self.count = 0;
     }
 
-    /// How far the lowest and the highest key held stand from a voice's key, in semitones, its own key counted held.
+    /// Whether any key is held down.
+    pub(crate) fn has_any(&self) -> bool {
+        self.count > 0
+    }
+
+    /// How far the lowest and the highest key held stand from a voice's key, in semitones: a voice whose own key has
+    /// come up while another is held plays the keys still held; with none held, its own key.
     pub(crate) fn span_from(&self, pitch: f64) -> PressedKeySpan {
         let held = &self.keys[..self.count];
-        let lowest = held.iter().copied().fold(pitch, f64::min);
-        let highest = held.iter().copied().fold(pitch, f64::max);
+        let lowest = held.iter().copied().reduce(f64::min).unwrap_or(pitch);
+        let highest = held.iter().copied().reduce(f64::max).unwrap_or(pitch);
         PressedKeySpan { lowest: lowest - pitch, highest: highest - pitch }
     }
 }
@@ -67,5 +73,18 @@ mod tests {
         assert_eq!(keys.span_from(C), PressedKeySpan::default());
         keys.clear();
         assert_eq!(keys.span_from(G), PressedKeySpan::default());
+        assert!(!keys.has_any());
+    }
+
+    /// A voice whose own key has come up, another still held, spans to the key still held at both ends.
+    #[test]
+    fn a_voice_whose_key_came_up_spans_to_the_key_still_held() {
+        let mut keys = PressedKeys::default();
+        keys.press(C);
+        keys.press(G);
+        keys.release(G);
+        let fifth = G - C;
+        assert!(keys.has_any());
+        assert_eq!(keys.span_from(G), PressedKeySpan { lowest: -fifth, highest: -fifth });
     }
 }

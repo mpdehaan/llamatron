@@ -38,16 +38,22 @@ impl AudioEngine {
 
     /// Release an instrument's held notes of a pitch at a sample, or a moment later where its notes that touch are one
     /// held note, so that a note starting meanwhile takes the voice on; a drum's hit rings out on its own. The key
-    /// comes up among the instrument's held keys.
+    /// comes up among the instrument's held keys; where its voices play the keys held, none is released while a key
+    /// stays held, and every one when the last comes up.
     fn release_pitch(&mut self, instrument: usize, pitch: f64, sample: i64) {
         let Some(patch) = self.instruments[instrument].as_mut() else {
             return;
         };
         patch.pressed_keys.release(pitch);
+        let plays_held_keys = patch.plays_held_keys();
+        if plays_held_keys && patch.pressed_keys.has_any() {
+            return;
+        }
         let wait = patch.join_wait();
         for voice in self.voices_of(instrument) {
             let is_held = voice.release_at.is_none() && voice.release_due.is_none();
-            if voice.pitch != pitch || !is_held || voice.hit.is_some() {
+            let is_its_key = plays_held_keys || voice.pitch == pitch;
+            if !is_its_key || !is_held || voice.hit.is_some() {
                 continue;
             }
             if wait > 0 {
@@ -107,10 +113,13 @@ impl AudioEngine {
         // or takes over, the newest voice a shared filter follows) changes from that sample on, never before it.
         let mut playing = std::mem::take(&mut patch.playing);
         patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(event.sample));
-        if event.hit.is_none() {
-            patch.pressed_keys.press(event.pitch);
-        }
+        let key = event.hit.is_none().then_some(event.pitch);
         self.start_note(&mut patch, &mut playing, event);
+        // The key goes down after the note starts, so that a last note's end it takes out of the queue lets its key up
+        // first, even where the two are one key.
+        if let Some(pitch) = key {
+            patch.pressed_keys.press(pitch);
+        }
         patch.playing = playing;
         self.instruments[instrument] = Some(patch);
     }
@@ -166,7 +175,7 @@ impl AudioEngine {
 
     /// Slide a one-voice instrument with Glide on to a note that starts while its last is still held, at its Glide
     /// time, its envelopes going on, as a monosynth plays legato; whether it slid. A held note that ends as this one
-    /// starts is released instead, the note struck afresh. Where its notes that touch are one held note, a note
+    /// starts lets its key up and is released instead, the note struck afresh. Where its notes that touch are one held note, a note
     /// starting before the last's release has come, or as it ends, takes the voice on instead, its release called off.
     fn slide_held_voice(
         &mut self,
@@ -186,9 +195,13 @@ impl AudioEngine {
         let Some(place) = playing.iter().position(is_held) else {
             return false;
         };
-        if self.end_due_with(event.instrument, playing[place].pitch, event.sample) && !joins {
-            playing[place].release_at = Some(event.sample);
-            return false;
+        let last_key = playing[place].pitch;
+        if self.end_due_with(event.instrument, last_key, event.sample) {
+            patch.pressed_keys.release(last_key);
+            if !joins {
+                playing[place].release_at = Some(event.sample);
+                return false;
+            }
         }
         patch.slide_to(&mut playing[place], event.pitch, event.sample);
         true

@@ -4,9 +4,9 @@
 //! Growl's oscillators, played as playback writes their sound (the Growl filter's tests are in `growl.rs`): two saws a
 //! slow beat apart at the defaults, the five waves at their levels, the octaves, Detune, FM, the two levels driving the
 //! filter with no limit, Noise, Uneven on the triangle alone, the tracking, the triangle's edge up high, the Narrow
-//! pulse widening, Drift, Glide on Osc 1 alone, and the two oscillators starting each note apart.
+//! pulse widening, Drift, Glide on Osc 1 alone, Duo on the keys held, and the two oscillators starting each note apart.
 
-use llamatron_backend::constants::wire::event::NOTE_ON;
+use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -550,25 +550,53 @@ fn glide_slides_osc_one_while_osc_two_jumps() {
 const DUO_READ_SECONDS: f64 = 0.3;
 const ON_ITS_KEY_CENTS: f64 = 15.0;
 
-/// What an instrument plays of keys struck one after another, each held, the next a settling time after the last: the
-/// stretch read after the last, with Osc 1 alone or Osc 2 alone, in tune, as the place asks.
-fn keys_held(duo: bool, alone: usize, keys: &[f64]) -> Vec<f64> {
+/// What an instrument plays of keys struck one after another, each held, then of keys let go one after another, each
+/// a settling time after the last: the stretch read after the last, with Osc 1 alone or Osc 2 alone, in tune, as the
+/// place asks.
+fn keys_played(duo: Duo, alone: usize, keys: &[f64], let_go: &[f64]) -> Vec<f64> {
     let levels = [(STARTING_LEVEL, NONE), (NONE, STARTING_LEVEL)][alone];
     let own = [
-        (growl::DUO, Data::Bool(duo)),
+        (growl::DUO, duo.to_data()),
         (growl::LEVEL1, whole(levels.0)),
         (growl::LEVEL2, whole(levels.1)),
         (growl::DETUNE, whole(NONE)),
     ];
     let mut engine = engine_of(&a_growl(&own));
     let apart = (SETTLING_SECONDS * RATE) as i64;
-    for (place, key) in keys.iter().enumerate() {
-        engine.schedule(EngineEvent { sample: place as i64 * apart, ..struck(*key) });
+    let struck_keys = keys.iter().map(|key| (NOTE_ON, *key));
+    let keys_up = let_go.iter().map(|key| (NOTE_OFF, *key));
+    let events: Vec<(i64, f64)> = struck_keys.chain(keys_up).collect();
+    for (place, (kind, key)) in events.iter().enumerate() {
+        engine.schedule(EngineEvent { sample: place as i64 * apart, kind: *kind, ..struck(*key) });
     }
-    let read_from = ((keys.len() - 1) as i64 * apart + apart) as usize;
+    let read_from = (events.len() as i64 * apart) as usize;
     let read_to = read_from + (DUO_READ_SECONDS * RATE) as usize;
     let (left, right) = rendered(&mut engine, read_to as i64);
     mono(&left, &right)[read_from..read_to].to_vec()
+}
+
+/// What an instrument plays of keys struck one after another and held, as `keys_played` hears them.
+fn keys_held(duo: Duo, alone: usize, keys: &[f64]) -> Vec<f64> {
+    keys_played(duo, alone, keys, &[])
+}
+
+/// Growl's Duo, off or on.
+#[derive(Clone, Copy, PartialEq)]
+enum Duo {
+    Off,
+    On,
+}
+
+impl Duo {
+    /// The Duo setting's value as the sound's data holds it.
+    fn to_data(self) -> Data {
+        Data::Bool(self == Duo::On)
+    }
+}
+
+/// The energy of a stretch of samples, each squared and summed.
+fn energy_of_stretch(samples: &[f64]) -> f64 {
+    samples.iter().copied().map(squared).sum()
 }
 
 /// Osc 1 alone and Osc 2 alone, as `keys_held` hears them; and the keys held, C and the G over it.
@@ -586,24 +614,83 @@ fn is_on_key(samples: &[f64], key: f64) -> bool {
 /// Duo off, C and G held: one note sounds, both oscillators on the last key.
 #[test]
 fn with_duo_off_two_keys_held_sound_one_note() {
-    assert!(is_on_key(&keys_held(false, OSC1, &[C, G]), G), "Osc 1 on G");
-    assert!(is_on_key(&keys_held(false, OSC2, &[C, G]), G), "Osc 2 on G");
+    assert!(is_on_key(&keys_held(Duo::Off, OSC1, &[C, G]), G), "Osc 1 on G");
+    assert!(is_on_key(&keys_held(Duo::Off, OSC2, &[C, G]), G), "Osc 2 on G");
 }
 
 /// Duo on, C and G held in either order: Osc 1 plays G, the highest, and Osc 2 plays C, the lowest.
 #[test]
 fn with_duo_on_osc_one_plays_the_highest_key_and_osc_two_the_lowest() {
     for keys in [[C, G], [G, C]] {
-        assert!(is_on_key(&keys_held(true, OSC1, &keys), G), "Osc 1 on G after {keys:?}");
-        assert!(is_on_key(&keys_held(true, OSC2, &keys), C), "Osc 2 on C after {keys:?}");
+        assert!(is_on_key(&keys_held(Duo::On, OSC1, &keys), G), "Osc 1 on G after {keys:?}");
+        assert!(is_on_key(&keys_held(Duo::On, OSC2, &keys), C), "Osc 2 on C after {keys:?}");
     }
 }
 
 /// Duo on, one key held: both oscillators play it.
 #[test]
 fn with_duo_on_one_key_held_both_oscillators_play_it() {
-    assert!(is_on_key(&keys_held(true, OSC1, &[C]), C), "Osc 1 on C");
-    assert!(is_on_key(&keys_held(true, OSC2, &[C]), C), "Osc 2 on C");
+    assert!(is_on_key(&keys_held(Duo::On, OSC1, &[C]), C), "Osc 1 on C");
+    assert!(is_on_key(&keys_held(Duo::On, OSC2, &[C]), C), "Osc 2 on C");
+}
+
+/// Duo on, C and G held, either let go first, in either order struck: the one voice goes on, both oscillators on the
+/// key still held.
+#[test]
+fn with_duo_on_letting_either_key_go_moves_both_oscillators_to_the_other() {
+    for keys in [[C, G], [G, C]] {
+        for (let_go, still_held) in [(G, C), (C, G)] {
+            for alone in [OSC1, OSC2] {
+                let samples = keys_played(Duo::On, alone, &keys, &[let_go]);
+                assert!(
+                    is_on_key(&samples, still_held),
+                    "Osc {} on {still_held} after {keys:?}, {let_go} let go",
+                    alone + 1
+                );
+            }
+        }
+    }
+}
+
+/// How much quieter than a held key the stretch after the last key is let go must be.
+const LET_GO_QUIETER: f64 = 1e-6;
+
+/// Duo on, C and G held: letting the last key go ends the voice, in either order.
+#[test]
+fn with_duo_on_letting_the_last_key_go_ends_the_voice() {
+    let held = energy_of_stretch(&keys_held(Duo::On, OSC1, &[C, G]));
+    for let_go in [[G, C], [C, G]] {
+        let after = energy_of_stretch(&keys_played(Duo::On, OSC1, &[C, G], &let_go));
+        assert!(after < held * LET_GO_QUIETER, "silent after {let_go:?} let go: {after} of {held}");
+    }
+}
+
+/// How long after G starts C's end comes, in seconds: as live playback can land the end of a note a moment after the
+/// start of the next written for one instant.
+const END_LANDS_AFTER_SECONDS: f64 = 0.001;
+
+/// Duo and Glide on, C then G played legato, C's end landing a moment after G's start, then G let go: the voice ends,
+/// C's key having come up with its end.
+#[test]
+fn with_duo_and_glide_on_a_legato_key_let_go_comes_up() {
+    let mut gliding = growl_sound(&[(growl::DUO, Duo::On.to_data())], spec::NONE);
+    gliding.extend([(GLIDES, Data::Bool(true)), (spec::GLIDE, whole(GLIDE_MS))]);
+    let mut engine = engine_of(&instrument(sound(&gliding)));
+    let apart = (SETTLING_SECONDS * RATE) as i64;
+    let g_struck = apart;
+    let g_let_go = g_struck + apart;
+    let read_from = g_let_go + apart;
+    let read_to = read_from + (DUO_READ_SECONDS * RATE) as i64;
+    let c_ends = g_struck + (END_LANDS_AFTER_SECONDS * RATE) as i64;
+    engine.schedule(struck(C));
+    engine.schedule(EngineEvent { sample: g_struck, ..struck(G) });
+    engine.schedule(EngineEvent { sample: c_ends, kind: NOTE_OFF, ..struck(C) });
+    engine.schedule(EngineEvent { sample: g_let_go, kind: NOTE_OFF, ..struck(G) });
+    let (left, right) = rendered(&mut engine, read_to);
+    let samples = mono(&left, &right);
+    let held = energy_of_stretch(&samples[g_struck as usize..g_let_go as usize]);
+    let after = energy_of_stretch(&samples[read_from as usize..read_to as usize]);
+    assert!(after < held * LET_GO_QUIETER, "silent after G let go: {after} of {held}");
 }
 
 /// How many notes are struck, how much louder two saws in tune are on average than one, and how far apart the

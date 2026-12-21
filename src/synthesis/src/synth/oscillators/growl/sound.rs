@@ -78,6 +78,11 @@ impl Growl {
         self.seed = number;
     }
 
+    /// Whether the voice plays the keys held down (Duo), going on while any is held.
+    pub(crate) fn plays_held_keys(&self) -> bool {
+        self.is_duo
+    }
+
     /// A note's start: each oscillator at a phase of its own, drawn from the note's random number, its couplings at
     /// rest.
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {

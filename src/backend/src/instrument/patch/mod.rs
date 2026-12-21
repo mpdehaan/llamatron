@@ -179,9 +179,10 @@ impl Patch {
     /// Go on from the memory of the sound an edit replaces, which is thrown away after, as its voices go on from
     /// theirs (carry): its effects' motion and how long they still ring, so that a tail or a held sound goes on after
     /// an edit made once the last note has ended; its LFOs and Snails where they stood, at the song's tempo; each CC's
-    /// last value; and the memory of its parts (modular's carry). Only the settings are the edit's.
+    /// last value; the keys held down; and the memory of its parts (modular's carry). Only the settings are the edit's.
     pub(crate) fn carry_memory(&mut self, from: &mut Patch) {
         self.effects.carry(&mut from.effects);
+        self.pressed_keys = from.pressed_keys;
         self.tail_left = from.tail_left;
         self.lfos.carry(&from.lfos);
         if let Some(tempo) = from.tempo {
@@ -220,6 +221,11 @@ impl Patch {
     /// its voice on at the new pitch.
     pub fn joins_notes(&self) -> bool {
         self.sound.modular().oscillator.joins_notes()
+    }
+
+    /// Whether its voices play the keys held down, each going on while any is held (Growl's Duo).
+    pub(crate) fn plays_held_keys(&self) -> bool {
+        self.sound.modular().oscillator.plays_held_keys()
     }
 
     /// How many samples a note's release waits for the next note to join it: JOIN_SECONDS where its notes join, else

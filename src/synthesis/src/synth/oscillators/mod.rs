@@ -691,6 +691,12 @@ impl CompiledOscillators {
         matches!(self, CompiledOscillators::Drone(drone) if drone.joins_notes())
     }
 
+    /// Whether a voice plays the keys the instrument holds down (`OscillatorModulation::keys`), going on while any is
+    /// held and ending when the last comes up (Growl's Duo).
+    pub fn plays_held_keys(&self) -> bool {
+        matches!(self, CompiledOscillators::Growl(growl) if growl.plays_held_keys())
+    }
+
     /// Whether every key of the type sounds from one source the instrument shares, which is worked out a span at a time.
     pub fn has_shared_source(&self) -> bool {
         matches!(self, CompiledOscillators::Stringy(_) | CompiledOscillators::Organ(_))
