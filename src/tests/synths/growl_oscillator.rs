@@ -258,22 +258,26 @@ fn detune_sounds_osc_two_a_major_third_over_osc_one() {
     assert!(cents_between(osc1_detuned, osc1).abs() < UNMOVED_WITHIN_CENTS, "Osc 1 moved");
 }
 
-/// FM turned half up, Osc 2 two octaves under Osc 1, and how many times stronger its sideband over the note must be
-/// than without it; how far FM at full must raise the average pitch at the least, in cents.
+/// FM turned half up, Osc 2 a square two octaves under Osc 1, and how many times stronger its sideband over the note
+/// must be than without it; how far FM at full raises the average pitch, about 2.4 half steps, and how near it must
+/// come, in cents.
 const HALF_FM: i128 = 50;
 const TWO_OCTAVES_UNDER: i128 = 32;
 const SIDEBAND_STRONGER: f64 = 10.0;
-const LEAST_RISE_CENTS: f64 = 100.0;
+const FULL_FM_RISE_CENTS: f64 = 240.0;
+const RISE_WITHIN_CENTS: f64 = 40.0;
 
 /// FM turned up gives Osc 1 sidebands from Osc 2 and raises its average pitch, with Level 2 at 0%: the line a quarter
-/// of the note over it stands out, and Osc 1 runs more cycles a second.
+/// of the note over it stands out, and at full, Osc 2 a square, Osc 1 runs about 2.4 half steps more cycles a second.
 #[test]
 fn fm_gives_osc_one_sidebands_and_raises_its_average_pitch() {
     let modulated = |fm: i128| {
-        heard(
-            &a_growl(&[(growl::FM, whole(fm)), (growl::OSC2_OCTAVE, whole(TWO_OCTAVES_UNDER))]),
-            PITCH,
-        )
+        let own = [
+            (growl::FM, whole(fm)),
+            (growl::OSC2_OCTAVE, whole(TWO_OCTAVES_UNDER)),
+            (growl::OSC2_WAVE, text(growl::SQUARE)),
+        ];
+        heard(&a_growl(&own), PITCH)
     };
     let (plain, half, full) = (modulated(NONE), modulated(HALF_FM), modulated(FULL));
     let sideband = test_hertz() * (1.0 + 1.0 / FOUR_OCTAVES);
@@ -283,7 +287,7 @@ fn fm_gives_osc_one_sidebands_and_raises_its_average_pitch() {
     );
     let cycles = |samples: &[f64]| rises(samples).len() as f64;
     let rise = CENTS_AN_OCTAVE * (cycles(&full) / cycles(&plain)).log2();
-    assert!(rise > LEAST_RISE_CENTS, "{rise:.0} ct");
+    assert!((rise - FULL_FM_RISE_CENTS).abs() < RISE_WITHIN_CENTS, "{rise:.0} ct");
 }
 
 /// Osc 2 an octave over Osc 1, so that the two playing together sound lines apart from each other's.

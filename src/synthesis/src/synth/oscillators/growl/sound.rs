@@ -18,8 +18,9 @@ use crate::synth::oscillators::{
 pub(crate) const OSCILLATORS: usize = 2;
 const OSC1: usize = 0;
 const OSC2: usize = 1;
-/// FM at full: how far Osc 2 at the top of its swing moves Osc 1, in octaves, either way.
-const MOST_FM_OCTAVES: f64 = 2.5;
+/// FM at full: how far Osc 2's coupled wave, at its saw's height, moves Osc 1, in octaves, either way; so that a
+/// square Osc 2 raises Osc 1's average pitch about 2.4 half steps (3705 A).
+const MOST_FM_OCTAVES: f64 = 0.8;
 /// Drift at full: each oscillator's spread over the weather's long run, in cents, so that at half it spreads about the
 /// measured units' one cent over ten seconds, in which the weather's slowest layers barely move.
 const MOST_DRIFT_CENTS: f64 = 3.4;
@@ -58,8 +59,8 @@ struct MovedGrowl {
     rectifier: GrowlRectifier,
 }
 
-/// What a voice of Growl keeps from sample to sample: each oscillator's phase and coupling, Osc 2's last wave, which
-/// FM reads, and the noise's state.
+/// What a voice of Growl keeps from sample to sample: each oscillator's phase and coupling, Osc 2's last coupled wave,
+/// which FM reads, and the noise's state.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GrowlOscillatorState {
     phases: [f64; OSCILLATORS],
@@ -152,7 +153,7 @@ impl Growl {
             let shaped = wave(self.waves[place], phase, &moved.rectifier);
             let coupled = growl.couplings[place].process(shaped);
             if place == OSC2 {
-                growl.last_osc2 = shaped;
+                growl.last_osc2 = coupled;
             }
             mixed += moved.levels[place] * coupled;
             growl.phases[place] = (growl.phases[place] + phase.step).fract();
