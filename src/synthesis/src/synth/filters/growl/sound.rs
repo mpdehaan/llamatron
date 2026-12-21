@@ -565,14 +565,14 @@ mod tests {
     /// The energy below 10 Hz of a loud low note through a fully driven Growl, once the note has settled, against the
     /// whole, in decibels.
     fn settled_below_10_hz(cutoff: f64, resonance: f64, peak: &str, mode: &str) -> f64 {
-        use crate::dsp::spectrum::below_decibels;
+        use crate::dsp::testing::speaker_limits::below_decibels;
         // A low note of whole hertz, whose saw's folded partials all fall on its own harmonics, none below 10 Hz.
-        let (note, settled, top_hertz) = (60.0, TWO_SECONDS, 10);
+        let (note, settled, top_hertz) = (60.0, TWO_SECONDS, 10.0);
         let shares = [(spec::RESONANCE, resonance), (spec::DRIVE, 1.0), (UNEVEN, 0.0)];
         let others = [(PEAK, Data::text(peak)), (spec::MODE, Data::text(mode))];
         let filter = growl(cutoff, &shares, &others);
         let out = played(&filter, |place| saw(note, LOUD, place), 2 * settled);
-        below_decibels(&out[settled..], SECOND, top_hertz)
+        below_decibels(&out[settled..], RATE, top_hertz)
     }
 
     /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is quieter than Hard's, from the

@@ -2,7 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the backend's tests share: the sample rate they play at, a second's and half a second's samples at it, the
-//! tones they play through a part, and how far apart two renders of one sound are.
+//! tones they play through a part, how far apart two renders of one sound are, and the limits a speaker's sake sets.
+
+pub mod speaker_limits;
 
 use std::f64::consts::TAU;
 

@@ -65,7 +65,7 @@ pub(crate) const CENTS_AN_OCTAVE: f64 = CENTS_A_SEMITONE * SEMITONES_AN_OCTAVE;
 /// decibels as a power, ten a tenfold.
 pub const DECIBEL_BASE: f64 = 10.0;
 pub const DECIBELS_A_DECADE: f64 = 20.0;
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) const DECIBELS_A_POWER_DECADE: f64 = 10.0;
 
 /// Decibels as an amplitude's gain.
@@ -259,6 +259,13 @@ pub(crate) fn flushed(value: f64) -> f64 {
 pub const BUTTERWORTH_Q: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// The Qs of a fourth-order Butterworth's two sections.
 pub const BUTTERWORTH_FOUR_Q: [f64; 2] = [0.541_196_100_146_197, 1.306_562_964_876_376_5];
+/// The Qs of an eighth-order Butterworth's four sections, 1 / (2 cos((2k - 1) pi / 16)) for k from 1 to 4.
+pub const BUTTERWORTH_EIGHT_Q: [f64; 4] = [
+    0.509_795_579_104_159_2,
+    0.601_344_886_935_045_3,
+    0.899_976_223_136_415_6,
+    2.562_915_447_741_505,
+];
 
 /// A whole signal through a cascade of sections, from rest.
 pub(crate) fn filtered(sections: &mut [Biquad], signal: &mut [f64]) {
@@ -356,6 +363,9 @@ pub(crate) fn crc32(bytes: &[u8]) -> u32 {
 
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;
+/// The loudest sample any sound of the program reaches, 3 dB under full scale (3644 B): the output guard's ceiling, and
+/// the loudest sample each WAV file is scaled to (3654 B).
+pub const CEILING: f64 = 0.707_945_784_384_137_9;
 /// The tempo a song is taken to play at until it says, in quarter notes a minute.
 pub const FIRST_TEMPO: f64 = 120.0;
 

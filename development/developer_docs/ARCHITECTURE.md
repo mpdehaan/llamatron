@@ -542,10 +542,9 @@ level far beyond what a patch makes, is silenced and reset. The whole mix then
 passes through these:
 
 1. A filter removes what is too low or too high to hear.
-2. A limiter stays under full scale.
+2. A limiter keeps every sample under 3 dB below full scale.
 3. A slow guard turns down sound that stays very loud.
-4. A final soft clip.
-5. A latch fades everything out after repeated faults, until `Ctrl+T`.
+4. A latch fades everything out after repeated faults, until `Ctrl+T`.
 
 The engine ends when its channel closes, which happens when the application ends
 for any reason. A problem inside the audio thread plays silence and is counted.
