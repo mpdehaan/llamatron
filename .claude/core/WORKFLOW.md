@@ -27,7 +27,10 @@ A feature or refactoring passes these stages in order; the design (stage 3) and 
 conversation itself, one item at a time, directly on `main` in the main folder (3546 A): edit, run the check (on
 `main` it runs the integration tests), commit through the commit script, then the build; no worktree and no landing.
 Work lanes are started only when the user asks for them, and then the lane skill's rules apply
-(`.claude/skills/lane/SKILL.md`, 3521 A), their code reaching `main` only through `make -f Makefile.dev land`.
+(`.claude/skills/lane/SKILL.md`, 3521 A), their code reaching `main` only through `make -f Makefile.dev land`. While lanes run, a bug goes to a worktree at once: a new lane's, or
+any lane's that reaches a stopping point, whatever its earlier work was; never held for the lane whose feature it
+touches, nor for the main conversation's own check (3933 A, the user: "you can route bugs to any worktree when it
+reaches a stopping point, rather than giving it a continued goal related to a feature").
 
 *Commands.* Builds and tests share 15 cores (`CARGO_BUILD_JOBS`, `NEXTEST_TEST_THREADS`) among the lanes running: 15 for one lane alone, 7 each for two, 5 each for three; the brief gives a run its number, and the coordinator sends each running lane its new number when a lane starts or stops; between checks a run removes its replaced builds (`prune_builds.sh`) and its unused `src/target/debug`. A long job runs in the background and is waited on by its notice. Read-only commands are free to use pipes and any reading tool (3520 A). `cargo fmt`, a build, the check and the commit script each run in a call of its own. No command that stages, except `git add` on the exact files a run resolved by hand to finish a rebase it stopped mid-way, followed by `git rebase --continue` (1969 A); no `git stash`, no `git checkout` or `git restore` to undo an edit. A file is written only by the editing tool or a script in the lane's `scratch/scripts/lane/` that prints its plan first, never by `python3 -c`, `sed -i`, `perl`, a heredoc, `>` into a file the command does not produce, `touch` or `cp`, so that every change to a file is one Claude can see and plan (3520 A). Nothing in `src/`, `development/` or `examples/` is written while a check runs. Before removing or changing a function, search the whole workspace, path-style uses included.
 

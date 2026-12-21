@@ -8,11 +8,25 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
-First for the next lane free: the AR named AD and the ASR named AR (SYN-189), every example, demo and test set moved
-with them. Then the pattern pages' Details tab right after the step tabs (the user, 2026-12-21: "on the pattern pages,
-show the "Details" tab right after "Roll" and "Grid", not first"): Roll, Grid, Details, then Fades last as now, on
-every pattern kind (a kind without Roll and Grid: Details right after its step tabs), so that a pattern opens on its
-first step tab; the guide's pattern page and its screenshots follow.
+The order, first to last (the user, 2026-12-21, 3879 and 3880 A), each described further below: our own checks, in
+the order agreed (3872 A); the rule files moved into .claude/rules/; levels that follow how loud they sound (SYN-186);
+the chip oscillators (SYN-26, SYN-27, SYN-28, SYN-90, SYN-100); Drone's redesign (SYN-31.23 to 31.26); the code width
+at 120 columns (3747 A); the first refactorings (the shared holder type, folding, SettingChoices, settings through
+their declarations, pattern rows, the two value types); the idioms refactorings (chain names, long chains, bool
+enums, curves on settings, one declaration file a part); then everything else in the order below. Running now and
+finished first: Fracture and the two click bugs (lane3), the every-note test (lane), one Description (OTH-119) and
+the Growl test fix (lane2). The "Used in" line is dropped (UX-83.0).
+
+First for the next lane free (the user: "do the piano roll for drums and the MIDI fixes for drums at the next
+opportunity"): a Roll on a drum voice pattern (UX-88), and drums played from MIDI keys (SYN-193). Then step settings drawn on the
+Roll (UX-89): ratchets as repeats inside the outlined bar, an arrow at the end of a gliding note, a "k" for a
+keyswitch, and R opening the step's Ratchet dialog (Ratchet and Ratchet Offset, 3897 A); crops shown to the user
+before it lands. Then the tracks' level meters and Arrange's panel of Spectrum, Engine load and MIDI input (UX-92), its drawing
+brought to the user first. Then gaps between the Track page's groups of tabs (UX-91), and the cursor's row and column lit on the
+Roll, the Kit and the Grid (UX-90, the cursor's cell a frame with a one-dot gap, 3899 A). One Description on
+the set and on each song (OTH-119) has landed (f3725cd8c).
+Then drums played from MIDI keys (SYN-193), and Speech's preview words and its two bugs (SYN-192), first; then Speech's voices (SYN-191), one run, the voices table's columns built together; and Speech's guide page given its
+Voice row, its Spelling section corrected for the dictionary.
 
 Then Speech brought back (SYN-190): the Speech oscillator type and a pattern's Words as 2432e487c removed them,
 re-applied onto today's code (its live edits, events at their own samples, the four FX slots), its tests, guide page
@@ -36,17 +50,31 @@ more, by common methods (possibly with parameters), structs and other changes, t
 "it seems that every synth is possibly very much doing its own thing. The different sounds are important, but this may
 cause maintaince headaches and code sprawl"); its findings come to the user as questions.
 
-For the window lane: a Grid click building the pattern's rows once per input, where it builds them about eight
+Next for lane3 once its run 35 lands (it touches the Roll's drawing): a drum voice's Roll leans on octave 1 (UX-97),
+then lane2's run 252 gaps: the Entry field over a drum machine drum's Roll, where Entry size is not offered, and the
+line under its Roll describing its gate.
+Next for a window lane once lane3's run 35 lands: the artwork under the glass and the llama in the crumbs, as approved
+(UX-96, "please do them at next opportunity"). From run 40: the "cannot play" dialog shows the plain reason, not the
+error's debug text (3916 A); the play head's tests run on a fixed clock so their records repeat (3917 A); the six new
+error types stay (3915 A).
+For the window lane, first: "(no groove)" first in the Grooves list and every groove picker (UX-94). Then Fracture's
+question titled "Uniqueify patterns in indicated clips (count)?" wherever it
+asks (UX-86.2), landed. On the Roll, a press on an empty cell followed by a drag draws a note as long as the drag, a
+drag from an existing note still moving or stretching it (3913 A). The Grid click building its rows once is dropped
+(3911 A: three builds a click, 20 to 30 us to save). Earlier note, no longer to build: a Grid click building the pattern's rows once per input, where it builds them about eight
 times (3841, the user: yes; 0.36 to 0.39 ms a click today), measured before and after.
 
 Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-81). Then
 the track header's two halves (UX-82), drawn and settled (UX-82.3), ready to build. Then Fracture where the cursor
-stands (UX-86), after UX-82, so that a track's header halves both fracture the track. Then
-what a page's object is used in, the crumbs as a call stack with the llama for ARRANGE, and the sidebar selecting
-without opening with Arrange tinting what uses the selection (UX-83): its drawing brought to the user before building.
+stands (UX-86), after UX-82, so that a track's header halves both fracture the track. Then the track header's halves
+redrawn (UX-87): the name on the top row only, the symbols in one column, the chosen row inverted with a bar at the
+right edge. Then
+the llama for ARRANGE in the crumbs, and the sidebar selecting without opening with Arrange tinting what uses the
+selection (UX-83.0, 83.4; the "Used in" line, the call stack and Listen from a pattern dropped, 3881 A): the llama's
+drawing brought to the user before building.
 Then the on-screen keyboard and preview patterns gone (UX-84): the keyboard's drawing brought to the user first, then
 the Chord dialog's and the Scale page's keyboards redrawn with it once the user likes it. Then the scene strip
-(UX-85), its drawing brought to the user first.
+(UX-85), its drawing brought to the user first. Later: a minimap over the Roll (UX-95).
 
 Speaker safety's rest, for lane: the MultiTap's tail covering its noise's fade-out (3833 A), then land T1 (0334eeb6d
 on branch lane) with it; T3, the examples check, dropped (3835, the user: "I don't know that we should even be using
@@ -97,6 +125,16 @@ scratch/reviews/clean_slate_architecture.md A1 shows), in place of the getters t
 A sound part's keys, texts and settings in one declaration file in place of constants.rs, text.rs and settings.rs, the
 rule "a file holds one responsibility" read as "a part's declaration is one responsibility", its wording brought to the
 user before it is written (3790 A).
+
+Then our own checks, in development/checks (scratch/reviews/code_checks_design.md; 3867 A, 3872 A), each in report
+mode with every finding fixed before it gates, only ever tightening: the gates the code already passes (no
+macro_rules!, no get_ getters, unsafe in its four files, CLAUDE.md's length); each crate using only the crates its
+line names; unused items through the code index; a function that can fail returning its crate's error type; one
+reader for duplicate functions, repeated matches, repeated program chains (two calls or more) and repeated closures;
+no bool parameter; computed questions last, as designed (3869 A). A check may keep a short table of accepted
+exceptions, each by its place with a one-line reason (3868 A). The first-comment check holds that a file's first
+sentence states its responsibility, more sentences allowed after it (3871 A). The constructors check holds the rule as written, new or from_ and its source, every of renamed so (for example
+ObjectSetting::from_setting(&SCALE)) (3870 A).
 
 After the history rewrite: the rule files moved into .claude/rules/ (CODE, WORKFLOW, INTERFACE, TESTING from
 .claude/core/, and GLOSSARY from .claude/reference/, 3740 A; KEYMAP and COMMANDS stay; SONG_WIZARD.md from
