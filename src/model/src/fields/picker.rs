@@ -15,7 +15,6 @@ use crate::objects::naming::name_order;
 
 /// A choice a picker lists: its name, and the text beside it where it has one.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct PickerChoice {
     pub name: String,
     pub description: Option<String>,
@@ -24,7 +23,6 @@ pub struct PickerChoice {
 /// A choice field's picker: its choices in order, the place of the one it opens on, and the key each stores, none for
 /// one that leaves the setting out.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "typescript", derive(serde::Serialize, serde::Deserialize, ts_rs::TS))]
 pub struct FieldPicker {
     pub choices: Vec<PickerChoice>,
     pub current: usize,

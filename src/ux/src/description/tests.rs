@@ -12,7 +12,6 @@ use llamatron_drawing::pattern_grid::PatternGridWidths;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
 use llamatron_model::commands::command::Command;
-use llamatron_model::fields::picker::{FieldPicker, PickerChoice};
 use llamatron_model::pages::lists::ListGroupKind;
 use llamatron_model::pages::page::{Caption, PageGroup};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -66,7 +65,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 94] = [
+const DECLARATIONS: [fn(&Config) -> String; 92] = [
     UiWindowDescription::decl,
     UiDragDescription::decl,
     UiLanding::decl,
@@ -123,8 +122,6 @@ const DECLARATIONS: [fn(&Config) -> String; 94] = [
     UiFieldTable::decl,
     UiFieldTableRow::decl,
     UiFieldControl::decl,
-    FieldPicker::decl,
-    PickerChoice::decl,
     TextArea::decl,
     UiListDescription::decl,
     UiListHeading::decl,

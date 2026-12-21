@@ -325,8 +325,10 @@ pub enum UiFieldControl {
         widest_cells: u32,
     },
     Stepped,
-    /// One of a list, chosen in its picker; its choices none where they could not be read.
+    /// One of a list, chosen in its picker; its choices none where they could not be read, never sent, as the picker
+    /// sends its own as it opens.
     Choice {
+        #[serde(skip)]
         choices: Option<FieldPicker>,
     },
     Toggle {

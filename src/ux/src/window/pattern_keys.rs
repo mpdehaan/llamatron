@@ -64,13 +64,21 @@ impl UiWindow {
         self.pattern_scrolls.push((page, scroll));
     }
 
-    /// The piano roll laid out in the room the glass has, where the page on top shows it, its scroll stored.
+    /// The piano roll laid out in the room the glass has, where the page on top shows it, its scroll stored; only once
+    /// the set, the page's visit, the room or the scroll differ from what the last laying out left, as laying out
+    /// again from that gives the same.
     pub(crate) fn lay_out_roll(&mut self) {
+        let revision = self.session.document.revision();
+        let shown = self.shown_visit();
+        if self.roll_laid_from.as_ref() == Some(&(revision, shown)) {
+            return;
+        }
         let scroll = self.pattern_scroll();
         let top = self.session.navigation.trail_mut().top_mut();
         if let Some(laid) = lay_out_roll(&self.session.document, (self.room, scroll), top) {
             self.store_pattern_scroll(laid);
         }
+        self.roll_laid_from = Some((revision, self.shown_visit()));
     }
 
     /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so

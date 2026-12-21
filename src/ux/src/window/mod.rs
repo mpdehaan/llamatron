@@ -173,7 +173,8 @@ pub enum UiPageInput {
 
 /// One window: the session, with where the person is; the room the glass has for a drawing, as the page measured it,
 /// the step of the pattern shown that sounded as the window last described it, and how far each pattern's page open
-/// has its drawing scrolled, by the page's address; Help's lists as Help last opened; what the status tells until the
+/// has its drawing scrolled, by the page's address; the set's revision and the page shown as the piano roll was last
+/// laid out; Help's lists as Help last opened; what the status tells until the
 /// next input, what was last described of each
 /// region, the boot, until it is described, and whether the box's look is switched off; the facts of where the person
 /// is as the last description found them, until the next input; what the system's chooser was
@@ -183,6 +184,7 @@ pub struct UiWindow {
     session: SetSession,
     room: Option<UiGlassRoom>,
     pattern_scrolls: Vec<(PageAddress, PatternScroll)>,
+    roll_laid_from: Option<(u64, UiShownVisit)>,
     help_lists: Option<UiHelpDialog>,
     described: UiDescribedRegions,
     revision: u64,
@@ -218,6 +220,7 @@ impl UiWindow {
             session,
             room: None,
             pattern_scrolls: Vec::new(),
+            roll_laid_from: None,
             help_lists: None,
             described: UiDescribedRegions::default(),
             revision: 0,
