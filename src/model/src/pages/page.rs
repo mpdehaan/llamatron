@@ -67,6 +67,13 @@ impl Page {
         side.map_or(&self.stripe, |side| &side.stripe)
     }
 
+    /// The names of the page's tabs for an object as it stands, in order, a generator's and a list's read without
+    /// building their rows.
+    pub fn tab_names(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<TabName> {
+        let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
+        self.tabs.iter().flat_map(|source| source.tab_names(object, scope, &later)).collect()
+    }
+
     /// The page's tabs for an object as it stands, in order, its name above the first where the page shows it there.
     pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
@@ -200,6 +207,23 @@ impl TabSource {
     fn own_tab_name(&self) -> Option<TabName> {
         let TabSource::OwnTab(own_tab) = self else { return None };
         Some(own_tab.name)
+    }
+
+    /// The names of the tabs the source gives for an object as it stands: a generator's from its kind's layout and a
+    /// list's its own, neither building rows; any other's from its tabs.
+    fn tab_names(
+        &self,
+        object: &PageObject,
+        scope: ReadScope<'_>,
+        later: &[TabName],
+    ) -> Vec<TabName> {
+        match self {
+            TabSource::Generators { .. } => {
+                object.generators(scope).iter().filter_map(|each| each.tab_name(scope)).collect()
+            }
+            TabSource::List(list) => vec![list.name],
+            _ => self.tabs(object, scope, later).into_iter().map(|tab| tab.name).collect(),
+        }
     }
 
     /// The tabs the source gives for an object as it stands, those placed on settings on the rows of the settings' own

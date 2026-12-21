@@ -94,7 +94,7 @@ pub static TRACK_PAGE: Page = Page::new(
 pub fn shows_instrument_side(track: TrackId, tab: Option<TabName>, scope: ReadScope<'_>) -> bool {
     let object = PageObject::Holder(GeneratorOwner::Track(TrackRef { id: track }));
     let Some(name) = tab.filter(|name| *name != tabs::TRACK_SIDE) else { return false };
-    object.exists(scope) && !TRACK_PAGE.tabs(&object, scope).iter().any(|tab| tab.name == name)
+    object.exists(scope) && !TRACK_PAGE.tab_names(&object, scope).contains(&name)
 }
 
 /// The side of its page a setting's field stands on: a track's Instrument side for a part of an instrument's voice;
