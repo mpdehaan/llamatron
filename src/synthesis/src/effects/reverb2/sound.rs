@@ -119,8 +119,9 @@ struct FeedbackDelay {
     delay: DelayLine,
     length: usize,
     diffuser: Option<Reverb2AllPass>,
-    low_share: f64,
-    high_share: f64,
+    /// Where the low and high bands start, as each one-pole's share of a sample, gliding from where an edit found it.
+    low_share: GlidingValue,
+    high_share: GlidingValue,
     /// How much of each band comes round, gliding from where an edit found it.
     low_gain: GlidingValue,
     middle_gain: GlidingValue,
@@ -439,8 +440,8 @@ impl FeedbackDelay {
             delay: DelayLine::new(length),
             length,
             diffuser: (diffuser > 0).then(|| Reverb2AllPass::new(diffuser)),
-            low_share: share(tuning.low.hertz),
-            high_share: share(tuning.high.hertz),
+            low_share: GlidingValue::new(share(tuning.low.hertz)),
+            high_share: GlidingValue::new(share(tuning.high.hertz)),
             low_gain: GlidingValue::new(gain(factored(tuning.decay, tuning.low.factor))),
             middle_gain: GlidingValue::new(gain(tuning.decay)),
             high_gain: GlidingValue::new(gain(factored(tuning.decay, tuning.high.factor))),
@@ -450,8 +451,10 @@ impl FeedbackDelay {
     }
 
     /// Go on from the feedback line an edit replaces: its sound, its diffuser's and its bands' states, and its bands'
-    /// gains gliding from where the other's stood, with as much of its edit's move left as given.
+    /// starts and gains gliding from where the other's stood, with as much of its edit's move left as given.
     fn carry(&mut self, from: &mut FeedbackDelay, left: f64) {
+        self.low_share.glide_from(from.low_share, left);
+        self.high_share.glide_from(from.high_share, left);
         self.low_gain.glide_from(from.low_gain, left);
         self.middle_gain.glide_from(from.middle_gain, left);
         self.high_gain.glide_from(from.high_gain, left);
@@ -476,8 +479,10 @@ impl FeedbackDelay {
     #[inline]
     fn output(&mut self, edit_left: f64) -> f64 {
         let out = self.delay.at(self.length - 1);
-        self.low = flushed(self.low + (out - self.low) * self.low_share);
-        self.under_high = flushed(self.under_high + (out - self.under_high) * self.high_share);
+        let low_share = self.low_share.value(edit_left);
+        let high_share = self.high_share.value(edit_left);
+        self.low = flushed(self.low + (out - self.low) * low_share);
+        self.under_high = flushed(self.under_high + (out - self.under_high) * high_share);
         let high = out - self.under_high;
         let middle = self.under_high - self.low;
         self.low * self.low_gain.value(edit_left)

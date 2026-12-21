@@ -73,20 +73,10 @@ fn the_mod_wheel_moved_on_a_held_note_glides_without_a_step() {
     assert!((settled / at_top - 1.0).abs() < SETTLED_WITHIN, "{settled} against {at_top}");
 }
 
-/// The settings whose edit on a held note still steps: the Ladder's Drive moved from none, which takes the Ladder from
-/// four times the rate to eight, its halfbands' delay changing as it does, until it is decided whether every Ladder runs
-/// at eight times the rate (about half as costly again on a patch of three voices).
-fn steps_at_an_edit(part_type: &str, setting: &str) -> bool {
-    matches!((part_type, setting), (spec::LADDER, spec::DRIVE))
-}
-
 /// What is wrong with an edit of a setting on a held note, from the lowest of its range to the highest, named by its
 /// part, type and setting: a click, where a cut from the old sound to the new would click; None for a setting that is
 /// not a number, or whose edit glides.
 fn unglided_edit(part: &'static str, part_type: &str, setting: &str) -> Option<String> {
-    if steps_at_an_edit(part_type, setting) {
-        return None;
-    }
     let tried = TriedRow::of(part, part_type, setting)?.ok()?;
     let (lowest, highest) = tried.row.facts.range?;
     let (before, after) = (
