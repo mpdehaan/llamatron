@@ -26,6 +26,10 @@ pub(crate) const MSG_CHECK_DEAD_CODE: &str =
 from rust-analyzer's code indexes; those whose use the index may miss listed apart. Run by make -f Makefile.dev \
 dead-code, which writes the indexes.";
 pub(crate) const MSG_CHECK_DEAD_CODE_ARGUMENTS: &str = "INDEX.scip ...";
+pub(crate) const MSG_CHECK_ERROR_TYPES: &str =
+    "No function of the program that fails with a text where it would return its \
+crate's error type, a window command's left out, and no conversion of an error written the same in three or more \
+places; the files named, or else every Rust file of src/ that holds no tests.";
 pub(crate) const MSG_CHECK_IMPORT_GROUPS: &str =
     "Each file's use lines in their three blocks, a module's names on one \
 line, and no name taken through a parent module; the files named, or else every Rust file.";

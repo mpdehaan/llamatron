@@ -6,7 +6,6 @@
 //! box, the one-octave picker of a slot's note, and the map written to the instrument once answered OK.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
@@ -264,9 +263,7 @@ impl SetSession {
     /// The Keyswitch Map's slots written to its instrument as one undo step; a refusal said, nothing changed.
     pub(crate) fn write_keyswitch_map(&mut self, instrument: &str, slots: Vec<NamedKeyswitch>) {
         let written = self.edit(|scope, _| {
-            let changed =
-                scope.setlist.change_instrument(instrument, |held| held.set_keyswitch_map(slots));
-            changed.map_err(Refused::said)
+            Ok(scope.setlist.change_instrument(instrument, |held| held.set_keyswitch_map(slots))?)
         });
         if let Err(refused) = written {
             self.show_refusal(refused);

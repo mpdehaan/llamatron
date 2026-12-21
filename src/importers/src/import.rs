@@ -6,10 +6,11 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_math::Rational;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::pattern::STEP_SIZE;
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{Setlist, SongFileError};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 
@@ -29,6 +30,20 @@ use crate::writing::{ImportedSong, ImportedSongBuilder};
 /// What is wrong with a MIDI file the import can't make a song of.
 #[derive(Debug)]
 pub struct ImportError(pub String);
+
+impl From<SongFileError> for ImportError {
+    /// The set's refusal of what the import made.
+    fn from(problem: SongFileError) -> ImportError {
+        ImportError(problem.message)
+    }
+}
+
+impl From<ImportError> for Refused {
+    /// What is wrong with the import, said in its line.
+    fn from(problem: ImportError) -> Refused {
+        Refused::said(problem.0)
+    }
+}
 
 /// The song's keys in time order: the file's key signatures, or the key its notes are in where it has none from the start.
 fn keys(contents: &MidiContents) -> Vec<TimedFileChange<MusicalKey>> {

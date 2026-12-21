@@ -90,7 +90,8 @@ pub(super) fn import_choices(
         ]));
     }
     let first = import.imported(new_set, &start);
-    let holding = llamatron_importers::writing::add_imported(new_set, &first.song)?;
+    let holding = llamatron_importers::writing::add_imported(new_set, &first.song)
+        .map_err(|problem| problem.0)?;
     let again = import.imported(
         &holding,
         &changed(&|choices| choices.set(&UNIQUE_NAMES, Some(false))),

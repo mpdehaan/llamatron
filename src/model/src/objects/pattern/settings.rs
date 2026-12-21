@@ -248,5 +248,6 @@ fn check_time_signature(
 
 /// A grouping written like 2+2+3.
 fn check_grouping(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
-    Grouping::from_text(&value.as_written()).map(drop).map_err(NearestValueError::without_nearest)
+    Grouping::from_text(&value.as_written())?;
+    Ok(())
 }

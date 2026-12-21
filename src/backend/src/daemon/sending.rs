@@ -24,7 +24,7 @@ use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
     tell, DrumHitRequest, HitStore, OnBackendAnswer,
 };
-use crate::protocol::answers::{BackendAnswer, BackendError, BackendErrorKind, ClosingReport};
+use crate::protocol::answers::{BackendAnswer, BackendError, ClosingReport};
 use crate::protocol::live::{
     LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
 };
@@ -46,7 +46,10 @@ struct OpenResult {
 }
 
 /// The answer that a MIDI port could not be opened, and why.
+#[cfg(not(target_os = "macos"))]
 fn port_failure(problem: &impl ToString) -> BackendError {
+    use crate::protocol::answers::BackendErrorKind;
+
     BackendError { kind: BackendErrorKind::Port, reason: problem.to_string() }
 }
 
@@ -122,14 +125,12 @@ impl OutputMaker {
         let client = match &self.client {
             Some(client) => client.clone(),
             None => {
-                let made = sender::coremidi::client().map_err(|problem| port_failure(&problem))?;
+                let made = sender::coremidi::client()?;
                 self.client = Some(made.clone());
                 made
             }
         };
-        let opened = sender::coremidi::CoreMidiOutput::open(client, name)
-            .map_err(|problem| port_failure(&problem))?;
-        Ok(PortOutput::CoreMidi(opened))
+        Ok(PortOutput::CoreMidi(sender::coremidi::CoreMidiOutput::open(client, name)?))
     }
 
     /// A MIDI port through midir, a generic path for systems without CoreMIDI.

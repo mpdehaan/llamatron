@@ -55,3 +55,17 @@ impl NearestValueError {
         NearestValueError { error, nearest: None }
     }
 }
+
+impl From<NearestValueError> for ValueError {
+    /// The refusal, whatever value is nearest.
+    fn from(problem: NearestValueError) -> ValueError {
+        problem.error
+    }
+}
+
+impl From<ValueError> for NearestValueError {
+    /// A refusal with no value near enough to put in its place.
+    fn from(error: ValueError) -> NearestValueError {
+        NearestValueError::without_nearest(error)
+    }
+}

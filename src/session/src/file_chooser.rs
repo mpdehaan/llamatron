@@ -84,7 +84,9 @@ impl SetSession {
         let words = [(fill::KIND, kind.word().into()), (fill::PATH, folder.into())];
         match kind.write(&self.document, Path::new(folder)) {
             Ok(_) => Ok(named(MSG_EXPORTED, &words)),
-            Err(problem) => Err(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem])),
+            Err(problem) => {
+                Err(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem.into_message()]))
+            }
         }
     }
 

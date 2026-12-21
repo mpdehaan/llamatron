@@ -11,6 +11,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::{cli, fill};
 
 use crate::constants::export_kinds::ExportKind;
+use crate::error::ExportError;
 
 /// The mark in a kind's files' pattern that stands for the part each of its files names differently.
 const ANY_PART: char = '*';
@@ -28,11 +29,11 @@ pub struct SetExport {
 impl SetExport {
     /// Export every song of the set, in the set's order, and the line saying where each went; refused, with nothing
     /// more written, at the first song whose earlier export is there and is not to be written over.
-    pub fn write(&self) -> Result<Vec<String>, String> {
+    pub fn write(&self) -> Result<Vec<String>, ExportError> {
         let mut document = Document::open(&self.set)?;
         let folder = self.folder.clone().unwrap_or_else(|| beside(&self.set));
         std::fs::create_dir_all(&folder)
-            .map_err(|problem| format!("{}: {problem}", folder.display()))?;
+            .map_err(|problem| ExportError::of_file(&folder, &problem))?;
         let songs: Vec<String> =
             document.setlist().song_names().into_iter().map(str::to_string).collect();
         let mut lines = Vec::new();
@@ -41,7 +42,8 @@ impl SetExport {
             let shown = self.kind.shown_path(&document, &folder);
             if !self.replace && has_files_like(&shown) {
                 let path = shown.display().to_string();
-                return Err(named(cli::ERR_CLI_FILE_EXISTS, &[(fill::PATH, path.as_str().into())]));
+                let words = [(fill::PATH, path.as_str().into())];
+                return Err(ExportError::new(named(cli::ERR_CLI_FILE_EXISTS, &words)));
             }
             let written = self.kind.write(&document, &folder)?.display().to_string();
             let words = [

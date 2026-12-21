@@ -11,6 +11,7 @@ mod constants;
 pub mod dialog_values;
 pub mod dragging;
 pub mod editing;
+pub mod error;
 pub mod file_chooser;
 pub mod history;
 pub mod input;

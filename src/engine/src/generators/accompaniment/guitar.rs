@@ -249,9 +249,8 @@ impl Guitar {
             Playable::Note(note) => *note,
             _ => return Ok(sound.clone()),
         };
-        let chord_above = |above: &[i64]| {
-            Playable::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0))
-        };
+        let chord_above =
+            |above: &[i64]| -> Rendered<Playable> { Ok(Playable::chord_above(note, above)?) };
         match self.single_notes {
             SingleNotes::PowerChord => return self.power_chord(&note),
             SingleNotes::ScaleChord => {

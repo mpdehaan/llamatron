@@ -39,6 +39,7 @@ use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
 use crate::clock::clock;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
+use crate::error::{cannot_play, PlaybackError};
 use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::{output_port_names, BackendSender, RouteSound};
 use crate::realtime::player::{ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender};
@@ -50,11 +51,6 @@ use crate::sound_spec::{
 
 /// How far ahead of now a launch from silence starts, so that its first window reaches the sender before it is due.
 const LAUNCH_LEAD_SECONDS: f64 = 0.003;
-
-/// Why something did not start playing, as a problem in playing it says: under the title of what cannot play.
-pub fn cannot_play(problem: String) -> Refused {
-    Refused::shown(errors::ERR_CANT_PLAY_TITLE, vec![problem])
-}
 
 /// The program's side of real-time playback: the sender while open, the player while something has played, and the
 /// seed the song's random parts are drawn from while it plays.
@@ -135,7 +131,7 @@ impl Transport {
     }
 
     /// Play the current song from a scene, every clip of it; whether it waits for the next bar of what plays.
-    pub fn play_scene(&mut self, document: &Document, index: usize) -> Result<bool, String> {
+    pub fn play_scene(&mut self, document: &Document, index: usize) -> Result<bool, PlaybackError> {
         self.previewing = false;
         let now = self.ready_on(document, routes(document))?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
@@ -147,7 +143,7 @@ impl Transport {
 
     /// Play the song from its first scene, and again each time it ends, as a loop that Space ends by playing as usual;
     /// whether it waits for the next bar.
-    pub fn loop_song(&mut self, document: &Document) -> Result<bool, String> {
+    pub fn loop_song(&mut self, document: &Document) -> Result<bool, PlaybackError> {
         if self.is_playing() {
             self.stop_all();
         }
@@ -162,7 +158,11 @@ impl Transport {
 
     /// Play clips of a scene on their own, through their tracks' instruments, once as their scene would or again and again
     /// (forever), as a listening page's preview; whether they wait for the next bar.
-    pub fn play_clips(&mut self, document: &Document, launch: ClipLaunch) -> Result<bool, String> {
+    pub fn play_clips(
+        &mut self,
+        document: &Document,
+        launch: ClipLaunch,
+    ) -> Result<bool, PlaybackError> {
         let forever = launch.forever;
         if forever && self.is_playing() && !self.previewing {
             self.stop_all();
@@ -178,7 +178,7 @@ impl Transport {
         document: &Document,
         launch: ClipLaunch,
         routes: Vec<(TrackId, TrackOutput)>,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, PlaybackError> {
         self.previewing = launch.forever;
         self.launch(document, launch, routes)
     }
@@ -190,7 +190,7 @@ impl Transport {
         document: &Document,
         launch: ClipLaunch,
         routes: Vec<(TrackId, TrackOutput)>,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, PlaybackError> {
         let now = self.ready_on(document, routes)?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
@@ -540,7 +540,7 @@ impl Transport {
         &mut self,
         document: &Document,
         routes: Vec<(TrackId, TrackOutput)>,
-    ) -> Result<f64, String> {
+    ) -> Result<f64, PlaybackError> {
         let playing = self.is_playing();
         let seed = match self.seed {
             Some(seed) if playing => seed,
@@ -573,14 +573,14 @@ impl Transport {
         let setlist = document.setlist();
         let song = document.song();
         let score = PlayableSong::new(setlist, song, &routes, self.seed)
-            .map_err(|problem| format!("{problem:?}"))?;
+            .map_err(|problem| PlaybackError::new(format!("{problem:?}")))?;
         #[cfg(feature = "testing")]
         {
             self.scores_made += 1;
         }
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_play_seed(sound_seed(seed));
-        send_sounds(sender, document, &routes).map_err(ValueError::into_message)?;
+        send_sounds(sender, document, &routes)?;
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(ScoreInputs {
@@ -600,8 +600,8 @@ impl Transport {
 }
 
 /// Why a launch found no sender.
-fn sender_gone() -> String {
-    errors::ERR_SENDER_DID_NOT_START.to_string()
+fn sender_gone() -> PlaybackError {
+    PlaybackError::new(errors::ERR_SENDER_DID_NOT_START.to_string())
 }
 
 /// A port as the daemon opens it, its kind told by its name.

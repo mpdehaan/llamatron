@@ -19,10 +19,8 @@ use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote, TimedMi
 use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::saving::HOME;
 use llamatron_document::Document;
-use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::song_events::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
@@ -36,6 +34,7 @@ use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::constants::environment;
+use crate::error::PlaybackError;
 use crate::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::realtime::timeline::{fade_parts, tempo_parts, TrackOutput};
 use crate::realtime::transport::{fluid_channels, fluidsynth_port, routes};
@@ -101,7 +100,7 @@ pub fn render_song(
     document: &Document,
     grid: &ExportedSong,
     seed: i64,
-) -> Result<RenderedSound, String> {
+) -> Result<RenderedSound, PlaybackError> {
     let setlist = document.setlist();
     let instrument_of = |track: TrackId| instrument_of(document, track);
     let sounding: Vec<TrackId> =
@@ -117,8 +116,8 @@ pub fn render_song(
             continue;
         }
         let given = SetGiven::of(setlist, instrument);
-        let spec = synth_spec(instrument, given).map_err(ValueError::into_message)?;
-        if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
+        let spec = synth_spec(instrument, given)?;
+        if let Some(timed) = timed_track(grid, track)? {
             built_in.push((spec, timed));
         }
     }
@@ -134,13 +133,13 @@ pub fn render_song(
     } else {
         None
     };
-    let song_seconds = song_seconds(grid).map_err(refusal)?;
+    let song_seconds = song_seconds(grid)?;
     let mixers = mixers_spec(document.song(), &fluid_channels(document.song(), &routes));
     let song = OfflineSong {
         seed: sound_seed(seed),
         built_in,
         fluid,
-        mixers: mixers.map_err(ValueError::into_message)?,
+        mixers: mixers?,
         seconds: song_seconds + TAIL_SECONDS,
     };
     let mut samples = render_offline(&song)?;
@@ -215,22 +214,15 @@ fn what_sounds(
     fluidsynth_tracks: bool,
     built_in_tracks: bool,
     installed: bool,
-) -> Result<(bool, bool), String> {
+) -> Result<(bool, bool), PlaybackError> {
     let through_fluidsynth = fluidsynth_tracks && installed;
     if through_fluidsynth || built_in_tracks {
         return Ok((through_fluidsynth, built_in_tracks));
     }
     if fluidsynth_tracks {
-        return Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string());
+        return Err(needs_fluidsynth());
     }
-    Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
-}
-
-/// A refused render's reason.
-fn refusal(error: RenderError) -> String {
-    match error {
-        RenderError::Refused(problem) => problem,
-    }
+    Err(PlaybackError::new(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()))
 }
 
 /// What the WAV export plays, as the backend's renderer takes it: the seed of its sound, the built-in tracks' sounds and
@@ -250,8 +242,8 @@ struct FluidPart {
 }
 
 /// Why a WAV export with FluidSynth tracks cannot play them.
-fn needs_fluidsynth() -> String {
-    errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()
+fn needs_fluidsynth() -> PlaybackError {
+    PlaybackError::new(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string())
 }
 
 /// The requests that tell the backend's renderer the song and render it: the mixers, each built-in track's sound and
@@ -278,9 +270,12 @@ fn offline_requests(song: &OfflineSong) -> Vec<RenderRequest> {
 
 /// Render the song through the backend's renderer, run here on this thread, as fast as it can: its samples, left and
 /// right in turn; refused if the renderer answers that anything failed.
-fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, String> {
+fn render_offline(song: &OfflineSong) -> Result<Vec<f64>, PlaybackError> {
     let failed = |answer: &str| {
-        named(errors::ERR_SYNTH_DAEMON_RENDER_FAILED, &[(fill::ANSWER, answer.into())])
+        PlaybackError::new(named(
+            errors::ERR_SYNTH_DAEMON_RENDER_FAILED,
+            &[(fill::ANSWER, answer.into())],
+        ))
     };
     let (to_renderer, inbox) = std::sync::mpsc::channel::<RenderRequest>();
     for request in offline_requests(song) {
@@ -345,14 +340,14 @@ fn fluid_midi(
     grid: &ExportedSong,
     tracks: &[TrackId],
     routes: &[(TrackId, TrackOutput)],
-) -> Result<Vec<TimedMidi>, String> {
+) -> Result<Vec<TimedMidi>, PlaybackError> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
     for (track, route) in routes {
         if route.port != port || !tracks.contains(track) {
             continue;
         }
-        if let Some(timed) = timed_track(grid, *track).map_err(refusal)? {
+        if let Some(timed) = timed_track(grid, *track)? {
             midi.extend(track_midi(route, &timed));
         }
     }
@@ -474,10 +469,16 @@ mod tests {
     fn an_export_where_nothing_can_sound_is_refused_saying_why() {
         let (fluidsynth_tracks, built_in_tracks, installed) = (true, false, false);
         let only_fluidsynth_missing = what_sounds(fluidsynth_tracks, built_in_tracks, installed);
-        assert_eq!(only_fluidsynth_missing, Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string()));
+        assert_eq!(
+            only_fluidsynth_missing.map_err(PlaybackError::into_message),
+            Err(errors::ERR_WAV_NEEDS_FLUIDSYNTH.to_string())
+        );
         let (fluidsynth_tracks, built_in_tracks, installed) = (false, false, true);
         let no_instrument_sounds = what_sounds(fluidsynth_tracks, built_in_tracks, installed);
-        assert_eq!(no_instrument_sounds, Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string()));
+        assert_eq!(
+            no_instrument_sounds.map_err(PlaybackError::into_message),
+            Err(errors::ERR_NO_FLUIDSYNTH_TRACKS.to_string())
+        );
     }
 
     /// A stereo sound at full level for a song of some seconds, ringing on for some seconds more.

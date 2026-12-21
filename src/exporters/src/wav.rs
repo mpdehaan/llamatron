@@ -18,6 +18,7 @@ use crate::constants::wav::{
     CHANNELS, DATA_CHUNK, FORMAT_CHUNK_SIZE, HEADER_AFTER_SIZE, HEADER_BYTES, HIGHEST_SAMPLE,
     LOWEST_SAMPLE, PCM_BITS, PCM_BYTES, PCM_FORMAT, RIFF_CHUNK, WAVE_AND_FORMAT_CHUNK,
 };
+use crate::error::ExportError;
 
 /// Held while a WAV export runs in this process. FluidSynth's library crashes playing two songs at once in one process
 /// (1618), so a second export is refused while one runs (1620 A).
@@ -30,12 +31,14 @@ pub fn export(
     grid: &ExportedSong,
     seed: i64,
     path: &Path,
-) -> Result<(), String> {
+) -> Result<(), ExportError> {
     let _running = match RUNNING_EXPORT.try_lock() {
         Ok(running) => running,
         // An export that ended in a panic leaves nothing running: the next one goes ahead.
         Err(TryLockError::Poisoned(ended)) => ended.into_inner(),
-        Err(TryLockError::WouldBlock) => return Err(ERR_WAV_EXPORT_RUNNING.to_string()),
+        Err(TryLockError::WouldBlock) => {
+            return Err(ExportError::new(ERR_WAV_EXPORT_RUNNING.to_string()))
+        }
     };
     let sound = render_song(document, grid, seed)?;
     write_wav(path, sound.rate, &sound.samples)
@@ -44,7 +47,7 @@ pub fn export(
 /// Write samples, two to a frame, as a 16-bit stereo WAV file at full level, then normalize it so that its loudest
 /// moment is at the output's ceiling, 3 dB below full scale: the whole file moves by one amount, so that its quiet and
 /// loud parts keep their difference.
-fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), String> {
+fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), ExportError> {
     let mut mix = samples[..samples.len() - samples.len() % CHANNELS].to_vec();
     let loudest = mix.iter().fold(0.0f64, |most, sample| most.max(sample.abs()));
     if loudest > 1.0 {
@@ -73,8 +76,8 @@ fn write_wav(path: &Path, rate: u32, samples: &[f64]) -> Result<(), String> {
         bytes.extend(sample.to_le_bytes());
     }
     let partial = path.with_extension("wav.part");
-    std::fs::write(&partial, bytes).map_err(|error| format!("{}: {error}", partial.display()))?;
-    std::fs::rename(&partial, path).map_err(|error| format!("{}: {error}", path.display()))
+    std::fs::write(&partial, bytes).map_err(|error| ExportError::of_file(&partial, &error))?;
+    std::fs::rename(&partial, path).map_err(|error| ExportError::of_file(path, &error))
 }
 
 /// 16-bit samples moved by one amount so that the loudest is at the output's ceiling; silence as it is.

@@ -89,13 +89,15 @@ impl StepFigure {
     }
 
     /// The figure as a pattern of a kind in a track's group.
-    pub(crate) fn to_pattern(&self, group: &str, kind: TrackType) -> Result<Pattern, String> {
+    pub(crate) fn to_pattern(
+        &self,
+        group: &str,
+        kind: TrackType,
+    ) -> Result<Pattern, NearestValueError> {
         let count = self.steps.len() as i64;
-        let mut pattern = Pattern::blank(count, Some(group), kind, self.step_size)
-            .map_err(|problem| problem.error.into_message())?;
+        let mut pattern = Pattern::blank(count, Some(group), kind, self.step_size)?;
         for (place, stroke) in self.strokes() {
-            write_stroke(&mut pattern, place, stroke)
-                .map_err(|problem| problem.error.into_message())?;
+            write_stroke(&mut pattern, place, stroke)?;
         }
         Ok(pattern)
     }

@@ -65,6 +65,7 @@ mod chains;
 mod code_forms;
 mod crate_lines;
 mod dead_code;
+mod error_types;
 mod import_groups;
 mod lint_limits;
 mod named_values;

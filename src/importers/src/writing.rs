@@ -30,6 +30,7 @@ use llamatron_strings::utils::pairs::{lookup, put, put_first};
 use llamatron_strings::{importing, named};
 
 use crate::cutting::{CutPattern, CutScene, CutSong, SceneClip};
+use crate::import::ImportError;
 use crate::keys::MusicalKey;
 use crate::steps::{ControlSteps, ImportedSteps, NoteStep, Step, StepDegree};
 use crate::voices::ImportedLine;
@@ -579,7 +580,7 @@ impl ImportedSongBuilder<'_> {
 
 /// A set with an imported song added, its scales and patterns first, since the song names them, and every
 /// pattern of no group that the song plays put in the group of the first track that plays it; or why the set refuses it.
-pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlist, String> {
+pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlist, ImportError> {
     let mut data = setlist.to_data();
     let added = [
         (SetSectionWords::SCALES, &imported.scales),
@@ -599,7 +600,7 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
     };
     songs.push((text(&imported.name), imported.song.clone()));
     data.set(SetSectionWords::SONGS, Data::Map(songs));
-    let read = Setlist::from_data(&data).map_err(|problem| problem.message)?;
+    let read = Setlist::from_data(&data)?;
     let groups = track_groups(&read, &imported.name);
     if groups.is_empty() {
         return Ok(read);
@@ -618,7 +619,7 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
             .collect();
         data.set(SetSectionWords::PATTERNS, Data::Map(grouped));
     }
-    Setlist::from_data(&data).map_err(|problem| problem.message)
+    Ok(Setlist::from_data(&data)?)
 }
 
 /// Every pattern of no group a song plays, with the first track that plays it, scene by scene in the song's track order.

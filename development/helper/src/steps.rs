@@ -66,6 +66,18 @@ impl From<String> for StepError {
     }
 }
 
+impl From<llamatron_document::error::DocumentError> for StepError {
+    fn from(problem: llamatron_document::error::DocumentError) -> StepError {
+        StepError::Refused(problem.into_message())
+    }
+}
+
+impl From<llamatron_exporters::error::ExportError> for StepError {
+    fn from(problem: llamatron_exporters::error::ExportError) -> StepError {
+        StepError::Refused(problem.into_message())
+    }
+}
+
 /// A set read, or why it could not be.
 pub(super) fn setlist_of(text: &str) -> Result<llamatron_model::objects::setlist::Setlist, String> {
     llamatron_model::objects::setlist::Setlist::read_text(text).map_err(|problem| problem.message)
@@ -159,8 +171,9 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
         wav_count()
     ));
     let exported = llamatron_exporters::wav::export(&document, &grid, COMPARISON_SEED, &written);
-    let bytes =
-        exported.and_then(|()| std::fs::read(&written).map_err(|problem| problem.to_string()));
+    let bytes = exported.map_err(StepError::from).and_then(|()| {
+        std::fs::read(&written).map_err(|problem| StepError::Refused(problem.to_string()))
+    });
     // The file is the temporary folder's to clear where it cannot be removed.
     let _ = std::fs::remove_file(&written);
     Ok(sha512_hex(&bytes?))

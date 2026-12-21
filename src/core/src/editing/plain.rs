@@ -115,10 +115,9 @@ impl AsPlain for i64 {
     }
 
     fn typed(text: &str) -> Result<i64, ValueError> {
-        let refused = || {
+        text.trim().parse().map_err(|_| {
             ValueError::new(named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]))
-        };
-        text.trim().parse().map_err(|_| refused())
+        })
     }
 }
 
@@ -168,9 +167,9 @@ impl AsPlain for Rational {
     /// A whole number, a fraction such as 1/8, or a decimal.
     fn typed(text: &str) -> Result<Rational, ValueError> {
         let text = text.trim();
-        let refused =
-            || ValueError::new(named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
-        Rational::parse(text).map_err(|_| refused())
+        Rational::parse(text).map_err(|_| {
+            ValueError::new(named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]))
+        })
     }
 }
 

@@ -13,6 +13,7 @@ pub mod chains;
 pub mod code_forms;
 pub mod crate_lines;
 pub mod dead_code;
+pub mod error_types;
 pub mod import_groups;
 pub mod lint_limits;
 pub mod main_paths;

@@ -15,7 +15,7 @@ use crate::file::constants::file_format::{
 };
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::Instrument;
-use crate::objects::setlist::{Setlist, DEFAULT_STEP_SIZE};
+use crate::objects::setlist::{Setlist, SongFileError, DEFAULT_STEP_SIZE};
 use crate::objects::song::settings::DEFAULT_TEMPO;
 use crate::objects::track_type::TrackType;
 use crate::values::note::{self, DEFAULT_OCTAVE};
@@ -87,7 +87,7 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
     ])
 }
 
-pub fn new_set() -> Result<Setlist, String> {
+pub fn new_set() -> Result<Setlist, SongFileError> {
     let song = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SONG_WORD);
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
@@ -129,7 +129,7 @@ pub fn new_set() -> Result<Setlist, String> {
         ),
         (SetSectionWords::SONGS, Data::List(vec![song])),
     ]);
-    Setlist::read_data(set).map_err(|error| error.message)
+    Setlist::read_data(set)
 }
 
 #[cfg(test)]

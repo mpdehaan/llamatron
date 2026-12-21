@@ -94,7 +94,7 @@ const DRUMMER_LOOSENESS: i64 = 1;
 const MILD_DRIVE: i64 = 20;
 
 /// A set with a chart's song added under a name; or why the set refuses it.
-pub(crate) fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, String> {
+pub(crate) fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, ValueError> {
     let mut writer = SongWriter::start(set, chart, name)?;
     writer.add_song_settings()?;
     writer.add_tracks()?;
@@ -149,9 +149,9 @@ struct SongWriter<'c> {
 impl<'c> SongWriter<'c> {
     /// A copy of a set with a new song of a chart's tempo added to it under a name, to write the chart into; refused
     /// where a song has the name.
-    fn start(set: &Setlist, chart: &'c Chart, name: &str) -> Result<SongWriter<'c>, String> {
+    fn start(set: &Setlist, chart: &'c Chart, name: &str) -> Result<SongWriter<'c>, ValueError> {
         let mut written = set.clone();
-        written.add_song(name, chart.frame.tempo).map_err(ValueError::into_message)?;
+        written.add_song(name, chart.frame.tempo)?;
         Ok(SongWriter {
             set: written,
             song: name.to_string(),
@@ -190,8 +190,8 @@ impl SongWriter<'_> {
     }
 
     /// Adds an item to the set; refused where an item of its section has the name.
-    fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
-        self.set.add_item(section, name, item).map_err(ValueError::into_message)
+    fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), ValueError> {
+        self.set.add_item(section, name, item)
     }
 
     /// Adds a track after the song's others under a name the wizard gives, playing an instrument.
@@ -203,7 +203,7 @@ impl SongWriter<'_> {
     }
 
     /// Adds a scene after the song's others, marked as a kind of section; its place.
-    fn add_section_scene(&mut self, name: &str, kind: SectionKind) -> Result<usize, String> {
+    fn add_section_scene(&mut self, name: &str, kind: SectionKind) -> Result<usize, ValueError> {
         let Some(song) = self.song_mut() else {
             return Ok(0);
         };
@@ -212,7 +212,7 @@ impl SongWriter<'_> {
         let Some(scene) = song.scene_mut(index) else {
             return Ok(index);
         };
-        scene.set(&scene::SECTION, Some(kind.scene_section())).map_err(ValueError::into_message)?;
+        scene.set(&scene::SECTION, Some(kind.scene_section()))?;
         Ok(index)
     }
 
@@ -230,21 +230,21 @@ impl SongWriter<'_> {
         track: &str,
         kind: &str,
         settings: &GeneratorSettings,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(track) = self.track_mut(track) else {
             return Ok(());
         };
-        let on = switched_on(settings).map_err(ValueError::into_message)?;
-        track.set_built_in(kind, Some(&on)).map_err(ValueError::into_message)
+        let on = switched_on(settings)?;
+        track.set_built_in(kind, Some(&on))
     }
 
     /// The song's key as a scale of the set in the song's scale, and the song's scale set to it; and the key the last
     /// chorus rises to, where the song changes key.
-    fn add_scale(&mut self) -> Result<(), String> {
+    fn add_scale(&mut self) -> Result<(), ValueError> {
         let frame = self.chart.frame;
         let scale_name = self.add_key_scale(frame.key)?;
         if let Some(song) = self.song_mut() {
-            song.set(&song::SCALE, Some(scale_name)).map_err(ValueError::into_message)?;
+            song.set(&song::SCALE, Some(scale_name))?;
         }
         if let Some(raised) = frame.raised_key {
             self.raised_scale = Some(self.add_key_scale(raised)?);
@@ -253,7 +253,7 @@ impl SongWriter<'_> {
     }
 
     /// The song's own settings: its key's scale, its swing and its style.
-    fn add_song_settings(&mut self) -> Result<(), String> {
+    fn add_song_settings(&mut self) -> Result<(), ValueError> {
         self.add_scale()?;
         self.add_swing()?;
         let subgenre = self.chart.subgenre;
@@ -267,9 +267,9 @@ impl SongWriter<'_> {
 
     /// The song's groove where its subgenre swings: a factory groove where one has the swing's name, else a groove of
     /// the set made for it.
-    fn add_swing(&mut self) -> Result<(), String> {
+    fn add_swing(&mut self) -> Result<(), ValueError> {
         let swing = self.chart.frame.drummer.swing;
-        let Some(groove) = swing.groove().map_err(ValueError::into_message)? else {
+        let Some(groove) = swing.groove()? else {
             return Ok(());
         };
         let mut name = swing.word().to_string();
@@ -278,15 +278,15 @@ impl SongWriter<'_> {
             self.add_item(SetSection::GROOVES, &name, Item::Groove(groove))?;
         }
         if let Some(song) = self.song_mut() {
-            song.set(&song::GROOVE, Some(name)).map_err(ValueError::into_message)?;
+            song.set(&song::GROOVE, Some(name))?;
         }
         Ok(())
     }
 
     /// A key as a scale of the set in the song's scale; the scale's name.
-    fn add_key_scale(&mut self, key: &str) -> Result<String, String> {
+    fn add_key_scale(&mut self, key: &str) -> Result<String, ValueError> {
         let kind = self.chart.frame.scale_kind();
-        let scale = NamedScale::of(key, &kind).map_err(|problem| problem.error.into_message())?;
+        let scale = NamedScale::of(key, &kind)?;
         let fills = [(fill::ROOT, key.into()), (fill::KIND, kind.as_str().into())];
         let scale_name = self.set.free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));
         self.add_item(SetSection::SCALES, &scale_name, Item::Scale(scale))?;
@@ -294,7 +294,11 @@ impl SongWriter<'_> {
     }
 
     /// The raised key's scale on a scene from the last chorus on, where the song changes key.
-    fn raise_key_from_the_last_chorus(&mut self, place: usize, index: usize) -> Result<(), String> {
+    fn raise_key_from_the_last_chorus(
+        &mut self,
+        place: usize,
+        index: usize,
+    ) -> Result<(), ValueError> {
         let from = last_chorus_place(&self.chart.sections);
         let Some(raised) =
             self.raised_scale.clone().filter(|_| from.is_some_and(|last| place >= last))
@@ -304,46 +308,46 @@ impl SongWriter<'_> {
         let Some(scene) = self.scene_mut(index) else {
             return Ok(());
         };
-        scene.set(&scene::SCALE, Some(raised)).map_err(ValueError::into_message)
+        scene.set(&scene::SCALE, Some(raised))
     }
 
     /// A fading section's scene: its loudness ramped from quiet to full over its bars, or from full to quiet.
-    fn fade_scene(&mut self, section: &Section, index: usize) -> Result<(), String> {
+    fn fade_scene(&mut self, section: &Section, index: usize) -> Result<(), ValueError> {
         let bars = Some(section.bars() as i64);
         let Some(scene) = self.scene_mut(index) else {
             return Ok(());
         };
         match section.fade {
             Fade::Not => Ok(()),
-            Fade::In => fade_in(scene, bars).map_err(ValueError::into_message),
-            Fade::Out => fade_out(scene, bars).map_err(ValueError::into_message),
+            Fade::In => fade_in(scene, bars),
+            Fade::Out => fade_out(scene, bars),
         }
     }
 
     /// The guide track, muted, the tune's track, the band's tracks in order, then the drum tracks.
-    fn add_tracks(&mut self) -> Result<(), String> {
+    fn add_tracks(&mut self) -> Result<(), ValueError> {
         self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
         if let Some(guide) = self.track_mut(MSG_WIZARD_CHORDS_TRACK) {
-            guide.set(&track::MUTE, Some(true)).map_err(ValueError::into_message)?;
+            guide.set(&track::MUTE, Some(true))?;
         }
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
         for member in &self.chart.band {
-            let instrument = instrument_of(member).map_err(ValueError::into_message)?;
+            let instrument = instrument_of(member)?;
             self.add_normal_track(member.style.track, &instrument)?;
         }
         for track in self.drum_tracks.clone() {
             let new_track =
                 NewTrack { name: track.track_name(), place: None, kind: TrackType::Drum };
             let kick = self.track_id(DrumTrack::Kick.track_name());
-            let instrument = track.instrument(kick).map_err(ValueError::into_message)?;
+            let instrument = track.instrument(kick)?;
             self.add_track(&new_track, &instrument);
         }
         Ok(())
     }
 
     /// A track of pitched notes, playing a General MIDI sound.
-    fn add_pitched_track(&mut self, name: &'static str, sound: i64) -> Result<(), String> {
-        let instrument = Instrument::general_midi(Some(sound)).map_err(ValueError::into_message)?;
+    fn add_pitched_track(&mut self, name: &'static str, sound: i64) -> Result<(), ValueError> {
+        let instrument = Instrument::general_midi(Some(sound))?;
         self.add_normal_track(name, &instrument)
     }
 
@@ -352,7 +356,7 @@ impl SongWriter<'_> {
         &mut self,
         name: &'static str,
         instrument: &Instrument,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let track = NewTrack { name, place: None, kind: TrackType::Normal };
         self.add_track(&track, instrument);
         Ok(())
@@ -362,7 +366,7 @@ impl SongWriter<'_> {
     /// touch say, and reading the guide track's chords, which move what the clip writes onto them, except for a
     /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
     /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
-    fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
+    fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), ValueError> {
         let Some(musician) = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK)) else {
             return Ok(());
         };
@@ -413,7 +417,7 @@ impl SongWriter<'_> {
     }
 
     /// A member's Timing on the member's track's Timing tab, where the member's type leans against the beat.
-    fn add_lean(&mut self, member: &BandMember) -> Result<(), String> {
+    fn add_lean(&mut self, member: &BandMember) -> Result<(), ValueError> {
         let Some(timing) = member.player_type.lean().and_then(timing_for) else {
             return Ok(());
         };
@@ -421,13 +425,13 @@ impl SongWriter<'_> {
     }
 
     /// The drummer's Musician, giving way to the tune, on every drum track's Musician tab.
-    fn add_drummer(&mut self) -> Result<(), String> {
+    fn add_drummer(&mut self) -> Result<(), ValueError> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
             return Ok(());
         };
-        drummer.set(&PLAYER, Some(BandPlayer::Drummer)).map_err(ValueError::into_message)?;
+        drummer.set(&PLAYER, Some(BandPlayer::Drummer))?;
         drummer.put(&TUNE_FROM, Some(self.track_id(MSG_WIZARD_TUNE_TRACK)));
-        drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)).map_err(ValueError::into_message)?;
+        drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS))?;
         for track in self.drum_tracks.clone() {
             self.set_track_built_in(track.track_name(), MUSICIAN, &drummer)?;
             self.add_drum_feel(track)?;
@@ -436,7 +440,7 @@ impl SongWriter<'_> {
     }
 
     /// A drum track's Timing, on its Timing tab, where its drummer's feel moves it against the beat.
-    fn add_drum_feel(&mut self, track: DrumTrack) -> Result<(), String> {
+    fn add_drum_feel(&mut self, track: DrumTrack) -> Result<(), ValueError> {
         let feel = self.chart.frame.drummer.feel;
         let lean = drum_lean(feel, track, self.chart.frame.tempo);
         let Some(timing) = lean.and_then(timing_for) else {
@@ -446,7 +450,7 @@ impl SongWriter<'_> {
     }
 
     /// The tune's Phrasing, on the tune's track's Phrasing tab.
-    fn add_tune_phrasing(&mut self) -> Result<(), String> {
+    fn add_tune_phrasing(&mut self) -> Result<(), ValueError> {
         let Some(phrasing) = tune_phrasing() else {
             return Ok(());
         };
@@ -454,7 +458,7 @@ impl SongWriter<'_> {
     }
 
     /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
-    fn add_scene(&mut self, place: usize, section: &Section) -> Result<(), String> {
+    fn add_scene(&mut self, place: usize, section: &Section) -> Result<(), ValueError> {
         let kind = section.part.word();
         let fills = [(fill::PART, kind.into()), (fill::NUMBER, section.number.into())];
         let scene = named(MSG_WIZARD_SCENE, &fills);
@@ -473,12 +477,12 @@ impl SongWriter<'_> {
     }
 
     /// A section's tune, where it has one, played once in its scene through the tune's Phrasing.
-    fn put_tune(&mut self, spot: &SceneSpot<'_>, section: &Section) -> Result<(), String> {
+    fn put_tune(&mut self, spot: &SceneSpot<'_>, section: &Section) -> Result<(), ValueError> {
         if section.tune.is_empty() {
             return Ok(());
         }
         let name = self.add_own_pattern(spot, MSG_WIZARD_TUNE_TRACK, tune_pattern(section)?)?;
-        let clip = clip_playing(&name, 1, &[]).map_err(ValueError::into_message)?;
+        let clip = clip_playing(&name, 1, &[])?;
         self.put_clip(spot.index, MSG_WIZARD_TUNE_TRACK, clip);
         Ok(())
     }
@@ -523,7 +527,7 @@ impl SongWriter<'_> {
         place: usize,
         section: &Section,
         spot: &SceneSpot<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         if !self.chart.plays(place, section) {
             return Ok(());
         }
@@ -550,10 +554,9 @@ impl SongWriter<'_> {
         spot: &SceneSpot<'_>,
         plan: &ClipPlan<'_>,
         built_ins: &[(&str, &GeneratorSettings)],
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let pattern = self.shared_pattern(plan)?;
-        let clip =
-            clip_playing(&pattern, plan.repeat, built_ins).map_err(ValueError::into_message)?;
+        let clip = clip_playing(&pattern, plan.repeat, built_ins)?;
         self.put_clip(spot.index, plan.track, clip);
         Ok(())
     }
@@ -565,7 +568,7 @@ impl SongWriter<'_> {
         place: usize,
         section: &Section,
         spot: &SceneSpot<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         if section.part == SectionKind::Ending {
             return self.put_last_hit(spot);
         }
@@ -595,7 +598,7 @@ impl SongWriter<'_> {
 
     /// One drum track's clip: its groove for the section, the riding cymbal giving its first stroke to the crash where
     /// the section opens on one, ending in the fill where its join asks for one.
-    fn put_groove(&mut self, spot: &SceneSpot<'_>, played: PlayedGroove) -> Result<(), String> {
+    fn put_groove(&mut self, spot: &SceneSpot<'_>, played: PlayedGroove) -> Result<(), ValueError> {
         let track = played.track;
         if let Some(whole) = played.own_figure() {
             return self.put_own_figure(spot, track, &whole);
@@ -615,7 +618,7 @@ impl SongWriter<'_> {
     }
 
     /// The last chord's hit: the crash, the snare and the kick together, once (WIZ-26.22).
-    fn put_last_hit(&mut self, spot: &SceneSpot<'_>) -> Result<(), String> {
+    fn put_last_hit(&mut self, spot: &SceneSpot<'_>) -> Result<(), ValueError> {
         let grid = self.chart.frame.drummer.grid;
         self.put_own_figure(spot, DrumTrack::Crash, &crash(grid))?;
         if self.drum_tracks.contains(&DrumTrack::Snare) {
@@ -634,7 +637,7 @@ impl SongWriter<'_> {
         spot: &SceneSpot<'_>,
         track: DrumTrack,
         figure: &StepFigure,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         if figure.is_silent() {
             return Ok(());
         }
@@ -648,9 +651,9 @@ impl SongWriter<'_> {
         &mut self,
         spot: &SceneSpot<'_>,
         own: SectionClip<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let name = self.add_own_pattern(spot, own.track, own.pattern)?;
-        let clip = clip_playing(&name, 1, &[]).map_err(ValueError::into_message)?;
+        let clip = clip_playing(&name, 1, &[])?;
         self.put_clip(spot.index, own.track, clip);
         Ok(())
     }
@@ -661,7 +664,7 @@ impl SongWriter<'_> {
         spot: &SceneSpot<'_>,
         track: &str,
         pattern: Pattern,
-    ) -> Result<String, String> {
+    ) -> Result<String, ValueError> {
         let fills = [(fill::NAME, track.into()), (fill::SCENE, spot.scene.into())];
         let wanted = named(MSG_WIZARD_SECTION_PATTERN, &fills);
         let name = self.set.free_name(SetSection::PATTERNS, &wanted);
@@ -671,7 +674,7 @@ impl SongWriter<'_> {
 
     /// The name of a pattern every section asking for it plays: added the first time it is asked for, under the next
     /// free name where the set has its own.
-    fn shared_pattern(&mut self, plan: &ClipPlan<'_>) -> Result<String, String> {
+    fn shared_pattern(&mut self, plan: &ClipPlan<'_>) -> Result<String, ValueError> {
         if let Some((_, given)) = self.patterns.iter().find(|(asked, _)| *asked == plan.wanted) {
             return Ok(given.clone());
         }

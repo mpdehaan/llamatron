@@ -106,7 +106,7 @@ fn on_hit(
         return Ok(Outcome::default());
     };
     if let Some(hit) = edit(pattern.hits().at(place.sound, place.step), place)? {
-        pattern.set_hit(place.sound, place.step, hit).map_err(Refused::from)?;
+        pattern.set_hit(place.sound, place.step, hit)?;
     }
     Ok(Outcome::default())
 }

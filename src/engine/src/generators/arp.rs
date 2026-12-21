@@ -167,8 +167,7 @@ impl Arp {
                         Some(pattern) => pattern[index % pattern.len()],
                         None => *pass.random.choice(&notes),
                     };
-                    let moved = along_scale(note, offset, pass.scale)
-                        .map_err(|problem| RenderError::Refused(problem.0))?;
+                    let moved = along_scale(note, offset, pass.scale)?;
                     result.push(Playable::Note(NoteSound { length: Some(length), ..moved }));
                     index += 1;
                 }

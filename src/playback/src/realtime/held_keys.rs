@@ -8,7 +8,6 @@
 use llamatron_backend::constants::wire;
 use llamatron_backend::protocol::live::OpenedPort;
 use llamatron_core::data::Data;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_document::Document;
 use llamatron_math::Rational;
 use llamatron_midi::PAN_CONTROL;
@@ -18,6 +17,7 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track_type::TrackType;
 
+use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::BackendSender;
 use crate::realtime::player::Sender as _;
@@ -71,7 +71,7 @@ impl HeldKeys {
         document: &Document,
         listened: &ListenInstrument,
         key: SoundingKey,
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         let found = key_route(document, listened)?;
         self.open_on(&found.route)?;
         if self.route.as_ref() != Some(&found.route) {
@@ -140,7 +140,7 @@ impl HeldKeys {
 
     /// The sender open on a route's port, started afresh where it is open on another or has stopped; a sender started
     /// afresh sounds no key and has been sent no route's program.
-    fn open_on(&mut self, route: &TrackOutput) -> Result<(), String> {
+    fn open_on(&mut self, route: &TrackOutput) -> Result<(), PlaybackError> {
         let port = opened_port(&route.port);
         let is_open = self.sender.as_ref().is_some_and(BackendSender::is_running);
         if !is_open || self.port.as_ref() != Some(&port) {
@@ -188,13 +188,14 @@ impl HeldKeys {
     }
 
     /// The sender given the route's built-in sound and the song's mixers, each sent only where it changed.
-    fn ready_sound(&mut self, document: &Document, found: &KeyRoute) -> Result<(), String> {
+    fn ready_sound(&mut self, document: &Document, found: &KeyRoute) -> Result<(), PlaybackError> {
         let song = document.song();
         let routes: Vec<(TrackId, TrackOutput)> =
             found.track.map(|track| (track, found.route.clone())).into_iter().collect();
         let mixers = mixers_spec(song, &fluid_channels(song, &routes));
-        let mixers = mixers.map_err(ValueError::into_message)?;
-        let sender = self.sender.as_mut().ok_or_else(|| found.route.port.clone())?;
+        let mixers = mixers?;
+        let sender =
+            self.sender.as_mut().ok_or_else(|| PlaybackError::not_found(&found.route.port))?;
         if let Some(sound) = &found.sound {
             sender.set_sounds(&[((found.route.port.clone(), found.route.channel), sound.clone())]);
         }
@@ -241,14 +242,15 @@ fn keys_track() -> TrackId {
 /// takes outside llamatron; a new track's instrument, where the instrument is one, through its kind's starting sound;
 /// the one a MIDI input is tried on through FluidSynth's piano where FluidSynth is installed, else Basic (3640 A).
 /// Refused, by the instrument's key, where the set holds no such instrument, and where its sound cannot be compiled.
-fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, String> {
+fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRoute, PlaybackError> {
     let (held, name, track, is_drum) = match listened {
         ListenInstrument::Held(key) => {
             let track = InstrumentOwner::of_key(key).map(|owner| owner.track);
             let song = document.song();
             let is_drum =
                 track.and_then(|track| song.track(track)).is_some_and(|held| held.is_drum());
-            let held = instrument(document, key).cloned().ok_or_else(|| key.clone())?;
+            let held =
+                instrument(document, key).cloned().ok_or_else(|| PlaybackError::not_found(key))?;
             (held, key.clone(), track, is_drum)
         }
         ListenInstrument::New(kind) => {
@@ -259,7 +261,6 @@ fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRout
     if !held.is_built_in() {
         return Ok(KeyRoute { route: outside_route(Some(&held), is_drum), track, sound: None });
     }
-    let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held));
-    let sound = sound.map_err(ValueError::into_message)?;
+    let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held))?;
     Ok(KeyRoute { route: built_in_route(&name, KEYS_SYNTH), track, sound: Some(sound) })
 }

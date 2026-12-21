@@ -6,6 +6,7 @@
 
 pub mod actions;
 pub mod description;
+pub mod error;
 pub mod keys;
 pub mod lights;
 pub mod looks;

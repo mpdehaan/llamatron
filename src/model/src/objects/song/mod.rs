@@ -137,7 +137,7 @@ impl Draw {
             draw.unset(&LOWEST);
             draw.unset(&HIGHEST);
         }
-        draw.hold_slots_within_values().map_err(NearestValueError::without_nearest)?;
+        draw.hold_slots_within_values()?;
         Ok(draw)
     }
 
@@ -266,10 +266,10 @@ impl Song {
         &mut self,
         name: &str,
         change: impl FnOnce(&mut Draw) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let mut draw = self.draw(name);
-        change(&mut draw).map_err(ValueError::into_message)?;
-        draw.hold_slots_within_values().map_err(ValueError::into_message)?;
+        change(&mut draw)?;
+        draw.hold_slots_within_values()?;
         let draws = self.draws.get_or_insert_with(Vec::new);
         draws.retain(|(found, _)| found != name);
         if !draw.is_empty() {
@@ -926,22 +926,25 @@ impl Song {
         &mut self,
         track: TrackId,
         change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(held) = self.track(track) else {
             return Ok(());
         };
         let before = held.own_instrument().get(&SOUND_ENGINE);
         let mut instrument = held.own_instrument().clone();
-        change(&mut instrument).map_err(ValueError::into_message)?;
+        change(&mut instrument)?;
         let engine = instrument.get(&SOUND_ENGINE);
         if engine != before {
             self.refuse_engine(track, engine)?;
-            instrument.start_engine(held.get(&TRACK_TYPE)).map_err(ValueError::into_message)?;
+            instrument.start_engine(held.get(&TRACK_TYPE))?;
         }
         if engine != before && engine == SoundEngine::OtherTrack {
             let usable = self.tracks_to_use(track);
             let used = instrument.own(&TRACK).filter(|used| usable.contains(used));
-            let first = usable.first().copied().ok_or(errors::ERR_NO_OTHER_INSTRUMENT)?;
+            let first = usable
+                .first()
+                .copied()
+                .ok_or_else(|| ValueError::new(errors::ERR_NO_OTHER_INSTRUMENT.to_string()))?;
             instrument.put(&TRACK, Some(used.unwrap_or(first)));
         }
         if let Some(changed) = self.track_mut(track) {
@@ -951,9 +954,9 @@ impl Song {
     }
 
     /// Why a track's instrument may not newly take an engine, where it may not.
-    fn refuse_engine(&self, track: TrackId, engine: SoundEngine) -> Result<(), String> {
+    fn refuse_engine(&self, track: TrackId, engine: SoundEngine) -> Result<(), ValueError> {
         if engine == SoundEngine::Fluidsynth && !self.can_play_fluidsynth(track) {
-            return Err(fluidsynth_limit_text());
+            return Err(ValueError::new(fluidsynth_limit_text()));
         }
         if engine != SoundEngine::OtherTrack {
             return Ok(());
@@ -962,10 +965,10 @@ impl Song {
             other.id() != track && self.instrument_owner(other.id()) == Some(track)
         };
         match self.tracks.iter().find(uses_this) {
-            Some(user) => Err(named(
+            Some(user) => Err(ValueError::new(named(
                 errors::ERR_INSTRUMENT_USED_BY_TRACK,
                 &[(fill::NAME, user.name().into())],
-            )),
+            ))),
             None => Ok(()),
         }
     }
@@ -1030,7 +1033,7 @@ fn add_track(
     };
     let place = after.and_then(|track| song.place_after_track(track));
     let id = add_starting_track(song, kind, place);
-    scope.setlist.check_references().map_err(Refused::said)?;
+    scope.setlist.check_references()?;
     Ok(Outcome::at(FocusAfter::Track(id)))
 }
 

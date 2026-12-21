@@ -6,6 +6,7 @@
 //! folder.
 
 pub mod constants;
+pub mod error;
 pub mod live;
 pub mod midi;
 pub mod set_export;

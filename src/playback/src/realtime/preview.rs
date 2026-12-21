@@ -48,6 +48,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, fill, named, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
+use crate::error::PlaybackError;
 use crate::offline::fluidsynth_installed;
 use crate::realtime::backend::output_port_names;
 use crate::realtime::held_keys::trial_instrument;
@@ -150,7 +151,7 @@ impl PatternPreview {
         &mut self,
         document: &Document,
         listened: &PatternToHear,
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         self.stop();
         let instrument = listened.instrument(document);
         let OneClip { copy, track, scale } = pattern_copy(document, listened, &instrument)?;
@@ -172,7 +173,7 @@ impl PatternPreview {
         document: &Document,
         scale: &str,
         instrument: &ListenInstrument,
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         self.stop();
         let pattern = run_pattern(&scale_run(document.setlist(), scale), BEAT_STEP_SIZE);
         let setting = instrument_setting(instrument);
@@ -189,7 +190,7 @@ impl PatternPreview {
         document: &Document,
         instrument: &str,
         sound: i64,
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         self.stop();
         let (one, route) = sound_trial(document, instrument, sound)?;
         self.play_one_clip(document, &one, route)?;
@@ -212,14 +213,14 @@ impl PatternPreview {
         document: &Document,
         listened: &PatternToHear,
         steps: &[usize],
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         self.stop();
         let instrument = listened.instrument(document);
         let mut alone = Document::new(document.setlist().clone(), None);
         alone.select_song(document.current_song_name());
         alone
             .change_pattern(&listened.pattern, |pattern| Ok(pattern.take_steps(steps)?))
-            .map_err(|refused| refused.lines.concat())?;
+            .map_err(|refused| PlaybackError::new(refused.lines.concat()))?;
         let one = pattern_copy(&alone, listened, &instrument)?;
         self.play_one_clip(document, &one, pattern_route(&one.copy, &instrument, one.track))?;
         self.now_playing(PreviewSource::Note(listened.pattern.clone()), None);
@@ -233,7 +234,7 @@ impl PatternPreview {
         document: &Document,
         listened: &PatternToHear,
         (sound, velocity): (i64, i64),
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         self.stop();
         let instrument = listened.instrument(document);
         let setting = instrument_setting(&instrument);
@@ -250,7 +251,7 @@ impl PatternPreview {
         document: &Document,
         one: &OneClip,
         route: TrackOutput,
-    ) -> Result<(), String> {
+    ) -> Result<(), PlaybackError> {
         self.transport.play_routed(
             &one.copy,
             ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![one.track], forever: false },
@@ -293,7 +294,11 @@ impl PatternPreview {
 
     /// Play an instrument's preview pattern, or the one it would start with, through the instrument, again and again until
     /// stopped, an edit to the instrument or the pattern heard on the next pass.
-    pub fn play_instrument(&mut self, document: &Document, name: &str) -> Result<(), String> {
+    pub fn play_instrument(
+        &mut self,
+        document: &Document,
+        name: &str,
+    ) -> Result<(), PlaybackError> {
         self.stop();
         let OneClip { copy, track, scale } = instrument_copy(document, name)?;
         let route = instrument_route(&copy, name, track);
@@ -386,7 +391,7 @@ impl PatternPreview {
         };
         if let Err(problem) = self.transport.play_routed(copy, launch, routes) {
             self.stop();
-            return Some(problem);
+            return Some(problem.into_message());
         }
         self.transport.follows_revision(revision);
         None
@@ -414,11 +419,11 @@ fn pattern_copy(
     document: &Document,
     listened: &PatternToHear,
     instrument: &ListenInstrument,
-) -> Result<OneClip, String> {
+) -> Result<OneClip, PlaybackError> {
     let pattern = listened.pattern.as_str();
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
-    let held = setlist.pattern(pattern).ok_or_else(|| pattern.to_string())?;
+    let held = setlist.pattern(pattern).ok_or_else(|| PlaybackError::not_found(pattern))?;
     let kind = held.get(&TRACK_TYPE);
     let scales = if kind.is_drum() {
         Vec::new()
@@ -444,12 +449,12 @@ fn pattern_copy(
 
 /// A copy of the set that plays an instrument's preview pattern, or the one it would start with, on a track of its own
 /// through the instrument: a drum pattern under no scale, any other under the preview's scale.
-fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
-    let held = instrument(document, name).ok_or_else(|| name.to_string())?;
+fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, PlaybackError> {
+    let held = instrument(document, name).ok_or_else(|| PlaybackError::not_found(name))?;
     let pattern = match held.preview() {
         Some(preview) => preview.to_data(),
         None => starting_preview(
-            preview_kind(document.setlist(), name).ok_or_else(|| name.to_string())?,
+            preview_kind(document.setlist(), name).ok_or_else(|| PlaybackError::not_found(name))?,
         ),
     };
     let setting = instrument_setting(&ListenInstrument::Held(name.to_string()));
@@ -477,27 +482,25 @@ impl<'a> TrialPattern<'a> {
 /// A copy of the set whose current song holds one scene, a trial's pattern on a track made for it: the pattern added
 /// under a name of its own, a drum pattern under no scale and any other under a copy of the trial's scale; an edit heard
 /// at the pattern's next pass.
-fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneClip, String> {
+fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneClip, PlaybackError> {
     let TrialPattern { pattern, passes, instrument, scale: preview_scale } = *trial;
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
-    let held = Pattern::from_data(pattern).map_err(|problem| problem.error.into_message())?;
+    let held = Pattern::from_data(pattern)?;
     let kind = held.get(&TRACK_TYPE);
     let pattern_name = unique_name(
         names::MSG_PREVIEW_PATTERN_NAME,
         &item_names(setlist, SetSectionWords::PATTERNS),
     );
     let mut copy = setlist.clone();
-    copy.add_item(SetSectionWords::PATTERNS, &pattern_name, Item::Pattern(held))
-        .map_err(ValueError::into_message)?;
+    copy.add_item(SetSectionWords::PATTERNS, &pattern_name, Item::Pattern(held))?;
     let mut scale = None;
     if let (false, Some(preview_scale)) = (kind.is_drum(), preview_scale) {
         let name = unique_name(
             names::MSG_PREVIEW_SCALE_NAME,
             &item_names(setlist, SetSectionWords::SCALES),
         );
-        copy.add_item(SetSectionWords::SCALES, &name, Item::Scale(preview_scale.clone()))
-            .map_err(ValueError::into_message)?;
+        copy.add_item(SetSectionWords::SCALES, &name, Item::Scale(preview_scale.clone()))?;
         scale = Some(name);
     }
     let track = preview_track_name(document);
@@ -551,9 +554,9 @@ fn one_clip_set(
     mut copy: Setlist,
     song_name: &str,
     preview: &PreviewClip<'_>,
-) -> Result<(Document, TrackId), String> {
-    let song = copy.song_mut(song_name).ok_or_else(|| song_name.to_string())?;
-    let track = one_clip_song(song, preview).map_err(ValueError::into_message)?;
+) -> Result<(Document, TrackId), PlaybackError> {
+    let song = copy.song_mut(song_name).ok_or_else(|| PlaybackError::not_found(song_name))?;
+    let track = one_clip_song(song, preview)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(song_name);
     Ok((copy, track))
@@ -607,7 +610,7 @@ fn sound_trial(
     document: &Document,
     instrument: &str,
     sound: i64,
-) -> Result<(OneClip, TrackOutput), String> {
+) -> Result<(OneClip, TrackOutput), PlaybackError> {
     let pattern = run_pattern(&sound_run(), TRIAL_STEP_SIZE);
     let setting = instrument_setting(&ListenInstrument::Held(instrument.to_string()));
     let one = one_clip_copy(document, &TrialPattern::chromatic(&pattern, &setting))?;

@@ -104,7 +104,7 @@ impl TrackRef {
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let track = edited.song().and_then(|song| song.track_mut(self.id));
         changed(track, |track| track.set_built_in(kind, settings))
     }
@@ -140,7 +140,7 @@ impl ClipRef {
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
@@ -166,7 +166,7 @@ impl AddressedObject for SetRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Setlist) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(Some(&mut *edited.setlist), change)
     }
 }
@@ -188,7 +188,7 @@ impl AddressedObject for GlobalRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut GlobalSettings) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(Some(&mut *edited.global), change)
     }
 }
@@ -210,7 +210,7 @@ impl AddressedObject for ScaleRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut NamedScale) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(edited.setlist.named_scale_mut(&self.name), change)
     }
 }
@@ -236,7 +236,7 @@ impl AddressedObject for PatternRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Pattern) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(edited.setlist.pattern_mut(&self.name), change)
     }
 }
@@ -260,7 +260,7 @@ impl AddressedObject for DrawRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Draw) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         edited.song().map_or(Ok(()), |song| song.change_draw(&self.name, change))
     }
 }
@@ -283,7 +283,7 @@ impl AddressedObject for GrooveRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Groove) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(edited.setlist.groove_mut(&self.name), change)
     }
 }
@@ -311,7 +311,7 @@ impl AddressedObject for InstrumentRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         edited.setlist.change_instrument(&self.name, change)
     }
 }
@@ -333,7 +333,7 @@ impl AddressedObject for SongRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Song) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(edited.song(), change)
     }
 }
@@ -356,7 +356,7 @@ impl AddressedObject for TrackRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Track) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(edited.song().and_then(|song| song.track_mut(self.id)), change)
     }
 }
@@ -380,7 +380,7 @@ impl AddressedObject for SceneRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Scene) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         changed(edited.song().and_then(|song| song.scene_mut(self.index)), change)
     }
 }
@@ -405,7 +405,7 @@ impl AddressedObject for ClipRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut ClipSlot) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
@@ -433,12 +433,12 @@ impl AddressedObject for MixerPlace {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut MixerChannel) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(song) = edited.song() else {
             return Ok(());
         };
         let mut mixer = song.mixer(*self);
-        change(&mut mixer).map_err(ValueError::into_message)?;
+        change(&mut mixer)?;
         song.set_mixer(*self, &mixer);
         Ok(())
     }
@@ -476,7 +476,7 @@ impl GeneratorOwner {
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         match self {
             GeneratorOwner::Track(track) => track.write_built_in_in(edited, kind, settings),
             GeneratorOwner::Scene(_) => Ok(()),

@@ -181,7 +181,7 @@ impl SoundOwner {
     }
 
     /// Stores a sound changed through its parts' setters as the owner's, or says why the owner refused it.
-    pub fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) -> Result<(), String> {
+    pub fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) -> Result<(), ValueError> {
         let sound = SynthSound::from_data(sound);
         match self {
             SoundOwner::Instrument(name) => edited
@@ -202,11 +202,11 @@ impl SoundOwner {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(Sound) -> Option<Result<Data, ValueError>>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(sound) = self.sound(edited.setlist, &edited.song) else { return Ok(()) };
         match change(sound) {
             Some(Ok(changed)) => self.store_in(edited, &changed),
-            Some(Err(refusal)) => Err(refusal.into_message()),
+            Some(Err(refusal)) => Err(refusal),
             None => Ok(()),
         }
     }
@@ -234,7 +234,7 @@ fn rename_voice(
         kit.rename_voice(*number, name);
         Some(Ok(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())))
     });
-    renamed.map_err(Refused::said)?;
+    renamed?;
     Ok(Outcome::at(FocusAfter::Voice(*number)))
 }
 
@@ -282,7 +282,7 @@ impl SoundRef {
         edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<&Data>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(row) = SynthSound::row(setting) else { return Ok(()) };
         self.owner().change_in(edited, |sound| {
             let mut changed = sound.synth().clone();
@@ -303,7 +303,7 @@ impl SettingRows for SoundRef {
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        self.change_in(edited, setting, value.as_ref()).map_err(Refused::said)
+        Ok(self.change_in(edited, setting, value.as_ref())?)
     }
 
     fn shared(&self) -> SharedRows {
@@ -389,7 +389,7 @@ impl<I: SoundListItem> SoundItemRef<I> {
         edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<&Data>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(row) = I::row(setting) else { return Ok(()) };
         self.owner.change_in(edited, |sound| {
             let held: I = sound.synth().list_item(self.number);
@@ -426,7 +426,7 @@ where
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        self.change_in(edited, setting, value.as_ref()).map_err(Refused::said)
+        Ok(self.change_in(edited, setting, value.as_ref())?)
     }
 
     fn shared(&self) -> SharedRows {
@@ -504,7 +504,7 @@ impl VoicePartRef {
         edited: &mut EditScope<'_>,
         key: RowIndex,
         value: Option<&Data>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         self.owner.change_in(edited, |sound| {
             let EditedVoicePart { sound, editor, part, starts } = self.edited(Some(sound))?;
             let stored = (editor.store)(&part, &starts, key, &PlainValue::of(value));
@@ -550,7 +550,7 @@ impl SettingRows for VoicePartRef {
     ) -> Result<(), Refused> {
         let key = edited.read_scope().and_then(|scope| self.key(scope, setting));
         let Some(key) = key else { return Ok(()) };
-        self.change_in(edited, key, value.as_ref()).map_err(Refused::said)
+        Ok(self.change_in(edited, key, value.as_ref())?)
     }
 
     fn shared(&self) -> SharedRows {

@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use llamatron_document::global_file::GlobalFile;
 use llamatron_document::{Document, LoadedDocument};
 
+use crate::error::SessionError;
 use crate::set_session::SetSession;
 
 /// The folder the program was started in, where it was started from a terminal; none where it was started from the
@@ -28,18 +29,18 @@ impl SetSession {
     pub fn use_home_global_settings(&mut self) {
         match GlobalFile::at_home() {
             Ok(file) => self.document.use_global_file(file),
-            Err(error) => self.tell(error),
+            Err(error) => self.tell(error.into_message()),
         }
     }
 }
 
 /// The set a program opens: the one named, with the note an older file's conversion gives, refused with its path; else
 /// a new set.
-pub fn open_at_start(path: Option<&Path>) -> Result<LoadedDocument, String> {
+pub fn open_at_start(path: Option<&Path>) -> Result<LoadedDocument, SessionError> {
     match path {
-        Some(path) => {
-            Document::open_with_note(path).map_err(|error| format!("{}: {error}", path.display()))
-        }
+        Some(path) => Document::open_with_note(path).map_err(|error| {
+            SessionError::new(format!("{}: {}", path.display(), error.into_message()))
+        }),
         None => Ok(LoadedDocument { document: Document::new_set()?, note: None }),
     }
 }
@@ -51,6 +52,7 @@ mod tests {
     use llamatron_document::testing::fixtures::{arena_rock, empty_set, wizard_song};
 
     use super::open_at_start;
+    use crate::error::SessionError;
 
     /// Where the tests save the sets they open, in the top folder's scratch folder, which git ignores.
     const WORKING_FOLDER: &str = "../../scratch/program_start_tests";
@@ -80,6 +82,7 @@ mod tests {
     fn a_set_that_is_not_there_is_refused_with_its_path() {
         let path = saved_path("no such set.yml");
         let shown = path.display().to_string();
-        assert!(open_at_start(Some(&path)).is_err_and(|refusal| refusal.contains(&shown)));
+        let refused = open_at_start(Some(&path)).map_err(SessionError::into_message);
+        assert!(refused.is_err_and(|refusal| refusal.contains(&shown)));
     }
 }

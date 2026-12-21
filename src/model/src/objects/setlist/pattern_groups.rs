@@ -140,7 +140,7 @@ impl Setlist {
         let pattern = Pattern::blank_of_kind(steps, group, kind)?;
         let mut changed = self.clone();
         changed.add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))?;
-        changed.check_references().map_err(Refused::said)?;
+        changed.check_references()?;
         changed.list_only_empty_groups();
         *self = changed;
         Ok(())

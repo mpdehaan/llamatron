@@ -25,6 +25,7 @@ use llamatron_strings::text::cli::{
 };
 use llamatron_strings::text::fill;
 
+use crate::error::UiError;
 use crate::window::constants::{
     AUTOPLAY_OPTION, FOR_RECORDING_OPTION, INTERACTIVE_OPTION, LIST_AUDIO_OUTPUTS_OPTION,
     LIST_MIDI_PORTS_OPTION, MAX_SECONDS_OPTION, OPTION_START, OUT_OPTION,
@@ -85,7 +86,7 @@ impl UiStartRequest {
     /// refused for an option the program does not know, a kind of export it does not know, an export's option without
     /// `--to`, `--sound-output` or a launch option with `--to`, a launch option with no set, `--max-seconds` with no
     /// number of seconds, and `--to` with no set.
-    pub fn read(arguments: &[String]) -> Result<UiStartRequest, String> {
+    pub fn read(arguments: &[String]) -> Result<UiStartRequest, UiError> {
         let mut line = UiCommandLine::default();
         let mut words = arguments.iter().peekable();
         while let Some(word) = words.next() {
@@ -98,7 +99,7 @@ impl UiStartRequest {
 impl UiCommandLine {
     /// Take one word of the command line: the set, or an option with its value from the words after it where it has
     /// one; refused for an option the program does not know.
-    fn take_word(&mut self, word: &str, words: &mut UiWords<'_>) -> Result<(), String> {
+    fn take_word(&mut self, word: &str, words: &mut UiWords<'_>) -> Result<(), UiError> {
         match word {
             set if !set.starts_with(OPTION_START) => self.set = Some(set.into()),
             STRESS_TABLE_OPTION => self.is_stress_table = true,
@@ -120,7 +121,7 @@ impl UiCommandLine {
 
     /// Take an option of the window's launch, which `--to` refuses, with its value where it has one; refused for an
     /// option the program does not know and for `--max-seconds` with no number of seconds.
-    fn take_launch_option(&mut self, option: &str, words: &mut UiWords<'_>) -> Result<(), String> {
+    fn take_launch_option(&mut self, option: &str, words: &mut UiWords<'_>) -> Result<(), UiError> {
         let launch = &mut self.launch;
         let option = match option {
             SOUND_OUTPUT_OPTION => {
@@ -148,7 +149,10 @@ impl UiCommandLine {
                 launch.interactive = true;
                 INTERACTIVE_OPTION
             }
-            option => return Err(named(ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())])),
+            option => {
+                let words = [(fill::OPTION, option.into())];
+                return Err(UiError::new(named(ERR_CLI_UNKNOWN_OPTION, &words)));
+            }
         };
         self.launch_options.push(option);
         Ok(())
@@ -156,7 +160,7 @@ impl UiCommandLine {
 
     /// What the words read ask for, a listing before an export and a set; refused where the options are mixed, or
     /// `--to` or a launch has no set.
-    fn request(self) -> Result<UiStartRequest, String> {
+    fn request(self) -> Result<UiStartRequest, UiError> {
         self.refuse_mixed_options()?;
         if let Some(listing) = self.listing {
             return Ok(UiStartRequest::Listing(listing));
@@ -166,18 +170,18 @@ impl UiCommandLine {
                 return Ok(UiStartRequest::StressTable);
             }
             if self.launch.is_asked() && self.set.is_none() {
-                return Err(ERR_CLI_LAUNCH_NEEDS_SET.to_string());
+                return Err(UiError::new(ERR_CLI_LAUNCH_NEEDS_SET.to_string()));
             }
             let (set, sound_output, launch) = (self.set, self.sound_output, self.launch);
             return Ok(UiStartRequest::Set { set, sound_output, launch });
         };
-        let set = self.set.ok_or_else(|| ERR_CLI_NEEDS_A_SET.to_string())?;
+        let set = self.set.ok_or_else(|| UiError::new(ERR_CLI_NEEDS_A_SET.to_string()))?;
         let export = SetExport { set, kind, folder: self.folder, replace: self.replace };
         Ok(UiStartRequest::Export(export))
     }
 
     /// Refuse the options `--to` does not take beside it, and an export's options without it, naming the options given.
-    fn refuse_mixed_options(&self) -> Result<(), String> {
+    fn refuse_mixed_options(&self) -> Result<(), UiError> {
         let (refusal, options) = match self.kind {
             Some(_) => (ERR_CLI_NOT_WITH_TO, &self.launch_options),
             None => (ERR_CLI_ONLY_WITH_TO, &self.export_options),
@@ -186,20 +190,18 @@ impl UiCommandLine {
             return Ok(());
         }
         let options = options.join(MSG_LIST_JOIN);
-        Err(named(refusal, &[(fill::OPTIONS, options.as_str().into())]))
+        Err(UiError::new(named(refusal, &[(fill::OPTIONS, options.as_str().into())])))
     }
 }
 
 /// The kind of export a word names, the first kind where none is named; refused for a word naming none, listing the
 /// kinds.
-fn kind_named(word: Option<&str>) -> Result<ExportKind, String> {
+fn kind_named(word: Option<&str>) -> Result<ExportKind, UiError> {
     let Some(word) = word else { return Ok(ExportKind::ALL[0]) };
     ExportKind::of_key(word).ok_or_else(|| {
         let kinds = ExportKind::ALL.map(ExportKind::key).join(MSG_LIST_JOIN);
-        named(
-            ERR_CLI_UNKNOWN_KIND,
-            &[(fill::KIND, word.into()), (fill::KINDS, kinds.as_str().into())],
-        )
+        let words = [(fill::KIND, word.into()), (fill::KINDS, kinds.as_str().into())];
+        UiError::new(named(ERR_CLI_UNKNOWN_KIND, &words))
     })
 }
 
@@ -209,11 +211,12 @@ fn value_after<'a>(words: &mut UiWords<'a>) -> Option<&'a String> {
 }
 
 /// The seconds a value names, a number at or above zero; refused for anything else.
-fn seconds_in(value: Option<&String>) -> Result<f64, String> {
+fn seconds_in(value: Option<&String>) -> Result<f64, UiError> {
     let value = value.map_or("", String::as_str);
     let seconds =
         value.parse::<f64>().ok().filter(|seconds| seconds.is_finite() && *seconds >= 0.0);
-    seconds.ok_or_else(|| named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())]))
+    seconds
+        .ok_or_else(|| UiError::new(named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())])))
 }
 
 #[cfg(test)]
@@ -240,7 +243,7 @@ mod tests {
         assert_eq!(set, Ok(on_set));
         let stress = UiStartRequest::read(&words(&[STRESS_TABLE_OPTION]));
         assert_eq!(stress, Ok(UiStartRequest::StressTable));
-        let refused = UiStartRequest::read(&words(&["--capture"])).unwrap_err();
+        let refused = UiStartRequest::read(&words(&["--capture"])).unwrap_err().to_string();
         assert!(refused.contains("--capture"), "{refused}");
     }
 
@@ -273,7 +276,8 @@ mod tests {
             SetExport { set: SET.into(), kind: ExportKind::ALL[0], folder: None, replace: false };
         assert_eq!(first, Ok(UiStartRequest::Export(export)));
         let unknown = "mp3";
-        let refused = UiStartRequest::read(&words(&[SET, TO_OPTION, unknown])).unwrap_err();
+        let refused =
+            UiStartRequest::read(&words(&[SET, TO_OPTION, unknown])).unwrap_err().to_string();
         assert!(refused.contains(unknown) && refused.contains(ExportKind::Wav.key()), "{refused}");
     }
 
@@ -281,11 +285,11 @@ mod tests {
     #[test]
     fn an_exports_options_need_to_and_to_needs_a_set() {
         for option in [OUT_OPTION, REPLACE_OPTION] {
-            let refused = UiStartRequest::read(&words(&[SET, option])).unwrap_err();
+            let refused = UiStartRequest::read(&words(&[SET, option])).unwrap_err().to_string();
             assert!(refused.contains(TO_OPTION), "{refused}");
         }
         let refused = UiStartRequest::read(&words(&[TO_OPTION, ExportKind::Wav.key()]));
-        assert_eq!(refused, Err(ERR_CLI_NEEDS_A_SET.to_string()));
+        assert_eq!(refused, Err(UiError::new(ERR_CLI_NEEDS_A_SET.to_string())));
     }
 
     /// `--list-audio-outputs` and `--list-midi-ports` ask for their listing, which wins over a set and an export.
@@ -348,10 +352,10 @@ mod tests {
     #[test]
     fn a_launch_needs_a_set_and_is_refused_with_to() {
         let refused = UiStartRequest::read(&words(&[AUTOPLAY_OPTION]));
-        assert_eq!(refused, Err(ERR_CLI_LAUNCH_NEEDS_SET.to_string()));
+        assert_eq!(refused, Err(UiError::new(ERR_CLI_LAUNCH_NEEDS_SET.to_string())));
         let refused = UiStartRequest::read(&words(&[SET, TO_OPTION, FOR_RECORDING_OPTION]));
         let expected = named(ERR_CLI_NOT_WITH_TO, &[(fill::OPTIONS, FOR_RECORDING_OPTION.into())]);
-        assert_eq!(refused, Err(expected));
+        assert_eq!(refused, Err(UiError::new(expected)));
     }
 
     /// `--max-seconds` takes a number of seconds at or above zero; anything else, or nothing, is refused with what
@@ -365,7 +369,8 @@ mod tests {
             line.extend(given);
             let refused = UiStartRequest::read(&words(&line));
             let value = given.first().copied().unwrap_or_default();
-            assert_eq!(refused, Err(named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())])));
+            let expected = named(ERR_CLI_NEEDS_SECONDS, &[(fill::VALUE, value.into())]);
+            assert_eq!(refused, Err(UiError::new(expected)));
         }
     }
 
@@ -379,7 +384,7 @@ mod tests {
             let refused = UiStartRequest::read(&words(&given)).unwrap_err();
             let expected =
                 named(ERR_CLI_NOT_WITH_TO, &[(fill::OPTIONS, SOUND_OUTPUT_OPTION.into())]);
-            assert_eq!(refused, expected);
+            assert_eq!(refused, UiError::new(expected));
         }
     }
 }

@@ -14,6 +14,7 @@ use llamatron_model::objects::setlist;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named};
 
+use crate::error::DocumentError;
 use crate::Document;
 
 /// The environment variable naming the person's home folder.
@@ -76,13 +77,15 @@ impl Document {
 }
 
 /// What a writing of the set at a path says: that it was saved, or why not.
-fn said_of(written: Result<(), String>, path: &Path) -> Result<String, Refused> {
+fn said_of(written: Result<(), DocumentError>, path: &Path) -> Result<String, Refused> {
     let path_text = path.display().to_string();
     match written {
         Ok(()) => Ok(named(messages::MSG_SAVED, &[(fill::PATH, path_text.as_str().into())])),
         Err(error) => {
-            let words =
-                [(fill::PATH, path_text.as_str().into()), (fill::ERROR, error.as_str().into())];
+            let words = [
+                (fill::PATH, path_text.as_str().into()),
+                (fill::ERROR, error.into_message().into()),
+            ];
             let lines = vec![named(errors::ERR_CANT_SAVE, &words)];
             Err(Refused::shown(errors::ERR_CANT_SAVE_TITLE, lines))
         }

@@ -309,7 +309,7 @@ fn apply_paste(
     if let Some(held) = scope.setlist.song_mut(&scope.song) {
         *held = song;
     }
-    scope.setlist.check_references().map_err(Refused::said)?;
+    scope.setlist.check_references()?;
     Ok(outcome)
 }
 

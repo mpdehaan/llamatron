@@ -181,7 +181,7 @@ impl DialogObject for ImportDialog {
     /// The imported song added to the set and made current, Arrange shown, the status and a notice saying what it made.
     fn answer(&self, edited: &mut EditScope<'_>) -> Result<Outcome, Refused> {
         let imported = &self.imported;
-        *edited.setlist = add_imported(edited.setlist, &imported.song).map_err(Refused::said)?;
+        *edited.setlist = add_imported(edited.setlist, &imported.song)?;
         edited.song = imported.song.name.clone();
         Ok(Outcome {
             focus_after: Some(FocusAfter::Arrange),

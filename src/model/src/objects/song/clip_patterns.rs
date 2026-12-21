@@ -154,7 +154,7 @@ fn put_clip(
     if let Some(song) = changed.song_mut(&scope.song) {
         song.replace_or_add_clip(index, track, clip);
     }
-    changed.check_references().map_err(Refused::said)?;
+    changed.check_references()?;
     *scope.setlist = changed;
     Ok(())
 }

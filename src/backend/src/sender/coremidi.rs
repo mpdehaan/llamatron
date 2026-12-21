@@ -12,6 +12,7 @@ use coremidi::{Client, Destination, Destinations, OutputPort, PacketBuffer};
 
 use crate::audio::clock;
 use crate::constants::wire;
+use crate::protocol::answers::{BackendError, BackendErrorKind};
 
 const NOW: u64 = 0;
 
@@ -24,6 +25,13 @@ pub(crate) enum PortOpenError {
     NoDestination(String),
     #[error("CoreMIDI would not open a port to {name}: status {status}")]
     Port { name: String, status: i32 },
+}
+
+impl From<PortOpenError> for BackendError {
+    /// A MIDI port that did not open, saying why.
+    fn from(problem: PortOpenError) -> BackendError {
+        BackendError { kind: BackendErrorKind::Port, reason: problem.to_string() }
+    }
 }
 
 /// The process's one CoreMIDI client.

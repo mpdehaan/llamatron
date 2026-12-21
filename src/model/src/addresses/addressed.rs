@@ -43,7 +43,7 @@ pub trait AddressedObject {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Self::Object) -> Result<(), ValueError>,
-    ) -> Result<(), String>;
+    ) -> Result<(), ValueError>;
 
     fn exists(&self, scope: ReadScope<'_>) -> bool {
         self.object(scope).is_some()
@@ -101,7 +101,7 @@ pub trait AddressedObject {
         if let Some(refusal) = refusal {
             return Err(refusal);
         }
-        self.change_in(edited, stored_through::<Self>(setting, value)).map_err(Refused::said)
+        Ok(self.change_in(edited, stored_through::<Self>(setting, value))?)
     }
 }
 
@@ -264,10 +264,10 @@ pub fn stored_through<T: AddressedObject>(
     }
 }
 
-/// A change in place to an object the set holds, its refusal as text.
+/// A change in place to an object the set holds, or its refusal.
 pub fn changed<O>(
     object: Option<&mut O>,
     change: impl FnOnce(&mut O) -> Result<(), ValueError>,
-) -> Result<(), String> {
-    object.map_or(Ok(()), |object| change(object).map_err(ValueError::into_message))
+) -> Result<(), ValueError> {
+    object.map_or(Ok(()), change)
 }

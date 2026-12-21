@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
@@ -122,7 +123,7 @@ impl SoundReset {
     }
 
     /// Puts the part back in the set being edited, or says why the owner refused it.
-    fn reset_in(&self, edited: &mut EditScope<'_>) -> Result<(), String> {
+    fn reset_in(&self, edited: &mut EditScope<'_>) -> Result<(), ValueError> {
         self.owner.change_in(edited, |sound| Some(Ok(self.target.reset(&sound))))
     }
 }
@@ -143,7 +144,7 @@ fn apply_reset(
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
     let Target::Reset(reset) = &request.target else { return Ok(Outcome::default()) };
-    reset.reset_in(scope).map_err(Refused::said)?;
+    reset.reset_in(scope)?;
     Ok(match reset.target {
         ResetTarget::Voice(number) => Outcome::at(FocusAfter::Voice(number)),
         _ => Outcome::default(),

@@ -5,7 +5,6 @@
 //! statement written, as a key on a row, the Chord dialog and the Keyswitch dialog write them.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refused::Refused;
 
 use crate::commands::operation::{Operation, Target};
 use crate::commands::outcome::Outcome;
@@ -38,13 +37,13 @@ pub static WRITE_STEP: Operation = Operation::on_cell(|scope, request, _| {
     let (step, rows) = (write.step, &write.rows);
     pattern.edit_heard(step, |pattern| {
         if rows.clear_sound {
-            pattern.clear_sound(step).map_err(Refused::from)?;
+            pattern.clear_sound(step)?;
         }
         for (row, value) in &rows.writes {
-            pattern.set_value(row, step, value.clone()).map_err(Refused::from)?;
+            pattern.set_value(row, step, value.clone())?;
         }
         if let Some((kind, statement)) = &rows.statement {
-            pattern.set_statement(kind, step, statement.as_ref()).map_err(Refused::from)?;
+            pattern.set_statement(kind, step, statement.as_ref())?;
         }
         Ok(())
     })

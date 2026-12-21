@@ -5,7 +5,10 @@
 
 use std::fmt::Display;
 
+use llamatron_model::objects::setlist::SongFileError;
 use llamatron_strings::{named, TemplateValue};
+
+use crate::sound::NoteRangeError;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum RenderError {
@@ -13,6 +16,29 @@ pub enum RenderError {
 }
 
 pub type Rendered<T> = Result<T, RenderError>;
+
+impl Display for RenderError {
+    /// The refusal's reason, as a person reads it.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RenderError::Refused(problem) => formatter.write_str(problem),
+        }
+    }
+}
+
+impl From<NoteRangeError> for RenderError {
+    /// A note out of range refuses the render, saying why.
+    fn from(problem: NoteRangeError) -> RenderError {
+        RenderError::Refused(problem.0)
+    }
+}
+
+impl From<SongFileError> for RenderError {
+    /// A set the file's rules refuse is refused, saying why.
+    fn from(problem: SongFileError) -> RenderError {
+        RenderError::Refused(problem.message)
+    }
+}
 
 /// A refused render saying why: an error's template filled with what it names, each value written as it shows
 /// itself. The values are taken by reference and written here, out of line and marked cold, so that a refusal on a

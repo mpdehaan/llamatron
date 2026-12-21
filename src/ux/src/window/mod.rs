@@ -133,6 +133,7 @@ use crate::description::sidebar::{UiSidebarCursor, UiSidebarDescription, MODES_A
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::{UiCursorRegion, UiWindowDescription};
+use crate::error::UiError;
 use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{UiLightReport, UiPatternPlayHead};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
@@ -1251,7 +1252,7 @@ impl UiWindow {
         path: Option<&std::path::Path>,
         sound_output: Option<String>,
         launch: LaunchOptions,
-    ) -> Result<UiWindow, String> {
+    ) -> Result<UiWindow, UiError> {
         let mut window = UiWindow::on_set(path)?;
         window.session.use_home_global_settings();
         window.session.start_open_in_terminal_folder();
@@ -1262,7 +1263,7 @@ impl UiWindow {
     }
 
     /// The window as the program starts it for the speed harness: on the stress table over a new set, silent.
-    pub fn on_stress_table() -> Result<UiWindow, String> {
+    pub fn on_stress_table() -> Result<UiWindow, UiError> {
         let mut window = UiWindow::on_set(None)?;
         window.open_with_keys(PageAddress::StressTable);
         Ok(window)
@@ -1270,7 +1271,7 @@ impl UiWindow {
 
     /// The window at Arrange on the set named, else a new set, the note an older file's conversion gives in the info
     /// bar. Refused with the set's path where it does not open.
-    pub fn on_set(path: Option<&std::path::Path>) -> Result<UiWindow, String> {
+    pub fn on_set(path: Option<&std::path::Path>) -> Result<UiWindow, UiError> {
         let LoadedDocument { document, note } = open_at_start(path)?;
         let mut window = UiWindow::new(SetSession::new(document));
         if let Some(text) = note {

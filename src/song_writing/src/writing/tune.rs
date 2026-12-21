@@ -39,15 +39,14 @@ const STEP_TICKS: [usize; 5] = [
 const TICKS_IN_A_WHOLE_NOTE: usize = TICKS_IN_A_BAR;
 
 /// The pattern of a section's tune, a step the coarsest that holds its notes.
-pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
+pub fn tune_pattern(section: &Section) -> Result<Pattern, NearestValueError> {
     let ticks = step_ticks(&section.tune);
     let steps = (section.bars() * TICKS_IN_A_BAR / ticks) as i64;
     let step_size = Rational::new(ticks as i128, TICKS_IN_A_WHOLE_NOTE as i128);
     let group = Some(MSG_WIZARD_TUNE_TRACK);
-    let mut pattern = Pattern::blank(steps, group, TrackType::Normal, step_size)
-        .map_err(|problem| problem.error.into_message())?;
+    let mut pattern = Pattern::blank(steps, group, TrackType::Normal, step_size)?;
     for note in &section.tune {
-        write_note(&mut pattern, note, ticks).map_err(|problem| problem.error.into_message())?;
+        write_note(&mut pattern, note, ticks)?;
     }
     Ok(pattern)
 }

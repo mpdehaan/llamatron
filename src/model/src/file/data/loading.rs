@@ -51,20 +51,18 @@ pub fn load(text: &str) -> Result<Data, YamlError> {
         match event {
             Event::StreamEnd => break,
             Event::Nothing | Event::StreamStart | Event::DocumentStart | Event::DocumentEnd => {}
-            other => builder.take(other).map_err(|problem| {
-                llamatron_strings::out_of_line(|| {
-                    YamlError(named(
-                        errors::ERR_YAML_PROBLEM_AT_LINE,
-                        &[
-                            (fill::PROBLEM, (problem).into()),
-                            (fill::LINE, (mark.line()).to_string().into()),
-                        ],
-                    ))
-                })
-            })?,
+            other => builder.take(other, mark.line())?,
         }
     }
     Ok(builder.finished.unwrap_or(Data::Null))
+}
+
+/// A problem of the file's structure, with the line it stands on.
+#[cold]
+#[inline(never)]
+fn problem_at(problem: &str, line: usize) -> YamlError {
+    let fields = [(fill::PROBLEM, problem.into()), (fill::LINE, line.to_string().into())];
+    YamlError(named(errors::ERR_YAML_PROBLEM_AT_LINE, &fields))
 }
 
 /// What is being built: the open lists and mappings, each with its anchor, and the anchored values seen.
@@ -76,15 +74,18 @@ struct Builder {
 }
 
 impl Builder {
-    fn take(&mut self, event: Event) -> Result<(), String> {
+    /// Takes the next event of the file's structure, which stands on a line, or says why the structure is broken.
+    fn take(&mut self, event: Event, line: usize) -> Result<(), YamlError> {
         match event {
             Event::SequenceStart(anchor, _) => {
                 self.open.push((Data::List(Vec::new()), anchor, None));
             }
             Event::MappingStart(anchor, _) => self.open.push((Data::Map(Vec::new()), anchor, None)),
             Event::SequenceEnd | Event::MappingEnd => {
-                let (done, anchor, _) =
-                    self.open.pop().ok_or(errors::ERR_YAML_END_WITH_NOTHING_OPEN)?;
+                let (done, anchor, _) = self
+                    .open
+                    .pop()
+                    .ok_or_else(|| problem_at(errors::ERR_YAML_END_WITH_NOTHING_OPEN, line))?;
                 self.add(done, anchor);
             }
             Event::Scalar(value, style, anchor, tag) => {
@@ -103,7 +104,7 @@ impl Builder {
                     .rev()
                     .find(|(id, _)| *id == anchor)
                     .map(|(_, value)| value.clone())
-                    .ok_or(errors::ERR_YAML_ALIAS_TO_NO_ANCHOR)?;
+                    .ok_or_else(|| problem_at(errors::ERR_YAML_ALIAS_TO_NO_ANCHOR, line))?;
                 self.add(found, 0);
             }
             _ => {}

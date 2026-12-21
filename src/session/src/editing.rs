@@ -22,7 +22,7 @@ impl SetSession {
         let answered = self.document.change_whole_set(change)?;
         self.document.record_edit();
         if let Err(error) = self.document.save_global_settings() {
-            self.tell(error);
+            self.tell(error.into_message());
         }
         Ok(answered)
     }

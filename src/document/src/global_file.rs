@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 use llamatron_model::objects::global::GlobalSettings;
 
+use crate::error::DocumentError;
+
 /// The folder of the home folder the global settings' file stands in.
 const GLOBAL_FOLDER: &str = ".llamatron";
 /// The global settings' file's name.
@@ -26,17 +28,17 @@ pub struct GlobalFile {
 impl GlobalFile {
     /// The global settings a file holds, or their start where it is not there yet, saved to it from now on; refused,
     /// with the reason, where it is there and cannot be read.
-    pub fn open(path: &Path) -> Result<GlobalFile, String> {
+    pub fn open(path: &Path) -> Result<GlobalFile, DocumentError> {
         let settings = match std::fs::read_to_string(path) {
-            Ok(text) => GlobalSettings::read_text(&text).map_err(|error| error.message)?,
+            Ok(text) => GlobalSettings::read_text(&text)?,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => GlobalSettings::new(),
-            Err(error) => return Err(error.to_string()),
+            Err(error) => return Err(error.into()),
         };
         Ok(GlobalFile { saved: settings.clone(), settings, path: Some(path.to_path_buf()) })
     }
 
     /// The global settings of the person running the program, in the settings file of their home folder.
-    pub fn at_home() -> Result<GlobalFile, String> {
+    pub fn at_home() -> Result<GlobalFile, DocumentError> {
         let home = std::env::var_os(HOME).map(PathBuf::from).unwrap_or_default();
         GlobalFile::open(&home.join(GLOBAL_FOLDER).join(GLOBAL_FILE))
     }
@@ -51,15 +53,15 @@ impl GlobalFile {
 
     /// Write the global settings to their file where they changed since it was last written, its folder made where it
     /// is not there; nothing for settings that have no file, as in a test.
-    pub fn save_changes(&mut self) -> Result<(), String> {
+    pub fn save_changes(&mut self) -> Result<(), DocumentError> {
         if self.settings == self.saved {
             return Ok(());
         }
         if let Some(path) = &self.path {
             if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
-                std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+                std::fs::create_dir_all(folder)?;
             }
-            std::fs::write(path, self.settings.to_text()).map_err(|error| error.to_string())?;
+            std::fs::write(path, self.settings.to_text())?;
         }
         self.saved = self.settings.clone();
         Ok(())

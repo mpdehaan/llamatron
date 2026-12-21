@@ -119,7 +119,7 @@ pub static GRAB_NOTE: Operation = Operation::immediate(
             let start = note_start(place)?;
             let grabs = value(pattern, PatternRowWords::GRAB, start).is_some_and(Data::is_true);
             let grabbed = Some(Data::Bool(!grabs));
-            pattern.set_value(PatternRowWords::GRAB, start, grabbed).map_err(Refused::from)
+            Ok(pattern.set_value(PatternRowWords::GRAB, start, grabbed)?)
         })
     }),
 );
@@ -201,5 +201,5 @@ fn reshape(changed: Result<bool, Refused>, refusal: &str) -> Result<(), Refused>
 
 /// A step's sound taken away.
 fn clear_sound(pattern: &mut Pattern, start: usize) -> Result<(), Refused> {
-    pattern.clear_sound(start).map_err(Refused::from)
+    Ok(pattern.clear_sound(start)?)
 }

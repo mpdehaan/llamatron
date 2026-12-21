@@ -23,6 +23,7 @@ mod words;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::listing::move_in_list;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
@@ -121,6 +122,20 @@ impl SongFileError {
 
     pub(crate) fn plain(message: String) -> SongFileError {
         SongFileError { message }
+    }
+}
+
+impl From<SongFileError> for ValueError {
+    /// A set's refusal, as a refused value's.
+    fn from(error: SongFileError) -> ValueError {
+        ValueError::new(error.message)
+    }
+}
+
+impl From<SongFileError> for Refused {
+    /// A set's refusal, said in its line.
+    fn from(error: SongFileError) -> Refused {
+        Refused::said(error.message)
     }
 }
 
@@ -308,7 +323,7 @@ impl Setlist {
         &mut self,
         key: &str,
         change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let Some(held) = InstrumentOwner::of_key(key) else {
             return Ok(());
         };
@@ -378,9 +393,9 @@ impl Setlist {
     }
 
     /// Checks every setting that names another item, as reading the set does, after a change that may name one the set
-    /// no longer holds; the refusal's text where one does.
-    pub fn check_references(&self) -> Result<(), String> {
-        Setlist::from_data(&self.to_data()).map(|_| ()).map_err(|problem| problem.message)
+    /// no longer holds; the refusal where one does.
+    pub fn check_references(&self) -> Result<(), SongFileError> {
+        Setlist::from_data(&self.to_data()).map(|_| ())
     }
 
     /// Gives the clips chosen of a song patterns of their own, and names the copies made: every other clip of the song

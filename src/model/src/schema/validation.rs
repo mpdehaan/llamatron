@@ -124,7 +124,7 @@ pub(crate) fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, 
 
 /// A time signature written like 6/8.
 pub(crate) fn time_signature(value: &Data) -> Result<TimeSignature, NearestValueError> {
-    TimeSignature::from_text(&value.as_written()).map_err(NearestValueError::without_nearest)
+    Ok(TimeSignature::from_text(&value.as_written())?)
 }
 
 /// A time setting: a count of bars, written like `2 bars`, or a length.

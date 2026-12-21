@@ -39,6 +39,7 @@ pub mod touch;
 pub mod verse_tune;
 pub mod writing;
 
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::setlist::Setlist;
 
 use crate::chart::Chart;
@@ -46,6 +47,10 @@ use crate::choices::WizardChoices;
 use crate::writing::write_song;
 
 /// A set with a song made from the choices added to it under a name; or why the set refuses it.
-pub fn make_song(set: &Setlist, choices: &WizardChoices, name: &str) -> Result<Setlist, String> {
+pub fn make_song(
+    set: &Setlist,
+    choices: &WizardChoices,
+    name: &str,
+) -> Result<Setlist, ValueError> {
     write_song(set, &Chart::write(choices), name)
 }

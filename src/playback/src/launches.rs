@@ -19,10 +19,11 @@ use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_strings::{fill, messages, named, shown};
 
+use crate::error::PlaybackError;
 use crate::realtime::held_keys::{HeldKeys, SoundingKey};
 use crate::realtime::player::{ClipLaunch, PlayPlace};
 use crate::realtime::preview::{PatternPreview, PatternToHear, PreviewSource};
-use crate::realtime::transport::{cannot_play, Transport};
+use crate::realtime::transport::Transport;
 
 /// The open set's playback: the song's transport, the pattern preview, which plays beside it, and the keys of a MIDI
 /// keyboard sounding an instrument beside both.
@@ -59,7 +60,7 @@ impl Playback {
                 return Err(refusal);
             }
         }
-        self.keys.press(document, instrument, key).map_err(cannot_play)
+        Ok(self.keys.press(document, instrument, key)?)
     }
 
     /// Let a key of a MIDI keyboard go, where it sounds.
@@ -103,14 +104,14 @@ impl Playback {
         &mut self,
         document: &Document,
         said: (&str, &str),
-        play: impl FnOnce(&mut Transport) -> Result<bool, String>,
+        play: impl FnOnce(&mut Transport) -> Result<bool, PlaybackError>,
     ) -> Result<String, Refused> {
         if let Some(refusal) = self.transport.refusal(document) {
             return Err(refusal);
         }
         self.stop_every_preview();
         let (what, message) = said;
-        match play(&mut self.transport).map_err(cannot_play)? {
+        match play(&mut self.transport)? {
             true => Ok(named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
             false => Ok(message.to_string()),
         }
@@ -236,7 +237,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
         }
-        self.preview.play_pattern(document, listened).map_err(cannot_play)?;
+        self.preview.play_pattern(document, listened)?;
         Ok(match self.preview.scale() {
             None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
             Some(scale) => named(
@@ -257,7 +258,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::refusal(document, listened) {
             return Err(refusal);
         }
-        self.preview.play_voice(document, listened, voice).map_err(cannot_play)
+        Ok(self.preview.play_voice(document, listened, voice)?)
     }
 
     /// Hear one note of a melodic pattern once, by the step it starts on, as the pattern's Listen would play it; refused
@@ -280,7 +281,7 @@ impl Playback {
             .pattern(&listened.pattern)
             .map_or(1, |pattern| note_span(pattern, start, setlist.pattern_step_size(pattern)));
         let steps: Vec<usize> = (start..start + span).collect();
-        self.preview.play_note(document, listened, &steps).map_err(cannot_play)
+        Ok(self.preview.play_note(document, listened, &steps)?)
     }
 
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
@@ -292,8 +293,7 @@ impl Playback {
                 return Err(refusal);
             }
         }
-        let played = self.preview.play_scale(document, scale, &instrument);
-        played.map_err(cannot_play)?;
+        self.preview.play_scale(document, scale, &instrument)?;
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
@@ -306,8 +306,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
-        let played = self.preview.play_instrument(document, instrument);
-        played.map_err(cannot_play)?;
+        self.preview.play_instrument(document, instrument)?;
         let name = instrument_label(document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
@@ -323,7 +322,7 @@ impl Playback {
         if let Some(refusal) = PatternPreview::instrument_refusal(document, instrument) {
             return Err(refusal);
         }
-        self.preview.play_sound(document, instrument, sound).map_err(cannot_play)
+        Ok(self.preview.play_sound(document, instrument, sound)?)
     }
 
     /// Stop a sound's trial, where one plays, leaving anything else playing.

@@ -15,13 +15,14 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 use crate::constants::DESCRIPTION_EVENT;
 use crate::engine::carry_out;
+use crate::error::UiBridgeError;
 use crate::menu_bar::grey_menu_items;
 use crate::session_thread::UiSessionThread;
 
 /// What the window shows now, the regions unchanged since the last description left out.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
-pub(crate) fn describe(session: State<'_, UiSessionThread>) -> Result<Response, String> {
+pub(crate) fn describe(session: State<'_, UiSessionThread>) -> Result<Response, UiBridgeError> {
     session.run(described).map(Response::new)
 }
 
@@ -33,7 +34,7 @@ pub(crate) fn perform<R: Runtime>(
     app: AppHandle<R>,
     session: State<'_, UiSessionThread>,
     input: UiUserInput,
-) -> Result<Response, String> {
+) -> Result<Response, UiBridgeError> {
     match answer(&app, &session, input) {
         Ok(text) => Ok(Response::new(text)),
         Err(_) => describe(session),
@@ -43,7 +44,7 @@ pub(crate) fn perform<R: Runtime>(
 /// What moves at the screen's rate: the drawing following the play head, each light's state and the clock.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
-pub(crate) fn lights(session: State<'_, UiSessionThread>) -> Result<UiLightReport, String> {
+pub(crate) fn lights(session: State<'_, UiSessionThread>) -> Result<UiLightReport, UiBridgeError> {
     session.run(UiWindow::frame)
 }
 
@@ -72,7 +73,7 @@ fn answer<R: Runtime>(
     app: &AppHandle<R>,
     session: &UiSessionThread,
     input: UiUserInput,
-) -> Result<String, String> {
+) -> Result<String, UiBridgeError> {
     let (requests, text) = session.run(move |window| (window.perform(input), described(window)))?;
     carry_out(app, requests);
     grey_menu_items(app);

@@ -19,6 +19,7 @@ use llamatron_model::objects::{clip, scene};
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named};
 
+use crate::error::{RenderError, Rendered};
 use crate::realizer::tempo::{ramps_tempo, tempo_in};
 use crate::realizer::SongRealizer;
 use crate::timing::timed_events;
@@ -160,29 +161,26 @@ pub struct SceneNotesRequest<'a> {
 }
 
 /// The notes of a scene of a set, as a request asks for them.
-pub fn scene_notes(
-    setlist: &Setlist,
-    request: SceneNotesRequest<'_>,
-) -> Result<SceneNotes, String> {
+pub fn scene_notes(setlist: &Setlist, request: SceneNotesRequest<'_>) -> Rendered<SceneNotes> {
     let SceneNotesRequest { song_name, index, written, seed } = request;
     let unprocessed_set;
     let rendered_set = if written {
-        unprocessed_set = Setlist::from_data(&remove_processing(&setlist.to_data()))
-            .map_err(|problem| problem.message)?;
+        unprocessed_set = Setlist::from_data(&remove_processing(&setlist.to_data()))?;
         &unprocessed_set
     } else {
         setlist
     };
-    let song = rendered_set.song(song_name).ok_or_else(|| song_name.to_string())?;
+    let song =
+        rendered_set.song(song_name).ok_or_else(|| RenderError::Refused(song_name.to_string()))?;
     let realizer = SongRealizer::new(rendered_set, song, seed).looping_scenes_go_round();
-    let grid = realizer.render().map_err(|problem| format!("{problem:?}"))?;
+    let grid = realizer.render()?;
     let mut starts = Vec::new();
     let mut time = Rational::ZERO;
     for row in &grid.rows {
         starts.push(time);
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
-            longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
+            longest = longest.max(clip.total_length()?);
         }
         time = time + longest;
     }
@@ -196,7 +194,7 @@ pub fn scene_notes(
         let row = &grid.rows[*row_index];
         let mut longest = Rational::ZERO;
         for (_, clip) in &row.clips {
-            longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
+            longest = longest.max(clip.total_length()?);
         }
         for column in &grid.columns {
             let track = column.id;
@@ -207,7 +205,7 @@ pub fn scene_notes(
                 continue;
             };
             let drum = column.drum;
-            let (events, _) = timed_events(clip).map_err(|problem| format!("{problem:?}"))?;
+            let (events, _) = timed_events(clip)?;
             for event in events {
                 notes.push(SceneNote {
                     track: track_index,

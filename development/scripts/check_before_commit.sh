@@ -124,6 +124,9 @@ if [ -n "$changed" ]; then
     # Each crate uses only the crates its line in .claude/core/CODE.md names, and the checks' table of crates and
     # those lines agree (.claude/core/CODE.md, "Crates").
     beside check_crate_lines "$helper" check-crate-lines
+    # A function of the program that can fail returns its crate's error type, never a text, and no conversion of an
+    # error is written the same in three or more places (.claude/core/CODE.md, "Names").
+    beside check_error_types "$helper" check-error-types
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
     # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \

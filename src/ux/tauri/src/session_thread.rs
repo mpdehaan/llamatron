@@ -18,6 +18,8 @@ use llamatron_ux::window::engine_request::UiEngineRequest;
 use llamatron_ux::window::keyboard_keys::KeyMessage;
 use llamatron_ux::window::UiWindow;
 
+use crate::error::UiBridgeError;
+
 /// How often the window's playing ticks.
 const TICK: Duration = Duration::from_millis(30);
 
@@ -81,18 +83,18 @@ impl UiSessionThread {
     pub fn run<T: Send + 'static>(
         &self,
         work: impl FnOnce(&mut UiWindow) -> T + Send + 'static,
-    ) -> Result<T, String> {
+    ) -> Result<T, UiBridgeError> {
         let (answer, answered) = channel();
         let job: UiJob = Box::new(move |window| {
             let outcome = catch_unwind(AssertUnwindSafe(|| work(window))).map_err(|panic| {
                 let text = panic_text(panic.as_ref());
                 window.show_failure(text.clone());
-                text
+                UiBridgeError::new(text)
             });
             let _ = answer.send(outcome);
         });
-        self.jobs.send(job).map_err(|error| error.to_string())?;
-        answered.recv().map_err(|error| error.to_string())?
+        self.jobs.send(job)?;
+        answered.recv()?
     }
 }
 

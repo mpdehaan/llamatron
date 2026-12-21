@@ -122,7 +122,8 @@ fn a_panic_inside_the_window_shows_in_the_status_and_the_next_input_is_answered(
     let (app, window) = program();
     let _: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     let failed = app.state::<UiSessionThread>().run(|_| panic!("a failure in the window"));
-    assert_eq!(failed.err().as_deref(), Some("a failure in the window"));
+    let said = failed.err().map(|error| error.to_string());
+    assert_eq!(said.as_deref(), Some("a failure in the window"));
     let shown: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     let status = shown.status.expect("the status changed");
     assert_eq!(status.text, "a failure in the window");

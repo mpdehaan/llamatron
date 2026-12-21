@@ -148,7 +148,7 @@ fn open_preview(
         instrument.make_preview(kind);
         Ok(())
     });
-    made.map_err(Refused::said)?;
+    made?;
     Ok(Outcome::at(FocusAfter::Pattern(preview_key(key))))
 }
 

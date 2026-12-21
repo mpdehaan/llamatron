@@ -28,6 +28,7 @@ use llamatron_strings::{errors, fill, named};
 use llamatron_synthesis::dsp::PlaySeed;
 
 use crate::constants::{environment, playback};
+use crate::error::PlaybackError;
 use crate::offline::{fluidsynth_path, soundfont_path};
 use crate::realtime::player::Sender;
 use crate::realtime::timeline::{ClipTag, TimelineEvent};
@@ -148,21 +149,17 @@ impl SynthLoad {
 
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
-    pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, String> {
+    pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, PlaybackError> {
         let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
         let BackendAnswers { callback, receiver: answered } = BackendAnswers::default();
         let closed = Arc::new(AtomicBool::new(false));
         let ended = closed.clone();
-        std::thread::Builder::new()
-            .name("llamatron sender".to_string())
-            .spawn(move || {
-                // A panic in the sender ends its thread here, never the program: playback learns it from the closed flag.
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    serve(&callback, &inbox)
-                }));
-                ended.store(true, Ordering::SeqCst);
-            })
-            .map_err(|problem| problem.to_string())?;
+        std::thread::Builder::new().name("llamatron sender".to_string()).spawn(move || {
+            // A panic in the sender ends its thread here, never the program: playback learns it from the closed flag.
+            let _ =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| serve(&callback, &inbox)));
+            ended.store(true, Ordering::SeqCst);
+        })?;
         let _ = to_sender.send(LiveRequest::Open(Self::setup(ports)));
         let answer = answered.recv_timeout(OPEN_TIMEOUT).ok();
         let ready = matches!(answer, Some(BackendAnswer::Ready { .. }));
@@ -373,14 +370,14 @@ fn midi_channel(channel: i64) -> u8 {
 
 /// Why the sender did not start: the backend's own reason where its answer gave one, the general text where it gave
 /// none in time.
-fn start_refusal(answer: Option<&BackendAnswer>) -> String {
-    match answer {
+fn start_refusal(answer: Option<&BackendAnswer>) -> PlaybackError {
+    PlaybackError::new(match answer {
         Some(BackendAnswer::Failed(failure)) => named(
             errors::ERR_SENDER_COULD_NOT_START,
             &[(fill::PROBLEM, failure.reason.as_str().into())],
         ),
         _ => errors::ERR_SENDER_DID_NOT_START.to_string(),
-    }
+    })
 }
 
 /// Where the run's sound goes, set once by the program's own start; a run that never sets it, every test and tool among
@@ -414,9 +411,9 @@ mod tests {
     fn a_failed_start_says_the_backends_reason() {
         let reason = "no sound output device called (made-up output)";
         let failure = BackendError { kind: BackendErrorKind::NoDevice, reason: reason.to_string() };
-        let said = start_refusal(Some(&BackendAnswer::Failed(failure)));
+        let said = start_refusal(Some(&BackendAnswer::Failed(failure))).into_message();
         assert!(said.contains(reason), "{said}");
-        assert_eq!(start_refusal(None), errors::ERR_SENDER_DID_NOT_START);
+        assert_eq!(start_refusal(None).into_message(), errors::ERR_SENDER_DID_NOT_START);
     }
 
     /// A test's sender is silent: on a built-in port and a MIDI port it starts without reaching the sound card or the

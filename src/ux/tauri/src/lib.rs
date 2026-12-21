@@ -10,6 +10,7 @@ pub mod constants;
 #[cfg(feature = "end-to-end")]
 mod end_to_end;
 mod engine;
+mod error;
 mod file_chooser;
 mod menu_bar;
 mod platform;

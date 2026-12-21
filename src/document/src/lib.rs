@@ -4,6 +4,7 @@
 //! llamatron's open set, the document: the set being edited, with its file, its current song, its undo history, what
 //! its random edits draw from and the global settings it is edited under, through which every change of the set passes.
 
+pub mod error;
 pub mod global_file;
 pub mod history;
 pub mod saving;
@@ -31,6 +32,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named};
 
+use crate::error::DocumentError;
 use crate::global_file::GlobalFile;
 use crate::history::{describe_change, renamed_items, History, Renames, Snapshot};
 
@@ -115,7 +117,7 @@ impl Document {
         }
     }
 
-    pub fn new_set() -> Result<Document, String> {
+    pub fn new_set() -> Result<Document, DocumentError> {
         Ok(Document::new(new_set()?, None))
     }
 
@@ -133,15 +135,15 @@ impl Document {
         dump_file_layout(&file)
     }
 
-    pub fn save(&mut self, path: &Path) -> Result<(), String> {
+    pub fn save(&mut self, path: &Path) -> Result<(), DocumentError> {
         if self.file_is_protected(Some(path)) {
             let words = [(fill::PATH, path.display().to_string().as_str().into())];
-            return Err(named(errors::ERR_FILE_PROTECTED, &words));
+            return Err(DocumentError::new(named(errors::ERR_FILE_PROTECTED, &words)));
         }
         if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
-            std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+            std::fs::create_dir_all(folder)?;
         }
-        std::fs::write(path, self.file_text()).map_err(|error| error.to_string())?;
+        std::fs::write(path, self.file_text())?;
         self.path = Some(path.to_path_buf());
         self.dirty = false;
         self.clean = self.setlist.clone();
@@ -189,18 +191,18 @@ impl Document {
     }
 
     /// A set opened with the note an older file's conversion gives; a converted set counts as unsaved.
-    pub fn open_with_note(path: &Path) -> Result<LoadedDocument, String> {
-        let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-        let read = Setlist::read_text_with_conversion(&text).map_err(|error| error.message)?;
+    pub fn open_with_note(path: &Path) -> Result<LoadedDocument, DocumentError> {
+        let text = std::fs::read_to_string(path)?;
+        let read = Setlist::read_text_with_conversion(&text)?;
         let note = conversion_note(&read.conversion);
         let mut document = Document::new(require_song(read.setlist)?, Some(path.to_path_buf()));
         document.dirty = note.is_some();
         Ok(LoadedDocument { document, note })
     }
 
-    pub fn open(path: &Path) -> Result<Document, String> {
-        let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-        let setlist = require_song(Setlist::read_text(&text).map_err(|error| error.message)?)?;
+    pub fn open(path: &Path) -> Result<Document, DocumentError> {
+        let text = std::fs::read_to_string(path)?;
+        let setlist = require_song(Setlist::read_text(&text)?)?;
         Ok(Document::new(setlist, Some(path.to_path_buf())))
     }
 
@@ -317,7 +319,7 @@ impl Document {
     }
 
     /// Write the global settings to their file where an edit changed them since it was last written (3639 A).
-    pub fn save_global_settings(&mut self) -> Result<(), String> {
+    pub fn save_global_settings(&mut self) -> Result<(), DocumentError> {
         self.global.save_changes()
     }
 
@@ -415,9 +417,9 @@ pub struct LoadedDocument {
 }
 
 /// Refuses a set without songs, because every page works on the current one.
-fn require_song(setlist: Setlist) -> Result<Setlist, String> {
+fn require_song(setlist: Setlist) -> Result<Setlist, DocumentError> {
     if setlist.song_names().is_empty() {
-        return Err(errors::ERR_LAST_SONG.to_string());
+        return Err(DocumentError::new(errors::ERR_LAST_SONG.to_string()));
     }
     Ok(setlist)
 }

@@ -99,6 +99,13 @@ the crates each crate may use, in `development/checks/src/crate_lines.rs`, and
 holds that table to the lines, so that a change to either shows. A crate used
 only by a crate's tests is not counted.
 
+A function that can fail returns its crate's error type, never a text.
+`llamatron-helper check-error-types` fails where a function of `src/`
+outside the tests fails with a `String` or a `&str`, a window command's left
+out, since the page reads its error as a text. It also fails where one
+`map_err` argument is written the same in three or more places, a conversion
+of one error into another that belongs in a `From` written once.
+
 No item stands that nothing uses. `llamatron-helper check-unused-items`
 follows names through the source on every commit. The integration tests also
 run `development/scripts/dead_code.sh`, which reads rust-analyzer's code

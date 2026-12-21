@@ -91,10 +91,11 @@ fn id(song: &Song, name: &str) -> TrackId {
     ids.into_iter().find(|id| song.track_name(*id) == name).expect("a track of the name")
 }
 
-/// Chooses an engine for a track's instrument, by the track's name, through the song.
+/// Chooses an engine for a track's instrument, by the track's name, through the song; the refusal's text.
 fn choose(song: &mut Song, track: &str, engine: SoundEngine) -> Result<(), String> {
     let track = id(song, track);
     song.change_instrument(track, |instrument| instrument.set(&SOUND_ENGINE, Some(engine)))
+        .map_err(ValueError::into_message)
 }
 
 /// An engine chosen again finds its own settings as they were: the MIDI device and the track used from stay while

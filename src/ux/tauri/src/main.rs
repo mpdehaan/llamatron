@@ -25,7 +25,10 @@ fn main() -> ExitCode {
             print_lines(&listing.lines());
             Ok(())
         }
-        UiStartRequest::Export(export) => export.write().map(|lines| print_lines(&lines)),
+        UiStartRequest::Export(export) => {
+            print_lines(&export.write()?);
+            Ok(())
+        }
     });
     match started {
         Ok(()) => ExitCode::SUCCESS,

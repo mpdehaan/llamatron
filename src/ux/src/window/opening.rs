@@ -31,7 +31,7 @@ impl UiWindow {
                 self.session.open_set(document);
                 self.session.tell(note.unwrap_or_default());
             }
-            Err(problem) => self.session.show_refusal(Refused::said(problem)),
+            Err(problem) => self.session.show_refusal(Refused::said(problem.into_message())),
         }
     }
 
@@ -42,7 +42,7 @@ impl UiWindow {
                 self.session.open_set(document);
                 self.session.tell(MSG_STARTED_NEW.to_string());
             }
-            Err(problem) => self.session.show_refusal(Refused::said(problem)),
+            Err(problem) => self.session.show_refusal(Refused::said(problem.into_message())),
         }
     }
 }

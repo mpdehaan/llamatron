@@ -41,7 +41,7 @@ impl AddressedObject for MusicianSectionRef {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut MusicianSection) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         let kind = self.kind.word();
         self.musician.change_in(edited, |settings| {
             let mut section = musician::section(settings, kind);

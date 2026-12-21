@@ -211,21 +211,19 @@ impl Rational {
 
     /// Read a written number as Python's Fraction reads text: a whole number, `5/16`, or a decimal such as `0.25` or `1e-3`.
     pub fn parse(text: &str) -> Result<Rational, NumberTextError> {
-        let trimmed = text.trim();
-        let refused = || NumberTextError(text.to_string());
+        Rational::from_trimmed(text.trim()).ok_or_else(|| NumberTextError(text.to_string()))
+    }
+
+    /// The number a trimmed text writes, None where it writes none.
+    fn from_trimmed(trimmed: &str) -> Option<Rational> {
         if let Some((top, bottom)) = trimmed.split_once(characters::FRACTION_SLASH) {
-            let numerator: i128 = top.trim().parse().map_err(|_| refused())?;
-            let denominator: i128 = bottom.trim().parse().map_err(|_| refused())?;
-            if denominator == 0 {
-                return Err(refused());
-            }
-            return Ok(Rational::new(numerator, denominator));
+            let numerator: i128 = top.trim().parse().ok()?;
+            let denominator: i128 = bottom.trim().parse().ok()?;
+            return (denominator != 0).then(|| Rational::new(numerator, denominator));
         }
         let (mantissa, exponent) =
             match trimmed.find([characters::EXPONENT_MARK, characters::EXPONENT_MARK_CAPITAL]) {
-                Some(place) => {
-                    (&trimmed[..place], trimmed[place + 1..].parse::<i32>().map_err(|_| refused())?)
-                }
+                Some(place) => (&trimmed[..place], trimmed[place + 1..].parse::<i32>().ok()?),
                 None => (trimmed, 0),
             };
         let (sign, digits) = match mantissa.strip_prefix(characters::MINUS_SIGN) {
@@ -240,17 +238,16 @@ impl Rational {
                 .chars()
                 .all(|digit| digit.is_ascii_digit() || digit == characters::DIGIT_GROUPING)
         {
-            return Err(refused());
+            return None;
         }
-        let numerator: i128 =
-            joined.replace(characters::DIGIT_GROUPING, "").parse().map_err(|_| refused())?;
+        let numerator: i128 = joined.replace(characters::DIGIT_GROUPING, "").parse().ok()?;
         let power = exponent - fraction.len() as i32;
         let value = if power >= 0 {
             Rational::whole(numerator * DECIMAL.pow(power as u32))
         } else {
             Rational::new(numerator, DECIMAL.pow((-power) as u32))
         };
-        Ok(Rational::whole(sign) * value)
+        Some(Rational::whole(sign) * value)
     }
 }
 

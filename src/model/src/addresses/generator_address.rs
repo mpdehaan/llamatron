@@ -143,14 +143,14 @@ impl GeneratorAddress {
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValueError> {
         match self {
             GeneratorAddress::Named { section, name } => {
                 let Some(settings) = edited.setlist.generator_mut(section, name) else {
                     return Ok(());
                 };
                 let mut changed = settings.clone();
-                change(&mut changed).map_err(ValueError::into_message)?;
+                change(&mut changed)?;
                 *settings = changed;
                 Ok(())
             }
@@ -162,7 +162,7 @@ impl GeneratorAddress {
                 let Some(mut changed) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
                     return Ok(());
                 };
-                change(&mut changed).map_err(ValueError::into_message)?;
+                change(&mut changed)?;
                 holder.write_built_in_in(edited, kind, Some(&changed))
             }
         }
@@ -182,7 +182,7 @@ impl SettingRows for GeneratorAddress {
     ) -> Result<(), Refused> {
         let plain = PlainValue::of(value.as_ref());
         let change = |settings: &mut GeneratorSettings| settings.store(setting, &plain);
-        self.change_in(edited, change).map_err(Refused::said)
+        Ok(self.change_in(edited, change)?)
     }
 
     fn data(
@@ -199,7 +199,7 @@ impl SettingRows for GeneratorAddress {
         setting: &'static Setting<CheckedDataKind>,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        self.change_in(edited, |settings| settings.set(setting, value)).map_err(Refused::said)
+        Ok(self.change_in(edited, |settings| settings.set(setting, value))?)
     }
 
     fn address(&self) -> RowsAddress {

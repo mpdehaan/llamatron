@@ -52,6 +52,11 @@ pub(crate) const GIT: &str = "git";
 pub(crate) const LIB_FILE: &str = "lib.rs";
 /// The macro that defines a macro.
 pub(crate) const MACRO_RULES: &str = "macro_rules";
+/// The method that converts an error by hand, the type a fallible result is written with, and the texts.
+pub(crate) const MAP_ERR: &str = "map_err";
+pub(crate) const RESULT: &str = "Result";
+pub(crate) const STRING: &str = "String";
+pub(crate) const STR: &str = "str";
 pub(crate) const MAIN: &str = "main";
 /// The word of a `cfg` that builds an item everywhere but where it names.
 pub(crate) const NOT: &str = "not";

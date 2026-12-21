@@ -81,6 +81,6 @@ fn move_effect_block(
         synth.swap_effect_blocks(*number, onto);
         Some(Ok(synth.to_data()))
     };
-    owner.change_in(scope, swap).map_err(Refused::said)?;
+    owner.change_in(scope, swap)?;
     Ok(Outcome::default())
 }

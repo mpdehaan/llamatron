@@ -9,6 +9,7 @@ use std::time::Instant;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::SceneId;
 use llamatron_playback::realtime::player::PlayPlace;
+use llamatron_session::error::SessionError;
 use llamatron_session::launch::{LaunchOptions, LaunchStep};
 use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
@@ -44,7 +45,7 @@ impl UiWindow {
 
     /// Begin the launch the command line asks for, a recording opening without the boot, so that its take opens on
     /// the window; refused where the session refuses the launch.
-    pub(crate) fn begin_launch(&mut self, launch: LaunchOptions) -> Result<(), String> {
+    pub(crate) fn begin_launch(&mut self, launch: LaunchOptions) -> Result<(), SessionError> {
         if let Some(boot) = self.boot.as_mut() {
             boot.is_played = !launch.for_recording;
         }

@@ -219,8 +219,7 @@ impl<'a> PatternPlayer<'a> {
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = ScaleNote::new(degree + steps, shift, half_steps, first.velocity)
             .with_length(first.length)
-            .sound_in(&scale)
-            .map_err(|problem| RenderError::Refused(problem.0))?;
+            .sound_in(&scale)?;
         let lowest = notes.iter().map(|note| note.midi).min().unwrap_or(bass.midi);
         let Some(bass) = bass.half_step(
             (lowest - 1 - bass.midi).div_euclid(HALF_STEPS_PER_OCTAVE) * HALF_STEPS_PER_OCTAVE,

@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_strings::text::messages::MSG_LINE_JOIN;
 
+use crate::error::SessionError;
 use crate::navigation::page_address::PageAddress;
 use crate::set_session::SetSession;
 
@@ -91,11 +92,15 @@ impl LaunchProgress {
 impl SetSession {
     /// Begin the launch the command line asks for; a recording that plays on its own is refused where a scene of the
     /// song would never end, with the lines Play would refuse it with.
-    pub fn begin_launch(&mut self, launch: LaunchOptions, now: Instant) -> Result<(), String> {
+    pub fn begin_launch(
+        &mut self,
+        launch: LaunchOptions,
+        now: Instant,
+    ) -> Result<(), SessionError> {
         if launch.for_recording && launch.plays() {
             let lines = loop_error_lines(self.document.setlist(), self.document.song());
             if !lines.is_empty() {
-                return Err(lines.join(MSG_LINE_JOIN));
+                return Err(SessionError::new(lines.join(MSG_LINE_JOIN)));
             }
         }
         self.launch = Some(LaunchProgress::new(launch, now));
@@ -317,7 +322,7 @@ mod tests {
         });
         let mut session = SetSession::new(document);
         let launch = LaunchOptions { for_recording: true, ..LaunchOptions::default() };
-        let refused = session.begin_launch(launch, Instant::now()).unwrap_err();
+        let refused = session.begin_launch(launch, Instant::now()).unwrap_err().into_message();
         assert!(refused.starts_with(ERR_LOOP_SCENES_INTRO), "{refused}");
     }
 }

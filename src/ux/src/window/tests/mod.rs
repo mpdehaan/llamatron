@@ -919,7 +919,7 @@ fn the_window_opens_on_the_set_named_and_else_on_a_new_set() {
     }
     let missing = std::path::Path::new(WIZARD_SET);
     let opened = UiWindow::on_set(Some(missing));
-    assert!(opened.is_err_and(|refusal| refusal.contains(WIZARD_SET)));
+    assert!(opened.is_err_and(|refusal| refusal.to_string().contains(WIZARD_SET)));
 }
 
 /// The window on the wizard's song, which every test of playing plays silently, and Arrange as it shows it.
