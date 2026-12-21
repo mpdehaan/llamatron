@@ -32,6 +32,7 @@ use crate::dsp::blep::{pulse, saw, sine, triangle};
 use crate::dsp::one_pole::OnePoleAllpass;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::soft_limit;
+use crate::dsp::smoother::SETTLED;
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
 use crate::dsp::{
     BUTTERWORTH_FOUR_Q, CENTS_A_SEMITONE, HALF, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT,
@@ -649,7 +650,8 @@ impl DroneChannel {
         let growl = self.growl.get_or_insert_with(|| GrowlState::new(rate));
         let tuned =
             CutoffAndResonance { cutoff: controls.band_hertz, resonance: controls.resonance };
-        let banded = growl.process(&controls.growl.0, tuned, FilterInput { input, rate });
+        let sample = FilterInput { input, rate, edit_left: SETTLED };
+        let banded = growl.process(&controls.growl.0, tuned, sample);
         let (first, second) = self.growl_halfband.up(GROWL_LEVEL * banded);
         [first, second]
     }

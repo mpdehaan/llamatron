@@ -269,10 +269,16 @@ impl CompiledAmp {
             AmpCircuit::Clean if self.character.is_zero() => gained,
             // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
             // moments pass untouched and loud ones round off.
+            // A Character an edit moves from none fades from the untouched signal into the shaped one, whose halfbands
+            // start empty and delay it, so that the sound does not jump to them.
             AmpCircuit::Clean => {
                 let character = self.character.value(opening.edit_left);
                 let shape = AmpCurve { curve: &SOFT_LIMIT, push: 1.0 + character, wet: character };
-                state.shaped(&shape, gained)
+                let shaped = state.shaped(&shape, gained);
+                if self.character.from() == 0.0 {
+                    return shaped + (gained - shaped) * opening.edit_left;
+                }
+                shaped
             }
             AmpCircuit::Transistor => {
                 let shape =

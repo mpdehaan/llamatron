@@ -24,10 +24,11 @@
 
 use std::f64::consts::TAU;
 
-use super::super::{CutoffAndResonance, DriveGain, DriveLevels, ROOT_HELD};
+use super::super::{CutoffAndResonance, DriveGain, DriveLevels, FilterInput, ROOT_HELD};
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::four_stages::{draw, fast_tanh, StageEquations, StageSpread, StageUnit, STAGES};
 use crate::dsp::oversample::StackedHalfbands;
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{
     flushed, HIGHEST_SHARE, LOWEST_CUTOFF, NOISE_SEED_SCALE, TWICE, UNIFORM_VARIANCE_DIVISOR,
 };
@@ -67,15 +68,14 @@ const CONVERTER_CENTER_HERTZ: f64 = 500.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct CompiledLadder {
     pub(crate) unit: StageUnit,
-    pub(crate) drive: f64,
-    pub(crate) compensation: f64,
+    /// Its Bass compensation, gliding where an edit moves it.
+    compensation: GlidingValue,
     pub(crate) poles: usize,
     halfbands: usize,
     /// The input's gain at full scale, by Drive's knob, and the output's level, which holds the level as Drive rises by
     /// the square root of the knob's gain: worked out once rather than at every sample, as they take two powers, a
     /// root and a division.
-    input_gain: f64,
-    output_level: f64,
+    gain: DriveGain,
     /// When Newton's method stops: CLOSE_ENOUGH and MOST_PASSES, unless a test asks for the exact solution.
     close_enough: f64,
     most_passes: usize,
@@ -85,18 +85,24 @@ impl CompiledLadder {
     /// A Ladder's settings, its unit the default until the instrument seeds its own.
     pub(crate) fn new(drive: f64, compensation: f64, poles: usize) -> CompiledLadder {
         let drive = drive.clamp(0.0, 1.0);
-        let gain = DriveGain::new(drive, &DRIVE_LEVELS);
         CompiledLadder {
             unit: StageUnit::seeded(0, &SPREAD),
-            drive,
-            compensation: compensation.clamp(0.0, 1.0),
+            compensation: GlidingValue::new(compensation.clamp(0.0, 1.0)),
             poles: poles.clamp(1, STAGES),
             halfbands: if drive > 0.0 { HALFBANDS } else { UNDRIVEN_HALFBANDS },
-            input_gain: gain.input,
-            output_level: gain.output,
+            gain: DriveGain::new(drive, &DRIVE_LEVELS),
             close_enough: CLOSE_ENOUGH,
             most_passes: MOST_PASSES,
         }
+    }
+
+    /// Glide Drive's gains and Bass compensation from where the Ladder an edit replaces had them, with as much of that
+    /// edit's move left; a Ladder an edit drives from undriven, or undrives, runs behind the more halfbands of the two,
+    /// so that its delay does not change while a note sounds.
+    pub(crate) fn glide_from(&mut self, old: &CompiledLadder, left: f64) {
+        self.gain.glide_from(&old.gain, left);
+        self.compensation.glide_from(old.compensation, left);
+        self.halfbands = self.halfbands.max(old.halfbands);
     }
 
     /// The same settings with Newton's method run until it moves no more than a stage's precision allows: for the
@@ -123,7 +129,6 @@ pub(crate) struct LadderState {
     integrators: [f64; STAGES],
     gains: [f64; STAGES],
     feedback: f64,
-    compensation: f64,
     halfbands: StackedHalfbands,
     coupled_in: f64,
     coupled_out: f64,
@@ -162,16 +167,16 @@ impl LadderState {
             *gain = warped * inverse;
         }
         self.feedback = MOST_FEEDBACK * resonance.clamp(0.0, 1.0);
-        self.compensation = settings.compensation;
     }
 
-    /// One sample through the ladder at the rate, by its settings: four times
-    /// the rate through two halfbands, then the coupling capacitor.
+    /// One sample through the ladder at its rate, by its settings as far through an edit's glide as it stands: four
+    /// times the rate through two halfbands, then the coupling capacitor.
     #[inline]
-    pub(crate) fn process(&mut self, settings: &CompiledLadder, input: f64, rate: f64) -> f64 {
+    pub(crate) fn process(&mut self, settings: &CompiledLadder, sample: FilterInput) -> f64 {
+        let FilterInput { input, rate, edit_left } = sample;
         // The tanh's scale moves with the thermal voltage, as the cutoff does.
         let thermal = 1.0 + self.drift;
-        let fed = input * settings.input_gain / thermal;
+        let fed = input * settings.gain.input(edit_left) / thermal;
         let tap = settings.poles - 1;
         let mut halfbands = self.halfbands;
         let out =
@@ -180,8 +185,8 @@ impl LadderState {
         // The level held as Drive rises by the square root of its gain, as a player sets a driven filter's level.
         // Bass compensation gives back what the Resonance thins, 1/(1 + k) of the passband, at the output, so that Drive
         // alone decides how hard the input pair is pushed.
-        let given_back = 1.0 + self.compensation * self.feedback;
-        let level = thermal * given_back * settings.output_level;
+        let given_back = 1.0 + settings.compensation.value(edit_left) * self.feedback;
+        let level = thermal * given_back * settings.gain.output(edit_left);
         self.coupled(out * level, rate)
     }
 

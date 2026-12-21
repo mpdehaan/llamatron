@@ -304,7 +304,8 @@ impl Patch {
     /// Ready a voice carried into this sound from another while it sounds, as a live edit swaps an instrument's sound:
     /// each part of a kind the old sound's was not, its oscillators or an envelope, starts afresh for this one, an
     /// envelope rising from where the old one had reached; a part of the same kind goes on as it was, keeping nothing it
-    /// worked out from the old sound's settings (the oscillators' carry). Its LFOs, its
+    /// worked out from the old sound's settings (the oscillators' carry), an envelope gliding from the level it gave to
+    /// its edited one's. Its LFOs, its
     /// randomness and the instrument's memory are left as they are, since no new note is struck.
     pub(crate) fn carry(&self, voice: &mut Voice, from: &Patch) {
         let (new, old) = (self.sound.modular(), from.sound.modular());
@@ -318,6 +319,7 @@ impl Patch {
         for place in 0..ENVELOPE_COUNT {
             let (part, was) = (&new.envelopes[place], &old.envelopes[place]);
             if std::mem::discriminant(part) == std::mem::discriminant(was) {
+                voice.envelopes[place].glide_from_last();
                 continue;
             }
             // Started without the instrument's memory, so that carrying a note changes nothing another note hears.
@@ -1003,8 +1005,9 @@ fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, sweep: Env2Sweep) -> f64 
     if modular.env2_to_filter {
         octaves += sweep.env2 * filter.amount(sweep.edit_left) * ENVELOPE_OCTAVES;
     }
-    if filter.key_track != 0.0 {
-        octaves += filter.key_track * (voice.gliding_pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
+    if filter.tracks_key() {
+        let key_track = filter.key_track(sweep.edit_left);
+        octaves += key_track * (voice.gliding_pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
     }
     octaves
 }

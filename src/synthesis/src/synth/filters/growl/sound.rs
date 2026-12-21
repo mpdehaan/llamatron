@@ -128,6 +128,11 @@ impl CompiledGrowl {
         }
     }
 
+    /// Glide Drive's gains from where the Growl an edit replaces had them, with as much of that edit's move left.
+    pub(crate) fn glide_from(&mut self, old: &CompiledGrowl, left: f64) {
+        self.gain.glide_from(&old.gain, left);
+    }
+
     /// The circuit run behind fewer halfbands, for a part whose own sound leaves it clean enough at less: Drone's band
     /// runs it behind two, four times the rate, its stray tones 63 dB down or better at every band setting, the voice
     /// some 38% cheaper than at eight times.
@@ -344,11 +349,11 @@ impl GrowlState {
         };
         let (output, scale) = if mode == FilterMode::Band { (BAND, BAND_GAIN) } else { (LOW, 1.0) };
         let GrowlState { circuit, halfbands, coupling } = self;
-        let fed = sample.input * settings.gain.input;
+        let fed = sample.input * settings.gain.input(sample.edit_left);
         let out = halfbands.run(settings.halfbands, fed, &mut |fast_input| {
             circuit.step(&step, fast_input)[output]
         });
-        coupling.process(out * scale * settings.gain.output)
+        coupling.process(out * scale * settings.gain.output(sample.edit_left))
     }
 }
 

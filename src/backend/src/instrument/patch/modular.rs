@@ -90,12 +90,10 @@ impl PartsVoice {
     }
 
     /// Glide the settings of each part that move from where the parts an edit replaces had them, with as much of that
-    /// edit's move left: the oscillators', each envelope's, the filter's and the Amp's.
+    /// edit's move left: the oscillators', the filter's and the Amp's. Each envelope glides from the level it gave, as
+    /// its voice's state does (Patch::carry).
     fn glide_from(&mut self, from: &PartsVoice, left: f64) {
         self.oscillator.glide_from(&from.oscillator, left);
-        for (envelope, old) in self.envelopes.iter_mut().zip(&from.envelopes) {
-            envelope.glide_from(old, left);
-        }
         if let (Some(filter), Some(old)) = (self.filter.as_mut(), from.filter.as_ref()) {
             filter.glide_from(old, left);
         }

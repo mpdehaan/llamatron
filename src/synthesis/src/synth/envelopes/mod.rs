@@ -45,7 +45,7 @@ use self::chip_steps::ChipStepsEnvelope;
 use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::{spec, tabs};
-use crate::dsp::smoother::GlidingValue;
+use crate::dsp::smoother::SETTLED;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::{Photocell, Strike};
 use crate::synth::sound::PartType;
@@ -104,6 +104,33 @@ pub struct EnvelopeState {
     pub(crate) strike: Option<Strike>,
     pub(crate) accented: bool,
     pub done: bool,
+    /// An edit's glide: the level the envelope gave as an edit replaced its settings, until its next level is worked
+    /// out, and then how far that level stood from the edited envelope's own, which glides away as the edit's move runs
+    /// out.
+    pub(crate) found_at_edit: Option<f64>,
+    pub(crate) edit_distance: f64,
+    /// How far into its note it gave its last level, in seconds.
+    pub(crate) last_age: f64,
+}
+
+impl EnvelopeState {
+    /// Glide from the level it gave last, as an edit replaces its envelope's settings while its note sounds.
+    pub fn glide_from_last(&mut self) {
+        self.found_at_edit = Some(self.last);
+    }
+
+    /// The envelope's own level as an edit glides it, as much of the distance left as the edit's move has still to go.
+    /// An envelope still gliding is not done.
+    #[inline]
+    fn glided(&mut self, own: f64, edit_left: f64) -> f64 {
+        if edit_left == SETTLED {
+            self.edit_distance = 0.0;
+        }
+        if self.edit_distance != 0.0 {
+            self.done = false;
+        }
+        own + self.edit_distance * edit_left
+    }
 }
 
 pub enum CompiledEnvelope {
@@ -111,8 +138,7 @@ pub enum CompiledEnvelope {
         attack: f64,
         hold: f64,
         decay: f64,
-        /// Its Sustain level, gliding where an edit moves it.
-        sustain: GlidingValue,
+        sustain: f64,
         release: f64,
         snap: f64,
         target: Option<f64>,
@@ -367,30 +393,31 @@ impl CompiledEnvelope {
         }
     }
 
-    /// The envelope's level at a time into its note, its settings with an edit's move left as given. Marks the state
-    /// done once the note has fallen silent.
+    /// The envelope's level at a time into its note, gliding from where an edit found it with as much of the edit's
+    /// move left as given, so that an edit of any of its settings on a held note moves its level without a jump. Marks
+    /// the state done once the note has fallen silent.
     #[inline]
     pub fn level(&self, state: &mut EnvelopeState, note: NoteTime, edit_left: f64) -> f64 {
-        let level = self.level_now(state, note, edit_left);
+        if let Some(found) = state.found_at_edit.take() {
+            state.edit_distance = found - self.level_then(*state, note);
+        }
+        let own = self.level_now(state, note);
+        let level = state.glided(own, edit_left);
         state.last = level;
+        state.last_age = note.age;
         level
     }
 
-    /// Glide each setting that moves from where the envelope an edit replaces had it, with as much of that edit's
-    /// move left: the ADSR's Sustain, where both are ADSRs.
-    pub fn glide_from(&mut self, old: &CompiledEnvelope, left: f64) {
-        if let (
-            CompiledEnvelope::Adsr { sustain, .. },
-            CompiledEnvelope::Adsr { sustain: old_sustain, .. },
-        ) = (self, old)
-        {
-            sustain.glide_from(*old_sustain, left);
-        }
+    /// What this envelope would have given where its state gave its last level, worked out on a copy of the state: the
+    /// level an edit's glide starts from the distance to, none for the same settings sent again.
+    fn level_then(&self, mut state: EnvelopeState, note: NoteTime) -> f64 {
+        let then = NoteTime { age: state.last_age, ..note };
+        self.level_now(&mut state, then)
     }
 
-    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, edit_left: f64) -> f64 {
+    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         match self {
-            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note, edit_left),
+            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note),
             CompiledEnvelope::SidAdsr { held, release_step } => {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }

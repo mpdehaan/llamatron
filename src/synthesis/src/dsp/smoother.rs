@@ -147,6 +147,11 @@ impl GlidingValue {
         self.target + (self.from - self.target) * left
     }
 
+    /// Where it glides from: where the value an edit replaced stood, or its own where no edit moved it.
+    pub(crate) fn from(self) -> f64 {
+        self.from
+    }
+
     /// Whether it is none, and glides from none.
     pub(crate) fn is_zero(self) -> bool {
         self.target == 0.0 && self.from == 0.0

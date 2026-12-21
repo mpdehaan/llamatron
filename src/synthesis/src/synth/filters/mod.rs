@@ -224,11 +224,12 @@ pub(crate) fn filter_layout<O: HasLayout>(
 pub struct CompiledFilter {
     pub(crate) kind: FilterType,
     pub(crate) mode: FilterMode,
-    /// Its Cutoff in hertz, its Resonance and its Env amount as shares, each gliding where an edit moves it.
+    /// Its Cutoff in hertz, its Resonance, its Env amount and its Key track as shares, each gliding where an edit moves
+    /// it.
     pub(crate) cutoff: GlidingValue,
     pub(crate) resonance: GlidingValue,
     amount: GlidingValue,
-    pub key_track: f64,
+    key_track: GlidingValue,
     pub(crate) push: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
     pub(crate) ladder: CompiledLadder,
@@ -274,11 +275,12 @@ impl CutoffAndResonance {
     }
 }
 
-/// A sample on its way in, and the rate it comes at.
+/// A sample on its way in, the rate it comes at, and how much of an edit's move the filter's settings have still to go.
 #[derive(Clone, Copy)]
 pub(crate) struct FilterInput {
     pub(crate) input: f64,
     pub(crate) rate: f64,
+    pub(crate) edit_left: f64,
 }
 
 /// How the knob's turn is bent before Drive climbs, under one so that the grit comes on sooner in the knob's travel.
@@ -298,18 +300,40 @@ pub(crate) struct DriveLevels {
 pub(crate) const ROOT_HELD: f64 = 0.5;
 
 /// What Drive, from 0 to 1, does to a circuit by its levels: the gain into it, climbing exponentially, so that each
-/// step of the knob sounds as large as the last, and the gain after it, which holds the level as Drive rises.
+/// step of the knob sounds as large as the last, and the gain after it, which holds the level as Drive rises; each
+/// gliding where an edit moves Drive.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct DriveGain {
-    pub(crate) input: f64,
-    pub(crate) output: f64,
+    input: GlidingValue,
+    output: GlidingValue,
 }
 
 impl DriveGain {
     pub(crate) fn new(drive: f64, levels: &DriveLevels) -> DriveGain {
         let DriveLevels { undriven, most, held } = *levels;
         let gain = (most / undriven).powf(drive.clamp(0.0, 1.0).powf(DRIVE_BEND));
-        DriveGain { input: undriven * gain, output: 1.0 / (undriven * gain.powf(held)) }
+        DriveGain {
+            input: GlidingValue::new(undriven * gain),
+            output: GlidingValue::new(1.0 / (undriven * gain.powf(held))),
+        }
+    }
+
+    /// The gain into the circuit, with an edit's move left as given.
+    #[inline]
+    pub(crate) fn input(&self, edit_left: f64) -> f64 {
+        self.input.value(edit_left)
+    }
+
+    /// The gain after the circuit, with an edit's move left as given.
+    #[inline]
+    pub(crate) fn output(&self, edit_left: f64) -> f64 {
+        self.output.value(edit_left)
+    }
+
+    /// Glide both gains from where the Drive an edit replaces had them, with as much of that edit's move left.
+    pub(crate) fn glide_from(&mut self, old: &DriveGain, left: f64) {
+        self.input.glide_from(old.input, left);
+        self.output.glide_from(old.output, left);
     }
 }
 
@@ -351,7 +375,7 @@ impl CompiledFilter {
             cutoff: GlidingValue::new(own.cutoff),
             resonance: GlidingValue::new(common.resonance.clamp(0.0, 1.0)),
             amount: GlidingValue::new(own.amount),
-            key_track: common.key_track,
+            key_track: GlidingValue::new(common.key_track),
             push: (1.0 + common.drive * MOST_DRIVE) * push,
             ladder: CompiledLadder::new(common.drive, own.bass_compensation, own.poles),
             growl: CompiledGrowl::new(common.drive, own.uneven, own.peak, mode),
@@ -360,18 +384,32 @@ impl CompiledFilter {
         }
     }
 
-    /// Glide its Cutoff, Resonance and Env amount from where the filter an edit replaces had them, with as much of that
-    /// edit's move left.
+    /// Glide its Cutoff, Resonance, Env amount and Key track, the Ladder's and Growl's Drive and the Ladder's Bass
+    /// compensation from where the filter an edit replaces had them, with as much of that edit's move left.
     pub fn glide_from(&mut self, old: &CompiledFilter, left: f64) {
         self.cutoff.glide_from(old.cutoff, left);
         self.resonance.glide_from(old.resonance, left);
         self.amount.glide_from(old.amount, left);
+        self.key_track.glide_from(old.key_track, left);
+        self.ladder.glide_from(&old.ladder, left);
+        self.growl.glide_from(&old.growl, left);
     }
 
     /// Its Env amount, with an edit's move left as given.
     #[inline]
     pub fn amount(&self, edit_left: f64) -> f64 {
         self.amount.value(edit_left)
+    }
+
+    /// Its Key track, with an edit's move left as given.
+    #[inline]
+    pub fn key_track(&self, edit_left: f64) -> f64 {
+        self.key_track.value(edit_left)
+    }
+
+    /// Whether it follows the key, or glides from following it.
+    pub fn tracks_key(&self) -> bool {
+        !self.key_track.is_zero()
     }
 
     /// Whether Env 2 moves it through its Env amount, or glides from moving it.
@@ -388,11 +426,11 @@ impl CompiledFilter {
             resonance: (self.resonance.value(left) + moves.resonance).clamp(0.0, 1.0),
         };
         let rate = self.rate;
-        let sample = FilterInput { input, rate };
+        let sample = FilterInput { input, rate, edit_left: left };
         match self.kind {
             FilterType::Ladder => {
                 state.ladder.prepare(&self.ladder, tuned, rate);
-                state.ladder.process(&self.ladder, input, rate)
+                state.ladder.process(&self.ladder, sample)
             }
             FilterType::Diode => {
                 let acid = state.acid.get_or_insert_with(|| AcidFilterState::new(rate));

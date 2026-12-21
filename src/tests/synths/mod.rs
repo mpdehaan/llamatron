@@ -25,4 +25,5 @@ mod snail;
 mod stringy;
 mod testing;
 mod texture_space;
+mod tried;
 mod vactrol;

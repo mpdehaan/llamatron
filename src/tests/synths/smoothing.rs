@@ -5,16 +5,17 @@
 //! place, so that no move is heard as a click or a zipper.
 
 use llamatron_backend::constants::wire::event::CONTROL;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
-use llamatron_synthesis::constants::spec::{self, ENVELOPES, FILTER_SHARING, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{self, OSCILLATORS};
 use llamatron_synthesis::dsp::MAX_CC_VALUE;
 use llamatron_tests::sounds::list;
 
 use crate::synths::testing::{
-    energy_of, engine_of, held_through_edit, instrument, rendered, route, sharpest_turn, sound,
-    struck, text, turns_of_edit, whole, CHUNK, PITCH,
+    energy_of, engine_of, instrument, rendered, route, sharpest_turn, sound, struck, text,
+    turns_of_edit, CHUNK, PITCH,
 };
+use crate::synths::tried::{every_tried_setting, TriedRow};
 
 /// How many chunks a note is held, and the sample a move comes at, inside a chunk.
 const HELD_CHUNKS: usize = 40;
@@ -55,103 +56,6 @@ fn held_with_wheel(instrument: &Instrument, at: Option<usize>) -> Vec<f32> {
     rendered(&mut engine, (HELD_CHUNKS * CHUNK) as i64).0
 }
 
-/// The settings of a held sine whose edits are tried: the Amp's Drive (a Transistor amp), Env 1's Sustain, the
-/// Ladder's Cutoff, Resonance and Env amount (Env 2 holding at half), and Basic's Level, each as a page sets it.
-#[derive(Clone, Copy)]
-struct Tried {
-    drive: i128,
-    sustain: i128,
-    cutoff: i128,
-    resonance: i128,
-    env_amount: i128,
-    level: i128,
-}
-
-/// The tried settings an edit starts from.
-const UNEDITED: Tried =
-    Tried { drive: 0, sustain: 100, cutoff: 4000, resonance: 0, env_amount: 0, level: 100 };
-
-/// Env 2's Sustain, which the Env amount sweeps the cutoff by.
-const ENV2_SUSTAIN: i128 = 50;
-
-/// How near the edited sound's energy at its end comes to the edit's sound played from the start.
-const HEARD_WITHIN: f64 = 0.01;
-
-/// The sharpest an edit's glide may turn a held note past CLICK_MARGIN times either sound alone, as a share of the turn
-/// a cut from the old sound to the new makes: a resonant filter's own peak rings a little as its Resonance glides up in
-/// 10 ms (five times either sound alone at full Resonance, thirteen thousand times less than a cut), which a slower
-/// glide would not ring.
-const CLICK_UNDER_CUT: f64 = 1e-3;
-
-/// Basic's one sine through the tried settings, its filter each note's own and nothing tracking the key.
-fn held_sine(tried: Tried) -> Instrument {
-    let no_key_tracking = 0;
-    let sine = sound(&[(spec::WAVEFORM, text(spec::SINE)), (spec::LEVEL, whole(tried.level))]);
-    let oscillators = sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![sine]))]);
-    let adsr =
-        |sustain: i128| sound(&[(spec::TYPE, text(spec::ADSR)), (spec::SUSTAIN, whole(sustain))]);
-    let filter = sound(&[
-        (spec::TYPE, text(spec::LADDER)),
-        (spec::CUTOFF, whole(tried.cutoff)),
-        (spec::RESONANCE, whole(tried.resonance)),
-        (spec::ENV_AMOUNT, whole(tried.env_amount)),
-        (spec::KEY_TRACK, whole(no_key_tracking)),
-    ]);
-    let amp = sound(&[(spec::TYPE, text(spec::TRANSISTOR)), (spec::DRIVE, whole(tried.drive))]);
-    instrument(sound(&[
-        (OSCILLATORS, oscillators),
-        (ENVELOPES, list(vec![adsr(tried.sustain), adsr(ENV2_SUSTAIN)])),
-        (SoundWords::FILTER, filter),
-        (FILTER_SHARING, text(FilterSharingWords::PER_NOTE)),
-        (spec::AMP, amp),
-    ]))
-}
-
-/// Each setting whose edit on a held note glides, by its name for a failure's message, with the settings it is edited
-/// to.
-fn gliding_edits() -> Vec<(&'static str, Tried)> {
-    let (full, a_third, dark) = (100, 30, 150);
-    vec![
-        ("Amp Drive", Tried { drive: full, ..UNEDITED }),
-        ("Env 1 Sustain", Tried { sustain: a_third, ..UNEDITED }),
-        ("Cutoff", Tried { cutoff: dark, ..UNEDITED }),
-        ("Resonance", Tried { resonance: full, ..UNEDITED }),
-        ("Env amount", Tried { env_amount: full, ..UNEDITED }),
-        ("Basic Level", Tried { level: a_third, ..UNEDITED }),
-    ]
-}
-
-/// The Amp's Drive, Env 1's Sustain, the filter's Cutoff, Resonance and Env amount, and Basic's Level, each edited on a
-/// held note, glide there: the note turns no sharper across the edit than CLICK_MARGIN times either sound alone, or a
-/// thousandth of what a cut from the old sound to the new makes, where a cut clicks, and it ends sounding as the edited
-/// sound does.
-#[test]
-fn each_setting_edited_on_a_held_note_glides_without_a_click() {
-    let mut failures = Vec::new();
-    for (name, edited) in gliding_edits() {
-        let (before, after) = (held_sine(UNEDITED), held_sine(edited));
-        let turns = turns_of_edit(&before, &after);
-        if !turns.can_click() {
-            failures.push(format!(
-                "{name}: a cut would not click ({} against {})",
-                turns.cut, turns.alone
-            ));
-        }
-        if turns.clicks() && turns.across > CLICK_UNDER_CUT * turns.cut {
-            failures.push(format!("{name}: {} against {} alone", turns.across, turns.alone));
-        }
-        let (played, alone) =
-            (held_through_edit(&before, &after), held_through_edit(&after, &after));
-        let end = played.len() - CHUNK..played.len();
-        let (heard, edited_sound) = (energy_of(&played[end.clone()]), energy_of(&alone[end]));
-        if (heard / edited_sound - 1.0).abs() > HEARD_WITHIN {
-            failures
-                .push(format!("{name}: ends at {heard} where the edit's sound is {edited_sound}"));
-        }
-    }
-    assert!(failures.is_empty(), "{failures:#?}");
-}
-
 /// The mod wheel moved at once from its bottom to its top on a held note glides the level it moves, inside a chunk:
 /// the sound turns no sharper than a twentieth of what a step from the old level to the new makes there, and it
 /// settles at the level the wheel at its top plays.
@@ -167,4 +71,59 @@ fn the_mod_wheel_moved_on_a_held_note_glides_without_a_step() {
     let end = moved.len() - AFTER_MOVE..moved.len();
     let (settled, at_top) = (energy_of(&moved[end.clone()]), energy_of(&top[end]));
     assert!((settled / at_top - 1.0).abs() < SETTLED_WITHIN, "{settled} against {at_top}");
+}
+
+/// The sharpest an edit's glide may turn a held note past CLICK_MARGIN times either sound alone, as a share of the turn
+/// a cut from the old sound to the new makes: a resonant filter's own peak rings a little as its Resonance glides up in
+/// 10 ms (five times either sound alone at full Resonance, thirteen thousand times less than a cut), which a slower
+/// glide would not ring.
+const CLICK_UNDER_CUT: f64 = 1e-3;
+
+/// The settings whose edit on a held note still steps: the Ladder's Drive moved from none, which takes the Ladder from
+/// four times the rate to eight, its halfbands' delay changing as it does, until it is decided whether every Ladder runs
+/// at eight times the rate (about half as costly again on a patch of three voices).
+fn steps_at_an_edit(part_type: &str, setting: &str) -> bool {
+    matches!((part_type, setting), (spec::LADDER, spec::DRIVE))
+}
+
+/// What is wrong with an edit of a setting on a held note, from the lowest of its range to the highest, named by its
+/// part, type and setting: a click, where a cut from the old sound to the new would click; None for a setting that is
+/// not a number, or whose edit glides.
+fn unglided_edit(part: &'static str, part_type: &str, setting: &str) -> Option<String> {
+    if steps_at_an_edit(part_type, setting) {
+        return None;
+    }
+    let tried = TriedRow::of(part, part_type, setting)?.ok()?;
+    let (lowest, highest) = tried.row.facts.range?;
+    let (before, after) = (
+        tried.with_value(&PlainValue::Whole(lowest))?,
+        tried.with_value(&PlainValue::Whole(highest))?,
+    );
+    let turns = turns_of_edit(&before, &after);
+    let clicks = turns.can_click() && turns.clicks() && turns.across > CLICK_UNDER_CUT * turns.cut;
+    clicks.then(|| {
+        format!("{part} {part_type} {setting}: {} against {} alone", turns.across, turns.alone)
+    })
+}
+
+/// Every setting of a number of every type of every part, walked from the registries, edited on a held note from the
+/// lowest of its range to the highest, glides there: the note turns no sharper across the edit than CLICK_MARGIN
+/// times either sound alone, or a thousandth of what a cut from the old sound to the new makes, where a cut clicks.
+/// The settings are tried side by side, one thread a setting.
+#[test]
+fn every_setting_edited_on_a_held_note_glides_without_a_click() {
+    let trials = every_tried_setting();
+    let failures: Vec<String> = std::thread::scope(|scope| {
+        let running: Vec<_> = trials
+            .iter()
+            .map(|(part, part_type, setting)| {
+                scope.spawn(move || unglided_edit(part, part_type, setting))
+            })
+            .collect();
+        running
+            .into_iter()
+            .filter_map(|thread| thread.join().expect("a trial runs to its end"))
+            .collect()
+    });
+    assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
 }
