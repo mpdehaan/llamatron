@@ -21,6 +21,7 @@ pub(crate) mod kit;
 pub(crate) mod modular;
 pub(crate) mod pressed_keys;
 pub(crate) mod right;
+pub(crate) mod shared_filter;
 pub mod voice;
 pub(crate) mod voice_list;
 
@@ -44,7 +45,7 @@ use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
-    self, OscillatorModulation, SampledNote, OWN_OSCILLATORS,
+    self, OscillatorModulation, SampledNote, BAND_SPAN, OWN_OSCILLATORS,
 };
 
 use crate::engine::safety::is_runaway;
@@ -53,6 +54,7 @@ use crate::instrument::patch::kit::{Drums, StereoGains};
 use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
+use crate::instrument::patch::shared_filter::ChunkSamples;
 use crate::instrument::patch::voice::Voice;
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::mixers::MixerSend;
@@ -131,6 +133,8 @@ pub struct Patch {
     /// LFOs and Snails have moved on through it.
     played: Option<usize>,
     modulated: usize,
+    /// The chunk being worked out.
+    chunk: Chunk,
     rate: f64,
 }
 
@@ -382,6 +386,7 @@ impl Patch {
     /// it still sounds.
     #[cfg(any(test, feature = "testing"))]
     pub fn play(&mut self, voice: &mut Voice, start: i64, frames: usize) -> bool {
+        self.chunk = Chunk { start, frames };
         self.modulate_up_to(frames);
         for within in self.spans(0..frames) {
             self.run_source(std::iter::once(voice.pitch), start, &within);
@@ -548,13 +553,17 @@ impl Patch {
         let controls = &self.controls;
         let edits = &self.edit_glide;
         let gliding = glide.takes_time() && voice.glide_from != voice.pitch;
-        modular.oscillator.choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
-        let mut reach: f64 = 0.0;
         let mut last_weights = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
         let mut last_knobs = UNMOVED;
         let mut last_bend = 0.0;
         for place in 0..count {
             let sample = first + place as i64;
+            // The table's band is chosen as the note starts and then once a span of the song's samples, from the
+            // highest the pitch reached over the span before, so that where a chunk is cut changes nothing.
+            if sample == voice.start || sample.rem_euclid(BAND_SPAN) == 0 {
+                modular.oscillator.choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
+                voice.reach = 0.0;
+            }
             let note = NoteTime {
                 age: (sample - voice.start) as f64 / rate,
                 released: voice.release_at.map(|released| (released - voice.start) as f64 / rate),
@@ -611,7 +620,8 @@ impl Patch {
             let osc_pitch: [f64; OWN_OSCILLATORS] = std::array::from_fn(|place| {
                 moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE
             });
-            reach = reach.max(bend + osc_pitch.iter().fold(0.0, |most: f64, each| most.max(*each)));
+            let highest = bend + osc_pitch.iter().fold(0.0, |most: f64, each| most.max(*each));
+            voice.reach = voice.reach.max(highest);
             last_bend = bend;
             let moves = OscillatorModulation {
                 pitch: bend,
@@ -689,7 +699,6 @@ impl Patch {
                 channel.buffer[offset + place] += right_stage(modular, voice, &side) as f32;
             }
         }
-        voice.reach = reach;
         // The note ends once the Amp has closed for good, since nothing passes it: Env 1 where it opens the Amp, or the
         // note's gate where it opens the Amp in Env 1's place.
         let chunk_end = NoteTime {
@@ -749,13 +758,16 @@ impl Patch {
         let modular = self.sound.modular_mut();
         let stereo_notes = self.right.as_deref_mut().filter(|channel| channel.carries_notes());
         if let Some(channel) = stereo_notes {
-            channel.finish(modular, &mut self.buffer[..frames], &self.edit_glide);
+            let left =
+                ChunkSamples { samples: &mut self.buffer[..frames], first: self.chunk.start };
+            channel.finish(modular, left, &self.edit_glide);
             let mut right_amp = modular.right_whole_amp;
             modular.amp_whole(&mut right_amp, &mut channel.buffer[..frames], &self.edit_glide);
             modular.right_whole_amp = right_amp;
         }
         let mut shared = modular.shared;
-        modular.filter_shared(&mut shared, &mut self.buffer[..frames], &self.edit_glide);
+        let left = ChunkSamples { samples: &mut self.buffer[..frames], first: self.chunk.start };
+        modular.filter_shared(&mut shared, left, &self.edit_glide);
         modular.shared = shared;
         let mut whole_amp = modular.whole_amp;
         modular.amp_whole(&mut whole_amp, &mut self.buffer[..frames], &self.edit_glide);
@@ -768,9 +780,9 @@ impl Patch {
             }
             None => self.effects.apply_mono(left),
         }
-        // A chunk a voice played, or one an effect holds its sound through, starts the effects' tail afresh; a chunk of
-        // their tail alone counts it down.
-        if self.used || self.effects.is_holding() {
+        // A chunk a voice played, one a shared filter rang through or one an effect holds its sound through, starts the
+        // effects' tail afresh; a chunk of their tail alone counts it down.
+        if self.used || self.is_shared_filter_ringing() || self.effects.is_holding() {
             let chorus_tail = self.right.as_ref().map_or(0, |right| right.tail_samples());
             self.tail_left = self.effects.tail_samples() + chorus_tail;
         } else {
@@ -778,9 +790,15 @@ impl Patch {
         }
     }
 
-    /// Whether the effects are still sounding after the last voice ended, and so must still run.
+    /// Whether the shared filter or the effects are still sounding after the last voice ended, and so must still run.
     pub(crate) fn rings(&self) -> bool {
-        self.tail_left > 0
+        self.tail_left > 0 || self.is_shared_filter_ringing()
+    }
+
+    /// Whether the filter the notes share, on either side, still rings.
+    fn is_shared_filter_ringing(&self) -> bool {
+        self.sound.modular().shared.rings()
+            || self.right.as_ref().is_some_and(|channel| channel.shared_rings())
     }
 
     /// Work out the instrument's whole block from a sample: its voices, the shared filter and its effects, each
@@ -837,7 +855,7 @@ impl Patch {
     /// or takes over sounds up to it and goes on from its state there.
     pub(crate) fn play_up_to(&mut self, playing: &mut VoiceList, chunk: Chunk, place: usize) {
         let played = self.played.unwrap_or_else(|| {
-            self.open_chunk(chunk.frames);
+            self.open_chunk(chunk);
             0
         });
         let place = place.min(chunk.frames).max(played);
@@ -849,7 +867,9 @@ impl Patch {
     }
 
     /// Ready the instrument for a chunk before its voices play it: its buffers silent, nothing yet played.
-    fn open_chunk(&mut self, frames: usize) {
+    fn open_chunk(&mut self, chunk: Chunk) {
+        let frames = chunk.frames;
+        self.chunk = chunk;
         self.used = false;
         self.buffer[..frames].fill(0.0);
         if let Some(channel) = self.right.as_deref_mut() {

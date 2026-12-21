@@ -21,7 +21,7 @@ use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
     self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_synthesis::synth::filters::{CompiledFilter, FilterState};
+use llamatron_synthesis::synth::filters::CompiledFilter;
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
 use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
@@ -41,9 +41,10 @@ use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
+use crate::instrument::patch::shared_filter::SharedFilter;
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
-    BlockOutcome, CompiledSound, Patch, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
+    BlockOutcome, Chunk, CompiledSound, Patch, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
 };
 use crate::mixers::MixerSend;
 
@@ -98,7 +99,7 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
         amp_on_whole: false,
         whole_amp: AmpState::default(),
         right_whole_amp: AmpState::default(),
-        shared: FilterState::default(),
+        shared: SharedFilter::default(),
         shared_octaves: vec![0.0; MOST_FRAMES],
         shared_resonance: vec![0.0; MOST_FRAMES],
         last_octaves: 0.0,
@@ -242,6 +243,7 @@ impl Patch {
             work_seconds: 0.0,
             played: None,
             modulated: 0,
+            chunk: Chunk::default(),
             rate,
         }
     }

@@ -44,7 +44,8 @@ pub struct Voice {
     pub(super) lfo_cycles: [f64; LFO_COUNT],
     /// The oscillator's last sample, which the Mod Matrix's Osc source reads a sample later.
     pub(super) last_wave: f64,
-    /// The most the modulation bent the pitch up over the last chunk, in half steps, from which the next chooses its table.
+    /// The most the modulation has bent the pitch up since the table's band was last chosen, in half steps, from which
+    /// the next band is chosen.
     pub(super) reach: f64,
     pub(super) envelopes: [EnvelopeState; ENVELOPE_COUNT],
     pub(super) filter: FilterState,

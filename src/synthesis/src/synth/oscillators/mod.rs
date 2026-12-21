@@ -69,6 +69,9 @@ const PULSE_MIDDLE: f64 = 0.5;
 const WIDEST: f64 = 0.9;
 /// The most of a cycle a band-limited wave moves a sample: just under half, the highest a sample rate holds.
 const MOST_STEP: f64 = 0.45;
+/// How many of the song's samples a table's band is chosen for, counted from the song's start, so that the band falls
+/// the same however the song is cut into chunks: 1.3 ms at 48 kHz.
+pub const BAND_SPAN: i64 = 64;
 const NOISE_STEPS_PER_CYCLE: f64 = 16.0;
 const SID_NOISE_STEPS_PER_CYCLE: f64 = 64.0;
 const SWEEP_TICKS: f64 = 128.0;
@@ -740,9 +743,9 @@ impl CompiledOscillators {
         }
     }
 
-    /// Choose the table band for the chunk ahead, once a chunk, from the highest pitch the note will sound: its pitch, the
-    /// most the modulation bent it up over the last chunk, and an arpeggio's highest step, so that a pitch modulated up
-    /// fast, as analog-style FM does, reads a table cut low enough not to fold its harmonics back down.
+    /// Choose the table band for the span of BAND_SPAN samples ahead from the highest pitch the note will sound: its
+    /// pitch, the most the modulation bent it up over the span before, and an arpeggio's highest step, so that a pitch
+    /// modulated up fast, as analog-style FM does, reads a table cut low enough not to fold its harmonics back down.
     pub fn choose_band(&self, state: &mut OscillatorState, pitch: f64, reach: f64) {
         let highest_step = match self {
             CompiledOscillators::Sid { arpeggio, .. } => {

@@ -7,9 +7,9 @@ use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::ChainInput;
-use llamatron_synthesis::synth::filters::FilterState;
 
 use crate::instrument::patch::modular::PartsVoice;
+use crate::instrument::patch::shared_filter::{ChunkSamples, SharedFilter};
 
 pub(crate) struct RightChannel {
     pub(super) buffer: Vec<f32>,
@@ -17,7 +17,7 @@ pub(crate) struct RightChannel {
     pub(super) set_aside: Vec<f32>,
     /// Whether the notes are stereo, or become so in the effects.
     pub(super) input: ChainInput,
-    shared: FilterState,
+    shared: SharedFilter,
     chorus: Option<StereoChorus>,
 }
 
@@ -27,7 +27,7 @@ impl RightChannel {
             buffer: vec![0.0; MOST_FRAMES],
             set_aside: vec![0.0; MOST_FRAMES],
             input,
-            shared: FilterState::default(),
+            shared: SharedFilter::default(),
             chorus,
         }
     }
@@ -52,12 +52,23 @@ impl RightChannel {
         self.chorus.as_ref().map_or(0, StereoChorus::tail_samples)
     }
 
+    /// Whether the right's shared filter still rings.
+    pub(super) fn shared_rings(&self) -> bool {
+        self.shared.rings()
+    }
+
     /// The chorus on both channels, then the shared filter on the right.
-    pub(super) fn finish(&mut self, modular: &PartsVoice, left: &mut [f32], edits: &EditGlide) {
+    pub(super) fn finish(
+        &mut self,
+        modular: &PartsVoice,
+        left: ChunkSamples<'_>,
+        edits: &EditGlide,
+    ) {
+        let ChunkSamples { samples: left, first } = left;
         let right = &mut self.buffer[..left.len()];
         if let Some(chorus) = self.chorus.as_mut() {
             chorus.process(left, right);
         }
-        modular.filter_shared(&mut self.shared, right, edits);
+        modular.filter_shared(&mut self.shared, ChunkSamples { samples: right, first }, edits);
     }
 }

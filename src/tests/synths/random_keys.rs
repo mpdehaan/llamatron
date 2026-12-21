@@ -161,41 +161,50 @@ fn chunked_and_exact_of(sound: &Data, events: fn() -> Vec<EngineEvent>) -> (Vec<
 }
 
 /// An engine's sound that every move reaches: a free LFO, one following the tempo and the mod wheel, each on the
-/// cutoff of a ladder of each note's own.
-fn moved_sound(engine: &str) -> Data {
-    let (sweep, wheel) = (30, 30);
+/// cutoff of a ladder each note has of its own or the notes share; a shared ladder is resonant, so that it rings on
+/// after the notes, and the free LFO also moves the pitch, so that the table's band moves with it.
+fn moved_sound(engine: &str, sharing: &str) -> Data {
+    let (sweep, wheel, vibrato, resonance) = (30, 30, 30, 90);
     let (free_lfo, synced_lfo, wheel_source) = ("lfo1", "lfo2", "cc1");
     let free = sound(&[(spec::ON, Data::Bool(true))]);
     let synced = sound(&[(spec::ON, Data::Bool(true)), (spec::SYNC, Data::Bool(true))]);
+    let mut routes = vec![
+        route(free_lfo, spec::CUTOFF, sweep),
+        route(synced_lfo, spec::CUTOFF, sweep),
+        route(wheel_source, spec::CUTOFF, wheel),
+    ];
+    let mut ladder = typed(spec::LADDER);
+    if sharing == FilterSharingWords::SHARED {
+        routes.push(route(free_lfo, spec::PITCH, vibrato));
+        ladder = sound(&[(spec::TYPE, text(spec::LADDER)), (spec::RESONANCE, whole(resonance))]);
+    }
     sound(&[
         (OSCILLATORS, typed(engine)),
-        (SoundWords::FILTER, typed(spec::LADDER)),
-        (FILTER_SHARING, text(FilterSharingWords::PER_NOTE)),
+        (SoundWords::FILTER, ladder),
+        (FILTER_SHARING, text(sharing)),
         (spec::VOLUME, whole(UNDER_THE_LIMITER)),
         (LFOS, list(vec![free, synced])),
-        (
-            spec::MATRIX,
-            list(vec![
-                route(free_lfo, spec::CUTOFF, sweep),
-                route(synced_lfo, spec::CUTOFF, sweep),
-                route(wheel_source, spec::CUTOFF, wheel),
-            ]),
-        ),
+        (spec::MATRIX, list(routes)),
     ])
 }
 
 /// Keys, the mod wheel and the tempo moved at random samples play the same in chunks as one sample at a time on every
-/// engine a track takes whose keys do not share one tone source: a note let go, a CC and a tempo each take effect at
-/// their own sample, as a note starting does, never from the start of the chunk they fall in.
+/// engine a track takes whose keys do not share one tone source, through a ladder of each note's own and through one
+/// the notes share with an LFO on the pitch: a note let go, a CC and a tempo each take effect at their own sample, as a
+/// note starting does, never from the start of the chunk they fall in; a shared filter rings on through chunks where
+/// no voice sounds; and the table's band moves at the same samples however the chunks are cut.
 #[test]
 fn every_event_takes_effect_at_its_own_sample() {
     let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any) && !shares_source(name);
     let mut failures = Vec::new();
     for engine in oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken) {
-        let (chunked, exact) = chunked_and_exact_of(&moved_sound(engine), keys_and_moves);
-        let difference = largest_difference(&chunked, &exact);
-        if difference > SAME_WITHIN {
-            failures.push(format!("{engine}: apart by {difference}"));
+        for sharing in [FilterSharingWords::PER_NOTE, FilterSharingWords::SHARED] {
+            let (chunked, exact) =
+                chunked_and_exact_of(&moved_sound(engine, sharing), keys_and_moves);
+            let difference = largest_difference(&chunked, &exact);
+            if difference > SAME_WITHIN {
+                failures.push(format!("{engine}, {sharing}: apart by {difference}"));
+            }
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");

@@ -9,11 +9,13 @@ use llamatron_synthesis::dsp::Random;
 use llamatron_synthesis::effects::knobs::KnobModulation;
 use llamatron_synthesis::synth::amp::{AmpLevel, AmpState, CompiledAmp};
 use llamatron_synthesis::synth::envelopes::{CompiledEnvelope, EnvelopeMemory, ENVELOPE_COUNT};
-use llamatron_synthesis::synth::filters::{CompiledFilter, FilterModulation, FilterState};
+use llamatron_synthesis::synth::filters::{CompiledFilter, FilterModulation};
 use llamatron_synthesis::synth::matrix::ModMatrix;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
+
+use crate::instrument::patch::shared_filter::{loudest, ChunkSamples, SharedFilter};
 
 /// A voice of parts.
 pub(crate) struct PartsVoice {
@@ -29,7 +31,7 @@ pub(crate) struct PartsVoice {
     pub(super) whole_amp: AmpState,
     pub(super) right_whole_amp: AmpState,
     pub(super) own_filter: bool,
-    pub(super) shared: FilterState,
+    pub(super) shared: SharedFilter,
     pub(super) shared_octaves: Vec<f64>,
     pub(super) shared_resonance: Vec<f64>,
     pub(super) last_octaves: f64,
@@ -106,25 +108,42 @@ impl PartsVoice {
         self.env2_to_filter && self.filter.as_ref().is_some_and(CompiledFilter::is_swept)
     }
 
-    /// Filter a chunk that every note was summed into, where the notes share one filter, its settings as far through
-    /// an edit's glide as each sample stands.
+    /// Filter a side of a chunk that every note was summed into, where the notes share one filter, its settings as far
+    /// through an edit's glide as each sample stands.
     pub(super) fn filter_shared(
         &self,
-        state: &mut FilterState,
-        buffer: &mut [f32],
+        shared: &mut SharedFilter,
+        side: ChunkSamples<'_>,
         edits: &EditGlide,
     ) {
         let (Some(filter), false) = (&self.filter, self.own_filter) else {
             return;
         };
-        for (place, sample) in buffer.iter_mut().enumerate() {
-            let moves = FilterModulation {
-                octaves: self.shared_octaves[place],
-                resonance: self.shared_resonance[place],
-                edit_left: edits.at(place),
+        let ChunkSamples { samples: buffer, first } = side;
+        let mut place = 0;
+        while place < buffer.len() {
+            let end = buffer.len().min(place + shared.span_left(first + place as i64));
+            let given = loudest(&buffer[place..end]);
+            // A filter at rest stays at rest, unrun, through the silence before what it is given, as it does where no
+            // voice sounds.
+            let from = if shared.rings() {
+                place
+            } else {
+                buffer[place..end]
+                    .iter()
+                    .position(|sample| *sample != 0.0)
+                    .map_or(end, |at| place + at)
             };
-            let out = filter.process(state, *sample as f64, moves);
-            *sample = out as f32;
+            for (at, sample) in buffer.iter_mut().enumerate().take(end).skip(from) {
+                let moves = FilterModulation {
+                    octaves: self.shared_octaves[at],
+                    resonance: self.shared_resonance[at],
+                    edit_left: edits.at(at),
+                };
+                *sample = filter.process(&mut shared.state, *sample as f64, moves) as f32;
+            }
+            shared.hear(first + end as i64 - 1, given.max(loudest(&buffer[from..end])));
+            place = end;
         }
     }
 
