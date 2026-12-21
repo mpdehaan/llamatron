@@ -13,7 +13,7 @@ Parameter drift (SYN-31.20, 31.21); a fresh play seed for every play (3630 A). N
 user: on an instrument page's Wave, Home goes to Track); live edits heard at once, starting with MIDI keys on the
 instrument page (SYN-182); Global settings with Audition velocity (GLOBAL-1); Drone's Growl band at 4 times (SYN-180.6, 3664 A); the Growl oscillator type, its research first (SYN-180.1); the speed of the drawings' and pages' remaining items,
 the port's items N left, and the session audit's leftovers (SA), in that order; the speaker safety work (SAFE-1); the
-duplication review's plan (DUP below); the scene view (SV, the wiring plan's step 28; its code in scene_notes.rs and
+duplication review's plan (DUP below); the tests as a person uses the window (TA below); the scene view (SV, the wiring plan's step 28; its code in scene_notes.rs and
 heard_chords.rs is kept for it, 3670 B); Drone's
 feedback, then its machine, each heard first (SYN-31.14); the Chorus's Quick, Shimmer, Dimensional and the Ensemble's
 lines, each heard first (SYN-106.5), then the Ultrasawrus's chorus moved onto them (SYN-106.3). Waiting on the user:
@@ -1194,6 +1194,17 @@ moves to the page's title bar, item G, 3272).
 way the user would interact, both via the mouse and with the keyboard, it appears the testing code is taking
 shortcuts and is not testing the full stack properly." Example of the fault: the "+" column test scrolled the grid
 itself, so it passed while the right arrow could not reach a drum track's "+" (3262).
+The review is scratch/reviews/tests_review.md (findings 1 to 16). One plan (3671 A), in order: the shared reader first
+(a button clicked by its word, as the page sends it, region then action; the cursor walked to Arrange's cells and a
+pattern's steps by keys; opening by double click and ENTER; reads of kit hits, rows cells and playing; then window()
+narrowed); the window's tests converted file by file, arrange_edits_tests.rs first, then tests/mod.rs, list_edits,
+field_edit, then the patterns' files; the door fixed (one pointer function that fails when the element is not what is
+drawn at its middle, keys to the caret's element, a wheel step, both clicks of a double click, no scroll writes);
+counted presses replaced by pressing until the cursor stands on its target; UiPageWalk and UiFieldEditWalk rebuilt on
+the reader, their copied helpers deleted. Each step lands with every test passing. No real window in any automatic run
+(3674 A): the menu and clipboard tests replaced by headless ones (the menus' description, a stand-in clipboard);
+make -f Makefile.dev test-window and measure-window stay as tools run on purpose. Screenshots stay part of the push,
+made from the headless record.
 
 ### DR. A review for duplication (the user, 3268; after the LCD glass)
 "you should look for other duplications exactly like this, but generically ... This can be a Fable review to find
