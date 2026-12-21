@@ -98,16 +98,14 @@ impl HasLayout for GrowlOscillators {
         let ids = |entries: &[ObjectSetting<GrowlOscillators>]| {
             entries.iter().map(ObjectSetting::id).collect::<Vec<_>>()
         };
-        let tab = SettingsTab {
-            name: tabs::OSCILLATORS,
-            top: Vec::new(),
-            columns: vec![
+        let tab = SettingsTab::new(
+            tabs::OSCILLATORS,
+            vec![
                 (Some(text::MSG_OSCILLATORS_HEADING), ids(&oscillators)),
                 (Some(text::MSG_MIXER_HEADING), ids(&mixer)),
                 (Some(text::MSG_CHARACTER_HEADING), ids(&character)),
             ],
-            remarks: &[],
-        };
+        );
         let filed = [oscillators, mixer, character].into_iter().flatten().collect();
         ObjectLayout::filed(filed).with_tab(tab)
     }
