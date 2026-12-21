@@ -169,6 +169,12 @@ if [ -n "$changed" ]; then
     fi
     settle check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs check_code_forms check_crate_lines \
         rustfmt licenses unused_dependencies clippy tests build $main_paths
+    # No item nothing uses, read from rust-analyzer's code index of the workspace, which takes minutes to make, so that
+    # only the integration tests run it; the list also names what only tests reach (.claude/core/CODE.md, "The code").
+    if [ "$level" = integration ]; then
+        beside dead_code sh development/scripts/dead_code.sh "$helper"
+        settle dead_code
+    fi
     # The boot's frames, timed against a budget of the page's own time between frames, alone once every step above
     # has ended, since each test beside it would lengthen every frame of the computer as a load does.
     if [ -n "$main_paths" ] && [ "$level" = integration ]; then

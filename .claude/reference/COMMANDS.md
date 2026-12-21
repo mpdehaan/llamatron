@@ -110,7 +110,8 @@ src/target/release/llamatron-helper check-shell-command   # before every shell c
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
 make -f Makefile.dev dead-code                   # development/scripts/dead_code.sh after make -f Makefile.dev helper: rust-analyzer's code
                                                  #   indexes of src/, development/helper and development/checks written to scratch/dead_code/,
-                                                 #   then read by llamatron-helper check-dead-code
+                                                 #   then read by llamatron-helper check-dead-code; the commit check runs the script
+                                                 #   with its own helper in the integration tests, and it fails as check-dead-code does
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
@@ -120,7 +121,7 @@ development/scripts/publish_docs.sh                   # make -f Makefile.dev pub
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
                                                  #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
                                                  #   make site, the list of dead code
-                                                 #   (make -f Makefile.dev dead-code, run only here and when asked, never in the commit check),
+                                                 #   (make -f Makefile.dev dead-code, which the integration tests also run),
                                                  #   main pushed, then make -f Makefile.dev publish
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
@@ -158,7 +159,10 @@ llamatron-helper check-main-paths                # the window's main paths walke
 llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dead-code reads: by crate, the program's items nothing
                                                  #   uses and those only tests reach, from rust-analyzer's code indexes; those whose use
                                                  #   the index may miss listed apart (a trait's own item, an entry point, a Tauri command,
-                                                 #   a serde name, a name written elsewhere); a trait implementation's items not listed
+                                                 #   a serde name, a name written elsewhere); a trait implementation's items not listed;
+                                                 #   fails where an item nothing uses is not listed apart and neither
+                                                 #   development/checks/src/legacy_uses.txt nor development/checks/src/unused_exceptions.txt
+                                                 #   lists it, or where a line of the exceptions keeps no such item
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
 llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
                                                  #   the code of the folder it runs in into the folder named, made anew: each window

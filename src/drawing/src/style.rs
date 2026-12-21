@@ -8,7 +8,6 @@ use llamatron_model::objects::generators::constants::generators;
 
 use crate::constants::styles;
 
-const STYLE_WORD_GAP: &str = " ";
 const ATTRIBUTES: [&str; 13] = [
     styles::BOLD,
     styles::DIM,
@@ -84,27 +83,5 @@ impl Style {
             combined.bgcolor = over.bgcolor.clone();
         }
         combined
-    }
-
-    pub fn written(&self) -> String {
-        let mut words: Vec<String> = Vec::new();
-        for (place, setting) in self.attributes.iter().enumerate() {
-            match setting {
-                Some(true) => words.push(ATTRIBUTES[place].to_string()),
-                Some(false) => words.push(Style::words_of(&[styles::NOT, ATTRIBUTES[place]])),
-                None => {}
-            }
-        }
-        if let Some(color) = &self.color {
-            words.push(color.clone());
-        }
-        if let Some(background) = &self.bgcolor {
-            words.push(Style::words_of(&[styles::ON, background]));
-        }
-        words.join(STYLE_WORD_GAP)
-    }
-
-    pub fn words_of(parts: &[&str]) -> String {
-        parts.join(STYLE_WORD_GAP)
     }
 }

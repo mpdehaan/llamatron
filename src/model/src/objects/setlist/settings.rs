@@ -7,9 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, TextArea};
-use llamatron_core::editing::described::{
-    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
-};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -166,13 +164,6 @@ impl HasLayout for Setlist {
                 (Some(labels::MSG_DEFAULTS_HEADING), starting),
             ],
         )
-    }
-}
-
-impl Setlist {
-    /// The tabs the set's page places its own settings on.
-    pub fn placed() -> Vec<SettingsTab> {
-        Setlist::layout().tab_placements()
     }
 }
 

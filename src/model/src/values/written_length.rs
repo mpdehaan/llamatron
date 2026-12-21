@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::value_error::ValueError;
 
-use crate::schema::validation::{time_length, BarsOrLength};
+use crate::schema::validation::time_length;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WrittenLength {
@@ -19,11 +19,6 @@ impl WrittenLength {
     /// The length as it is written.
     pub fn as_written(&self) -> &str {
         &self.written
-    }
-
-    /// The length it stands for, where it is one.
-    pub fn length(&self) -> Option<BarsOrLength> {
-        time_length(&Data::text(&self.written)).ok()
     }
 }
 

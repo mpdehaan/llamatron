@@ -238,10 +238,6 @@ impl Renames {
             .map(|(_, _, after)| after.as_str())
     }
 
-    pub fn scene_index(&self, old: usize) -> usize {
-        self.moved_scenes.get(old).copied().unwrap_or(old)
-    }
-
     pub fn one(section: &str, old: &str, new: &str) -> Renames {
         Renames {
             named: vec![(section.to_string(), old.to_string(), new.to_string())],

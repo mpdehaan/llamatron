@@ -109,10 +109,6 @@ impl TrackRef {
         changed(track, |track| track.set_built_in(kind, settings))
     }
 
-    pub fn new(id: TrackId) -> TrackRef {
-        TrackRef { id }
-    }
-
     pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
         song.track(self.id)
     }
@@ -150,12 +146,6 @@ impl ClipRef {
             .and_then(|song| song.scene_mut(self.scene))
             .and_then(|scene| scene.clip_slot_mut(self.track));
         changed(clip, |clip| clip.set_built_in(kind, settings))
-    }
-}
-
-impl InstrumentRef {
-    pub fn instrument<'a>(&self, scope: ReadScope<'a>) -> Option<&'a Instrument> {
-        scope.setlist().instrument(&self.name)
     }
 }
 

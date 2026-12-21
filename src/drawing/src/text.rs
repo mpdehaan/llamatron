@@ -9,7 +9,7 @@ use llamatron_math::constants::units::PAIR;
 use unicode_width::UnicodeWidthChar;
 
 use crate::style::Style;
-use crate::{fit_aligned, Align, ELLIPSIS};
+use crate::{fit_aligned, Align};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Text {
@@ -98,31 +98,6 @@ impl Text {
 
     pub fn cell_len(&self) -> usize {
         self.characters.iter().map(|character| character.width().unwrap_or(0)).sum()
-    }
-
-    pub fn truncate(&mut self, width: usize) {
-        if self.cell_len() <= width {
-            return;
-        }
-        let mut cells = 0;
-        let mut keep = 0;
-        for character in &self.characters {
-            let wide = character.width().unwrap_or(0);
-            if cells + wide > width.saturating_sub(1) {
-                break;
-            }
-            cells += wide;
-            keep += 1;
-        }
-        self.characters.truncate(keep);
-        self.characters.push(ELLIPSIS);
-        let end = self.characters.len();
-        for span in &mut self.spans {
-            span.0 = span.0.min(end);
-            span.1 = span.1.min(end);
-        }
-        self.spans.retain(|(start, finish, _)| start < finish);
-        self.cells.retain(|(_, finish)| *finish <= keep);
     }
 
     pub fn slice_cells(&self, width: usize) -> Text {

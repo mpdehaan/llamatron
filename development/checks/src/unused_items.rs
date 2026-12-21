@@ -31,8 +31,8 @@ use quote::ToTokens;
 use syn::{ImplItem, Item, Visibility};
 
 use crate::{
-    every_file, every_rust_file, is_test_file, is_test_only, rust_names, FAILED, REPORTED,
-    RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_file, every_rust_file, is_test_file, is_test_only, listed_items, rust_names, FAILED,
+    REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 
 /// What a report says of an item that nothing in use names.
@@ -42,8 +42,7 @@ const USED_AGAIN: &str = "is used by the program again: take its line out of leg
 const NOT_DEFINED: &str = "is not defined there: take its line out of legacy_uses.txt";
 /// The items the port still needs, each a file and a name on a line, the lines starting `#` comments; the folder of
 /// the text UI whose names keep them in use is `rust_names::LEGACY`.
-const LEGACY_USES: &str = include_str!("legacy_uses.txt");
-const COMMENT: &str = "#";
+pub(crate) const LEGACY_USES: &str = include_str!("legacy_uses.txt");
 /// The marks around an inline format argument's name, as in `"{name}"` or `"{name:>4}"`.
 const ARGUMENT_OPEN: char = '{';
 const ARGUMENT_ENDS: [char; 2] = ['}', ':'];
@@ -414,12 +413,7 @@ impl Workspace {
 
     /// The listed items of the table that `legacy/` names, which a run on the whole workspace reads.
     fn read_legacy(&mut self) -> BTreeSet<ItemKey> {
-        self.waiting = LEGACY_USES
-            .lines()
-            .filter(|line| !line.starts_with(COMMENT) && !line.trim().is_empty())
-            .filter_map(|line| line.split_once(' '))
-            .map(|(path, name)| (path.to_string(), name.to_string()))
-            .collect();
+        self.waiting = listed_items(LEGACY_USES);
         let mut files = Vec::new();
         every_file(Path::new(rust_names::LEGACY), &mut files);
         let mut named = BTreeMap::new();

@@ -420,15 +420,6 @@ impl PlayableSong {
         (seconds > 0.0).then(|| elapsed.rem_euclid(seconds) / seconds)
     }
 
-    /// How many of a clip's repeats are still to play at a moment counted from the scene's start, or None for a clip that
-    /// loops or has none.
-    pub(crate) fn repeats_left(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<i64> {
-        let repeat = self.repeats.get(&(scene, track)).copied().flatten()?;
-        let ClipPosition { row, .. } = self.clip_position(scene, track, elapsed)?;
-        let played = (row.clock.whole_at(elapsed - row.start) / self.pass(scene, track)?).floor();
-        Some((repeat - played as i64).max(0))
-    }
-
     /// How far into a clip's play a moment counted from the scene's start is, in whole notes through its row's tempos;
     /// None for a slot with no clip.
     pub(crate) fn clip_wholes(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<f64> {

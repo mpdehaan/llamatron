@@ -35,7 +35,6 @@ pub enum Fact {
     PickerOpen,
     NoticeOpen,
     CanGoBack,
-    OverArrange,
     HasJump,
     CanCut,
     CanCopy,

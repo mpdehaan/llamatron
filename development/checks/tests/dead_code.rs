@@ -2,12 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list of dead code reads a code index as rust-analyzer writes it: of its sample, it lists an item nothing uses and
-//! one only a `#[cfg(test)]` module reaches, leaves out one the program uses, and lists a trait's item apart.
+//! one only a `#[cfg(test)]` module reaches, leaves out one the program uses, and lists a trait's item apart; it fails
+//! where an item nothing uses is kept by no table, and passes what only tests reach and what it lists apart.
 
 use std::path::Path;
 use std::process::ExitCode;
 
 use llamatron_checks::dead_code::run;
+use llamatron_checks::REPORTED;
 
 /// The sample's folder, beside the tests, and its file within it.
 const SAMPLE_FOLDER: &str = "tests/data/dead_code";
@@ -69,21 +71,33 @@ fn occurrence(name: &str, line: u64, roles: u64) -> Vec<u8> {
     bytes
 }
 
-/// The sample's index: its items' definitions, and the two uses it holds.
-fn sample_index(root: &Path) -> Vec<u8> {
-    let occurrences = [
-        occurrence("unused().", UNUSED_LINE, DEFINITION),
+/// The occurrences of the sample's items that pass the list: the trait's, listed apart, and one only tests reach.
+fn passing_occurrences() -> Vec<Vec<u8>> {
+    vec![
         occurrence("used_by_tests().", TESTS_ONLY_LINE, DEFINITION),
-        occurrence("used().", USED_LINE, DEFINITION),
-        occurrence("caller().", CALLER_LINE, DEFINITION),
-        occurrence("used().", CALL_LINE, USE),
         occurrence("Shape#", TRAIT_LINE, DEFINITION),
         occurrence("Shape#area().", TRAIT_ITEM_LINE, DEFINITION),
         occurrence("used_by_tests().", TEST_CALL_LINE, USE),
+    ]
+}
+
+/// The sample's whole index: its items' definitions, and the two uses it holds.
+fn every_occurrence() -> Vec<Vec<u8>> {
+    let mut occurrences = vec![
+        occurrence("unused().", UNUSED_LINE, DEFINITION),
+        occurrence("used().", USED_LINE, DEFINITION),
+        occurrence("caller().", CALLER_LINE, DEFINITION),
+        occurrence("used().", CALL_LINE, USE),
     ];
+    occurrences.extend(passing_occurrences());
+    occurrences
+}
+
+/// An index of the sample holding the occurrences given.
+fn sample_index(root: &Path, occurrences: &[Vec<u8>]) -> Vec<u8> {
     let mut document = Vec::new();
     push_field(&mut document, DOCUMENT_PATH, SAMPLE_FILE.as_bytes());
-    for found in &occurrences {
+    for found in occurrences {
         push_field(&mut document, DOCUMENT_OCCURRENCE, found);
     }
     let mut metadata = Vec::new();
@@ -98,14 +112,23 @@ fn sample_index(root: &Path) -> Vec<u8> {
     index
 }
 
-#[test]
-fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() {
+/// The list's report of an index of the sample holding the occurrences given, written under a name, and how it ends.
+#[cfg(test)]
+fn listed_of(occurrences: &[Vec<u8>], name: &str) -> (Vec<String>, ExitCode) {
     let root = std::env::current_dir().unwrap().join(SAMPLE_FOLDER);
-    let index = Path::new(env!("CARGO_TARGET_TMPDIR")).join("dead_code_sample.scip");
-    std::fs::write(&index, sample_index(&root)).unwrap();
+    let index = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::write(&index, sample_index(&root, occurrences)).unwrap();
     let mut report = Vec::new();
     let code = run(&[index.display().to_string()], &mut report);
-    assert_eq!(code, ExitCode::SUCCESS);
+    (report, code)
+}
+
+/// An item nothing uses fails the list, and with it the item only it calls.
+#[test]
+fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() {
+    let index_name = "dead_code_sample.scip";
+    let (report, code) = listed_of(&every_occurrence(), index_name);
+    assert_eq!(code, ExitCode::from(REPORTED));
     let listed = |line: u64| {
         let place = format!("{SAMPLE_FOLDER}/{SAMPLE_FILE}:{line}:");
         report.iter().find(|said| said.starts_with(&place)).cloned()
@@ -117,4 +140,14 @@ fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() 
     assert_eq!(listed(USED_LINE), None);
     assert!(listed(CALLER_LINE).unwrap().ends_with("nothing uses it"));
     assert!(listed(TRAIT_ITEM_LINE).unwrap().contains("a trait's item"));
+}
+
+/// An item only tests reach, and a trait's item listed apart, are listed and pass.
+#[test]
+fn what_only_tests_reach_and_what_is_listed_apart_pass_the_list() {
+    let index_name = "dead_code_passing.scip";
+    let (report, code) = listed_of(&passing_occurrences(), index_name);
+    assert_eq!(code, ExitCode::SUCCESS);
+    let tests_only = format!("{SAMPLE_FOLDER}/{SAMPLE_FILE}:{TESTS_ONLY_LINE}:");
+    assert!(report.iter().any(|said| said.starts_with(&tests_only)));
 }

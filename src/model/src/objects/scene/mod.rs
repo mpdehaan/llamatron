@@ -94,11 +94,6 @@ impl Scene {
         Scene { id, ..self.clone() }
     }
 
-    /// The scene's name, which is only a comment: another scene may have the same one.
-    pub fn name(&self) -> String {
-        self.own(&NAME).unwrap_or_default()
-    }
-
     pub fn clip_slots(&self) -> &[(TrackId, ClipSlot)] {
         &self.clip_slots
     }

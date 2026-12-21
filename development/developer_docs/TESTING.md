@@ -99,6 +99,16 @@ the crates each crate may use, in `development/checks/src/crate_lines.rs`, and
 holds that table to the lines, so that a change to either shows. A crate used
 only by a crate's tests is not counted.
 
+No item stands that nothing uses. `llamatron-helper check-unused-items`
+follows names through the source on every commit. The integration tests also
+run `development/scripts/dead_code.sh`, which reads rust-analyzer's code
+index of the workspace, the uses worked out with their types. It fails where
+an item nothing uses is not listed apart as one whose use the index may miss.
+An item kept on purpose stands in
+`development/checks/src/unused_exceptions.txt` with its reason. An item that
+only the text UI's port still needs stands in
+`development/checks/src/legacy_uses.txt`.
+
 ## The Comparisons
 
 Every example is held to llamatron's own recorded answers.

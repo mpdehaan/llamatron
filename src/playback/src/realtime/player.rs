@@ -663,12 +663,6 @@ impl Player {
         self.score.pattern_place((scene, track), elapsed, pattern)
     }
 
-    /// How many repeats a playing clip has left, or None.
-    pub(crate) fn repeats_left(&self, now: f64, scene: usize, track: TrackId) -> Option<i64> {
-        let elapsed = self.clip_play_elapsed(now, scene, track)?;
-        self.score.repeats_left(scene, track, elapsed)
-    }
-
     /// Where the song is, in seconds from its top, by the earliest scene playing, or None when nothing plays.
     pub(crate) fn song_position(&self, now: f64) -> Option<f64> {
         let scene = *self.playing_scenes(now).first()?;

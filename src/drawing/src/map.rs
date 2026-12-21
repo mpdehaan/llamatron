@@ -40,10 +40,6 @@ impl Map {
         self.cursor = Some(area);
     }
 
-    pub fn place(&self) -> &str {
-        &self.place
-    }
-
     pub fn cursor(&self) -> Option<WidgetArea> {
         self.cursor
     }
@@ -60,10 +56,6 @@ impl Map {
             place: self.place.clone(),
             regions: self.regions,
         }
-    }
-
-    pub fn add(&mut self, id: usize, area: WidgetArea) {
-        self.spots.push(Spot { id, area });
     }
 
     /// The text drawn in the cell the cursor is reported on, among the lines drawn.

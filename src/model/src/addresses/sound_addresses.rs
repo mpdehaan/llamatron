@@ -270,15 +270,6 @@ impl SoundRef {
         SoundContext { track_takes: self.track.takes() }
     }
 
-    pub fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data> {
-        let sound = self.sound(scope.setlist())?;
-        SynthSound::row(setting)?.value().own(&sound).into_data()
-    }
-
-    pub fn exists(&self, scope: ReadScope<'_>) -> bool {
-        scope.setlist().instrument(&self.instrument).is_some()
-    }
-
     pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
         let row = SynthSound::row(setting)?;
         let sound = self.sound(scope.setlist())?;
@@ -372,17 +363,9 @@ impl<I: SoundListItem> SoundItemRef<I> {
         SoundItemRef { owner, number, context }
     }
 
-    pub fn owner(&self) -> &SoundOwner {
-        &self.owner
-    }
-
     /// The item's object, as its owner's sound holds it.
     fn item(&self, scope: ReadScope<'_>) -> Option<I> {
         Some(self.owner.sound_in(scope)?.synth().list_item(self.number))
-    }
-
-    pub fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data> {
-        I::row(setting)?.value().own(&self.item(scope)?).into_data()
     }
 
     pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
@@ -509,23 +492,10 @@ impl VoicePartRef {
         edited.map_or(0, |edited| (edited.editor.most_lines)(&edited.part, &edited.starts))
     }
 
-    pub fn row_facts(&self, scope: ReadScope<'_>, key: RowIndex) -> Option<ResolvedRow> {
-        let rows = self.columns(scope).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
-    }
-
     /// The place among the part's rows of the row of a setting, as the part stands.
     fn key(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<RowIndex> {
         let rows = self.columns(scope).into_iter().flat_map(|column| column.rows);
         rows.into_iter().find(|row| row.id == setting).map(|row| row.key)
-    }
-
-    pub fn stored_value(&self, scope: ReadScope<'_>, key: RowIndex) -> Option<Data> {
-        self.row_facts(scope, key)?.own.into_data()
-    }
-
-    pub fn exists(&self, scope: ReadScope<'_>) -> bool {
-        self.owner.sound_in(scope).is_some()
     }
 
     /// Stores a value through a row of the part in the set being edited, or says why the part's object refused it.

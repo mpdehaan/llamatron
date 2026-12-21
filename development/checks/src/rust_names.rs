@@ -53,6 +53,8 @@ pub(crate) const LIB_FILE: &str = "lib.rs";
 /// The macro that defines a macro.
 pub(crate) const MACRO_RULES: &str = "macro_rules";
 pub(crate) const MAIN: &str = "main";
+/// The word of a `cfg` that builds an item everywhere but where it names.
+pub(crate) const NOT: &str = "not";
 pub(crate) const MAIN_FILE: &str = "main.rs";
 pub(crate) const MATCHES: &str = "matches";
 pub(crate) const MOD_FILE: &str = "mod.rs";

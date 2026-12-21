@@ -199,17 +199,6 @@ impl Transport {
         Ok(at > now + LAUNCH_LEAD_SECONDS)
     }
 
-    /// Cut what a track plays now.
-    pub fn stop_clip(&mut self, track: TrackId) {
-        let Some(sender) = self.sender.as_mut() else {
-            return;
-        };
-        let now = sender.now();
-        if let Some(player) = self.player.as_mut() {
-            player.stop_clip(sender, now, track);
-        }
-    }
-
     /// Stop everything playing, silencing what sounded.
     pub fn stop_all(&mut self) {
         let Some(sender) = self.sender.as_mut() else {
@@ -399,15 +388,6 @@ impl Transport {
         player.tick(sender, now);
     }
 
-    /// Stop everything and end the sender, as the program quits.
-    pub fn close(&mut self) {
-        self.stop_all();
-        if let Some(mut sender) = self.sender.take() {
-            sender.close();
-        }
-        self.player = None;
-    }
-
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
     /// without launching again.
     pub(crate) fn is_open_for(&self, routes: &[(TrackId, TrackOutput)]) -> bool {
@@ -508,10 +488,6 @@ impl Transport {
             })
         })
         .flatten()
-    }
-
-    pub fn repeats_left(&self, index: usize, track: TrackId) -> Option<i64> {
-        self.asking(|player, now| player.repeats_left(now, index, track)).flatten()
     }
 
     pub(crate) fn song_position(&self) -> Option<f64> {

@@ -10,8 +10,10 @@
 //! serde reads or writes, and a name written elsewhere in the program where the index saw no use of it (a registry's
 //! field shorthand, an inline format argument, a macro's tokens).
 //!
-//! Run with the index files as its arguments, from the repository's top folder. It is a list for a person to check,
-//! not a check of the commit: it fails only where an index cannot be read.
+//! Run with the index files as its arguments, from the repository's top folder. It fails where an item nothing uses
+//! is not listed apart and neither `legacy_uses.txt` nor `unused_exceptions.txt` lists it, and where a line of
+//! `unused_exceptions.txt` names no such item; what only tests reach, and what is listed apart, are for a person to
+//! read.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
@@ -20,11 +22,16 @@ use std::process::ExitCode;
 
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Attribute, ItemEnum, ItemFn, ItemImpl, ItemMod, ItemStruct, ItemTrait};
+use syn::{
+    Attribute, ImplItemFn, ItemConst, ItemEnum, ItemFn, ItemImpl, ItemMod, ItemStatic, ItemStruct,
+    ItemTrait,
+};
 
 use crate::scip::{read_index, Index};
-use crate::unused_items::count_program_names;
-use crate::{is_test_file, is_test_only, read_tree, rust_names, FAILED, RUST_SUFFIX, UNREADABLE};
+use crate::unused_items::{count_program_names, LEGACY_USES};
+use crate::{
+    is_test_file, listed_items, read_tree, rust_names, FAILED, REPORTED, RUST_SUFFIX, UNREADABLE,
+};
 
 /// The address an index gives its project root by; the file that makes a folder a crate; a crate's build script.
 const FILE_ADDRESS: &str = "file://";
@@ -49,6 +56,14 @@ const CRATE_HEADING: &str = "==";
 const UNUSED: &str = "nothing uses it";
 const TESTS_ONLY: &str = "to move into the tests: only tests reach it, from";
 const APART: &str = "apart, the index may miss its use:";
+const REMOVE: &str =
+    "items nothing uses: remove each, or list it with its reason in unused_exceptions.txt";
+const STALE_EXCEPTION: &str =
+    "is not an item nothing uses: take its line out of unused_exceptions.txt";
+/// The items nothing uses that are kept, each with its reason.
+const EXCEPTIONS: &str = include_str!("unused_exceptions.txt");
+/// The mark that ends a type's name before its item's, in a descriptor's last part, as `[Song]name`.
+const TYPE_END: char = ']';
 
 /// Why the index may miss an item's use, so that it is listed apart.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -92,7 +107,7 @@ impl FileRegions {
         let is_test = attributes
             .iter()
             .any(|attribute| attribute.path().is_ident(rust_names::TEST));
-        let is_tests = is_test || is_test_only(attributes);
+        let is_tests = is_test || is_built_for_tests(attributes);
         if is_tests {
             self.tests.push(FileRegions::lines(spanned));
         }
@@ -118,6 +133,24 @@ fn ends_in(attribute: &Attribute, name: &str) -> bool {
         .segments
         .last()
         .is_some_and(|segment| segment.ident == name)
+}
+
+/// Whether an item is built only where the tests are, by a `cfg` naming them among others, as
+/// `#[cfg(any(test, feature = "testing"))]`.
+fn is_built_for_tests(attributes: &[Attribute]) -> bool {
+    attributes
+        .iter()
+        .filter(|attribute| attribute.path().is_ident(rust_names::CFG))
+        .any(|attribute| {
+            let names = attribute
+                .meta
+                .require_list()
+                .map(|list| list.tokens.to_string());
+            names.is_ok_and(|names| {
+                let words: Vec<&str> = names.split(|mark: char| !mark.is_alphanumeric()).collect();
+                words.contains(&rust_names::TEST) && !words.contains(&rust_names::NOT)
+            })
+        })
 }
 
 /// Whether a type derives what serde reads or writes it by.
@@ -161,6 +194,18 @@ impl<'tree> Visit<'tree> for FileRegions {
         if !self.is_tests(&item.attrs, item) {
             syn::visit::visit_item_impl(self, item);
         }
+    }
+
+    fn visit_impl_item_fn(&mut self, item: &'tree ImplItemFn) {
+        self.is_tests(&item.attrs, item);
+    }
+
+    fn visit_item_static(&mut self, item: &'tree ItemStatic) {
+        self.is_tests(&item.attrs, item);
+    }
+
+    fn visit_item_const(&mut self, item: &'tree ItemConst) {
+        self.is_tests(&item.attrs, item);
     }
 
     fn visit_item_trait(&mut self, item: &'tree ItemTrait) {
@@ -330,10 +375,32 @@ fn crate_of(path: &str) -> String {
         .map_or_else(|| path.to_string(), |folder| folder.display().to_string())
 }
 
-/// What the report says of one item, and why the index may miss its use, if it may.
+/// Whether nothing uses an item, or only tests reach it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Dead {
+    Unused,
+    TestsOnly,
+}
+
+/// What the report says of one item, whether nothing uses it or only tests do, and why the index may miss its use,
+/// if it may.
 struct Finding {
     said: String,
+    dead: Dead,
     unseen: Option<Unseen>,
+}
+
+impl Finding {
+    /// Whether the item fails the list: nothing uses it, and the index sees every use it could have.
+    fn is_failing(&self) -> bool {
+        self.dead == Dead::Unused && self.unseen.is_none()
+    }
+}
+
+/// An item's own name, its type's left out, as `name` of `[Song]name`.
+fn own_name(descriptor: &str) -> &str {
+    let name = item_name(descriptor);
+    name.rsplit(TYPE_END).next().unwrap_or(name)
 }
 
 /// What the report says of an item: nothing, where the program uses it.
@@ -343,12 +410,15 @@ fn finding(symbol: &str, place: &Place, symbols: &Symbols, code: &Code) -> Optio
         .get(symbol)
         .map(|uses| uses.iter().filter(|used| *used != place).collect())
         .unwrap_or_default();
-    let said = if uses.is_empty() {
-        UNUSED.to_string()
+    let (said, dead) = if uses.is_empty() {
+        (UNUSED.to_string(), Dead::Unused)
     } else if uses.iter().all(|used| code.is_tests(used)) {
         let files: BTreeSet<&str> = uses.iter().map(|(path, _)| path.as_str()).collect();
         let shown: Vec<&str> = files.into_iter().take(PLACES_SHOWN).collect();
-        format!("{TESTS_ONLY} {}", shown.join(PLACE_SEPARATOR))
+        (
+            format!("{TESTS_ONLY} {}", shown.join(PLACE_SEPARATOR)),
+            Dead::TestsOnly,
+        )
     } else {
         return None;
     };
@@ -357,10 +427,11 @@ fn finding(symbol: &str, place: &Place, symbols: &Symbols, code: &Code) -> Optio
         Some(unseen) => format!("{said}; {APART} {}", unseen.label()),
         None => said,
     };
-    Some(Finding { said, unseen })
+    Some(Finding { said, dead, unseen })
 }
 
-/// List each crate's program items that nothing uses or only tests reach, those the index may miss listed apart.
+/// List each crate's program items that nothing uses or only tests reach, those the index may miss listed apart, and
+/// fail where an item nothing uses is kept by no table, or a line of the exceptions table keeps no such item.
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let Ok(top) = std::env::current_dir() else {
         return ExitCode::from(FAILED);
@@ -375,23 +446,85 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     }
     let code = Code::read(&symbols.files);
     let mut by_crate: BTreeMap<String, BTreeMap<(Option<Unseen>, Place), String>> = BTreeMap::new();
+    let mut gate = Gate::new();
     for (symbol, place) in &symbols.definitions {
         let is_program = code.regions.contains_key(&place.0)
             && !code.is_tests(place)
             && !is_trait_implementation(symbol, &symbols);
         let found = is_program.then(|| finding(symbol, place, &symbols, &code));
-        let Some(Finding { said, unseen }) = found.flatten() else {
+        let Some(finding) = found.flatten() else {
             continue;
         };
-        let line = format!("{}:{}: {}: {said}", place.0, place.1, descriptor(symbol));
+        let line = format!(
+            "{}:{}: {}: {}",
+            place.0,
+            place.1,
+            descriptor(symbol),
+            finding.said
+        );
+        if finding.is_failing() {
+            gate.weigh(place, descriptor(symbol), &line);
+        }
         by_crate
             .entry(crate_of(&place.0))
             .or_default()
-            .insert((unseen, place.clone()), line);
+            .insert((finding.unseen, place.clone()), line);
     }
     for (crate_folder, lines) in by_crate {
         report.push(format!("{CRATE_HEADING} {crate_folder} {CRATE_HEADING}"));
         report.extend(lines.into_values());
     }
-    ExitCode::SUCCESS
+    gate.report(&symbols.files, report)
+}
+
+/// The items that fail the list: those nothing uses that no table keeps, and the lines of the exceptions table that
+/// keep no such item.
+struct Gate {
+    kept: Vec<(String, String)>,
+    failing: Vec<String>,
+    matched: BTreeSet<(String, String)>,
+}
+
+impl Gate {
+    fn new() -> Gate {
+        let mut kept = listed_items(EXCEPTIONS);
+        kept.extend(listed_items(LEGACY_USES));
+        Gate {
+            kept,
+            failing: Vec::new(),
+            matched: BTreeSet::new(),
+        }
+    }
+
+    /// Weigh an item nothing uses: kept where a table lists it, else failing with its line of the report.
+    fn weigh(&mut self, (path, _): &Place, descriptor: &str, line: &str) {
+        let listed = (path.clone(), own_name(descriptor).to_string());
+        if self.kept.contains(&listed) {
+            self.matched.insert(listed);
+        } else {
+            self.failing.push(line.to_string());
+        }
+    }
+
+    /// Add the failing items and the exceptions of the files indexed that keep nothing to the report, and say whether
+    /// the list fails.
+    fn report(&self, files: &BTreeSet<String>, report: &mut Vec<String>) -> ExitCode {
+        let exceptions = listed_items(EXCEPTIONS);
+        let stale: Vec<&(String, String)> = exceptions
+            .iter()
+            .filter(|listed| files.contains(&listed.0) && !self.matched.contains(*listed))
+            .collect();
+        for (path, name) in &stale {
+            report.push(format!("{path}: {name} {STALE_EXCEPTION}"));
+        }
+        if !self.failing.is_empty() {
+            report.push(format!("{} {REMOVE}:", self.failing.len()));
+            report.extend(self.failing.iter().cloned());
+        }
+        if stale.is_empty() && self.failing.is_empty() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::from(REPORTED)
+        }
+    }
 }

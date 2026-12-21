@@ -210,6 +210,24 @@ pub(crate) fn is_test_only(attributes: &[syn::Attribute]) -> bool {
     })
 }
 
+/// How a line of a table of items starts a comment, and what stands between a line's file, its item's name and what
+/// follows.
+const TABLE_COMMENT: &str = "#";
+const TABLE_SEPARATOR: char = ' ';
+
+/// The items a table of items lists, each line a file and an item's name, anything after them a reason: the lines
+/// that start `#` and blank lines left out.
+pub(crate) fn listed_items(table: &str) -> Vec<(String, String)> {
+    table
+        .lines()
+        .filter(|line| !line.starts_with(TABLE_COMMENT) && !line.trim().is_empty())
+        .filter_map(|line| {
+            let mut words = line.split(TABLE_SEPARATOR);
+            Some((words.next()?.to_string(), words.next()?.to_string()))
+        })
+        .collect()
+}
+
 /// A Rust file's syntax tree, or why the file cannot be read or parsed.
 pub(crate) fn read_tree(path: &str) -> Result<syn::File, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;

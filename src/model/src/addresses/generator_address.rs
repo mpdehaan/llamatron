@@ -65,12 +65,6 @@ impl GeneratorAddress {
         GeneratorSettingsContext { is_built_in: self.is_built_in(), ..of_the_set }
     }
 
-    /// What the generator holds of a setting itself; None where it leaves it out.
-    pub fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data> {
-        let settings = self.settings(scope)?;
-        settings.layout()?.into_setting(setting)?.value().own(&settings).into_data()
-    }
-
     /// The facts of a setting's row where the generator stands; None where there is no such generator or row.
     pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
         let settings = self.settings(scope)?;

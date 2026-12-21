@@ -405,12 +405,6 @@ impl PatternPreview {
     pub fn is_playing(&self) -> bool {
         self.transport.is_playing()
     }
-
-    /// Stop and end the preview's sender, as the program quits.
-    pub fn close(&mut self) {
-        self.transport.close();
-        self.playing = None;
-    }
 }
 
 /// A copy of the set whose current song holds one scene, the pattern's clip on a track made for it, for as many passes

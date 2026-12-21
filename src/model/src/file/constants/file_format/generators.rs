@@ -68,7 +68,6 @@ impl DriftDirection {
 pub struct NamedProgressionWords;
 
 impl NamedProgressionWords {
-    pub const POP: &'static str = "pop";
     pub const MINOR: &'static str = "minor";
 }
 
