@@ -540,14 +540,20 @@ impl UiWindow {
     /// move of the cursor only places it; the stress table, which shows the window's revision, every time.
     pub(crate) fn describe_page(&self) -> Arc<UiPageDescription> {
         let shown = self.shown_visit();
-        let mut laid_out = shown.clone();
-        let cursor = laid_out.visit.cursor.take();
         if shown.visit.address == PageAddress::StressTable {
-            return Arc::new(with_cursor(&self.build_page(&laid_out), cursor.as_ref()));
+            return Arc::new(self.build_placed_page(&shown));
         }
         let revision = self.session.document.revision();
+        let mut laid_out = shown.clone();
+        laid_out.visit.cursor = None;
         let page = self.page_cache.description(revision, &laid_out, || self.build_page(&laid_out));
-        self.placed_page_cache.description(revision, &shown, || with_cursor(&page, cursor.as_ref()))
+        let cursor = shown.visit.cursor.as_ref();
+        self.placed_page_cache.description(revision, &shown, || with_cursor(&page, cursor))
+    }
+
+    /// The page shown, described now, its cursor where the visit puts it.
+    fn build_placed_page(&self, shown: &UiShownVisit) -> UiPageDescription {
+        with_cursor(&self.build_page(shown), shown.visit.cursor.as_ref())
     }
 
     /// The page on top as the window shows it, in the room the glass has, with its pattern's drawing scrolled.

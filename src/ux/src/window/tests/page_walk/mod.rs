@@ -105,7 +105,8 @@ impl UiPageWalk {
         let said = format!("{input:?}");
         self.window.perform(input);
         self.inputs += 1;
-        if *self.window.describe_page() != self.window.build_page(&self.window.shown_visit()) {
+        if *self.window.describe_page() != self.window.build_placed_page(&self.window.shown_visit())
+        {
             self.problem(&format!("after {said} the stored page is not the page built now"));
         }
     }
