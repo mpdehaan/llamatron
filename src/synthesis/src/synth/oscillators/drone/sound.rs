@@ -7,8 +7,8 @@
 //! moves, a sub divided down from Osc 1, and a stereo side from all-passes (`.claude/notes/synthesis/DRONE.md`).
 //!
 //! The waves are the program's band-limited ones (`dsp/blep.rs`, after stmlib's polyBLEP, Emilie Gillet, MIT); the
-//! overdrive, the band-pass and the howl run at twice the rate between halfbands (`dsp/oversample.rs`, after Laurent de
-//! Soras's hiir, WTFPL), the overdrive a tanh averaged by its antiderivative as Ultrasawrus's Drive is
+//! overdrive, the band-pass and the howl run at twice the rate between halfbands, Growl's circuit at four times
+//! (`dsp/oversample.rs`, after Laurent de Soras's hiir, WTFPL), the overdrive a tanh averaged by its antiderivative as Ultrasawrus's Drive is
 //! (`dsp/saturation.rs`, after Parker, Zavalishin and Le Bivic, DAFx 2016); the filters are trapezoidal state-variable
 //! filters (`dsp/svf.rs`, after Andrew Simper and Vadim Zavalishin); the soft limit is after stmlib's SoftLimit (MIT);
 //! the all-passes after Open303 (Robin Schmidt, MIT). The oscillators' pull is the injection locking of Adler's equation
@@ -76,6 +76,9 @@ const CROSS_DEPTH: f64 = 1.0;
 const LOW_PASS_STAGES: usize = BUTTERWORTH_FOUR_Q.len();
 /// How many samples the band runs a sample at, twice the rate.
 const OVERSAMPLING: usize = 2;
+/// The halfbands Growl's circuit runs behind at the voice's rate: two, four times the voice's rate, where Drone's
+/// stray tones at the starting Dirt and Reso measure 63 dB down or better at every band setting.
+const GROWL_HALFBANDS: usize = 2;
 /// The low-pass fully open, in hertz, and how many octaves at full Env amt close it to 15 Hz.
 const LOW_PASS_OPEN: f64 = 18_000.0;
 const LOW_PASS_OCTAVES: f64 = 10.23;
@@ -205,7 +208,15 @@ struct DroneGrowl(CompiledGrowl);
 
 impl Default for DroneGrowl {
     fn default() -> DroneGrowl {
-        DroneGrowl(CompiledGrowl::new(0.0, 0.0, GrowlPeak::default(), FilterMode::Band))
+        DroneGrowl::new(0.0, 0.0)
+    }
+}
+
+impl DroneGrowl {
+    /// The band-pass at a Drive and an Uneven from 0 to 1, its circuit behind the band's halfbands.
+    fn new(drive: f64, uneven: f64) -> DroneGrowl {
+        let growl = CompiledGrowl::new(drive, uneven, GrowlPeak::default(), FilterMode::Band);
+        DroneGrowl(growl.with_halfbands(GROWL_HALFBANDS))
     }
 }
 
@@ -323,10 +334,9 @@ impl Drone {
 
     /// The Growl circuit's band-pass at a Dirt from 0 to 1 as its Drive, its unit the instrument's.
     fn growl(&self, dirt: f64) -> DroneGrowl {
-        let mut growl =
-            CompiledGrowl::new(dirt, self.growl_uneven, GrowlPeak::default(), FilterMode::Band);
-        growl.seed(self.growl_seed);
-        DroneGrowl(growl)
+        let mut growl = DroneGrowl::new(dirt, self.growl_uneven);
+        growl.0.seed(self.growl_seed);
+        growl
     }
 
     /// Whether notes that touch are one held note (DroneGate).
@@ -627,7 +637,7 @@ impl DroneChannel {
     }
 
     /// Two driven samples at twice the rate through the Growl circuit's band-pass: brought down to the voice's rate,
-    /// which the circuit runs at eight times on its own, and back up.
+    /// which takes away what the Dirt curve leaves above it, run behind the circuit's halfbands, and back up.
     #[inline]
     fn growl_band(
         &mut self,
@@ -863,6 +873,57 @@ mod tests {
         for draw in NOTE_DRAWS {
             assert_eq!(locked_neighbors(STARTING_PULL, draw), 0, "{draw}");
             assert!(locked_neighbors(FULL_PULL, draw) > 0, "{draw}");
+        }
+    }
+
+    /// A square of whole hertz at a level, its harmonics summed up to 20 kHz, a whole second at the tests' rate.
+    fn band_limited_square(hertz: usize, level: f64) -> Vec<f64> {
+        use std::f64::consts::TAU;
+        let (top, odd) = (20_000, 2);
+        let mut out = vec![0.0; RATE as usize];
+        for harmonic in (1..).step_by(odd).take_while(|harmonic| harmonic * hertz < top) {
+            let (height, step) = (1.0 / harmonic as f64, TAU * (harmonic * hertz) as f64 / RATE);
+            for (place, sample) in out.iter_mut().enumerate() {
+                *sample += level * height * (step * place as f64).sin();
+            }
+        }
+        out
+    }
+
+    /// Drone's Growl band at the starting Dirt and Reso leaves its stray tones more than 62 dB under the note at every
+    /// band setting: a square through the Dirt curve, stepped down to the voice's rate, through the circuit at four
+    /// times and back up.
+    #[test]
+    fn the_growl_band_is_clean_at_every_band_setting() {
+        use crate::dsp::spectrum::stray_decibels_under;
+        let (hertz, mix, seconds, top_hertz, most_stray) = (55, 0.5, 3, 20_000, -62.0);
+        let drone = a_drone(FEWEST_VOICES as i64, STARTING_PULL, STARTING_INTERVAL);
+        let (dirt, resonance) = (drone.dirt, drone.reso);
+        let (drive, bias) = (1.0 + DIRT_MOST * dirt, DIRT_BIAS * dirt);
+        let path = drone.path;
+        let square = band_limited_square(hertz, mix);
+        // From the lowest band to the highest, three octaves apart: 20 Hz, 160 Hz, 1.3 kHz, 10 kHz and 18 kHz.
+        let (octaves_apart, bands) = (3.0, 5);
+        let band_settings = (0..bands)
+            .map(|band| (LOWEST_BAND * (octaves_apart * f64::from(band)).exp2()).min(HIGHEST_BAND));
+        for band_hertz in band_settings {
+            let controls =
+                Controls { band_hertz, resonance, growl: drone.growl(dirt), ..Controls::default() };
+            let mut channel = DroneChannel::default();
+            let out: Vec<f32> = (0..seconds)
+                .flat_map(|_| square.iter())
+                .map(|&mix| {
+                    let (first, second) = channel.halfband.up(mix);
+                    let driven = [first, second].map(|input| {
+                        channel.dirt.process(path.dirt, drive * input + bias)
+                            - path.dirt.value(bias)
+                    });
+                    let [first, second] = channel.growl_band(driven, &controls, RATE);
+                    channel.halfband.down(first, second) as f32
+                })
+                .collect();
+            let stray = stray_decibels_under(&out, RATE as usize, hertz, top_hertz);
+            assert!(stray < most_stray, "band {band_hertz} Hz: {stray:.1} dB");
         }
     }
 }
