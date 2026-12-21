@@ -3,8 +3,11 @@
 An aggressive two-pole filter with a lot of character. Even with Drive at 0%,
 a loud note tears and thickens, and tears the more the lower the cutoff. Drive
 pushes it harder at every cutoff until it clips. Driven hard, its resonant peak
-drops in pitch and clips. Each instrument's Growl sounds slightly different,
-and always the same from one play to the next.
+drops in pitch and clips. At low cutoffs, below about 250 Hz, a quiet note
+also comes out gritty, more so the lower the cutoff and the quieter the note,
+as the original's starved output stage does. No setting turns it off. Each
+instrument's Growl sounds slightly different, and each play draws its parts
+afresh.
 
 ![The Growl filter on the Filter tab](../../screenshots/filter_growl.png)
 

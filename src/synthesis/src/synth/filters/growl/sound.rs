@@ -6,7 +6,7 @@
 //! each can move. Each integrator's input stage is a hyperbolic tangent, so that a loud sound slews, and slews the more
 //! the lower the cutoff, since the slew limit is the cutoff times the stage's range; the input, the low-pass fed back
 //! and the damping all pass that one first stage, so that the peak's pitch falls as it is driven; each output stops
-//! smoothly at its rail. Levels are in units of the stages' saturation scale, about 4.8 V in the circuit.
+//! smoothly at its rail, and at a low cutoff the output read leaves a small crossover step about zero. Levels are in units of the stages' saturation scale, about 4.8 V in the circuit.
 //!
 //! The two integrators are solved together each step by the trapezoidal rule (zero-delay feedback) and Newton's method
 //! with a two-by-two Jacobian turned over in closed form, at eight times the rate. Uneven scales the seeded offsets of
@@ -26,7 +26,7 @@ use crate::dsp::cutoff::prewarped;
 use crate::dsp::four_stages::{draw, fast_tanh};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::{StackedHalfbands, MOST_HALFBANDS};
-use crate::dsp::{flushed, GOLDEN_GAMMA};
+use crate::dsp::{flushed, GOLDEN_GAMMA, LOWEST_CUTOFF};
 use crate::synth::filters::{CutoffAndResonance, DriveGain, DriveLevels, FilterInput, FilterMode};
 
 /// Three halfbands, eight times the rate: the rails and the slewing of a loud high note fold back some 82 dB down,
@@ -64,6 +64,13 @@ const SOFT_DAMPING: f64 = 0.25;
 const LEAST_OFFSET: f64 = 0.067;
 const MOST_OFFSET: f64 = 0.2;
 const MOST_MISMATCH: f64 = 0.1;
+/// The output stage's crossover: starved of bias at a low set current, its two output transistors leave a small step
+/// about zero where neither conducts. The step at the lowest cutoff, about 24 mV, each unit's within this share either
+/// way of it; and the cutoff above which the set current biases the stage enough to show none, the step growing evenly
+/// in octaves as the cutoff falls from it (3731 A).
+const CROSSOVER_STEP: f64 = 0.005;
+const CROSSOVER_SPREAD: f64 = 0.3;
+const CROSSOVER_HERTZ: f64 = 250.0;
 /// The output's coupling capacitor and its load, whose corner takes away what the offsets leave steady.
 const COUPLING_HERTZ: f64 = 1.6;
 /// Newton's method stops once neither output moves by more than this, since a pass leaves an error about the square of
@@ -75,17 +82,19 @@ const INTEGRATORS: usize = 2;
 const BAND: usize = 0;
 const LOW: usize = 1;
 
-/// The parts of one Growl that are its own: each input stage's offset and the tanh of it, and each integrator's
-/// speed as a share of the cutoff's.
+/// The parts of one Growl that are its own: each input stage's offset and the tanh of it, each integrator's speed as a
+/// share of the cutoff's, and its output stage's crossover step at the lowest cutoff.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GrowlUnit {
     offsets: [f64; INTEGRATORS],
     rests: [f64; INTEGRATORS],
     speeds: [f64; INTEGRATORS],
+    crossover: f64,
 }
 
 impl GrowlUnit {
-    /// A unit seeded by a number, such as the instrument's, its spread scaled by Uneven from 0 to 1.
+    /// A unit seeded by a number, such as the instrument's, its offsets and mismatch scaled by Uneven from 0 to 1; its
+    /// crossover, which no knob turns off, by none.
     fn seeded(seed: u64, uneven: f64) -> GrowlUnit {
         let mut state = seed.wrapping_mul(GOLDEN_GAMMA) | 1;
         let offsets = std::array::from_fn(|_| {
@@ -97,7 +106,42 @@ impl GrowlUnit {
             offsets,
             rests: offsets.map(fast_tanh),
             speeds: [1.0 + mismatch, 1.0 - mismatch],
+            crossover: CROSSOVER_STEP * (1.0 + CROSSOVER_SPREAD * draw(&mut state)),
         }
+    }
+
+    /// Its output stage's crossover step at a cutoff in hertz: its whole step at the lowest cutoff, none from
+    /// CROSSOVER_HERTZ up, and between growing evenly in octaves as the cutoff falls.
+    #[inline]
+    fn crossover_at(&self, cutoff: f64) -> f64 {
+        let fallen = (CROSSOVER_HERTZ / cutoff).log2() / (CROSSOVER_HERTZ / LOWEST_CUTOFF).log2();
+        self.crossover * fallen.clamp(0.0, 1.0)
+    }
+}
+
+/// The output stage's crossover step at one sample's cutoff, and its inverse, so that the fast rate's steps multiply.
+#[derive(Clone, Copy)]
+struct GrowlCrossover {
+    step: f64,
+    inverse: f64,
+}
+
+impl GrowlCrossover {
+    /// A step, none for a stage biased enough to show none.
+    #[inline]
+    fn new(step: f64) -> GrowlCrossover {
+        let inverse = if step > 0.0 { 1.0 / step } else { 0.0 };
+        GrowlCrossover { step, inverse }
+    }
+
+    /// An output through the step: moved toward zero by it once well past it, and passed only faintly within it,
+    /// smoothly, so that a quiet sound comes out gritty and a loud one barely touched.
+    #[inline]
+    fn pass(&self, output: f64) -> f64 {
+        if self.step <= 0.0 {
+            return output;
+        }
+        output - self.step * fast_tanh(output * self.inverse)
     }
 }
 
@@ -350,8 +394,10 @@ impl GrowlState {
         let (output, scale) = if mode == FilterMode::Band { (BAND, BAND_GAIN) } else { (LOW, 1.0) };
         let GrowlState { circuit, halfbands, coupling } = self;
         let fed = sample.input * settings.gain.input(sample.edit_left);
+        // The step is on the output read, after the loop, so that it never feeds the circuit's own states.
+        let crossover = GrowlCrossover::new(unit.crossover_at(cutoff));
         let out = halfbands.run(settings.halfbands, fed, &mut |fast_input| {
-            circuit.step(&step, fast_input)[output]
+            crossover.pass(circuit.step(&step, fast_input)[output])
         });
         coupling.process(out * scale * settings.gain.output(sample.edit_left))
     }
@@ -573,6 +619,36 @@ mod tests {
         let filter = growl(cutoff, &shares, &others);
         let out = played(&filter, |place| saw(note, LOUD, place), 2 * settled);
         below_decibels(&out[settled..], RATE, top_hertz)
+    }
+
+    /// A 20 Hz sine at a level through a Growl at a cutoff, Drive 0, no Resonance and matched halves: its third
+    /// harmonic against it once settled, in decibels.
+    fn low_third(cutoff: f64, level: f64) -> f64 {
+        let (note, settled) = (20, SECOND);
+        let shares = [(spec::RESONANCE, 0.0), (UNEVEN, 0.0)];
+        let filter = growl(cutoff, &shares, &[]);
+        let out = played(&filter, |place| sine(note as f64, level, place), settled + SECOND);
+        harmonic_decibels(&out[settled..], SECOND, note, THIRD_HARMONIC)
+    }
+
+    /// The output stage's crossover step grits a quiet note at a low cutoff, the more the lower and the quieter: a
+    /// 20 Hz sine at -40 dB of full scale has its third harmonic, which a dead zone about zero sounds, over -40 dB
+    /// through 40 Hz, under that through 120 Hz, and under -80 dB through 1 kHz, where the stage shows no step; and at
+    /// 40 Hz the same sine 20 dB louder has a smaller third, where a saturating stage would give it a larger one
+    /// (3731 A).
+    #[test]
+    fn a_growls_output_step_grits_a_quiet_note_the_more_the_lower_its_cutoff() {
+        let (lowest, middle, high) = (40.0, 120.0, 1000.0);
+        let (quiet, louder) = (0.01, 0.1);
+        let (gritty, clean) = (-40.0, -80.0);
+        let [at_lowest, at_middle, at_high] =
+            [lowest, middle, high].map(|cutoff| low_third(cutoff, quiet));
+        let thirds = [at_lowest, at_middle, at_high];
+        assert!(at_lowest > gritty, "{thirds:.1?} dB");
+        assert!(at_lowest > at_middle && at_middle > at_high, "{thirds:.1?} dB");
+        assert!(at_high < clean, "{thirds:.1?} dB");
+        let loud_third = low_third(lowest, louder);
+        assert!(loud_third < at_lowest, "{loud_third:.1} against {at_lowest:.1} dB");
     }
 
     /// Soft's diodes damp the band-pass as it grows: a loud ring at full Resonance is quieter than Hard's, from the
