@@ -268,9 +268,6 @@ impl EffectTrial {
     /// What is wrong with an edit of the setting from the lowest of its range to the highest while a chord is held or
     /// rings after it is let go: a click, where a cut from the old sound to the new would click.
     fn unglided_edit(&self, chord: Chord, way: EditDirection) -> Option<String> {
-        if steps_at_an_edit(self.effect, self.setting) {
-            return None;
-        }
         let (lowest, highest) = self.range;
         let at = |value: i64| {
             stored(&self.editor, &self.block, self.key, &PlainValue::Whole(value))
@@ -321,13 +318,6 @@ fn companies(effect: &str, mix: i128) -> Vec<Data> {
     blocks
 }
 
-/// The effects' settings whose edit while they sound still steps: Texture Space's Size, which builds its lines anew at
-/// other lengths, its tail starting again, until its lines are kept at their full length and each read glides from its
-/// old length to its new.
-fn steps_at_an_edit(effect: &str, setting: &str) -> bool {
-    matches!((effect, setting), (texture_space::NAME, texture_space::SIZE))
-}
-
 /// An effect's block with one of its rows at a value, as the page stores it; None where the effect refuses the value.
 fn stored(
     editor: &SavedObjectAccess,
@@ -365,6 +355,32 @@ fn every_effect_setting_edited_while_it_sounds_glides_without_a_click() {
             .collect()
     });
     assert!(failures.is_empty(), "{} edits: {failures:#?}", failures.len());
+}
+
+/// Texture Space's Size, edited from the least to the most and back while a swell sounds, as a chord is held and as it
+/// rings after, glides there: the swell's taps, which Size draws earlier or later, fade from their old places to their
+/// new.
+#[test]
+fn texture_space_size_edited_while_it_swells_glides_without_a_click() {
+    let swell_milliseconds = 1000;
+    let trials = EffectTrial::every_one_of(texture_space::NAME);
+    let mut size = trials
+        .into_iter()
+        .find(|trial| trial.setting == texture_space::SIZE)
+        .expect("Texture Space has a Size");
+    let decay = shown_rows(&size.editor, &size.block)
+        .into_iter()
+        .find(|row| row.facts.setting == Some(texture_space::DECAY))
+        .expect("Texture Space shows its Decay");
+    let swelling = PlainValue::Whole(-swell_milliseconds);
+    size.block =
+        stored(&size.editor, &size.block, decay.key, &swelling).expect("a swell is stored");
+    let edits = [Chord::Held, Chord::LetGo]
+        .into_iter()
+        .flat_map(|chord| [EditDirection::Up, EditDirection::Down].map(|way| (chord, way)));
+    let failures: Vec<String> =
+        edits.filter_map(|(chord, way)| size.unglided_edit(chord, way)).collect();
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 /// The least share of the unedited tail's energy an edited tail keeps: an edit of Mix from all to nine tenths keeps

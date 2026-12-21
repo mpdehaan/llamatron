@@ -141,7 +141,7 @@ impl EditShare {
 
     /// Start again as an edit is taken: all of its move still to go.
     pub(crate) fn start(&mut self) {
-        self.left.stand_at(1.0);
+        self.left.stand_at(ALL_LEFT);
     }
 
     /// How much is still to go after the last sample.
@@ -165,6 +165,8 @@ impl EditShare {
 
 /// No edit's move left: what a value reads where no edit glides it.
 pub const SETTLED: f64 = 0.0;
+/// All of an edit's move still to go: what a value reads as the edit is taken.
+pub(crate) const ALL_LEFT: f64 = 1.0;
 
 /// How much of an edit's move the values it moved have still to go, a sample at a time through the chunk, as an edit
 /// share works it out. An instrument has one, which every part it plays reads.

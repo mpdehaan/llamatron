@@ -28,7 +28,7 @@ pub(crate) const MOSTLY_LEFT: f64 = 0.5;
 
 impl ReadPoint {
     /// A read point standing a number of samples behind the latest.
-    pub(crate) fn new(delay: usize) -> ReadPoint {
+    pub(crate) const fn new(delay: usize) -> ReadPoint {
         ReadPoint { from: delay, to: delay }
     }
 

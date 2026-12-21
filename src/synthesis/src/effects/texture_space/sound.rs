@@ -18,7 +18,7 @@ use crate::dsp::edited_filter::EditedFilter;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::StereoPair;
 use crate::dsp::smoother::{EditShare, Smoother, SETTLED};
-use crate::dsp::turning_network::{NetworkTuning, RotatingAllpass, TurningNetwork};
+use crate::dsp::turning_network::{NetworkTuning, RotatingAllpass, TurningNetwork, FULL_SIZE};
 use crate::dsp::{
     decibel_gain, Biquad, Random, BUTTERWORTH_Q, FIRST_TEMPO, GOLDEN_GAMMA, HALF, OCTAVE, PERCENT,
     SECONDS_A_MINUTE,
@@ -78,12 +78,15 @@ enum SwellTime {
     Sixteenths(f64),
 }
 
-/// One tap of the swell: how far back it reads, in samples, and its signed level.
-#[derive(Clone, Copy, Debug, Default)]
+/// One tap of the swell: how far back it reads, in samples, fading from where an edit found it, and its signed level.
+#[derive(Clone, Copy, Debug)]
 struct SwellTap {
-    delay: usize,
+    delay: ReadPoint,
     level: f64,
 }
+
+/// A tap before the swell places it.
+const UNPLACED_TAP: SwellTap = SwellTap { delay: ReadPoint::new(0), level: 0.0 };
 
 /// The swell's row of rising taps on each side, drawn from a seed: each tap's place in its slot and its sign.
 struct Swell {
@@ -140,8 +143,10 @@ impl TextureSpace {
         let swell = swell_time.map(|time| Swell::new(time, pre_delay, ONSET_SECONDS * size, rate));
         let diffusers = std::array::from_fn(|side| {
             std::array::from_fn(|place| {
-                let length = (DIFFUSER_SECONDS[side][place] * size.sqrt() * rate) as usize;
-                RotatingAllpass::new(length, DIFFUSER_COEFFICIENTS[place])
+                let length_at =
+                    |size: f64| (DIFFUSER_SECONDS[side][place] * size.sqrt() * rate) as usize;
+                let (length, longest) = (length_at(size), length_at(FULL_SIZE));
+                RotatingAllpass::new(length, longest, DIFFUSER_COEFFICIENTS[place])
             })
         });
         let low_gain = decibel_gain(effect.get(&LOW) as f64);
@@ -205,14 +210,18 @@ impl TextureSpace {
         self.follow_toggles();
     }
 
-    /// Go on from the Texture Space an edit replaces, its sound taken over whole where its sizes are the same, so that
-    /// a setting moved while it sounds, Hold among them, leaves the tail as it was; its pre-delay's sound taken over at
-    /// any length, its read and its Low and High levels gliding from where the other's stood.
+    /// Go on from the Texture Space an edit replaces, its sound taken over whole, so that a setting moved while it
+    /// sounds, Hold and Size among them, leaves the tail as it was: every read of its pre-delay, its swell, its
+    /// diffusers and its network fading from where the other's read to its own, and its Low and High levels gliding
+    /// from where the other's stood.
     pub(crate) fn carry(&mut self, from: &mut TextureSpace) {
         let left = from.edit.left();
         self.pre_delay.glide_from(from.pre_delay, left);
+        if let (Some(swell), Some(old)) = (self.swell.as_mut(), from.swell.as_ref()) {
+            swell.carry(old, left);
+        }
         self.edit.start();
-        self.network.carry(&mut from.network);
+        self.network.carry(&mut from.network, left);
         for (line, old) in self.pre.iter_mut().zip(from.pre.iter_mut()) {
             line.carry(old);
         }
@@ -220,14 +229,9 @@ impl TextureSpace {
         for (shelf, old) in shelves.zip(from.lows.iter().chain(from.highs.iter())) {
             shelf.carry(old);
         }
-        if self
-            .diffusers
-            .iter()
-            .flatten()
-            .zip(from.diffusers.iter().flatten())
-            .all(|(new, old)| new.length() == old.length())
-        {
-            std::mem::swap(&mut self.diffusers, &mut from.diffusers);
+        let diffusers = self.diffusers.iter_mut().flatten();
+        for (diffuser, old) in diffusers.zip(from.diffusers.iter_mut().flatten()) {
+            diffuser.carry(old, left);
         }
         self.feed.carry(&from.feed);
         for (cut, old) in self.input_cuts.iter_mut().zip(&from.input_cuts) {
@@ -256,7 +260,9 @@ impl TextureSpace {
         self.pre[0].push(self.input_cuts[0].process(input.left) * feed);
         self.pre[1].push(self.input_cuts[1].process(input.right) * feed);
         let mut taken = match self.swell.as_ref() {
-            Some(swell) => [swell.tapped(&self.pre[0], 0), swell.tapped(&self.pre[1], 1)],
+            Some(swell) => {
+                [swell.tapped(&self.pre[0], 0, edit_left), swell.tapped(&self.pre[1], 1, edit_left)]
+            }
             None => [
                 self.pre_delay.at(&self.pre[0], 0, edit_left),
                 self.pre_delay.at(&self.pre[1], 0, edit_left),
@@ -264,10 +270,10 @@ impl TextureSpace {
         };
         for (side, sound) in taken.iter_mut().enumerate() {
             for diffuser in self.diffusers[side].iter_mut() {
-                *sound = diffuser.process(*sound);
+                *sound = diffuser.process(*sound, edit_left);
             }
         }
-        let (left, right) = self.network.process(taken[0], taken[1]);
+        let (left, right) = self.network.process(taken[0], taken[1], edit_left);
         let shaped = |low: &mut EditedFilter<FirstOrderShelf>,
                       high: &mut EditedFilter<FirstOrderShelf>,
                       sound: f64| { high.process(low.process(sound * LEVEL)) };
@@ -349,7 +355,7 @@ impl Swell {
         let mut swell = Swell {
             time,
             tempo: FIRST_TEMPO,
-            taps: [[SwellTap::default(); TAPS]; SIDES],
+            taps: [[UNPLACED_TAP; TAPS]; SIDES],
             draws: [[(HALF, 1.0); TAPS]; SIDES],
             pre_delay,
             onset,
@@ -402,7 +408,7 @@ impl Swell {
                 let along =
                     if slot == TAPS - 1 { 1.0 } else { (slot as f64 + share) / TAPS as f64 };
                 let at = (along * seconds - self.onset).max(0.0);
-                tap.delay = self.pre_delay + (at * self.rate) as usize;
+                tap.delay = ReadPoint::new(self.pre_delay + (at * self.rate) as usize);
                 tap.level = sign * decibel_gain(-SWELL_RISE_DECIBELS * (1.0 - along));
                 energy += tap.level * tap.level;
             }
@@ -414,7 +420,15 @@ impl Swell {
     }
 
     #[inline]
-    fn tapped(&self, line: &DelayLine, side: usize) -> f64 {
-        self.taps[side].iter().map(|tap| line.at(tap.delay) * tap.level).sum()
+    fn tapped(&self, line: &DelayLine, side: usize, edit_left: f64) -> f64 {
+        self.taps[side].iter().map(|tap| tap.delay.at(line, 0, edit_left) * tap.level).sum()
+    }
+
+    /// Fade every tap from where the swell an edit replaces read, as much of its move as is left, to its own place.
+    fn carry(&mut self, old: &Swell, left: f64) {
+        let taps = self.taps.iter_mut().flatten();
+        for (tap, old_tap) in taps.zip(old.taps.iter().flatten()) {
+            tap.delay.glide_from(old_tap.delay, left);
+        }
     }
 }

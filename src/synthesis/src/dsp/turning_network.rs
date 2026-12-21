@@ -17,9 +17,9 @@
 
 use std::f64::consts::{LN_10, PI};
 
-use super::delay_line::DelayLine;
+use super::delay_line::{DelayLine, ReadPoint, MOSTLY_LEFT};
 use super::pitch_shifter::PitchShifter;
-use super::smoother::{EditShare, GlidingValue, SETTLED};
+use super::smoother::{GlidingValue, ALL_LEFT, SETTLED};
 use super::wander::Wander;
 use super::{flushed, Random, GOLDEN_GAMMA, HALF};
 
@@ -29,6 +29,8 @@ const PAIRS: usize = LINES / 2;
 /// The shortest and longest line at full size, in seconds, spaced evenly in their logarithm.
 const SHORTEST_SECONDS: f64 = 0.131;
 const LONGEST_SECONDS: f64 = 0.409;
+/// The largest size, by which every line's room is built.
+pub(crate) const FULL_SIZE: f64 = 1.0;
 /// Each line's all-pass, as a share of its delay, and its coefficient: about this much gives a soft, slowly building
 /// attack (reverb.md 1.1).
 const ALLPASS_SHARE: f64 = 0.22;
@@ -109,20 +111,24 @@ pub(crate) struct NetworkTuning {
 
 /// An all-pass in its normalized form: what it takes and what it holds turned by one angle, whose sine is its
 /// coefficient, so that it keeps every sample's energy (Gray and Markel's normalized lattice).
+/// Its line is as long as the longest delay it may be given, so that an edit of its length reads on from the old one's.
 pub(crate) struct RotatingAllpass {
     line: DelayLine,
     length: usize,
+    read: ReadPoint,
     sine: f64,
     cosine: f64,
 }
 
 impl RotatingAllpass {
-    /// An all-pass of a length in samples and a coefficient under one.
-    pub(crate) fn new(length: usize, coefficient: f64) -> RotatingAllpass {
+    /// An all-pass of a length in samples, in a line as long as the longest it may be given, and a coefficient under
+    /// one.
+    pub(crate) fn new(length: usize, longest: usize, coefficient: f64) -> RotatingAllpass {
         let length = length.max(1);
         RotatingAllpass {
-            line: DelayLine::new(length),
+            line: DelayLine::new(longest.max(length)),
             length,
+            read: ReadPoint::new(length - 1),
             sine: coefficient,
             cosine: (1.0 - coefficient * coefficient).sqrt(),
         }
@@ -132,14 +138,17 @@ impl RotatingAllpass {
         self.line.reset();
     }
 
-    /// Its delay, in samples.
-    pub(crate) fn length(&self) -> usize {
-        self.length
+    /// Go on from what the all-pass an edit replaces holds, its read fading from the old length to its own as the
+    /// edit's move, as much as is left of the old one's, runs out.
+    pub(crate) fn carry(&mut self, from: &mut RotatingAllpass, left: f64) {
+        self.line.carry(&mut from.line);
+        self.read.glide_from(from.read, left);
     }
 
+    /// One sample, with an edit's move left as given.
     #[inline]
-    pub(crate) fn process(&mut self, input: f64) -> f64 {
-        let held = self.line.at(self.length - 1);
+    pub(crate) fn process(&mut self, input: f64, edit_left: f64) -> f64 {
+        let held = self.read.at(&self.line, 0, edit_left);
         self.line.push(self.cosine * input + self.sine * held);
         self.cosine * held - self.sine * input
     }
@@ -149,21 +158,34 @@ impl RotatingAllpass {
 /// (Laakso, Välimäki, Karjalainen and Laine, "Splitting the unit delay", 1996).
 struct MovingRead {
     wander: Wander,
-    /// How far back it reads now and at the next control step, in samples, and how far each sample moves it.
+    now: InterpolatedRead,
+    /// The read at the length an edit replaced, faded out as the edit's move runs out, so that a new length is not
+    /// swept to through every length between.
+    old: Option<InterpolatedRead>,
+}
+
+/// A read through the all-pass interpolator back from a line's end: the line's length it reads by, how far back it
+/// reads now, in samples, how far each sample moves it toward the next control step's place, and what it last gave.
+#[derive(Clone, Copy)]
+struct InterpolatedRead {
+    length: usize,
     place: f64,
     step: f64,
     last: f64,
 }
 
-/// One line: its all-pass, its delay, where it is heard from inside, its read, and its losses.
+/// One line: its all-pass, its delay as long as the line's longest, its length, its end and where it is heard from
+/// inside, each read fading from where an edit found it, its read, and its losses.
 struct NetworkLine {
     allpass: RotatingAllpass,
     delay: DelayLine,
     length: usize,
-    inside: usize,
+    end: ReadPoint,
+    inside: ReadPoint,
     read: Option<MovingRead>,
-    /// Its whole decay's exponent, the natural logarithm of its gain at the set decay.
-    exponent: f64,
+    /// Its whole decay's exponent, the natural logarithm of its gain at the set decay, gliding from the one an edit
+    /// replaced.
+    exponent: GlidingValue,
     gain: f64,
     damping_pole: f64,
     low_cut: f64,
@@ -193,10 +215,10 @@ pub(crate) struct TurningNetwork {
     rate: f64,
     low_share: f64,
     /// How far the reads move at most, in samples, and the shimmer's share as set, each gliding from where an edit
-    /// found it, a control step at a time, as much of the edit's move left as `edit_left` says.
+    /// found it, a control step at a time, as much of the edit's move left as `edit_left` says: what the sound's own
+    /// edit share gave at the last control step.
     depth: GlidingValue,
     shimmer_set: GlidingValue,
-    edit: EditShare,
     edit_left: f64,
     /// How far it holds, from 0 to 1, and where it glides to.
     hold: f64,
@@ -212,11 +234,16 @@ pub(crate) struct TurningNetwork {
 }
 
 impl TurningNetwork {
+    /// A network of a tuning, every line as long as its line at full size, so that an edit of its size reads on from
+    /// the old one's sound.
     pub(crate) fn new(tuning: NetworkTuning, rate: f64) -> TurningNetwork {
         let lengths = line_lengths(tuning.size, rate);
+        let longest = line_lengths(FULL_SIZE, rate);
         let depth = tuning.motion_seconds * rate;
+        let exponent = exponent_of(tuning.decay_seconds, rate);
         let lines = std::array::from_fn(|index| {
-            NetworkLine::new(lengths[index], index, depth, exponent_of(tuning.decay_seconds, rate))
+            let length = LineLength { length: lengths[index], longest: longest[index] };
+            NetworkLine::new(length, index, depth, exponent)
         });
         let pairs = std::array::from_fn(|index| TurningPair::new(index as u64, &tuning, rate));
         let shifted = SHIFTED
@@ -234,7 +261,6 @@ impl TurningNetwork {
             rate,
             low_share,
             depth: GlidingValue::new(depth),
-            edit: EditShare::settled(rate / CONTROL as f64),
             edit_left: SETTLED,
             hold: 0.0,
             hold_target: 0.0,
@@ -287,23 +313,14 @@ impl TurningNetwork {
         self.settle();
     }
 
-    /// Take over another network's sound and motion whole where both are the same size, so that a setting moved while
-    /// it sounds makes no gap; the other is thrown away after. Its reads, turns and shimmer go on from where the
-    /// other's stood and ramp from there, their depth and share gliding from the other's; its shifters go on where
-    /// they shift alike; only its lines' losses stand at once at its own.
-    pub(crate) fn carry(&mut self, from: &mut TurningNetwork) {
-        if line_lengths(self.tuning.size, self.rate) != line_lengths(from.tuning.size, from.rate) {
-            return;
-        }
+    /// Take over another network's sound and motion whole, so that a setting moved while it sounds, its size among
+    /// them, makes no gap; the other is thrown away after. Each line's reads fade from the other's lengths to its own
+    /// and its losses glide from the other's, as the edit's move, as much as is left of the other's, runs out; its
+    /// turns and shimmer go on from where the other's stood and ramp from there, their depth and share gliding from
+    /// the other's; its shifters go on where they shift alike.
+    pub(crate) fn carry(&mut self, from: &mut TurningNetwork, left: f64) {
         for (line, old) in self.lines.iter_mut().zip(from.lines.iter_mut()) {
-            std::mem::swap(&mut line.allpass, &mut old.allpass);
-            std::mem::swap(&mut line.delay, &mut old.delay);
-            if let (Some(read), Some(old_read)) = (line.read.as_mut(), old.read.as_ref()) {
-                read.wander.carry(&old_read.wander);
-                (read.place, read.step, read.last) = (old_read.place, old_read.step, old_read.last);
-            }
-            line.damped = old.damped;
-            line.low = old.low;
+            line.carry(old, left);
         }
         for (pair, old) in self.pairs.iter_mut().zip(&from.pairs) {
             pair.wander.carry(&old.wander);
@@ -320,13 +337,22 @@ impl TurningNetwork {
         self.shimmer_trim = from.shimmer_trim;
         (self.shimmer, self.shimmer_step) = (from.shimmer, from.shimmer_step);
         (self.countdown, self.energy) = (from.countdown, from.energy);
-        self.depth.glide_from(from.depth, from.edit_left);
-        self.shimmer_set.glide_from(from.shimmer_set, from.edit_left);
-        self.edit.start();
-        self.edit_left = self.edit.left();
-        let letting = 1.0 - self.hold;
+        self.depth.glide_from(from.depth, left);
+        self.shimmer_set.glide_from(from.shimmer_set, left);
+        self.edit_left = ALL_LEFT;
+        let losses = self.losses(self.edit_left);
         for line in self.lines.iter_mut() {
-            line.tune(letting, self.trim, self.tuning.high_decay_ratio);
+            line.tune(losses);
+        }
+    }
+
+    /// What its lines' losses stand at now, with an edit's move left as given.
+    fn losses(&self, edit_left: f64) -> LineLosses {
+        LineLosses {
+            letting: 1.0 - self.hold,
+            trim: self.trim,
+            high_ratio: self.tuning.high_decay_ratio,
+            edit_left,
         }
     }
 
@@ -344,18 +370,20 @@ impl TurningNetwork {
         self.energy = 0.0;
     }
 
-    /// One sample: each side's sound fed in, and what the network sounds on each side.
+    /// One sample: each side's sound fed in, and what the network sounds on each side, with an edit's move left as
+    /// the sound's edit share gives it.
     #[inline]
-    pub(crate) fn process(&mut self, left: f64, right: f64) -> (f64, f64) {
+    pub(crate) fn process(&mut self, left: f64, right: f64, edit_left: f64) -> (f64, f64) {
         if self.countdown == 0 {
+            self.edit_left = edit_left;
             self.control();
         }
         self.countdown -= 1;
         let mut values = [0.0; LINES];
         let (mut heard_left, mut heard_right) = (0.0, 0.0);
         for (index, line) in self.lines.iter_mut().enumerate() {
-            let out = line.output();
-            let heard = out + line.delay.at(line.inside);
+            let out = line.output(edit_left);
+            let heard = out + line.inside.at(&line.delay, 0, edit_left);
             heard_left += heard * LEFT_SIGNS[index];
             heard_right += heard * RIGHT_SIGNS[index];
             self.energy += out * out;
@@ -378,7 +406,7 @@ impl TurningNetwork {
         }
         for (index, line) in self.lines.iter_mut().enumerate() {
             let fed = if index.is_multiple_of(SIDES) { left } else { right };
-            line.write(guarded(values[index] + fed * FEED));
+            line.write(guarded(values[index] + fed * FEED), edit_left);
         }
         (heard_left, heard_right)
     }
@@ -393,9 +421,6 @@ impl TurningNetwork {
             self.reset();
         }
         self.govern(mean);
-        if self.edit.is_moving() {
-            self.edit_left = self.edit.next_left();
-        }
         let glide = CONTROL as f64 / (HOLD_SECONDS * self.rate);
         self.hold = if self.hold < self.hold_target {
             (self.hold + glide).min(self.hold_target)
@@ -421,15 +446,15 @@ impl TurningNetwork {
 
     /// Work out the next control step's values and each sample's ramp toward them.
     fn ramp(&mut self) {
-        let letting = 1.0 - self.hold;
+        let losses = self.losses(self.edit_left);
+        let letting = losses.letting;
         let samples = CONTROL as f64;
+        let depth = self.depth.value(self.edit_left);
         for line in self.lines.iter_mut() {
-            line.tune(letting, self.trim, self.tuning.high_decay_ratio);
+            line.tune(losses);
             if let Some(read) = line.read.as_mut() {
                 read.wander.advance(samples * letting);
-                let depth = self.depth.value(self.edit_left);
-                let target = read_place(line.length, depth, read.wander.value());
-                read.step = (target - read.place) / samples;
+                read.aim(depth, samples, self.edit_left);
             }
         }
         for pair in self.pairs.iter_mut() {
@@ -444,13 +469,13 @@ impl TurningNetwork {
 
     /// Stand at once where the ramps lead, as a network does when it is built.
     fn settle(&mut self) {
-        let letting = 1.0 - self.hold;
+        let losses = self.losses(SETTLED);
+        let letting = losses.letting;
+        let depth = self.depth.value(SETTLED);
         for line in self.lines.iter_mut() {
-            line.tune(letting, self.trim, self.tuning.high_decay_ratio);
+            line.tune(losses);
             if let Some(read) = line.read.as_mut() {
-                read.place =
-                    read_place(line.length, self.depth.value(SETTLED), read.wander.value());
-                read.step = 0.0;
+                read.now.stand(depth, read.wander.value());
             }
         }
         for pair in self.pairs.iter_mut() {
@@ -533,23 +558,46 @@ fn mix_hadamard(values: &mut [f64; LINES]) {
     }
 }
 
+/// What every line's losses are worked out from: the share it lets go (one dies away as set, none holds), the
+/// governor's trim, the highs' decay ratio, and an edit's move left.
+#[derive(Clone, Copy)]
+struct LineLosses {
+    letting: f64,
+    trim: f64,
+    high_ratio: f64,
+    edit_left: f64,
+}
+
+/// A line's length at its size and at full size, in samples, its delay's room built for the longer.
+#[derive(Clone, Copy)]
+struct LineLength {
+    length: usize,
+    longest: usize,
+}
+
 impl NetworkLine {
     /// A line of a length, in its place, its read wandering up to a depth, at the exponent of a sample's trip.
-    fn new(length: usize, index: usize, depth: f64, sample_exponent: f64) -> NetworkLine {
-        let allpass_length = ((length as f64 * ALLPASS_SHARE) as usize).max(1);
+    fn new(length: LineLength, index: usize, depth: f64, sample_exponent: f64) -> NetworkLine {
+        let allpass_of = |length: usize| ((length as f64 * ALLPASS_SHARE) as usize).max(1);
+        let allpass_length = allpass_of(length.length);
         let read = MOVING[index].then(|| MovingRead {
             wander: Wander::new(0, 0.0, 1.0),
-            place: read_place(length, depth, 0.0),
-            step: 0.0,
-            last: 0.0,
+            now: InterpolatedRead::new(length.length, depth, 0.0),
+            old: None,
         });
+        let inside = ((length.length as f64 * INSIDE_SHARES[index]) as usize).max(1);
         NetworkLine {
-            allpass: RotatingAllpass::new(allpass_length, ALLPASS_COEFFICIENT),
-            delay: DelayLine::new(length),
-            length,
-            inside: ((length as f64 * INSIDE_SHARES[index]) as usize).max(1),
+            allpass: RotatingAllpass::new(
+                allpass_length,
+                allpass_of(length.longest),
+                ALLPASS_COEFFICIENT,
+            ),
+            delay: DelayLine::new(length.longest.max(length.length)),
+            length: length.length,
+            end: ReadPoint::new(length.length - 1),
+            inside: ReadPoint::new(inside),
             read,
-            exponent: sample_exponent * (length + allpass_length) as f64,
+            exponent: GlidingValue::new(sample_exponent * (length.length + allpass_length) as f64),
             gain: 1.0,
             damping_pole: 0.0,
             low_cut: 0.0,
@@ -558,41 +606,49 @@ impl NetworkLine {
         }
     }
 
+    /// Go on from the line an edit replaces: its sound taken over, its end, inside and moving reads fading from the
+    /// old one's lengths, and its losses gliding from the old one's, as the edit's move runs out.
+    fn carry(&mut self, old: &mut NetworkLine, left: f64) {
+        self.allpass.carry(&mut old.allpass, left);
+        self.delay.carry(&mut old.delay);
+        self.end.glide_from(old.end, left);
+        self.inside.glide_from(old.inside, left);
+        self.exponent.glide_from(old.exponent, left);
+        if let (Some(read), Some(old_read)) = (self.read.as_mut(), old.read.as_ref()) {
+            read.carry(old_read, left);
+        }
+        self.damped = old.damped;
+        self.low = old.low;
+    }
+
     fn reset(&mut self) {
         self.allpass.reset();
         self.delay.reset();
         self.damped = 0.0;
         self.low = 0.0;
         if let Some(read) = self.read.as_mut() {
-            read.last = 0.0;
+            read.now.last = 0.0;
+            read.old = None;
         }
     }
 
-    /// Its losses at a share of letting go (one dies away as set, none holds), the governor's trim and the highs'
-    /// decay ratio: its gain from its trip at the decay, its highs' pole so that its gain at the top is the gain of a
-    /// decay that ratio long, and its lows' shelf likewise (EFFECTS_RESEARCH.md, 7.7).
-    fn tune(&mut self, letting: f64, trim: f64, high_ratio: f64) {
-        let exponent = self.exponent * letting;
-        self.gain = exponent.exp() * trim;
-        let top = (exponent * (1.0 / high_ratio - 1.0)).exp();
+    /// Its losses as the network's stand: its gain from its trip at the decay, its highs' pole so that its gain at the
+    /// top is the gain of a decay the highs' ratio long, and its lows' shelf likewise (EFFECTS_RESEARCH.md, 7.7).
+    fn tune(&mut self, losses: LineLosses) {
+        let exponent = self.exponent.value(losses.edit_left) * losses.letting;
+        self.gain = exponent.exp() * losses.trim;
+        let top = (exponent * (1.0 / losses.high_ratio - 1.0)).exp();
         self.damping_pole = (1.0 - top) / (1.0 + top);
         self.low_cut = 1.0 - (exponent * (1.0 / LOW_DECAY_RATIO - 1.0)).exp();
     }
 
-    /// What comes out of the line's end, or its wandering place.
+    /// What comes out of the line's end, or its wandering place, with an edit's move left as given.
     #[inline]
-    fn output(&mut self) -> f64 {
-        let Some(read) = self.read.as_mut() else {
-            return self.delay.at(self.length - 1);
-        };
-        read.place += read.step;
-        let whole = read.place.floor() as usize - 1;
-        let share = read.place - whole as f64;
-        let coefficient = (1.0 - share) / (1.0 + share);
-        let out =
-            coefficient * self.delay.at(whole) + self.delay.at(whole + 1) - coefficient * read.last;
-        read.last = flushed(out);
-        read.last
+    fn output(&mut self, edit_left: f64) -> f64 {
+        match self.read.as_mut() {
+            Some(read) => read.output(&self.delay, edit_left),
+            None => self.end.at(&self.delay, 0, edit_left),
+        }
     }
 
     /// What the line hands on: its highs damped, its gain, and its lows shelved.
@@ -605,9 +661,76 @@ impl NetworkLine {
     }
 
     #[inline]
-    fn write(&mut self, value: f64) {
-        let spread = self.allpass.process(value);
+    fn write(&mut self, value: f64, edit_left: f64) {
+        let spread = self.allpass.process(value, edit_left);
         self.delay.push(spread);
+    }
+}
+
+impl MovingRead {
+    /// Go on from the read an edit replaces: its wander carried; at the old one's length its read too, else the old
+    /// read, the one it faded from where most of its move was left, fading out from where it stands.
+    fn carry(&mut self, old: &MovingRead, left: f64) {
+        self.wander.carry(&old.wander);
+        let length = self.now.length;
+        if old.now.length == length {
+            self.now = old.now;
+            self.old = old.old.filter(|_| left > MOSTLY_LEFT);
+            return;
+        }
+        self.old = Some(old.old.filter(|_| left > MOSTLY_LEFT).unwrap_or(old.now));
+    }
+
+    /// Aim its reads at the next control step's places: its own at its depth and wander, and the old one, while an
+    /// edit's move is left, at the same by the old length.
+    fn aim(&mut self, depth: f64, samples: f64, edit_left: f64) {
+        let wander = self.wander.value();
+        self.now.aim(depth, wander, samples);
+        if edit_left == SETTLED {
+            self.old = None;
+        }
+        if let Some(old) = self.old.as_mut() {
+            old.aim(depth, wander, samples);
+        }
+    }
+
+    /// What it reads, faded from the old read as much as an edit's move is left.
+    #[inline]
+    fn output(&mut self, line: &DelayLine, edit_left: f64) -> f64 {
+        let own = self.now.read(line);
+        match self.old.as_mut() {
+            Some(old) => own + (old.read(line) - own) * edit_left,
+            None => own,
+        }
+    }
+}
+
+impl InterpolatedRead {
+    /// A read by a line's length, standing where a depth and a wander place it.
+    fn new(length: usize, depth: f64, wander: f64) -> InterpolatedRead {
+        InterpolatedRead { length, place: read_place(length, depth, wander), step: 0.0, last: 0.0 }
+    }
+
+    /// Stand at once where a depth and a wander place it.
+    fn stand(&mut self, depth: f64, wander: f64) {
+        self.place = read_place(self.length, depth, wander);
+        self.step = 0.0;
+    }
+
+    /// Move each sample toward where a depth and a wander place it, there in a number of samples.
+    fn aim(&mut self, depth: f64, wander: f64, samples: f64) {
+        self.step = (read_place(self.length, depth, wander) - self.place) / samples;
+    }
+
+    #[inline]
+    fn read(&mut self, line: &DelayLine) -> f64 {
+        self.place += self.step;
+        let whole = self.place.floor() as usize - 1;
+        let share = self.place - whole as f64;
+        let coefficient = (1.0 - share) / (1.0 + share);
+        let out = coefficient * line.at(whole) + line.at(whole + 1) - coefficient * self.last;
+        self.last = flushed(out);
+        self.last
     }
 }
 
