@@ -1,7 +1,7 @@
 # Effects
 
-The FX tab has four effect slots, FX 1 and FX 2 above FX 3 and FX 4, applied
-in order from FX 1 to FX 4 to the whole instrument. Most effects have a Mix,
+The FX tab has four effect slots in one row, FX 1 to FX 4, applied in order
+from FX 1 to FX 4 to the whole instrument. Most effects have a Mix,
 which sets how much of the effect is heard. Every slot is empty by default.
 Each also has Bypass, at the foot of its box. When Bypass is on, the sound
 passes through to the next effect unchanged. It is off by default. Switching

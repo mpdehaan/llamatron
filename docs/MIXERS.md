@@ -20,7 +20,7 @@ four submixers feed the Master.
 | Character | The circuit that everything in the mixer passes through: Clean, Transistor or OTA. The default is Clean. See [Amp](synths/AMP.md). |
 | Drive, Amount | The chosen Character's own settings: Drive for Transistor and OTA, and Amount for Clean. |
 | Plays | The tracks whose instruments play into the submixer, three by name and a count of the rest. The Master has no Plays. |
-| FX 1 to FX 4 | Four effect slots, FX 1 and FX 2 above FX 3 and FX 4, as an instrument's FX tab has. A slot dragged onto another swaps places with it. See [Effects](synths/EFFECTS.md). |
+| FX 1 to FX 4 | Four effect slots in one row, as an instrument's FX tab has. A slot dragged onto another swaps places with it. See [Effects](synths/EFFECTS.md). |
 
 Each song has its own mixers. Nothing in a mixer moves with the Mod Matrix. MIDI
 instruments play on their own devices and are not mixed. FluidSynth plays dry,

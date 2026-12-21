@@ -44,8 +44,6 @@ use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab};
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
-/// How many effect blocks stand side by side in a row of them.
-const EFFECT_BLOCKS_A_ROW: usize = 2;
 
 /// An instrument's tabs by its key, a kit's voice of a number from 1 chosen: its settings; a built-in synth's parts, a
 /// kit's with no envelopes; a General MIDI player's voice and effects, as it plays its sounds itself. None where the set
@@ -231,8 +229,7 @@ impl SoundTabs<'_> {
         PageTab { top, block_rows: self.effect_block_rows(), ..PageTab::new(mixer.tab()) }
     }
 
-    /// The sound's effect blocks in rows of EFFECT_BLOCKS_A_ROW, FX 1 and FX 2 above FX 3 and FX 4 (3596 A), each
-    /// holding its effect's columns where it holds an effect.
+    /// The sound's effect blocks in one row, FX 1 to FX 4, each holding its effect's columns where it holds an effect.
     fn effect_block_rows(&self) -> Vec<Vec<PageBlock>> {
         let block = |number: usize| {
             let rows = SoundItemRef::<EffectBlock>::new(self.owner.clone(), number, &self.sound);
@@ -241,8 +238,7 @@ impl SoundTabs<'_> {
             let item = BlockItem { list: EFFECTS, number, rows: rows.shared(), is_chosen };
             self.item_block(&EffectBlock::block(), item)
         };
-        let blocks: Vec<PageBlock> = (1..=EFFECT_BLOCKS).map(block).collect();
-        blocks.chunks(EFFECT_BLOCKS_A_ROW).map(<[PageBlock]>::to_vec).collect()
+        vec![(1..=EFFECT_BLOCKS).map(block).collect()]
     }
 
     /// The block of an item of one of the sound's lists, as the item's object declares it: its heading filled with its

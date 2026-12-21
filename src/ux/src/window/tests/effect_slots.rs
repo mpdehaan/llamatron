@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The four effect slots of an instrument's FX tab and of a mixer's tab, as a person uses them: FX 1 and FX 2 above,
-//! FX 3 and FX 4 below; a slot dragged onto another takes its place, the two swapping, as one undo step.
+//! The four effect slots of an instrument's FX tab and of a mixer's tab, as a person uses them: FX 1 to FX 4 in one
+//! row; a slot dragged onto another takes its place, the two swapping, as one undo step.
 
 use llamatron_model::addresses::effect_moves::EFFECT_BLOCKS;
 use llamatron_model::addresses::sound_addresses::SoundOwner;
@@ -22,13 +22,7 @@ use crate::window::tests::choose;
 /// The effects the tests put in slots, as their pickers show them, and what an empty slot shows.
 const CHORUS: &str = "Chorus";
 const ECHOES: &str = "MultiTap";
-const SHELF_EQ: &str = "Shelf EQ";
-/// The Shelf EQ's second column and its last field.
-const HIGH_SHELF: &str = "HIGH SHELF";
-const SLOPE: &str = "Slope";
 const EMPTY: &str = "(empty)";
-/// How many slots stand side by side in a row.
-const SLOTS_A_ROW: usize = 2;
 /// The slots the tests use, by their numbers from 1.
 const FIRST_SLOT: usize = 1;
 const SECOND_SLOT: usize = 2;
@@ -106,22 +100,21 @@ fn slot_rows(reader: &UiDescriptionReader) -> Vec<Vec<String>> {
     groups.iter().map(row).filter(|row: &Vec<String>| !row.is_empty()).collect()
 }
 
-/// Four slots stand two by two, FX 1 and FX 2 above FX 3 and FX 4.
-fn assert_two_by_two(reader: &UiDescriptionReader) {
+/// Four slots stand in one row, FX 1 to FX 4.
+fn assert_in_one_row(reader: &UiDescriptionReader) {
     let labels: Vec<String> = heads(reader).into_iter().map(|field| field.label).collect();
     assert_eq!(labels.len(), EFFECT_BLOCKS, "{labels:?}");
-    let rows: Vec<Vec<String>> = labels.chunks(SLOTS_A_ROW).map(<[String]>::to_vec).collect();
-    assert_eq!(slot_rows(reader), rows);
+    assert_eq!(slot_rows(reader), vec![labels]);
 }
 
-/// An instrument's FX tab shows its four slots two by two, those it never chose empty; and so does a mixer's tab.
+/// An instrument's FX tab shows its four slots in one row, those it never chose empty; and so does a mixer's tab.
 #[test]
-fn four_effect_slots_stand_two_by_two_on_an_instruments_fx_tab_and_a_mixers() {
+fn four_effect_slots_stand_in_one_row_on_an_instruments_fx_tab_and_a_mixers() {
     let reader = on_instruments_fx_tab();
-    assert_two_by_two(&reader);
+    assert_in_one_row(&reader);
     assert_eq!(held(&reader, EFFECT_BLOCKS), EMPTY, "the last slot starts empty");
     let reader = on_first_mixer();
-    assert_two_by_two(&reader);
+    assert_in_one_row(&reader);
 }
 
 /// FX 1's Chorus dragged onto FX 3 shows the Chorus on the pointer, FX 1 as where it came from and FX 3 outlined; let
@@ -214,36 +207,4 @@ fn a_slot_let_go_on_itself_or_put_back_changes_nothing_and_an_empty_slot_carries
     let empty = slot(&reader, SECOND_SLOT);
     reader.carry_place(&empty, &third).expect("both slots are shown");
     assert!(reader.dragged().is_none(), "an empty slot carries nothing");
-}
-
-/// The slot whose block the cursor stands in, by its number from 1; none off every slot.
-fn cursor_slot(reader: &UiDescriptionReader) -> Option<usize> {
-    reader.cursor()?.effect_block().map(|(_, number)| number)
-}
-
-/// With a wide Shelf EQ in FX 1, so that FX 4 stands under it, Up from FX 4 goes to FX 2, the slot above it in the
-/// grid, and Down from there comes back to FX 4; Down from the Shelf EQ's HIGH SHELF column does not cross to FX 3.
-#[test]
-fn up_and_down_cross_between_the_slots_above_and_below_each_other() {
-    let mut reader = on_instruments_fx_tab();
-    choose_effect(&mut reader, FIRST_SLOT, SHELF_EQ);
-    choose_effect(&mut reader, SECOND_SLOT, CHORUS);
-    let fourth = slot(&reader, EFFECT_BLOCKS);
-    assert!(reader.click_place(&fourth, UiClickCount::Single), "FX 4 is shown");
-    reader.press(Key::Escape);
-    reader.press(Key::Up);
-    assert_eq!(cursor_slot(&reader), Some(SECOND_SLOT), "Up from FX 4 reaches FX 2");
-    reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(fourth), "Down comes back to FX 4");
-    let high_slope = reader.field_place(Some(HIGH_SHELF), SLOPE);
-    assert!(reader.click_place(&high_slope, UiClickCount::Single), "the high shelf is shown");
-    if reader.subwindow().is_some() {
-        reader.press(Key::Escape);
-    }
-    reader.press(Key::Down);
-    assert_ne!(
-        cursor_slot(&reader),
-        Some(THIRD_SLOT),
-        "a slot's further column does not cross down"
-    );
 }
