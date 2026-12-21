@@ -1076,7 +1076,9 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     let on_glass = walk.keys_cursor();
     walk.tour
         .expect(on_glass.foot.is_none(), format!("Right from the foot's last stays {on_glass:?}"));
-    walk.tour.press(&[LEFT]);
+    // The pattern's page shown opens on its first drawing, the cursor on its first note, from which Left goes along the
+    // steps to the first and on off the glass.
+    walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
     let again = walk.keys_cursor().foot;
     walk.tour.expect(again.is_some(), "Left from the glass's edge comes back to the foot");
     walk.tour.press(&[UP]);

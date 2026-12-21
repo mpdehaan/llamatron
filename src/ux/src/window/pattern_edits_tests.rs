@@ -17,7 +17,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
+use llamatron_strings::labels::{MungeLabel, MungeTabLabel, MSG_DETAILS_TAB};
 
 use super::*;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, UNDO_KEY, WIZARD_SEED};
@@ -281,6 +281,7 @@ fn munges_clear_all_takes_away_every_note_and_keeps_the_patterns_length() {
     };
     let before = pattern(&reader);
     assert!(!note_steps(&before).is_empty(), "the pattern has notes");
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
     reader.press(MUNGE_KEY);
     assert!(reader.click_subwindow_tab(MungeTabLabel::CLEAR), "Munge has a Clear tab");
     assert!(reader.click_subwindow_row(MungeLabel::CLEAR_ALL), "{:?}", reader.subwindow_rows());

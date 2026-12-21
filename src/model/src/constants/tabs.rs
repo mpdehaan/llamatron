@@ -63,7 +63,7 @@ pub const MORE_GENERATORS: TabName =
 pub const PATTERNS: TabName =
     TabName::new("patterns", labels::MSG_PATTERNS_LABEL).with_icon(Icon::Table);
 
-/// The tabs of a pattern's page that draw it, after its own Details.
+/// The tabs of a pattern's page that draw it, before its own Details.
 pub const KIT: TabName = TabName::new("kit", MSG_WINDOW_KIT_TAB).with_icon(Icon::Steelpan);
 pub const ROLL: TabName = TabName::new("roll", MSG_WINDOW_ROLL_TAB).with_icon(Icon::Keyboard);
 pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB).with_icon(Icon::Grid);

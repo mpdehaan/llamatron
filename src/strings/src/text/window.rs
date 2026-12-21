@@ -164,7 +164,7 @@ pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "INSTRUMENT:";
 pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "{kind}:";
 /// The last row of the set's page's choice of the current song, which adds a song.
 pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
-/// The tabs of a pattern's page after its Details, each where it applies: a kit's grid, the piano roll and the steps.
+/// The tabs of a pattern's page before its Details, each where it applies: a kit's grid, the piano roll and the steps.
 pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
 pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
 pub const MSG_WINDOW_GRID_TAB: &str = "Grid";

@@ -22,8 +22,9 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_GROUPING_LABEL,
-    MSG_NAME_LABEL, MSG_STEP_HEADING, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL,
+    PageName, MSG_DETAILS_TAB, MSG_DIRECTION_LABEL, MSG_ENTRY_SIZE_LABEL, MSG_FADES_TAB,
+    MSG_GROUPING_LABEL, MSG_NAME_LABEL, MSG_STEP_HEADING, MSG_STEP_SIZE_LABEL,
+    MSG_TIME_SIGNATURE_LABEL,
 };
 use llamatron_strings::text::window::{
     MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
@@ -68,12 +69,31 @@ fn melodic_pattern(document: &Document) -> String {
     names.into_iter().find(is_melodic).expect("a melodic pattern")
 }
 
-/// A pattern's page opens on Details, its name and its size first, then its settings.
+/// Every pattern's page, of every kind the song holds, opens on the first of the tabs it is drawn on, those tabs
+/// first, then Details, then Fades last: a melodic pattern's Roll, Grid, Details, Fades.
+#[test]
+fn a_patterns_page_opens_on_its_first_drawing_with_details_after_its_drawings() {
+    let document = wizard_song();
+    let drawings = [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB];
+    for name in document.setlist().names_of(SetSectionWords::PATTERNS) {
+        let reader = on_pattern(&name);
+        let titles = reader.tab_titles();
+        let drawn: Vec<&str> =
+            titles.iter().map(String::as_str).filter(|title| drawings.contains(title)).collect();
+        assert!(!drawn.is_empty(), "{name} is drawn on a tab");
+        let order = [drawn.as_slice(), &[MSG_DETAILS_TAB, MSG_FADES_TAB]].concat();
+        assert_eq!(titles, order, "{name}'s tabs");
+        assert_eq!(reader.chosen_tab(), Some(drawn[0]), "{name} opens on its first drawing");
+    }
+}
+
+/// A pattern's Details show its name and its size first, then its settings.
 #[test]
 fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
     let document = wizard_song();
     let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
-    let reader = on_pattern(&name);
+    let mut reader = on_pattern(&name);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
     let pattern = document.setlist().pattern(&name).expect("the set's pattern");
     let labels: Vec<String> =
         reader.details().expect("a page").fields().map(|field| field.label.clone()).collect();
@@ -90,6 +110,7 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     let document = wizard_song();
     let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
     let steps = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
     assert!(reader.move_to(ActionTitle::SIZE));
     reader.press(Key::Character(']'));
@@ -505,6 +526,7 @@ fn a_pattern_in_the_songs_time_signature_takes_the_songs_grouping() {
     let (signature, grouping) = SONG_METER;
     let in_song_meter = |song: &mut Song| set_meter(song, signature, Some(grouping));
     let mut reader = on_one_bar_patterns(in_song_meter, |_| {}, SONG_GROUPING_CASE.bar_steps);
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
     let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
     let source = Some(InheritedFrom::Song.source_text());
     assert_eq!((field.value_text.as_str(), field.source_text.clone()), (grouping, source));
@@ -524,6 +546,7 @@ fn a_pattern_in_its_own_time_signature_plays_its_own_grouping_or_its_meters_usua
         let field = reader.field(MSG_GROUPING_LABEL).expect("Details's Grouping");
         (field.value_text.clone(), field.source_text.clone())
     };
+    assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));
     assert_eq!(shown(&reader), ("3+2".to_string(), None));
     assert!(views_held_to(&mut reader, &usual) > 0);
     assert!(reader.click(MSG_DETAILS_TAB, UiClickCount::Single));

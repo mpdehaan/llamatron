@@ -11,6 +11,7 @@ use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
@@ -262,8 +263,10 @@ fn page_problems(
         let column = details.groups.first()?.columns.first()?;
         Some(Focus::Field(column.fields.first()?.id()?.clone()))
     };
-    let chosen = details.chosen_tab().and_then(|tab| tab.name).map(Focus::Tab);
-    let first = chosen.or_else(first_field);
+    let chosen = details.chosen_tab().and_then(|tab| tab.name);
+    // A pattern's page that opens on a tab it is drawn on puts the cursor in the drawing.
+    let drawing = chosen.filter(|tab| is_pattern_drawing(*tab)).map(|_| Focus::GridCell);
+    let first = drawing.or(chosen.map(Focus::Tab)).or_else(first_field);
     if first.is_some() && reader.cursor() != first {
         problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
     }

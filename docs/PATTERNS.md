@@ -55,10 +55,11 @@ track. A drum pattern is made on Arrange, from a drum track's empty cell.
 ## Pattern Page
 
 The path above the page names the pattern, such as
-`ARRANGE > PATTERN: bounce`, and a kit pattern's also counts its voices. The first tab, Details, holds the
-pattern's settings. The next tabs show its steps, by the pattern's
-[kind](#pattern-kinds), and the last holds its [Fades](#fades). `Tab`, or a
-click on a tab, shows the next.
+`ARRANGE > PATTERN: bounce`, and a kit pattern's also counts its voices. The
+first tabs show the pattern's steps, by its [kind](#pattern-kinds), and the
+page opens on the first of them. The next tab, Details, holds the pattern's
+settings, and the last holds its [Fades](#fades). `Tab`, or a click on a tab,
+shows the next.
 
 | Setting on Details | What it does |
 | --- | --- |
@@ -123,9 +124,9 @@ kind cannot be changed.
 
 | Kind | What it plays | Its tabs |
 | --- | --- | --- |
-| Melodic | Notes and chords of a scale | Details, [Roll](#piano-roll), [Grid](#grid), [Fades](#fades) |
-| Drum voice | One drum, whose notes tune it | Details, [Grid](#grid), [Fades](#fades) |
-| Drum kit | All the drums of a kit | Details, [Kit](#kit-grid), [Fades](#fades) |
+| Melodic | Notes and chords of a scale | [Roll](#piano-roll), [Grid](#grid), Details, [Fades](#fades) |
+| Drum voice | One drum, whose notes tune it | [Grid](#grid), Details, [Fades](#fades) |
+| Drum kit | All the drums of a kit | [Kit](#kit-grid), Details, [Fades](#fades) |
 
 A pattern made from a clip is of its track's kind.
 

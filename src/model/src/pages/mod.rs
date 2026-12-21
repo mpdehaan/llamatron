@@ -148,14 +148,14 @@ pub static DRAW_PAGE: Page = Page::new(
     &[TabSource::Own(PageTab::all_placed::<Draw, ()>)],
 );
 
-/// A pattern's, which its row of the sidebar's Patterns opens: its name above its Details, then the tabs it is drawn on,
-/// then its Fades.
+/// A pattern's, which its row of the sidebar's Patterns opens on the first: the tabs it is drawn on, then its name above
+/// its Details, then its Fades.
 pub static PATTERN_PAGE: Page = Page::new(
     PageStripe { group: PageGroup::Patterns, caption: PageCaption::Filled(pattern_caption) },
     PageHead::Name,
     &[
-        TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
         TabSource::Drawings(TabDrawings { names: pattern_drawings, lines: pattern_lines }),
+        TabSource::Own(PageTab::all_placed::<Pattern, PatternContext<'static>>),
         TabSource::OwnTab(OwnTab {
             placed: PageTab::all_placed::<Pattern, PatternContext<'static>>,
             name: tabs::FADES,
@@ -249,7 +249,7 @@ fn pattern_caption(object: &PageObject, scope: ReadScope<'_>) -> Option<Caption>
     Some(Caption::new(MSG_WINDOW_DRUM_KIT_PATTERN_CAPTION, name).with_after(voices))
 }
 
-/// The tabs a pattern is drawn on after its Details: a kit's grid on a kit pattern, the piano roll and the steps on a
+/// The tabs a pattern is drawn on, before its Details: a kit's grid on a kit pattern, the piano roll and the steps on a
 /// melodic one, the steps alone on a drum's; none for another object.
 fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabName] {
     match pattern_kind(object, scope) {
@@ -260,9 +260,12 @@ fn pattern_drawings(object: &PageObject, scope: ReadScope<'_>) -> &'static [TabN
     }
 }
 
+/// The tabs of a pattern's page it is drawn on, rather than its settings.
+pub const PATTERN_DRAWINGS: [TabName; 3] = [tabs::KIT, tabs::ROLL, tabs::GRID];
+
 /// Whether a tab of a pattern's page is one the pattern is drawn on, rather than one of its settings.
 pub fn is_pattern_drawing(tab: TabName) -> bool {
-    [tabs::KIT, tabs::ROLL, tabs::GRID].contains(&tab)
+    PATTERN_DRAWINGS.contains(&tab)
 }
 
 /// The lines of fields over a pattern's drawing, in the order the text UI's header stood (3257, 3411): Step size, Kind

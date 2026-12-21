@@ -79,12 +79,12 @@ fn a_scenes_velocity_tab_shows_no_remark() {
     assert!(!reader.details_text().contains(MSG_FADES_REMARK), "{}", reader.details_text());
 }
 
-/// A melodic pattern's page shows Fades last, after the tabs it is drawn on, each fade with its Apply under its Over,
-/// and the remark under them.
+/// A melodic pattern's page shows Fades last, after the tabs it is drawn on and its Details, each fade with its Apply
+/// under its Over, and the remark under them.
 #[test]
 fn a_patterns_fades_tab_stands_last_with_apply_and_its_remark() {
     let mut reader = on_pattern_page();
-    let tabs = [MSG_DETAILS_TAB, MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_FADES_TAB];
+    let tabs = [MSG_WINDOW_ROLL_TAB, MSG_WINDOW_GRID_TAB, MSG_DETAILS_TAB, MSG_FADES_TAB];
     assert_eq!(reader.tab_titles(), tabs);
     assert!(reader.click(MSG_FADES_TAB, UiClickCount::Single));
     assert_eq!(column_labels(&reader, MSG_FADE_IN_HEADING), PATTERN_PARTS);

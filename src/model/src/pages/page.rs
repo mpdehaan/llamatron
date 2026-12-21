@@ -74,12 +74,20 @@ impl Page {
         self.tabs.iter().flat_map(|source| source.tab_names(object, scope, &later)).collect()
     }
 
-    /// The page's tabs for an object as it stands, in order, its name above the first where the page shows it there.
+    /// The page's tabs for an object as it stands, in order, its name above the first tab that is not a drawing of it
+    /// where the page shows it there.
     pub fn tabs(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<PageTab> {
         let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
-        let mut tabs: Vec<PageTab> =
-            self.tabs.iter().flat_map(|source| source.tabs(object, scope, &later)).collect();
-        if let (PageHead::Name, Some(first)) = (self.head, tabs.first_mut()) {
+        let mut tabs = Vec::new();
+        let mut first_shown = None;
+        for source in self.tabs {
+            if first_shown.is_none() && !matches!(source, TabSource::Drawings(_)) {
+                first_shown = Some(tabs.len());
+            }
+            tabs.extend(source.tabs(object, scope, &later));
+        }
+        let first_shown = first_shown.and_then(|place| tabs.get_mut(place));
+        if let (PageHead::Name, Some(first)) = (self.head, first_shown) {
             first.head = object.own_name(scope).map(TabHead::Name);
         }
         tabs
@@ -162,7 +170,8 @@ pub enum PageGroup {
     Set,
 }
 
-/// What stands above a page's first tab: nothing, or the object's own name, typed in a field of its own.
+/// What stands above a page's first tab that is not a drawing of its object: nothing, or the object's own name, typed in
+/// a field of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageHead {
     Nothing,

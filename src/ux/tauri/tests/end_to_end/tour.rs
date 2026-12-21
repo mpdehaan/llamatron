@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::PATTERN_DRAWINGS;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
 use llamatron_ux::window::glass::UiGlassColor;
 use llamatron_ux::window::targets::UiTargetId;
@@ -120,6 +121,18 @@ impl UiTour {
         for place in reached.stuck {
             self.fault(format!("the arrows do not lead back from {place}"));
         }
+    }
+
+    /// Every control reached by the arrows from where the page's cursor opened; on a pattern's page, which opens in the
+    /// drawing of its first tab, whose keys its kind decides (2935 A), from its first tab of settings.
+    fn reach_from_settings(&mut self, opened: &UiStopReport) {
+        let is_drawing = |title: &String| PATTERN_DRAWINGS.iter().any(|tab| tab.label() == *title);
+        if opened.shown.chosen.as_ref().is_some_and(is_drawing) {
+            if let Some(settings) = opened.tabs.iter().find(|tab| !is_drawing(tab)) {
+                self.click(settings);
+            }
+        }
+        self.reach();
     }
 
     /// The page's answer to one step.
@@ -297,7 +310,7 @@ impl UiTour {
     /// steps' sections each opened and closed.
     fn walk_whole(&mut self, name: &str, opened: &UiStopReport) {
         self.save_picture(name);
-        self.reach();
+        self.reach_from_settings(opened);
         let kind = kind_of(opened);
         if opened.sides.is_empty() {
             self.walk_tabs(&kind, opened);
