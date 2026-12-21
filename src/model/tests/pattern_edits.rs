@@ -8,7 +8,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::addresses::PatternRef;
@@ -200,15 +199,20 @@ fn a_velocity_stepped_or_typed_on_a_step_with_no_hit_puts_one_with_that_velocity
 }
 
 #[test]
-fn a_lane_number_typed_outside_its_range_is_refused_and_one_inside_is_written() {
+fn a_lane_number_typed_outside_its_range_takes_its_nearer_end_and_a_word_is_refused() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
     apply(&mut set, &PUT_OR_TAKE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
-    let typed = |number: i64| vec![Answer::Text(number.to_string())];
-    let too_loud = MAX_VELOCITY + 1;
-    let refused = apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(too_loud));
-    assert!(refused.is_err(), "{too_loud} is past the lane's range");
-    apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(MAX_VELOCITY)).expect(PUT);
-    assert_eq!(first_hit(&set).map(|hit| hit.velocity), Some(HitVelocity::Own(MAX_VELOCITY)));
+    let typed = |text: &str| vec![Answer::Text(text.to_string())];
+    let velocity = |set: &Setlist| first_hit(set).map(|hit| hit.velocity);
+    let (lowest, highest) = KitLane::Velocity.range();
+    for (past, end) in [(highest + 1, highest), (lowest - 1, lowest)] {
+        let answer = typed(&past.to_string());
+        apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), answer).expect(PUT);
+        assert_eq!(velocity(&set), Some(HitVelocity::Own(end)), "{past} takes {end}");
+    }
+    let word = "loud";
+    let refused = apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed(word));
+    assert!(refused.is_err(), "{word} is no number");
 }
 
 #[test]

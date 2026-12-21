@@ -92,7 +92,7 @@ impl Check {
     /// The answer a typed text gives; refused, in the words of what it must be, where it is not one.
     pub fn answer(&self, text: &str) -> Result<Answer, Refused> {
         match self {
-            Check::Whole(range) => range.whole(text, "").map(Answer::Number),
+            Check::Whole(range) => range.whole(text).map(Answer::Number),
             Check::Name | Check::Text => Ok(Answer::Text(text.to_string())),
         }
     }

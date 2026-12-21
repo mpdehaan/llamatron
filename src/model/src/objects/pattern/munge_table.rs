@@ -161,7 +161,7 @@ pub static MUNGES: [Munge; 38] = [
     Munge {
         asks: Asks::Number {
             title: messages::MSG_CLEAR_EVERY_PROMPT,
-            range: |target| up_to_steps(target, MIN_STEPS, errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE),
+            range: |target| up_to_steps(target, MIN_STEPS),
             first: no_first,
         },
         ..Munge::changing(MungeTab::Clear, MungeLabel::CLEAR_EVERY, |pattern, input, _| {
@@ -222,11 +222,7 @@ pub static MUNGES: [Munge; 38] = [
         ],
         asks: Asks::Number {
             title: messages::MSG_SPLIT_PROMPT,
-            range: |target| WholeRange {
-                lowest: MIN_ROLL,
-                highest: last_step(target),
-                refusal: errors::ERR_SPLIT_OUT_OF_RANGE,
-            },
+            range: |target| WholeRange { lowest: MIN_ROLL, highest: last_step(target) },
             first: |target| Some(SPLIT_STEPS.min(last_step(target))),
         },
         ..Munge::making(MungeTab::Splice, MungeLabel::SPLIT, split)
@@ -341,11 +337,7 @@ pub static MUNGES: [Munge; 38] = [
     Munge {
         asks: Asks::Number {
             title: messages::MSG_HUMANIZE_PROMPT,
-            range: |_| WholeRange {
-                lowest: MIN_VELOCITY,
-                highest: MAX_VELOCITY,
-                refusal: errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
-            },
+            range: |_| WholeRange { lowest: MIN_VELOCITY, highest: MAX_VELOCITY },
             first: no_first,
         },
         ..Munge::changing(
@@ -532,12 +524,12 @@ fn last_step(target: &WholePattern) -> i64 {
 }
 
 /// The numbers from a lowest to the pattern's count of steps.
-fn up_to_steps(target: &WholePattern, lowest: i64, refusal: &'static str) -> WholeRange {
-    WholeRange { lowest, highest: target.steps as i64, refusal }
+fn up_to_steps(target: &WholePattern, lowest: i64) -> WholeRange {
+    WholeRange { lowest, highest: target.steps as i64 }
 }
 
 fn roll_range(target: &WholePattern) -> WholeRange {
-    up_to_steps(target, MIN_ROLL, errors::ERR_ROLL_OUT_OF_RANGE)
+    up_to_steps(target, MIN_ROLL)
 }
 
 fn no_first(_: &WholePattern) -> Option<i64> {

@@ -185,7 +185,6 @@ mod tests {
     use llamatron_model::commands::dialog::{Answer, Check, ChoiceRow, Dialog};
     use llamatron_model::fields::field_edits::FieldEdit;
     use llamatron_model::fields::picker::FieldPicker;
-    use llamatron_strings::text::errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE;
 
     use super::DialogValues;
 
@@ -251,7 +250,7 @@ mod tests {
     }
 
     /// A dialog's box holds its first text and takes at most a name's characters where it asks a name; a text typed is
-    /// checked into the answer, a whole number out of its range refused.
+    /// checked into the answer, a whole number past either end of its range taking that end and a word refused.
     #[test]
     fn a_dialogs_box_holds_its_first_text_and_checks_what_is_typed() {
         let document = empty_set();
@@ -262,14 +261,19 @@ mod tests {
         assert_eq!(row.own.choice_text(), Some(first_text));
         assert_eq!(row.longest, Check::Name.longest());
         let (lowest, highest) = (1, 16);
-        let range = WholeRange { lowest, highest, refusal: ERR_MUNGE_NUMBER_OUT_OF_RANGE };
+        let range = WholeRange { lowest, highest };
         let number = Dialog::text_input(TITLE.to_string(), lowest.to_string(), Check::Whole(range));
         let mut values = DialogValues::of(&number);
         let typed = highest.to_string();
         let answer = values.answer(&number, FieldEdit::Type(&typed), document.setlist());
         assert_eq!(answer, Some(Ok(Answer::Number(highest))));
-        let past = (highest + 1).to_string();
-        let refused = values.answer(&number, FieldEdit::Type(&past), document.setlist());
-        assert!(matches!(refused, Some(Err(_))), "a number past the range is refused");
+        for (past, limit) in [(highest + 1, highest), (lowest - 1, lowest)] {
+            let typed = past.to_string();
+            let answer = values.answer(&number, FieldEdit::Type(&typed), document.setlist());
+            assert_eq!(answer, Some(Ok(Answer::Number(limit))), "{past} takes the nearer limit");
+        }
+        let word = "many";
+        let refused = values.answer(&number, FieldEdit::Type(word), document.setlist());
+        assert!(matches!(refused, Some(Err(_))), "a word is refused");
     }
 }

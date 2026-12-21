@@ -848,8 +848,7 @@ impl<'a> HasLayout<PatternContext<'a>> for Pattern {
 }
 
 /// The steps a pattern may have, as Size asks for them.
-pub const STEPS_RANGE: WholeRange =
-    WholeRange { lowest: MIN_STEPS, highest: MAX_STEPS, refusal: errors::ERR_STEPS_OUT_OF_RANGE };
+pub const STEPS_RANGE: WholeRange = WholeRange { lowest: MIN_STEPS, highest: MAX_STEPS };
 
 /// Size: the steps asked, the pattern's own in the box first, then whether to cut steps that hold anything.
 pub static SIZE: Operation =

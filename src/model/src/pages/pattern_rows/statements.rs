@@ -128,15 +128,11 @@ impl StatementQuestion {
         choices.iter().position(|choice| *choice == self.current).unwrap_or(0)
     }
 
-    /// The edit a number typed in answer makes; refused where it is no whole number or lies past the most a statement
-    /// takes either way.
+    /// The edit a number typed in answer makes, one past the most a statement takes either way taking that most;
+    /// refused where it is no whole number.
     pub fn typed(&self, text: &str) -> Result<RowEdit, Refused> {
-        let range = WholeRange {
-            lowest: -MAX_STATEMENT_NUMBER,
-            highest: MAX_STATEMENT_NUMBER,
-            refusal: errors::ERR_ROW_OUT_OF_RANGE,
-        };
-        let number = range.whole(text, &self.title)?;
+        let range = WholeRange { lowest: -MAX_STATEMENT_NUMBER, highest: MAX_STATEMENT_NUMBER };
+        let number = range.whole(text)?;
         Ok(self.change.with_value(Some(Data::whole(number))))
     }
 

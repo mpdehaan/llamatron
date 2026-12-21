@@ -6,7 +6,6 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
-use llamatron_strings::errors;
 
 use crate::addresses::scope::EditScope;
 use crate::commands::dialog::Answer;
@@ -70,8 +69,8 @@ pub static CLEAR_CHANCE: Operation = Operation::on_cell(|scope, request, _| {
     on_hit(scope, request, |hit, _| Ok(hit.map(|hit| Some(KitHit { chance: None, ..hit }))))
 });
 
-/// A number typed into the lane, answered as the request's text, written to the hit; refused where the text is no
-/// number of the lane's range.
+/// A number typed into the lane, answered as the request's text, written to the hit, one past the lane's range taking
+/// its nearer end; refused where the text is no whole number.
 pub static TYPE_HIT_NUMBER: Operation = Operation::on_cell(|scope, request, _| {
     let Some(Answer::Text(text)) = request.answers.first() else {
         return Ok(Outcome::default());
@@ -79,8 +78,7 @@ pub static TYPE_HIT_NUMBER: Operation = Operation::on_cell(|scope, request, _| {
     on_hit(scope, request, |hit, place| {
         let Some(hit) = place.lane.edited_hit(hit) else { return Ok(None) };
         let (lowest, highest) = place.lane.range();
-        let range = WholeRange { lowest, highest, refusal: errors::ERR_ROW_OUT_OF_RANGE };
-        let number = range.whole(text, &place.lane.label())?;
+        let number = WholeRange { lowest, highest }.whole(text)?;
         Ok(Some(Some(place.lane.with_number(hit, number))))
     })
 });

@@ -194,8 +194,8 @@ fn hit(window: &UiWindow) -> Option<KitHit> {
 }
 
 /// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane, empty for a hit at the Default
-/// velocity; a number in the lane's range is written to the hit as one undo step, and one outside it refused, the hit
-/// as it was.
+/// velocity; a number in the lane's range is written to the hit as one undo step, and one past either end of it takes
+/// that end, with no refusal.
 #[test]
 fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let mut window = on_kit();
@@ -213,13 +213,17 @@ fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     assert_eq!(title, KitLane::Velocity.title());
     assert_eq!(text_box.text, String::new(), "the hit has no velocity of its own");
     let (lowest, highest) = KitLane::Velocity.range();
-    type_and_answer(&mut window, &(highest + 1).to_string());
-    assert_eq!(hit(&window).expect("a hit").velocity, held, "a number past the lane is refused");
-    press(&mut window, &[Key::Enter]);
     type_and_answer(&mut window, &lowest.to_string());
     assert_eq!(hit(&window).expect("a hit").velocity, HitVelocity::Own(lowest));
     window.session.step_history(HistoryDirection::Undo);
     assert_eq!(hit(&window).expect("a hit").velocity, held, "the number is one undo step");
+    for (past, limit) in [(highest + 1, highest), (lowest - 1, lowest)] {
+        press(&mut window, &[Key::Enter]);
+        type_and_answer(&mut window, &past.to_string());
+        let velocity = hit(&window).expect("a hit").velocity;
+        assert_eq!(velocity, HitVelocity::Own(limit), "{past} takes the lane's nearer end");
+        assert!(!window.session.status().is_refusal, "{past} shows no refusal");
+    }
 }
 
 /// A hit put at the Default velocity under the cursor keeps the hard hit's box on its voice, the "?" of an inherited

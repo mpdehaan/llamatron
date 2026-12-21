@@ -10,28 +10,18 @@ use llamatron_strings::{errors, named};
 use crate::editing::plain::AsPlain as _;
 use crate::editing::refused::Refused;
 
-/// The whole numbers a box takes, between two bounds, one outside them refused in words that name them and a row.
+/// The whole numbers a box takes, between two bounds, one typed outside them taking the nearer bound, as a setting's
+/// field holds a value to its range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WholeRange {
     pub lowest: i64,
     pub highest: i64,
-    pub refusal: &'static str,
 }
 
 impl WholeRange {
-    /// The number a text typed stands for; refused where it is no whole number or lies outside the bounds, the
-    /// refusal naming a row where it names one.
-    pub fn whole(&self, text: &str, row: &str) -> Result<i64, Refused> {
-        let number = i64::typed(text)?;
-        if (self.lowest..=self.highest).contains(&number) {
-            return Ok(number);
-        }
-        let words = [
-            (fill::ROW, row.into()),
-            (fill::LOW, self.lowest.into()),
-            (fill::HIGH, self.highest.into()),
-        ];
-        Err(Refused::said(named(self.refusal, &words)))
+    /// The number a text typed stands for, held to the bounds; refused only where it is no whole number.
+    pub fn whole(&self, text: &str) -> Result<i64, Refused> {
+        Ok(i64::typed(text)?.clamp(self.lowest, self.highest))
     }
 }
 
@@ -43,4 +33,25 @@ pub fn typed_length(text: &str, longest: Rational) -> Result<Rational, Refused> 
         return Err(Refused::said(named(errors::ERR_LENGTH_OUT_OF_RANGE, &words)));
     }
     Ok(length)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WholeRange;
+
+    /// The bounds of the tests' box.
+    const RANGE: WholeRange = WholeRange { lowest: -3, highest: 12 };
+
+    /// A number inside the bounds is taken as typed, one past either bound takes that bound, and a word or a fraction
+    /// is refused.
+    #[test]
+    fn a_number_typed_past_either_bound_takes_that_bound_and_a_word_is_refused() {
+        let inside = 5;
+        assert_eq!(RANGE.whole(&inside.to_string()), Ok(inside));
+        assert_eq!(RANGE.whole(&(RANGE.highest + 1).to_string()), Ok(RANGE.highest));
+        assert_eq!(RANGE.whole(&(RANGE.lowest - 1).to_string()), Ok(RANGE.lowest));
+        let (word, fraction) = ("loud", "1.5");
+        assert!(RANGE.whole(word).is_err());
+        assert!(RANGE.whole(fraction).is_err());
+    }
 }

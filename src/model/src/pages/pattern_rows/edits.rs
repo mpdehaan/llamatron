@@ -113,17 +113,14 @@ impl ChoiceQuestion {
 }
 
 impl RowQuestion {
-    /// The edit a text typed in answer makes: the number or the length written to its row, or the statement's part;
-    /// refused where the text is no such number or length, or lies outside its bounds.
+    /// The edit a text typed in answer makes: the number written to its row, one past its bounds taking the nearer, or
+    /// the length, or the statement's part; refused where the text is no such number or length, or a length lies
+    /// outside its bounds.
     fn answer(&self, text: &str) -> Result<RowEdit, Refused> {
         match self {
             RowQuestion::Number(asked) => {
-                let range = WholeRange {
-                    lowest: asked.lowest,
-                    highest: asked.highest,
-                    refusal: errors::ERR_ROW_OUT_OF_RANGE,
-                };
-                let number = range.whole(text, row_label(&asked.row))?;
+                let range = WholeRange { lowest: asked.lowest, highest: asked.highest };
+                let number = range.whole(text)?;
                 let stored = Data::whole(number - asked.shown_offset);
                 let mut edit = RowEdit::write(&asked.row, Some(stored));
                 edit.rows.writes.extend(asked.alongside.iter().cloned());

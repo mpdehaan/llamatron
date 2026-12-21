@@ -62,6 +62,9 @@ const RIGHT_KEY: Key = Key::Right;
 const ENTER_KEY: Key = Key::Enter;
 const SPACE_KEY: Key = Key::Space;
 const MORE_KEY: Key = Key::Character(']');
+const LESS_KEY: Key = Key::Character('[');
+/// A number far past the end of any row's range either way.
+const FAR_PAST: i64 = 1_000_000;
 const LISTEN_KEY: Key = Key::Character('l');
 /// The note A's letter as the web engine sends it pressed alone.
 const NOTE_A: char = 'a';
@@ -382,6 +385,31 @@ fn a_number_is_typed_digit_by_digit_or_answered_in_its_box() {
     press(&mut window, &[ENTER_KEY]);
     type_and_answer(&mut window, &ANSWERED.to_string());
     assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(ANSWERED));
+}
+
+/// A number answered in a row's box past either end of the row's range takes that end, with no refusal: a step on
+/// out from it changes nothing more.
+#[test]
+fn a_number_answered_past_either_end_of_its_row_takes_that_end() {
+    let (mut window, name) = on_grid();
+    open_every_section(&mut window);
+    for _ in 0..MOST_ROWS {
+        if cursor_row(&window).0 == RowName::Row(PatternRowWords::VELOCITY) {
+            break;
+        }
+        press(&mut window, &[DOWN_KEY]);
+    }
+    let (_, step) = cursor_row(&window);
+    for (past, outward) in [(FAR_PAST, MORE_KEY), (-FAR_PAST, LESS_KEY)] {
+        press(&mut window, &[ENTER_KEY]);
+        type_and_answer(&mut window, &past.to_string());
+        assert!(!window.session.status().is_refusal, "{past} shows no refusal");
+        let taken = whole_at(&window, &name, PatternRowWords::VELOCITY, step);
+        assert!(taken.is_some_and(|taken| taken != past), "{past} is held to the row: {taken:?}");
+        press(&mut window, &[outward]);
+        let stepped = whole_at(&window, &name, PatternRowWords::VELOCITY, step);
+        assert_eq!(stepped, taken, "{past} took the end of the row's range");
+    }
 }
 
 /// The cells the Grid draws inherited, in its pinned rows and in every section, each a step showing the velocity its
