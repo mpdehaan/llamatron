@@ -13,7 +13,7 @@ mod global_tab;
 mod head_fields;
 mod home;
 mod import_midi;
-mod instrument_side;
+mod instrument_page;
 mod keyswitch_map;
 mod listening;
 mod live_edits;

@@ -18,7 +18,7 @@ pub mod field_edit;
 pub mod glass;
 mod home;
 pub mod input;
-pub mod instrument_side;
+pub mod instrument_page;
 pub mod keyboard_keys;
 pub mod kit_keys;
 mod legend;
