@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::{Availability, CommandContext, Fact};
 use llamatron_model::commands::bars::{Bar, ITEM_EDITS, SIDEBAR_FOOT};
 use llamatron_model::commands::command::Command;
@@ -28,6 +29,15 @@ struct UiItemEdits<'a> {
     offers: &'a dyn Fn(ListActionKind) -> bool,
 }
 
+/// What the sidebar's foot's buttons are worked out from besides the set: the facts of where the person is, the item
+/// under the list's cursor and the mode shown.
+#[derive(Clone, PartialEq)]
+pub(super) struct UiFootShown {
+    context: CommandContext,
+    row: Option<ListedItem>,
+    mode: SidebarMode,
+}
+
 impl UiWindow {
     /// The dispatcher where the person is.
     pub fn dispatcher(&self) -> CommandDispatcher {
@@ -43,12 +53,21 @@ impl UiWindow {
     /// The sidebar's foot's buttons, which belong to its list: each that edits the row under the list's cursor is shown
     /// only in the modes whose list offers its edit, and lit, dimmed or hidden by that row wherever the keys are; the
     /// rest as where the person is.
+    /// They are worked out once for the set's revision and what they are worked out from, as the regions' descriptions are.
     pub fn foot_buttons(&self) -> Vec<UiBarButton> {
-        let row = self.list_row_item();
-        let takes = |kind| self.offers_on(row.clone(), kind);
-        let list = self.shown_mode().list();
-        let edits = UiItemEdits { takes: &takes, offers: &|kind| list.offers(kind) };
-        self.region_buttons(&[SIDEBAR_FOOT], KeyScope::of_region(KeyRegion::Foot), &edits)
+        let shown = UiFootShown {
+            context: self.context(),
+            row: self.list_row_item(),
+            mode: self.shown_mode(),
+        };
+        let revision = self.session.document.revision();
+        let buttons = self.foot_buttons_cache.description(revision, &shown, || {
+            let takes = |kind| self.offers_on(shown.row.clone(), kind);
+            let list = shown.mode.list();
+            let edits = UiItemEdits { takes: &takes, offers: &|kind| list.offers(kind) };
+            self.region_buttons(&[SIDEBAR_FOOT], KeyScope::of_region(KeyRegion::Foot), &edits)
+        });
+        Vec::clone(&buttons)
     }
 
     /// The page's own buttons under its tab box, which belong to the page: each that edits the page's item is shown

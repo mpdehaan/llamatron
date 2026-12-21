@@ -143,6 +143,7 @@ use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::path::{describe_path, path_place};
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::help::UiHelpDialog;
+use crate::window::command_context::UiFootShown;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::UiEngineRequest;
@@ -205,6 +206,7 @@ pub struct UiWindow {
     sidebar_cache: UiDescriptionCache<SidebarShown, UiSidebarDescription>,
     placed_sidebar_cache: UiDescriptionCache<UiSidebarPlacing, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
+    foot_buttons_cache: UiDescriptionCache<UiFootShown, Vec<UiBarButton>>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
 }
@@ -250,6 +252,7 @@ impl UiWindow {
             sidebar_cache: UiDescriptionCache::default(),
             placed_sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
+            foot_buttons_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
         }
