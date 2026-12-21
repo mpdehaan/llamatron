@@ -42,12 +42,21 @@ pub struct SoundingKey {
     pub velocity: u8,
 }
 
-/// What a key is sounded through: the route, the track whose instrument it is where it has one, and the built-in
-/// sound the route's synth plays, none for an instrument outside llamatron.
+/// A key held down: the key struck, and the note it sounds the instrument with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct HeldKey {
+    key: u8,
+    sent: SoundingKey,
+}
+
+/// What a key is sounded through: the route, the track whose instrument it is where it has one, the built-in sound
+/// the route's synth plays, none for an instrument outside llamatron, and the instrument, which says the note each key
+/// plays on it.
 struct KeyRoute {
     route: TrackOutput,
     track: Option<TrackId>,
     sound: Option<Data>,
+    instrument: Instrument,
 }
 
 /// The keys sounding, the sender they sound on while it is open, the port it is open on, the route they last sounded
@@ -57,14 +66,15 @@ pub struct HeldKeys {
     sender: Option<BackendSender>,
     port: Option<OpenedPort>,
     route: Option<TrackOutput>,
-    sounding: Vec<SoundingKey>,
+    sounding: Vec<HeldKey>,
     listened: Option<ListenInstrument>,
     heard: Option<u64>,
 }
 
 impl HeldKeys {
-    /// Sound a key on an instrument until it is let go, the instrument's sound as the set now holds it; a key that
-    /// sounds already is struck again. Every key sounding on another instrument is let go first, and a sender that has
+    /// Sound a key on an instrument until it is let go, with the note the key plays on it (`Instrument::key_note`), the
+    /// instrument's sound as the set now holds it; a key that sounds already is struck again, and a key that plays no
+    /// note on it sounds nothing. Every key sounding on another instrument is let go first, and a sender that has
     /// stopped is started again. Refused where the sender does not start or the instrument's sound cannot be compiled.
     pub fn press(
         &mut self,
@@ -73,6 +83,8 @@ impl HeldKeys {
         key: SoundingKey,
     ) -> Result<(), PlaybackError> {
         let found = key_route(document, listened)?;
+        let note = found.instrument.key_note(i64::from(key.note));
+        let Some(note) = note.and_then(|note| u8::try_from(note).ok()) else { return Ok(()) };
         self.open_on(&found.route)?;
         if self.route.as_ref() != Some(&found.route) {
             self.release_all();
@@ -83,8 +95,9 @@ impl HeldKeys {
         self.listened = Some(listened.clone());
         self.heard = Some(document.revision());
         self.release(key.note);
-        self.send(NOTE_ON, i64::from(key.note), i64::from(key.velocity));
-        self.sounding.push(key);
+        self.send(NOTE_ON, i64::from(note), i64::from(key.velocity));
+        let sent = SoundingKey { note, velocity: key.velocity };
+        self.sounding.push(HeldKey { key: key.note, sent });
         Ok(())
     }
 
@@ -108,27 +121,31 @@ impl HeldKeys {
         }
     }
 
-    /// Let a key go, where it sounds.
-    pub fn release(&mut self, note: u8) {
-        if !self.sounding.iter().any(|key| key.note == note) {
-            return;
-        }
-        self.sounding.retain(|key| key.note != note);
-        self.send(NOTE_OFF, i64::from(note), NO_VELOCITY);
+    /// Let a key go, where it sounds, ending the note it sounds.
+    pub fn release(&mut self, key: u8) {
+        let Some(held) = self.held(key) else { return };
+        self.sounding.retain(|each| each.key != key);
+        self.send(NOTE_OFF, i64::from(held.sent.note), NO_VELOCITY);
+    }
+
+    /// A key held down, where it sounds.
+    fn held(&self, key: u8) -> Option<HeldKey> {
+        self.sounding.iter().find(|held| held.key == key).copied()
     }
 
     /// Let every key sounding go.
     pub fn release_all(&mut self) {
-        let notes: Vec<u8> = self.sounding.iter().map(|key| key.note).collect();
-        for note in notes {
-            self.release(note);
+        let keys: Vec<u8> = self.sounding.iter().map(|held| held.key).collect();
+        for key in keys {
+            self.release(key);
         }
     }
 
-    /// The keys sounding, in the order they were pressed, for a test of what they sound.
+    /// The notes the keys sounding play, each as hard as its key was struck, in the order they were pressed, for a test
+    /// of what they sound.
     #[cfg(feature = "testing")]
-    pub fn sounding(&self) -> &[SoundingKey] {
-        &self.sounding
+    pub fn sounding(&self) -> Vec<SoundingKey> {
+        self.sounding.iter().map(|held| held.sent).collect()
     }
 
     /// The built-in sound a key on an instrument sends, as the backend compiles it, for a test of how it sounds; none
@@ -259,8 +276,10 @@ fn key_route(document: &Document, listened: &ListenInstrument) -> Result<KeyRout
         ListenInstrument::Trial => (trial_instrument(), String::new(), None, false),
     };
     if !held.is_built_in() {
-        return Ok(KeyRoute { route: outside_route(Some(&held), is_drum), track, sound: None });
+        let route = outside_route(Some(&held), is_drum);
+        return Ok(KeyRoute { route, track, sound: None, instrument: held });
     }
     let sound = synth_spec(&held, SetGiven::of(document.setlist(), &held))?;
-    Ok(KeyRoute { route: built_in_route(&name, KEYS_SYNTH), track, sound: Some(sound) })
+    let route = built_in_route(&name, KEYS_SYNTH);
+    Ok(KeyRoute { route, track, sound: Some(sound), instrument: held })
 }

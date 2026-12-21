@@ -19,6 +19,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_midi::drums::GmDrum;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -27,7 +28,8 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
 pub use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::oscillators::kit::{self, KitVoiceSettings};
+use llamatron_synthesis::synth::oscillators::kit::{self, Kit, KitVoiceSettings};
+use llamatron_synthesis::synth::oscillators::Polyphony;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
 use crate::file::constants::file_format::InstrumentWords;
@@ -43,6 +45,9 @@ pub use crate::objects::instrument::settings::{
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
 use crate::objects::track_type::TrackType;
+
+/// The key of a MIDI keyboard that plays a built-in kit's first voice: C1, where General MIDI puts the bass drum.
+pub const FIRST_KIT_VOICE_KEY: i64 = GmDrum::KICK;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]
@@ -249,6 +254,19 @@ impl Instrument {
             .collect();
         let map = slots.iter().any(Option::is_some).then_some(slots);
         self.set(&KEYSWITCHES, map)
+    }
+
+    /// The note a key of a MIDI keyboard plays on it: on a built-in kit, the note of the kit's voice in the key's place
+    /// counted up from C1, its first voice's key (3893 A), none for a key below it or past the kit's last voice; on any
+    /// other instrument, the key's own.
+    pub fn key_note(&self, key: i64) -> Option<i64> {
+        let sound = sound::Sound::of(self);
+        let is_kit = oscillators::plays(&sound.part_type(spec::OSCILLATORS)) == Polyphony::Kit;
+        if !self.is_built_in() || !is_kit {
+            return Some(key);
+        }
+        let number = usize::try_from(key - FIRST_KIT_VOICE_KEY + 1).ok()?;
+        Kit::of(&sound.part(spec::OSCILLATORS)).voice(number)?.own(&kit::NOTE)
     }
 
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.

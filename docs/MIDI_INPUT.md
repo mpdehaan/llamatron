@@ -87,3 +87,9 @@ Audition velocity, and write nothing. These pages show no marks. On Arrange the 
 play the instrument of the track whose header or clip the cursor is on, in
 the same way. A change to the instrument's sound made while a key is held
 reaches that key at once, without pressing it again.
+
+On a MechaDrum kit, the keys play the kit's voices in the order the kit
+lists them, one voice a key, from C1 (MIDI note 36) up. C1 plays the first
+kick, C#1 the second voice, and so on. The keys below C1 and past the last
+voice play nothing. On a drum voice track, each key plays the drum a half step
+higher than the key below it, and C1 plays it as the pattern's C1 does.

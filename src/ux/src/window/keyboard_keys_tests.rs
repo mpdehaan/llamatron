@@ -9,6 +9,10 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_document::testing::found::track_named;
+use llamatron_document::testing::sets::read_set;
+use llamatron_document::Document;
+use llamatron_midi::drums::GmDrum;
 use llamatron_midi::{NOTE_OFF, NOTE_ON};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -18,8 +22,10 @@ use llamatron_model::objects::global::midi_input::{
     MIDI_RECORDING,
 };
 use llamatron_model::objects::ids::{ClipId, SceneId, TrackId};
+use llamatron_model::objects::pattern::kit_rows::kit_rows;
 use llamatron_model::objects::pattern::notes::played_scale;
 use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRITE_PLAYED_KEYS};
+use llamatron_model::objects::pattern::roll::Roll;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
@@ -295,7 +301,7 @@ fn a_key_is_written_in_the_first_clips_scale_where_the_editor_was_opened_from_th
 
 /// The keys sounding now, each by its note and how hard it was struck.
 fn sounding(window: &UiWindow) -> Vec<SoundingKey> {
-    window.session.playback.held_keys().sounding().to_vec()
+    window.session.playback.held_keys().sounding()
 }
 
 /// A key as it sounds, struck at the tests' velocity.
@@ -426,10 +432,15 @@ fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor(
 /// Whether a key pressed on the page the reader shows sounds through a running sender while it is held, and ends once
 /// it is let go.
 fn is_key_heard(reader: &mut UiDescriptionReader) -> bool {
-    reader.take_midi_key(pressed(G));
-    let is_heard = sounding(reader.window()) == [struck(G)]
+    is_heard_as(reader, G, G)
+}
+
+/// Whether a key pressed sounds a note while it is held, the keys' sender open, and ends once it is let go.
+fn is_heard_as(reader: &mut UiDescriptionReader, key: u8, note: u8) -> bool {
+    reader.take_midi_key(pressed(key));
+    let is_heard = sounding(reader.window()) == [struck(note)]
         && reader.window().session.playback.held_keys().is_sending();
-    reader.take_midi_key(released(G));
+    reader.take_midi_key(released(key));
     is_heard && sounding(reader.window()).is_empty()
 }
 
@@ -456,7 +467,8 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
 }
 
 /// On a track's Instrument page a key sounds the track's instrument however the page was reached: opened from
-/// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid.
+/// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid, where C1 plays
+/// the kit's first voice, the kick.
 #[test]
 fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
     let mut reader = UiDescriptionReader::new();
@@ -472,7 +484,8 @@ fn a_key_on_the_instrument_page_sounds_however_the_page_was_reached() {
         matches!(from_kit.window().page_address(), PageAddress::Track { .. }),
         "I opens the track"
     );
-    assert!(is_key_heard(&mut from_kit), "by I from a kit pattern");
+    let kick = u8::try_from(GmDrum::KICK).expect("a MIDI note");
+    assert!(is_heard_as(&mut from_kit, C1, kick), "by I from a kit pattern");
 }
 
 /// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the keys'
@@ -542,4 +555,63 @@ fn continuous_step_recording_on_the_last_step_adds_a_step_and_moves_onto_it() {
     let added = last + 1;
     assert_eq!(steps(&window), added + 1);
     assert_eq!(cursor_step(&window), added);
+}
+
+/// The set of two drum voice tracks, a built-in kit's track and a melodic one; the kit's track and its beat, and the
+/// track and beat of the drum whose hit rings out on its own.
+const DRUM_VOICES: &str = "pages/drum_voices.yml";
+const KIT_TRACK: &str = "drum kit";
+const KIT_BEAT: &str = "kit beat";
+const HIT_DRUM_TRACK: &str = "hit drum";
+const HIT_BEAT: &str = "hit beat";
+/// C1, the key of a kit's first voice, where General MIDI puts the bass drum.
+const C1: u8 = 36;
+
+/// The window on the drum voices set, on the page of a track of a name.
+fn on_track_page(name: &str) -> UiWindow {
+    let document = Document::new(read_set(DRUM_VOICES), None);
+    let track = track_named(document.song(), name).expect("the track");
+    let mut window = UiWindow::new(SetSession::new(document));
+    assert!(window.open(PageAddress::Track { track, half: TrackHalf::Track }));
+    window
+}
+
+/// On a built-in kit's track, the keys from C1 up play the kit's voices in order, one a key, the first, the kick, on
+/// C1 (3893 A), each as the kit's grid lists them, a voice starting on its sound's note; the key below C1 and the key
+/// past the last voice play nothing, and a key let go ends its voice.
+#[test]
+fn the_keys_from_c1_play_a_kits_voices_in_order() {
+    let mut window = on_track_page(KIT_TRACK);
+    let track = track_named(window.session.document.song(), KIT_TRACK);
+    let voices: Vec<i64> = kit_rows(window.session.document.scope(), KIT_BEAT, track)
+        .into_iter()
+        .map(|row| row.sound)
+        .collect();
+    for (place, voice) in voices.iter().enumerate() {
+        let key = C1 + place as u8;
+        window.take_key(pressed(key));
+        let voice = u8::try_from(*voice).expect("a MIDI note");
+        assert_eq!(sounding(&window), [struck(voice)], "the key {key} plays voice {place}");
+        window.take_key(released(key));
+        assert!(sounding(&window).is_empty(), "the key {key} let go ends its voice");
+    }
+    for key in [C1 - 1, C1 + voices.len() as u8] {
+        window.take_key(pressed(key));
+        assert!(sounding(&window).is_empty(), "the key {key} plays no voice");
+        window.take_key(released(key));
+    }
+}
+
+/// On a track of one drum, C1 plays the drum's note C in the set's drum octave, the note its pattern's C plays it at,
+/// and each key above plays it a half step higher.
+#[test]
+fn the_keys_play_one_drum_at_the_pitch_its_pattern_plays_it() {
+    let mut window = on_track_page(HIT_DRUM_TRACK);
+    let pattern_c = Roll::of(window.session.document.scope(), HIT_BEAT).pitch_of(0);
+    assert_eq!(pattern_c, Some(i64::from(C1)), "the pattern's C sounds MIDI note 36");
+    for key in [C1, C1 + 1] {
+        window.take_key(pressed(key));
+        assert_eq!(sounding(&window), [struck(key)], "the key {key} plays the drum's note {key}");
+        window.take_key(released(key));
+    }
 }

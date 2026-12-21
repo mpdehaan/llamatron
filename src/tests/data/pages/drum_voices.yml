@@ -1,5 +1,6 @@
 # llamatron: two drum voice tracks, the first a drum machine's drum whose hit rings out on its own, the second a drum
-# played by voices that last as long as their notes, each playing a beat of its own, and a melodic track's tune.
+# played by voices that last as long as their notes, each playing a beat of its own, a built-in kit's track playing a
+# kit's beat, and a melodic track's tune.
 scales:
   - { name: c_major, root: C, type: major }
 
@@ -20,6 +21,9 @@ patterns:
     degree: [C, ~, ~, ~, ~, ~, ~, ~]
     octave: [3, ~, ~, ~, ~, ~, ~, ~]
     tie: [false, true, false, false, false, false, false, false]
+  - name: kit beat
+    steps: 4
+    track_type: kit
   - name: tune
     steps: 8
     degree: [1, ~, 3, ~, 5, ~, 3, ~]
@@ -32,6 +36,7 @@ songs:
       - { id: 1, name: lead, instrument: { sound_engine: built_in } }
       - { id: 2, name: hit drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: drum } } } }
       - { id: 3, name: voiced drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: glitch_drum } } } }
+      - { id: 4, name: drum kit, track_type: kit, instrument: { sound_engine: built_in, sound: { oscillators: { type: kit } } } }
 
     scenes:
       - { id: 1, name: one }
@@ -40,3 +45,4 @@ songs:
       - [1, 1, { patterns: [tune] }]
       - [1, 2, { patterns: [hit beat] }]
       - [1, 3, { patterns: [voiced beat] }]
+      - [1, 4, { patterns: [kit beat] }]

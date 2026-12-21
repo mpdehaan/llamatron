@@ -45,7 +45,7 @@ fn held_key(velocity: u8) -> Vec<f32> {
     let mut playback = Playback::default();
     let struck = SoundingKey { note: NOTE, velocity };
     playback.press_key(&document, &lead_synth, struck).expect("the lead's synth sounds");
-    let [sounding] = playback.held_keys().sounding() else {
+    let [sounding] = playback.held_keys().sounding()[..] else {
         panic!("one key sounds");
     };
     let sound = HeldKeys::sound(&document, &lead_synth).expect("a built-in sound");
