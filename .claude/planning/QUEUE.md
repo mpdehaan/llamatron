@@ -23,8 +23,9 @@ Then, for the next synth lane free: the Growl oscillator's character (SYN-180.9)
 levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped
 with the component they name (SYN-188). Then the chip oscillators (the user, 3732 A, every one approved): the table
 oscillators' level and bands (SYN-26), then SID closer to its chip (SYN-27), then Pocket closer to its chip (SYN-28),
-SID's Ring and synced triangle (SYN-90) and SID's envelope allocating nothing (SYN-100). Then Drone's motion its own and its slow evolutions (SYN-31.23), its
-design and a drawing of the tab first, with whatever of 3766 to 3769 is agreed. Then Glitch1 made its own (SYN-146:
+SID's Ring and synced triangle (SYN-90) and SID's envelope allocating nothing (SYN-100). Then Drone's motion its own, its slow evolutions and its settings consolidated (SYN-31.23 to
+31.26), built without a drawing shown first (the user: "you don't need to show me the drawing, just do it when
+ready"). Then Glitch1 made its own (SYN-146:
 one Wave gauge, Decay and Body, the Roll mode). Then Tape as glue (SYN-159), its new setting's name asked of the
 user before that part is built. Then the oscillators'
 character (SYN-96, the user: "lets put it in the queue"), each engine's values from its own notes and the general
@@ -39,7 +40,8 @@ For the window lane: a Grid click building the pattern's rows once per input, wh
 times (3841, the user: yes; 0.36 to 0.39 ms a click today), measured before and after.
 
 Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-81). Then
-the track header's two halves (UX-82): Arrange captured and its drawing brought to the user before building. Then
+the track header's two halves (UX-82), drawn and settled (UX-82.3), ready to build. Then Fracture where the cursor
+stands (UX-86), after UX-82, so that a track's header halves both fracture the track. Then
 what a page's object is used in, the crumbs as a call stack with the llama for ARRANGE, and the sidebar selecting
 without opening with Arrange tinting what uses the selection (UX-83): its drawing brought to the user before building.
 Then the on-screen keyboard and preview patterns gone (UX-84): the keyboard's drawing brought to the user first, then
