@@ -16,6 +16,9 @@ const SHORTEST_SPAN: f64 = 1e-12;
 /// The top of the chip's sixteen sustain steps.
 const TOP_SUSTAIN_STEP: f64 = 15.0;
 
+/// The place in a held curve of the attack's top, which the attack climbs to from the first.
+const ATTACK_TOP: usize = 1;
+
 /// The chip's envelope as its registers hold it: the step of its rate table each of attack, decay and release takes,
 /// and its sustain, of its sixteen steps.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,11 +86,15 @@ pub(crate) fn sid_level(
     state: &mut EnvelopeState,
     note: NoteTime,
 ) -> f64 {
-    let mut counter = along(held, note.age);
-    if let Some(released) = note.released {
+    // A restruck note's attack climbs on from the counter the last had reached, as the chip's counter does: its place
+    // along the attack, which climbs evenly from nothing to the top.
+    let climbed = state.start_level * held[ATTACK_TOP].0;
+    let age = note.age + climbed;
+    let mut counter = along(held, age);
+    if let Some(released) = note.released.map(|released| released + climbed) {
         let from = *state.released_from.get_or_insert_with(|| along(held, released).floor());
-        if note.age >= released {
-            counter = along(&sid_fall(from, 0.0, release_step), note.age - released);
+        if age >= released {
+            counter = along(&sid_fall(from, 0.0, release_step), age - released);
             if counter < 1.0 {
                 state.done = true;
             }

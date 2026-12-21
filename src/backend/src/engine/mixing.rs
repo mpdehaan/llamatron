@@ -14,7 +14,7 @@ use super::{
 };
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
-use crate::instrument::patch::BlockOutcome;
+use crate::instrument::patch::{BlockOutcome, Chunk};
 
 impl AudioEngine {
     /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, each
@@ -75,6 +75,7 @@ impl AudioEngine {
     /// threads when the work is heavy.
     pub(super) fn work_out_built_in(&mut self, start: i64, frames: usize) {
         let end = start + frames as i64;
+        self.chunk = Chunk { start, frames };
         while self.events.peek().is_some_and(|event| event.sample < end) {
             let Some(mut event) = self.events.pop() else {
                 break;

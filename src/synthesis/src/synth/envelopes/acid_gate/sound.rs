@@ -27,16 +27,19 @@ impl AcidGate {
         EnvelopeState { accented, ..EnvelopeState::default() }
     }
 
-    /// The gate's level at a time into its note.
+    /// The gate's level at a time into its note, its attack rising from where a restruck note's last had reached.
     pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let AcidGate { accent, accent_decay, amp_decay, soft_attack, .. } = *self;
         let age = note.age;
-        let mut level = if state.accented {
+        let (rise, shaped) = if state.accented {
             let swell = 1.0 + ACCENT_LOUDER * accent * (-age * (T60 / accent_decay)).exp();
-            (age / ACCENT_ATTACK).min(1.0) * (-age / amp_decay).exp() * swell
+            let rise = (age / ACCENT_ATTACK).min(1.0);
+            (rise, rise * (-age / amp_decay).exp() * swell)
         } else {
-            (age / soft_attack).min(1.0) * (-age / amp_decay).exp()
+            let rise = (age / soft_attack).min(1.0);
+            (rise, rise * (-age / amp_decay).exp())
         };
+        let mut level = shaped + state.start_level * (1.0 - rise);
         if let Some(released) = note.released {
             let since = age - released;
             level *= (1.0 - since / END_FADE).clamp(0.0, 1.0);

@@ -119,7 +119,23 @@ pub struct Patch {
     /// What the instrument's last block came to, and how long it took, in seconds.
     pub(crate) worked: BlockOutcome,
     pub(crate) work_seconds: f64,
+    /// How far into the chunk being worked out its voices have played, none until the chunk is readied.
+    played: Option<usize>,
     rate: f64,
+}
+
+/// A chunk of the stream the engine works out: its first sample and how many samples it holds.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Chunk {
+    pub(crate) start: i64,
+    pub(crate) frames: usize,
+}
+
+impl Chunk {
+    /// Where a sample of the stream falls in the chunk, held to the chunk.
+    pub(crate) fn place_of(self, sample: i64) -> usize {
+        (sample - self.start).clamp(0, self.frames as i64) as usize
+    }
 }
 
 /// What an instrument's block came to: nothing sounded and nothing rang, it ran away and must be recovered, or it
@@ -282,15 +298,29 @@ impl Patch {
             let mut memory = EnvelopeMemory::default();
             let reached = voice.envelopes[place].last;
             let mut state = part.start(&mut memory, voice.level, seconds);
-            state.start_level = reached;
+            part.restart_from(&mut state, &mut memory, reached);
             voice.envelopes[place] = state;
         }
+    }
+
+    /// Start a voice for a note from where the voice it takes over was: its oscillators and filter carry on and each
+    /// envelope restarts from where the old one had reached, by its own type, with no second voice fading beside it.
+    pub(crate) fn restrike(&mut self, voice: &mut Voice, old: &Voice) {
+        self.begin(voice);
+        voice.restrike_from(old);
+        let modular = self.sound.modular_mut();
+        for place in 0..ENVELOPE_COUNT {
+            let reached = old.envelopes[place].last;
+            let (part, memory) = (&modular.envelopes[place], &mut modular.memory[place]);
+            part.restart_from(&mut voice.envelopes[place], memory, reached);
+        }
+        self.retune(voice);
     }
 
     /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period),
     /// strike them again by whether the other keys were up, and start again the LFOs that each note restarts, since the
     /// restrike carried on from the old note's state.
-    pub(crate) fn retune(&self, voice: &mut Voice) {
+    fn retune(&self, voice: &mut Voice) {
         self.lfos.restart_in(&mut voice.lfo_cycles);
         let oscillator = &self.sound.modular().oscillator;
         oscillator.retune(&mut voice.oscillator, voice.pitch, oscillators::Sweep::Restarts);
@@ -324,7 +354,7 @@ impl Patch {
     /// it still sounds.
     #[cfg(any(test, feature = "testing"))]
     pub fn play(&mut self, voice: &mut Voice, start: i64, frames: usize) -> bool {
-        for within in self.spans(frames) {
+        for within in self.spans(0..frames) {
             self.run_source(std::iter::once(voice.pitch), start, &within);
             if !self.play_within(voice, start, within) {
                 return false;
@@ -333,15 +363,16 @@ impl Patch {
         true
     }
 
-    /// The spans of a chunk its voices play through together: the whole chunk, or, where the oscillators' type has a
-    /// shared source, a span of it at a time, the source worked out before each.
-    fn spans(&self, frames: usize) -> impl Iterator<Item = Range<usize>> {
+    /// The spans of a part of a chunk its voices play through together: the whole part, or, where the oscillators'
+    /// type has a shared source, a span of it at a time, the source worked out before each.
+    fn spans(&self, part: Range<usize>) -> impl Iterator<Item = Range<usize>> {
         let span = if self.sound.modular().oscillator.has_shared_source() {
             SOURCE_SPAN
         } else {
-            frames.max(1)
+            part.len().max(1)
         };
-        (0..frames.max(1)).step_by(span).map(move |at| at..(at + span).min(frames))
+        let end = part.end;
+        part.step_by(span).map(move |at| at..(at + span).min(end))
     }
 
     /// Work out the oscillators' shared source through a span of the chunk starting at a sample, for the keys of the
@@ -720,13 +751,10 @@ impl Patch {
 
     /// Work out the instrument's whole block, as work_out does, untimed.
     fn work_out_untimed(&mut self, start: i64, frames: usize) {
-        self.used = false;
-        self.buffer[..frames].fill(0.0);
-        if let Some(channel) = self.right.as_deref_mut() {
-            channel.buffer[..frames].fill(0.0);
-        }
-        self.ready(frames);
-        self.play_voices(start, frames);
+        let mut playing = std::mem::take(&mut self.playing);
+        self.play_up_to(&mut playing, Chunk { start, frames }, frames);
+        self.playing = playing;
+        self.played = None;
         // An instrument with no voice playing still runs while its effects ring, so that a delay's echoes are heard.
         self.worked = if !self.used && !self.rings() {
             BlockOutcome::Silent
@@ -761,10 +789,35 @@ impl Patch {
         (&mut self.buffer[..frames], right)
     }
 
-    /// Play each voice through the block a span at a time, in the order they began, taking out each that ended.
-    fn play_voices(&mut self, start: i64, frames: usize) {
-        let mut playing = std::mem::take(&mut self.playing);
-        for within in self.spans(frames) {
+    /// Play the voices through the chunk up to a place in it, on from where they last stood, the chunk readied at its
+    /// first play: so that a note starting there changes the voices only from its own sample, and a voice it restrikes
+    /// or takes over sounds up to it and goes on from its state there.
+    pub(crate) fn play_up_to(&mut self, playing: &mut VoiceList, chunk: Chunk, place: usize) {
+        let played = self.played.unwrap_or_else(|| {
+            self.open_chunk(chunk.frames);
+            0
+        });
+        let place = place.min(chunk.frames).max(played);
+        if place > played {
+            self.play_voices(playing, chunk.start, played..place);
+        }
+        self.played = Some(place);
+    }
+
+    /// Ready the instrument for a chunk before its voices play it: its buffers silent, nothing yet played.
+    fn open_chunk(&mut self, frames: usize) {
+        self.used = false;
+        self.buffer[..frames].fill(0.0);
+        if let Some(channel) = self.right.as_deref_mut() {
+            channel.buffer[..frames].fill(0.0);
+        }
+        self.ready(frames);
+    }
+
+    /// Play each voice through a part of the chunk starting at a sample, a span at a time, in the order they began,
+    /// taking out each that ended.
+    fn play_voices(&mut self, playing: &mut VoiceList, start: i64, part: Range<usize>) {
+        for within in self.spans(part) {
             self.run_source(playing.iter().map(|voice| voice.pitch), start, &within);
             let mut place = 0;
             while place < playing.len() {
@@ -780,7 +833,6 @@ impl Patch {
                 }
             }
         }
-        self.playing = playing;
     }
 }
 

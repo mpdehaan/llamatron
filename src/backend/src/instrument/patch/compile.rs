@@ -234,6 +234,7 @@ impl Patch {
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: BlockOutcome::Silent,
             work_seconds: 0.0,
+            played: None,
             rate,
         }
     }

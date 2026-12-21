@@ -29,7 +29,7 @@ use safety::OutputGuard;
 pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
 use crate::constants::wire;
 use crate::fluid::{Fluid, FluidBlock, FLUID_CHANNELS};
-use crate::instrument::patch::Patch;
+use crate::instrument::patch::{Chunk, Patch};
 use crate::mixers::Mixers;
 
 /// How far after a note's start its last note's end may fall and still count as ending first, not overlapping.
@@ -83,6 +83,8 @@ pub struct AudioEngine {
     sharing: Sharing,
     /// The play's seed, mixed into the seeds of every instrument and mixer put in place.
     play_seed: PlaySeed,
+    /// The chunk being worked out, which a note taking a voice over plays its instrument up to.
+    chunk: Chunk,
 }
 
 /// How a block's instruments are shared among the helper threads: by how heavy the work is, as playing must to keep
@@ -123,6 +125,7 @@ impl AudioEngine {
             light_seconds: 0.0,
             sharing: Sharing::ByLoad,
             play_seed: PlaySeed::default(),
+            chunk: Chunk::default(),
         }
     }
 

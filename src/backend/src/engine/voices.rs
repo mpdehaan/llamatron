@@ -93,8 +93,11 @@ impl AudioEngine {
         let Some(mut patch) = self.instruments[instrument].take() else {
             return;
         };
-        // The instrument and its voices are taken out together and put back together, so that both can change.
+        // The instrument and its voices are taken out together and put back together, so that both can change. Its
+        // voices are played up to the note's sample first, so that whatever the note changes (the voice it restrikes
+        // or takes over, the newest voice a shared filter follows) changes from that sample on, never before it.
         let mut playing = std::mem::take(&mut patch.playing);
+        patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(event.sample));
         self.start_note(&mut patch, &mut playing, event);
         patch.playing = playing;
         self.instruments[instrument] = Some(patch);
@@ -335,24 +338,16 @@ fn take_over_voice(patch: &mut Patch, playing: &mut VoiceList, mut voice: Voice)
         .then(|| playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none()))
         .flatten();
     if let Some(place) = sounding {
-        restrike(patch, &mut voice, &playing[place]);
+        patch.restrike(&mut voice, &playing[place]);
         playing.replace(place, voice);
         return None;
     }
     let Some(place) = oldest_busy_voice(playing, patch.voices) else {
         return Some(voice);
     };
-    restrike(patch, &mut voice, &playing[place]);
+    patch.restrike(&mut voice, &playing[place]);
     playing.replace_as_newest(place, voice);
     None
-}
-
-/// Start a voice for a note from where the voice it takes over was: its oscillators and filter carry on and its
-/// envelopes rise from where they are, with no second voice fading beside it.
-fn restrike(patch: &mut Patch, voice: &mut Voice, old: &Voice) {
-    patch.begin(voice);
-    voice.restrike_from(old);
-    patch.retune(voice);
 }
 
 /// Whether an instrument's other keys are all up at a sample: none of its voices still held, as the Organ's percussion

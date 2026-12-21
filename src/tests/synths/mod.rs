@@ -14,6 +14,7 @@ mod held_keys;
 mod kits;
 mod live_edits;
 mod organ;
+mod random_keys;
 mod rotary;
 mod seeds;
 mod sid;

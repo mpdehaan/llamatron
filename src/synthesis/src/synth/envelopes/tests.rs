@@ -70,6 +70,38 @@ fn every_envelope_is_snappy_without_clicking() {
     );
 }
 
+/// Every envelope type at its defaults, a note restruck while it sounds, restarts from where the last note had
+/// reached: its first level is the last note's last, and it then steps by no more than a twelfth of its swing from one
+/// sample to the next, so that a restruck note never drops to silence and clicks.
+#[test]
+fn every_envelope_restarts_from_where_it_is() {
+    let rate = 48_000.0;
+    let twelfths = 12.0;
+    let most_step = 1.0 / twelfths;
+    let (velocity, restruck_at, heard_after, audible) = (0.8, 0.05, 0.01, 0.05);
+    for entry in REGISTRY.iter().filter(|entry| entry.name != OFF) {
+        let part = compiled(&spec(&[(spec::TYPE, Data::text(entry.name))]));
+        let mut memory = EnvelopeMemory::default();
+        let mut first = part.start(&mut memory, velocity, 0.0);
+        let mut reached = 0.0;
+        for sample in 0..(restruck_at * rate) as usize {
+            let age = sample as f64 / rate;
+            reached = part.level(&mut first, NoteTime { age, released: None });
+        }
+        assert!(reached > audible, "{} sounds before the restrike: {reached}", entry.name);
+        let mut restruck = part.start(&mut memory, velocity, restruck_at);
+        part.restart_from(&mut restruck, &mut memory, reached);
+        let mut last = reached;
+        for sample in 0..(heard_after * rate) as usize {
+            let age = sample as f64 / rate;
+            let level = part.level(&mut restruck, NoteTime { age, released: None });
+            let step = (level - last).abs();
+            assert!(step <= most_step, "{} steps {step} at {age} after the restrike", entry.name);
+            last = level;
+        }
+    }
+}
+
 /// An envelope, struck at full velocity, steps by no more than a share of its swing from one sample to the next, from
 /// its start to the note's heard age, released when the note says.
 fn assert_steps_no_more_than(envelope: &Data, most_step: f64, heard: NoteTime, rate: f64) {

@@ -204,6 +204,20 @@ impl Photocell {
         state
     }
 
+    /// Start a restruck note's light from the level the old note was heard at, a share of full, in the cell's own
+    /// scale, the instrument's memory of the note starting from it too.
+    pub(crate) fn restart_from(
+        &self,
+        state: &mut EnvelopeState,
+        memory: &mut EnvelopeMemory,
+        reached: f64,
+    ) {
+        state.start_level = reached * self.full;
+        if let Some((remembered, _)) = memory.last_note.as_mut() {
+            remembered.start_level = state.start_level;
+        }
+    }
+
     /// The cell's light at a time into its note, as a share of full; marks the state done once it has fallen silent.
     #[inline]
     pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {

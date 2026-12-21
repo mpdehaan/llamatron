@@ -77,8 +77,8 @@ impl Voice {
     }
 
     /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
-    /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
-    /// restruck one-voice instrument neither clicks nor restarts its waves.
+    /// filter and its Key LFOs, so that a restruck voice neither clicks nor restarts its waves; its envelopes restart
+    /// from where the old one's had reached by their own types (Patch::restrike).
     pub(crate) fn restrike_from(&mut self, old: &Voice) {
         self.oscillator = old.oscillator;
         self.filter = old.filter;
@@ -88,9 +88,6 @@ impl Voice {
         self.lfo_cycles = old.lfo_cycles;
         self.last_wave = old.last_wave;
         self.reach = old.reach;
-        for (envelope, earlier) in self.envelopes.iter_mut().zip(old.envelopes.iter()) {
-            envelope.start_level = earlier.last;
-        }
     }
 
     /// Release the note at the sample its release waits for, once that falls before a span's end.
