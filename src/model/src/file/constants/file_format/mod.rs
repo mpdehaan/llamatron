@@ -38,7 +38,6 @@ pub(crate) use generators::{
     TuningWords,
 };
 pub use global::{GlobalWords, MidiRecordingWords};
-pub(crate) use instrument::RetiredSpeechWords;
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
 };

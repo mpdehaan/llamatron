@@ -23,9 +23,7 @@ use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
 use llamatron_strings::messages;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
-use llamatron_synthesis::constants::spec::{
-    DESTINATION, GRAIN, KIT_VOICES, MATRIX, OSCILLATORS, TYPE,
-};
+use llamatron_synthesis::constants::spec::{GRAIN, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::{grain, kit};
 use llamatron_tests::{set_path, set_text, test_names, track_id};
 
@@ -341,30 +339,6 @@ fn a_set_opened_without_an_unknown_kind_plays_and_opens_again() {
     assert!(rendered_song(&opened.document, Some(TEST_SEED)).is_ok());
     let text = opened.document.file_text();
     assert!(Setlist::read_text(&text).is_ok());
-}
-
-/// A set saved before Speech and a pattern's Words were removed opens without them: its pattern and its instrument's
-/// preview hold no Words, its Speech instrument plays its sound's starting type, and of its Mod Matrix routes only the
-/// one that moved Speech's Pace is gone, the one moving Pitch kept.
-#[test]
-fn a_set_saved_with_speech_and_words_opens_without_them() {
-    let (words, preview, speech, pitch, voice) = ("words", "preview", "speech", "pitch", "voice");
-    let setlist = opened("older_speech.yml");
-    let tune = setlist.pattern(test_names::TUNE).expect("the pattern").to_data();
-    assert!(tune.get(words).is_none(), "the pattern holds no Words");
-    let song = song_of(&setlist);
-    let track = song.track(track_id(song, voice)).expect("the track");
-    let instrument = song.instrument_of(track).expect("the instrument");
-    let shown = instrument.to_data();
-    let previewed = shown.get(preview).and_then(|pattern| pattern.get(words));
-    assert!(previewed.is_none(), "the preview holds no Words");
-    let sound = instrument.own(&SOUND).expect("the sound").to_data();
-    let played = sound.get(OSCILLATORS).and_then(|part| part.get(TYPE)).and_then(Data::as_str);
-    assert_ne!(played, Some(speech), "the sound plays no Speech");
-    let routes = sound.get(MATRIX).and_then(Data::as_list).expect("the routes");
-    let moved: Vec<&str> =
-        routes.iter().filter_map(|route| route.get(DESTINATION).and_then(Data::as_str)).collect();
-    assert_eq!(moved, [pitch]);
 }
 
 /// A set saved when Grain offered finer choices opens with each finer Grain at the finest now offered, and a Grain still

@@ -9,7 +9,15 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## The order of work (the user, 2026-12-19, 2026-12-20)
 
 First for the next lane free: the AR named AD and the ASR named AR (SYN-189), every example, demo and test set moved
-with them.
+with them. Then the pattern pages' Details tab right after the step tabs (the user, 2026-12-21: "on the pattern pages,
+show the "Details" tab right after "Roll" and "Grid", not first"): Roll, Grid, Details, then Fades last as now, on
+every pattern kind (a kind without Roll and Grid: Details right after its step tabs), so that a pattern opens on its
+first step tab; the guide's pattern page and its screenshots follow.
+
+Then Speech brought back (SYN-190): the Speech oscillator type and a pattern's Words as 2432e487c removed them,
+re-applied onto today's code (its live edits, events at their own samples, the four FX slots), its tests, guide page
+and credits back with it, the migration that took Words out of older sets removed; then the discussion of its voices
+with the user before any change to how they sound.
 
 Then, for the next synth lane free: the Growl oscillator's character (SYN-180.9), measured before and after;
 levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped
@@ -27,7 +35,12 @@ more, by common methods (possibly with parameters), structs and other changes, t
 "it seems that every synth is possibly very much doing its own thing. The different sounds are important, but this may
 cause maintaince headaches and code sprawl"); its findings come to the user as questions.
 
-Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-81).
+Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-81). Then
+the track header's two halves (UX-82): Arrange captured and its drawing brought to the user before building. Then
+what a page's object is used in, the crumbs as a call stack with the llama for ARRANGE, and the sidebar selecting
+without opening with Arrange tinting what uses the selection (UX-83): its drawing brought to the user before building.
+Then the on-screen keyboard and preview patterns gone (UX-84): the keyboard's drawing brought to the user first, then
+the Chord dialog's and the Scale page's keyboards redrawn with it once the user likes it.
 
 First once the synthesis notes have left git's history (3743 A to 3746 B): every comment that says what a module is
 modeled on, inspired by or "after" removed, a credit of an open-source project with its license kept as only what was

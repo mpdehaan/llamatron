@@ -4,8 +4,8 @@
 //! The migrations: each moves a set file's data from the layout before one breaking change to the layout after it, run
 //! in order for a file saved before each, so that the reader only ever sees the layout written now: Live's octave
 //! numbers (before 1.0.30), a pattern's scale length, no longer a setting, and the lengths counted in bars, once written
-//! in words or in whole notes (before 1.1.24), Speech and a pattern's Words, both removed, and the MIDI Input settings,
-//! which the global settings now hold, and the Grains finer than any now offered (before 1.1.25).
+//! in words or in whole notes (before 1.1.24), and the MIDI Input settings, which the global settings now hold, and the
+//! Grains finer than any now offered (before 1.1.25).
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout as _;
@@ -16,8 +16,8 @@ use llamatron_synthesis::synth::oscillators::grain;
 
 use crate::constants::characters;
 use crate::file::constants::file_format::{
-    ClipSlotWords, FileLayout, InstrumentWords, PatternRowWords, PatternWords, RetiredSpeechWords,
-    SetSectionWords, SetlistWords, SongWords, TrackWords,
+    ClipSlotWords, FileLayout, InstrumentWords, PatternRowWords, PatternWords, SetSectionWords,
+    SetlistWords, SongWords, TrackWords,
 };
 use crate::kinds::length::LengthKind;
 use crate::objects::generators::{self, shapes};
@@ -59,11 +59,10 @@ struct Migration {
 }
 
 /// Every migration, oldest first.
-const MIGRATIONS: [Migration; 6] = [
+const MIGRATIONS: [Migration; 5] = [
     Migration { since: "1.0.30", change: live_octaves },
     Migration { since: "1.1.24", change: without_scale_lengths },
     Migration { since: "1.1.24", change: lengths_in_bars },
-    Migration { since: "1.1.25", change: without_speech },
     Migration { since: "1.1.25", change: without_global_settings },
     Migration { since: "1.1.25", change: grains_at_finest },
 ];
@@ -189,16 +188,6 @@ fn without_scale_lengths(data: Data) -> Data {
     })
 }
 
-/// The set with Speech and its Words taken out, which are no longer part of the program: each pattern's Words, an
-/// instrument's preview pattern's among them, and each Speech instrument's oscillators, the instrument then playing its
-/// sound's starting type, with the Mod Matrix routes that moved Speech's gauges.
-fn without_speech(data: Data) -> Data {
-    let moved = with_each_instrument(data, &without_speech_in);
-    with_each_pattern(moved, |pattern| {
-        pattern.remove(PatternWords::WORDS);
-    })
-}
-
 /// The file's data with a change made to the instrument of each track of every song.
 fn with_each_instrument(data: Data, change: &impl Fn(&mut Data)) -> Data {
     let in_track = |track: &mut Data| {
@@ -232,32 +221,6 @@ fn grains_at_finest(data: Data) -> Data {
             instrument.set(InstrumentWords::SOUND, sound);
         }
     })
-}
-
-/// An instrument's data with its preview pattern's Words taken out, and, where its sound is Speech's, its oscillators
-/// and the Mod Matrix routes that moved Speech's gauges.
-fn without_speech_in(instrument: &mut Data) {
-    if let Some(mut preview) = instrument.get(InstrumentWords::PREVIEW).cloned() {
-        preview.remove(PatternWords::WORDS);
-        instrument.set(InstrumentWords::PREVIEW, preview);
-    }
-    let Some(mut sound) = instrument.get(InstrumentWords::SOUND).cloned() else {
-        return;
-    };
-    let oscillators = sound.get(spec::OSCILLATORS).and_then(|part| part.get(spec::TYPE));
-    if oscillators.and_then(Data::as_str) != Some(RetiredSpeechWords::SPEECH) {
-        return;
-    }
-    sound.remove(spec::OSCILLATORS);
-    if let Some(Data::List(routes)) = sound.get(spec::MATRIX).cloned() {
-        let moves_speech = |route: &Data| {
-            let destination = route.get(spec::DESTINATION).and_then(Data::as_str);
-            destination.is_some_and(|word| RetiredSpeechWords::MOVED.contains(&word))
-        };
-        let kept = routes.into_iter().filter(|route| !moves_speech(route)).collect();
-        sound.set(spec::MATRIX, Data::List(kept));
-    }
-    instrument.set(InstrumentWords::SOUND, sound);
 }
 
 /// The data moved to the layout written now, with what moving it did.
