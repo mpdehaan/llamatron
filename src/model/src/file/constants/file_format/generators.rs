@@ -187,6 +187,7 @@ impl AccompanimentWords {
     pub const STROKES: &'static str = "strokes";
     pub(crate) const BAR: &'static str = "bar";
     pub(crate) const ACCENTS: &'static str = "accents";
+    pub const NOTES: &'static str = "notes";
     pub(crate) const CELL: &'static str = "cell";
     pub(crate) const LET_RING: &'static str = "let_ring";
     pub(crate) const SPREAD: &'static str = "spread";

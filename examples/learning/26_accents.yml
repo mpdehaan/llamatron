@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Accents
-description: "one funk groove played flat, then with accents switched on a part at a time"
-notes: |
+description: |-
+  one funk groove played flat, then with accents switched on a part at a time
+
   Accents: a funk groove at 100 beats a minute in E minor, written with no velocity typed on any
   step. Every part plays at the Default velocity of its track, and a step whose Accent switch is
   on plays louder by the Accent of the track.

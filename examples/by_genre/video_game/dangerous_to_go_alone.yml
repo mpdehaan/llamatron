@@ -1,9 +1,9 @@
 version: 1.0.591
 title: Dangerous to go alone
-description: "an adventure game's two themes run end to end, a heroic overworld march and an eerie dungeon"
-notes: |
-  Dangerous to go alone: an adventure game's two themes run end to end, a heroic overworld march and
-  an eerie dungeon. Rebuild version 2.
+description: |-
+  an adventure game's two themes run end to end, a heroic overworld march and an eerie dungeon
+
+  Rebuild version 2.
 
   A fanfare on I, VII, VI and V; the march, its second strain and the march again; a fall down the
   stairs; the dungeon's figure on i VII VI V, then with its slow tune; a climb back; the march once

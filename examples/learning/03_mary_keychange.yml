@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Mary keychange
-description: Mary Had a Little Lamb in four keys
-notes: |
+description: |-
+  Mary Had a Little Lamb in four keys
+
   Mary keychange: Mary Had a Little Lamb, the same two patterns played in four keys, one a scene.
   Run it with: llamatron examples/learning/03_mary_keychange.yml --to ableton --replace
 

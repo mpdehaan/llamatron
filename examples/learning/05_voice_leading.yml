@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Voice leading
-description: "block chords on the piano in root position, inverted by hand and voice-led"
-notes: |
+description: |-
+  block chords on the piano in root position, inverted by hand and voice-led
+
   Voice leading: an original piece for piano at 96 beats a minute in D major, block chords over
   a bass, where three progressions are each played three ways, back to back, so that you hear
   what voicing does: in root position, every chord jumping up from its root; with the chord

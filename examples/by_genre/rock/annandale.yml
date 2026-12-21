@@ -1,8 +1,9 @@
 version: 1.0.591
 title: Annandale
-description: a seventies jazz-rock song
-notes: |
-  Annandale: a seventies jazz-rock song. Rebuild version 5.
+description: |-
+  a seventies jazz-rock song
+
+  Rebuild version 5.
 
   A straight groove under a pumping piano on chords with added ninths; the guitar answers each line of
   the verse; horns punch the chorus, which is sung high in harmony, and play a riff on I bVII IV

@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::SetlistWords;
+use llamatron_model::file::constants::file_format::AccompanimentWords;
 use llamatron_model::objects::choices::musician::NoteLength;
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators::{
@@ -35,6 +35,6 @@ fn a_musicians_notes_written_as_the_phrasings_default_are_still_written() {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
     musician.set(&NOTES, Some(NoteLength::AsWritten)).expect("as written");
     let saved = musician.to_data();
-    let notes = saved.get(SetlistWords::NOTES).map(Data::as_written);
+    let notes = saved.get(AccompanimentWords::NOTES).map(Data::as_written);
     assert_eq!(notes.as_deref(), Some(AS_WRITTEN));
 }

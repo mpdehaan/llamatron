@@ -26,8 +26,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_NOTES_LABEL, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL,
-    MSG_WORDS_REMARK,
+    MSG_DESCRIPTION_LABEL, MSG_DETAILS_TAB, MSG_PROTECTED_LABEL, MSG_WORDS_LABEL, MSG_WORDS_REMARK,
 };
 use llamatron_strings::text::marks::MSG_NONE_SHOWN;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
@@ -689,14 +688,7 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
         shown.subject.as_ref().and_then(|edit| window.field_row(edit)).map(|row| row.control);
     let Some(ControlKind::TextArea(own)) = declared else { panic!("declared as {declared:?}") };
     assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
-    press_keys(&mut window, &[ENTER]);
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
-        panic!("ENTER opens no box: {:?}", window.subwindow());
-    };
-    assert_eq!(text_box.area, Some(area), "the box is the field's area");
-    let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: TWO_LINES.to_string() }));
+    type_description(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[ENTER]);
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
@@ -707,8 +699,9 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");
 }
 
-/// The File page's Notes, typed in its box: the box an area of the size its setting declares, holding every line.
-fn type_notes(window: &mut UiWindow, field: &FieldId, typed: &str) -> UiTargetId {
+/// The File page's Description, typed in the box ENTER opens: the box an area of the size its setting declares, holding
+/// every line.
+fn type_description(window: &mut UiWindow, field: &FieldId, typed: &str) {
     window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
     press_keys(window, &[ENTER]);
     let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow() else {
@@ -721,29 +714,6 @@ fn type_notes(window: &mut UiWindow, field: &FieldId, typed: &str) -> UiTargetId
     assert!(area.is_some() && text_box.area == area, "the box is the setting's area");
     let target = text_box.target;
     window.perform(UiUserInput::Text(UiTextEntry { target, text: typed.to_string() }));
-    target
-}
-
-/// The notes' value as the File page's Notes field shows it; none off the File page.
-fn shown_notes(window: &UiWindow, field: &FieldId) -> Option<String> {
-    window.live_page()?.field(field).map(|shown| shown.value_text.clone())
-}
-
-/// The File page's Notes shows its first line, as the text UI's did; ENTER opens a box holding every line, where the
-/// lines typed are stored whole on OK, one undo step, as the text UI's Notes page stored them on Save.
-#[test]
-fn the_sets_notes_show_their_first_line_and_are_typed_whole_in_their_box() {
-    let (mut window, _) = on_track_page();
-    show_set_tab(&mut window);
-    let field = field_named(&window, MSG_NOTES_LABEL);
-    type_notes(&mut window, &field, TWO_LINES);
-    press_keys(&mut window, &[ENTER]);
-    let first = TWO_LINES.lines().next().map(str::to_string);
-    assert_eq!(shown_notes(&window, &field), first, "the row shows the first line");
-    let stored = window.session.document.setlist().own(&setlist::NOTES);
-    assert_eq!(stored.as_deref(), Some(TWO_LINES), "every line is stored");
-    window.perform(key(UNDO_KEY));
-    assert_eq!(window.session.document.setlist().own(&setlist::NOTES), None, "one undo step");
 }
 
 /// The place the page's cursor is on.
@@ -751,33 +721,33 @@ fn page_cursor(window: &UiWindow) -> Option<Focus> {
     window.session.navigation.trail().top().cursor.clone()
 }
 
-/// ESC leaves the Notes' box keeping the lines typed, one undo step, the cursor on Notes (3502 A).
+/// ESC leaves the Description's box keeping the lines typed, one undo step, the cursor on Description (3502 A).
 #[test]
-fn esc_leaves_the_sets_notes_keeping_the_lines_typed() {
+fn esc_leaves_the_sets_description_keeping_the_lines_typed() {
     let (mut window, _) = on_track_page();
     show_set_tab(&mut window);
-    let field = field_named(&window, MSG_NOTES_LABEL);
+    let field = field_named(&window, MSG_DESCRIPTION_LABEL);
     let steps = window.session.document.undo_step_count();
-    type_notes(&mut window, &field, TWO_LINES);
+    type_description(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[Key::Escape]);
     assert!(!window.has_subwindow(), "the box is closed");
-    let stored = window.session.document.setlist().own(&setlist::NOTES);
+    let stored = window.session.document.setlist().own(&setlist::DESCRIPTION);
     assert_eq!(stored.as_deref(), Some(TWO_LINES), "the lines are stored");
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
-    assert_eq!(page_cursor(&window), Some(Focus::Field(field)), "the cursor on Notes");
+    assert_eq!(page_cursor(&window), Some(Focus::Field(field)), "the cursor on Description");
 }
 
-/// Tab leaves the Notes' box keeping the lines typed, the cursor moving on to the next field, Protected (3502 A).
+/// Tab leaves the Description's box keeping the lines typed, the cursor moving on to the next field, Protected (3502 A).
 #[test]
-fn tab_leaves_the_sets_notes_keeping_the_lines_and_moves_to_the_next_field() {
+fn tab_leaves_the_sets_description_keeping_the_lines_and_moves_to_the_next_field() {
     let (mut window, _) = on_track_page();
     show_set_tab(&mut window);
-    let field = field_named(&window, MSG_NOTES_LABEL);
+    let field = field_named(&window, MSG_DESCRIPTION_LABEL);
     let next = field_named(&window, MSG_PROTECTED_LABEL);
-    type_notes(&mut window, &field, TWO_LINES);
+    type_description(&mut window, &field, TWO_LINES);
     press_keys(&mut window, &[Key::Tab]);
     assert!(!window.has_subwindow(), "the box is closed");
-    let stored = window.session.document.setlist().own(&setlist::NOTES);
+    let stored = window.session.document.setlist().own(&setlist::DESCRIPTION);
     assert_eq!(stored.as_deref(), Some(TWO_LINES), "the lines are stored");
     assert_eq!(page_cursor(&window), Some(Focus::Field(next)), "the cursor on the next field");
 }

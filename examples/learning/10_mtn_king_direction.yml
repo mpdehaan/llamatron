@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Direction demo
-description: one theme in every step direction
-notes: |
+description: |-
+  one theme in every step direction
+
   Direction demo: one theme played in each of llamatron's step directions.
   Run it with: llamatron examples/learning/10_mtn_king_direction.yml --to ableton --replace
 

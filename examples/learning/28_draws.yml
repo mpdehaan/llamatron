@@ -1,7 +1,8 @@
 version: 1.0.615
 title: Draws
-description: "a count-in from a draw, twelve-tone rows dealt by a serial draw, melodies from draws added and pulled against each other, and notes gated by draws"
-notes: |
+description: |-
+  a count-in from a draw, twelve-tone rows dealt by a serial draw, melodies from draws added and pulled against each other, and notes gated by draws
+
   Draws: four lists of values, AD to DD, that a pattern's steps add to their notes and velocities, a
   value each time a step uses one. Every note in this demo is written as the same C, in a chromatic
   scale: everything that moves is a draw's doing.

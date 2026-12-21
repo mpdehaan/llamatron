@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writing a set's data as the text of a set file, line for line as the recorded answers hold it, so that every save of a
-//! set writes the same file: the set's settings, its notes as a block, each object's settings every key its data holds in
-//! the order its layout gives them,
+//! set writes the same file: the set's settings, each object's settings every key its data holds in the order its layout
+//! gives them, a text of several lines as a block,
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
 //! a line, every value in braces and brackets; a song's tracks and scenes a line each, its id first, and its clips a line
 //! each, `[scene id, track id, { settings }]`; and a file of settings alone, such as the global settings', a line each.
@@ -12,9 +12,7 @@ use llamatron_core::data::Data;
 use llamatron_strings::characters::NEWLINE;
 
 use crate::constants::characters;
-use crate::file::constants::file_format::{
-    FileLayout, PatternWords, SetSectionWords, SetlistWords,
-};
+use crate::file::constants::file_format::{FileLayout, PatternWords, SetSectionWords};
 use crate::file::constants::yaml_words;
 use crate::file::data::loading::load;
 use crate::file::data::written::{json_text, yaml_float};
@@ -111,12 +109,22 @@ fn heading(key: &str) -> String {
     format!("{key}:")
 }
 
-/// The notes as a block, so that each line reads as it was written.
-fn notes(written: &str) -> Vec<String> {
-    let key = SetlistWords::NOTES;
-    if written.trim().is_empty() {
-        return vec![setting(key, &text(&Data::text(written)))];
+/// A setting's lines: a text of several lines as a block, so that each line reads as it was written, and any other value
+/// on one line.
+fn setting_lines_of(key: &Data, value: &Data) -> Vec<String> {
+    match value {
+        Data::Text(written) if is_block(written) => block(&text(key), written),
+        _ => vec![setting(&text(key), &text(value))],
     }
+}
+
+/// Whether a text is written as a block: it holds a line break, and more than spaces and line breaks.
+fn is_block(written: &str) -> bool {
+    written.contains(NEWLINE) && !written.trim().is_empty()
+}
+
+/// A text of several lines as a block under its key, each line indented.
+fn block(key: &str, written: &str) -> Vec<String> {
     // A block whose first line starts with a space says how far it is indented, which YAML can't work out from that line.
     let indent = if written.trim_start_matches(NEWLINE).starts_with(' ') { "2" } else { "" };
     let mut chomp = "-";
@@ -211,25 +219,9 @@ fn settings_of<'d>(
         .filter(move |(key, value)| !value.is_null() && !is_apart(key))
 }
 
-/// An object's settings, one to a line, in the order its data holds them.
+/// An object's settings in the order its data holds them, each on a line or a block of its own.
 fn setting_lines(data: &Data, apart: &[&str]) -> Vec<String> {
-    settings_of(data, apart).map(|(key, value)| setting(&text(key), &text(value))).collect()
-}
-
-/// The set's settings in the order its data holds them, the notes as a block where they hold anything.
-fn settings_lines(setlist: &Data) -> Vec<String> {
-    let mut lines = Vec::new();
-    for (key, value) in settings_of(setlist, SET_SECTIONS) {
-        match value {
-            Data::Text(written) if key.as_str() == Some(SetlistWords::NOTES) => {
-                if truthy(Some(value)) {
-                    lines.extend(notes(written));
-                }
-            }
-            _ => lines.push(setting(&text(key), &text(value))),
-        }
-    }
-    lines
+    settings_of(data, apart).flat_map(|(key, value)| setting_lines_of(key, value)).collect()
 }
 
 /// One song's lines in groups: its settings, registers, tracks and scenes, leaving out what it doesn't have.
@@ -271,14 +263,16 @@ fn songs(listed: &[Data]) -> Vec<String> {
     lines
 }
 
+/// Lines indented, an empty line of a block left empty.
 fn indented(lines: Vec<String>, depth: usize) -> Vec<String> {
     let indent = INDENT.repeat(depth);
-    lines.into_iter().map(|line| format!("{indent}{line}")).collect()
+    let indent_line = |line: String| if line.is_empty() { line } else { format!("{indent}{line}") };
+    lines.into_iter().map(indent_line).collect()
 }
 
 /// A set's data, already laid out as the file is, as the text of a set file.
 pub fn dump_file_layout(setlist: &Data) -> String {
-    let mut sections = vec![settings_lines(setlist)];
+    let mut sections = vec![setting_lines(setlist, SET_SECTIONS)];
     if truthy(setlist.get(SetSectionWords::SCALES)) {
         sections.push(items(SetSectionWords::SCALES, setlist.get(SetSectionWords::SCALES)));
     }
@@ -312,7 +306,7 @@ pub fn dump_settings(settings: &Data) -> String {
     lines.concat()
 }
 
-/// Sections joined with a blank line between, except after one ending in a blank line, which kept notes' block would absorb.
+/// Sections joined with a blank line between, except after one ending in a blank line, which a block that keeps its last line breaks would absorb.
 fn joined(sections: &[Vec<String>]) -> String {
     let Some((first, rest)) = sections.split_first() else {
         return String::new();

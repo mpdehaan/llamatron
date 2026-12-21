@@ -8,6 +8,7 @@
 import { RoleValues } from '../generated/descriptions';
 import { characters } from '../widgets/characters';
 import { CELL_WIDTH_TOKEN, CENTERED_CELL_CLASS, SHAPES_CLASS, roleClass } from '../widgets/Drawing';
+import { TEXT_LINES } from '../widgets/FieldRow';
 import {
   COLUMN_ROW,
   ENDS_ANYWHERE,
@@ -774,8 +775,9 @@ function tablePartsRowsLevel(): string[] {
   });
 }
 
-/** What an area that scrolls holds that a person reads or clicks, as against its blank room. */
-const HELD_THINGS = '[data-target], .table-row, .field, .character-grid';
+/** What an area that scrolls holds that a person reads or clicks, as against its blank room: a text area's lines among
+ * them. */
+const HELD_THINGS = `[data-target], .table-row, .field, .character-grid, .${TEXT_LINES}`;
 
 /** Rule 28: every area's scroll mark, the tab box's, a boxed list's, the sidebar list's and every other, shows only
  * where something it holds stands past its room, never for blank lines alone. */

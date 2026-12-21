@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Phrasing
-description: "a tune heard as written, then with each setting of Phrasing changed in turn, then sung with them together"
-notes: |
+description: |-
+  a tune heard as written, then with each setting of Phrasing changed in turn, then sung with them together
+
   Phrasing: a slow ballad at 68 beats a minute in A minor. One tune is heard again and again, each
   time through a Phrasing generator that changes one thing, so that each setting can be heard
   alone. The tune's pattern is the same in scenes 1 to 4 and 7: only its clip's Phrasing tab differs.

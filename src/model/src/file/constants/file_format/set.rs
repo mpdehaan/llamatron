@@ -26,7 +26,6 @@ impl SetlistWords {
     pub const TITLE: &'static str = "title";
     pub const AUTHOR: &'static str = "author";
     pub const DESCRIPTION: &'static str = "description";
-    pub const NOTES: &'static str = "notes";
     pub const STEP_SIZE: &'static str = "step_size";
     pub const DEFAULT_OCTAVE: &'static str = "default_octave";
     pub const DEFAULT_DRUM_OCTAVE: &'static str = "default_drum_octave";

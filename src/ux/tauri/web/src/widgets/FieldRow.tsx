@@ -3,11 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One field on the glass, a row of its column's grid: the cursor's mark, the label, the value as its control draws it
 // with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
-// whose picker opens on it. Text of several lines stands whole in a box of the glass's characters of its own size.
+// whose picker opens on it. Text of several lines stands in a box of the glass's characters of its own size, scrolling
+// inside it where it holds more lines than the box shows.
 import { type UiFieldControl, UiFieldControlKinds, type UiFieldDescription } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
+import { ScrollBox } from './ScrollBox';
 import { Toggle } from './Toggle';
+
+/** The class of a text area's lines, inside the box that scrolls them. */
+export const TEXT_LINES = 'text-lines';
 
 export function Value({ field }: { field: UiFieldDescription }) {
   const control: UiFieldControl = field.control;
@@ -23,8 +28,10 @@ export function Value({ field }: { field: UiFieldDescription }) {
       return <Toggle isOn={control.is_on} />;
     case UiFieldControlKinds.TextArea:
       return (
-        <span class="text-area" style={{ '--area-rows': control.rows, '--area-columns': control.columns }}>
-          {field.value_text}
+        <span class="text-area" style={{ '--area-columns': control.columns }}>
+          <ScrollBox rows={control.rows} cursor={null}>
+            <span class={TEXT_LINES}>{field.value_text}</span>
+          </ScrollBox>
         </span>
       );
     case UiFieldControlKinds.Stepped:

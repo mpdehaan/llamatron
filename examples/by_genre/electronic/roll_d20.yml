@@ -1,9 +1,9 @@
 version: 1.0.591
 title: Roll d20
-description: "dungeon synth, an original: one theme carried through a tavern, a road, a crypt and a dragon, on the sounds of an old keyboard pretending to be a medieval band"
-notes: |
-  Roll d20: dungeon synth, an original: one theme carried through a tavern, a road, a crypt and a
-  dragon, on the sounds of an old keyboard pretending to be a medieval band. Version 2.
+description: |-
+  dungeon synth, an original: one theme carried through a tavern, a road, a crypt and a dragon, on the sounds of an old keyboard pretending to be a medieval band
+
+  Version 2.
 
   An original piece, not a homage to any one work. A prologue for organ and bells; the theme on a
   recorder over a harp; the tavern, a dance for harpsichord and recorder; the road, the theme as a

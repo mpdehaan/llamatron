@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Morph demo
-description: "a minimal techno groove, morphing"
-notes: |
+description: |-
+  a minimal techno groove, morphing
+
   Morph demo: a 16-step minimal techno groove whose parts slowly turn into other patterns.
   Run it with: llamatron examples/learning/16_techno_morph.yml --to ableton --replace
 

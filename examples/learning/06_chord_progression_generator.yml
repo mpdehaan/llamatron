@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Chord progression generator
-description: three one-bar patterns played through five chord progressions
-notes: |
+description: |-
+  three one-bar patterns played through five chord progressions
+
   Chord progression generator: a pop song at 96 beats a minute in C major, made from three
   patterns one bar long, an arpeggio, a bass figure and a chord pad, each written over chord I
   and played through a progression, a different one in every scene.

@@ -48,19 +48,13 @@ pub static TITLE: Setting<TypedTextKind> =
 pub static AUTHOR: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::AUTHOR, labels::MSG_AUTHOR_LABEL, TypedTextKind)
         .error_text(errors::ERR_NOT_TEXT);
-/// The set's description, several lines typed in an area of its own.
+/// The description of the set, and of each song, several lines typed in an area of its own.
 pub static DESCRIPTION: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL, TypedTextKind)
         .error_text(errors::ERR_NOT_TEXT)
-        .drawn(ControlKind::TextArea(SET_TEXT_AREA));
-/// The area the set's description and its notes are typed in, in characters.
-const SET_TEXT_AREA: TextArea = TextArea { rows: 10, columns: 60 };
-/// The set's notes, as one text of lines, its row showing the first, typed whole in the box ENTER opens, as the text
-/// UI's Notes page edited them until Save.
-pub static NOTES: Setting<TypedTextKind> =
-    Setting::optional(SetlistWords::NOTES, labels::MSG_NOTES_LABEL, TypedTextKind)
-        .error_text(errors::ERR_NOT_TEXT)
-        .drawn(ControlKind::BoxedTextArea(SET_TEXT_AREA));
+        .drawn(ControlKind::TextArea(DESCRIPTION_AREA));
+/// The area a description is typed in, in characters.
+const DESCRIPTION_AREA: TextArea = TextArea { rows: 10, columns: 60 };
 /// How long each step of a pattern is where the pattern leaves its own out.
 pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     SetlistWords::STEP_SIZE,
@@ -142,14 +136,8 @@ impl HasLayout for Setlist {
 
     /// The set's settings in the file's order, and its page's Set tab.
     fn layout() -> ObjectLayout<Setlist> {
-        let general = vec![
-            TITLE.id(),
-            AUTHOR.id(),
-            DESCRIPTION.id(),
-            NOTES.id(),
-            PROTECTED.id(),
-            OCTAVE_LABELS.id(),
-        ];
+        let general =
+            vec![TITLE.id(), AUTHOR.id(), DESCRIPTION.id(), PROTECTED.id(), OCTAVE_LABELS.id()];
         let starting = vec![
             DEFAULT_FOLLOW_ACTION.id(),
             DEFAULT_DRUM_OCTAVE.id(),
@@ -161,7 +149,6 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&TITLE),
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
-            ObjectSetting::of(&NOTES),
             ObjectSetting::of(&STEP_SIZE),
             ObjectSetting::of(&DEFAULT_OCTAVE),
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),

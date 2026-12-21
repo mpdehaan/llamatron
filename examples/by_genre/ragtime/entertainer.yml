@@ -1,8 +1,9 @@
 version: 1.0.660
 title: The Entertainer
 author: Scott Joplin
-description: "Scott Joplin's The Entertainer"
-notes: |
+description: |-
+  Scott Joplin's The Entertainer
+
   The Entertainer: the whole of Scott Joplin's 1902 rag, as the MIDI import makes it.
   Run it with: llamatron examples/by_genre/ragtime/entertainer.yml --to ableton --replace
 

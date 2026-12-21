@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song's settings, each declared once, and where they stand: in the file's order, and on the song page's Song
 //! tab, with the choices its set and its own tracks offer. Its time signature, grouping and entry size are a pattern's settings,
-//! written under the same words; its wizard's choices and its mixers are kept as their data.
+//! and its description the set's, written under the same words; its wizard's choices and its mixers are kept as their data.
 
 use std::ops::RangeInclusive;
 
@@ -35,6 +35,7 @@ use crate::objects::pattern::settings::grouping_choices;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, GROUPING, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, in_name_order, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
+pub use crate::objects::setlist::DESCRIPTION;
 use crate::objects::song::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
     as_value_of, check_number, check_track_id, refused_unless, Blank, KnownNames, Lookup,
@@ -125,10 +126,11 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         Song { settings, draws: None, tracks: Vec::new(), scenes: Vec::new() }
     }
 
-    /// The song's settings in the file's order, and its page's Song tab: the settings that change the music apart from
-    /// those that describe it.
+    /// The song's settings in the file's order, and its page's Song tab: its description first, under its name, then
+    /// the settings that change the music, apart from the genre and subgenre that describe it.
     fn layout() -> ObjectLayout<Song, SongContext<'a>> {
-        let musical = vec![
+        let description_and_music = vec![
+            DESCRIPTION.id(),
             TEMPO.id(),
             TIME_SIGNATURE.id(),
             GROUPING.id(),
@@ -140,6 +142,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             PREVIEW_INSTRUMENT.id(),
         ];
         ObjectLayout::filed(vec![
+            ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&TEMPO).ranged(tempos),
             ObjectSetting::of(&TIME_SIGNATURE).defaulting_by(time_signature_played),
             ObjectSetting::of(&GROUPING).offering(groupings).defaulting_by(usual_grouping),
@@ -177,7 +180,10 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&MIXERS),
             ObjectSetting::of(&MASTER),
         ])
-        .tab(tabs::SONG, vec![(None, musical), (None, vec![GENRE.id(), SUBGENRE.id()])])
+        .tab(
+            tabs::SONG,
+            vec![(None, description_and_music), (None, vec![GENRE.id(), SUBGENRE.id()])],
+        )
     }
 }
 

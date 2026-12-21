@@ -1,8 +1,9 @@
 version: 1.0.591
 title: Three hour tour
-description: a sea-shanty sitcom theme of the sixties
-notes: |
-  Three hour tour: a sea-shanty sitcom theme of the sixties. Rebuild version 4.
+description: |-
+  a sea-shanty sitcom theme of the sixties
+
+  Rebuild version 4.
 
   A shanty in minor on i and VII, strummed by a Guitarify on an acoustic guitar; a refrain in which a
   line from the singer is answered by the men; a turn of four bars on VI, III, iv and V; each verse a

@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Hocket demo
-description: a hocketed melody
-notes: |
+description: |-
+  a hocketed melody
+
   Hocket demo: voices take turns playing a melody that a silent track holds, one note each,
   called hocketing.
   Run it with: llamatron examples/learning/17_hocket_shanty.yml --to ableton --replace

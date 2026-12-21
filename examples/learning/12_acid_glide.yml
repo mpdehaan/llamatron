@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Acid glide
-description: "one acid line whose slides and short notes move with rows of 5, 7 and 3 steps"
-notes: |
+description: |-
+  one acid line whose slides and short notes move with rows of 5, 7 and 3 steps
+
   Acid glide: fluid acid techno at 128 beats a minute in A minor, one sixteen-note acid line from
   start to finish, and Timing generators putting its slides and its short notes
   somewhere new each time round. It plays on Oh3 with its Glide switch on: a gliding note runs into the next one,

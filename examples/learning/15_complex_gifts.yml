@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Complex gifts
-description: Simple Gifts
-notes: |
+description: |-
+  Simple Gifts
+
   Complex gifts: Simple Gifts on one track, turned from a plain tune into ornaments and arpeggiated triads by generators.
   Run it with: llamatron examples/learning/15_complex_gifts.yml --to ableton --replace
 

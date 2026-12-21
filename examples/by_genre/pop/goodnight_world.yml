@@ -1,8 +1,9 @@
 version: 1.0.591
 title: Goodnight world
-description: an early eighties synth-pop song
-notes: |
-  Goodnight world: an early eighties synth-pop song. Rebuild version 5.
+description: |-
+  an early eighties synth-pop song
+
+  Rebuild version 5.
 
   A two-bar synth riff in eighths, two synths an octave apart, over i for a bar and VI and v for half
   a bar each; a pre-chorus on VI V i iv and a bridge on a suspended i and a major IV.

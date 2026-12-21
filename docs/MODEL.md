@@ -21,7 +21,7 @@ never asks about them.
 
 ## Set Tab
 
-The Set tab holds the set's title, notes and defaults.
+The Set tab holds the set's title, description and defaults.
 
 ![The Set tab of the settings page](screenshots/set.png)
 
@@ -30,7 +30,7 @@ The Set tab holds the set's title, notes and defaults.
 | Setting | What it does |
 | --- | --- |
 | Title, Author | The set's name, and who wrote it. `Bksp` clears either. |
-| Description, Notes | A one-line description, and longer notes. See [Description and Notes](#description-and-notes). |
+| Description | What the set is, in any number of lines. See [Description](#description). |
 | Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
 | Octave labels | How octaves are numbered on screen. See [Octave Numbering](#octave-numbering). |
 
@@ -46,12 +46,12 @@ The Set tab holds the set's title, notes and defaults.
 Under the settings stand the buttons **New**, **Open**, **Save** and
 **Save As**. See [Opening and Saving](GETTING_STARTED.md#opening-and-saving).
 
-### Description and Notes
+### Description
 
-The Description and the Notes can each be any length. The Description field
-shows every line, and the Notes field shows the first. Press `ENTER` on either
-to type in a box of several lines. OK, `ESC` or `Tab` keeps what is typed,
-and Cancel leaves it as it was. `Tab` also moves on to the next field.
+The set and each song have a Description of any length, and its field shows
+every line. Press `ENTER` on it to type in a box of several lines. OK, `ESC`
+or `Tab` keeps what is typed, and Cancel leaves it as it was. `Tab` also moves
+on to the next field.
 
 ### Octave Numbering
 
@@ -81,9 +81,9 @@ current song, and its last choice, `+ New Song`, adds one.
 ## Song Tab
 
 Click the song's name in the top bar, or the gear in Arrange's top left
-corner. The tab shows the current song. The settings that change the music
-stand in the left column, and Genre and Subgenre, which describe it, in the
-right. The Delete button under the tab deletes the song shown, after asking. A
+corner. The tab shows the current song. The Description and the settings that
+change the music stand in the left column, and Genre and Subgenre, which
+describe it, in the right. The Delete button under the tab deletes the song shown, after asking. A
 set needs at least one song.
 
 ![The Song tab of the settings page](screenshots/song.png)
@@ -92,6 +92,7 @@ set needs at least one song.
 | --- | --- |
 | Song | The current song. Choosing another shows its settings. |
 | Name | The song's name. `ENTER` renames it. |
+| Description | What the song is, in any number of lines. See [Description](#description). |
 | Tempo | Beats per minute, from 10 to 999. A scene can set its own. |
 | Time signature | The beats in a bar, 4/4 by default. `[` and `]` step through common ones, and `ENTER` types another, such as 7/8. It sets where bars fall on screen, in live launches and in exports, and does not move any notes. A pattern can set its own on its Details tab. |
 | Grouping | How the beats of a bar gather into groups of 2 and 3, such as 2+2+3 or 3+2+2 in 7/8. By default it is the time signature's usual grouping. The pattern editor draws a heavy line at the start of each group. A pattern in the song's time signature plays the song's grouping unless it sets its own. See [Patterns](PATTERNS.md). |

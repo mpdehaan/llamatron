@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Musician
-description: "a band that plays its patterns as written, then the same patterns played by musicians who know a verse from a chorus and leave room for the tune"
-notes: |
+description: |-
+  a band that plays its patterns as written, then the same patterns played by musicians who know a verse from a chorus and leave room for the tune
+
   Musician: a band at 104 beats a minute in G major. Every player has one bar, written over chord
   I, and the song's chords are written once, on the muted track called SILENT Chords. The patterns
   are the same in every scene: only who plays them differs.

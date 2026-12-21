@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Pattern Lists
-description: "four bars of a hard rock riff, played in different orders by clips that list several patterns"
-notes: |
+description: |-
+  four bars of a hard rock riff, played in different orders by clips that list several patterns
+
   Pattern lists: a hard rock riff at 120 beats a minute in E minor. A clip can play a list of
   patterns, one after another, as one long pattern. Here four patterns of one bar each, riff-a,
   riff-b, riff-tail and riff-stop, make every section of the song, listed in different orders.

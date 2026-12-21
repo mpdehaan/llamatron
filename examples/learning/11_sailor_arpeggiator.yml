@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Arpeggiator demo
-description: "one chord, arpeggiated"
-notes: |
+description: |-
+  one chord, arpeggiated
+
   Arpeggiator demo: one chord pattern played through a different arpeggiator in each scene.
   Run it with: llamatron examples/learning/11_sailor_arpeggiator.yml --to ableton --replace
 

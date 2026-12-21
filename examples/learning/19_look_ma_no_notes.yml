@@ -1,7 +1,8 @@
 version: 1.0.591
 title: "Look ma, no notes"
-description: "a gospel song whose bass, piano and lead are all grabbed from the organ's chords"
-notes: |
+description: |-
+  a gospel song whose bass, piano and lead are all grabbed from the organ's chords
+
   Look ma, no notes: an original gospel song at 76 beats a minute in A flat, swung, where the
   bass, the piano and the lead hold no notes at all. One chord is entered in the whole song, a
   seventh chord on degree 1 that the organ holds a bar at a time, and Chords generators move

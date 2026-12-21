@@ -35,7 +35,7 @@ use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::song_mixers;
 
 pub use self::settings::{
-    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, ENTRY_SIZE, GENRE, GROOVE,
+    SongContext, DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY, DESCRIPTION, ENTRY_SIZE, GENRE, GROOVE,
     LIVE_RESPONSIVENESS, MASTER, MIXERS, PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO,
     TIME_SIGNATURE, WIZARD,
 };

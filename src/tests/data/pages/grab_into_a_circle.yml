@@ -1,6 +1,6 @@
 # llamatron: a set for the tracker's tests: two tracks whose clips in the one scene could grab from each other, the bass
-# already grabbing from the lead, and Notes to clear.
-notes: |-
+# already grabbing from the lead, and a Description to clear.
+description: |-
   a line to clear
 
 patterns:

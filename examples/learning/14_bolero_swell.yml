@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Bolero swell
-description: "one long crescendo in three, shaped by a scene's velocity and Swell"
-notes: |
+description: |-
+  one long crescendo in three, shaped by a scene's velocity and Swell
+
   Bolero swell: an original piece: one tune and one snare rhythm, never changing, starting soft and
   ending at full force, nine scenes of one unbroken crescendo, without one velocity changed in a
   pattern. Run it with: llamatron examples/learning/14_bolero_swell.yml --to ableton --replace

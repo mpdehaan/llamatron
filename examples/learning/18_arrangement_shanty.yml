@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Arrangement demo
-description: The Wellerman
-notes: |
+description: |-
+  The Wellerman
+
   Arrangement demo: eight parts of The Wellerman built from four note patterns.
   Run it with: llamatron examples/learning/18_arrangement_shanty.yml --to ableton --replace
 

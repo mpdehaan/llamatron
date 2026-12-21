@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Toccata and funk
-description: "a mashup: Bach's Toccata and Fugue in D minor played as hard funk, with Bach's notes kept exact"
-notes: |
+description: |-
+  a mashup: Bach's Toccata and Fugue in D minor played as hard funk, with Bach's notes kept exact
+
   Toccata and funk: Bach's Toccata and Fugue in D minor (BWV 565) played by a funk band of the late
   seventies. Every note of the organ, the lead guitars, the clavinet in the fugue and the bass
   under the pedal entries is Bach's, at Bach's pitch and place in the bar; the drums, the bass riff

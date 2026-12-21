@@ -12,7 +12,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::tabs;
-use crate::file::constants::file_format::SetlistWords;
+use crate::file::constants::file_format::AccompanimentWords;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
 
@@ -102,7 +102,7 @@ pub static RISE_AND_FALL: Setting<ChoiceKind<RiseAndFall>> =
         .defaulting_to(RiseAndFall::ALittle);
 /// Whether a line's notes run apart or together; as written where left out.
 pub static NOTES: Setting<ChoiceKind<NoteJoin>> =
-    Setting::new(SetlistWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::named(&[]))
+    Setting::new(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::named(&[]))
         .defaulting_to(NoteJoin::AsWritten);
 
 /// A Phrasing's settings in its file's order, its page showing all but Enabled.

@@ -1,30 +1,35 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set's page: its Set and Song tabs, the current song chosen and added on its Song tab, Arrange's gear and the top
+//! The set's page: its Set and Song tabs, the current song chosen and added on its Song tab, its Description there, Arrange's gear and the top
 //! bar's song opening it there, and Save and Save As under its Set tab, saving to a file and reading back the same.
 
 use std::path::{Path, PathBuf};
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::objects::song;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::{MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
+use llamatron_strings::labels::{
+    MSG_DESCRIPTION_LABEL, MSG_GLOBAL_TAB, MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB,
+};
 use llamatron_strings::messages::{
     MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE, MSG_QUIT_WITHOUT_SAVING_TITLE, MSG_STARTED_NEW,
 };
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
+use crate::description::details::UiFieldControl;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{
-    DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, SET_PAGE, WINDOW_TESTS_FOLDER,
+    DIM_SAVE_FILE, NEW_SET_FILE, NEW_SONG, SET_PAGE, UNDO_KEY, WINDOW_TESTS_FOLDER,
 };
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::{FileChoice, UiEngineRequest};
@@ -111,6 +116,35 @@ fn the_gear_and_the_top_bars_song_open_the_sets_page_on_its_song_tab() {
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     reader.send(choose(Command::SongSettings));
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
+}
+
+/// The Song tab's Description stands right after its Name, an area of several lines: the lines typed into the box ENTER
+/// opens are stored on the current song and shown whole, and one undo takes them back.
+#[test]
+fn the_song_tabs_description_follows_its_name_and_takes_several_lines() {
+    let mut reader = on_song_tab();
+    let fields = reader.details().into_iter().flat_map(|page| page.fields());
+    let labels: Vec<&str> = fields.map(|field| field.label.as_str()).collect();
+    let name = labels.iter().position(|label| *label == MSG_NAME_LABEL).expect("Name is shown");
+    assert_eq!(labels.get(name + 1), Some(&MSG_DESCRIPTION_LABEL), "{labels:?}");
+    let control = reader.field(MSG_DESCRIPTION_LABEL).map(|field| field.control.clone());
+    assert!(matches!(control, Some(UiFieldControl::TextArea(_))), "drawn as {control:?}");
+    assert!(reader.move_to(MSG_DESCRIPTION_LABEL));
+    reader.press(Key::Enter);
+    assert!(reader.type_in_box(SONG_LINES), "ENTER opens the box");
+    reader.press(Key::Enter);
+    assert_eq!(reader.value(MSG_DESCRIPTION_LABEL), Some(SONG_LINES), "shown whole");
+    assert_eq!(song_description(&reader).as_deref(), Some(SONG_LINES), "stored on the song");
+    reader.press(UNDO_KEY);
+    assert_eq!(song_description(&reader), None, "one undo takes the lines back");
+}
+
+/// Two lines typed into a song's Description.
+const SONG_LINES: &str = "A song for the walk.\nIts second line.";
+
+/// The current song's own Description.
+fn song_description(reader: &UiDescriptionReader) -> Option<String> {
+    reader.window().session.document.song().own(&song::DESCRIPTION)
 }
 
 /// The Song tab's choice lists the set's songs by name, then "+ New Song", which asks the new song's name in a box on

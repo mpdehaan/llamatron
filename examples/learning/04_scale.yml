@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Scale demo
-description: "every scale, run up and down"
-notes: |
+description: |-
+  every scale, run up and down
+
   Scale demo: every scale llamatron knows, run up an octave and back down from D.
   Run it with: llamatron examples/learning/04_scale.yml --to ableton --replace
 

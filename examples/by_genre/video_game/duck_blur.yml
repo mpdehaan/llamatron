@@ -1,8 +1,8 @@
 version: 1.0.660
 title: Duck blur
-description: "an 8-bit game theme, on the built-in synths"
-notes: |
-  Duck blur: an 8-bit game theme, every part on the built-in synths.
+description: |-
+  an 8-bit game theme, on the built-in synths
+
   Rebuild version 2: each part's phrasing follows the theme's shape as the user gave it, its words
   never used: a verse of long lines answered by short punchy tags, a lift of two parallel lines
   rising, a chorus of a two-note hook and its answer then a long running line, twice, and a tag, a

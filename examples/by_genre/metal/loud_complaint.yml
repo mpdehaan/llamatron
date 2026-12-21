@@ -1,8 +1,9 @@
 version: 1.0.591
 title: Loud complaint
-description: "a fast, furious British heavy metal song of the early eighties"
-notes: |
-  Loud complaint: a fast, furious British heavy metal song of the early eighties. Rebuild version 4.
+description: |-
+  a fast, furious British heavy metal song of the early eighties
+
+  Rebuild version 4.
 
   A riff with a flat second and a flat fifth for two guitars an octave apart over a plain, heavy beat;
   a verse barked on one note on i VI VII; a chorus of two shouts and a cry on i VI III VII with the

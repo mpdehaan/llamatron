@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Follow Chords
-description: "a band stuck on one chord, then following chords written once on a muted track, one player at a time"
-notes: |
+description: |-
+  a band stuck on one chord, then following chords written once on a muted track, one player at a time
+
   Follow Chords: a song at 96 beats a minute in A minor. The bass, the pad and the arpeggio each
   play one bar, written over chord I. The song's chords are written in one place, the muted track
   called SILENT Chords, and a clip's Chords tab, in Follow Progression mode, moves the clip's notes to

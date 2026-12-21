@@ -553,19 +553,31 @@
   gap: var(--value-gap);
 }
 
-/* Text of several lines, whole, in a box of the glass's characters as many rows tall and columns wide as its field
-   declares; its label stands at its first line. */
+/* Text of several lines in a box of rows (a scroll box) as many rows tall and columns wide as its field declares;
+   its label stands at its first line. */
 .field:has(.text-area) {
   align-items: start;
 }
 
 .text-area {
+  display: block;
   width: calc(var(--area-columns) * var(--glass-cell));
-  height: calc(var(--area-rows) * var(--glass-line));
-  border: var(--hairline) solid var(--glass-ink);
+}
+
+.text-area > .scroll-box {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.text-area .scroll-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.text-lines {
+  display: block;
   line-height: var(--glass-line);
   white-space: pre-wrap;
-  overflow: hidden;
 }
 
 /* The line a field's setting declares directly under its value, such as the words a speech synth alone says. */

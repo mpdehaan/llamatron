@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Guitarify
-description: "twenty-one short scenes, each a way a guitar is played, from a strum as written to an arena, on guitars alone"
-notes: |
+description: |-
+  twenty-one short scenes, each a way a guitar is played, from a strum as written to an arena, on guitars alone
+
   Guitarify: an original tour of guitar playing, twenty-one scenes, the first strummed as written
   and the rest by genre, each four bars (the shuffle its full twelve), on seven General MIDI
   guitars and nothing else, one guitar a scene.

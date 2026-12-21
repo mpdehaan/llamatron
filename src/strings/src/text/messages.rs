@@ -191,7 +191,6 @@ pub const MSG_TOP_DOWN_DOUBLING_SAID: &str = "the top note again an octave down"
 pub const MSG_TITLE_CHANGED: &str = "title";
 pub const MSG_AUTHOR_CHANGED: &str = "author";
 pub const MSG_DESCRIPTION_CHANGED: &str = "description";
-pub const MSG_NOTES_CHANGED: &str = "notes";
 pub const MSG_STEP_SIZE_CHANGED: &str = "step size";
 pub const MSG_DEFAULT_OCTAVE_CHANGED: &str = "default octave";
 pub const MSG_DEFAULT_DRUM_OCTAVE_CHANGED: &str = "default drum octave";

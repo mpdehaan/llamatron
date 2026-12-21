@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Hello world
-description: a C major scale
-notes: |
+description: |-
+  a C major scale
+
   Hello world: the smallest set there is, to see and hear the tracker working. A C major scale
   runs up in the first scene and down in the second, and in the third it runs up again while a
   second track holds a C chord for a quarter note. Every note is a sixteenth.

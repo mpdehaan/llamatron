@@ -25,7 +25,7 @@ use llamatron_strings::marks;
 use llamatron_strings::utils::pairs::put;
 
 use crate::constants::tabs;
-use crate::file::constants::file_format::{AccompanimentWords, SetlistWords, TrackWords};
+use crate::file::constants::file_format::{AccompanimentWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::musician::{
     AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
@@ -95,7 +95,7 @@ pub static ACCENTS: Setting<ChoiceKind<AccentedBeats>> =
     Setting::new(AccompanimentWords::ACCENTS, MSG_ACCENTS_LABEL, ChoiceKind::as_written());
 /// How it joins its notes; left out, as its player does.
 pub static NOTES: Setting<ChoiceKind<NoteLength>> =
-    Setting::optional(SetlistWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written());
+    Setting::optional(AccompanimentWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written());
 /// The range it plays in; as written where left out.
 pub static RANGE: Setting<ChoiceKind<PlayingRange>> =
     Setting::new(generators::RANGE, MSG_RANGE_LABEL, ChoiceKind::as_written())

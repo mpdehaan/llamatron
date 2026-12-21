@@ -484,7 +484,7 @@ fn control_of(row: &ResolvedRow, document: &Document) -> UiFieldControl {
         _ if row.choices.is_some() => {
             UiFieldControl::Choice { choices: Some(FieldPicker::of(row)) }
         }
-        ControlKind::Typed | ControlKind::BoxedTextArea(_) => UiFieldControl::Typed,
+        ControlKind::Typed => UiFieldControl::Typed,
         _ => UiFieldControl::Stepped,
     }
 }

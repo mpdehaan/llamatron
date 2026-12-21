@@ -1,7 +1,8 @@
 version: 1.0.591
 title: Groove demo
-description: a twelve-bar organ shuffle
-notes: |
+description: |-
+  a twelve-bar organ shuffle
+
   Groove demo: a twelve-bar organ shuffle in G minor, swung, straightened and dragged by grooves.
   Run it with: llamatron examples/learning/09_groove.yml --to ableton --replace
 
