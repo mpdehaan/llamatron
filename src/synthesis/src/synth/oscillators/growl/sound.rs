@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Growl's voice: Osc 1 and Osc 2, each its wave, its octave and its own drift, Osc 2 detuned and moving
-//! Osc 1's pitch in octaves by FM, each through its coupling capacitor, then the two levels and the noise summed with
-//! no limit (`.claude/notes/synthesis/ENGINES_RESEARCH.md`, section 18).
+//! Osc 1's pitch in octaves by FM, with Duo the two on the highest and lowest keys held, each through its coupling
+//! capacitor, then the two levels and the noise summed with no limit (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
+//! section 18).
 
 use super::wave::{tracked_hertz, wave, GrowlPhase, GrowlRectifier, GrowlWave};
 use super::{HUNDREDTHS, MOST_DETUNE};
@@ -32,13 +33,15 @@ const DRIFT_SEED: u64 = 0x4752_4f57;
 const NOISE_SEED: u64 = 0x4e4f_4953;
 
 /// Growl's settings as its voice plays them: each oscillator's wave and octave, Detune in semitones, FM, the levels,
-/// the noise and Uneven from 0 to 1, the triangle's rectifier by Uneven, Drift from 0 to 1, and the instrument's seed.
+/// the noise and Uneven from 0 to 1, the triangle's rectifier by Uneven, Drift from 0 to 1, whether Duo plays the
+/// highest and lowest keys held, and the instrument's seed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Growl {
     pub(super) waves: [GrowlWave; OSCILLATORS],
     pub(super) octaves: [f64; OSCILLATORS],
     pub(super) detune: f64,
     pub(super) fm: f64,
+    pub(super) is_duo: bool,
     pub(super) levels: [f64; OSCILLATORS],
     pub(super) noise: f64,
     pub(super) uneven: f64,
@@ -136,7 +139,11 @@ impl Growl {
         let seconds = state.began + note.seconds;
         let moves = note.moves;
         let moved = self.moved(&moves.of_type);
-        let keys = [note.pitch + moves.pitch, note.pitch + moves.pitch - moves.glide];
+        // With Duo, Osc 1 plays the highest key held and Osc 2 the lowest; the voice's own key with one held.
+        let (osc1_key, osc2_key) =
+            if self.is_duo { (moves.keys.highest, moves.keys.lowest) } else { (0.0, 0.0) };
+        let played = note.pitch + moves.pitch;
+        let keys = [played + osc1_key, played - moves.glide + osc2_key];
         let pitch = |place: usize| {
             keys[place]
                 + self.octaves[place] * SEMITONES_AN_OCTAVE
@@ -176,6 +183,7 @@ mod tests {
             octaves: [0.0; OSCILLATORS],
             detune,
             fm: 0.0,
+            is_duo: false,
             levels: [level; OSCILLATORS],
             noise: 0.0,
             uneven,

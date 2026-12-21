@@ -545,6 +545,67 @@ fn glide_slides_osc_one_while_osc_two_jumps() {
     );
 }
 
+/// How long the second key is held before the pitches are read, in seconds, and how near a key's pitch each
+/// oscillator must come, in cents.
+const DUO_READ_SECONDS: f64 = 0.3;
+const ON_ITS_KEY_CENTS: f64 = 15.0;
+
+/// What an instrument plays of keys struck one after another, each held, the next a settling time after the last: the
+/// stretch read after the last, with Osc 1 alone or Osc 2 alone, in tune, as the place asks.
+fn keys_held(duo: bool, alone: usize, keys: &[f64]) -> Vec<f64> {
+    let levels = [(STARTING_LEVEL, NONE), (NONE, STARTING_LEVEL)][alone];
+    let own = [
+        (growl::DUO, Data::Bool(duo)),
+        (growl::LEVEL1, whole(levels.0)),
+        (growl::LEVEL2, whole(levels.1)),
+        (growl::DETUNE, whole(NONE)),
+    ];
+    let mut engine = engine_of(&a_growl(&own));
+    let apart = (SETTLING_SECONDS * RATE) as i64;
+    for (place, key) in keys.iter().enumerate() {
+        engine.schedule(EngineEvent { sample: place as i64 * apart, ..struck(*key) });
+    }
+    let read_from = ((keys.len() - 1) as i64 * apart + apart) as usize;
+    let read_to = read_from + (DUO_READ_SECONDS * RATE) as usize;
+    let (left, right) = rendered(&mut engine, read_to as i64);
+    mono(&left, &right)[read_from..read_to].to_vec()
+}
+
+/// Osc 1 alone and Osc 2 alone, as `keys_held` hears them; and the keys held, C and the G over it.
+const OSC1: usize = 0;
+const OSC2: usize = 1;
+const C: f64 = SLID_FROM;
+const G: f64 = SLID_TO;
+
+/// Whether what an oscillator plays stands on a key: within ON_ITS_KEY_CENTS of Growl's Osc 1 alone on that key.
+fn is_on_key(samples: &[f64], key: f64) -> bool {
+    let alone = hertz_of(&heard(&a_growl(&[]), key));
+    cents_between(hertz_of(samples), alone).abs() < ON_ITS_KEY_CENTS
+}
+
+/// Duo off, C and G held: one note sounds, both oscillators on the last key.
+#[test]
+fn with_duo_off_two_keys_held_sound_one_note() {
+    assert!(is_on_key(&keys_held(false, OSC1, &[C, G]), G), "Osc 1 on G");
+    assert!(is_on_key(&keys_held(false, OSC2, &[C, G]), G), "Osc 2 on G");
+}
+
+/// Duo on, C and G held in either order: Osc 1 plays G, the highest, and Osc 2 plays C, the lowest.
+#[test]
+fn with_duo_on_osc_one_plays_the_highest_key_and_osc_two_the_lowest() {
+    for keys in [[C, G], [G, C]] {
+        assert!(is_on_key(&keys_held(true, OSC1, &keys), G), "Osc 1 on G after {keys:?}");
+        assert!(is_on_key(&keys_held(true, OSC2, &keys), C), "Osc 2 on C after {keys:?}");
+    }
+}
+
+/// Duo on, one key held: both oscillators play it.
+#[test]
+fn with_duo_on_one_key_held_both_oscillators_play_it() {
+    assert!(is_on_key(&keys_held(true, OSC1, &[C]), C), "Osc 1 on C");
+    assert!(is_on_key(&keys_held(true, OSC2, &[C]), C), "Osc 2 on C");
+}
+
 /// How many notes are struck, how much louder two saws in tune are on average than one, and how far apart the
 /// loudest and quietest note's energy stands.
 const NOTES_STRUCK: usize = 8;

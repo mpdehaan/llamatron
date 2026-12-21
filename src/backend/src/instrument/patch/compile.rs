@@ -37,6 +37,7 @@ use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::modular::PartsVoice;
+use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
@@ -231,6 +232,7 @@ impl Patch {
             tempo_coarse: 0.0,
             tempo: None,
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),
+            pressed_keys: PressedKeys::default(),
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
             worked: BlockOutcome::Silent,
             work_seconds: 0.0,

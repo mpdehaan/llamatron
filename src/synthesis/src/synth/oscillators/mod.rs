@@ -499,6 +499,17 @@ pub struct OscillatorModulation {
     /// How far the glide still has to slide, in semitones, already in the pitch: what an oscillator that does not
     /// glide, such as Growl's Osc 2, takes away.
     pub glide: f64,
+    /// The keys the instrument holds down, as far from the voice's key as they reach, which a type that plays two keys
+    /// at once, such as Growl with Duo on, plays.
+    pub keys: PressedKeySpan,
+}
+
+/// How far the lowest and the highest key an instrument holds down stand from a voice's key, in semitones, the voice's
+/// own key counted held: both none with one key held.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PressedKeySpan {
+    pub lowest: f64,
+    pub highest: f64,
 }
 
 /// The index in `OscillatorModulation::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the

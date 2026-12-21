@@ -37,9 +37,14 @@ impl AudioEngine {
     }
 
     /// Release an instrument's held notes of a pitch at a sample, or a moment later where its notes that touch are one
-    /// held note, so that a note starting meanwhile takes the voice on; a drum's hit rings out on its own.
+    /// held note, so that a note starting meanwhile takes the voice on; a drum's hit rings out on its own. The key
+    /// comes up among the instrument's held keys.
     fn release_pitch(&mut self, instrument: usize, pitch: f64, sample: i64) {
-        let wait = self.instruments[instrument].as_ref().map_or(0, |patch| patch.join_wait());
+        let Some(patch) = self.instruments[instrument].as_mut() else {
+            return;
+        };
+        patch.pressed_keys.release(pitch);
+        let wait = patch.join_wait();
         for voice in self.voices_of(instrument) {
             let is_held = voice.release_at.is_none() && voice.release_due.is_none();
             if voice.pitch != pitch || !is_held || voice.hit.is_some() {
@@ -53,10 +58,14 @@ impl AudioEngine {
         }
     }
 
-    /// End every note of an instrument at a sample: a hit, or a note of a sound that rings out, cut; any other released.
+    /// End every note of an instrument at a sample: a hit, or a note of a sound that rings out, cut; any other released;
+    /// every held key up.
     fn end_every_note(&mut self, instrument: usize, sample: i64) {
-        let patch = self.instruments[instrument].as_ref();
-        let rings_out = patch.is_some_and(|patch| patch.rings_out());
+        let Some(patch) = self.instruments[instrument].as_mut() else {
+            return;
+        };
+        patch.pressed_keys.clear();
+        let rings_out = patch.rings_out();
         for voice in self.voices_of(instrument) {
             if (voice.hit.is_some() || rings_out) && voice.cut_at.is_none() {
                 voice.cut_at = Some(sample);
@@ -98,6 +107,9 @@ impl AudioEngine {
         // or takes over, the newest voice a shared filter follows) changes from that sample on, never before it.
         let mut playing = std::mem::take(&mut patch.playing);
         patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(event.sample));
+        if event.hit.is_none() {
+            patch.pressed_keys.press(event.pitch);
+        }
         self.start_note(&mut patch, &mut playing, event);
         patch.playing = playing;
         self.instruments[instrument] = Some(patch);

@@ -54,6 +54,7 @@ impl GrowlOscillators {
             ],
             detune: self.get(&DETUNE) as f64 / HUNDREDTHS,
             fm: share(self.get(&FM)),
+            is_duo: self.get(&DUO),
             levels: [share(self.get(&LEVEL1)), share(self.get(&LEVEL2))],
             noise: share(self.get(&NOISE)),
             uneven: share(self.get(&UNEVEN)),

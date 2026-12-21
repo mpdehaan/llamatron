@@ -19,6 +19,7 @@ pub(crate) mod drum;
 pub(crate) mod glide;
 pub(crate) mod kit;
 pub(crate) mod modular;
+pub(crate) mod pressed_keys;
 pub(crate) mod right;
 pub mod voice;
 pub(crate) mod voice_list;
@@ -48,6 +49,7 @@ use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::{Drums, StereoGains};
 use crate::instrument::patch::modular::PartsVoice;
+use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::Voice;
 use crate::instrument::patch::voice_list::VoiceList;
@@ -113,6 +115,8 @@ pub struct Patch {
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
     pub(crate) playing: VoiceList,
+    /// The keys held down on the instrument, whose span an oscillator type may play, as Growl's Duo does.
+    pub(crate) pressed_keys: PressedKeys,
     /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
     /// instrument may be worked out on another thread.
     pub(crate) spent: Vec<HitSamples>,
@@ -489,6 +493,7 @@ impl Patch {
         let BlockSpan { first, offset, count } = chunk;
         let rate = self.rate;
         let glide = self.glide;
+        let keys = self.pressed_keys.span_from(voice.pitch);
         // A drum's hit stands in for the oscillators, on each side of a kit as loud as its drum's place there.
         let hit_sides = self.sides(voice.pitch).unwrap_or(StereoGains { left: 1.0, right: 1.0 });
         let hit = voice.hit.clone();
@@ -591,6 +596,7 @@ impl Patch {
                 level: moved.level,
                 of_type: moved.of_type,
                 glide: slid,
+                keys,
             };
             let mut wave = 0.0;
             let mut right_wave = 0.0;
