@@ -495,6 +495,29 @@ fn drones_columns_stand_in_two_rows_down_and_up_crossing_between_them() {
     }
 }
 
+/// Drone's top fields, which stand on a line of their own above its columns.
+const DRONE_TOP: [&str; 3] = ["Mode", "Glide", "DroneGate"];
+
+/// Drone's Mode, Glide and DroneGate stand on their own line above OSCILLATORS, SWARM and DIRT, never beside them (3718 A).
+#[test]
+fn drones_top_fields_stand_on_their_own_line_above_its_columns() {
+    let reader = on_drone();
+    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+    let labels = |group: &UiColumnGroupDescription| -> Vec<String> {
+        let fields = group.columns.iter().flat_map(|column| &column.fields);
+        fields.map(|field| field.label.clone()).collect()
+    };
+    let top =
+        groups.iter().position(|group| labels(group).iter().any(|label| label == DRONE_TOP[0]));
+    let top = top.expect("the Drone shows its Mode");
+    assert_eq!(labels(&groups[top]), DRONE_TOP, "the top fields stand alone on their line");
+    let below = groups
+        .get(top + 1)
+        .map(|group| group.columns.iter().filter_map(|column| column.heading.clone()));
+    let below: Vec<String> = below.map(Iterator::collect).unwrap_or_default();
+    assert_eq!(below, DRONE_FIRST_ROW, "the first row of columns stands under them");
+}
+
 /// A key pressed on a field until its value stops changing: the value it stops at.
 fn step_to_end(reader: &mut UiDescriptionReader, label: &str, key: Key) -> String {
     let mut shown = reader.value(label).unwrap_or_default().to_string();

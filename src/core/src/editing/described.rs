@@ -678,14 +678,16 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
     }
 
     /// The page's tabs, each column's entries in the order the tab places its settings, the settings above its columns a
-    /// column group of their own first; each entry moves to the one place its page puts it.
+    /// column group of their own first, on a line of their own, its first group of columns starting a row under them;
+    /// each entry moves to the one place its page puts it.
     pub(crate) fn into_tabs(self) -> Vec<Tab<O, C>> {
         let mut entries: Vec<Option<ObjectSetting<O, C>>> =
             self.entries.into_iter().map(Some).collect();
         let mut tabs = Vec::new();
         for place in &self.tabs {
             let mut column_groups = Vec::new();
-            if !place.top.is_empty() {
+            let has_top = !place.top.is_empty();
+            if has_top {
                 let groups = vec![take_placed(&mut entries, &place.top)];
                 let columns = vec![Column { heading: None, groups }];
                 column_groups.push(ColumnGroup { columns, is_row_start: false });
@@ -695,8 +697,10 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
                     heading: heading.map(str::to_string),
                     groups: vec![take_placed(&mut entries, ids)],
                 });
-                column_groups
-                    .push(ColumnGroup { columns: columns.collect(), is_row_start: at > 0 });
+                column_groups.push(ColumnGroup {
+                    columns: columns.collect(),
+                    is_row_start: at > 0 || has_top,
+                });
             }
             tabs.push(Tab { column_groups });
         }
