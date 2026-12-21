@@ -66,7 +66,7 @@ mod tests {
             let peak = level_at(&mut state, strike);
             (peak, level_at(&mut state, strike + fall) / peak)
         };
-        // A tenth by the hyperbola, a little under it by the slow leak beneath its tail.
+        // A tenth, at Memory 0, whose strike falls slowly whatever its Trigger time.
         let (short_strike, long_strike) = (20, 200);
         for strike in [short_strike, long_strike] {
             let (_, share) = at_fall(strike);

@@ -46,7 +46,7 @@ use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::{spec, tabs};
 use crate::registry::{self, Registered};
-use crate::synth::photocell::Photocell;
+use crate::synth::photocell::{Photocell, Strike};
 use crate::synth::sound::PartType;
 use crate::synth::text as synth_text;
 use crate::{declared, Part};
@@ -87,8 +87,8 @@ pub struct NoteTime {
     pub released: Option<f64>,
 }
 
-/// What one voice's envelope keeps: its level where its note ended, a vactrol's start and drive, its rise and fall, an acid
-/// accent, and whether it has fallen silent.
+/// What one voice's envelope keeps: its level where its note ended, a vactrol's start and drive, its rise and fall in
+/// seconds and its strike once its lamp has gone off, an acid accent, and whether it has fallen silent.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeState {
     pub(crate) released_from: Option<f64>,
@@ -99,7 +99,8 @@ pub struct EnvelopeState {
     pub last: f64,
     pub(crate) drive: f64,
     pub(crate) rise: f64,
-    pub(crate) hyperbola: f64,
+    pub(crate) fall: f64,
+    pub(crate) strike: Option<Strike>,
     pub(crate) accented: bool,
     pub done: bool,
 }
@@ -130,12 +131,10 @@ pub enum CompiledEnvelope {
     Off,
 }
 
-/// What the vactrol remembers across the notes of its instrument: the cell's light, and when it was left, in seconds on
-/// the voice's clock, with how many hits it has had.
+/// What the vactrol remembers across the notes of its instrument: how many hits it has had, its last note, from which
+/// the cell's light at any later moment is worked out, and its tiredness.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeMemory {
-    pub(crate) left: f64,
-    pub(crate) left_at: f64,
     pub(crate) hits: u64,
     /// The vactrol's last note: its state as it started, and when, from which its light at any later moment is worked out.
     pub(crate) last_note: Option<(EnvelopeState, f64)>,

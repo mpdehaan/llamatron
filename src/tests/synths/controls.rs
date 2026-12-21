@@ -427,7 +427,7 @@ fn unheard_trials() -> Vec<String> {
     })
 }
 
-/// The controls with a memory or a restart that change nothing from one note into the next: the vactrol's memory and
+/// The controls with a memory or a restart that change nothing over two notes: the vactrol's Memory and
 /// an LFO's restart.
 fn unheard_memories() -> Vec<String> {
     let mut unwired = Vec::new();
@@ -528,7 +528,8 @@ fn unheard_glide_shapes() -> Vec<String> {
     unwired
 }
 
-/// The controls tried apart each change the sound, and the vactrol's memory carries from one note into the next.
+/// The controls tried apart each change the sound, and the vactrol's Memory, how far its cell's past lengthens its
+/// fall, is heard over two notes.
 #[test]
 fn every_control_tried_apart_changes_the_sound() {
     let mut unwired = unheard_trials();
