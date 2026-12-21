@@ -6,9 +6,10 @@ MIDI sounds played by FluidSynth, and a MIDI device.
 
 ## Opening the Settings
 
-On Arrange, press `ENTER` on a track's name, or double click it, to open the
-track's page. Its Instrument tab, beside the Track tab at the top, shows the
-instrument's settings.
+On Arrange, put the cursor on the lower half of a track's header, the half with
+the symbol of the track's kind, and press `ENTER` or double click it. The
+track's Instrument page opens, with the instrument's settings. The path above
+the page names the track, such as `ARRANGE > INSTRUMENT: chords`.
 
 ![The Instrument Settings tab of a track's instrument](screenshots/instrument_settings.png)
 
@@ -92,18 +93,18 @@ for one more. There is no limit on drum tracks.
 
 ## Preview Pattern
 
-`L` on the Instrument side plays a short preview pattern, for designing the
+`L` on the Instrument page plays a short preview pattern, for designing the
 sound before there is any music. By default it is a run up and down C major
 from middle C. For a synth made for chords it is the chords C, F, G and C. For
 a drum it is a hit on each quarter note, and for a kit it is a beat. Edits are
 heard while Listen plays. Listen is refused when the Engine is Off.
 
-`P` on the Instrument side, or the Preview pattern button under it or in the
+`P` on the Instrument page, or the Preview pattern button under it or in the
 top bar, opens the preview pattern in the pattern editor, to write it as any
 pattern is written. There `L` plays it through the instrument, and `ESC` goes
-back to the Instrument side.
+back to the Instrument page.
 
-The buttons under the Instrument side are Preview pattern, Keyswitch map,
+The buttons under the Instrument page are Preview pattern, Keyswitch map,
 Listen and Stop. A track set to Use from other track has no sound of its own,
 so it offers none of them.
 
@@ -119,7 +120,7 @@ each step ([Patterns](PATTERNS.md)), so one pattern works with any library.
 The Keyswitch Map names each slot and gives it a note, such as `C0 (24)` with
 its MIDI number. A slot with no note sends nothing, and shows `(none)`.
 
-Press `K` on the Instrument side, or the Keyswitch map button under it, to
+Press `K` on the Instrument page, or the Keyswitch map button under it, to
 open the map of the instrument the track plays through.
 
 | Key | What it does |

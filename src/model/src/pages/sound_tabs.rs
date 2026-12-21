@@ -42,13 +42,15 @@ use crate::objects::setlist::shown::named_in;
 use crate::pages::matrix_table::matrix_table;
 use crate::pages::page_tab::{PageBlock, PageColumn, PageRow, PageTab};
 
+/// The kit's voice an instrument's page shows the settings of as it opens, the first, as voices are numbered from 1.
+pub const FIRST_VOICE: usize = 1;
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
 
 /// An instrument's tabs by its key, a kit's voice of a number from 1 chosen: its settings; a built-in synth's parts, a
 /// kit's with no envelopes; a General MIDI player's voice and effects, as it plays its sounds itself. None where the set
 /// holds no such instrument.
-pub fn instrument_tabs(
+pub(crate) fn instrument_tabs(
     scope: ReadScope<'_>,
     instrument: &str,
     kit_voice: usize,

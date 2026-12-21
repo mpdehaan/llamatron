@@ -130,7 +130,7 @@ pub fn preview_kind(setlist: &Setlist, key: &str) -> Option<PreviewKind> {
     })
 }
 
-/// The Instrument side's Preview pattern: the instrument's preview pattern opened in the pattern editor, given its
+/// The Instrument page's Preview pattern: the instrument's preview pattern opened in the pattern editor, given its
 /// starting one first where it has none, which is one undo step.
 pub static OPEN_PREVIEW: Operation =
     Operation::immediate(ActionTitle::PREVIEW_PATTERN, Change::Edit(open_preview));

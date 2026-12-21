@@ -55,7 +55,7 @@ scene's Scale is set to its key.
 
 Each track's instrument plays the file's General MIDI sound through
 FluidSynth, or a piano if the file does not choose one. Change it on the
-Instrument side of the [track page](TRACKS.md#track-page). FluidSynth plays at
+track's [Instrument page](INSTRUMENTS.md). FluidSynth plays at
 most 15 melodic tracks, so the Engine of any others is set to Off and the
 dialog says so.
 

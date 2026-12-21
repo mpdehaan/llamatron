@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The object a page shows: a track, a scene or a clip, with the generators it lists and builds in; a generator, a
+//! The object a page shows: a track, a scene or a clip, with the generators it lists and builds in; the instrument a
+//! track plays; a generator, a
 //! scale, a pattern or a groove the set names; one of the current song's draws; the current song's mixers; or the set
 //! itself. Whether the set holds it, and how its rows, its names and the generators it holds itself are found.
 
@@ -20,12 +21,15 @@ use crate::objects::groove::CELLS;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::pattern::notes::shown_pattern_name;
 use crate::pages::own_editors::EditedSetting;
+use crate::pages::page_tab::PageTab;
+use crate::pages::sound_tabs::instrument_tabs;
 
-/// The object a page shows: a track, a scene or a clip; a generator, a scale, a pattern or a groove, by the name the set
-/// holds it under; a draw; the current song's mixers; or the set.
+/// The object a page shows: a track, a scene or a clip; the instrument of a track, by the track; a generator, a scale, a
+/// pattern or a groove, by the name the set holds it under; a draw; the current song's mixers; or the set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageObject {
     Holder(GeneratorOwner),
+    Instrument(TrackRef),
     Generator(GeneratorAddress),
     Scale(ScaleRef),
     Draw(DrawRef),
@@ -60,20 +64,21 @@ impl PageObject {
         })
     }
 
-    /// The object whose page shows a sound: the current song's mixers, or the track of the current song that holds an
-    /// instrument; none for an instrument no such track holds, such as a preview's.
+    /// The object whose page shows a sound: the current song's mixers, or the instrument of the track of the current
+    /// song that holds it; none for an instrument no such track holds, such as a preview's.
     fn sounding(scope: ReadScope<'_>, owner: &SoundOwner) -> Option<PageObject> {
         let SoundOwner::Instrument(key) = owner else {
             return Some(PageObject::Mixers);
         };
         let held = InstrumentOwner::of_key(key).filter(|held| held.song == scope.song_name())?;
-        Some(PageObject::Holder(GeneratorOwner::Track(TrackRef { id: held.track })))
+        Some(PageObject::Instrument(TrackRef { id: held.track }))
     }
 
     /// Whether the set holds it, as its page needs it to.
     pub fn exists(&self, scope: ReadScope<'_>) -> bool {
         match self {
             PageObject::Holder(holder) => holder.exists(scope.song()),
+            PageObject::Instrument(track) => track.track_in(scope.song()).is_some(),
             PageObject::Generator(generator) => generator.exists(scope),
             PageObject::Scale(scale) => scope.setlist().named_scale(&scale.name).is_some(),
             PageObject::Draw(draw) => DRAW_NAMES.contains(&draw.name.as_str()),
@@ -83,7 +88,7 @@ impl PageObject {
         }
     }
 
-    /// The rows of its own settings; none for the mixers, which show none of their own.
+    /// The rows of its own settings; none for an instrument and the mixers, whose pages show their sounds' tabs alone.
     pub fn rows(&self) -> Option<SharedRows> {
         match self {
             PageObject::Holder(holder) => Some(holder.rows()),
@@ -93,7 +98,7 @@ impl PageObject {
             PageObject::Pattern(pattern) => Some(pattern.shared()),
             PageObject::Groove(groove) => Some(groove.shared()),
             PageObject::Set => Some(SetRef.shared()),
-            PageObject::Mixers => None,
+            PageObject::Instrument(_) | PageObject::Mixers => None,
         }
     }
 
@@ -109,8 +114,8 @@ impl PageObject {
     }
 
     /// Its own name, which its page renames: a holder's as its song holds it, a generator's, a scale's or a pattern's as
-    /// the set names it; None for a draw, which keeps its name, a groove and the mixers, whose pages rename nothing, and
-    /// the set, which names itself by its file.
+    /// the set names it; None for an instrument, whose page shows no name of its own, a draw, which keeps its name, a
+    /// groove and the mixers, whose pages rename nothing, and the set, which names itself by its file.
     pub fn own_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
             PageObject::Holder(holder) => Some(holder.own_name(scope.song())),
@@ -118,17 +123,20 @@ impl PageObject {
             PageObject::Scale(ScaleRef { name }) | PageObject::Pattern(PatternRef { name }) => {
                 Some(name.clone())
             }
-            PageObject::Draw(_) | PageObject::Groove(_) | PageObject::Mixers | PageObject::Set => {
-                None
-            }
+            PageObject::Instrument(_)
+            | PageObject::Draw(_)
+            | PageObject::Groove(_)
+            | PageObject::Mixers
+            | PageObject::Set => None,
         }
     }
 
-    /// The name it is shown by: a track's or a scene's as Arrange shows it, a pattern's or a groove's as the sidebar shows
-    /// it, any other named thing's own; None for a clip, the mixers and the set, which have none.
+    /// The name it is shown by: a track's, also for its instrument, or a scene's as Arrange shows it, a pattern's or a
+    /// groove's as the sidebar shows it, any other named thing's own; None for a clip, the mixers and the set, which
+    /// have none.
     pub fn shown_name(&self, scope: ReadScope<'_>) -> Option<String> {
         match self {
-            PageObject::Holder(GeneratorOwner::Track(track)) => {
+            PageObject::Holder(GeneratorOwner::Track(track)) | PageObject::Instrument(track) => {
                 Some(scope.song().track_name(track.id))
             }
             PageObject::Holder(GeneratorOwner::Scene(scene)) => {
@@ -148,6 +156,14 @@ impl PageObject {
         }
     }
 
+    /// The tabs of the instrument it is, a kit's voice of a number from 1 chosen; none for any other object, or an
+    /// instrument the set does not hold.
+    pub fn instrument_tabs(&self, scope: ReadScope<'_>, kit_voice: usize) -> Vec<PageTab> {
+        let PageObject::Instrument(track) = self else { return Vec::new() };
+        let key = InstrumentOwner { song: scope.song_name(), track: track.id }.key();
+        instrument_tabs(scope, &key, kit_voice).unwrap_or_default()
+    }
+
     /// The generators it holds itself, each with a tab of its own: those built into a track or a clip, of the kinds its
     /// track takes, in their tabs' order; or the generator itself.
     pub fn generators(&self, scope: ReadScope<'_>) -> Vec<GeneratorAddress> {
@@ -158,7 +174,8 @@ impl PageObject {
                 kinds.into_iter().map(address).collect()
             }
             PageObject::Generator(generator) => vec![generator.clone()],
-            PageObject::Scale(_)
+            PageObject::Instrument(_)
+            | PageObject::Scale(_)
             | PageObject::Draw(_)
             | PageObject::Pattern(_)
             | PageObject::Groove(_)

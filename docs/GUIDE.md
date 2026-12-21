@@ -80,7 +80,7 @@ shown.
 | Patterns | The sidebar's first mode, `Ctrl+P` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |
 | Tracks | A track's name on Arrange | [Tracks](TRACKS.md) |
-| Instruments | A track's page, its Instrument tab | [Instruments](INSTRUMENTS.md) |
+| Instruments | A track's Instrument page | [Instruments](INSTRUMENTS.md) |
 | Clips | A clip on Arrange | [Clips](CLIPS.md) |
 | Scales | The sidebar's second mode, `Ctrl+L` | [Scales](SCALES.md) |
 | Draws | The sidebar's fourth mode, `Ctrl+D` | [Draws](DRAWS.md) |

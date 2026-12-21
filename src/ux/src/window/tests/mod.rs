@@ -26,6 +26,7 @@ mod set_page;
 mod sidebar_groups;
 mod sidebar_listening;
 mod sound_picker;
+mod track_halves;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
@@ -38,9 +39,7 @@ use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::bars::TopBarPart;
-use llamatron_model::constants::tabs::{
-    ABOUT, HELP_KEYS, INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE,
-};
+use llamatron_model::constants::tabs::{ABOUT, HELP_KEYS, MORE_GENERATORS, PATTERNS};
 use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
@@ -48,6 +47,7 @@ use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::part_tabs;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::sound_spec::sound_seed;
 use llamatron_session::input::key::Key;
 use llamatron_strings::errors::ERR_CANT_EXPORT_TITLE;
@@ -178,9 +178,13 @@ fn escape_on_arrange_does_nothing_and_asks_the_engine_for_nothing() {
 fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::TrackHeader(track));
+    window.session.navigation.trail_mut().top_mut().cursor =
+        Some(Focus::TrackHeader { track, half: TrackHalf::Track });
     window.perform(key(Key::Enter));
-    assert_eq!(window.session.navigation.trail().top().address, PageAddress::Track { track });
+    assert_eq!(
+        window.session.navigation.trail().top().address,
+        PageAddress::Track { track, half: TrackHalf::Track }
+    );
     window.perform(key(Key::Escape));
     assert_eq!(window.session.navigation.trail().top().address, PageAddress::Arrange);
 }
@@ -191,7 +195,7 @@ fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
     let track = track_id(&window, TEST_TRACK);
     let scene = scene_id(&window, TEST_SCENE);
     let clip = PageAddress::Clip { track, scene };
-    window.session.navigation.open(PageAddress::Track { track });
+    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
     window.session.navigation.open(clip.clone());
     window.session.navigation.open(PageAddress::Scene { scene });
     window.perform(key(Key::Escape));
@@ -531,7 +535,7 @@ fn space_on_a_tracks_page_leaves_the_song_playing() {
     window.perform(key(Key::Space));
     assert!(window.is_playing());
     let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.open(PageAddress::Track { track });
+    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
     window.perform(key(Key::Space));
     assert!(window.is_playing(), "Space on a track's page leaves the song playing");
     window.perform(choose(Command::BackToArrange));
@@ -548,7 +552,7 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_pla
     let back = |window: &mut UiWindow| top_button(window, Command::BackToArrange);
     assert_eq!(back(&mut window), Some(Availability::Disabled));
     assert_eq!(window.top_bar_actions().first(), Some(&Command::BackToArrange));
-    window.session.navigation.open(PageAddress::Track { track });
+    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
     assert_eq!(back(&mut window), Some(Availability::Active));
     window.session.navigation.open(PageAddress::Clip { track, scene });
     assert_eq!(back(&mut window), Some(Availability::Active));
@@ -560,7 +564,7 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_lit_elsewhere_and_pla
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
     let mut window = test_window();
     let track = track_id(&window, TEST_TRACK);
-    window.session.navigation.open(PageAddress::Track { track });
+    window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
     window.perform(key(Key::F1));
     assert!(window.has_subwindow());
     window.perform(key(Key::Escape));
@@ -583,7 +587,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
         for (opener, closer) in openers.zip(closers.clone()) {
             let mut window = test_window();
             let track = track_id(&window, TEST_TRACK);
-            window.session.navigation.open(PageAddress::Track { track });
+            window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
             window.perform(UiUserInput::Region(UiRegionClick { region }));
             window.perform(opener);
             assert!(window.has_subwindow(), "{region:?}");
@@ -650,7 +654,7 @@ fn help_closes_by_a_click_outside_it_and_by_its_x() {
     for closer in [None, Some(caption), Some(x)] {
         let mut window = test_window();
         let track = track_id(&window, TEST_TRACK);
-        window.session.navigation.open(PageAddress::Track { track });
+        window.session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
         window.perform(key(Key::F1));
         let Some(UiSubwindowDescription::Open { close_button, .. }) =
             window.description().subwindow
@@ -661,7 +665,10 @@ fn help_closes_by_a_click_outside_it_and_by_its_x() {
         let closer = closer.unwrap_or_else(|| outside_row(&window));
         window.perform(closer.clone());
         assert!(!window.has_subwindow(), "{closer:?} closes Help");
-        assert_eq!(window.session.navigation.trail().top().address, PageAddress::Track { track });
+        assert_eq!(
+            window.session.navigation.trail().top().address,
+            PageAddress::Track { track, half: TrackHalf::Track }
+        );
     }
 }
 
@@ -1445,7 +1452,7 @@ pub(in crate::window) fn page_buttons(window: &mut UiWindow) -> Vec<Command> {
 }
 
 /// Every page listened to stands Listen and Stop under it, which listen to it and stop it, as L does: each clip's page,
-/// each pattern's, each scale's and each track's Instrument side on the tests' set; a page of nothing to listen to
+/// each pattern's, each scale's and each track's Instrument page on the tests' set; a page of nothing to listen to
 /// has neither.
 #[test]
 fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
@@ -1464,14 +1471,12 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let scales = window.session.document.setlist().names_of(SetSectionWords::SCALES);
     let scales =
         scales.into_iter().map(|name| PageAddress::Item { mode: SidebarMode::Scales, name });
-    let sides = tracks.iter().map(|track| PageAddress::Track { track: *track });
+    let instruments =
+        tracks.iter().map(|&track| PageAddress::Track { track, half: TrackHalf::Instrument });
     let mut walked = 0;
-    for address in clips.into_iter().chain(patterns).chain(scales).chain(sides) {
+    for address in clips.into_iter().chain(patterns).chain(scales).chain(instruments) {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
-        if matches!(address, PageAddress::Track { .. }) {
-            window.session.navigation.trail_mut().top_mut().tab = Some(INSTRUMENT_SIDE);
-        }
         let buttons = page_buttons(&mut window);
         assert!(buttons.ends_with(&[Command::Listen, Command::Stop]), "{address:?}: {buttons:?}");
         window.perform(choose(Command::Listen));
@@ -1668,20 +1673,17 @@ fn move_from_the_first_button_to_listen(window: &mut UiWindow, address: &PageAdd
 
 /// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
 /// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. A scale's
-/// page and a track's Instrument side, on the tests' set.
+/// page and a track's Instrument page, on the tests' set.
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
     let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
     let scale = PageAddress::Item { mode: SidebarMode::Scales, name: scale };
-    let side = PageAddress::Track { track: track_id(&window, TEST_TRACK) };
-    for address in [scale, side] {
+    let track = track_id(&window, TEST_TRACK);
+    let instrument = PageAddress::Track { track, half: TrackHalf::Instrument };
+    for address in [scale, instrument] {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
-        if matches!(address, PageAddress::Track { .. }) {
-            let side = Focus::Tab(INSTRUMENT_SIDE);
-            window.perform_on_page(&UiPageInput::Click(side, UiClickCount::Single));
-        }
         window.session.navigation.give_keys(KeyRegion::Page);
         assert!(press_until(&mut window, Key::Down, KeyRegion::PageButtons), "{address:?}");
         assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
@@ -1711,18 +1713,19 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     }
 }
 
-/// Each side of a track's page takes the lines of its tallest tab on every tab, the track's name above its first tab
-/// counted, so that the tab box and the buttons under it stand still as the tabs change.
+/// Each of a track's two pages takes the lines of its tallest tab on every tab, the track's name above the Track
+/// page's first tab counted, so that the tab box and the buttons under it stand still as the tabs change.
 #[test]
-fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
+fn every_tab_of_either_of_a_tracks_pages_takes_the_lines_of_its_tallest() {
     let mut window = test_window();
-    assert!(window.open(PageAddress::Track { track: track_id(&window, TEST_TRACK) }));
-    for side in [TRACK_SIDE, INSTRUMENT_SIDE] {
-        window.session.navigation.trail_mut().top_mut().tab = Some(side);
-        let page = shown_details(&mut window).expect("the side");
+    let track = track_id(&window, TEST_TRACK);
+    for half in TrackHalf::ALL {
+        window.show_arrange();
+        assert!(window.open(PageAddress::Track { track, half }));
+        let page = shown_details(&mut window).expect("the page");
         let names: Vec<TabName> = page.tabs.labels.iter().filter_map(|tab| tab.name).collect();
-        let side = side.label();
-        assert!(names.len() > 1, "the {side} side has tabs");
+        let side = format!("{half:?}");
+        assert!(names.len() > 1, "the {side} page has tabs");
         let mut lines = Vec::new();
         for name in &names {
             window.session.navigation.trail_mut().top_mut().tab = Some(*name);
@@ -1837,7 +1840,8 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
     let mut window = test_window();
     let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
     let clip = PageAddress::Clip { track, scene };
-    let (track, scene) = (PageAddress::Track { track }, PageAddress::Scene { scene });
+    let (track, scene) =
+        (PageAddress::Track { track, half: TrackHalf::Track }, PageAddress::Scene { scene });
     enter_on_the_more_generators_add_row(&mut window, &track);
     assert!(
         !window.has_picker_dialog() && window.session.status().is_refusal,
@@ -1891,9 +1895,12 @@ fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
 #[test]
 fn the_mod_matrixs_polarity_column_is_headed_polarity() {
     let mut window = test_window();
-    assert!(window.open(PageAddress::Track { track: track_id(&window, TEST_TRACK) }));
+    assert!(window.open(PageAddress::Track {
+        track: track_id(&window, TEST_TRACK),
+        half: TrackHalf::Instrument
+    }));
     window.session.navigation.trail_mut().top_mut().tab = Some(part_tabs::MATRIX);
-    let page = shown_details(&mut window).expect("the Instrument side");
+    let page = shown_details(&mut window).expect("the Instrument page");
     let columns = page.table.iter().flat_map(|table| &table.columns);
     let headings: Vec<String> = columns.map(|column| column.title.clone()).collect();
     let polarity = "Polarity";

@@ -73,7 +73,7 @@ impl SetSession {
 pub fn arranged(place: &Focus) -> Option<ArrangePlace> {
     match *place {
         Focus::SceneHeader(scene) => Some(ArrangePlace::Scene(scene)),
-        Focus::TrackHeader(track) => Some(ArrangePlace::Track(track)),
+        Focus::TrackHeader { track, .. } => Some(ArrangePlace::Track(track)),
         Focus::Clip { scene, track } => Some(ArrangePlace::Cell { scene, track }),
         _ => None,
     }
@@ -84,7 +84,7 @@ pub fn arranged(place: &Focus) -> Option<ArrangePlace> {
 fn paste_place(item: &ArrangeItem, place: &Focus) -> Option<ArrangePlace> {
     match (item, place) {
         (ArrangeItem::Scene(_), _) => place.row_scene().map(ArrangePlace::Scene),
-        (ArrangeItem::Track { .. }, Focus::TrackHeader(_))
+        (ArrangeItem::Track { .. }, Focus::TrackHeader { .. })
         | (ArrangeItem::Clip(_), Focus::Clip { .. }) => arranged(place),
         _ => None,
     }

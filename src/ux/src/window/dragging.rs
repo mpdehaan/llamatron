@@ -48,7 +48,7 @@ impl UiPressOrigin {
     fn carried(&self) -> Option<Carried> {
         match self {
             &UiPressOrigin::Page(Focus::SceneHeader(id)) => Some(Carried::Scene(id)),
-            &UiPressOrigin::Page(Focus::TrackHeader(id)) => Some(Carried::Track(id)),
+            &UiPressOrigin::Page(Focus::TrackHeader { track, .. }) => Some(Carried::Track(track)),
             UiPressOrigin::Page(Focus::Row(row)) => Some(Carried::Row(row.clone())),
             UiPressOrigin::Page(place) => {
                 let (owner, number) = place.effect_block_head_of()?;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a track's Instrument side changes beyond its settings: a kit's voice renamed, and Reset part putting back the
+//! What a track's Instrument page changes beyond its settings: a kit's voice renamed, and Reset part putting back the
 //! part of the sound under the cursor as its type starts, after asking.
 
 use llamatron_model::addresses::sound_addresses::{SoundOwner, RENAME_VOICE};
@@ -9,6 +9,7 @@ use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset};
 use llamatron_model::commands::dialog::Answer;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;
 
@@ -17,7 +18,7 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// The instrument of the track whose page is shown, by its key; none on any other page.
     fn shown_instrument(&self) -> Option<String> {
-        let &PageAddress::Track { track } = self.page_address() else {
+        let &PageAddress::Track { track, half: TrackHalf::Instrument } = self.page_address() else {
             return None;
         };
         let song = self.session.document.current_song_name();

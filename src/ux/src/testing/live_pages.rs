@@ -12,6 +12,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES}
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::set_session::SetSession;
@@ -31,14 +32,17 @@ fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
     }
 }
 
-/// Every page drawn from the set a fixture holds: the set's page, each scene's, track's and clip's, each
+/// Every page drawn from the set a fixture holds: the set's page, each scene's, each track's Track and Instrument
+/// pages, each clip's, each
 /// scale's and each draw's, the Mixers page, each named generator's and each pattern's.
 pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
     let tracks = song.track_ids();
     let mut addresses = vec![PageAddress::SetFile];
     addresses.extend(song.scenes().iter().map(|scene| PageAddress::Scene { scene: scene.id() }));
-    addresses.extend(tracks.iter().map(|track| PageAddress::Track { track: *track }));
+    for half in TrackHalf::ALL {
+        addresses.extend(tracks.iter().map(|&track| PageAddress::Track { track, half }));
+    }
     for scene in song.scenes() {
         let clips = tracks.iter().filter(|track| scene.clip_slot(**track).is_some());
         addresses.extend(clips.map(|track| PageAddress::Clip { track: *track, scene: scene.id() }));
@@ -90,38 +94,26 @@ pub fn with_every_generator(mut document: Document) -> Document {
     document
 }
 
-/// A side or a tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that
-/// side or tab, never Arrange in its place (a track's Instrument side once closed its page on any set but the tests' own).
+/// A tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that tab, never Arrange in its place (a track's Instrument page once closed its page on any set but the tests' own).
 pub fn click_tab(window: &mut UiWindow, title: &str) {
     let address = window.page_address().clone();
     let page = details(window).unwrap_or_else(|| panic!("{address:?} is drawn from the set"));
-    let mut labels = page.sides.labels.iter().chain(&page.tabs.labels);
-    let label = labels.find(|label| label.title == title).expect("the side or tab is shown");
+    let label =
+        page.tabs.labels.iter().find(|label| label.title == title).expect("the tab is shown");
     click_on(window, label.target, UiClickCount::Single);
     let shown = details(window).unwrap_or_else(|| panic!("{address:?} on {title} is not drawn"));
-    let mut labels = shown.sides.labels.iter().chain(&shown.tabs.labels);
-    let is_chosen = labels.any(|label| label.title == title && label.is_chosen);
+    let is_chosen = shown.tabs.labels.iter().any(|label| label.title == title && label.is_chosen);
     assert!(*window.page_address() == address && is_chosen, "{address:?}: {title} closes the page");
 }
 
-/// Every tab of the page shown, on each of its sides, each side and tab clicked in turn as a person does, by its
-/// title, and given by its name; one of None for a page of no tabs.
+/// Every tab of the page shown, each clicked in turn as a person does, by its title, and given by its name; one of
+/// None for a page of no tabs.
 pub fn every_tab(window: &mut UiWindow) -> Vec<Option<TabName>> {
-    let sides = details(window).map(|page| page.sides.labels).unwrap_or_default();
-    let sides: Vec<Option<String>> = match sides.is_empty() {
-        true => vec![None],
-        false => sides.into_iter().map(|side| Some(side.title)).collect(),
-    };
     let mut titles = Vec::new();
-    for side in sides {
-        if let Some(side) = &side {
-            click_tab(window, side);
-        }
-        let tabs = details(window).map(|page| page.tabs.labels).unwrap_or_default();
-        for tab in tabs {
-            click_tab(window, &tab.title);
-            titles.push(tab.name);
-        }
+    let tabs = details(window).map(|page| page.tabs.labels).unwrap_or_default();
+    for tab in tabs {
+        click_tab(window, &tab.title);
+        titles.push(tab.name);
     }
     if titles.is_empty() {
         titles.push(None);

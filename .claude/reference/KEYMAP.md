@@ -29,7 +29,7 @@ is fixed.
   `Ctrl+X` Export · `Ctrl+W` Song wizard (not built); and `Ctrl+K` the next glass color (the paint roller) everywhere;
   a button's tooltip names its key, such as "Patterns (Ctrl+P)"
 - `Space` Play (Arrange, a scene's page), or Stop while something plays · `L` Listen (a clip's, a pattern's, a
-  scale's page, a track's Instrument side), or Stop while something plays; a click on the Play or Listen button while
+  scale's page, a track's Instrument page), or Stop while something plays; a click on the Play or Listen button while
   it plays also stops it
 - Buttons with no key: Song settings (the song's name), the songs' dropdown (`▾`), Power
 
@@ -134,7 +134,7 @@ Chords generator's progression, opened by `ENTER` on their fields, and a groove'
   named progressions in two tabs, Pop and rock and Blues, jazz, folk and more, the one chosen matched to the song's
   scale)
 - More Generators tabs: `ENTER` opens the generator · `A` adds one of the set's · `Bksp` takes it out
-- A track's Instrument side: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
+- A track's Instrument page: `R` Reset part (the envelope, effect, modulator, route or kit voice under the cursor) ·
   `L` Listen through the preview pattern · `P` Preview pattern (the pattern editor on the instrument's own preview
   pattern, made the first time; `ESC` back) · on the GM sound's picker, `L` tries the sound under the cursor once (C
   major up and down in eighths from the C below middle C), `L` again, a move, a choice or `ESC` stopping it · `K`
@@ -173,7 +173,7 @@ top goes to the fields, from their upper row to the tab; Left from the drawing's
 - **Kit**: `Space` or `ENTER` puts a hit at the Default velocity or takes it · `[`, `]` softer, harder (a hit at the
   Default velocity from the velocity last stepped to) · `Bksp` erases · on the lanes: Accent `Space` or `ENTER` flips,
   putting an accented hit on a step with none; Velocity and Chance `Space` puts a hit on a step with none, `ENTER`
-  asks the number (a velocity or a chance on a step with none putting a hit, `[` and `]` too); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument side). Mouse: a click does what `Space`
+  asks the number (a velocity or a chance on a step with none putting a hit, `[` and `]` too); Chance `Bksp` clears · `H` Hear voice · `I` Instrument (the instrument's Instrument page). Mouse: a click does what `Space`
   does, a double click what `ENTER` does, a right click what `Bksp` does.
 - A click on an entry of the legend at the foot gives its command.
 

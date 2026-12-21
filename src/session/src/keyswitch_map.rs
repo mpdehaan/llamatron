@@ -253,7 +253,7 @@ impl KeyswitchMap {
 }
 
 impl SetSession {
-    /// Open the Keyswitch Map dialog on the instrument the Instrument side shown plays through, as K does there.
+    /// Open the Keyswitch Map dialog on the instrument the Instrument page shown plays through, as K does there.
     pub fn open_keyswitch_map(&mut self) {
         let Some(instrument) = self.sounding_instrument() else { return };
         let keyswitches = instrument_keyswitches(self.document.scope(), Some(&instrument));

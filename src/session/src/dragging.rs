@@ -30,6 +30,7 @@ use llamatron_model::objects::song::clip_patterns::{
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
@@ -281,7 +282,8 @@ impl SetSession {
             &Carried::Track(id) => {
                 let track = over.column_track()?;
                 let onto = ListedItem::Track(track);
-                self.move_landing(ListedItem::Track(id), onto, Focus::TrackHeader(track))
+                let place = Focus::TrackHeader { track, half: TrackHalf::Track };
+                self.move_landing(ListedItem::Track(id), onto, place)
             }
             Carried::Item { mode, name } => {
                 let edit = self.item_drop(*mode, name, &over);
@@ -371,7 +373,7 @@ impl SetSession {
         let song = self.document.song();
         let rows = match place {
             Focus::Corner => SongRef.shared(),
-            &Focus::TrackHeader(id) => TrackRef { id }.shared(),
+            &Focus::TrackHeader { track: id, .. } => TrackRef { id }.shared(),
             &Focus::SceneHeader(scene) => SceneRef { index: song.scene_index(scene)? }.shared(),
             &Focus::Clip { track, scene } => {
                 ClipRef { scene: song.clip_scene(scene, track)?, track }.shared()

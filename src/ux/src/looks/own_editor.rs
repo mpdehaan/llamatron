@@ -9,7 +9,6 @@ use llamatron_document::Document;
 use llamatron_drawing::step_row::StepRowDrawing;
 use llamatron_model::pages::own_editors::{EditedSetting, StepPlace};
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_model::pages::side_showing;
 use llamatron_session::own_editor::EditorPage;
 
 use crate::description::details::{page_color, UiDetailsDescription};
@@ -35,7 +34,7 @@ pub fn describe_own_editor(
     if !object.exists(document.scope()) {
         return None;
     }
-    let color = page_color(object, side_showing(&edited.rows.address()));
+    let color = page_color(object);
     let page = EditorPage { document, edited, place: shown.visit.editor_place };
     let drawing = with_drawing(&page, shown.room, |row| row.drawing())?;
     let grid = UiDrawing { target: Some(DRAWING), drawing };

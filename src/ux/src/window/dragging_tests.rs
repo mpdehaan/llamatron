@@ -8,6 +8,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::song::clip_patterns::DropTrack;
 use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -165,7 +166,8 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     let (first, last) = (melodic[0].clone(), melodic[melodic.len() - 1].clone());
     let onto_first = track_header(&reader, &first);
     let letting_go = reader.carry(&last, &onto_first).expect("both are shown");
-    let icon = arrange(&reader).tracks().find(|track| track.name == last).map(|track| track.icon);
+    let header = arrange(&reader).tracks().find(|track| track.name == last).cloned();
+    let icon = header.and_then(|header| header.kind_icon());
     let label = reader.dragged().map(|drag| (drag.icon, drag.name.clone()));
     assert_eq!(
         label,
@@ -265,7 +267,10 @@ fn melodic_plus(reader: &UiDescriptionReader) -> Focus {
 
 /// The cell of the row that adds a scene under a track's column, by the track's name.
 fn new_scene_cell(reader: &UiDescriptionReader, track: &str) -> Focus {
-    let Focus::TrackHeader(id) = track_header(reader, track) else { unreachable!() };
+    let Focus::TrackHeader { track: id, half: TrackHalf::Track } = track_header(reader, track)
+    else {
+        unreachable!()
+    };
     Focus::NewSceneCell(DropTrack::Existing(id))
 }
 

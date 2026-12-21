@@ -24,7 +24,7 @@ harmless.
 
 ## Playing a Track Through FluidSynth
 
-Set the Engine field on the Instrument side of the track page to Sampled
+Set the Engine field on a track's Instrument page to Sampled
 (FluidSynth), and choose a GM sound on the Voice tab.
 [Instruments](INSTRUMENTS.md) describes both settings.
 

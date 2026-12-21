@@ -66,7 +66,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the ideas files | the `*_IDEAS.md` files of `../llamatron_designs/`, one a topic |
 | follow action, advance | Follow action on the clip page ("With Scene", "Next" or "Off"), and Default follow action on the Set tab of the Global/File Settings page |
 | launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off |
-| an instrument, a device | a track's Instrument side, with its Device and Channel |
+| an instrument, a device | a track's Instrument page, with its Device and Channel |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment |
 | the player | nothing on screen: what launches scenes and clips and follows the follow actions |
 | the Realizer | nothing on screen: what plays a song into clips, drawing the draws and testing the statements |

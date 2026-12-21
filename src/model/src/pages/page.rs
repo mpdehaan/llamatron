@@ -15,35 +15,29 @@ use crate::objects::song::settings::SongContext;
 use crate::objects::song::Song;
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageList, PageTab, TabHead};
-use crate::pages::sound_tabs::mixer_tabs;
+use crate::pages::sound_tabs::{mixer_tabs, FIRST_VOICE};
 use crate::pages::{
-    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, MIXERS_PAGE, PATTERN_PAGE, SCALE_PAGE,
-    SCENE_PAGE, SET_PAGE, TRACK_PAGE,
+    CLIP_PAGE, DRAW_PAGE, GENERATOR_PAGE, GROOVE_PAGE, INSTRUMENT_PAGE, MIXERS_PAGE, PATTERN_PAGE,
+    SCALE_PAGE, SCENE_PAGE, SET_PAGE, TRACK_PAGE,
 };
 
-/// A page: its stripe, what stands above its tabs, its sides where it has them, each a row of tabs of its own under a
-/// stripe of its own, the first the one its tabs are on, and the sources of its tabs in order.
+/// A page: its stripe, what stands above its tabs, and the sources of its tabs in order.
 pub struct Page {
     stripe: PageStripe,
     head: PageHead,
-    sides: &'static [PageSide],
     tabs: &'static [TabSource],
 }
 
 impl Page {
     pub const fn new(stripe: PageStripe, head: PageHead, tabs: &'static [TabSource]) -> Page {
-        Page { stripe, head, sides: &[], tabs }
-    }
-
-    /// The page with sides, its tabs on the first.
-    pub const fn with_sides(self, sides: &'static [PageSide]) -> Page {
-        Page { sides, ..self }
+        Page { stripe, head, tabs }
     }
 
     /// The page that shows an object, from the registry.
     pub fn of(object: &PageObject) -> &'static Page {
         match object {
             PageObject::Holder(GeneratorOwner::Track(_)) => &TRACK_PAGE,
+            PageObject::Instrument(_) => &INSTRUMENT_PAGE,
             PageObject::Holder(GeneratorOwner::Scene(_)) => &SCENE_PAGE,
             PageObject::Holder(GeneratorOwner::Clip(_)) => &CLIP_PAGE,
             PageObject::Generator(_) => &GENERATOR_PAGE,
@@ -56,22 +50,9 @@ impl Page {
         }
     }
 
-    /// Its sides, none for a page of one row of tabs.
-    pub fn sides(&self) -> &'static [PageSide] {
-        self.sides
-    }
-
-    /// The stripe over the page on its side of a name, else over the page.
-    pub fn stripe(&self, side: Option<TabName>) -> &PageStripe {
-        let side = self.sides.iter().find(|shown| Some(shown.name) == side);
-        side.map_or(&self.stripe, |side| &side.stripe)
-    }
-
-    /// The names of the page's tabs for an object as it stands, in order, a generator's and a list's read without
-    /// building their rows.
-    pub fn tab_names(&self, object: &PageObject, scope: ReadScope<'_>) -> Vec<TabName> {
-        let later: Vec<TabName> = self.tabs.iter().filter_map(TabSource::own_tab_name).collect();
-        self.tabs.iter().flat_map(|source| source.tab_names(object, scope, &later)).collect()
+    /// The stripe over the page.
+    pub fn stripe(&self) -> &PageStripe {
+        &self.stripe
     }
 
     /// The page's tabs for an object as it stands, in order, its name above the first tab that is not a drawing of it
@@ -92,12 +73,6 @@ impl Page {
         }
         tabs
     }
-}
-
-/// A side of a page: its name, and the stripe over the page while it is shown.
-pub struct PageSide {
-    pub name: TabName,
-    pub stripe: PageStripe,
 }
 
 /// The stripe over a page: the group the page is of, and its caption.
@@ -182,7 +157,8 @@ pub enum PageHead {
 /// those another source of the page places on their own; one of those tabs, where its source stands; the global
 /// settings' tabs; the current song's tabs, the choice of the current song above the first; a tab for each generator the object holds
 /// itself, the first starting a group of tabs or not; a tab that is a list of the object's; the tabs a front end draws
-/// the object on, as it stands; or a tab for each of the current song's mixers.
+/// the object on, as it stands; a tab for each of the current song's mixers; or the tabs of the instrument the object
+/// is, its settings and each part of its sound, a kit's first voice chosen.
 #[derive(Clone, Copy)]
 pub enum TabSource {
     Own(fn(&SharedRows) -> Vec<PageTab>),
@@ -190,6 +166,7 @@ pub enum TabSource {
     Global,
     CurrentSong,
     Mixers,
+    Instrument,
     Generators { is_group_start: bool },
     List(TabList),
     Drawings(TabDrawings),
@@ -218,23 +195,6 @@ impl TabSource {
         Some(own_tab.name)
     }
 
-    /// The names of the tabs the source gives for an object as it stands: a generator's from its kind's layout and a
-    /// list's its own, neither building rows; any other's from its tabs.
-    fn tab_names(
-        &self,
-        object: &PageObject,
-        scope: ReadScope<'_>,
-        later: &[TabName],
-    ) -> Vec<TabName> {
-        match self {
-            TabSource::Generators { .. } => {
-                object.generators(scope).iter().filter_map(|each| each.tab_name(scope)).collect()
-            }
-            TabSource::List(list) => vec![list.name],
-            _ => self.tabs(object, scope, later).into_iter().map(|tab| tab.name).collect(),
-        }
-    }
-
     /// The tabs the source gives for an object as it stands, those placed on settings on the rows of the settings' own
     /// object.
     fn tabs(&self, object: &PageObject, scope: ReadScope<'_>, later: &[TabName]) -> Vec<PageTab> {
@@ -249,6 +209,7 @@ impl TabSource {
                 own(own_tab.placed).into_iter().filter(|tab| tab.name == own_tab.name).collect()
             }
             TabSource::Mixers => mixer_tabs(scope),
+            TabSource::Instrument => object.instrument_tabs(scope, FIRST_VOICE),
             TabSource::Global => PageTab::all_placed::<GlobalSettings, ()>(&GlobalRef.shared()),
             TabSource::CurrentSong => {
                 let mut tabs = PageTab::all_placed::<Song, SongContext<'_>>(&SongRef.shared());

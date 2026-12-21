@@ -10,6 +10,7 @@
 use std::path::Path;
 
 use llamatron_model::commands::bars::SIDEBAR_FOOT;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_tests::sets::every_set;
@@ -32,8 +33,8 @@ pub(crate) fn rights_to(
     scene: usize,
     place: &Focus,
 ) -> Option<usize> {
-    // The grid's first line is the tracks' headers, each scene's row after it.
-    let row = arrange.grid().into_iter().nth(scene + 1)?;
+    // The grid's first lines are the halves of the tracks' headers, each scene's row after them.
+    let row = arrange.grid().into_iter().nth(scene + TrackHalf::ALL.len())?;
     row.iter().position(|cell| cell.as_ref().is_some_and(|(_, at)| at == place))
 }
 
@@ -243,8 +244,8 @@ fn right_back_to_the_glass(tour: &mut UiTour) {
     }
 }
 
-/// The targets of the places of each row of the set's Arrange as the window describes it, the headers' row first and
-/// the row that adds a scene last.
+/// The targets of the places of each row of the set's Arrange as the window describes it, the rows of the headers'
+/// upper and lower halves first and the row that adds a scene last.
 fn grid_rows(set: &Path) -> Vec<Vec<String>> {
     let reader = UiDescriptionReader::of(window_of(set));
     let Some(UiPageDescription::Arrange(arrange)) = reader.page() else {
@@ -277,8 +278,10 @@ pub(crate) fn on_every_set_the_arrows_reach_each_plus_in_view_and_each_plus_is_i
         open_dropped(tour, &set);
         let shown = set.display().to_string();
         let rows = grid_rows(&set);
-        let has_scenes = rows.len() >= LEAST_ROWS;
-        let first_row = rows.get(usize::from(has_scenes)).cloned().unwrap_or_default();
+        let header_rows = TrackHalf::ALL.len();
+        let has_scenes = rows.len() > header_rows + 1;
+        let first_row =
+            rows.get(if has_scenes { header_rows } else { 0 }).cloned().unwrap_or_default();
         let right = press_until_the_cursor_stops(tour, RIGHT);
         let expected: Vec<String> = first_row.into_iter().skip(1).collect();
         let reached = targets_of(&right);

@@ -8,14 +8,12 @@ use llamatron_document::Document;
 use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
 
 use crate::description::details::{page_color, UiDetailsDescription};
 use crate::looks::bespoke::bespoke_page;
-use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
+use crate::looks::details::{describe_sourced_page, UiSourcedPage};
 use crate::looks::own_editor::describe_own_editor;
-use crate::looks::track_page::describe_track_page;
 use crate::window::input::UiGlassRoom;
 
 /// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
@@ -28,8 +26,8 @@ pub struct UiShownVisit {
 }
 
 /// The page a visit shows as the open set shows it, of the one object its address names: a setting's own editor where
-/// that is the page's body, else a track's page, else the drawing of a sidebar's row where it has one, else the page on
-/// the tab it names, else its first; None on Arrange, the stress table, and a page of something the set does not hold.
+/// that is the page's body, else the drawing of a sidebar's row where it has one, else the page on the tab it names,
+/// else its first; None on Arrange, the stress table, and a page of something the set does not hold.
 pub fn describe_live_page(
     document: &Document,
     shown: &UiShownVisit,
@@ -39,27 +37,29 @@ pub fn describe_live_page(
     if let Some(edited) = visit.address.edited_setting() {
         return describe_own_editor(document, &object, &edited, shown);
     }
-    let page = object_page(&object, document)?;
-    if matches!(visit.address, PageAddress::Track { .. }) {
-        return describe_track_page(document, &object, page, visit);
-    }
+    let page = object_page(&object, document, visit.kit_voice)?;
     match bespoke_page(&visit.address) {
         Some((bespoke, name)) => (bespoke.describe)(document, name, &page, shown),
         None => describe_sourced_page(&page, visit.tab, document),
     }
 }
 
-/// An object's page as the model declares it, in its group, on its first side where it has sides; None for an object
-/// the set does not hold.
-pub fn object_page(object: &PageObject, document: &Document) -> Option<UiSourcedPage> {
+/// An object's page as the model declares it, in its group, an instrument's with a kit's voice of a number from 1
+/// chosen; None for an object the set does not hold.
+pub fn object_page(
+    object: &PageObject,
+    document: &Document,
+    kit_voice: usize,
+) -> Option<UiSourcedPage> {
     let scope = document.scope();
     if !object.exists(scope) {
         return None;
     }
-    let page = Page::of(object);
-    let first = page.sides().first().map(|side| side.name);
-    let sides = first.map(|chosen| UiSides { sides: page.sides(), chosen });
-    Some(UiSourcedPage { color: page_color(object, first), sides, tabs: page.tabs(object, scope) })
+    let tabs = match object {
+        PageObject::Instrument(_) => object.instrument_tabs(scope, kit_voice),
+        _ => Page::of(object).tabs(object, scope),
+    };
+    Some(UiSourcedPage { color: page_color(object), tabs })
 }
 
 #[cfg(test)]
@@ -73,6 +73,7 @@ mod tests {
     use llamatron_model::objects::generators::ENABLED;
     use llamatron_model::pages::page::PageGroup;
     use llamatron_model::pages::sidebar_modes::SidebarMode;
+    use llamatron_session::navigation::page_address::PageAddress;
     use llamatron_strings::labels;
 
     use super::*;

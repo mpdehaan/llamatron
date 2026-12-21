@@ -30,7 +30,7 @@ starts it.
 
 A track whose instrument is off is silent, and the song keeps its shape. If a
 MIDI device is not connected, a dialog names it. Choose another on the
-[Instrument side](INSTRUMENTS.md#midi) of the track page.
+track's [Instrument page](INSTRUMENTS.md#midi).
 
 ## Playback Lights
 

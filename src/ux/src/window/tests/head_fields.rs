@@ -4,7 +4,7 @@
 //! The fields above a settings page's labeled columns (a scene's and a track's Name, an instrument's Engine): their
 //! values start where the first column's values start.
 
-use llamatron_strings::labels::{MSG_INSTRUMENT_SIDE, MSG_NAME_LABEL};
+use llamatron_strings::labels::MSG_NAME_LABEL;
 use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 
 use crate::description::details::UiColumnMeasure;
@@ -59,8 +59,7 @@ fn a_tracks_name_starts_its_value_where_the_first_columns_values_start() {
 #[test]
 fn an_instruments_engine_starts_its_value_where_the_first_columns_values_start() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
     assert_value_starts_with_first_columns(&reader, ENGINE_FIELD);
 }

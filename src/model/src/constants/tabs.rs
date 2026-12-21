@@ -71,10 +71,6 @@ pub const GRID: TabName = TabName::new("grid", MSG_WINDOW_GRID_TAB).with_icon(Ic
 /// The one tab a scale's or a draw's page places its settings on, which shows no row of tabs.
 pub const NO_TAB: TabName = TabName::new("none", "");
 
-/// A track's page's two sides, each a row of tabs of its own.
-pub const TRACK_SIDE: TabName = TabName::new("track_side", labels::MSG_TRACK_SIDE);
-pub const INSTRUMENT_SIDE: TabName = TabName::new("instrument_side", labels::MSG_INSTRUMENT_SIDE);
-
 /// Help's two tabs: the keys list and About.
 pub const HELP_KEYS: TabName = TabName::new("help_keys", MSG_WINDOW_HELP_KEYS);
 pub const ABOUT: TabName = TabName::new("about", MSG_WINDOW_HELP_ABOUT);

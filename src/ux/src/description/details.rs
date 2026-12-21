@@ -25,7 +25,7 @@ use crate::description::drawing::UiDrawing;
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::targets::UiTargetId;
 
-/// One object's page: its group, whose color the top bar's stripe and the path's circle show; its sides and tabs; and what the chosen tab
+/// One object's page: its group, whose color the top bar's stripe and the path's circle show; its tabs; and what the chosen tab
 /// holds: a drawing over the rest, such as a dialog's remarks above its fields; its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing in character cells, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them; and the marks at
@@ -39,7 +39,6 @@ pub struct UiDetailsDescription {
     pub grid: Option<UiDrawing>,
     pub sections: Vec<UiPageSection>,
     pub closing: Option<UiDrawing>,
-    pub sides: UiTabRow,
     pub tabs: UiTabRow,
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
@@ -75,7 +74,6 @@ impl UiDetailsDescription {
             grid: None,
             sections: Vec::new(),
             closing: None,
-            sides: UiTabRow::new(Vec::new()),
             tabs: UiTabRow::new(Vec::new()),
             tab_box: UiTabBoxMeasure { rows: 0 },
             groups: Vec::new(),
@@ -87,12 +85,15 @@ impl UiDetailsDescription {
         }
     }
 
-    /// Every target with the place it stands for, top to bottom: the sides and tabs, the list's rows, the fields, group
+    /// Every target with the place it stands for, top to bottom: the tabs, the list's rows, the fields, group
     /// by group and column by column, then the sections, and last the drawing that holds its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
-        let labels = self.sides.labels.iter().chain(&self.tabs.labels);
-        let mut places: Vec<(UiTargetId, Focus)> =
-            labels.filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))).collect();
+        let mut places: Vec<(UiTargetId, Focus)> = self
+            .tabs
+            .labels
+            .iter()
+            .filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?))))
+            .collect();
         places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
         let fields = self.fields();
         places.extend(
@@ -155,13 +156,13 @@ impl UiColumnDescription {
     }
 }
 
-/// The group of an object's page on its side of a name, else of the page, as the model declares it, whose color is
+/// The group of an object's page, as the model declares it, whose color is
 /// painted only in the stripe of the top bar and the circle starting the path (3394).
-pub fn page_color(object: &PageObject, side: Option<TabName>) -> PageGroup {
-    Page::of(object).stripe(side).group
+pub fn page_color(object: &PageObject) -> PageGroup {
+    Page::of(object).stripe().group
 }
 
-/// A row of tabs or of sides as the page draws it: its labels, and the word of the marks that show more of them past
+/// A row of tabs as the page draws it: its labels, and the word of the marks that show more of them past
 /// either end.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -177,7 +178,7 @@ impl UiTabRow {
     }
 }
 
-/// A tab or a side: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
+/// A tab: its icon, as its name declares it, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
 /// tab that switches something on, such as a generator's, whether it is on. A page's tab carries its name, never shown,
 /// by which the cursor and the trail find it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]

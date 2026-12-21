@@ -38,7 +38,7 @@ fn tick_past_settle(reader: &mut UiDescriptionReader) {
     reader.tick();
 }
 
-/// A filter gauge stepped on the Instrument side while the song plays is sent to the song's sound at the next tick, as
+/// A filter gauge stepped on the Instrument page while the song plays is sent to the song's sound at the next tick, as
 /// the instrument now holds it, and the song is not rendered again, then or after the settle.
 #[test]
 fn a_sound_edit_while_the_song_plays_is_heard_at_the_next_tick_without_rendering_again() {

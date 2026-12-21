@@ -15,6 +15,7 @@ use llamatron_model::objects::instrument::previews::is_preview;
 use llamatron_model::objects::pattern::hit_edits::TYPE_HIT_NUMBER;
 use llamatron_model::objects::pattern::kit_hits::HitVelocity;
 use llamatron_model::pages::sound_tabs::part_tabs::OSCILLATORS;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
@@ -78,13 +79,13 @@ impl UiWindow {
         })
     }
 
-    /// I: the track whose instrument plays the pattern opened on its Instrument side's Oscillators tab, the voice under
+    /// I: the track whose instrument plays the pattern opened on its Instrument page's Oscillators tab, the voice under
     /// the cursor chosen, as the text UI opened it.
     pub(crate) fn open_kit_instrument(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
         let (Some(track), voice) = (page.kit_track(), page.kit_voice_number()) else { return };
-        if self.open(PageAddress::Track { track }) {
+        if self.open(PageAddress::Track { track, half: TrackHalf::Instrument }) {
             let visit = self.session.navigation.trail_mut().top_mut();
             visit.tab = Some(OSCILLATORS);
             visit.kit_voice = voice;

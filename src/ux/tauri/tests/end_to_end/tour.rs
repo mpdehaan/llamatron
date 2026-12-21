@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_model::pages::PATTERN_DRAWINGS;
 use llamatron_ux::window::constants::PICTURES_VARIABLE;
 use llamatron_ux::window::glass::UiGlassColor;
@@ -26,7 +27,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{LISTEN, NEXT_GLASS, PICTURES, PICTURE_EXTENSION};
+use crate::constants::{ARRANGE_KEY, DOWN, ENTER, LISTEN, NEXT_GLASS, PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
 use crate::{
     arrange, boot, components, details, from_crate, keyboard, lists, main_paths, menus, UiDoorStep,
@@ -188,6 +189,18 @@ impl UiTour {
         self.click_by(&UiDoorStep::ClickPlace { target, count });
     }
 
+    /// A track's Track or Instrument page opened from Arrange, shown first by its key: a click on the track's name puts
+    /// the cursor on the upper half of its header, Down takes it to the lower half for the Instrument page, and ENTER
+    /// opens the half's page.
+    pub(crate) fn open_track_page(&mut self, track: &str, half: TrackHalf) {
+        self.press(&[ARRANGE_KEY]);
+        self.click(track);
+        if half == TrackHalf::Instrument {
+            self.press(&[DOWN]);
+        }
+        self.press(&[ENTER]);
+    }
+
     /// A row of the sidebar or a mode icon pressed as a person's mouse presses it, held while the page answers.
     pub(crate) fn press_in_sidebar(&mut self, text: &str) {
         self.click_by(&UiDoorStep::PressInSidebar { text: text.to_string() });
@@ -227,14 +240,14 @@ impl UiTour {
         report
     }
 
-    /// A stop whose look, the state named (none for a page's tab) with the page's kind, side, tab and labels, is
+    /// A stop whose look, the state named (none for a page's tab) with the page's kind, tab and labels, is
     /// pictured where the tour has not pictured it yet.
     fn picture_stop(&mut self, state: &str) -> UiStopReport {
         let report = self.stop();
         let shown = &report.shown;
-        let (side, tab) = (shown.side.clone().unwrap_or_default(), shown.chosen.clone());
+        let tab = shown.chosen.clone();
         let look = [
-            vec![state.to_string(), kind_of(&report), side, tab.unwrap_or_default()],
+            vec![state.to_string(), kind_of(&report), tab.unwrap_or_default()],
             shown.labels.clone(),
         ];
         self.record_picture(&look.concat().join(KEY_JOIN));
@@ -297,37 +310,28 @@ impl UiTour {
         opened
     }
 
-    /// Whether the page is the first of its kind (its caption's kind, and its sides' and tabs' titles) walked, among
+    /// Whether the page is the first of its kind (its caption's kind, and its tabs' titles) walked, among
     /// the pages the tour walks whole: every page, or while iterating only those whose names hold `TOUR_PAGES`.
     fn is_first_of_kind(&mut self, name: &str, opened: &UiStopReport) -> bool {
         let is_walked = env::var(ONLY_PAGES).iter().all(|words| name.contains(words.as_str()));
-        let kind =
-            [&[kind_of(opened)], &opened.sides[..], &opened.tabs[..]].concat().join(KEY_JOIN);
+        let kind = [&[kind_of(opened)], &opened.tabs[..]].concat().join(KEY_JOIN);
         is_walked && self.kinds.insert(kind)
     }
 
-    /// The page walked whole: its picture; every control reached by the arrows; each tab of each side shown; a pattern's
+    /// The page walked whole: its picture; every control reached by the arrows; each tab shown; a pattern's
     /// steps' sections each opened and closed.
     fn walk_whole(&mut self, name: &str, opened: &UiStopReport) {
         self.save_picture(name);
         self.reach_from_settings(opened);
-        let kind = kind_of(opened);
-        if opened.sides.is_empty() {
-            self.walk_tabs(&kind, opened);
-        }
-        for side in &opened.sides {
-            self.click(side);
-            let at = self.picture_stop("");
-            self.walk_tabs(&[kind.as_str(), side].join(KEY_JOIN), &at);
-        }
+        self.walk_tabs(&kind_of(opened), opened);
         if opened.tabs.iter().any(|tab| tab == STEPS_TAB) {
             self.click(STEPS_TAB);
             self.open_and_close_each_section();
         }
     }
 
-    /// Each tab of the side shown, each but the one chosen clicked and shown chosen, and checked where no tab of the
-    /// same title in the same row of tabs on a page of the same kind was (`side` names the kind and the side).
+    /// Each tab of the page shown, each but the one chosen clicked and shown chosen, and checked where no tab of the
+    /// same title in the same row of tabs on a page of the same kind was (`side` names the kind).
     fn walk_tabs(&mut self, side: &str, at: &UiStopReport) {
         let row = [&[side.to_string()], &at.tabs[..]].concat().join(KEY_JOIN);
         let chosen = at.shown.chosen.clone().unwrap_or_default();

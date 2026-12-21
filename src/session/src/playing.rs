@@ -12,8 +12,8 @@ use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::objects::global::midi_input::AUDITION_NOTES;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
-use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::ClipLaunch;
 use llamatron_playback::realtime::preview::{PatternToHear, PreviewSource};
@@ -56,30 +56,29 @@ impl SetSession {
         self.tell(said);
     }
 
-    /// Whether the page shown is a track's, on its Instrument side.
-    pub fn is_on_instrument_side(&self) -> bool {
-        let visit = self.navigation.trail().top();
-        match visit.address {
-            PageAddress::Track { track } => {
-                shows_instrument_side(track, visit.tab, self.document.scope())
-            }
-            _ => false,
+    /// The track whose Instrument page is shown; none on any other page.
+    fn instrument_page_track(&self) -> Option<TrackId> {
+        match self.navigation.trail().top().address {
+            PageAddress::Track { track, half: TrackHalf::Instrument } => Some(track),
+            _ => None,
         }
     }
 
-    /// Whether the page shown is a track's Instrument side whose track plays an instrument of its own, not another
+    /// Whether the page shown is a track's Instrument page.
+    pub fn is_on_instrument_page(&self) -> bool {
+        self.instrument_page_track().is_some()
+    }
+
+    /// Whether the page shown is a track's Instrument page whose track plays an instrument of its own, not another
     /// track's, so that it has a sound of its own to preview, map and listen to, as the text UI had it.
     pub fn has_own_sound(&self) -> bool {
-        let PageAddress::Track { track } = self.navigation.trail().top().address else {
-            return false;
-        };
-        let track = self.document.song().track(track);
-        self.is_on_instrument_side()
-            && track.is_some_and(|track| track.own_instrument().other_track().is_none())
+        let track =
+            self.instrument_page_track().and_then(|track| self.document.song().track(track));
+        track.is_some_and(|track| track.own_instrument().other_track().is_none())
     }
 
     /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
-    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's Instrument side with a sound of its own.
+    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's Instrument page with a sound of its own.
     pub fn is_listened_to(&self) -> bool {
         self.navigation.trail().top().address.is_listened_to() || self.has_own_sound()
     }
@@ -106,7 +105,7 @@ impl SetSession {
     /// Listen to what the page shows, as L does: with an instrument's sound picker open, the sound under its cursor
     /// tried once through the instrument (3465, 3561); on a clip's page, the clip looped on its own, refused where its
     /// instrument cannot sound; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on
-    /// the way up; on a track's Instrument side, its instrument through its preview pattern; nothing on any other page.
+    /// the way up; on a track's Instrument page, its instrument through its preview pattern; nothing on any other page.
     pub fn listen(&mut self) -> Started {
         if let Some((instrument, sound)) = self.sound_under_cursor() {
             let tried = self.playback.try_sound(&self.document, &instrument, sound);
@@ -240,16 +239,11 @@ impl SetSession {
         reply
     }
 
-    /// The key of the instrument the Instrument side shown plays through, its own or the one of the track it plays
+    /// The key of the instrument the Instrument page shown plays through, its own or the one of the track it plays
     /// through; none on any other page.
     pub fn sounding_instrument(&self) -> Option<String> {
-        let PageAddress::Track { track } = self.navigation.trail().top().address else {
-            return None;
-        };
-        let song = self.document.current_song_name();
-        self.is_on_instrument_side()
-            .then(|| instrument_key(self.document.setlist(), song, track))
-            .flatten()
+        let track = self.instrument_page_track()?;
+        instrument_key(self.document.setlist(), self.document.current_song_name(), track)
     }
 
     /// The song from a scene of the current song, by its id; nothing where it has no such scene.

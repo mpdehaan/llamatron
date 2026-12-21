@@ -118,10 +118,8 @@ give its command, as its key does.
 - A dialog that only tells something, such as Cannot export, has an OK
   button, which `ENTER` also presses.
 - `Home` moves the cursor to the first thing where the keys are, such as
-  Arrange's upper-left corner, a page's first side or tab, the upper-left
-  field of a page with neither, the sidebar's first row or a pattern's first
-  step. On a track's page, `Home` shows the Track side with the cursor on
-  Track.
+  Arrange's upper-left corner, a page's first tab, the upper-left field of a
+  page with none, the sidebar's first row or a pattern's first step.
 - `J` jumps from a clip to its pattern.
 - `F1` lists every key of the page shown. `F3` shows About. The list has
   four columns. GLOBAL, the keys that work on every page, fills the first two,
@@ -157,6 +155,7 @@ flowchart TD
     ClipPage["Clip"]
     ScenePage["Scene"]
     TrackPage["Track"]
+    InstrumentPage["Instrument"]
     PatternPage["Pattern"]
     ScalePage["Scale"]
     MixerPage["Mixer"]
@@ -166,7 +165,8 @@ flowchart TD
     ArrangePage -- "the gear, Ctrl+F, the song's name" --> SetPage
     ArrangePage -- "a clip" --> ClipPage
     ArrangePage -- "a scene's name" --> ScenePage
-    ArrangePage -- "a track's name" --> TrackPage
+    ArrangePage -- "a track's header, upper half" --> TrackPage
+    ArrangePage -- "a track's header, lower half" --> InstrumentPage
     ArrangePage -- "J on a clip" --> PatternPage
     ClipPage -- "J, a pattern of its list" --> PatternPage
     ArrangePage -- "Ctrl+P, a row of the sidebar" --> PatternPage
@@ -253,7 +253,8 @@ tracks come first, then drum tracks.
 
 To add a track, press `ENTER` on the `+` after the melodic or the drum tracks.
 `I` on a track's name inserts a track after it. Change a track's sound on its
-page, on its Instrument side ([Instruments](INSTRUMENTS.md)).
+Instrument page, which the lower half of its header opens
+([Instruments](INSTRUMENTS.md)).
 
 ### 5. Scene Arrangement
 

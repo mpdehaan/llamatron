@@ -12,13 +12,14 @@ use llamatron_engine::realizer::lengths::Lengths;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TRACK_TYPE;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::clock::clock;
 use llamatron_strings::text::marks;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_ADD;
 
 use crate::description::arrange::{
     UiAddSceneDrops, UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary,
-    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHeader,
+    UiSceneHeader, UiSceneRow, UiTrackGroup, UiTrackHalf, UiTrackHeader,
 };
 use crate::lights::UiLightId;
 use crate::window::targets::UiTargetId;
@@ -89,12 +90,19 @@ fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup
             let tracks = shown
                 .iter()
                 .filter(|track| track.is_drum() == is_drums)
-                .map(|track| UiTrackHeader {
-                    target: numbers.target(),
-                    name: song.track_name(track.id()),
-                    light: numbers.light(),
-                    icon: track.get(&TRACK_TYPE).icon(),
-                    id: track.id(),
+                .map(|track| {
+                    let kind = track.get(&TRACK_TYPE);
+                    let half = |half: TrackHalf| UiTrackHalf {
+                        target: numbers.target(),
+                        icon: half.icon(kind),
+                        half,
+                    };
+                    UiTrackHeader {
+                        halves: TrackHalf::ALL.into_iter().map(half).collect(),
+                        name: song.track_name(track.id()),
+                        light: numbers.light(),
+                        id: track.id(),
+                    }
                 })
                 .collect();
             UiTrackGroup { tracks, is_drums, add_track: numbers.target() }
@@ -157,6 +165,7 @@ mod tests {
     use std::collections::HashSet;
     use std::path::Path;
 
+    use llamatron_core::editing::icon::Icon;
     use llamatron_core::editing::word::ClosedSet as _;
     use llamatron_model::addresses::listed_item::ListedItem;
     use llamatron_model::commands::dialog::Answer;
@@ -222,10 +231,10 @@ mod tests {
         assert_eq!(arrange.cursor, arrange.scenes.first().map(|row| row.header.target));
     }
 
-    /// Each track's header carries its kind's icon, a melodic track's, a drum voice's and a kit's each its own, on a new
-    /// set given a track of every kind.
+    /// Each track's header carries the music symbol on its upper half and its kind's own on its lower half, a melodic
+    /// track's, a drum voice's and a kit's each its own, on a new set given a track of every kind.
     #[test]
-    fn each_track_header_carries_its_kinds_icon() {
+    fn each_track_header_carries_the_music_symbol_above_its_kinds_own() {
         let mut document = Document::new_set().expect("a new set");
         for kind in TrackType::ALL {
             let target = Target::NewTrack { after: None, is_drums: kind.is_drum() };
@@ -240,7 +249,8 @@ mod tests {
         let mut kinds = HashSet::new();
         for header in arrange.tracks() {
             let kind = song.track_type(header.id);
-            assert_eq!(header.icon, kind.icon(), "{}", header.name);
+            let icons: Vec<Icon> = header.halves.iter().map(|half| half.icon).collect();
+            assert_eq!(icons, [Icon::Music, kind.icon()], "{}", header.name);
             kinds.insert(kind.word());
         }
         assert_eq!(kinds.len(), TrackType::ALL.len(), "a new set shows a track of every kind");

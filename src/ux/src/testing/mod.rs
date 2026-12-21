@@ -23,6 +23,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::page::Caption;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::launch::LaunchOptions;
@@ -198,16 +199,36 @@ impl UiDescriptionReader {
     /// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by; none where
     /// Arrange is not shown or shows no such track or scene.
     pub fn cell(&self, track: &str, scene: &str) -> Option<Focus> {
-        let Some(Focus::TrackHeader(track)) = self.track_header(track) else { return None };
+        let Some(Focus::TrackHeader { track, .. }) = self.track_header(track) else { return None };
         let Some(Focus::SceneHeader(scene)) = self.scene_header(scene) else { return None };
         Some(Focus::Clip { track, scene })
     }
 
-    /// The header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no such track.
+    /// The upper half of the header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no
+    /// such track.
     pub fn track_header(&self, name: &str) -> Option<Focus> {
+        self.header_half(name, TrackHalf::Track)
+    }
+
+    /// The lower half of the header of a track of Arrange, its instrument's, by the name Arrange shows the track by;
+    /// none where Arrange shows no such track.
+    pub fn instrument_header(&self, name: &str) -> Option<Focus> {
+        self.header_half(name, TrackHalf::Instrument)
+    }
+
+    /// A half of the header of a track of Arrange, by the name Arrange shows the track by; none where Arrange shows no
+    /// such track.
+    pub fn header_half(&self, name: &str, half: TrackHalf) -> Option<Focus> {
         let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
         let header = arrange.tracks().find(|header| header.name == name)?;
-        Some(Focus::TrackHeader(header.id))
+        Some(Focus::TrackHeader { track: header.id, half })
+    }
+
+    /// Open a track's Instrument page from Arrange, by a double click on the lower half of its header; false where
+    /// Arrange shows no such track.
+    pub fn open_instrument(&mut self, track: &str) -> bool {
+        let Some(lower) = self.instrument_header(track) else { return false };
+        self.click_place(&lower, UiClickCount::Double)
     }
 
     /// The header of a scene of Arrange, by the name Arrange shows it by; none where Arrange shows no such scene.
@@ -455,16 +476,14 @@ impl UiDescriptionReader {
         }
     }
 
-    /// Every word the details page shows, a line each: its caption, its sides' and tabs' titles, its list's rows, its
+    /// Every word the details page shows, a line each: its caption, its tabs' titles, its list's rows, its
     /// fields' labels and values, its drawing's lines, and its sections' titles, each open one's lines after it.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
             return String::new();
         };
         let mut lines: Vec<String> = self.caption().into_iter().collect();
-        lines.extend(
-            details.sides.labels.iter().chain(&details.tabs.labels).map(|tab| tab.title.clone()),
-        );
+        lines.extend(details.tabs.labels.iter().map(|tab| tab.title.clone()));
         let rows = details.list.iter().flat_map(|list| &list.rows);
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
@@ -544,13 +563,7 @@ impl UiDescriptionReader {
         self.details()?.chosen_tab().map(|tab| tab.title.as_str())
     }
 
-    /// The side shown, on a page of sides.
-    pub fn chosen_side(&self) -> Option<&str> {
-        let chosen = self.details()?.sides.labels.iter().find(|side| side.is_chosen)?;
-        Some(chosen.title.as_str())
-    }
-
-    /// The place of the page's tab or side of a title, as a person reads it.
+    /// The place of the page's tab of a title, as a person reads it.
     #[expect(clippy::expect_used, reason = "a test names a tab its page shows")]
     pub fn tab_place(&self, title: &str) -> Focus {
         let name = self.details().and_then(|details| tab_named(details, title));
@@ -761,8 +774,8 @@ impl UiDescriptionReader {
             _ => None,
         };
         let shown = match place {
-            Focus::TrackHeader(id) => arrange
-                .and_then(|arrange| arrange.tracks().find(|header| header.id == *id))
+            Focus::TrackHeader { track, .. } => arrange
+                .and_then(|arrange| arrange.tracks().find(|header| header.id == *track))
                 .map(|header| header.name.as_str()),
             Focus::SceneHeader(id) => arrange
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
@@ -869,10 +882,9 @@ pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescr
     }
 }
 
-/// The name of a page's tab or side of a title, as a person reads it.
+/// The name of a page's tab of a title, as a person reads it.
 pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName> {
-    let labels = details.sides.labels.iter().chain(&details.tabs.labels);
-    labels.filter(|label| label.title == title).find_map(|label| label.name)
+    details.tabs.labels.iter().filter(|label| label.title == title).find_map(|label| label.name)
 }
 
 /// The field a page shows under a column's heading, where the column has one, and a label, as a person reads them, a

@@ -122,7 +122,7 @@ pub static KEYSWITCH_LEAD: Setting<WholeKind> = Setting::new(
 /// The track whose instrument it plays through, where it is played by another track's.
 pub static TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
     InstrumentWords::TRACK,
-    labels::MSG_TRACK_SIDE,
+    labels::MSG_TRACK_LABEL,
     CheckedKind::by(check_other_track),
 );
 /// How many milliseconds early its notes are sent.

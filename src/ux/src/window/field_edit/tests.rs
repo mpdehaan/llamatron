@@ -19,6 +19,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::scene::settings::{ARTICULATE, DENSITY};
 use llamatron_model::objects::{setlist, track};
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
@@ -334,7 +335,7 @@ fn on_track_page() -> (UiWindow, TrackId) {
         fixtures::wizard_song(fixtures::arena_rock(), crate::testing::constants::WIZARD_SEED);
     let track = document.song().track_ids()[0];
     let mut window = UiWindow::new(SetSession::new(document));
-    assert!(window.open(PageAddress::Track { track }));
+    assert!(window.open(PageAddress::Track { track, half: TrackHalf::Track }));
     (window, track)
 }
 
@@ -412,13 +413,13 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     };
     assert_eq!(rename(&mut window, NEW_NAME), old, "the box holds the name");
     assert_eq!(song(&window).track_own_name(track), NEW_NAME);
-    assert_eq!(window.page_address(), &PageAddress::Track { track });
+    assert_eq!(window.page_address(), &PageAddress::Track { track, half: TrackHalf::Track });
     window.perform(key(UNDO_KEY));
     assert_eq!(song(&window).track_own_name(track), old);
     rename(&mut window, &other);
     assert!(!window.session.status().is_refusal, "another track's name is taken");
     assert_eq!(song(&window).track_own_name(track), other);
-    assert_eq!(window.page_address(), &PageAddress::Track { track });
+    assert_eq!(window.page_address(), &PageAddress::Track { track, half: TrackHalf::Track });
 }
 
 /// A name typed past a name's longest into the box `N` opens stops at the longest, and OK takes the name as the box

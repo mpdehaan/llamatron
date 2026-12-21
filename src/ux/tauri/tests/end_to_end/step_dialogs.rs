@@ -7,7 +7,7 @@
 //! again; K opens the Keyswitch dialog, a click on a slot flips it, and ENTER writes it. Each is taken back by Undo.
 
 use llamatron_model::pages::chord_lists::ChordList;
-use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
+use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::constants::{
     CHORD_KEY, CHORD_PICTURE, DOWN, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_MAP_PICTURE,
@@ -15,7 +15,6 @@ use crate::constants::{
 };
 use crate::roll::drag;
 use crate::tour::{picture_path, UiTour};
-use crate::window::UiShown;
 use crate::{UiDoorStep, UiSubwindowShown};
 
 const ENTER_KEY: &str = "Enter";
@@ -237,12 +236,11 @@ fn the_maps_name_box_leaves_its_height_as_it_was(tour: &mut UiTour) {
     tour.press(&[ESCAPE_KEY]);
 }
 
-/// The first track's Instrument side: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
+/// The first track's Instrument page: K opens its Keyswitch Map, ENTER the note picker over it, which ESC closes alone,
 /// and ESC the map; each pictured.
 pub(crate) fn the_instrument_sides_keyswitch_map_opens_with_its_note_picker(tour: &mut UiTour) {
     let (track, _) = crate::first_track_tabs();
-    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
-    tour.click(INSTRUMENT_SIDE);
+    tour.open_track_page(&track, TrackHalf::Instrument);
     tour.press(&[KEYSWITCH_KEY]);
     let is_shown = is_open(tour, KEYSWITCH_MAP_TITLE);
     tour.expect(is_shown, "K opens no Keyswitch Map");

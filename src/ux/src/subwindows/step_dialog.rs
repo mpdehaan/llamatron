@@ -97,7 +97,7 @@ pub fn drawing_dialog(
     }));
     drawing.widen_to_shapes();
     let grid = UiDrawing { target: Some(target), drawing };
-    let mut page = drawn_page(PATTERN_PAGE.stripe(None).group, grid);
+    let mut page = drawn_page(PATTERN_PAGE.stripe().group, grid);
     page.cursor = Some(target);
     UiSubwindowDescription::dialog(
         title,

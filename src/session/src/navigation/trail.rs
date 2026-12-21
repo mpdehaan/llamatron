@@ -12,7 +12,7 @@ use llamatron_model::constants::tabs;
 use llamatron_model::objects::ids::{ClipId, TrackId};
 use llamatron_model::pages::own_editors::StepPlace;
 use llamatron_model::pages::page::{Caption, Page};
-use llamatron_model::pages::shows_instrument_side;
+use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 use llamatron_strings::text::window::MSG_WINDOW_ARRANGE_CAPTION;
 
 use crate::navigation::focus::Focus;
@@ -20,8 +20,6 @@ use crate::navigation::gesture::{DragStart, TypedDigits};
 use crate::navigation::page_address::PageAddress;
 use crate::pattern_page::PatternView;
 
-/// The kit's voice a page shows the settings of as it opens, the first, as voices are numbered from 1.
-pub const FIRST_VOICE: usize = 1;
 /// Arrange's place among the pages open, the first.
 pub const ARRANGE_PLACE: usize = 0;
 
@@ -35,7 +33,7 @@ pub struct PageTrail {
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
-/// Instrument side the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
+/// Instrument page the voice whose settings it shows, by its number from 1, on a setting's own editor the place its
 /// cursor is on, the digits being typed into a field or the drag along a gauge going on, where one is, and the clip that
 /// opened the page, where a clip did.
 #[derive(Clone, PartialEq)]
@@ -85,8 +83,7 @@ impl PageVisit {
     }
 
     /// The page's part of the path: Arrange's own word; a setting's own editor's, the setting's label; the caption of
-    /// any other object's page, on the side it shows; none for the stress table, or where the set holds no such
-    /// object.
+    /// any other object's page; none for the stress table, or where the set holds no such object.
     pub fn caption(&self, scope: ReadScope<'_>) -> Option<Caption> {
         match &self.address {
             PageAddress::Arrange => Some(Caption::from_text(MSG_WINDOW_ARRANGE_CAPTION)),
@@ -96,15 +93,7 @@ impl PageVisit {
             }
             address => {
                 let object = address.page_object(scope)?;
-                let side = match *address {
-                    PageAddress::Track { track }
-                        if shows_instrument_side(track, self.tab, scope) =>
-                    {
-                        Some(tabs::INSTRUMENT_SIDE)
-                    }
-                    _ => None,
-                };
-                Page::of(&object).stripe(side).caption(&object, scope)
+                Page::of(&object).stripe().caption(&object, scope)
             }
         }
     }
@@ -122,11 +111,12 @@ impl PageVisit {
         self.address == PageAddress::SetFile && self.shown_tab(scope) == Some(name)
     }
 
-    /// The item the page stands for, which its Rename and Delete act on: a track, a scene, the current song on the set's
-    /// page's Song tab, or an item of a sidebar mode's list by its name; none for any other page.
+    /// The item the page stands for, which its Rename and Delete act on: a track, from either of its pages, a scene, the
+    /// current song on the set's page's Song tab, or an item of a sidebar mode's list by its name; none for any other
+    /// page.
     pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
         match &self.address {
-            PageAddress::Track { track } => Some(ListedItem::Track(*track)),
+            PageAddress::Track { track, .. } => Some(ListedItem::Track(*track)),
             PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
             PageAddress::SetFile if self.is_set_page_tab(scope, tabs::SONG) => {
                 Some(ListedItem::song(scope.song_name()))

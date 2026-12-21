@@ -10,6 +10,7 @@
 //! on the foot's buttons, where the mode has any; Right from the foot's last button on the glass. Every click and key
 //! checks that only a text box typed into holds the web engine's focus (`tour.rs`).
 
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::details::UiFieldControl;
 use serde_json::Value;
 
@@ -39,17 +40,16 @@ struct UiLayoutPlaces {
     foot: usize,
 }
 
-/// The layout's places as the window shows them now: on a page its first side, else its first tab; on Arrange its first
-/// track's and first scene's headers.
+/// The layout's places as the window shows them now: on a page its first tab; on Arrange its first track's and first
+/// scene's headers.
 fn layout_places(tour: &mut UiTour) -> UiLayoutPlaces {
     let shown = tour.stop();
     let arrange = crate::test_arrange();
     let track = arrange.tracks().next().map(|track| track.name.clone()).unwrap_or_default();
     let scene = arrange.scenes.first().map(|row| row.header.name.clone()).unwrap_or_default();
-    let (top, left) = match (shown.sides.first(), shown.tabs.first()) {
-        (Some(side), _) => (side.clone(), side.clone()),
-        (None, Some(tab)) => (tab.clone(), tab.clone()),
-        (None, None) => (track, scene),
+    let (top, left) = match shown.tabs.first() {
+        Some(tab) => (tab.clone(), tab.clone()),
+        None => (track, scene),
     };
     let sidebar: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
     let foot = tour.door_window(|window| window.foot_buttons().len());
@@ -153,13 +153,12 @@ fn the_keys_leave_the_lists_last_row_through_the_foot(tour: &mut UiTour, last: &
     );
 }
 
-/// A field of each kind of control a track's page shows, by its side, its tab and its label: the first met of each.
-fn a_field_of_each_kind() -> Vec<(Option<String>, String, String, UiFieldControl)> {
+/// A field of each kind of control a track's two pages show, by its page's half of the track's header, its tab and its
+/// label: the first met of each.
+fn a_field_of_each_kind() -> Vec<(TrackHalf, String, String, UiFieldControl)> {
     let (_, pages) = crate::first_track_tabs();
-    let mut met: Vec<(Option<String>, String, String, UiFieldControl)> = Vec::new();
-    for page in &pages {
-        let side =
-            page.sides.labels.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
+    let mut met: Vec<(TrackHalf, String, String, UiFieldControl)> = Vec::new();
+    for (half, page) in &pages {
         let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
         let columns = page.groups.iter().flat_map(|group| &group.columns);
         for field in columns.flat_map(|column| &column.fields) {
@@ -167,20 +166,17 @@ fn a_field_of_each_kind() -> Vec<(Option<String>, String, String, UiFieldControl
                 std::mem::discriminant(control) == std::mem::discriminant(&field.control)
             });
             if is_new {
-                met.push((side.clone(), tab.clone(), field.label.clone(), field.control.clone()));
+                met.push((*half, tab.clone(), field.label.clone(), field.control.clone()));
             }
         }
     }
     met
 }
 
-/// The first track's page opened from Arrange, on a side and a tab.
-fn open_track_on(tour: &mut UiTour, side: Option<&str>, tab: &str) {
+/// The first track's Track or Instrument page opened from Arrange, by that half of its header, on a tab.
+fn open_track_on(tour: &mut UiTour, half: TrackHalf, tab: &str) {
     let track = crate::first_track_tabs().0;
-    let _: Value = tour.ask(&UiDoorStep::Open { text: track });
-    if let Some(side) = side {
-        tour.click(side);
-    }
+    tour.open_track_page(&track, half);
     tour.click(tab);
 }
 
@@ -191,10 +187,10 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
     tour.click(&scene);
     the_keys_land_where_the_layout_says(tour, "a click on a scene's header");
     let fields = a_field_of_each_kind();
-    for (side, tab, label, control) in &fields {
-        open_track_on(tour, side.as_deref(), tab);
+    for (half, tab, label, control) in &fields {
+        open_track_on(tour, *half, tab);
         the_keys_land_where_the_layout_says(tour, &format!("a click on the tab {tab}"));
-        open_track_on(tour, side.as_deref(), tab);
+        open_track_on(tour, *half, tab);
         tour.click(label);
         if tour.ask::<Option<Value>>(&UiDoorStep::Subwindow).is_some() {
             tour.press(&[ESC]);
@@ -206,7 +202,7 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
                     ("ESC", UiDoorStep::Keys { keys: vec![ESC.into()] }),
                     ("a click outside it", UiDoorStep::ClickBlank { in_sidebar: false }),
                 ] {
-                    open_track_on(tour, side.as_deref(), tab);
+                    open_track_on(tour, *half, tab);
                     tour.click(label);
                     let _: Value = tour.ask(&closer);
                     the_keys_land_where_the_layout_says(
@@ -216,7 +212,7 @@ pub(crate) fn after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_
                 }
             }
             UiFieldControl::Gauge { .. } => {
-                open_track_on(tour, side.as_deref(), tab);
+                open_track_on(tour, *half, tab);
                 let drag =
                     UiDoorStep::Drag { label: label.clone(), to: DRAGGED_TO, moves: DRAG_MOVES };
                 let _: Value = tour.ask(&drag);

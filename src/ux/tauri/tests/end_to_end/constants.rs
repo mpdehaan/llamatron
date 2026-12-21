@@ -38,6 +38,10 @@ pub(crate) const PICTURES_WINDOW: (u32, u32) = (1920, 1080);
 /// The clicks in a row of a click and of a double click.
 pub(crate) const SINGLE_CLICK: u32 = 1;
 pub(crate) const DOUBLE_CLICK: u32 = 2;
+/// The word naming a track's Instrument page among the pages the tour walks, after the track's name.
+pub(crate) const INSTRUMENT_PAGE: &str = "instrument";
+/// The key that shows Arrange from any page.
+pub(crate) const ARRANGE_KEY: &str = "Control+a";
 /// The set's file name, after the program's name, which is cut at its right where the bar is crowded.
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).

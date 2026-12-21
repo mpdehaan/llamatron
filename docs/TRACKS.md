@@ -4,23 +4,32 @@ A track plays one part of a song, such as a bass or a kick drum, through its
 own instrument. Use the track page for settings that apply to every clip on
 the track.
 
-![The Track side of a track's page](screenshots/track.png)
+![A track's Track page](screenshots/track.png)
 
 ## Track Page
 
-On Arrange, double click a track's name, or press `ENTER` on it. The path
-above the page names the track, such as `ARRANGE > TRACK: chords`. The page has two
-sides, chosen by the Track and Instrument tabs at its top:
+A track's header on Arrange is two lines tall. The track's name spans both
+lines. At the header's right, the music symbol stands above the symbol of the
+track's kind: a keyboard for a melodic track, a drum for a drum voice, and a
+steel drum for a drum kit. Each half of the header opens one of the track's two
+pages:
 
-| Side | What it is for |
-| --- | --- |
-| Track | Routing, MIDI CCs and generators, described on this page |
-| Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
+| Half | Page | What it is for |
+| --- | --- | --- |
+| Upper, with the music symbol | Track | Routing, MIDI CCs and generators, described on this page |
+| Lower, with the kind's symbol | Instrument | The sound the track plays ([Instruments](INSTRUMENTS.md)) |
 
-Click a side's tab to change sides. `ESC` goes back to Arrange.
+Up and Down move the cursor between the two halves, and Up from a clip lands
+on the lower half. Left and Right move from track to track on either half. The
+cursor covers the whole width of the half it is on.
 
-The Track side is divided into tabs, under the side's tab. The tabs that do
-not fit stand past More and its forward arrow at the right.
+Double click the upper half, or press `ENTER` on it, to open the Track page.
+The path above the page names the track, such as `ARRANGE > TRACK: chords`.
+`ESC` goes back to Arrange. Rename, copy, delete and insert act on the whole
+track from either half.
+
+The Track page is divided into tabs. The tabs that do not fit stand past More
+and its forward arrow at the right.
 
 | Tab | What it holds |
 | --- | --- |

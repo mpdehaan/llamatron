@@ -58,7 +58,7 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
             </span>
           )}
         </div>
-        {subwindow.tabs.labels.length > 0 && <GlassTabs tabs={subwindow.tabs} kind="tabs" cursor={null} />}
+        {subwindow.tabs.labels.length > 0 && <GlassTabs tabs={subwindow.tabs} cursor={null} />}
         <TabLooks subwindow={subwindow} />
         {subwindow.text_box && !subwindow.text_box.is_on_last_line && <DialogBox box={subwindow.text_box} />}
         {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} cursor={subwindow.button_cursor} />}

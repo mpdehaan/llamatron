@@ -10,6 +10,7 @@ use llamatron_model::pages::lists::ListRowId;
 use llamatron_session::dragging::{Carried, Drag, DragPlace};
 use llamatron_session::navigation::focus::{FieldId, Focus};
 
+use crate::description::arrange::UiTrackHeader;
 use crate::description::drag::{UiDragDescription, UiLanding};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
@@ -49,8 +50,9 @@ pub fn describe_drag(
         }
         (&Carried::Track(id), UiPageDescription::Arrange(arrange)) => {
             let header = arrange.tracks().find(|header| header.id == id);
-            let name = header.map_or("", |header| &header.name);
-            described(header.map(|header| header.icon), name, header.map(|header| header.target))
+            let (icon, from) =
+                (header.and_then(UiTrackHeader::kind_icon), header.and_then(UiTrackHeader::target));
+            described(icon, header.map_or("", |header| &header.name), from)
         }
         (Carried::Item { name, .. }, _) => {
             let from =

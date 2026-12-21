@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track's Instrument side: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
+//! A track's Instrument page: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
 //! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
 //! Modulators slots in boxes; Reset part putting back the part under the cursor after asking; Preview pattern opening
 //! the instrument's own preview pattern; Drone's Voices staying at either end of its range with no message, and its
@@ -14,14 +14,13 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::objects::instrument::previews::preview_key;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::matrix_table::matrix_columns;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
-use llamatron_strings::labels::{
-    MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE,
-};
+use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_OFF_ENGINE, MSG_OTHER_TRACK_ENGINE};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
     MSG_FILTER_TAB, MSG_FX_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
@@ -80,19 +79,18 @@ fn headings(reader: &UiDescriptionReader) -> Vec<String> {
     columns.filter_map(|column| column.heading).collect()
 }
 
-/// A track's Instrument side opened on a tab, by clicks.
+/// A track's Instrument page opened on a tab, by clicks.
 fn open_instrument_tab(track: &str, tab: &str) -> UiDescriptionReader {
     open_instrument_tab_of(UiDescriptionReader::new(), track, tab)
 }
 
-/// A track's Instrument side opened on a tab of a window, by clicks.
+/// A track's Instrument page opened on a tab of a window, by clicks.
 fn open_instrument_tab_of(
     mut reader: UiDescriptionReader,
     track: &str,
     tab: &str,
 ) -> UiDescriptionReader {
-    assert!(reader.click(track, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(track), "the track's Instrument page opens");
     assert!(reader.click(tab, UiClickCount::Single));
     reader
 }
@@ -318,10 +316,10 @@ fn each_effect_block_and_modulators_slot_stands_in_a_box_of_its_own() {
     assert!(filter.iter().all(|frame| *frame == UiColumnFrame::Unboxed), "{filter:?}");
 }
 
-/// The key of the preview pattern of the instrument a track's Instrument side shown plays through.
+/// The key of the preview pattern of the instrument a track's Instrument page shown plays through.
 fn shown_preview(reader: &UiDescriptionReader) -> String {
     let instrument = reader.window().session.sounding_instrument();
-    preview_key(&instrument.expect("an Instrument side is shown"))
+    preview_key(&instrument.expect("an Instrument page is shown"))
 }
 
 /// Whether the set holds a preview pattern by its key.
@@ -329,9 +327,9 @@ fn has_preview(reader: &UiDescriptionReader, key: &str) -> bool {
     reader.window().session.document.setlist().pattern(key).is_some()
 }
 
-/// Preview pattern, its button under a track's Instrument side, opens the pattern editor on the instrument's own preview
+/// Preview pattern, its button under a track's Instrument page, opens the pattern editor on the instrument's own preview
 /// pattern, given its starting one first, which is one undo step; there Listen plays it; ESC comes back to the
-/// Instrument side; P opens it again, changing nothing.
+/// Instrument page; P opens it again, changing nothing.
 #[test]
 fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
     let mut reader = open_instrument_tab(TEST_TRACK, MSG_INSTRUMENT_SETTINGS_TAB);
@@ -348,7 +346,7 @@ fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
     reader.press(LISTEN_KEY);
     assert!(reader.window().is_playing(), "Listen plays the preview pattern");
     reader.press(Key::Escape);
-    assert_eq!(*reader.window().page_address(), side, "ESC comes back to the Instrument side");
+    assert_eq!(*reader.window().page_address(), side, "ESC comes back to the Instrument page");
 
     reader.press(PREVIEW_PATTERN_KEY);
     assert_eq!(*reader.window().page_address(), PageAddress::pattern(&preview), "P opens it");
@@ -363,22 +361,21 @@ fn preview_pattern_opens_the_instruments_own_preview_and_esc_comes_back() {
 fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog() {
     let full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
     let mut reader = UiDescriptionReader::of(full.window);
-    let track = Focus::TrackHeader(full.more);
-    assert!(reader.click_place(&track, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    let lower = Focus::TrackHeader { track: full.more, half: TrackHalf::Instrument };
+    assert!(reader.click_place(&lower, UiClickCount::Double), "the track's Instrument page opens");
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is offered");
     assert_eq!(reader.subwindow_title(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
     assert_eq!(reader.value(ENGINE_FIELD), Some(MSG_OFF_ENGINE), "the Engine stays as it was");
 }
 
-/// The buttons under the Instrument side, by their actions.
+/// The buttons under the Instrument page, by their actions.
 fn buttons(reader: &UiDescriptionReader) -> Vec<Command> {
     let page = reader.details();
     page.map(|page| page.buttons.iter().map(|button| button.action).collect()).unwrap_or_default()
 }
 
-/// A track whose Engine plays another track's instrument has no sound of its own: its Instrument side offers no
+/// A track whose Engine plays another track's instrument has no sound of its own: its Instrument page offers no
 /// Preview pattern, Keyswitch map or Listen, and K opens no Keyswitch Map, as the text UI had it (G-105a).
 #[test]
 fn a_track_playing_another_tracks_instrument_offers_no_preview_keyswitch_map_or_listen() {

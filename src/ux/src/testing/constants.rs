@@ -4,7 +4,7 @@
 //! The names the tests find things by on the tests' set.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::{MSG_INSTRUMENT_SIDE, MSG_KIND_LABEL, MSG_PATTERNS_LABEL};
+use llamatron_strings::text::labels::{MSG_KIND_LABEL, MSG_PATTERNS_LABEL};
 use llamatron_strings::text::synths::MSG_ENGINE_LABEL;
 use llamatron_strings::text::window::MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
 
@@ -18,8 +18,7 @@ pub const TEST_SCENE: &str = "intro";
 pub const PATTERNS_TAB: &str = MSG_PATTERNS_LABEL;
 /// The name the set's own page shows: its caption.
 pub const SET_PAGE: &str = MSG_WINDOW_GLOBAL_FILE_SETTINGS_CAPTION;
-/// A track's page's side of its instrument, and the field there that chooses what makes its sound.
-pub const INSTRUMENT_SIDE: &str = MSG_INSTRUMENT_SIDE;
+/// The field of a track's Instrument page that chooses what makes its sound.
 pub const ENGINE_FIELD: &str = MSG_ENGINE_LABEL;
 /// A track's field that chooses whether it plays notes, one drum or a kit, which chooses the oscillators it takes.
 pub const KIND_FIELD: &str = MSG_KIND_LABEL;

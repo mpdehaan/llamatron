@@ -6,6 +6,7 @@
 use llamatron_core::editing::icon::Icon;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::DropTrack;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -43,17 +44,12 @@ impl UiArrangeDescription {
     }
 
     /// The grid of places the cursor moves over, in the grid's columns: the gear over the Scenes column, the tracks'
-    /// headers and each group's `+` that adds a track; then each scene's header, its cells and its cell of each `+`
-    /// column; then the `+` that adds a scene.
+    /// headers' upper halves and each group's `+` that adds a track; their lower halves, the gear and the `+`, two lines
+    /// tall, standing on the upper row alone; then each scene's header, its cells and its cell of each `+` column; then
+    /// the `+` that adds a scene.
     pub fn grid(&self) -> Vec<Vec<Option<(UiTargetId, Focus)>>> {
-        let corner = Some((self.corner.target, Focus::Corner));
-        let headers = self.track_groups.iter().flat_map(|group| {
-            let tracks =
-                group.tracks.iter().map(|track| Some((track.target, Focus::TrackHeader(track.id))));
-            let plus = Focus::AddTrack { is_drums: group.is_drums, scene: None };
-            tracks.chain([Some((group.add_track, plus))])
-        });
-        let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
+        let mut grid: Vec<_> =
+            TrackHalf::ALL.into_iter().map(|half| self.header_row(half)).collect();
         for scene in &self.scenes {
             let id = scene.header.id;
             let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
@@ -75,6 +71,21 @@ impl UiArrangeDescription {
         }
         grid.push(vec![Some((self.add_scene, Focus::AddScene))]);
         grid
+    }
+
+    /// The row of the tracks' headers' halves of one kind, the gear and each group's `+` on the upper row alone.
+    fn header_row(&self, half: TrackHalf) -> Vec<Option<(UiTargetId, Focus)>> {
+        let is_upper = half == TrackHalf::Track;
+        let corner = is_upper.then_some((self.corner.target, Focus::Corner));
+        let headers = self.track_groups.iter().flat_map(|group| {
+            let tracks = group.tracks.iter().map(move |track| {
+                let target = track.half(half)?.target;
+                Some((target, Focus::TrackHeader { track: track.id, half }))
+            });
+            let plus = Focus::AddTrack { is_drums: group.is_drums, scene: None };
+            tracks.chain([is_upper.then_some((group.add_track, plus))])
+        });
+        std::iter::once(corner).chain(headers).collect()
     }
 
     /// The clip in a track's column on a scene's row, if the cell holds one.
@@ -131,17 +142,45 @@ pub struct UiTrackGroup {
     pub add_track: UiTargetId,
 }
 
-/// A track's name at the top of its column, its light, and its kind's icon at the right; its id, never shown, says
-/// which track the cursor is on.
+/// A track's header at the top of its column, two lines tall: its light and its name across both lines, and its two
+/// halves, upper then lower, each a place for the cursor with its symbol at the right; its id, never shown, says which
+/// track the cursor is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTrackHeader {
-    pub target: UiTargetId,
     pub name: String,
     pub light: UiLightId,
-    pub icon: Icon,
+    pub halves: Vec<UiTrackHalf>,
     #[serde(skip)]
     pub id: TrackId,
+}
+
+impl UiTrackHeader {
+    /// One of its halves.
+    pub fn half(&self, half: TrackHalf) -> Option<&UiTrackHalf> {
+        self.halves.iter().find(|shown| shown.half == half)
+    }
+
+    /// The target the whole header stands for, its upper half's, which a drag of the track starts from and lands on.
+    pub fn target(&self) -> Option<UiTargetId> {
+        self.half(TrackHalf::Track).map(|upper| upper.target)
+    }
+
+    /// The symbol of the track's kind, on its lower half.
+    pub fn kind_icon(&self) -> Option<Icon> {
+        self.half(TrackHalf::Instrument).map(|lower| lower.icon)
+    }
+}
+
+/// A half of a track's header, the whole width of the header, with its symbol at the right: the upper opens the Track
+/// page, the lower the Instrument page.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiTrackHalf {
+    pub target: UiTargetId,
+    pub icon: Icon,
+    #[serde(skip)]
+    pub half: TrackHalf,
 }
 
 /// A scene's header, its cells, a cell a track, and its cell of each group's `+` column, which adds a track there as

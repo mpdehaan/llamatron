@@ -134,7 +134,7 @@ pub static SET_PAGE_BUTTONS: Bar =
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
 /// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
-/// instrument's: on a track's Instrument side first Preview pattern and Keyswitch map, as the text UI's instrument page
+/// instrument's: on a track's Instrument page first Preview pattern and Keyswitch map, as the text UI's instrument page
 /// had them; then Listen and Stop, the top bar's own, repeated on the glass so that a person finds them there (the
 /// user, 2026-12-13).
 pub static LISTEN_BUTTONS: Bar =

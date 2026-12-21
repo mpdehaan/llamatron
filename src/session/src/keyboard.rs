@@ -121,7 +121,7 @@ impl SetSession {
                 return (auditions && !is_kit)
                     .then(|| listened_instrument(scope, name, visit.opened_track()));
             }
-            PageAddress::Track { track } | PageAddress::Clip { track, .. } => *track,
+            PageAddress::Track { track, .. } | PageAddress::Clip { track, .. } => *track,
             PageAddress::Arrange => visit.cursor.as_ref()?.column_track()?,
             PageAddress::SetFile => return Some(ListenInstrument::Trial),
             _ => return None,

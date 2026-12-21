@@ -195,11 +195,9 @@ fn press(
     }
 }
 
-/// Show a tab or a side by its name, a side on its first tab, the visit remembering it; false where the page has none
-/// by that name.
+/// Show a tab by its name, the visit remembering it; false where the page has none by that name.
 pub(crate) fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) -> bool {
-    let is_shown =
-        details.sides.labels.iter().chain(&details.tabs.labels).any(|tab| tab.name == Some(name));
+    let is_shown = details.tabs.labels.iter().any(|tab| tab.name == Some(name));
     if is_shown {
         visit.tab = Some(name);
     }
@@ -217,8 +215,7 @@ pub(crate) fn shown_tab_beside(
     beside(details, visit, shown, by)
 }
 
-/// Show the tab or side a number of places before or after a tab or side in its row, and say its name; none past either
-/// end.
+/// Show the tab a number of places before or after a tab, and say its name; none past either end.
 fn beside(
     details: &UiDetailsDescription,
     visit: &mut PageVisit,
@@ -226,9 +223,7 @@ fn beside(
     by: isize,
 ) -> Option<TabName> {
     let is_it = |tab: &UiTabLabel| tab.name == Some(name);
-    let row = [&details.sides.labels, &details.tabs.labels]
-        .into_iter()
-        .find(|row| row.iter().any(is_it))?;
+    let row = &details.tabs.labels;
     let at = row.iter().position(is_it)?;
     let next = row.get(at.checked_add_signed(by)?)?.name?;
     show(details, visit, next).then_some(next)

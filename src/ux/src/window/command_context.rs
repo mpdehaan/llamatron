@@ -160,7 +160,7 @@ impl UiWindow {
                 ),
                 (Fact::NoDialogOpen, !self.has_subwindow()),
                 (Fact::OnTrack, self.cursor_track().is_some()),
-                (Fact::OnInstrumentSide, self.session.is_on_instrument_side()),
+                (Fact::OnInstrumentPage, self.session.is_on_instrument_page()),
                 (Fact::HasOwnSound, self.session.has_own_sound()),
                 (Fact::OnReset, self.reset_under_cursor().is_some()),
                 (Fact::HasSections, self.has_sections()),
@@ -183,7 +183,7 @@ impl UiWindow {
                 Fact::OnSceneOrClip,
                 matches!(place, Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)),
             ),
-            (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader(_)))),
+            (Fact::OnTrackHeading, matches!(place, Some(Focus::TrackHeader { .. }))),
             (Fact::OnSceneHeading, matches!(place, Some(Focus::SceneHeader(_)))),
             (Fact::OnEmptyCell, self.is_on_clip() == Some(false)),
             (

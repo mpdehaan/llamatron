@@ -62,7 +62,7 @@ impl UiWalkedKind {
             PageAddress::Arrange => Some(UiWalkedKind::Arrange),
             PageAddress::SetFile => Some(UiWalkedKind::SetFile),
             PageAddress::Scene { .. } => Some(UiWalkedKind::Scene),
-            PageAddress::Track { track } => Some(UiWalkedKind::Track(song.track_type(*track))),
+            PageAddress::Track { track, .. } => Some(UiWalkedKind::Track(song.track_type(*track))),
             PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
             PageAddress::OwnEditor(_) | PageAddress::StressTable => None,
@@ -356,26 +356,16 @@ fn walk_tabs(tabs: &[UiUnmetTab], next: &AtomicUsize) -> UiWalkFindings {
     (problems, inputs, settings)
 }
 
-/// Every tab of the page shown, on each of its sides, each clicked in turn as a person does; one of None for a page of
-/// no tabs.
+/// Every tab of the page shown, each clicked in turn as a person does; one of None for a page of no tabs.
 fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<TabName>> {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else {
         return vec![None];
     };
-    let (sides, tabs) = (page.sides.labels.clone(), page.tabs.labels.clone());
+    let tabs = page.tabs.labels.clone();
     let mut names = Vec::new();
-    for side in sides.iter().map(Some).chain(sides.is_empty().then_some(None)) {
-        if let Some(side) = side.and_then(|side| side.name) {
-            walk.click_place(&Focus::Tab(side), UiClickCount::Single);
-        }
-        let shown = match &*walk.window.describe_page() {
-            UiPageDescription::Details(page) => page.tabs.labels.clone(),
-            _ => tabs.clone(),
-        };
-        for name in shown.iter().filter_map(|tab| tab.name) {
-            walk.click_place(&Focus::Tab(name), UiClickCount::Single);
-            names.push(Some(name));
-        }
+    for name in tabs.iter().filter_map(|tab| tab.name) {
+        walk.click_place(&Focus::Tab(name), UiClickCount::Single);
+        names.push(Some(name));
     }
     if names.is_empty() {
         names.push(None);
@@ -383,13 +373,12 @@ fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<TabName>> {
     names
 }
 
-/// What a tab of a kind of page is, by what it shows: its sides and tabs, the tab chosen, and its fields' places and
+/// What a tab of a kind of page is, by what it shows: its tabs, the tab chosen, and its fields' places and
 /// controls, so that two tracks of the same kind are walked once and a generator of each kind apart.
 fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
     let page = window.describe_page();
     let UiPageDescription::Details(page) = &*page else { return format!("{kind:?}") };
-    let labels: Vec<&str> =
-        page.sides.labels.iter().chain(&page.tabs.labels).map(|tab| tab.title.as_str()).collect();
+    let labels: Vec<&str> = page.tabs.labels.iter().map(|tab| tab.title.as_str()).collect();
     let chosen = page.chosen_tab().map(|tab| tab.title.as_str());
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let fields: Vec<String> = columns

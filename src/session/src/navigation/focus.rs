@@ -13,8 +13,9 @@ use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::song::clip_patterns::{DropPlace, DropTrack};
 use llamatron_model::pages::lists::{ListGroupKind, ListRowId};
 use llamatron_model::pages::row_sections::RowSection;
+use llamatron_model::pages::track_half::TrackHalf;
 
-/// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
+/// What the cursor is on: Arrange's corner, a half of a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), a cell of the `+` column that adds a track (of the drum tracks' kind or the others'), on the
 /// headers' row or a scene's, as the text UI's cursor stood on it on every row, the `+` that adds a scene, or a cell of
 /// its row under a track's column or a `+` column, a place only a drag lands on; a tab or a side by its name; a section
@@ -24,7 +25,7 @@ use llamatron_model::pages::row_sections::RowSection;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Focus {
     Corner,
-    TrackHeader(TrackId),
+    TrackHeader { track: TrackId, half: TrackHalf },
     SceneHeader(SceneId),
     Clip { track: TrackId, scene: SceneId },
     AddTrack { is_drums: bool, scene: Option<SceneId> },
@@ -86,7 +87,7 @@ impl Focus {
     /// elsewhere.
     pub fn column_track(&self) -> Option<TrackId> {
         match *self {
-            Focus::TrackHeader(track) | Focus::Clip { track, .. } => Some(track),
+            Focus::TrackHeader { track, .. } | Focus::Clip { track, .. } => Some(track),
             _ => None,
         }
     }

@@ -5,7 +5,7 @@
 //! by H on a kit's voice; a pattern only one track plays, opened from the sidebar, through that track's, and a pattern
 //! opened through a track's clip through that track's, though other tracks play it too (the user: "you should always
 //! use the track instrument if a pattern is only in one track or is opened through that track"); and, through the same
-//! track, which instrument's Instrument side I opens from a kit's grid and whose keyswitch slots K offers on a note.
+//! track, which instrument's Instrument page I opens from a kit's grid and whose keyswitch slots K offers on a note.
 //!
 //! Each scenario leaves one track that can sound, a built-in synth's, and makes every other track's instrument an
 //! external MIDI device's that this computer does not list, which refuses to play: what is heard was heard through the
@@ -21,6 +21,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::lists::ListRowId;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::open_dialog::OpenDialog;
 use llamatron_strings::messages::MSG_KEYSWITCH_SEVERAL_INSTRUMENTS;
@@ -163,14 +164,14 @@ impl UiPlayedPattern {
         is_heard
     }
 
-    /// The track whose Instrument side I on the Kit opens; none where nothing opens.
+    /// The track whose Instrument page I on the Kit opens; none where nothing opens.
     fn kit_instrument_opened(&mut self) -> Option<TrackId> {
         self.click_page();
         let window = &mut self.window;
         down_into_drawing(window, tabs::KIT);
         window.perform(key(OPEN_INSTRUMENT_KEY));
         match window.page_address() {
-            PageAddress::Track { track } => Some(*track),
+            PageAddress::Track { track, .. } => Some(*track),
             _ => None,
         }
     }
@@ -291,7 +292,7 @@ fn h_on_a_voice_of_a_kit_pattern_opened_from_a_tracks_clip_is_heard_through_that
     assert!(played.is_voice_heard(), "the voice is heard through the clip's track");
 }
 
-/// I on a kit pattern's Kit opens the Instrument side of the track whose clip opened its page, though another track
+/// I on a kit pattern's Kit opens the Instrument page of the track whose clip opened its page, though another track
 /// plays it too, as the text UI's did (G-107b); from the sidebar, the first track that plays it.
 #[test]
 fn i_on_a_kit_pattern_opened_from_a_tracks_clip_opens_that_tracks_instrument() {
@@ -303,7 +304,7 @@ fn i_on_a_kit_pattern_opened_from_a_tracks_clip_opens_that_tracks_instrument() {
     assert_eq!(played.kit_instrument_opened(), Some(played.track), "the first that plays it");
 }
 
-/// I on a kit pattern's Kit opens its track's Instrument side on the Oscillators tab, the voice under the kit's cursor
+/// I on a kit pattern's Kit opens its track's Instrument page on the Oscillators tab, the voice under the kit's cursor
 /// chosen there, as the text UI opened it (G-110e).
 #[test]
 fn i_on_a_kit_pattern_opens_the_oscillators_tab_on_the_voice_under_the_cursor() {
@@ -316,20 +317,21 @@ fn i_on_a_kit_pattern_opens_the_oscillators_tab_on_the_voice_under_the_cursor() 
     let shown = window.shown_pattern().expect("the pattern's page");
     let voice = shown.page(&window.session.document).kit_voice_number();
     window.perform(key(OPEN_INSTRUMENT_KEY));
-    assert_eq!(*window.page_address(), PageAddress::Track { track: played.track }, "its track");
+    let instrument = PageAddress::Track { track: played.track, half: TrackHalf::Instrument };
+    assert_eq!(*window.page_address(), instrument, "its track's Instrument page");
     let visit = window.session.navigation.trail().top();
     assert_eq!(visit.tab, Some(part_tabs::OSCILLATORS), "the Oscillators tab");
     assert_eq!(visit.kit_voice, voice, "the voice under the cursor is chosen");
 }
 
-/// I on the Kit of a kit instrument's preview pattern, which its Instrument side's Preview pattern opened, opens
+/// I on the Kit of a kit instrument's preview pattern, which its Instrument page's Preview pattern opened, opens
 /// nothing, as the text UI refused it (G-110d).
 #[test]
 fn i_on_a_kit_instruments_preview_pattern_opens_nothing() {
     let mut played = played_by_one_track(TrackType::Kit);
     let window = &mut played.window;
-    assert!(window.open(PageAddress::Track { track: played.track }), "the track opens");
-    window.session.navigation.trail_mut().top_mut().tab = Some(INSTRUMENT_SIDE);
+    let instrument = PageAddress::Track { track: played.track, half: TrackHalf::Instrument };
+    assert!(window.open(instrument), "the track's Instrument page opens");
     window.perform(choose(Command::PreviewPattern));
     let preview = window.page_address().clone();
     let is_pattern = matches!(preview, PageAddress::Item { mode: SidebarMode::Patterns, .. });

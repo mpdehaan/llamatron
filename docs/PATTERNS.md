@@ -266,7 +266,7 @@ solid box, and its Velocity lane shows `?`.
 | `[`, `]` | Make the hit softer or harder |
 | `Bksp` | Removes the hit |
 | `H` | Plays the drum under the cursor |
-| `I` | Opens the Instrument side of the track that plays the pattern, with the voice under the cursor chosen |
+| `I` | Opens the Instrument page of the track that plays the pattern, with the voice under the cursor chosen |
 
 A click does what `Space` does, a double click what `ENTER` does, and a right
 click what `Bksp` does.

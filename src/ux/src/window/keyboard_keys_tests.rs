@@ -23,9 +23,9 @@ use llamatron_model::objects::pattern::played_keys::{PlayedKeys, PlayedSpan, WRI
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_playback::realtime::held_keys::{HeldKeys, SoundingKey};
 use llamatron_playback::realtime::keyboard::KeyMessage;
-use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_CHORD_NOT_RECOGNIZED;
 use llamatron_strings::synths::MSG_FILTER_TAB;
 
@@ -385,7 +385,9 @@ fn a_key_on_a_tracks_or_a_clips_page_always_sounds_its_instrument_and_on_arrange
     set_global(&mut window, &AUDITION_NOTES, AUDITION_OFF);
     let (track, scene) = track_with_clip(&window);
     let before = set(&window);
-    for page in [PageAddress::Track { track }, PageAddress::Clip { track, scene }] {
+    for page in
+        [PageAddress::Track { track, half: TrackHalf::Track }, PageAddress::Clip { track, scene }]
+    {
         window.show_arrange();
         assert!(window.open(page.clone()), "{page:?} opens");
         window.take_key(pressed(G));
@@ -409,7 +411,9 @@ fn a_key_on_arrange_sounds_the_instrument_of_the_track_or_clip_under_the_cursor(
     let (track, scene) = track_with_clip(&window);
     let before = set(&window);
     let mut reader = UiDescriptionReader::of(window);
-    for place in [Focus::TrackHeader(track), Focus::Clip { track, scene }] {
+    for place in
+        [Focus::TrackHeader { track, half: TrackHalf::Track }, Focus::Clip { track, scene }]
+    {
         assert!(reader.click_place(&place, UiClickCount::Single), "{place:?} is clicked");
         reader.take_midi_key(pressed(G));
         assert_eq!(sounding(reader.window()), [struck(G)], "{place:?}");
@@ -429,11 +433,10 @@ fn is_key_heard(reader: &mut UiDescriptionReader) -> bool {
     is_heard && sounding(reader.window()).is_empty()
 }
 
-/// The tests' track's Instrument side opened from Arrange, where a reader stands, on its Filter tab, the cursor on the
+/// The tests' track's Instrument page opened from Arrange, where a reader stands, on its Filter tab, the cursor on the
 /// tab's first gauge.
 pub(crate) fn on_filter_gauge(mut reader: UiDescriptionReader) -> UiDescriptionReader {
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
     let gauge = reader.details().and_then(|page| {
         let mut gauges =
@@ -452,13 +455,12 @@ pub(crate) fn step_up(reader: &mut UiDescriptionReader) {
     assert_ne!(set(reader.window()), before, "the setting steps");
 }
 
-/// On a track's Instrument side a key sounds the track's instrument however the page was reached: opened from
+/// On a track's Instrument page a key sounds the track's instrument however the page was reached: opened from
 /// Arrange, after a tab is chosen, after a setting is stepped, and by `I` from a kit pattern's grid.
 #[test]
 fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(is_key_heard(&mut reader), "opened from Arrange");
     let mut reader = on_filter_gauge(UiDescriptionReader::new());
     assert!(is_key_heard(&mut reader), "after a tab change");
@@ -473,7 +475,7 @@ fn a_key_on_the_instrument_side_sounds_however_the_page_was_reached() {
     assert!(is_key_heard(&mut from_kit), "by I from a kit pattern");
 }
 
-/// A key held on the Instrument side hears a setting stepped while it sounds: the window's next tick gives the keys'
+/// A key held on the Instrument page hears a setting stepped while it sounds: the window's next tick gives the keys'
 /// sender the sound as edited, the key still held, where before the edit was heard only from the next key.
 #[test]
 fn a_key_held_hears_a_setting_stepped_while_it_sounds() {
@@ -500,7 +502,10 @@ fn a_key_after_the_keys_sender_stopped_starts_it_again_and_sounds() {
     let (mut window, _) = on_rows(MidiRecording::Off);
     let (track, _) = track_with_clip(&window);
     window.show_arrange();
-    assert!(window.open(PageAddress::Track { track }), "the track's page opens");
+    assert!(
+        window.open(PageAddress::Track { track, half: TrackHalf::Track }),
+        "the track's page opens"
+    );
     window.take_key(pressed(G));
     window.take_key(released(G));
     window.session.playback.stop_keys_sender();

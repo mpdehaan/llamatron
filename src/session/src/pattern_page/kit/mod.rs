@@ -7,8 +7,8 @@ pub mod edits;
 
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
+use llamatron_model::pages::sound_tabs::FIRST_VOICE;
 
-use crate::navigation::trail::FIRST_VOICE;
 use crate::pattern_page::PatternPage;
 
 impl PatternPage<'_> {
@@ -27,7 +27,7 @@ impl PatternPage<'_> {
         rows.swap_remove(place)
     }
 
-    /// The voice under the cursor by its number, as a kit's Instrument side numbers its voices.
+    /// The voice under the cursor by its number, as a kit's Instrument page numbers its voices.
     pub fn kit_voice_number(&self) -> usize {
         self.voice_place(self.voice_count()) + FIRST_VOICE
     }

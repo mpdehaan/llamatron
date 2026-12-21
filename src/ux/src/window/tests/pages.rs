@@ -14,6 +14,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::is_pattern_drawing;
 use llamatron_model::pages::lists::ListRowId;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
@@ -32,7 +33,7 @@ use crate::description::details::UiFieldControl;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::{every_page_window, every_tab};
 use crate::testing::{item_names, press_on, test_window, window_of, UiDescriptionReader};
 use crate::window::input::UiClickCount;
@@ -95,8 +96,8 @@ fn walk_right(reader: &mut UiDescriptionReader) -> Vec<Focus> {
     }
 }
 
-/// The places of a row of Arrange's grid after its first, as the window describes them, the headers' row being the
-/// first.
+/// The places of a row of Arrange's grid after its first, as the window describes them, the rows of the headers'
+/// upper and lower halves being the first two.
 fn row_after_its_first(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
     let grid = match reader.page() {
         Some(UiPageDescription::Arrange(arrange)) => arrange.grid(),
@@ -108,7 +109,7 @@ fn row_after_its_first(reader: &UiDescriptionReader, row: usize) -> Vec<Focus> {
 
 /// On a set whose file lists its drum tracks first, Right from the first scene's header stands on each track's cell
 /// of the scene, the melodic tracks' "+" column, each drum track's cell and the drums' "+" column, as the text UI's
-/// cursor did on every row; from the corner it stands on each track's header and both "+" (3262).
+/// cursor did on every row; from the corner it stands on the upper half of each track's header and both "+" (3262).
 #[test]
 fn right_reaches_each_drum_track_and_both_plus_columns_on_a_scene_and_the_headers_where_the_drums_come_first(
 ) {
@@ -117,7 +118,7 @@ fn right_reaches_each_drum_track_and_both_plus_columns_on_a_scene_and_the_header
         "/../../examples/by_genre/video_game/incoming_message.yml"
     );
     let mut reader = UiDescriptionReader::of(window_of(Path::new(set)));
-    let (headers, first_scene) = (0, 1);
+    let (headers, first_scene) = (0, TrackHalf::ALL.len());
     let scene = match reader.cursor() {
         Some(Focus::SceneHeader(scene)) => Some(scene),
         _ => None,
@@ -233,7 +234,7 @@ fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String
         arrange.scenes.iter().find(|row| row.header.id == id).map(|row| row.header.name.clone())
     };
     let names = match address {
-        PageAddress::Track { track: id } => vec![track(*id)],
+        PageAddress::Track { track: id, .. } => vec![track(*id)],
         PageAddress::Scene { scene: id } => vec![scene(*id)],
         PageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
         PageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
@@ -299,7 +300,9 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
     let mut problems = Vec::new();
     for (_, place) in arrange.places() {
         let address = match place {
-            Focus::TrackHeader(track) => PageAddress::Track { track },
+            Focus::TrackHeader { track, half: TrackHalf::Track } => {
+                PageAddress::Track { track, half: TrackHalf::Track }
+            }
             Focus::SceneHeader(scene) => PageAddress::Scene { scene },
             Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
                 PageAddress::Clip { track, scene }
@@ -396,7 +399,8 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     reader.press(Key::Left);
     reader.press(Key::Left);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
-    reader.click("Instrument", UiClickCount::Single);
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert_eq!(reader.chosen_tab(), Some("Instrument Settings"));
     reader.click("Envelopes", UiClickCount::Single);
     assert!(reader.field("Attack").is_some());
@@ -414,7 +418,8 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     };
     let name = reader.field_place(None, "Name");
     assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(name));
-    reader.click("Instrument", UiClickCount::Single);
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     let engine = reader.field_place(None, "Engine");
     assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(engine));
     reader.press(Key::Up);
@@ -427,8 +432,7 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
 #[test]
 fn the_settings_tab_takes_the_same_lines_whatever_the_engine_adds() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.click(INSTRUMENT_SIDE, UiClickCount::Single);
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     let mut lines = |engine: &str| {
         assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
         assert!(reader.click_subwindow_row(engine), "{engine} is offered");

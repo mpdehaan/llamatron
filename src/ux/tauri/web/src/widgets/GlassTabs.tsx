@@ -21,26 +21,18 @@ function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
   return ['tab', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
-export function GlassTabs({
-  tabs,
-  kind,
-  cursor,
-}: {
-  tabs: UiTabRow;
-  kind: 'sides' | 'tabs';
-  cursor: UiTargetId | null;
-}) {
+export function GlassTabs({ tabs, cursor }: { tabs: UiTabRow; cursor: UiTargetId | null }) {
   const labels = tabs.labels;
   const underCursor = labels.findIndex((tab) => tab.target === cursor);
   const shown = underCursor >= 0 ? underCursor : labels.findIndex((tab) => tab.is_chosen);
   const row = useFittedRow<HTMLElement>(() => shown, tabs);
   return (
-    <div class={`${TAB_ROW} ${kind}-row`}>
+    <div class={`${TAB_ROW} tabs-row`}>
       <span class="chevron before" data-scroll-run="-1">
         <Icon icon={ICONS.moreBefore} />
         {`${CELL_GAP}${tabs.more}`}
       </span>
-      <nav class={kind} ref={row}>
+      <nav class="tabs" ref={row}>
         {labels.map((tab) => {
           return (
             <span class={tabClass(tab, cursor)} data-target={tab.target}>

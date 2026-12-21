@@ -14,6 +14,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::errors::{ERR_CANT_DELETE_TITLE, ERR_FLUIDSYNTH_LIMIT_TITLE};
 use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PASTE_TRACK_AMONG_ITS_KIND};
@@ -264,7 +265,8 @@ fn enter_on_a_plus_adds_a_track_the_drums_plus_asking_drum_or_kit_and_i_inserts_
     let count = song(&window).tracks().len();
     put(&mut window, Focus::AddTrack { is_drums: false, scene: None });
     press_keys(&mut window, &[Key::Enter]);
-    let Some(Focus::TrackHeader(added)) = window.arrange_place() else {
+    let Some(Focus::TrackHeader { track: added, half: TrackHalf::Track }) = window.arrange_place()
+    else {
         panic!("the cursor goes to the new track's header");
     };
     assert_eq!(song(&window).track_type(added), TrackType::Normal);
@@ -275,18 +277,22 @@ fn enter_on_a_plus_adds_a_track_the_drums_plus_asking_drum_or_kit_and_i_inserts_
         TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();
     assert_eq!(picker_rows(&window), kinds);
     press_keys(&mut window, &[Key::Down, Key::Enter]);
-    let Some(Focus::TrackHeader(kit)) = window.arrange_place() else {
+    let Some(Focus::TrackHeader { track: kit, half: TrackHalf::Track }) = window.arrange_place()
+    else {
         panic!("the cursor goes to the new kit's header");
     };
     assert_eq!(song(&window).track_type(kit), TrackType::Kit);
     undo_to(&mut window, &before);
     let first = melodic_track(&window);
-    put(&mut window, Focus::TrackHeader(first));
+    put(&mut window, Focus::TrackHeader { track: first, half: TrackHalf::Track });
     press_keys(&mut window, &[INSERT_KEY]);
     let ids = song(&window).track_ids();
     let at = place_of(&window, first).expect("the track stays");
     assert_eq!(song(&window).tracks().len(), count + 1);
-    assert_eq!(window.arrange_place(), Some(Focus::TrackHeader(ids[at + 1])));
+    assert_eq!(
+        window.arrange_place(),
+        Some(Focus::TrackHeader { track: ids[at + 1], half: TrackHalf::Track })
+    );
     undo_to(&mut window, &before);
 }
 
@@ -295,14 +301,15 @@ fn c_copies_a_track_v_pastes_it_after_a_track_of_its_kind_and_bksp_deletes_it_af
     let mut window = wizard_window();
     let before = set(&window);
     let track = melodic_track(&window);
-    put(&mut window, Focus::TrackHeader(track));
+    put(&mut window, Focus::TrackHeader { track, half: TrackHalf::Track });
     press_keys(&mut window, &[COPY_KEY]);
     assert_eq!(set(&window), before, "C changes nothing");
     let melodic = melodic_tracks(&window);
     let last = melodic[melodic.len() - 1];
-    put(&mut window, Focus::TrackHeader(last));
+    put(&mut window, Focus::TrackHeader { track: last, half: TrackHalf::Track });
     press_keys(&mut window, &[PASTE_KEY, Key::Enter]);
-    let Some(Focus::TrackHeader(copy)) = window.arrange_place() else {
+    let Some(Focus::TrackHeader { track: copy, half: TrackHalf::Track }) = window.arrange_place()
+    else {
         panic!("the cursor goes to the copy");
     };
     assert_ne!(copy, track);
@@ -310,7 +317,7 @@ fn c_copies_a_track_v_pastes_it_after_a_track_of_its_kind_and_bksp_deletes_it_af
     let after_last = place_of(&window, last).map(|at| at + 1);
     assert_eq!(place_of(&window, copy), after_last, "after the track under the cursor");
     undo_to(&mut window, &before);
-    put(&mut window, Focus::TrackHeader(track));
+    put(&mut window, Focus::TrackHeader { track, half: TrackHalf::Track });
     press_keys(&mut window, &[Key::Backspace]);
     assert!(window.has_answer(), "Bksp on a track's header asks first");
     assert!(song(&window).track(track).is_some(), "nothing is deleted before the answer");
@@ -325,17 +332,17 @@ fn x_cuts_a_track_and_v_pastes_it_among_its_kind_refusing_the_other_kind() {
     let before = set(&window);
     let melodic = melodic_tracks(&window);
     let (first, last) = (melodic[0], melodic[melodic.len() - 1]);
-    put(&mut window, Focus::TrackHeader(first));
+    put(&mut window, Focus::TrackHeader { track: first, half: TrackHalf::Track });
     press_keys(&mut window, &[CUT_KEY]);
     assert!(song(&window).track(first).is_none(), "X takes the track out at once");
     let cut = set(&window);
-    let place = Focus::TrackHeader(drum_track(&window));
+    let place = Focus::TrackHeader { track: drum_track(&window), half: TrackHalf::Track };
     put(&mut window, place);
     press_keys(&mut window, &[PASTE_KEY]);
     assert!(window.session.status().is_refusal);
     assert_eq!(window.session.status().text, MSG_PASTE_TRACK_AMONG_ITS_KIND);
     assert_eq!(set(&window), cut, "nothing is pasted");
-    put(&mut window, Focus::TrackHeader(last));
+    put(&mut window, Focus::TrackHeader { track: last, half: TrackHalf::Track });
     press_keys(&mut window, &[PASTE_KEY]);
     let after_last = place_of(&window, last).map(|at| at + 1);
     assert_eq!(place_of(&window, first), after_last, "after the track under the cursor");
@@ -423,7 +430,7 @@ fn m_unmuting_one_more_fluidsynth_track_opens_the_limits_dialog() {
     let is_muted = |window: &UiWindow, id: TrackId| {
         song(window).track(id).is_some_and(|found| found.get(&track::MUTE))
     };
-    put(&mut full.window, Focus::TrackHeader(first));
+    put(&mut full.window, Focus::TrackHeader { track: first, half: TrackHalf::Track });
     press_keys(&mut full.window, &[MUTE_KEY]);
     assert!(is_muted(&full.window, first), "M mutes a track, freeing its channel");
     full.give_engine(more, SoundEngine::Fluidsynth).expect("the free channel is taken");
@@ -439,7 +446,7 @@ fn v_pasting_a_copy_of_a_fluidsynth_track_past_the_limit_opens_the_limits_dialog
     let mut full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
     let window = &mut full.window;
     let tracks_before = song(window).track_ids().len();
-    put(window, Focus::TrackHeader(full.first));
+    put(window, Focus::TrackHeader { track: full.first, half: TrackHalf::Track });
     press_keys(window, &[COPY_KEY, PASTE_KEY]);
     assert_eq!(subwindow_title(window).as_deref(), Some(ERR_FLUIDSYNTH_LIMIT_TITLE));
     assert_eq!(song(window).track_ids().len(), tracks_before, "no track is added");
@@ -450,7 +457,7 @@ fn m_mutes_and_s_solos_one_track_at_a_time_each_an_undo_step() {
     let mut window = wizard_window();
     let before = set(&window);
     let tracks = shown_tracks(&window);
-    put(&mut window, Focus::TrackHeader(tracks[0]));
+    put(&mut window, Focus::TrackHeader { track: tracks[0], half: TrackHalf::Track });
     let is_muted = |window: &UiWindow| {
         let song = window.session.document.song();
         song.track(tracks[0]).is_some_and(|found| found.get(&track::MUTE))
@@ -479,14 +486,17 @@ fn n_renames_a_track_or_a_scene_and_tracks_sharing_a_name_show_apart() {
     let mut window = wizard_window();
     let before = set(&window);
     let tracks = shown_tracks(&window);
-    put(&mut window, Focus::TrackHeader(tracks[0]));
+    put(&mut window, Focus::TrackHeader { track: tracks[0], half: TrackHalf::Track });
     press_keys(&mut window, &[RENAME_KEY]);
     type_and_answer(&mut window, RENAMED_TRACK);
     assert_eq!(song(&window).track_name(tracks[0]), RENAMED_TRACK);
-    assert_eq!(window.arrange_place(), Some(Focus::TrackHeader(tracks[0])));
+    assert_eq!(
+        window.arrange_place(),
+        Some(Focus::TrackHeader { track: tracks[0], half: TrackHalf::Track })
+    );
     undo_to(&mut window, &before);
     let other = song(&window).track_own_name(tracks[1]);
-    put(&mut window, Focus::TrackHeader(tracks[0]));
+    put(&mut window, Focus::TrackHeader { track: tracks[0], half: TrackHalf::Track });
     press_keys(&mut window, &[RENAME_KEY]);
     type_and_answer(&mut window, &other);
     assert!(!window.session.status().is_refusal, "a name another track has is taken");

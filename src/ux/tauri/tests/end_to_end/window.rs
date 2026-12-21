@@ -30,7 +30,7 @@ const OWN_WORK_MOST: f64 = 8.0;
 const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
 
 /// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
-/// glass shows, the titles of its sides and tabs, everything that shows the keys' cursor, and what holds the web
+/// glass shows, the titles of its tabs, everything that shows the keys' cursor, and what holds the web
 /// engine's focus other than the page or a text box.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiStopReport {
@@ -43,7 +43,6 @@ pub(crate) struct UiStopReport {
     untitled: Vec<String>,
     pub(crate) covering: UiCovering,
     pub(crate) shown: UiShown,
-    pub(crate) sides: Vec<String>,
     pub(crate) tabs: Vec<String>,
 }
 
@@ -119,14 +118,13 @@ pub(crate) struct UiCovering {
     pub(crate) back: String,
 }
 
-/// Every word on the glass, the side and the tab chosen, the labels of its fields and table rows, and whether the
+/// Every word on the glass, the tab chosen, the labels of its fields and table rows, and whether the
 /// cursor's row and the first line it opens lie inside the tab box.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiShown {
     pub(crate) is_cursor_seen: bool,
     pub(crate) text: String,
     pub(crate) chosen: Option<String>,
-    pub(crate) side: Option<String>,
     pub(crate) labels: Vec<String>,
 }
 

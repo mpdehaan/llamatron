@@ -6,6 +6,7 @@
 //! type, every effect and every generator a registry holds is shown, and no label or value still holds a template's
 //! field, such as "{number}".
 
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_strings::template::FIELD_OPENING;
@@ -81,12 +82,11 @@ fn no_label_or_value_of_any_engine_part_effect_or_generator_holds_a_template_fie
     assert!(!tracks.is_empty(), "the tests' set has tracks");
     let mut unfilled = Vec::new();
     for track in tracks {
-        let mut reader = UiDescriptionReader::new();
-        assert!(reader.click(&track, UiClickCount::Double), "{track} opens its page");
-        let sides = titles(&reader, |page| &page.sides.labels);
-        for side in sides {
-            reader.click(&side, UiClickCount::Single);
-            choose_on_every_tab(&mut reader, &format!("{track} {side}"), &mut unfilled);
+        for half in TrackHalf::ALL {
+            let mut reader = UiDescriptionReader::new();
+            let place = reader.header_half(&track, half).expect("the track's header");
+            assert!(reader.click_place(&place, UiClickCount::Double), "{track} opens its page");
+            choose_on_every_tab(&mut reader, &format!("{track} {half:?}"), &mut unfilled);
         }
     }
     unfilled.dedup();

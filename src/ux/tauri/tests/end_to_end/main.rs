@@ -47,14 +47,13 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_model::commands::menus::SystemMenuItem;
 use llamatron_model::pages::lists::ListGroupKind;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::list::UiListRow;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
-use llamatron_ux::testing::constants::{
-    ENGINE_FIELD, INSTRUMENT_SIDE, PATTERNS_TAB, TEST_SCENE, TEST_TRACK,
-};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, PATTERNS_TAB, TEST_SCENE, TEST_TRACK};
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
@@ -103,45 +102,35 @@ pub fn current_song() -> String {
     top_bar.expect("the window's first description holds the top bar").song.name
 }
 
-/// The first track of the tests' set's Arrange, by its name, and its page on every tab of each of its sides, each
-/// side and tab clicked in turn.
+/// The first track of the tests' set's Arrange, by its name, and its Track and Instrument pages on every tab, each
+/// page opened from its half of the track's header and each tab clicked in turn.
 #[cfg(test)]
-pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
+pub fn first_track_tabs() -> (String, Vec<(TrackHalf, UiDetailsDescription)>) {
     let track = test_arrange().tracks().next().map(|track| track.name.clone());
     let track = track.expect("the tests' set has a track");
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(&track, UiClickCount::Double), "the track's name opens its page");
-    let sides: Vec<String> = reader
-        .details()
-        .iter()
-        .flat_map(|page| &page.sides.labels)
-        .map(|side| side.title.clone())
-        .collect();
     let mut tabs = Vec::new();
-    for side in sides {
-        reader.click(&side, UiClickCount::Single);
-        let titles: Vec<String> = reader
-            .details()
-            .iter()
-            .flat_map(|page| &page.tabs.labels)
-            .map(|tab| tab.title.clone())
-            .collect();
-        for title in titles {
+    for half in TrackHalf::ALL {
+        let mut reader = UiDescriptionReader::new();
+        let place = reader.header_half(&track, half).expect("the track's header");
+        assert!(
+            reader.click_place(&place, UiClickCount::Double),
+            "the header's half opens its page"
+        );
+        for title in tab_titles(&reader) {
             reader.click(&title, UiClickCount::Single);
-            tabs.extend(reader.details().cloned());
+            tabs.extend(reader.details().cloned().map(|page| (half, page)));
         }
     }
     (track, tabs)
 }
 
-/// A reader on the first track's Instrument side.
+/// A reader on the first track's Instrument page.
 #[cfg(test)]
 fn on_first_track_instrument() -> UiDescriptionReader {
     let track = test_arrange().tracks().next().map(|track| track.name.clone());
     let track = track.expect("the tests' set has a track");
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(&track, UiClickCount::Double), "the track's name opens its page");
-    assert!(reader.click(INSTRUMENT_SIDE, UiClickCount::Single), "the page has its instrument");
+    assert!(reader.open_instrument(&track), "the track's Instrument page opens");
     reader
 }
 
@@ -152,13 +141,13 @@ fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
     titles.map(|tab| tab.title.clone()).collect()
 }
 
-/// The tabs the first track's Instrument side shows, on the engine it plays on.
+/// The tabs the first track's Instrument page shows, on the engine it plays on.
 #[cfg(test)]
 pub fn first_track_instrument_tabs() -> Vec<String> {
     tab_titles(&on_first_track_instrument())
 }
 
-/// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument side then shows.
+/// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument page then shows.
 #[cfg(test)]
 pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
     let opened = || {

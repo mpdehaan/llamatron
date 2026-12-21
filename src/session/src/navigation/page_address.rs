@@ -13,17 +13,19 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::track_half::TrackHalf;
 
 use crate::navigation::focus::Focus;
 
-/// A page, by what it shows: Arrange; a track's page by the track's id, a scene's by its id, a clip's by its track's
+/// A page, by what it shows: Arrange; a track's Track or Instrument page by the track's id and the half of its header
+/// that opens it, a scene's by its id, a clip's by its track's
 /// and scene's ids; the set's page; the page of a row of one of the sidebar's lists, by the list's mode and the row's
 /// name; the page a setting is edited on of its own, by the setting; and, for the speed harness alone, the stress
 /// table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageAddress {
     Arrange,
-    Track { track: TrackId },
+    Track { track: TrackId, half: TrackHalf },
     Scene { scene: SceneId },
     Clip { track: TrackId, scene: SceneId },
     SetFile,
@@ -38,11 +40,13 @@ impl PageAddress {
         PageAddress::Item { mode: SidebarMode::Patterns, name: name.to_string() }
     }
 
-    /// What a track's, a scene's or a clip's page lists generators for; none for any other page, or where the song has
-    /// no such scene.
+    /// What a track's Track page, a scene's or a clip's page lists generators for; none for any other page, or where
+    /// the song has no such scene.
     pub fn generator_owner(&self, song: &Song) -> Option<GeneratorOwner> {
         match *self {
-            PageAddress::Track { track } => Some(GeneratorOwner::Track(TrackRef { id: track })),
+            PageAddress::Track { track, half: TrackHalf::Track } => {
+                Some(GeneratorOwner::Track(TrackRef { id: track }))
+            }
             PageAddress::Scene { scene } => {
                 Some(GeneratorOwner::Scene(SceneRef { index: song.scene_index(scene)? }))
             }
@@ -72,7 +76,8 @@ impl PageAddress {
             PageAddress::SetFile => Some(PageObject::Set),
             PageAddress::Item { mode, name } => item(mode, name),
             PageAddress::OwnEditor(edited) => PageObject::showing(scope, &edited.rows.address()),
-            PageAddress::Track { .. } | PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
+            &PageAddress::Track { track, half } => Some(half.object(TrackRef { id: track })),
+            PageAddress::Scene { .. } | PageAddress::Clip { .. } => {
                 self.generator_owner(scope.song()).map(PageObject::Holder)
             }
         }

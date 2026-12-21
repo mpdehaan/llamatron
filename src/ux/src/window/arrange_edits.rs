@@ -13,6 +13,7 @@ use llamatron_model::commands::operation::Target;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -30,6 +31,15 @@ impl UiWindow {
     /// The track of the column Arrange's cursor is on: its header's or a cell's.
     pub(crate) fn cursor_track(&self) -> Option<TrackId> {
         self.arrange_place()?.column_track()
+    }
+
+    /// The half of a track's header Arrange's cursor is on, so that a header an edit puts the cursor on keeps it; the
+    /// upper where the cursor is on no header.
+    pub(crate) fn cursor_half(&self) -> TrackHalf {
+        match self.arrange_place() {
+            Some(Focus::TrackHeader { half, .. }) => half,
+            _ => TrackHalf::Track,
+        }
     }
 
     /// The cell Arrange's cursor is on, by its scene's place and its track.
@@ -62,7 +72,7 @@ impl UiWindow {
     pub(crate) fn new_track_place(&self) -> Option<Target> {
         match self.arrange_place()? {
             Focus::AddTrack { is_drums, .. } => Some(Target::NewTrack { after: None, is_drums }),
-            Focus::TrackHeader(track) => {
+            Focus::TrackHeader { track, .. } => {
                 let is_drums = self.session.document.song().track_type(track).is_drum();
                 Some(Target::NewTrack { after: Some(track), is_drums })
             }

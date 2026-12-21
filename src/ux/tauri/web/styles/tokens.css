@@ -181,7 +181,7 @@
   --arrange-scene-width: calc(25 * var(--glass-cell) + 2 * var(--arrange-margin));
   --arrange-add-width: calc(5 * var(--glass-cell) + 2 * var(--arrange-margin));
   --arrange-cell-padding: 4px;
-  --arrange-header-height: calc(var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
+  --arrange-header-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * (var(--arrange-cell-padding) + var(--arrange-margin)));
   /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */
   --arrange-gear-size: calc(var(--glass-line) * 0.75);

@@ -15,9 +15,9 @@ it from any page. Move the cursor with the arrows, or click a place to put
 the cursor there.
 
 The top left corner shows a gear and `SONG`, which opens the song's settings.
-Each track's name stands at the top of its column, with its light. An icon at
-the right of the track's header shows its kind, a keyboard for a melodic
-track, a drum for a drum voice track and a steel drum for a drum kit track.
+Each track's header stands at the top of its column, two lines tall, with its
+name and its light. Its upper half opens the track's Track page and its lower
+half the Instrument page ([Track Page](TRACKS.md#track-page)).
 Each scene's row starts with its play button, its number, its name and how
 long it lasts. A scene whose clips all loop shows how long its longest clip lasts
 played once ([Scene Length](SCENES.md#scene-length)).
@@ -68,8 +68,8 @@ Press `I` on a scene's row to add a scene after it.
 By default, a new melodic track uses the Synth engine with the Basic
 oscillators. A new drum track uses the Synth engine with MechaDrum, the drum
 machine. MechaDrum is set to a kick drum on a drum voice track, and to a kit of
-twelve drums on a drum kit track. Change the sound on the
-Instrument side of the [track page](TRACKS.md#track-page).
+twelve drums on a drum kit track. Change the sound on the track's
+[Instrument page](INSTRUMENTS.md).
 
 Copying a track also copies its instrument settings. At most 15 unmuted
 melodic tracks can play through FluidSynth. Pasting a copy past that opens
@@ -89,7 +89,8 @@ A song needs at least one scene, so the last scene cannot be deleted.
 | The top left corner | `L` | Loops the song, starting over each time it ends |
 | Anywhere | `L` | Stops what plays |
 | The top left corner | `ENTER` | Opens the song's settings, where the tempo is set |
-| A track's name | `ENTER` | Opens the track page |
+| A track's header, upper half | `ENTER` | Opens the Track page |
+| A track's header, lower half | `ENTER` | Opens the Instrument page |
 | A `+` column | `ENTER` | Adds a track there |
 | A track's name | `I` | Adds a track after it |
 | A track's name | `N` | Renames the track |

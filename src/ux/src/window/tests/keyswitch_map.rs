@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's Keyswitch Map, as the text UI's dialog had it, done by keys and clicks on a track's Instrument side:
+//! An instrument's Keyswitch Map, as the text UI's dialog had it, done by keys and clicks on a track's Instrument page:
 //! K or the Keyswitch map button opens it; N renames a slot in its box; ENTER opens the one-octave note picker, whose
 //! arrows move the note and whose ENTER takes it; Bksp empties a slot; OK writes the map as one undo step, and Cancel
 //! or ESC leaves the instrument as it was; ESC closes the note picker alone; a click on a slot's note puts the cursor
@@ -18,7 +18,6 @@ use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_map::{KeyswitchMap, MapColumn, MapPlace, NOTE_PICKER_LEGEND};
 use llamatron_session::open_dialog::{AnswerButton, OpenDialog};
-use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::marks::{MSG_NONE_SHOWN, MSG_PICKER_MARK};
 use llamatron_strings::synths::MSG_INSTRUMENT_SETTINGS_TAB;
 use llamatron_strings::text::legends::{MSG_LEGEND_LABEL, MSG_LEGEND_WHAT};
@@ -39,16 +38,15 @@ const KEYSWITCH_MAP_KEY: Key = Key::Character('k');
 const RENAME_KEY: Key = Key::Character('n');
 const UNDO_KEY: Key = Key::Control('z');
 
-/// A track's Instrument side opened on its settings, by clicks.
+/// A track's Instrument page opened on its settings, by clicks.
 fn instrument_side() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
     reader
 }
 
-/// The Keyswitch Map opened on a track's Instrument side by K.
+/// The Keyswitch Map opened on a track's Instrument page by K.
 fn open_map() -> UiDescriptionReader {
     let mut reader = instrument_side();
     reader.press(KEYSWITCH_MAP_KEY);
@@ -64,7 +62,7 @@ fn map(reader: &UiDescriptionReader) -> Option<&KeyswitchMap> {
     }
 }
 
-/// The keyswitch map of the instrument the Instrument side shown plays through, as the set holds it.
+/// The keyswitch map of the instrument the Instrument page shown plays through, as the set holds it.
 fn written_map(reader: &UiDescriptionReader) -> Option<Vec<Option<NamedKeyswitch>>> {
     let instrument = reader.window().session.sounding_instrument()?;
     reader.window().session.document.setlist().instrument(&instrument)?.own(&KEYSWITCHES)

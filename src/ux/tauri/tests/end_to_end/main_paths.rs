@@ -30,13 +30,13 @@ use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::rows::row_label;
 use llamatron_model::objects::pattern::{GROUPING, TIME_SIGNATURE};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_ux::actions::hint;
 use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
-use llamatron_ux::testing::constants::INSTRUMENT_SIDE;
 use llamatron_ux::testing::{item_names, UiDescriptionReader};
 use llamatron_ux::window::glass::{UiGlassColor, UiTypeSize, TYPE_SIZES};
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
@@ -111,8 +111,6 @@ const CUT_RULE: &str = "16:";
 /// The keys that choose the second and third of the sidebar's modes, and a digit typed into a number field.
 const SECOND_MODE: &str = "Control+l";
 const THIRD_MODE: &str = "Control+m";
-/// The key that shows Arrange from any page.
-const ARRANGE_KEY: &str = "Control+a";
 const TYPED_DIGIT: &str = "3";
 /// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open and Import
 /// MIDI, which show the system's chooser of files, a window of its own; and Power, which switches the box off and has a
@@ -274,7 +272,8 @@ impl UiArrangeFirsts {
         let arrange = crate::test_arrange();
         let thing = |name: &str, target| UiArrangeThing { name: name.to_string(), target };
         let row = arrange.scenes.first()?;
-        let track = arrange.tracks().next().map(|track| thing(&track.name, track.target))?;
+        let track = arrange.tracks().next()?;
+        let track = thing(&track.name, track.target()?);
         let clip = row
             .cells
             .iter()
@@ -848,20 +847,18 @@ fn places_left(tour: &mut UiTour, offered: &[String]) -> Vec<bool> {
     places.filter(|parts| !parts.is_empty()).map(|parts| !parts.into_iter().any(is_shown)).collect()
 }
 
-/// On a track's Instrument side, where the top bar shows the most buttons (Preview pattern beside Listen), the window
+/// On a track's Instrument page, where the top bar shows the most buttons (Preview pattern beside Listen), the window
 /// narrowed step by step from the pictures' width to its least: every part shows at the pictures' width, and as the
 /// window narrows the parts leave in the model's order (`TOP_BAR_LEAVING`), none coming back. At the least width every
 /// other button shows whole, nothing of the bar running past it or over another, its first part over the glass's left
 /// edge and its clock ending where the glass does; and the paint roller, gone there, still has its key, which shows the
 /// next glass color. The window comes back to the pictures' size after.
 fn the_top_bars_parts_leave_in_their_order_as_the_window_narrows(walk: &mut UiMainPaths<'_>) {
-    walk.tour.press(&[ARRANGE_KEY]);
-    let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
-    walk.tour.click(INSTRUMENT_SIDE);
+    walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
     let offered = top_bar_actions(walk);
     let preview = button_name(Command::PreviewPattern);
     walk.tour
-        .expect(offered.contains(&preview), format!("the Instrument side's top bar: {offered:?}"));
+        .expect(offered.contains(&preview), format!("the Instrument page's top bar: {offered:?}"));
     let at_widest = places_left(walk.tour, &offered);
     walk.tour.expect(
         at_widest.iter().all(|is_left| !is_left),
@@ -949,15 +946,13 @@ fn the_rest_of_the_top_bar_stands_whole(tour: &mut UiTour, offered: &[String]) {
 /// The layout rule that holds an area's text arrows to what it holds past its room.
 const ARROWS_FOR_WHAT_IS_HELD_RULE: &str = "26:";
 
-/// On a track's Instrument side, each of its tabs at the window's least size, pictured there, and at the pictures' size,
+/// On a track's Instrument page, each of its tabs at the window's least size, pictured there, and at the pictures' size,
 /// whose pictures are the track's tour's: the tab box shows its text arrows only where a row it holds stands past its
 /// room, never for the blank lines that give it its tallest tab's height.
 fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
     walk: &mut UiMainPaths<'_>,
 ) {
-    walk.tour.press(&[ARRANGE_KEY]);
-    let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
-    walk.tour.click(INSTRUMENT_SIDE);
+    walk.tour.open_track_page(&first_track(), TrackHalf::Instrument);
     let tabs = crate::first_track_instrument_tabs();
     let hold_every_tab = |tour: &mut UiTour, size: &str, picture: fn(&mut UiTour, &str)| {
         for tab in &tabs {
@@ -965,9 +960,9 @@ fn the_instrument_sides_tab_box_shows_its_arrows_only_for_rows_past_its_room(
             let broken = problems_of_rule(tour, ARROWS_FOR_WHAT_IS_HELD_RULE);
             tour.expect(
                 broken.is_empty(),
-                format!("the Instrument side's {tab}, {size}: {broken:?}"),
+                format!("the Instrument page's {tab}, {size}: {broken:?}"),
             );
-            picture(tour, &format!("Instrument side {tab} {size}"));
+            picture(tour, &format!("Instrument page {tab} {size}"));
         }
     };
     walk.tour.at_least_size(|tour| hold_every_tab(tour, "least size", UiTour::picture_named));

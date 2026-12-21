@@ -10,7 +10,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_strings::labels::{PageName, MSG_INSTRUMENT_SIDE};
+use llamatron_strings::labels::PageName;
 use llamatron_strings::synths::{MSG_BYPASS_LABEL, MSG_FX_TAB};
 
 use crate::description::details::{UiColumnGroupDescription, UiFieldControl, UiFieldDescription};
@@ -72,11 +72,10 @@ fn choose_effect(reader: &mut UiDescriptionReader, number: usize, effect: &str) 
     assert!(reader.click_subwindow_row(effect), "the picker offers {effect}");
 }
 
-/// The tests' track's Instrument side on its FX tab.
+/// The tests' track's Instrument page on its FX tab.
 fn on_instruments_fx_tab() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_FX_TAB, UiClickCount::Single));
     reader
 }

@@ -7,8 +7,8 @@ sound through a vactrol envelope.
 
 ## Choosing a Synth
 
-On Arrange, press `ENTER` on a track's name, and choose the Instrument tab at
-the top of the track's page. Set Engine to Synth on the Instrument Settings
+On Arrange, press `ENTER` on the lower half of a track's header to open its
+Instrument page. Set Engine to Synth on the Instrument Settings
 tab. On the Oscillators tab, choose a synth with Type.
 
 ![The Oscillators tab of an instrument](screenshots/instrument_oscillators.png)

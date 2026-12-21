@@ -20,6 +20,7 @@ pub mod pattern_scale;
 pub mod row_sections;
 pub mod sidebar_modes;
 pub mod sound_tabs;
+pub mod track_half;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
@@ -34,15 +35,12 @@ use llamatron_strings::text::window::{
 use llamatron_strings::{fill, labels, named};
 
 use crate::addresses::addressed::SettingRows as _;
-use crate::addresses::rows_address::RowsAddress;
 use crate::addresses::scope::ReadScope;
-use crate::addresses::sound_addresses::SoundOwner;
-use crate::addresses::{GeneratorOwner, TrackRef};
+use crate::addresses::GeneratorOwner;
 use crate::constants::tabs;
 use crate::objects::clip::settings::ClipContext;
 use crate::objects::clip::ClipSlot;
 use crate::objects::generators::registry::kind_of;
-use crate::objects::ids::TrackId;
 use crate::objects::pattern::kit_rows::kit_rows;
 use crate::objects::pattern::{
     Pattern, PatternContext, DIRECTION, ENTRY_SIZE, STEP_SIZE, TIME_SIGNATURE,
@@ -56,53 +54,34 @@ use crate::objects::track::settings::TrackContext;
 use crate::objects::track::Track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::pages::page::{
-    Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageSide, PageStripe, TabDrawings,
-    TabList, TabSource,
+    Caption, OwnTab, Page, PageCaption, PageGroup, PageHead, PageStripe, TabDrawings, TabList,
+    TabSource,
 };
 use crate::pages::page_object::PageObject;
 use crate::pages::page_tab::{PageField, PageRow, PageTab};
 use crate::pages::pattern_scale::shown_pattern_scale;
 
-/// The stripe over a track's page on its Track side.
-const TRACK_STRIPE: PageStripe =
-    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_TRACK_CAPTION) };
-
-/// A track's: its Track and Instrument sides; on the Track side its name above its own tabs, then the generators built
-/// into it, a group of their own, then the generators it lists.
+/// A track's Track page: its name above its own tabs, then the generators built into it, a group of their own, then
+/// the generators it lists.
 pub static TRACK_PAGE: Page = Page::new(
-    TRACK_STRIPE,
+    PageStripe { group: PageGroup::Arrange, caption: PageCaption::Named(MSG_WINDOW_TRACK_CAPTION) },
     PageHead::Name,
     &[
         TabSource::Own(PageTab::all_placed::<Track, TrackContext<'static>>),
         TabSource::Generators { is_group_start: true },
         TabSource::List(LISTED_GENERATORS),
     ],
-)
-.with_sides(&[
-    PageSide { name: tabs::TRACK_SIDE, stripe: TRACK_STRIPE },
-    PageSide {
-        name: tabs::INSTRUMENT_SIDE,
-        stripe: PageStripe {
-            group: PageGroup::Instruments,
-            caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
-        },
+);
+
+/// A track's Instrument page: the tabs of the instrument it plays.
+pub static INSTRUMENT_PAGE: Page = Page::new(
+    PageStripe {
+        group: PageGroup::Instruments,
+        caption: PageCaption::Named(MSG_WINDOW_INSTRUMENT_CAPTION),
     },
-]);
-
-/// Whether a track's page on a tab of a name shows its Instrument side: a name that is neither its Track side's nor
-/// one of that side's tabs; false for a track the set does not hold.
-pub fn shows_instrument_side(track: TrackId, tab: Option<TabName>, scope: ReadScope<'_>) -> bool {
-    let object = PageObject::Holder(GeneratorOwner::Track(TrackRef { id: track }));
-    let Some(name) = tab.filter(|name| *name != tabs::TRACK_SIDE) else { return false };
-    object.exists(scope) && !TRACK_PAGE.tab_names(&object, scope).contains(&name)
-}
-
-/// The side of its page a setting's field stands on: a track's Instrument side for a part of an instrument's voice;
-/// none for another setting, whose page shows it on its first side.
-pub fn side_showing(rows: &RowsAddress) -> Option<TabName> {
-    let RowsAddress::VoicePart(part) = rows else { return None };
-    matches!(part.owner, SoundOwner::Instrument(_)).then_some(tabs::INSTRUMENT_SIDE)
-}
+    PageHead::Nothing,
+    &[TabSource::Instrument],
+);
 
 /// A scene's: its name above its own tabs, then the generators it lists.
 pub static SCENE_PAGE: Page = Page::new(

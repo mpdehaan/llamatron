@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tour of every part the built-in synth offers, each chosen on a track's Instrument side as a person chooses it,
+//! The tour of every part the built-in synth offers, each chosen on a track's Instrument page as a person chooses it,
 //! with a stop showing its settings; and pictures of the songs dropped down, Help's keys list and the Export dialog,
 //! and a stop on Arrange while the song plays. The parts are every kind's registry walked (the oscillator types,
 //! envelopes, filters, amps, effects, modulators and drum machines), each chosen in the first picker that offers it on
@@ -10,6 +10,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::input::key::Key;
 use llamatron_synthesis::drums::machines;
 use llamatron_synthesis::effects;
@@ -19,7 +20,7 @@ use llamatron_ux::actions::hint;
 use llamatron_ux::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription,
 };
-use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, KIND_FIELD, TEST_TRACK};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, KIND_FIELD, TEST_TRACK};
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::UiClickCount;
 use serde_json::Value;
@@ -27,7 +28,6 @@ use serde_json::Value;
 use crate::constants::{DOWN, ENTER, RIGHT, UNDO};
 use crate::lists::UiCursorWords;
 use crate::tour::UiTour;
-use crate::window::UiShown;
 use crate::{UiDoorStep, UiMarkScroll, UiScrolledPlace};
 
 /// The keys that open Help on its keys list, close what is open and move right, by the web engine's names.
@@ -127,7 +127,7 @@ fn kind_tracks() -> Vec<UiKindTrack> {
     tracks
 }
 
-/// The window's reader on a track's Instrument side, the tracks the drums' `+` adds before it added.
+/// The window's reader on a track's Instrument page, the tracks the drums' `+` adds before it added.
 fn instrument_of(tracks: &[UiKindTrack], track: &UiKindTrack) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
     for added in tracks.iter().filter(|each| each.is_added) {
@@ -138,8 +138,7 @@ fn instrument_of(tracks: &[UiKindTrack], track: &UiKindTrack) -> UiDescriptionRe
             break;
         }
     }
-    assert!(reader.click(&track.name, UiClickCount::Double), "{} opens its page", track.name);
-    assert!(reader.click(INSTRUMENT_SIDE, UiClickCount::Single), "the page has its instrument");
+    assert!(reader.open_instrument(&track.name), "{}'s Instrument page opens", track.name);
     reader
 }
 
@@ -207,7 +206,7 @@ impl UiPartsSeen {
     }
 }
 
-/// Every part a track of each kind offers on its Instrument side, each once: on each tab, each choice field's choices
+/// Every part a track of each kind offers on its Instrument page, each once: on each tab, each choice field's choices
 /// that a registry holds, each registry's part pictured on the first field that offers it.
 fn part_stops() -> Vec<UiPartStop> {
     let tracks = kind_tracks();
@@ -231,7 +230,7 @@ fn part_stops() -> Vec<UiPartStop> {
     stops
 }
 
-/// What no stop pictured: each registry's parts no track's Instrument side offered.
+/// What no stop pictured: each registry's parts no track's Instrument page offered.
 fn parts_not_offered(stops: &[UiPartStop]) -> Vec<&'static str> {
     let pictured: BTreeSet<&str> = stops.iter().map(|stop| stop.choice.as_str()).collect();
     let parts = registries().into_iter().flatten();
@@ -244,23 +243,22 @@ fn reach_the_drums_plus_on_the_page(tour: &mut UiTour) {
     crate::arrange::press_until_the_cursor_stops(tour, RIGHT);
 }
 
-/// A track's page opened on its Instrument side, from Arrange, the track added first where the drums' `+` adds it.
+/// A track's page opened on its Instrument page, from Arrange, the track added first where the drums' `+` adds it.
 fn open_instrument(tour: &mut UiTour, track: &UiKindTrack) {
     if track.is_added {
         reach_the_drums_plus_on_the_page(tour);
         tour.press(&[ENTER]);
         tour.click(&track.kind);
     }
-    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track.name.clone() });
-    tour.click(INSTRUMENT_SIDE);
+    tour.open_track_page(&track.name, TrackHalf::Instrument);
 }
 
-/// Each part chosen on its track's Instrument side, a stop named by the part showing its settings, the choice undone
+/// Each part chosen on its track's Instrument page, a stop named by the part showing its settings, the choice undone
 /// after.
 fn every_part_shows_its_settings(tour: &mut UiTour) {
     let stops = part_stops();
     let missing = parts_not_offered(&stops);
-    tour.expect(missing.is_empty(), format!("no Instrument side offers {missing:?}"));
+    tour.expect(missing.is_empty(), format!("no Instrument page offers {missing:?}"));
     let mut on: Option<&UiKindTrack> = None;
     for stop in &stops {
         if on != Some(&stop.track) {

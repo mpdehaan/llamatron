@@ -60,7 +60,7 @@ impl UiWindow {
     }
 }
 
-/// The page's topmost place (3643 A): on a details page its first side, else its first tab, else the leftmost field of
+/// The page's topmost place (3643 A): on a details page its first tab, else the leftmost field of
 /// its topmost row where a field stands first; Arrange's corner; a list page's first row; none on a page with no such
 /// place.
 fn home_place(page: &UiPageDescription) -> Option<Focus> {
@@ -68,9 +68,7 @@ fn home_place(page: &UiPageDescription) -> Option<Focus> {
         UiPageDescription::Details(details) => Some(details),
         _ => None,
     };
-    let labels = details
-        .into_iter()
-        .flat_map(|details| details.sides.labels.iter().chain(&details.tabs.labels));
+    let labels = details.into_iter().flat_map(|details| &details.tabs.labels);
     if let Some(name) = labels.filter_map(|label| label.name).next() {
         return Some(Focus::Tab(name));
     }

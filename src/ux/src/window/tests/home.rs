@@ -9,9 +9,7 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::constants::tabs;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::labels::{
-    MSG_GLOBAL_TAB, MSG_INSTRUMENT_SIDE, MSG_SONG_TAB, MSG_TRACK_SIDE,
-};
+use llamatron_strings::labels::{MSG_GLOBAL_TAB, MSG_SONG_TAB};
 use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_OSCILLATORS_TAB};
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::ActionTitle;
@@ -70,14 +68,13 @@ fn home_on_a_page_of_tabs_shows_its_first_tab_with_the_cursor_on_it() {
     assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_GLOBAL_TAB)));
 }
 
-/// A track's page opened on its Instrument side on a tab, the cursor on a field of it.
+/// A track's page opened on its Instrument page on a tab, the cursor on a field of it.
 fn on_instrument_field(
     tab: &str,
     field: impl Fn(&UiDetailsDescription) -> Option<FieldId>,
 ) -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(SYNTH_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single), "its Instrument side");
+    assert!(reader.open_instrument(SYNTH_TRACK), "the track's Instrument page opens");
     assert!(reader.click(tab, UiClickCount::Single), "the tab");
     let place = reader.details().and_then(field).map(Focus::Field);
     let place = place.expect("the tab has the field");
@@ -91,44 +88,42 @@ fn on_instrument_field(
     reader
 }
 
-/// Home on a track's page shows its Track side with the cursor on Track.
-fn assert_home_shows_the_track_side(mut reader: UiDescriptionReader) {
+/// Home on a track's Instrument page shows its first tab, Instrument Settings, with the cursor on it.
+fn assert_home_shows_the_first_tab(mut reader: UiDescriptionReader) {
     reader.press(Key::Home);
-    assert_eq!(reader.chosen_side(), Some(MSG_TRACK_SIDE));
-    assert_eq!(reader.cursor(), Some(reader.tab_place(MSG_TRACK_SIDE)));
+    let first = tabs::INSTRUMENT_SETTINGS.label();
+    assert_eq!(reader.chosen_tab(), Some(first.as_str()));
+    assert_eq!(reader.cursor(), Some(reader.tab_place(&first)));
 }
 
-/// On a track's Instrument side, Home from Wave on the Oscillators tab shows the Track side, the cursor on Track.
+/// On a track's Instrument page, Home from Wave on the Oscillators tab shows its first tab, the cursor on it.
 #[test]
-fn home_from_wave_on_the_instrument_side_puts_the_cursor_on_track() {
+fn home_from_wave_on_the_instrument_page_puts_the_cursor_on_its_first_tab() {
     let wave = |details: &UiDetailsDescription| {
         details.fields().find(|field| field.label == WAVE).and_then(|field| field.id().cloned())
     };
-    assert_home_shows_the_track_side(on_instrument_field(MSG_OSCILLATORS_TAB, wave));
+    assert_home_shows_the_first_tab(on_instrument_field(MSG_OSCILLATORS_TAB, wave));
 }
 
-/// On a track's Instrument side, Home from the lowest field of the Filter tab does the same.
+/// On a track's Instrument page, Home from the lowest field of the Filter tab does the same.
 #[test]
-fn home_from_deep_in_another_tab_puts_the_cursor_on_track() {
+fn home_from_deep_in_another_tab_puts_the_cursor_on_the_first_tab() {
     let lowest = |details: &UiDetailsDescription| {
         details.fields().filter_map(|field| field.id().cloned()).last()
     };
-    assert_home_shows_the_track_side(on_instrument_field(MSG_FILTER_TAB, lowest));
+    assert_home_shows_the_first_tab(on_instrument_field(MSG_FILTER_TAB, lowest));
 }
 
-/// On a draw's page, a page of neither sides nor tabs, Home from a lower field puts the cursor on its upper left field.
+/// On a draw's page, a page of no tabs, Home from a lower field puts the cursor on its upper left field.
 #[test]
-fn home_on_a_page_of_neither_sides_nor_tabs_puts_the_cursor_on_its_upper_left_field() {
+fn home_on_a_page_of_no_tabs_puts_the_cursor_on_its_upper_left_field() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode(PageName::DRAWS), "the sidebar's Draws mode");
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let row = rows.first().expect("the set has a draw");
     assert!(reader.click(row.name(), UiClickCount::Double), "the draw's page");
     let details = reader.details().expect("a draw's page");
-    assert!(
-        details.sides.labels.is_empty() && details.tabs.labels.is_empty(),
-        "neither sides nor tabs"
-    );
+    assert!(details.tabs.labels.is_empty(), "no tabs");
     let first_column = details.groups.first().and_then(|group| group.columns.first());
     let fields = first_column.map(|column| &column.fields);
     let ids: Vec<FieldId> =

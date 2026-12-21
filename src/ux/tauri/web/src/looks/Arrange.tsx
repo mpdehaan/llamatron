@@ -9,7 +9,9 @@
 // a `+` column's header and the `+` row's `+` heavier than a `+` column's cells. The `+` row is drawn whole, an empty
 // cell under every track that only a drag lands on, with no box. The "+" comes in the description. A scene's or a clip's play button stands at
 // its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
-// stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
+// stands there before its name, so that the names line up. A track's header is two lines tall, its light and its name
+// across both lines and at its right the music symbol over its kind's own, with no line between its halves; the cursor
+// on either half inverts that half across the header's whole width. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
 // SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a scene or a clip
 // plays, a steady glowing rectangle lights its box and its play head sweeps across it, as on the Roll. While a drag is
@@ -181,13 +183,45 @@ function Cell({
   );
 }
 
-/** A track's header: its light, its name and its icon. */
-function TrackHeader({ track, base, ...marks }: { track: UiTrackHeader; base: string } & BoxMarks) {
+/** The class of each half of a track's header, top to bottom, and of the symbol standing on it. */
+const HALF_CLASSES = ['upper', 'lower'];
+
+/** A track's header, two lines tall, with no line between its halves: each half a place for the cursor across the
+ * header's whole width, inverted where the cursor is on it; over them, taking no pointer, the header's face, its light
+ * and its name across both lines and each half's symbol at the right, the upper's above the lower's, drawn in the
+ * cursor's color over the half chosen. The whole header stands for its upper half, which a drag of the track starts
+ * from and lands on and a press on its name reaches, so that the drag's marks are on the whole header. */
+function TrackHeader({
+  track,
+  base,
+  cursor,
+  drag,
+}: {
+  track: UiTrackHeader;
+  base: string;
+  cursor: UiTargetId | null;
+  drag: UiDragDescription | null;
+}) {
+  const chosen = track.halves.findIndex((half) => half.target === cursor);
+  const header = chosen >= 0 ? `${base} cursor-${HALF_CLASSES[chosen]}` : base;
   return (
-    <div class={marked(base, track.target, marks)} data-target={track.target}>
-      <Light light={track.light} />
-      <Name text={track.name} />
-      <Icon icon={ICON_DRAWINGS[track.icon]} />
+    <div class={marked(header, track.halves[0].target, { isCursor: false, drag })} data-target={track.halves[0].target}>
+      {track.halves.map((half, at) => (
+        <span
+          class={marked(`track-half ${HALF_CLASSES[at]}`, half.target, { isCursor: at === chosen, drag: null })}
+          data-target={half.target}
+          title={track.name}
+        />
+      ))}
+      <span class="track-face">
+        <Light light={track.light} />
+        <Name text={track.name} />
+        {track.halves.map((half, at) => (
+          <span class={`symbol ${HALF_CLASSES[at]}`}>
+            <Icon icon={ICON_DRAWINGS[half.icon]} />
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -222,7 +256,15 @@ const ShownCell = memo(Cell);
 /** The marks of each box of the grid, by its target. */
 type GridMarks = (target: UiTargetId) => BoxMarks;
 
-function Headers({ arrange, marksOf }: { arrange: UiArrangeDescription; marksOf: GridMarks }) {
+function Headers({
+  arrange,
+  marksOf,
+  drag,
+}: {
+  arrange: UiArrangeDescription;
+  marksOf: GridMarks;
+  drag: UiDragDescription | null;
+}) {
   const { corner } = arrange;
   return (
     <>
@@ -239,7 +281,12 @@ function Headers({ arrange, marksOf }: { arrange: UiArrangeDescription; marksOf:
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (
-            <ShownTrackHeader track={track} base={trackColumn('track-header', group, at)} {...marksOf(track.target)} />
+            <ShownTrackHeader
+              track={track}
+              base={trackColumn('track-header', group, at)}
+              cursor={track.halves.some((half) => half.target === arrange.cursor) ? arrange.cursor : null}
+              drag={drag}
+            />
           ))}
           <div
             class={marked(addColumn('track-header', group), group.add_track, marksOf(group.add_track))}
@@ -350,7 +397,7 @@ function barPlace(arrange: UiArrangeDescription, target: UiTargetId): UiBarPlace
     return { lines: { gridRow: oneTrackLines(scene + FIRST_SCENE_LINE), gridColumn: EVERY_LINE }, way: ACROSS };
   }
   const headers = arrange.track_groups.flatMap((group) => [
-    ...group.tracks.map((track) => track.target),
+    ...group.tracks.map((track) => track.halves[0].target),
     group.add_track,
   ]);
   const column = headers.indexOf(target);
@@ -378,7 +425,7 @@ export function Arrange({ arrange, drag }: { arrange: UiArrangeDescription; drag
   return (
     <div class={`${SCROLL_FRAME} arrange-frame`} ref={frame}>
       <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
-        <Headers arrange={arrange} marksOf={marksOf} />
+        <Headers arrange={arrange} marksOf={marksOf} drag={drag} />
         <Scenes arrange={arrange} marksOf={marksOf} drag={drag} />
         <LandingBar arrange={arrange} drag={drag} />
       </div>

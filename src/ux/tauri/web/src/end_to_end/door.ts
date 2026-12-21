@@ -545,7 +545,8 @@ function field(label: string): object {
   };
 }
 
-/** The words of whatever the cursor is on, on the glass and in the sidebar, whether the glass's is in view inside the
+/** The words of whatever the cursor is on, on the glass (else of the box of Arrange it stands in, as a half of a track's
+ * header does) and in the sidebar, whether the glass's is in view inside the
  * area it scrolls in, where it stands in one, and the sidebar's inside the area its list scrolls in, and what the mode
  * icon under the icons' cursor says under the pointer, where the keys are on the icons; whether the keys are on the
  * group's name, and whether the filter box has the caret. */
@@ -559,7 +560,7 @@ function cursor(): object {
   const shown = shownGlass()?.querySelector('.cursor');
   const shownArea = shown?.closest(`.${SCROLL_AREA}`);
   return {
-    text: words(shown),
+    text: words(shown) ?? words(shown?.closest(ARRANGE_PLACES)),
     is_in_view: shown && shownArea ? isInside(shown.getBoundingClientRect(), shownArea.getBoundingClientRect()) : true,
     arrange_cell:
       grid && cell
@@ -794,7 +795,7 @@ async function open(text: string): Promise<object> {
   return shown();
 }
 
-/** What the glass shows: every word on it, the side and the tab chosen, the labels of its fields and table rows, and
+/** What the glass shows: every word on it, the tab chosen, the labels of its fields and table rows, and
  * whether the cursor's row and the first line it opens lie inside the tab box. */
 function shown(): object {
   const glass = shownGlass();
@@ -809,7 +810,6 @@ function shown(): object {
     is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
     text: glass ? pageText(glass) : '',
     chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
-    side: glass?.querySelector('.sides .tab.chosen .tab-title')?.textContent ?? null,
     labels: [...(glass?.querySelectorAll('.label') ?? [])].map((label) => label.textContent),
   };
 }
@@ -831,18 +831,16 @@ async function clickBlank(isInSidebar: boolean): Promise<object> {
 const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 /** The most presses of one arrow before a walk gives up, past any row or line a page holds. */
 const LONGEST_WALK = 400;
-/** The place of the target in where the cursor stands, after the side and the tab. */
-const TARGET_PART = 2;
+/** The place of the target in where the cursor stands, after the tab. */
+const TARGET_PART = 1;
 
-/** Where the glass's cursor stands: the side and the tab shown, then the target of what it is on; in a drawing, which
+/** Where the glass's cursor stands: the tab shown, then the target of what it is on; in a drawing, which
  * is one target however its own cursor moves, also where its own cursor stands in what it shows. */
 function cursorAt(): string {
   const glass = shownGlass();
   const title = (selector: string) => glass?.querySelector(selector)?.textContent ?? '';
   const target = glass?.querySelector('.cursor')?.closest('[data-target]')?.getAttribute('data-target') ?? '';
-  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), target + drawingCursor()].join(
-    '|',
-  );
+  return [title('.tabs .tab.chosen .tab-title'), target + drawingCursor()].join('|');
 }
 
 /** Where a drawing's own cursor stands, by the text before it, or by the dots of its outline where it is drawn as one,
@@ -1080,9 +1078,11 @@ function acrossInsideBorder(element: HTMLElement): [number, number] {
   return [box.left + Number.parseFloat(style.borderLeftWidth), box.right - Number.parseFloat(style.borderRightWidth)];
 }
 
-/** Whether a place stands uncovered on the glass: its middle shows the place itself, not a place over it. */
+/** Whether a place stands uncovered on the glass: its middle shows the place itself or a part of it, such as a half of a
+ * track's header, not a place over it. */
 function isUncovered(place: HTMLElement): boolean {
-  return targetElement(document.elementFromPoint(...middle(place))) === place;
+  const shown = targetElement(document.elementFromPoint(...middle(place)));
+  return shown !== null && place.contains(shown);
 }
 
 /** Each pair of places of Arrange's grid side by side in one row, both uncovered, in order across. */
@@ -1096,7 +1096,7 @@ function neighbours(): [HTMLElement, HTMLElement][] {
 }
 
 /** Each point across the room between two places side by side on Arrange's grid where a drop would land on other than
- * the nearer of the two, measured along the row's middle: the two places' targets and the point's distance from the
+ * the nearer of the two or a part of it, such as a half of a track's header, measured along the row's middle: the two places' targets and the point's distance from the
  * first's box. */
 function gaps(): object[] {
   return neighbours().flatMap(([left, right]) => {
@@ -1106,7 +1106,8 @@ function gaps(): object[] {
     for (let across = Math.ceil(from); across < to; across += 1) {
       const nearer = across - from < to - across ? left : right;
       const isEven = Math.abs(across - (from + to) * HALF) <= EVEN_ROOM;
-      if (!isEven && targetElement(document.elementFromPoint(across, down)) !== nearer) {
+      const landing = targetElement(document.elementFromPoint(across, down));
+      if (!isEven && !(landing && nearer.contains(landing))) {
         misses.push({ from: left.dataset.target, to: right.dataset.target, at: across - from });
       }
     }
@@ -1544,9 +1545,9 @@ async function press(keys: string[], count: number): Promise<object> {
   return { count, own_work: spread(ownWork), whole: spread(whole), painted_first: paintedFirst, unchanged };
 }
 
-/** The titles of the glass's sides or tabs, in their row's order. */
-function tabTitles(kind: 'sides' | 'tabs'): string[] {
-  const titles = shownGlass()?.querySelectorAll(`.${kind} .tab .tab-title`) ?? [];
+/** The titles of the glass's tabs, in their row's order. */
+function tabTitles(): string[] {
+  const titles = shownGlass()?.querySelectorAll('.tabs .tab .tab-title') ?? [];
   return [...titles].map((title) => title.textContent);
 }
 
@@ -1580,7 +1581,7 @@ function focused(): string | null {
 
 /** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
  * top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
- * covered, what the glass shows, the titles of its sides and tabs, what shows the keys' cursor, and what holds the web
+ * covered, what the glass shows, the titles of its tabs, what shows the keys' cursor, and what holds the web
  * engine's focus. */
 function stop(): object {
   return {
@@ -1593,8 +1594,7 @@ function stop(): object {
     untitled: untitled(),
     covering: covering(),
     shown: shown(),
-    sides: tabTitles('sides'),
-    tabs: tabTitles('tabs'),
+    tabs: tabTitles(),
   };
 }
 

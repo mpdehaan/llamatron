@@ -44,8 +44,8 @@ pub enum UiPageMove {
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
-/// cells to the next place on the row; Up and Down go to the place in the same column; nothing at an edge or where
-/// the column holds no place.
+/// cells to the next place on the row; Up and Down go to the nearest place in the same column, past a row where a place
+/// two lines tall stands only on the row above; nothing at an edge.
 fn arrange_step(arrange: &UiArrangeDescription, current: &Focus, key: Key) -> UiPageMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
@@ -61,8 +61,8 @@ fn arrange_step(arrange: &UiArrangeDescription, current: &Focus, key: Key) -> Ui
     };
     let cells = &grid[row];
     let reached = match key {
-        Key::Up => row.checked_sub(1).and_then(|above| place_at(above, column)),
-        Key::Down => place_at(row + 1, column),
+        Key::Up => (0..row).rev().find_map(|above| place_at(above, column)),
+        Key::Down => (row + 1..grid.len()).find_map(|below| place_at(below, column)),
         Key::Left => cells[..column]
             .iter()
             .rev()
@@ -92,13 +92,13 @@ pub fn adding(place: &Focus) -> Option<UiPageMove> {
     Some(UiPageMove::Act(place.clone(), action))
 }
 
-/// The page the corner (the set's page on its Song tab, the song's settings), a track's header,
-/// a scene's header or a clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
+/// The page the corner (the set's page on its Song tab, the song's settings), a half of a track's header (its Track or
+/// its Instrument page), a scene's header or a clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
 /// nothing for anything else.
 fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
     match place {
         Focus::Corner => UiPageMove::Act(place.clone(), Command::SongSettings),
-        &Focus::TrackHeader(track) => UiPageMove::Open(PageAddress::Track { track }),
+        &Focus::TrackHeader { track, half } => UiPageMove::Open(PageAddress::Track { track, half }),
         &Focus::SceneHeader(scene) => UiPageMove::Open(PageAddress::Scene { scene }),
         &Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
             UiPageMove::Open(PageAddress::Clip { track, scene })
@@ -151,11 +151,12 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
     }
 }
 
-/// A details page's places Up and Down move over: the side shown, its row of sides one place above its tabs; the tab
-/// shown; then its list's rows or its fields.
+/// A details page's places Up and Down move over: the tab shown, then its list's rows or its fields.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
-    let labels = details.sides.labels.iter().chain(&details.tabs.labels);
-    let chosen: Vec<Focus> = labels
+    let chosen: Vec<Focus> = details
+        .tabs
+        .labels
+        .iter()
         .filter(|label| label.is_chosen)
         .filter_map(|label| Some(Focus::Tab(label.name?)))
         .collect();

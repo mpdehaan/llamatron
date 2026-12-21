@@ -12,7 +12,6 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
-use llamatron_core::editing::tab_name::TabName;
 use llamatron_core::editing::value_error::ValueError;
 
 use crate::addresses::addressed::{SettingRows, SharedRows};
@@ -104,16 +103,6 @@ impl GeneratorAddress {
         let on_top = placed.top.iter().copied().filter(is_shown);
         placed.top = std::iter::once(ENABLED.id()).chain(on_top).collect();
         Some(placed)
-    }
-
-    /// The name of the generator's tab, the first its kind's layout places, read without its rows; None where the set
-    /// holds no such generator, or for no kind.
-    pub fn tab_name(&self, scope: ReadScope<'_>) -> Option<TabName> {
-        if let GeneratorAddress::Named { section, name } = self {
-            scope.setlist().generator(section, name)?;
-        }
-        let entry = GENERATOR_REGISTRY.iter().find(|entry| Some(entry.name) == self.kind())?;
-        (entry.layout)().tab_placements().into_iter().next().map(|tab| tab.name)
     }
 
     /// The generator's tab as it stands, on its own rows, with the table its kind declares under them, marked on or off as

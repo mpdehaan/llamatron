@@ -11,7 +11,6 @@ use llamatron_drawing::step_row::GAUGE_LEVELS;
 use llamatron_model::pages::own_editors::{EditedSetting, HeldSteps, OwnEditor};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::synths::{MSG_ARPEGGIO_LABEL, MSG_OSCILLATORS_TAB, MSG_PART_TYPE_LABEL};
 
 use crate::testing::constants::MATRIX_TRACK;
@@ -34,8 +33,7 @@ const REMOVE_STEP_KEY: Key = Key::Character('d');
 /// click on Type and one on its row of the picker.
 fn on_arpeggio_field() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(MATRIX_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(MATRIX_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_OSCILLATORS_TAB, UiClickCount::Single));
     assert!(reader.click(MSG_PART_TYPE_LABEL, UiClickCount::Single), "Type's picker opens");
     for row in reader.subwindow_rows() {
@@ -140,8 +138,8 @@ fn the_editors_part_of_the_path_stands_after_the_instrument_side_its_field_stand
     reader.press(Key::Enter);
     assert!(is_on_editor(&reader), "ENTER opens the editor");
     let expected = [on_field, vec![MSG_ARPEGGIO_LABEL.to_string()]].concat();
-    assert_eq!(reader.path(), expected, "the editor's part follows the Instrument side's");
-    assert_eq!(color(&reader), field_color, "the editor is in the Instrument side's group");
+    assert_eq!(reader.path(), expected, "the editor's part follows the Instrument page's");
+    assert_eq!(color(&reader), field_color, "the editor is in the Instrument page's group");
 }
 
 #[test]

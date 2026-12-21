@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A details page on the tour: the first track and clip of each kind and the first scene of Arrange open their own
 //! pages naming them, and a clip's pattern opens over it; a pattern dragged over a clip's Patterns is drawn landing
-//! before the row under the pointer; every tab of both sides of a track's page shows its own rows;
+//! before the row under the pointer; every tab of both of a track's pages shows its own rows;
 //! a tab's columns move in blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box,
 //! a drag on a gauge changes its value, a double click on a gauge or a stepped number opens its box, a stepped value
 //! moves no field, letters typed into a box are each drawn as themselves, a click where nothing is to be clicked gives the keys to the page or the sidebar clicked, and a tab
@@ -14,16 +14,17 @@ use std::collections::BTreeMap;
 
 use llamatron_model::commands::availability::Availability;
 use llamatron_model::commands::command::Command;
+use llamatron_model::pages::track_half::TrackHalf;
 use llamatron_session::dragging::LandingKind;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_ux::description::details::UiDetailsDescription;
-use llamatron_ux::testing::constants::{
-    ENGINE_FIELD, INSTRUMENT_SIDE, PATTERNS_TAB, TEST_SCENE, TEST_TRACK,
-};
+use llamatron_ux::testing::constants::{ENGINE_FIELD, PATTERNS_TAB, TEST_SCENE, TEST_TRACK};
 use serde::Deserialize;
 
 use crate::arrange::UiDragShown;
-use crate::constants::{DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, ENTER, LEFT, RIGHT, UNDO, UP};
+use crate::constants::{
+    DOUBLE_CLICK, DOWN, DROPDOWN_PICTURE, ENTER, INSTRUMENT_PAGE, LEFT, RIGHT, UNDO, UP,
+};
 use crate::dialog_tabs::problems_of_rule;
 use crate::lists::UiSidebarShown;
 use crate::tour::{picture_path, UiTour};
@@ -136,13 +137,13 @@ pub(crate) struct UiColumnVisibility {
 /// then closed by ESC under the keys list.
 pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     let (track, tabs) = crate::first_track_tabs();
-    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
+    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track.clone() });
     tour.stop();
     tour.at_least_size(
         menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more,
     );
     the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
-        tour, &tabs,
+        tour, &track, &tabs,
     );
     a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
     every_key_of_the_legend_shows_whole_at_the_least_size_in_every_type_size(tour);
@@ -153,19 +154,18 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     stepping_a_gauge_through_its_range_moves_no_field(tour);
     a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
-    every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_in_a_tab_box_of_one_height(
-        tour, &tabs,
+    every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
+        tour, &track, &tabs,
     );
     menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
 }
 
-/// The first track's Instrument side on each other engine its Engine offers, such as the General MIDI player and MIDI,
+/// The first track's Instrument page on each other engine its Engine offers, such as the General MIDI player and MIDI,
 /// a stop on every tab the engine shows, the set put back by Undo after each, so that every sound tab of every engine is
 /// pictured.
 pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) {
     let (track, _) = crate::first_track_tabs();
-    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
-    tour.click(INSTRUMENT_SIDE);
+    tour.open_track_page(&track, TrackHalf::Instrument);
     for (engine, tabs) in crate::first_track_engines() {
         // The Engine stands on every engine's first tab, the instrument's settings.
         if let Some(first) = tabs.first() {
@@ -182,12 +182,13 @@ pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) 
     let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
-/// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both sides
+/// On a track's page and its first tab, left there: at the least size and the largest type, each tab of both its pages
 /// whose own rows stand past the glass shows its scroll mark, whose block dragged down scrolls it, and every other
 /// shows none.
 fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its_block_drags_it(
     tour: &mut UiTour,
-    tabs: &[UiDetailsDescription],
+    track: &str,
+    tabs: &[(TrackHalf, UiDetailsDescription)],
 ) {
     let down = UiDoorStep::ScrollMark { place: UiScrolledPlace::TabBox, across: false };
     let fits: UiMarkScroll = tour.ask(&down);
@@ -195,8 +196,8 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
     tour.at_least_size(|tour| {
         tour.press(&[LARGER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
         let mut overflowing = 0;
-        for page in tabs {
-            let tab = click_side_and_tab(tour, page);
+        for (half, page) in tabs {
+            let tab = show_page_and_tab(tour, track, *half, page);
             let scrolled: UiMarkScroll = tour.ask(&down);
             tour.expect(scrolled.is_right(), format!("{tab}'s scroll mark: {scrolled:?}"));
             if scrolled.overflows {
@@ -206,16 +207,20 @@ fn the_tab_boxs_scroll_mark_shows_only_where_it_is_taller_than_the_glass_and_its
         tour.expect(overflowing > 0, "no tab stands past the glass at the largest type");
         tour.press(&[SMALLER_TYPE; STEPS_TO_THE_LARGEST_TYPE]);
     });
-    if let Some(first) = tabs.first() {
-        click_side_and_tab(tour, first);
+    if let Some((half, first)) = tabs.first() {
+        show_page_and_tab(tour, track, *half, first);
     }
 }
 
-/// The side and the tab a page of a tab stands on clicked, so that the page shows that tab; the tab's title.
-fn click_side_and_tab(tour: &mut UiTour, page: &UiDetailsDescription) -> String {
-    if let Some(side) = page.sides.labels.iter().find(|side| side.is_chosen) {
-        tour.click(&side.title);
-    }
+/// A track's page of a half of its header opened from Arrange and the tab a description of it stands on clicked, so
+/// that the page shows that tab; the tab's title.
+fn show_page_and_tab(
+    tour: &mut UiTour,
+    track: &str,
+    half: TrackHalf,
+    page: &UiDetailsDescription,
+) -> String {
+    tour.open_track_page(track, half);
     let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
     tour.click(&tab);
     tab
@@ -418,27 +423,26 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
 
-/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its side, a tab of a table such as
+/// Each tab clicked shows its own rows, in a tab box as high as every other tab's of its page, a tab of a table such as
 /// the Mod Matrix's and one of a list such as More Generators' included.
-fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_in_a_tab_box_of_one_height(
+fn every_tab_of_both_of_a_tracks_pages_shows_its_own_rows_in_a_tab_box_of_one_height(
     tour: &mut UiTour,
-    tabs: &[UiDetailsDescription],
+    track: &str,
+    tabs: &[(TrackHalf, UiDetailsDescription)],
 ) {
     let mut heights: BTreeMap<String, Option<f64>> = BTreeMap::new();
-    for page in tabs {
-        let side =
-            page.sides.labels.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
-        let tab = click_side_and_tab(tour, page);
+    for (half, page) in tabs {
+        let tab = show_page_and_tab(tour, track, *half, page);
         let shown = tour.stop().shown;
         let shows_rows = first_words(page).is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
         let measured: UiFieldBoxes = tour.ask(&UiDoorStep::Boxes);
         let height = measured.tab_box.map(|tab_box| tab_box.height);
-        let first = heights.entry(side.unwrap_or_default()).or_insert(height);
+        let first = heights.entry(format!("{half:?}")).or_insert(height);
         let is_same = (*first)
             .zip(height)
             .is_some_and(|(first, height)| (first - height).abs() < f64::EPSILON);
-        tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its side's {first:?}"));
+        tour.expect(is_same, format!("{tab}'s tab box is {height:?} high, its page's {first:?}"));
     }
 }
 
@@ -458,26 +462,38 @@ fn first_words(page: &UiDetailsDescription) -> Option<String> {
         .or_else(|| first_line.map(|line| line.trim().to_string()))
 }
 
-/// The first track of each kind, by the icon Arrange shows for its kind, and the first scene, each opened by its name
-/// and walked, its page naming it; every other track and scene opens the page of its kind, which the window's tests
-/// hold.
+/// The first track of each kind, by the symbol Arrange shows for its kind on its header's lower half, and the first
+/// scene, each opened by its name and walked, its page naming it, and each such track's Instrument page, opened from
+/// the lower half of its header, walked after; every other track and scene opens the page of its kind, which the
+/// window's tests hold.
 pub(crate) fn the_first_track_of_each_kind_and_the_first_scene_open_their_pages_naming_them(
     tour: &mut UiTour,
 ) {
     let arrange = crate::test_arrange();
     let mut kinds = Vec::new();
     let tracks = arrange.tracks().filter(|track| {
-        let is_first = !kinds.contains(&track.icon);
-        kinds.push(track.icon);
+        let kind = track.kind_icon();
+        let is_first = !kinds.contains(&kind);
+        kinds.push(kind);
         is_first
     });
     let tracks: Vec<String> = tracks.map(|track| track.name.clone()).collect();
     let scene = arrange.scenes.first().map(|scene| scene.header.name.clone());
-    for name in tracks.into_iter().chain(scene) {
-        let _: UiShown = tour.ask(&UiDoorStep::Open { text: name.clone() });
-        let opened = tour.walk_page(&name).shown;
-        tour.expect(opened.text.contains(&name), format!("{name}'s page does not name it"));
+    for name in &tracks {
+        walk_page_named(tour, name);
+        tour.open_track_page(name, TrackHalf::Instrument);
+        tour.walk_page(&format!("{name} {INSTRUMENT_PAGE}"));
     }
+    if let Some(scene) = scene {
+        walk_page_named(tour, &scene);
+    }
+}
+
+/// The page a name on Arrange opens, opened by a double click on the name and walked, the page naming it.
+fn walk_page_named(tour: &mut UiTour, name: &str) {
+    let _: UiShown = tour.ask(&UiDoorStep::Open { text: name.to_string() });
+    let opened = tour.walk_page(name).shown;
+    tour.expect(opened.text.contains(name), format!("{name}'s page does not name it"));
 }
 
 /// The first clip on a track of each kind, by the icon Arrange shows for its track's kind, reached by the arrows from
@@ -492,7 +508,8 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
     let mut kinds = Vec::new();
     for (row, scene) in arrange.scenes.iter().enumerate() {
         for track in arrange.tracks() {
-            if kinds.contains(&track.icon) || arrange.clip_at(track.id, scene.header.id).is_none() {
+            let kind = track.kind_icon();
+            if kinds.contains(&kind) || arrange.clip_at(track.id, scene.header.id).is_none() {
                 continue;
             }
             let place = Focus::Clip { track: track.id, scene: scene.header.id };
@@ -511,7 +528,7 @@ pub(crate) fn the_first_clip_of_each_kind_opens_its_own_page_naming_its_track_an
             if kinds.is_empty() {
                 a_clips_pattern_opens_over_it(tour);
             }
-            kinds.push(track.icon);
+            kinds.push(kind);
             tour.press(&vec![LEFT; column]);
         }
         tour.press(&[DOWN]);

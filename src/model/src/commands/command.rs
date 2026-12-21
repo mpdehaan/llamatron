@@ -31,7 +31,7 @@ use crate::commands::action::TargetKind::{
 use crate::commands::action::{CommandAction, EditRequest};
 use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
 use crate::commands::availability::CommandScope::{
-    Arrange, Everywhere, InstrumentSide, Lists, Pattern, Sections, SidebarList, SidebarModes,
+    Arrange, Everywhere, InstrumentPage, Lists, Pattern, Sections, SidebarList, SidebarModes,
     Steps, Tabs,
 };
 use crate::commands::availability::{
@@ -541,7 +541,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         CommandDefinition::new(
             ActionTitle::KEYSWITCH_MAP,
             Some(Icon::Key),
-            InstrumentSide,
+            InstrumentPage,
             &OpenModal(Modal::KeyswitchMap),
         )
         .when(ShownWhen(Fact::HasOwnSound)),
@@ -551,7 +551,7 @@ static DEFINITIONS: [(Command, CommandDefinition); 96] = [
         CommandDefinition::new(
             ActionTitle::RESET_PART,
             Some(Icon::RotateLeft),
-            InstrumentSide,
+            InstrumentPage,
             &Operation(&RESET_PART, PartUnderCursor),
         )
         .when(EnabledWhen(Fact::OnReset)),

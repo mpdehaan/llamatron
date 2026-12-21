@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_playback::offline::fluidsynth_installed;
 use llamatron_session::input::key::Key;
-use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE};
+use llamatron_strings::labels::MSG_FLUIDSYNTH_ENGINE;
 use llamatron_strings::synths::{MSG_GM_SOUND_LABEL, MSG_INSTRUMENT_SETTINGS_TAB, MSG_VOICE_TAB};
 
 use crate::testing::constants::{ENGINE_FIELD, TEST_TRACK};
@@ -22,8 +22,7 @@ const LISTEN_KEY: Key = Key::Character('l');
 /// A track's instrument made a FluidSynth one, by its Engine picker, and its GM sound's picker opened, by clicks.
 fn open_sound_picker() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(TEST_TRACK, UiClickCount::Double), "the track opens");
-    assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
+    assert!(reader.open_instrument(TEST_TRACK), "the track's Instrument page opens");
     assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
     assert!(reader.click_subwindow_row(MSG_FLUIDSYNTH_ENGINE), "FluidSynth is chosen");
@@ -91,7 +90,7 @@ fn a_sound_chosen_in_its_picker_stops_the_sound_tried() {
     }
     reader.press(Key::Enter);
     assert_eq!(sound_tried(&reader), None, "the choice stops it");
-    let instrument = reader.window().session.sounding_instrument().expect("the Instrument side");
+    let instrument = reader.window().session.sounding_instrument().expect("the Instrument page");
     let setlist = reader.window().session.document.setlist();
     let chosen = setlist.instrument(&instrument).and_then(|held| held.own(&GM_SOUND));
     assert_eq!(chosen, sound, "the sound tried is chosen");

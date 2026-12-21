@@ -36,7 +36,7 @@ impl UiWindow {
         match edit {
             UiEdit::Paste => self.session.clipboard().can_paste_at(&place),
             UiEdit::Cut | UiEdit::Copy | UiEdit::Delete => {
-                matches!(place, Focus::SceneHeader(_) | Focus::TrackHeader(_))
+                matches!(place, Focus::SceneHeader(_) | Focus::TrackHeader { .. })
                     || self.is_on_clip() == Some(true)
             }
         }

@@ -163,6 +163,7 @@ mod tests {
     use llamatron_core::editing::described::HasSettings as _;
     use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::objects::clip::LOOP;
+    use llamatron_model::pages::track_half::TrackHalf;
     use llamatron_strings::text::errors::ERR_LOOP_SCENES_INTRO;
 
     use super::{LaunchOptions, LaunchStep, LEAD_IN, LEAD_OUT};
@@ -280,7 +281,7 @@ mod tests {
         assert_eq!(session.tick_launch(waited), LaunchStep::GoOn);
         assert!(!session.playback.is_playing(), "the person starts the song");
         let track = session.document.song().track_ids()[0];
-        session.navigation.open(PageAddress::Track { track });
+        session.navigation.open(PageAddress::Track { track, half: TrackHalf::Track });
         assert_eq!(session.tick_launch(waited), LaunchStep::GoOn, "Arrange is left");
         assert_eq!(session.tick_launch(waited + LEAD_OUT), LaunchStep::Quit);
     }
