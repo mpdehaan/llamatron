@@ -6,7 +6,7 @@
 //! capacitor, then the two levels and the noise summed with no limit (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
 //! section 18).
 
-use super::wave::{tracked_hertz, wave, GrowlPhase, GrowlRectifier, GrowlWave};
+use super::wave::{steady_level, tracked_hertz, wave, GrowlPhase, GrowlRectifier, GrowlWave};
 use super::{HUNDREDTHS, MOST_DETUNE};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::weather::Weather;
@@ -62,12 +62,13 @@ struct MovedGrowl {
     rectifier: GrowlRectifier,
 }
 
-/// What a voice of Growl keeps from sample to sample: each oscillator's phase and coupling, Osc 2's last coupled wave,
-/// which FM reads, and the noise's state.
+/// What a voice of Growl keeps from sample to sample: each oscillator's phase and coupling, whether the couplings are
+/// charged yet, Osc 2's last coupled wave, which FM reads, and the noise's state.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GrowlOscillatorState {
     phases: [f64; OSCILLATORS],
     couplings: [OnePoleHighpass; OSCILLATORS],
+    has_charged_couplings: bool,
     last_osc2: f64,
     noise: u64,
 }
@@ -83,12 +84,14 @@ impl Growl {
         self.is_duo
     }
 
-    /// A note's start: each oscillator at a phase of its own, drawn from the note's random number, its couplings at
-    /// rest.
+    /// A note's start: each oscillator at a phase of its own, drawn from the note's random number, its couplings to be
+    /// charged at the first sample to the steady level of the wave it then plays, as the circuit's, which runs all the
+    /// time, always are (3724 A): so that a note starts with no thump and FM with no dip in Osc 1's pitch.
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let growl = &mut state.growl;
         growl.phases = std::array::from_fn(|place| free_phase(random, place));
         growl.couplings = [OnePoleHighpass::new(COUPLING_HERTZ, self.rate); OSCILLATORS];
+        growl.has_charged_couplings = false;
         growl.last_osc2 = 0.0;
         growl.noise = self.seed.wrapping_mul(GOLDEN_GAMMA) ^ NOISE_SEED ^ random.to_bits();
     }
@@ -101,6 +104,7 @@ impl Growl {
             *coupling = OnePoleHighpass::new(COUPLING_HERTZ, self.rate);
             coupling.carry(&was);
         }
+        state.growl.has_charged_couplings = true;
     }
 
     /// An oscillator's drift at a moment at a Drift from 0 to 1, in semitones.
@@ -163,6 +167,10 @@ impl Growl {
             let hertz = tracked_hertz(frequency_of(pitches[place]));
             let phase = GrowlPhase::new(growl.phases[place], hertz, self.rate);
             let shaped = wave(self.waves[place], phase, &moved.rectifier);
+            if !growl.has_charged_couplings {
+                let level = steady_level(self.waves[place], phase, &moved.rectifier);
+                growl.couplings[place].charge(level);
+            }
             let coupled = growl.couplings[place].process(shaped);
             if place == OSC2 {
                 growl.last_osc2 = coupled;
@@ -170,6 +178,7 @@ impl Growl {
             mixed += moved.levels[place] * coupled;
             growl.phases[place] = (growl.phases[place] + phase.step).fract();
         }
+        growl.has_charged_couplings = true;
         let noise = signed_draw(&mut growl.noise, NOISE_SEED);
         OscillatorSample::mono(mixed + moved.noise * noise)
     }

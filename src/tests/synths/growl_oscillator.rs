@@ -4,7 +4,8 @@
 //! Growl's oscillators, played as playback writes their sound (the Growl filter's tests are in `growl.rs`): two saws a
 //! slow beat apart at the defaults, the five waves at their levels, the octaves, Detune, FM, the two levels driving the
 //! filter with no limit, Noise, Uneven on the triangle alone, the tracking, the triangle's edge up high, the Narrow
-//! pulse widening, Drift, Glide on Osc 1 alone, Duo on the keys held, and the two oscillators starting each note apart.
+//! pulse widening, Drift, Glide on Osc 1 alone, Duo on the keys held, the two oscillators starting each note apart, a
+//! note starting with its couplings settled, and the waves slewing as the circuit's slow op-amps pass them.
 
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
 use llamatron_backend::engine::EngineEvent;
@@ -414,21 +415,27 @@ fn edge_share(samples: &[f64]) -> f64 {
 fn a_high_triangle_has_its_edge() {
     let triangle = [(growl::OSC1_WAVE, text(growl::TRIANGLE)), (growl::UNEVEN, whole(NONE))];
     let growl_edge = edge_share(&heard(&a_growl(&triangle), A_3520));
-    let basic_triangle = sound(&[(spec::WAVEFORM, text(spec::TRIANGLE))]);
-    let basic =
-        sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![basic_triangle]))]);
-    let clean = instrument(sound(&[(OSCILLATORS, basic), (SoundWords::FILTER, typed(spec::NONE))]));
-    let clean_edge = edge_share(&heard(&clean, A_3520));
+    let clean_edge = edge_share(&heard(&clean_triangle(), A_3520));
     assert!(growl_edge > EDGE_STRONGER * clean_edge, "{growl_edge} against {clean_edge}");
 }
 
-/// How much more of the Square's fundamental the Narrow pulse sounds at 3.5 kHz than at 220 Hz, at the least and at
-/// the most: as it widens from 8.8% to about 9.3%.
-const LEAST_WIDENING: f64 = 1.03;
-const MOST_WIDENING: f64 = 1.08;
+/// A clean triangle, Basic's, with no filter.
+fn clean_triangle() -> Instrument {
+    let basic_triangle = sound(&[(spec::WAVEFORM, text(spec::TRIANGLE))]);
+    let basic =
+        sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![basic_triangle]))]);
+    instrument(sound(&[(OSCILLATORS, basic), (SoundWords::FILTER, typed(spec::NONE))]))
+}
 
-/// The Narrow pulse is wider at 3.5 kHz than at 220 Hz: its fundamental, against the Square's at the same note, whose
-/// width barely moves, grows as a pulse's does from 8.8% to about 9.3% wide.
+/// The note the Narrow pulse is heard widening at, C6 at 1 kHz, where its edges still reach full height; how much more
+/// of the Square's fundamental it sounds there than at 220 Hz, at the least and at the most: as it widens from 9.2% to
+/// about 10.5%, half the saw buffer's climb counted as high.
+const C_1046: f64 = 84.0;
+const LEAST_WIDENING: f64 = 1.10;
+const MOST_WIDENING: f64 = 1.18;
+
+/// The Narrow pulse is wider at 1 kHz than at 220 Hz: its fundamental, against the Square's at the same note, whose
+/// width barely moves, grows as a pulse's does from about 9.2% to about 10.5% wide.
 #[test]
 fn the_narrow_pulse_widens_at_high_pitch() {
     let fundamental = |wave: &str, note: f64| {
@@ -437,7 +444,7 @@ fn the_narrow_pulse_widens_at_high_pitch() {
     };
     let against_square =
         |note: f64| fundamental(growl::NARROW, note) / fundamental(growl::SQUARE, note);
-    let widening = against_square(A_3520) / against_square(A_220);
+    let widening = against_square(C_1046) / against_square(A_220);
     assert!((LEAST_WIDENING..MOST_WIDENING).contains(&widening), "{widening:.4}");
 }
 
@@ -722,4 +729,126 @@ fn each_note_starts_its_oscillators_apart_and_two_in_tune_mix() {
     let spread =
         two.iter().copied().fold(f64::MIN, f64::max) / two.iter().copied().fold(f64::MAX, f64::min);
     assert!(spread > STARTS_APART, "each note starts the oscillators afresh: {spread}");
+}
+
+/// What an instrument plays of a note from its start, both sides summed, for some seconds.
+fn from_start(instrument: &Instrument, pitch: f64, seconds: f64) -> Vec<f64> {
+    let (left, right) = held_for(instrument, pitch, seconds);
+    mono(&left, &right)
+}
+
+/// The stretch of a playing from one time to another, in seconds.
+fn stretch(samples: &[f64], from: f64, to: f64) -> &[f64] {
+    &samples[(from * RATE) as usize..(to * RATE) as usize]
+}
+
+/// How long a note's start is read, in seconds; how far from none a Narrow note's first 100 ms may average, as a share
+/// of its loudest sample; the note FM is heard at, A 440, Osc 2 there too; how long each stretch its pitch is read over
+/// lasts, the later starting 100 ms in, in seconds; and how near the two stretches' pitches must come, in cents.
+const START_SECONDS: f64 = 0.1;
+const MOST_THUMP: f64 = 0.02;
+const A_440: f64 = 69.0;
+const PITCH_STRETCH_SECONDS: f64 = 0.04;
+const START_PITCH_WITHIN_CENTS: f64 = 50.0;
+
+/// A Narrow-pulse note starts with no thump: its first 100 ms average none, as the circuit's couplings, always charged,
+/// give (3724 A).
+#[test]
+fn a_narrow_note_starts_with_no_thump() {
+    let narrow = a_growl(&[(growl::OSC1_WAVE, text(growl::NARROW))]);
+    let start = from_start(&narrow, PITCH, START_SECONDS);
+    let average = start.iter().sum::<f64>() / start.len() as f64;
+    let loudest = start.iter().fold(0.0_f64, |most, sample| most.max(sample.abs()));
+    assert!(average.abs() < MOST_THUMP * loudest, "{average:.4} against {loudest:.4}");
+}
+
+/// With FM at full and a Narrow Osc 2, Osc 1's pitch at the note's start is its pitch 100 ms later: no dip as the
+/// couplings settle (3724 A).
+#[test]
+fn with_full_fm_and_a_narrow_osc_two_osc_one_starts_on_its_pitch() {
+    let fm = a_growl(&[(growl::FM, whole(FULL)), (growl::OSC2_WAVE, text(growl::NARROW))]);
+    let later_from = START_SECONDS;
+    let samples = from_start(&fm, A_440, later_from + PITCH_STRETCH_SECONDS);
+    let at_start = hertz_of(stretch(&samples, 0.0, PITCH_STRETCH_SECONDS));
+    let later = hertz_of(stretch(&samples, later_from, later_from + PITCH_STRETCH_SECONDS));
+    let apart = cents_between(at_start, later);
+    assert!(apart.abs() < START_PITCH_WITHIN_CENTS, "{at_start:.1} Hz against {later:.1} Hz");
+}
+
+/// The notes the slewed waves are heard at, A 880 and C7 at 2 kHz; the saw's harmonic read at A 880, its 16th at 14
+/// kHz, and how far at the least it stands under the 1/n of a jump, in decibels, as the original recordings soften
+/// it; the band the pulses' edges are heard in, in hertz, and the share of the saw's energy there, against its
+/// fundamental, that the Square's stands under; and the share of its swing at 220 Hz the Narrow pulse keeps at 2 kHz,
+/// at the most.
+const A_880: f64 = 81.0;
+const C_2093: f64 = 96.0;
+const SOFTENED_HARMONIC: f64 = 16.0;
+const LEAST_SOFTENING_DB: f64 = 2.0;
+const EDGE_BAND: (f64, f64) = (8_000.0, 20_000.0);
+const EDGES_SOFTER: f64 = 0.25;
+const NARROW_SWING_KEPT: f64 = 0.85;
+
+/// The energy of a sound's harmonics in a band, against its fundamental's.
+fn band_share(samples: &[f64], band: (f64, f64)) -> f64 {
+    let fundamental = hertz_of(samples);
+    let in_band = (1..)
+        .map(|harmonic| harmonic as f64 * fundamental)
+        .skip_while(|hertz| *hertz < band.0)
+        .take_while(|hertz| *hertz < band.1);
+    in_band.map(|hertz| squared(line_of(samples, hertz))).sum::<f64>()
+        / squared(line_of(samples, fundamental))
+}
+
+/// A note of a wave on Osc 1 alone, held and heard.
+fn wave_heard(wave: &str, note: f64) -> Vec<f64> {
+    heard(&a_growl(&[(growl::OSC1_WAVE, text(wave))]), note)
+}
+
+/// A saw at 880 Hz has its top harmonics softened as the original recordings show, its buffer climbing back over
+/// about 33 µs: its 16th harmonic stands more than 2 dB under a jump's 1/n (3725 A).
+#[test]
+fn a_high_saw_has_its_top_harmonics_softened() {
+    let found = harmonic_decibels(&wave_heard(growl::SAW, A_880), SOFTENED_HARMONIC);
+    let jump = -DECIBELS_A_DECADE * SOFTENED_HARMONIC.log10();
+    assert!(found < jump - LEAST_SOFTENING_DB, "{found:.1} dB against {jump:.1} dB");
+}
+
+/// The pulses' edges, about 80 µs, are softened more than the saw's reset: at 880 Hz the Square's energy from 8 to 20
+/// kHz, against its fundamental, stands under a quarter of the saw's (3725 A).
+#[test]
+fn the_pulse_edges_are_softened_more_than_the_saw() {
+    let saw = band_share(&wave_heard(growl::SAW, A_880), EDGE_BAND);
+    let square = band_share(&wave_heard(growl::SQUARE, A_880), EDGE_BAND);
+    assert!(square < EDGES_SOFTER * saw, "{square:.5} against {saw:.5}");
+}
+
+/// How far a sound swings, from its highest sample to its lowest.
+fn swing(samples: &[f64]) -> f64 {
+    let (highest, lowest) = samples.iter().fold((f64::MIN, f64::MAX), |(most, least), sample| {
+        (most.max(*sample), least.min(*sample))
+    });
+    highest - lowest
+}
+
+/// The Narrow pulse loses height above about 1.5 kHz, high for less time than an edge takes: at 2 kHz it swings under
+/// 85% of its swing at 220 Hz (3725 A).
+#[test]
+fn the_narrow_pulse_loses_height_at_high_notes() {
+    let low = swing(&wave_heard(growl::NARROW, A_220));
+    let high = swing(&wave_heard(growl::NARROW, C_2093));
+    assert!(high < NARROW_SWING_KEPT * low, "{high:.3} against {low:.3}");
+}
+
+/// The triangle's band from 5 to 20 kHz at 880 Hz, against a clean triangle's, at the least: its dip as wide as the
+/// saw buffer's climb, where the latch's 3 µs gave 6.6 dB.
+const EDGE_STRONGER_AT_880: f64 = 20.0;
+
+/// The triangle dips through each climb of the saw's buffer, as wide as the saw's reset: at 880 Hz its band from 5 to
+/// 20 kHz stands well over a clean triangle's, louder than the latch's own reset made it (3725 A).
+#[test]
+fn the_triangle_dips_as_wide_as_the_saws_reset() {
+    let triangle = [(growl::OSC1_WAVE, text(growl::TRIANGLE)), (growl::UNEVEN, whole(NONE))];
+    let growl_edge = edge_share(&heard(&a_growl(&triangle), A_880));
+    let clean_edge = edge_share(&heard(&clean_triangle(), A_880));
+    assert!(growl_edge > EDGE_STRONGER_AT_880 * clean_edge, "{growl_edge} against {clean_edge}");
 }

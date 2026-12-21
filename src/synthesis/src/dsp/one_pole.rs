@@ -29,6 +29,12 @@ impl OnePoleHighpass {
         self.last_out = 0.0;
     }
 
+    /// Stand as if a steady level had long been passing, none of it passed on, as a coupling capacitor long charged.
+    pub(crate) fn charge(&mut self, level: f64) {
+        self.last_in = level;
+        self.last_out = 0.0;
+    }
+
     /// Go on from the state of the one an edit replaces, keeping its own corner.
     pub(crate) fn carry(&mut self, from: &OnePoleHighpass) {
         self.last_in = from.last_in;

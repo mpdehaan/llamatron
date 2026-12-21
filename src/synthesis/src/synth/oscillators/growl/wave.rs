@@ -2,19 +2,26 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One of Growl's oscillators: a falling ramp reset by a latch, its pitch tracking sharp at the bottom and flat at the
-//! top, and its five waves made from that one ramp, as the circuit makes them: the saw itself, the triangle a diode
-//! rectifier's, uneven by Uneven and dipping at every reset, and three pulses of fixed width a comparator's, wider at
-//! high pitch, all at one height (`.claude/notes/synthesis/ENGINES_RESEARCH.md`, section 18).
+//! top, and its five waves made from that one ramp as the circuit's slow op-amps pass it: the saw climbing back after
+//! each reset at its buffer's slew, the triangle a diode rectifier's of that saw, uneven by Uneven and dipping through
+//! each climb, and three pulses of fixed width a comparator's whose edges slew, wider at high pitch and short of full
+//! height where a pulse is briefer than an edge, all at one height (`.claude/notes/synthesis/ENGINES_RESEARCH.md`,
+//! section 18).
 // The circuit read from an open-hardware clone's schematic (CC-BY-SA 3.0, read for its facts only) and published
-// measurements of three original units; the corrections are the program's polyBLEP and polyBLAMP (`dsp/blep.rs`); the
-// model and the implementation are our own.
+// measurements of three original units; the corrections are the program's polyBLAMP (`dsp/blep.rs`); the model and
+// the implementation are our own.
 
-use crate::dsp::blep::{wide_blamp, wide_blep, JUMP};
+use crate::dsp::blep::{wide_blamp, JUMP};
 use crate::dsp::HALF;
 
-/// How long the latch takes to reset the ramp, in seconds: what makes the top of the range flat and the pulses wider
-/// up high, and how long the triangle's dip at each reset lasts.
+/// How long the latch takes to reset the ramp, in seconds: what makes the top of the range flat.
 const RESET_SECONDS: f64 = 3e-6;
+/// How long the saw's buffer takes to climb its whole swing back after a reset, and the comparator its whole swing at a
+/// pulse's edge, in seconds: a 1970s op-amp's slew of about 0.3 V a microsecond over 10 V and over 26 V, which two fits
+/// of recordings of original units, the saw's reset softened as by a 12 kHz pole and the pulses' edges by 5.5 kHz,
+/// both give (3725 A).
+const SAW_SLEW_SECONDS: f64 = 33e-6;
+const EDGE_SLEW_SECONDS: f64 = 80e-6;
 /// The current that leaks into the ramp's capacitor, in hertz of ramp: what makes the bottom of the range sharp.
 const LEAK_HERTZ: f64 = 0.29;
 /// The pitch the circuit is tuned at, in hertz, where the tracking is exact.
@@ -31,6 +38,10 @@ const MOST_SHORTFALL: f64 = 0.4;
 const KNEE_SAMPLES: f64 = 2.0;
 /// A ramp's slope against its phase, its half swing of one crossed in half a cycle.
 const RAMP_SLOPE: f64 = 2.0;
+/// The rectifier's corners, one at each edge of its dead zone.
+const CORNERS: usize = 2;
+/// How many points of a cycle a wave's steady level is read from.
+const LEVEL_POINTS: usize = 512;
 
 /// The share of a cycle each pulse is high at low pitch, as the measured units' medians: the square, the pulse and the
 /// narrow pulse.
@@ -121,64 +132,180 @@ impl GrowlRectifier {
     fn at(&self, ramp: f64) -> f64 {
         (self.raw(ramp) - self.lowest) * self.scale - 1.0
     }
+
+    /// How fast the triangle moves against the ramp at a ramp's value.
+    #[inline]
+    fn slope(&self, ramp: f64) -> f64 {
+        let shifted = ramp + self.offset;
+        let past = shifted.abs() - self.dead_zone;
+        let rounding = HALF * (1.0 + past / (past * past + self.knee * self.knee).sqrt());
+        let side = if shifted >= 0.0 { 1.0 } else { -self.lower_gain };
+        self.scale * side * rounding
+    }
+
+    /// Its two corners, each the ramp's value there and how much the triangle's slope turns at it against the ramp's:
+    /// the upper and the lower edge of the dead zone.
+    #[inline]
+    fn corners(&self) -> [(f64, f64); CORNERS] {
+        [
+            (self.dead_zone - self.offset, self.scale),
+            (-self.dead_zone - self.offset, self.scale * self.lower_gain),
+        ]
+    }
+
+    /// How much of a corner's correction a ramp moving at a slope a cycle needs at a step: none where the knee rounds
+    /// the corner by itself, spanning more samples than the correction reaches.
+    #[inline]
+    fn sharpness(&self, slope: f64, step: f64) -> f64 {
+        let knee_samples = self.knee / (slope * step).max(f64::EPSILON);
+        (1.0 - knee_samples / KNEE_SAMPLES).clamp(0.0, 1.0)
+    }
 }
 
-/// What a wave takes at one sample: its phase in the cycle, its step a sample, and the share of a cycle the reset takes.
+/// What a wave takes at one sample: its phase in the cycle, its step a sample, and the shares of a cycle the saw's
+/// buffer takes to climb its whole swing and the comparator to swing an edge.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GrowlPhase {
     pub(crate) place: f64,
     pub(crate) step: f64,
-    pub(crate) reset: f64,
+    slew: f64,
+    edge: f64,
 }
 
 impl GrowlPhase {
     /// A phase moving at a frequency in hertz at a sample rate.
     pub(crate) fn new(place: f64, hertz: f64, rate: f64) -> GrowlPhase {
-        GrowlPhase { place, step: hertz / rate, reset: RESET_SECONDS * hertz }
+        GrowlPhase {
+            place,
+            step: hertz / rate,
+            slew: (SAW_SLEW_SECONDS * hertz).max(f64::EPSILON),
+            edge: (EDGE_SLEW_SECONDS * hertz).max(f64::EPSILON),
+        }
     }
+}
+
+/// The saw as its buffer passes it: falling with the core's ramp, and after each reset climbing back from the bottom
+/// at the buffer's slew until it meets the ramp falling again.
+#[derive(Clone, Copy, Debug)]
+struct SlewedRamp {
+    /// How fast it climbs, a cycle, and the share of the cycle the climb lasts.
+    rise: f64,
+    climb: f64,
+}
+
+impl SlewedRamp {
+    /// The ramp at a slew's share of a cycle: the climb, -1 + rise p, meets the fall, 1 - 2p, at p = 2 / (rise + 2).
+    #[inline]
+    fn new(slew: f64) -> SlewedRamp {
+        let rise = JUMP / slew;
+        SlewedRamp { rise, climb: JUMP / (rise + RAMP_SLOPE) }
+    }
+
+    /// Its value at a place in the cycle, from -1 to 1.
+    #[inline]
+    fn at(&self, place: f64) -> f64 {
+        if place < self.climb {
+            self.rise * place - 1.0
+        } else {
+            1.0 - RAMP_SLOPE * place
+        }
+    }
+
+    /// Its top, where the climb meets the fall.
+    #[inline]
+    fn top(&self) -> f64 {
+        1.0 - RAMP_SLOPE * self.climb
+    }
+
+    /// How far its slope turns, a cycle, at either end of the climb.
+    #[inline]
+    fn turn(&self) -> f64 {
+        self.rise + RAMP_SLOPE
+    }
+}
+
+/// How far a place stands past a corner, within one cycle.
+#[inline]
+fn past_corner(place: f64, corner: f64) -> f64 {
+    (place - corner).rem_euclid(1.0)
 }
 
 /// A wave at a phase, from -1 to 1 at the saw's height, its triangle by a rectifier.
 #[inline]
 pub(crate) fn wave(kind: GrowlWave, phase: GrowlPhase, rectifier: &GrowlRectifier) -> f64 {
-    let GrowlPhase { place, step, reset } = phase;
+    let ramp = SlewedRamp::new(phase.slew);
     match kind {
-        GrowlWave::Saw => 1.0 - JUMP * place + wide_blep(place, step),
-        GrowlWave::Triangle => triangle(phase, rectifier),
+        GrowlWave::Saw => saw(phase, &ramp),
+        GrowlWave::Triangle => triangle(phase, &ramp, rectifier),
         GrowlWave::Square | GrowlWave::Pulse | GrowlWave::Narrow => {
-            // The ramp rises back through the reset, half of which it spends past the comparator's level.
-            let width = kind.width().unwrap_or(HALF) + HALF * reset;
-            let level = if place < width { 1.0 } else { -1.0 };
-            level + wide_blep(place, step) - wide_blep((place - width).rem_euclid(1.0), step)
+            // The ramp climbs back through the reset, half of which it spends past the comparator's level.
+            let width = (kind.width().unwrap_or(HALF) + HALF * ramp.climb).min(HALF);
+            pulse(phase, width)
         }
     }
 }
 
-/// The triangle: the falling ramp rectified, its step at the reset and its corners band-limited, and the dip the reset
-/// sweeps through it, a pulse a fraction of a sample wide whose area alone is heard.
+/// A wave's steady level at a pitch: its average over a cycle, to which its coupling capacitor is charged.
+pub(crate) fn steady_level(kind: GrowlWave, phase: GrowlPhase, rectifier: &GrowlRectifier) -> f64 {
+    let at = |point: usize| {
+        let place = point as f64 / LEVEL_POINTS as f64;
+        wave(kind, GrowlPhase { place, step: 0.0, ..phase }, rectifier)
+    };
+    (0..LEVEL_POINTS).map(at).sum::<f64>() / LEVEL_POINTS as f64
+}
+
+/// The saw: the buffered ramp, its climb's two corners band-limited.
 #[inline]
-fn triangle(phase: GrowlPhase, rectifier: &GrowlRectifier) -> f64 {
-    let GrowlPhase { place, step, reset } = phase;
-    let ramp = 1.0 - JUMP * place;
-    let (top, bottom) = (rectifier.at(1.0), rectifier.at(-1.0));
-    let jump = top - bottom;
-    let mut value = rectifier.at(ramp) + HALF * jump * wide_blep(place, step);
-    // The knee rounds a corner by itself where it spans more samples than the correction's reach.
-    let knee_samples = rectifier.knee / (RAMP_SLOPE * step.max(f64::EPSILON));
-    let sharpness = (1.0 - knee_samples / KNEE_SAMPLES).clamp(0.0, 1.0);
-    if sharpness > 0.0 {
-        let scale = rectifier.scale * RAMP_SLOPE;
-        let corner = |at: f64| (place - (1.0 - at) / JUMP).rem_euclid(1.0);
-        let upper = rectifier.dead_zone - rectifier.offset;
-        let lower = -rectifier.dead_zone - rectifier.offset;
-        value += sharpness * wide_blamp(corner(upper), step, scale);
-        value += sharpness * wide_blamp(corner(lower), step, scale * rectifier.lower_gain);
+fn saw(phase: GrowlPhase, ramp: &SlewedRamp) -> f64 {
+    let GrowlPhase { place, step, .. } = phase;
+    let turn = ramp.turn();
+    ramp.at(place) + wide_blamp(place, step, turn)
+        - wide_blamp(past_corner(place, ramp.climb), step, turn)
+}
+
+/// A pulse high for a share of the cycle, each edge slewing at the comparator's rate and band-limited at its two
+/// corners, stopping short of full height where it is high for less time than an edge takes.
+#[inline]
+fn pulse(phase: GrowlPhase, width: f64) -> f64 {
+    let GrowlPhase { place, step, edge, .. } = phase;
+    let slope = JUMP / edge;
+    let climb = width.min(edge);
+    let top = slope * climb - 1.0;
+    let naive = if place < climb {
+        slope * place - 1.0
+    } else if place < width {
+        top
+    } else if place < width + climb {
+        top - slope * (place - width)
+    } else {
+        -1.0
+    };
+    let corner = |at: f64| wide_blamp(past_corner(place, at), step, slope);
+    naive + corner(0.0) - corner(climb) - corner(width) + corner(width + climb)
+}
+
+/// The triangle: the buffered ramp rectified, so that it dips to its bottom and back through each climb; the climb's
+/// two corners carried through the rectifier's slope, and its own two corners where the climb and the fall meet them,
+/// each band-limited.
+#[inline]
+fn triangle(phase: GrowlPhase, ramp: &SlewedRamp, rectifier: &GrowlRectifier) -> f64 {
+    let GrowlPhase { place, step, .. } = phase;
+    let turn = ramp.turn();
+    let mut value = rectifier.at(ramp.at(place));
+    value += wide_blamp(place, step, rectifier.slope(-1.0) * turn);
+    value -= wide_blamp(past_corner(place, ramp.climb), step, rectifier.slope(ramp.top()) * turn);
+    for (corner, bend) in rectifier.corners() {
+        if corner >= ramp.top() {
+            continue;
+        }
+        let on_climb = (corner + 1.0) / ramp.rise;
+        let on_fall = (1.0 - corner) / RAMP_SLOPE;
+        let climbing = rectifier.sharpness(ramp.rise, step) * bend * ramp.rise;
+        let falling = rectifier.sharpness(RAMP_SLOPE, step) * bend * RAMP_SLOPE;
+        value += wide_blamp(past_corner(place, on_climb), step, climbing);
+        value += wide_blamp(past_corner(place, on_fall), step, falling);
     }
-    // The dip falls to the bottom and climbs back within the reset, as much as a pulse of its depth half as long.
-    let (dip, width) = (top + 1.0, HALF * reset);
-    let inside = if place < width { 1.0 } else { 0.0 };
-    let edges = wide_blep(place, step) - wide_blep((place - width).rem_euclid(1.0), step);
-    value - dip * (inside + HALF * edges)
+    value
 }
 
 #[cfg(test)]
@@ -199,6 +326,11 @@ mod tests {
                 out as f32
             })
             .collect()
+    }
+
+    /// The average of a second of samples.
+    fn mean(samples: &[f32]) -> f64 {
+        samples.iter().map(|sample| f64::from(*sample)).sum::<f64>() / samples.len() as f64
     }
 
     /// The tracking as the research measured it: sharp at the bottom, flat at the top, exact at 440 Hz.
@@ -248,15 +380,38 @@ mod tests {
         assert!((found - expected).abs() < within, "{found:.1} dB");
     }
 
-    /// The pulses widen at high pitch, the reset's time counted as high: the Narrow pulse's mean rises with pitch.
+    /// The pulses widen at high pitch, the buffer's climb counted half as high: the Narrow pulse's mean rises from
+    /// 220 Hz to 1 kHz, where its edges still reach full height.
     #[test]
     fn the_narrow_pulse_widens_at_high_pitch() {
-        let mean = |hertz: f64| {
-            let out = played(GrowlWave::Narrow, hertz, 0.0);
-            out.iter().map(|sample| f64::from(*sample)).sum::<f64>() / out.len() as f64
-        };
-        let (low, high, wider) = (220.0, 3520.0, 0.003);
-        let width = |hertz: f64| HALF * (mean(hertz) + 1.0);
+        let (low, high, wider) = (220.0, 1000.0, 0.003);
+        let width = |hertz: f64| HALF * (mean(&played(GrowlWave::Narrow, hertz, 0.0)) + 1.0);
         assert!(width(high) - width(low) > wider, "{:.4} against {:.4}", width(high), width(low));
+    }
+
+    /// Each wave's steady level, to which its coupling is charged at a note's start, is its average as it plays: within
+    /// a hundredth, at a low note and a high one, at no Uneven and at full.
+    #[test]
+    fn each_waves_steady_level_is_its_average() {
+        let (within, notes, unevens) = (0.01, [110.0, 2000.0], [0.0, 1.0]);
+        let waves = [
+            GrowlWave::Triangle,
+            GrowlWave::Saw,
+            GrowlWave::Square,
+            GrowlWave::Pulse,
+            GrowlWave::Narrow,
+        ];
+        let cases = waves.into_iter().flat_map(|kind| {
+            notes.into_iter().flat_map(move |hertz| unevens.map(|uneven| (kind, hertz, uneven)))
+        });
+        for (kind, hertz, uneven) in cases {
+            let rectifier = GrowlRectifier::new(uneven);
+            let level = steady_level(kind, GrowlPhase::new(0.0, hertz, RATE), &rectifier);
+            let heard = mean(&played(kind, hertz, uneven));
+            assert!(
+                (level - heard).abs() < within,
+                "{kind:?} at {hertz} Hz: {level} against {heard}"
+            );
+        }
     }
 }

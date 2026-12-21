@@ -34,9 +34,13 @@ at a time, or two with Duo. It is designed to use the filter
 | Uneven | 0% to 100% | How uneven the triangle is, 30% by default. Uneven acts on the triangle alone and changes nothing on the Saw, Square, Pulse or Narrow. At 0% the triangle is nearly clean. Turning Uneven up flattens and rounds its lower corner, moves that corner off the middle and makes its two halves unequal. |
 | Drift | 0% to 100% | How far each oscillator wanders from its tuning, each on its own. At 50%, the default, each wanders about a cent. At 0% the pitches hold still. |
 
-The triangle also buzzes faintly on low notes and gains a bright edge on high
-ones. The pulses widen a little on high notes. A narrow pulse into a driven
-filter clips on one side first. None of these has a setting.
+The waves change only as fast as the original's slow parts allow. High saws
+lose some of their top and lean. The triangle buzzes on low notes and gains a
+bright edge on high ones. The pulses have soft edges and widen on high notes.
+Above about 1 kHz the Narrow pulse no longer reaches full height and grows
+quieter and duller, and the Pulse does the same above about 2.5 kHz. A narrow
+pulse into a driven filter clips on one side first. Each note starts cleanly,
+with no thump and no dip in pitch. None of these has a setting.
 
 Glide acts on Osc 1 alone. Osc 2 moves to each new note at once. Glide is
 described in [Voice Settings](../OSCILLATORS.md#voice-settings).
