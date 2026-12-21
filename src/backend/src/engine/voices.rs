@@ -20,12 +20,18 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{CompiledSound, Patch};
 
 impl AudioEngine {
+    /// Begin an event on its instrument at its own sample: the instrument's voices and modulation played up to it first,
+    /// so that whatever the event changes (a note starting or let go, a CC, the tempo, a restart) changes from that
+    /// sample on, never before it, whatever the chunk's size.
     pub(super) fn begin(&mut self, event: EngineEvent) {
         let instrument = event.instrument;
-        if self.instruments.get(instrument).is_none_or(Option::is_none) {
+        let Some(patch) = self.instruments.get_mut(instrument).and_then(Option::as_mut) else {
             self.throw_away_hit(event.hit);
             return;
-        }
+        };
+        let mut playing = std::mem::take(&mut patch.playing);
+        patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(event.sample));
+        patch.playing = playing;
         match event.kind {
             NOTE_ON => self.note_on(event),
             NOTE_OFF => self.release_pitch(instrument, event.pitch, event.sample),
@@ -108,11 +114,9 @@ impl AudioEngine {
         let Some(mut patch) = self.instruments[instrument].take() else {
             return;
         };
-        // The instrument and its voices are taken out together and put back together, so that both can change. Its
-        // voices are played up to the note's sample first, so that whatever the note changes (the voice it restrikes
-        // or takes over, the newest voice a shared filter follows) changes from that sample on, never before it.
+        // The instrument and its voices are taken out together and put back together, so that both can change; they
+        // have played up to the note's sample (begin).
         let mut playing = std::mem::take(&mut patch.playing);
-        patch.play_up_to(&mut playing, self.chunk, self.chunk.place_of(event.sample));
         let key = event.hit.is_none().then_some(event.pitch);
         self.start_note(&mut patch, &mut playing, event);
         // The key goes down after the note starts, so that a last note's end it takes out of the queue lets its key up

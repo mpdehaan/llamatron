@@ -123,8 +123,10 @@ pub struct Patch {
     /// What the instrument's last block came to, and how long it took, in seconds.
     pub(crate) worked: BlockOutcome,
     pub(crate) work_seconds: f64,
-    /// How far into the chunk being worked out its voices have played, none until the chunk is readied.
+    /// How far into the chunk being worked out its voices have played, none until the chunk is readied; and how far its
+    /// LFOs and Snails have moved on through it.
     played: Option<usize>,
+    modulated: usize,
     rate: f64,
 }
 
@@ -253,16 +255,27 @@ impl Patch {
         }
     }
 
-    /// Ready the patch for a chunk: its LFOs moved on and its shared filter's movement held where the newest note left it.
+    /// Ready the patch for a chunk: its LFOs not yet moved on through it, and its shared filter's movement held where
+    /// the newest note left it.
     pub fn ready(&mut self, frames: usize) {
-        if self.lfos.is_on() {
-            let noted = self.sound.modular().noted_weights;
-            self.lfos.advance(frames, &self.controls, &noted);
-        }
+        self.modulated = 0;
         let modular = self.sound.modular_mut();
         let frames = frames.min(MOST_FRAMES);
         modular.shared_octaves[..frames].fill(modular.last_octaves);
         modular.shared_resonance[..frames].fill(modular.last_resonance);
+    }
+
+    /// Move the LFOs and Snails on through the chunk up to a place in it, from where they last stood, so that an event
+    /// changing them (a tempo, a CC, a restart) changes them from its own sample on.
+    fn modulate_up_to(&mut self, place: usize) {
+        if place <= self.modulated {
+            return;
+        }
+        if self.lfos.is_on() {
+            let noted = self.sound.modular().noted_weights;
+            self.lfos.advance(self.modulated..place, &self.controls, &noted);
+        }
+        self.modulated = place;
     }
 
     /// Start a note on a voice made for it.
@@ -364,6 +377,7 @@ impl Patch {
     /// it still sounds.
     #[cfg(any(test, feature = "testing"))]
     pub fn play(&mut self, voice: &mut Voice, start: i64, frames: usize) -> bool {
+        self.modulate_up_to(frames);
         for within in self.spans(0..frames) {
             self.run_source(std::iter::once(voice.pitch), start, &within);
             if !self.play_within(voice, start, within) {
@@ -716,6 +730,7 @@ impl Patch {
 
     /// Finish the chunk's buffer: the shared filter, then the effects in order.
     pub fn finish(&mut self, frames: usize) {
+        self.modulate_up_to(frames);
         self.move_knobs();
         let modular = self.sound.modular_mut();
         let stereo_notes = self.right.as_deref_mut().filter(|channel| channel.carries_notes());
@@ -812,6 +827,7 @@ impl Patch {
             0
         });
         let place = place.min(chunk.frames).max(played);
+        self.modulate_up_to(place);
         if place > played {
             self.play_voices(playing, chunk.start, played..place);
         }

@@ -25,7 +25,7 @@ impl SoundPart {
 pub struct FilterSharingWords;
 
 impl FilterSharingWords {
-    pub(crate) const PER_NOTE: &'static str = "per_note";
+    pub const PER_NOTE: &'static str = "per_note";
     pub const SHARED: &'static str = "shared";
 }
 

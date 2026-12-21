@@ -237,6 +237,7 @@ impl Patch {
             worked: BlockOutcome::Silent,
             work_seconds: 0.0,
             played: None,
+            modulated: 0,
             rate,
         }
     }

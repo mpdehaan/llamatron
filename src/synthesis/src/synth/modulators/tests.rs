@@ -66,7 +66,7 @@ fn an_lfo_moves_another_lfos_rate() {
         let mut done = 0;
         while done < half_second {
             let frames = MOST_FRAMES.min(half_second - done);
-            bank.advance(frames, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+            bank.advance(0..frames, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
             rises_seen += rises(&bank.now[0][..frames]);
             done += frames;
         }
@@ -88,7 +88,7 @@ fn smooth_random_glides_where_sample_and_hold_steps() {
         let mut pairs = vec![(spec::SHAPE, Data::from(shape))];
         pairs.extend(at_hertz(FAST_HERTZ));
         let mut lfos = bank(&pairs);
-        lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+        lfos.advance(0..MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
         lfos.now[0]
             .windows(PAIR)
             .take(MOST_FRAMES - 1)
@@ -109,7 +109,7 @@ fn each_instruments_sample_and_hold_steps_its_own_way() {
         pairs.extend(at_hertz(FAST_HERTZ));
         let mut lfos = bank(&pairs);
         lfos.seed(number);
-        lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+        lfos.advance(0..MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
         lfos.now[0].clone()
     };
     assert_eq!(stepped(first), stepped(first));
@@ -129,7 +129,7 @@ fn a_tempo_lfo_follows_the_song_tempo() {
     ]);
     let cycles_in = |lfos: &mut LfoBank| {
         let before = lfos.lfos[0].as_ref().expect("an LFO").cycles;
-        lfos.advance((RATE * EIGHTH_SECOND) as usize, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+        lfos.advance(0..(RATE * EIGHTH_SECOND) as usize, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
         lfos.lfos[0].as_ref().expect("an LFO").cycles - before
     };
     let (cycles_a_second_at_120, doubled_tempo) = (2.0, 240.0);
@@ -153,7 +153,7 @@ fn on_play_starts_from_zero_and_never_goes_on() {
     let mut lfos = LfoBank::compiled(&[restarting(spec::ON_PLAY), restarting(spec::NEVER)], RATE);
     let cycles = |lfos: &LfoBank, place: usize| lfos.lfos[place].as_ref().expect("an LFO").cycles;
     lfos.play_started();
-    lfos.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+    lfos.advance(0..MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
     let reached = cycles(&lfos, 1);
     lfos.play_started();
     assert!(cycles(&lfos, 0) > 0.0, "a second start while playing restarts nothing");
@@ -197,7 +197,7 @@ fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
             .with_weight_routes(crate::synth::matrix::weight_routes(slots));
         let mut path = Vec::new();
         for _ in 0..(heard_seconds * RATE / MOST_FRAMES as f64) as usize {
-            bank.advance(MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
+            bank.advance(0..MOST_FRAMES, &[], &[[0.0; WEIGHTED_COUNT]; LFO_COUNT]);
             path.push(bank.snail_now[0][0][1]);
         }
         path

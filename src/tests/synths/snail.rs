@@ -56,6 +56,8 @@ fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let mut path = Vec::new();
     for _ in 0..(heard_seconds * RATE / frames as f64) as usize {
         patch.ready(frames);
+        patch.buffer[..frames].fill(0.0);
+        patch.finish(frames);
         path.push(patch.lfos.snail_now[0][0][slow_y]);
     }
     path

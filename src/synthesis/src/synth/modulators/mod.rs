@@ -16,6 +16,7 @@ mod tests;
 pub mod text;
 
 use std::f64::consts::PI;
+use std::ops::Range;
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
@@ -456,45 +457,46 @@ impl LfoBank {
         self
     }
 
-    /// Work out what the LFOs and Snails give the chunk ahead, the Snails' weightings moved by the instrument's CCs, as
-    /// their last messages left them from 0 to 1, and by what the newest note's routes move them by.
+    /// Work out what the LFOs and Snails give a part of the chunk, its places from where the last part ended, the
+    /// Snails' weightings moved by the instrument's CCs, as their last messages left them from 0 to 1, and by what the
+    /// newest note's routes move them by: so that a tempo, a CC or a restart takes effect from its own sample on.
     pub fn advance(
         &mut self,
-        frames: usize,
+        part: Range<usize>,
         controls: &[f64],
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
-        let frames = frames.min(MOST_FRAMES);
+        let part = part.start.min(MOST_FRAMES)..part.end.min(MOST_FRAMES);
         if self.rate_routes.is_empty() {
-            self.advance_lfos(frames);
+            self.advance_lfos(part.clone());
         } else {
-            self.advance_moving_rates(frames);
+            self.advance_moving_rates(part.clone());
         }
         if self.snails.iter().any(Option::is_some) {
-            self.advance_snails(frames, controls, noted);
+            self.advance_snails(part, controls, noted);
         }
     }
 
-    /// Work out the chunk ahead of the LFOs whose rates nothing moves.
-    fn advance_lfos(&mut self, frames: usize) {
+    /// Work out a part of the chunk of the LFOs whose rates nothing moves.
+    fn advance_lfos(&mut self, part: Range<usize>) {
         for (lfo, values) in self.lfos.iter_mut().zip(self.now.iter_mut()) {
             // A Key LFO follows each note's own pitch, so each voice works out its own (voice_value).
             let Some(lfo) = lfo.as_mut().filter(|lfo| lfo.ratio.is_none()) else {
                 continue;
             };
-            for value in values.iter_mut().take(frames) {
+            for value in &mut values[part.clone()] {
                 *value = shaped(lfo.shape, lfo.cycles, lfo.step, &self.held);
                 lfo.cycles = (lfo.cycles + lfo.step) % HELD_VALUES as f64;
             }
         }
     }
 
-    /// Work out the chunk ahead where LFOs move each other's rates: a sample at a time, every LFO together, each rate
-    /// moved by octaves from what its sources gave the sample before, so that the order of the LFOs never matters.
+    /// Work out a part of the chunk where LFOs move each other's rates: a sample at a time, every LFO together, each
+    /// rate moved by octaves from what its sources gave the sample before, so that the order of the LFOs never matters.
     // Each sample is written into every LFO's own buffer at once, so the sample's index is the plain way to reach them.
-    fn advance_moving_rates(&mut self, frames: usize) {
+    fn advance_moving_rates(&mut self, part: Range<usize>) {
         let LfoBank { lfos, held, now, rate_routes, last, moved_steps, .. } = self;
-        for sample in 0..frames {
+        for sample in part {
             let mut octaves = [0.0; LFO_COUNT];
             for route in rate_routes.iter() {
                 let mut value = last[route.source] * route.reach + route.offset;
@@ -518,12 +520,12 @@ impl LfoBank {
         }
     }
 
-    /// Work out the chunk ahead of the Snails, a sample at a time, every Snail together: each weighting moved by what
-    /// its routes read, an LFO's value at the sample or a Snail's output at the sample before, so that the order of the
-    /// slots never matters.
+    /// Work out a part of the chunk of the Snails, a sample at a time, every Snail together: each weighting moved by
+    /// what its routes read, an LFO's value at the sample or a Snail's output at the sample before, so that the order of
+    /// the slots never matters.
     fn advance_snails(
         &mut self,
-        frames: usize,
+        part: Range<usize>,
         controls: &[f64],
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
@@ -538,7 +540,7 @@ impl LfoBank {
                 }
             }
         };
-        for sample in 0..frames {
+        for sample in part {
             let mut moved = *noted;
             for route in weight_routes.iter() {
                 let WeightRoute { route, slot, circuit } = route;

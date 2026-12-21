@@ -5,19 +5,22 @@
 //! them on every oscillator, filter and amp type: the sound plays the same in chunks as one sample at a time, and never
 //! jumps from one sample to the next by a click.
 
-use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
+use llamatron_backend::constants::wire::event::{
+    CONTROL, NOTE_OFF, NOTE_ON, TEMPO_COARSE, TEMPO_FINE,
+};
+use llamatron_backend::constants::wire::{TEMPO_TENTHS, VALUE_PART};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_synthesis::constants::file_format::SoundWords;
-use llamatron_synthesis::constants::spec::{self, ENVELOPES, OSCILLATORS};
+use llamatron_synthesis::constants::file_format::{FilterSharingWords, SoundWords};
+use llamatron_synthesis::constants::spec::{self, ENVELOPES, FILTER_SHARING, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_synthesis::synth::{amp, filters};
 use llamatron_tests::sounds::{list, sent_spec};
 
-use crate::synths::testing::{instrument, sound, typed, whole, CHUNK, RATE};
+use crate::synths::testing::{instrument, route, sound, text, typed, whole, CHUNK, RATE};
 
 /// How long the keys are played, in chunks, how many keys are pressed, and in how many chunks from the start, so that
 /// the last rings out.
@@ -35,6 +38,15 @@ const LOUDEST: i128 = 127;
 
 /// The seed of the keys pressed.
 const KEYS_SEED: i128 = 7;
+
+/// The seed of the mod wheel's and the tempo's moves, how many of each, the mod wheel's place among the CCs and a
+/// CC's highest value, and the tempos moved between, in quarter notes a minute.
+const MOVES_SEED: i128 = 11;
+const MOVES: usize = 24;
+const MOD_WHEEL: f64 = 1.0;
+const MAX_CC: i128 = 127;
+const SLOWEST_TEMPO: i128 = 60;
+const FASTEST_TEMPO: i128 = 180;
 
 /// The envelopes' count, every one of which is a Vactrol in the patches that use them.
 const ENVELOPE_COUNT: usize = 3;
@@ -85,7 +97,7 @@ fn every_patch() -> Vec<WalkedPatch> {
 /// A patch of three types at their defaults, and the same with every envelope a Vactrol.
 fn with_and_without_vactrols(types: PatchTypes) -> Vec<WalkedPatch> {
     let PatchTypes { engine, filter, amp } = types;
-    let shares_source = oscillators::compiled(&typed(engine), RATE).has_shared_source();
+    let shares_source = shares_source(engine);
     let patch = |vactrols: Option<Data>| {
         let mut pairs = vec![
             (OSCILLATORS, typed(engine)),
@@ -101,19 +113,15 @@ fn with_and_without_vactrols(types: PatchTypes) -> Vec<WalkedPatch> {
     vec![patch(None), patch(Some(vactrols))]
 }
 
+/// An event for the first instrument at a sample: its kind, and its pitch and velocity, or a CC's number and value.
+fn event(sample: i128, kind: i64, pitch: f64, velocity: f64) -> EngineEvent {
+    EngineEvent { sample: sample as i64, order: 0, kind, instrument: 0, pitch, velocity, hit: None }
+}
+
 /// The keys pressed, each a note's start and end, in the order they come.
 fn keys() -> Vec<EngineEvent> {
     let mut random = MersenneTwister::new(Seed::Whole(KEYS_SEED));
     let pressed = (PRESSED_CHUNKS * CHUNK) as i128;
-    let event = |sample: i128, kind: i64, pitch: f64, velocity: f64| EngineEvent {
-        sample: sample as i64,
-        order: 0,
-        kind,
-        instrument: 0,
-        pitch,
-        velocity,
-        hit: None,
-    };
     let mut events = Vec::new();
     for _ in 0..KEYS {
         let pitch = random.randint(LOWEST_PITCH, HIGHEST_PITCH) as f64;
@@ -127,12 +135,34 @@ fn keys() -> Vec<EngineEvent> {
     events
 }
 
-/// The left channel of the keys played on a sound by the engine in chunks of a size.
-fn played(sound: &Data, size: usize) -> Vec<f32> {
+/// The keys pressed with the mod wheel moved and the tempo changed between them at random samples.
+fn keys_and_moves() -> Vec<EngineEvent> {
+    let mut random = MersenneTwister::new(Seed::Whole(MOVES_SEED));
+    let pressed = (PRESSED_CHUNKS * CHUNK) as i128;
+    let mut events = keys();
+    for _ in 0..MOVES {
+        let wheel = random.randint(0, MAX_CC);
+        events.push(event(random.randint(0, pressed), CONTROL, MOD_WHEEL, wheel as f64));
+        let tenths = random.randint(SLOWEST_TEMPO, FASTEST_TEMPO) * TEMPO_TENTHS as i128;
+        let at = random.randint(0, pressed);
+        let (coarse, fine) = (tenths / VALUE_PART as i128, tenths % VALUE_PART as i128);
+        events.push(event(at, TEMPO_COARSE, 0.0, coarse as f64));
+        events.push(event(at, TEMPO_FINE, 0.0, fine as f64));
+    }
+    // Sorted stably and numbered in that order, so that a tempo's fine part comes after its coarse part.
+    events.sort_by_key(|event| event.sample);
+    for (order, event) in events.iter_mut().enumerate() {
+        event.order = order as u64;
+    }
+    events
+}
+
+/// The left channel of events played on a sound by the engine in chunks of a size.
+fn played(sound: &Data, events: Vec<EngineEvent>, size: usize) -> Vec<f32> {
     let mut engine = AudioEngine::new(RATE, None);
     let spec = sent_spec(&instrument(sound.clone()));
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
-    for event in keys() {
+    for event in events {
         engine.schedule(event);
     }
     let (mut left, mut right) = (vec![0.0; size], vec![0.0; size]);
@@ -146,8 +176,59 @@ fn played(sound: &Data, size: usize) -> Vec<f32> {
 
 /// The keys played on a sound in the tests' chunks, and one sample at a time.
 fn chunked_and_exact(sound: &Data) -> (Vec<f32>, Vec<f32>) {
+    chunked_and_exact_of(sound, keys)
+}
+
+/// Events played on a sound in the tests' chunks, and one sample at a time.
+fn chunked_and_exact_of(sound: &Data, events: fn() -> Vec<EngineEvent>) -> (Vec<f32>, Vec<f32>) {
     let one_sample = 1;
-    (played(sound, CHUNK), played(sound, one_sample))
+    (played(sound, events(), CHUNK), played(sound, events(), one_sample))
+}
+
+/// Whether an engine's keys sound from one tone source they share.
+fn shares_source(engine: &str) -> bool {
+    oscillators::compiled(&typed(engine), RATE).has_shared_source()
+}
+
+/// An engine's sound that every move reaches: a free LFO, one following the tempo and the mod wheel, each on the
+/// cutoff of a ladder of each note's own.
+fn moved_sound(engine: &str) -> Data {
+    let (sweep, wheel) = (30, 30);
+    let (free_lfo, synced_lfo, wheel_source) = ("lfo1", "lfo2", "cc1");
+    let free = sound(&[(spec::ON, Data::Bool(true))]);
+    let synced = sound(&[(spec::ON, Data::Bool(true)), (spec::SYNC, Data::Bool(true))]);
+    sound(&[
+        (OSCILLATORS, typed(engine)),
+        (SoundWords::FILTER, typed(spec::LADDER)),
+        (FILTER_SHARING, text(FilterSharingWords::PER_NOTE)),
+        (spec::VOLUME, whole(UNDER_THE_LIMITER)),
+        (LFOS, list(vec![free, synced])),
+        (
+            spec::MATRIX,
+            list(vec![
+                route(free_lfo, spec::CUTOFF, sweep),
+                route(synced_lfo, spec::CUTOFF, sweep),
+                route(wheel_source, spec::CUTOFF, wheel),
+            ]),
+        ),
+    ])
+}
+
+/// Keys, the mod wheel and the tempo moved at random samples play the same in chunks as one sample at a time on every
+/// engine a track takes whose keys do not share one tone source: a note let go, a CC and a tempo each take effect at
+/// their own sample, as a note starting does, never from the start of the chunk they fall in.
+#[test]
+fn every_event_takes_effect_at_its_own_sample() {
+    let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any) && !shares_source(name);
+    let mut failures = Vec::new();
+    for engine in oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken) {
+        let (chunked, exact) = chunked_and_exact_of(&moved_sound(engine), keys_and_moves);
+        let difference = largest_difference(&chunked, &exact);
+        if difference > SAME_WITHIN {
+            failures.push(format!("{engine}: apart by {difference}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 /// The largest difference between two playings, sample by sample.
