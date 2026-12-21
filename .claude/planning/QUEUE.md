@@ -48,7 +48,11 @@ unchanged (3797 A): a let else whose braces hold one statement on one line; loop
 map, filter and collect; a two-armed match on an Option with a plain None arm as map_or; Data::pairs and Data::items
 for the map and list forms of `.as_map().unwrap_or(&[])`, two generator registry lookups for the inline searches,
 trait default bodies, one ordering for the three event heaps. The 85 bare bool arguments become two-value enums, as the
-rule says (3796 A).
+rule says (3796 A). A sound part's setting declares how the sound reads it (a Curve on a Knob, as
+scratch/reviews/clean_slate_architecture.md A1 shows), in place of the getters that only convert a percent (3788 A).
+A sound part's keys, texts and settings in one declaration file in place of constants.rs, text.rs and settings.rs, the
+rule "a file holds one responsibility" read as "a part's declaration is one responsibility", its wording brought to the
+user before it is written (3790 A).
 
 After the history rewrite: the rule files moved into .claude/rules/ (CODE, WORKFLOW, INTERFACE, TESTING from
 .claude/core/, and GLOSSARY from .claude/reference/, 3740 A; KEYMAP and COMMANDS stay), CLAUDE.md's imports replaced
@@ -763,5 +767,9 @@ When a question waits on the user, do synth work that needs no mockup.
   queue").
 - The boot's circuit board has one button battery, no more (the user, 2026-12-18, for realism; 2026-12-19: "a low
   priority item (end of queue)"). The serial adapter centered across the sidebar is dropped (the user, 2026-12-19).
+- The clean-slate review's other steps (scratch/reviews/clean_slate_architecture.md section 5), each designed and
+  brought to the user before building, in the review's order (3791 A, the user: "queue this at the end of the current
+  queue"): shared genre base records and one General MIDI sound table; the sound parts behind traits, measured for
+  speed first; every instrument as one kind of source in the backend; one builder of sets; one type of timed event.
 - N.9, the demos reworked per EX33, as port item N.9 says (the user, 3270: "do demos reworked at the end of the
   queue"): last of everything.
