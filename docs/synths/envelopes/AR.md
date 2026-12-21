@@ -1,6 +1,6 @@
 # AR
 
-Rises over Attack and falls over Release, however long the note is held. Use
-it for struck sounds.
+Rises over Attack, stays up while the note is held, and falls over Release. Use
+it for organs.
 
 ![AR as Env 1 (Amp) on the Envelopes tab, beside Env 2 (Filter)](../../screenshots/envelope_ar.png)

@@ -139,9 +139,9 @@ llamatron's built-in synthesizers.
 | --- | --- |
 | [Envelopes](synths/ENVELOPES.md) | How a note rises and falls, and every type of envelope. |
 | [Acid Gate](synths/envelopes/ACID_GATE.md) | The envelope of an acid bass. |
+| [AD](synths/envelopes/AD.md) | Attack and decay, for struck sounds. |
 | [ADSR](synths/envelopes/ADSR.md) | Attack, decay, sustain and release. |
-| [AR](synths/envelopes/AR.md) | Attack and release, for struck sounds. |
-| [ASR](synths/envelopes/ASR.md) | Attack, sustain and release, for organs. |
+| [AR](synths/envelopes/AR.md) | Attack, sustain and release, for organs. |
 | [Chip Fall](synths/envelopes/CHIP_FALL.md) | The volume envelope of an early home console. |
 | [Chip Steps](synths/envelopes/CHIP_STEPS.md) | The volume envelope of a 4-bit chip. |
 | [SID ADSR](synths/envelopes/SID_ADSR.md) | The ADSR of an 8-bit sound chip. |

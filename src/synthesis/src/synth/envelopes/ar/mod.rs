@@ -1,12 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The AR: an attack and a release alone, the note falling at once, played by the ADSR's sound.
+//! The AR: an attack to full, held while the key is, then its release, played by the ADSR's sound.
 
 pub(crate) mod text;
 
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
+
 use super::adsr::EnvelopeStages;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
+use super::RELEASE;
 use crate::constants::spec;
 use crate::{MatrixOffers, Part};
 
@@ -15,7 +19,8 @@ pub(crate) struct Ar;
 
 impl TwoStageKind for Ar {
     const NAME: &'static str = spec::AR;
-    const SHAPE: EnvelopeStages = EnvelopeStages::Struck;
+    const SHAPE: EnvelopeStages = EnvelopeStages::Held;
+    const FALL: &'static Setting<WholeKind> = &RELEASE;
 }
 
 pub(crate) type ArEnvelope = TwoStageEnvelope<Ar>;

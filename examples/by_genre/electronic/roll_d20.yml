@@ -287,7 +287,7 @@ songs:
       - { id: 3, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
       - { id: 4, name: toms, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
       - { id: 5, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
-      - { id: 6, name: organ, instrument: { sound_engine: built_in, sound: { volume: 28, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: sine }, { waveform: square, level: 30 }] }, envelopes: [{ type: asr, attack: 5, release: 150 }], filter: { type: none } } } }
+      - { id: 6, name: organ, instrument: { sound_engine: built_in, sound: { volume: 28, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: sine }, { waveform: square, level: 30 }] }, envelopes: [{ type: ar, attack: 5, release: 150 }], filter: { type: none } } } }
       - { id: 7, name: choir, instrument: { sound_engine: fluidsynth, gm_sound: 53, sound: { effects: [{ effect: reverb1, reverb1_program: large_hall, mix: 20 }] } } }
       - { id: 8, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
       - { id: 9, name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }

@@ -54,14 +54,14 @@ fn every_envelope_is_snappy_without_clicking() {
             rate,
         );
     }
-    let asr = compiled(&spec(&[
-        (spec::TYPE, Data::text(spec::ASR)),
+    let ar = compiled(&spec(&[
+        (spec::TYPE, Data::text(spec::AR)),
         (spec::ATTACK, Data::whole(0)),
         (spec::RELEASE, Data::whole(0)),
     ]));
     let mut state = EnvelopeState::default();
     let at = |age: f64, state: &mut EnvelopeState| {
-        asr.level(state, NoteTime { age, released: Some(released) }, SETTLED)
+        ar.level(state, NoteTime { age, released: Some(released) }, SETTLED)
     };
     let (a_millisecond, three_milliseconds, near_top, near_silent) = (0.001, 0.003, 0.99, 0.01);
     assert!(at(a_millisecond, &mut state) > near_top, "at its top within a millisecond");
@@ -135,12 +135,12 @@ fn snappiest_settings() -> Vec<Data> {
             (spec::RELEASE, Data::whole(0)),
         ]),
         spec(&[
-            (spec::TYPE, Data::text(spec::AR)),
+            (spec::TYPE, Data::text(spec::AD)),
             (spec::ATTACK, Data::whole(0)),
-            (spec::RELEASE, Data::whole(0)),
+            (spec::DECAY, Data::whole(0)),
         ]),
         spec(&[
-            (spec::TYPE, Data::text(spec::ASR)),
+            (spec::TYPE, Data::text(spec::AR)),
             (spec::ATTACK, Data::whole(0)),
             (spec::RELEASE, Data::whole(0)),
         ]),

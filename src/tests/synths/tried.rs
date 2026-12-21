@@ -174,8 +174,8 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
             &[(spec::START_LEVEL, "8"), (spec::LEVEL_PACE, "3")]
         }
         (spec::ADSR, spec::ATTACK_CURVE)
-        | (spec::AR, spec::ATTACK_CURVE)
-        | (spec::ASR, spec::ATTACK_CURVE) => &[(spec::ATTACK, "200")],
+        | (spec::AD, spec::ATTACK_CURVE)
+        | (spec::AR, spec::ATTACK_CURVE) => &[(spec::ATTACK, "200")],
         (spec::ADSR, spec::RELEASE) => &[(spec::SUSTAIN, "80")],
         (spec::ACID_GATE, spec::SOFT_ATTACK) => {
             &[(part_values::CIRCUIT, part_values::MODDED), (spec::ACCENT_THRESHOLD, "127")]

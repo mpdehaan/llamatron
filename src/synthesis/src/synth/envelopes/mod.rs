@@ -2,16 +2,16 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The envelope parts a voice's three slots hold (../llamatron_designs/notes/synthesis/ENVELOPES.md, CHIP_ENVELOPES.md): the snappy
-//! ADSR, AR and ASR, the SID chip's own ADSR from its rate table, the vactrol with its hyperbolic fall, age and stability,
+//! ADSR, AD and AR, the SID chip's own ADSR from its rate table, the vactrol with its hyperbolic fall, age and stability,
 //! the acid bass's gate with its accent and charging capacitor, and the handheld chip's sixteen steps.
 //!
 //! Each answers a level from 0 to about 1 at a time into its note, in closed form, so that no sample ever depends on the
 //! chunk it falls in. Env1 is the amp, Env2 the filter's sweep and Env3 the pitch envelope.
 
 pub(crate) mod acid_gate;
+pub(crate) mod ad;
 pub mod adsr;
 pub(crate) mod ar;
-pub(crate) mod asr;
 pub(crate) mod chip_fall;
 pub(crate) mod chip_steps;
 pub(crate) mod sid_adsr;
@@ -37,9 +37,9 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_strings::marks;
 
 use self::acid_gate::AcidGateEnvelope;
+use self::ad::AdEnvelope;
 use self::adsr::AdsrEnvelope;
 use self::ar::ArEnvelope;
-use self::asr::AsrEnvelope;
 use self::chip_fall::ChipFallEnvelope;
 use self::chip_steps::ChipStepsEnvelope;
 use self::sid_adsr::SidAdsrEnvelope;
@@ -217,9 +217,9 @@ pub fn compiled(spec: &Data) -> CompiledEnvelope {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EnvelopeType {
     AcidGate,
+    Ad,
     Adsr,
     Ar,
-    Asr,
     ChipFall,
     ChipSteps,
     SidAdsr,
@@ -232,9 +232,9 @@ impl EnvelopeType {
     fn compiled(self, data: &Data) -> CompiledEnvelope {
         match self {
             EnvelopeType::AcidGate => AcidGateEnvelope::from_data(data).compiled(),
+            EnvelopeType::Ad => AdEnvelope::from_data(data).compiled(),
             EnvelopeType::Adsr => AdsrEnvelope::from_data(data).compiled(),
             EnvelopeType::Ar => ArEnvelope::from_data(data).compiled(),
-            EnvelopeType::Asr => AsrEnvelope::from_data(data).compiled(),
             EnvelopeType::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
             EnvelopeType::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
             EnvelopeType::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
@@ -252,11 +252,11 @@ pub(crate) fn envelope_layout<O: HasLayout>(
     ObjectLayout::column(tabs::ENVELOPES, entries)
 }
 
-/// The longest an envelope's stage of attack, decay or release reaches, in milliseconds, and where the ADSR, the AR and
-/// the ASR start theirs.
+/// The longest an envelope's stage of attack, decay or release reaches, in milliseconds, and where the ADSR, the AD and
+/// the AR start their attack and their fall (the ADSR's and the AR's Release, the AD's Decay).
 const LONGEST_STAGE: i64 = 10_000;
 const STARTING_ATTACK: i64 = 5;
-const STARTING_RELEASE: i64 = 200;
+const STARTING_FALL: i64 = 200;
 /// How far an attack curves either way, from a swell to a punch, and where it starts.
 const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
@@ -266,7 +266,7 @@ pub(crate) static ATTACK: Setting<WholeKind> =
         .defaulting_to(STARTING_ATTACK);
 pub static RELEASE: Setting<WholeKind> =
     declared::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
-        .defaulting_to(STARTING_RELEASE);
+        .defaulting_to(STARTING_FALL);
 pub(crate) static ATTACK_CURVE: Setting<WholeKind> = declared::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
@@ -313,6 +313,12 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
         editor: Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
     },
     EnvelopeEntry {
+        name: ad::AD.name,
+        part: Some(&ad::AD),
+        kind: EnvelopeType::Ad,
+        editor: Some(SavedObjectAccess::of::<AdEnvelope>()),
+    },
+    EnvelopeEntry {
         name: adsr::ADSR.name,
         part: Some(&adsr::ADSR),
         kind: EnvelopeType::Adsr,
@@ -323,12 +329,6 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
         part: Some(&ar::AR),
         kind: EnvelopeType::Ar,
         editor: Some(SavedObjectAccess::of::<ArEnvelope>()),
-    },
-    EnvelopeEntry {
-        name: asr::ASR.name,
-        part: Some(&asr::ASR),
-        kind: EnvelopeType::Asr,
-        editor: Some(SavedObjectAccess::of::<AsrEnvelope>()),
     },
     EnvelopeEntry {
         name: chip_fall::CHIP_FALL.name,

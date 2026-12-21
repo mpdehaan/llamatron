@@ -78,8 +78,8 @@ fn changing_a_parts_type_starts_the_part_again_and_leaves_the_others() {
     let envelope = spec::ENV2;
     sound.set_part(envelope, Data::map_of(vec![(spec::TYPE, Data::text(spec::ADSR))]));
     let oscillators = sound.part(spec::OSCILLATORS);
-    sound.set_part_type(envelope, spec::AR);
-    assert_eq!(sound.part(envelope), Data::map_of(vec![(spec::TYPE, Data::text(spec::AR))]));
+    sound.set_part_type(envelope, spec::AD);
+    assert_eq!(sound.part(envelope), Data::map_of(vec![(spec::TYPE, Data::text(spec::AD))]));
     sound.set_part_type(envelope, spec::ADSR);
     assert_eq!(sound.part(envelope), in_part_config(spec::BASIC, envelope));
     assert_eq!(sound.part(spec::OSCILLATORS), oscillators);

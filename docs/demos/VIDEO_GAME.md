@@ -17,7 +17,7 @@ bass in octaves and MechaDrum, the drum machine, as a kit on one track. A busy
 verse leads to a climbing pre-chorus with a snare roll. The chorus is over bVI,
 bVII and I, and a stuttering bridge comes before the last two. The
 [Chords](../generators/CHORDS.md) generator moves the chords and the bass. The
-chord stabs rise and fall on an [AR](../synths/envelopes/AR.md) envelope,
+chord stabs rise and fall on an [AD](../synths/envelopes/AD.md) envelope,
 through a light [Bitcrush](../synths/effects/BITCRUSH.md). The bass plays through the [Program EQ](../synths/effects/PROGRAM_EQ.md), its Low
 Boost and Atten turned up together at 60 Hz for weight without mud. The synths
 play into [mixer](../MIXERS.md) 1, whose

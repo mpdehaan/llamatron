@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
+//! The snappy ADSR, and the AD and AR it reads as: attack, hold, decay, sustain and release, with its curves.
 
 use crate::dsp::PERCENT;
 use crate::synth::envelopes::{
@@ -12,8 +12,8 @@ use crate::synth::envelopes::{
 /// How far above full a timer's target stands, as a share, at the curve's timing; and a curve's percent.
 const TIMER_TARGET_SHARE: f64 = 0.5;
 
-/// How an envelope of the ADSR's sound shapes its note: every stage, an attack falling at once (the AR), or an attack
-/// held at full while the key is (the ASR).
+/// How an envelope of the ADSR's sound shapes its note: every stage, an attack falling at once (the AD), or an attack
+/// held at full while the key is (the AR).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EnvelopeStages {
     EveryStage,
@@ -22,7 +22,7 @@ pub(crate) enum EnvelopeStages {
 }
 
 /// An envelope's stages as the ADSR's sound reads them: its times in seconds, its snap and sustain as shares, and its
-/// attack's curve from -100 (a swell) to 100 (a punch). An AR or an ASR gives its attack and release, and its shape
+/// attack's curve from -100 (a swell) to 100 (a punch). An AD or an AR gives its attack and its fall, and its shape
 /// stands in for the stages it does not have.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Stages {
@@ -36,9 +36,9 @@ pub(crate) struct Stages {
 }
 
 impl Stages {
-    /// An attack and a release alone, as an AR or an ASR has them.
-    pub(crate) fn two(attack: f64, curve: f64, release: f64) -> Stages {
-        Stages { attack, curve, hold: 0.0, decay: release, snap: 0.0, sustain: 0.0, release }
+    /// An attack and a fall alone, as an AD (its Decay) or an AR (its Release) has them.
+    pub(crate) fn two(attack: f64, curve: f64, fall: f64) -> Stages {
+        Stages { attack, curve, hold: 0.0, decay: fall, snap: 0.0, sustain: 0.0, release: fall }
     }
 }
 
@@ -52,7 +52,7 @@ pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelop
         sustain = 0.0;
         decay = release;
     } else if shape == EnvelopeStages::Held {
-        // An ASR holds full while the key is held, and has no decay of its own: its release stands in.
+        // An AR holds full while the key is held, and has no decay of its own: its release stands in.
         sustain = 1.0;
         decay = release;
     }

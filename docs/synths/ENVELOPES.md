@@ -29,23 +29,23 @@ row open it more each time.
 
 See [Acid Gate](envelopes/ACID_GATE.md).
 
+## AD
+
+Rises over Attack and falls over Decay, however long the note is held. Use
+it for struck sounds.
+
+See [AD](envelopes/AD.md).
+
 ## ADSR
 
 See [ADSR](envelopes/ADSR.md).
 
 ## AR
 
-Rises over Attack and falls over Release, however long the note is held. Use
-it for struck sounds.
-
-See [AR](envelopes/AR.md).
-
-## ASR
-
 Rises over Attack, stays up while the note is held, and falls over Release. Use
 it for organs.
 
-See [ASR](envelopes/ASR.md).
+See [AR](envelopes/AR.md).
 
 ## Chip Fall
 
