@@ -27,6 +27,7 @@ pub(crate) mod voice_list;
 use std::ops::Range;
 
 use llamatron_synthesis::drums::HitSamples;
+use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::{
     PlaySeed, Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
 };
@@ -109,6 +110,8 @@ pub struct Patch {
     pub(crate) tail_left: usize,
     /// Each MIDI CC, gliding to its last message's value, which the Mod Matrix's CC sources read.
     pub(crate) controls: ControlBank,
+    /// How much of the last edit's move its parts' settings have still to go, which every voice reads.
+    pub(crate) edit_glide: EditGlide,
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub(crate) tempo_coarse: f64,
     /// The song's tempo as last sent, in quarter notes a minute, none until one is.
@@ -179,7 +182,8 @@ impl Patch {
     /// Go on from the memory of the sound an edit replaces, which is thrown away after, as its voices go on from
     /// theirs (carry): its effects' motion and how long they still ring, so that a tail or a held sound goes on after
     /// an edit made once the last note has ended; its LFOs and Snails where they stood, at the song's tempo; each CC's
-    /// last value; the keys held down; and the memory of its parts (modular's carry). Only the settings are the edit's.
+    /// last value; the keys held down; and the memory of its parts (modular's carry). Only the settings are the edit's,
+    /// and each that moves glides there from where the old sound had it, the edit's glide starting again.
     pub(crate) fn carry_memory(&mut self, from: &mut Patch) {
         self.effects.carry(&mut from.effects);
         self.pressed_keys = from.pressed_keys;
@@ -190,7 +194,8 @@ impl Patch {
         }
         self.controls.carry(&from.controls);
         self.tempo_coarse = from.tempo_coarse;
-        self.sound.modular_mut().carry(from.sound.modular());
+        self.sound.modular_mut().carry(from.sound.modular(), from.edit_glide.left());
+        self.edit_glide.start();
         if let (Some(channel), Some(old)) = (self.right.as_deref_mut(), from.right.as_deref()) {
             channel.carry(old);
         }
@@ -268,6 +273,7 @@ impl Patch {
             return;
         }
         self.controls.advance(self.modulated..place);
+        self.edit_glide.advance(self.modulated..place);
         if self.lfos.is_on() {
             let noted = self.sound.modular().noted_weights;
             self.lfos.advance(self.modulated..place, &self.controls, &noted);
@@ -538,6 +544,7 @@ impl Patch {
         let mut sources =
             SourceValues { velocity: voice.level, random: voice.random, ..SourceValues::default() };
         let controls = &self.controls;
+        let edits = &self.edit_glide;
         let gliding = glide.takes_time() && voice.glide_from != voice.pitch;
         modular.oscillator.choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
         let mut reach: f64 = 0.0;
@@ -550,7 +557,8 @@ impl Patch {
                 age: (sample - voice.start) as f64 / rate,
                 released: voice.release_at.map(|released| (released - voice.start) as f64 / rate),
             };
-            let read = EnvelopeQuery { note, wants_env2 };
+            let edit_left = edits.at(offset + place);
+            let read = EnvelopeQuery { note, wants_env2, edit_left };
             envelope_levels(modular, voice, read, &mut sources.envelopes);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
@@ -633,6 +641,7 @@ impl Patch {
                     moves,
                     rate,
                     at: offset + place,
+                    edit_left,
                 };
                 let out = modular.oscillator.sample(&mut voice.oscillator, sampled);
                 wave = out.left;
@@ -644,8 +653,14 @@ impl Patch {
             }
             if modular.filter.is_some() {
                 let env2 = sources.envelopes[ENV2_PLACE];
-                let unfiltered =
-                    PreFilterSample { wave, moved: &moved, env2, at: offset + place, is_newest };
+                let unfiltered = PreFilterSample {
+                    wave,
+                    moved: &moved,
+                    env2,
+                    at: offset + place,
+                    is_newest,
+                    edit_left,
+                };
                 wave = filter_stage(modular, voice, unfiltered);
             }
             let moved_amp =
@@ -659,7 +674,7 @@ impl Patch {
             } else {
                 rounded_gate(note) * voice.level
             };
-            let opening = AmpLevel { level, moved: moved_amp };
+            let opening = AmpLevel { level, moved: moved_amp, edit_left };
             let out = modular.voice_amp(&mut voice.amp, wave, opening);
             buffer[offset + place] += out as f32;
             if let Some(channel) = right_channel.as_deref_mut() {
@@ -732,16 +747,16 @@ impl Patch {
         let modular = self.sound.modular_mut();
         let stereo_notes = self.right.as_deref_mut().filter(|channel| channel.carries_notes());
         if let Some(channel) = stereo_notes {
-            channel.finish(modular, &mut self.buffer[..frames]);
+            channel.finish(modular, &mut self.buffer[..frames], &self.edit_glide);
             let mut right_amp = modular.right_whole_amp;
-            modular.amp_whole(&mut right_amp, &mut channel.buffer[..frames]);
+            modular.amp_whole(&mut right_amp, &mut channel.buffer[..frames], &self.edit_glide);
             modular.right_whole_amp = right_amp;
         }
         let mut shared = modular.shared;
-        modular.filter_shared(&mut shared, &mut self.buffer[..frames]);
+        modular.filter_shared(&mut shared, &mut self.buffer[..frames], &self.edit_glide);
         modular.shared = shared;
         let mut whole_amp = modular.whole_amp;
-        modular.amp_whole(&mut whole_amp, &mut self.buffer[..frames]);
+        modular.amp_whole(&mut whole_amp, &mut self.buffer[..frames], &self.edit_glide);
         modular.whole_amp = whole_amp;
         let left = &mut self.buffer[..frames];
         match self.right.as_deref_mut() {
@@ -903,15 +918,18 @@ fn add_chunk(to: &mut [f32], from: &[f32], chunk: BlockSpan) {
     }
 }
 
-/// What a sample asks of a voice's envelopes: the note's time, and whether anything reads Env 2.
+/// What a sample asks of a voice's envelopes: the note's time, whether anything reads Env 2, and how much of an edit's
+/// move their settings have still to go.
 #[derive(Clone, Copy)]
 struct EnvelopeQuery {
     note: NoteTime,
     wants_env2: bool,
+    edit_left: f64,
 }
 
 /// A sample on its way into the filter: the wave, what the Mod Matrix moves, Env 2's level, the sample's place in the
-/// instrument's buffer, and whether the voice is the instrument's newest, which a shared filter follows.
+/// instrument's buffer, whether the voice is the instrument's newest, which a shared filter follows, and how much of
+/// an edit's move the filter's settings have still to go.
 #[derive(Clone, Copy)]
 struct PreFilterSample<'m> {
     wave: f64,
@@ -919,6 +937,14 @@ struct PreFilterSample<'m> {
     env2: f64,
     at: usize,
     is_newest: bool,
+    edit_left: f64,
+}
+
+/// Env 2's level at a sample, and how much of an edit's move the filter's Env amount has still to go.
+#[derive(Clone, Copy)]
+struct Env2Sweep {
+    env2: f64,
+    edit_left: f64,
 }
 
 /// The envelopes' levels a sample: Env 1 always, Env 2 where something reads it, and Env 3 where the matrix reads it.
@@ -930,16 +956,15 @@ fn envelope_levels(
     read: EnvelopeQuery,
     levels: &mut [f64; ENVELOPE_COUNT],
 ) {
-    let EnvelopeQuery { note, wants_env2 } = read;
-    levels[ENV1_PLACE] =
-        modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note);
+    let EnvelopeQuery { note, wants_env2, edit_left } = read;
+    let mut level_of =
+        |place: usize| modular.envelopes[place].level(&mut voice.envelopes[place], note, edit_left);
+    levels[ENV1_PLACE] = level_of(ENV1_PLACE);
     if wants_env2 {
-        levels[ENV2_PLACE] =
-            modular.envelopes[ENV2_PLACE].level(&mut voice.envelopes[ENV2_PLACE], note);
+        levels[ENV2_PLACE] = level_of(ENV2_PLACE);
     }
     if modular.reads_env3 {
-        levels[ENV3_PLACE] =
-            modular.envelopes[ENV3_PLACE].level(&mut voice.envelopes[ENV3_PLACE], note);
+        levels[ENV3_PLACE] = level_of(ENV3_PLACE);
     }
 }
 
@@ -952,13 +977,13 @@ fn filter_stage(
     voice: &mut Voice,
     unfiltered: PreFilterSample<'_>,
 ) -> f64 {
-    let PreFilterSample { wave, moved, env2, at, is_newest } = unfiltered;
+    let PreFilterSample { wave, moved, env2, at, is_newest, edit_left } = unfiltered;
     let Some(filter) = &modular.filter else {
         return wave;
     };
-    let octaves = moved.cutoff + cutoff_octaves(modular, voice, env2);
+    let octaves = moved.cutoff + cutoff_octaves(modular, voice, Env2Sweep { env2, edit_left });
     if modular.own_filter {
-        let moves = FilterModulation { octaves, resonance: moved.resonance };
+        let moves = FilterModulation { octaves, resonance: moved.resonance, edit_left };
         return filter.process(&mut voice.filter, wave, moves);
     }
     if is_newest {
@@ -970,13 +995,13 @@ fn filter_stage(
 
 /// How far Env 2 and the note's key move a filter's cutoff, in octaves.
 #[inline]
-fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, env2: f64) -> f64 {
+fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, sweep: Env2Sweep) -> f64 {
     let Some(filter) = &modular.filter else {
         return 0.0;
     };
     let mut octaves = 0.0;
     if modular.env2_to_filter {
-        octaves += env2 * filter.amount * ENVELOPE_OCTAVES;
+        octaves += sweep.env2 * filter.amount(sweep.edit_left) * ENVELOPE_OCTAVES;
     }
     if filter.key_track != 0.0 {
         octaves += filter.key_track * (voice.gliding_pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;
@@ -996,8 +1021,10 @@ struct RightSample<'m> {
 fn right_stage(modular: &PartsVoice, voice: &mut Voice, side: &RightSample<'_>) -> f64 {
     let mut wave = side.wave;
     if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
-        let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, side.env2);
-        let moves = FilterModulation { octaves, resonance: side.moved.resonance };
+        let edit_left = side.opening.edit_left;
+        let sweep = Env2Sweep { env2: side.env2, edit_left };
+        let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, sweep);
+        let moves = FilterModulation { octaves, resonance: side.moved.resonance, edit_left };
         wave = filter.process(&mut voice.right_filter, wave, moves);
     }
     modular.voice_amp(&mut voice.right_amp, wave, side.opening)

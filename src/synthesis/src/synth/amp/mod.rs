@@ -25,6 +25,7 @@ use self::saturating::{OtaAmp, TransistorAmp};
 use crate::constants::{spec, tabs};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
+use crate::dsp::smoother::GlidingValue;
 use crate::registry::{self, Registered};
 use crate::synth::sound::PartType;
 use crate::Part;
@@ -42,11 +43,11 @@ pub(crate) enum AmpCircuit {
 pub struct CompiledAmp {
     pub(crate) kind: AmpCircuit,
     /// How Env 1 opens it, 0 linear to 1 exponential.
-    response: f64,
+    response: GlidingValue,
     /// How hard the loudest notes saturate, 0 to 1.
-    drive: f64,
+    drive: GlidingValue,
     /// A Clean amp's warmth, 0 perfectly clean to 1 a gentle saturation of its loudest moments.
-    character: f64,
+    character: GlidingValue,
 }
 
 /// How steep the exponential response is: the curve exp(k x) - 1 over exp(k) - 1.
@@ -103,16 +104,18 @@ impl AmpState {
     }
 }
 
-/// How far an amp is open: its envelope's level, and the Mod Matrix's move as a factor.
+/// How far an amp is open: its envelope's level, the Mod Matrix's move as a factor, and how much of an edit's move its
+/// settings have still to go.
 #[derive(Clone, Copy, Debug)]
 pub struct AmpLevel {
     pub level: f64,
     pub moved: f64,
+    pub edit_left: f64,
 }
 
 impl Default for CompiledAmp {
     fn default() -> Self {
-        CompiledAmp { kind: AmpCircuit::Clean, response: 0.0, drive: 0.0, character: 0.0 }
+        CompiledAmp::of(AmpCircuit::Clean, 0.0, 0.0, 0.0)
     }
 }
 
@@ -222,7 +225,7 @@ impl CompiledAmp {
     /// An Amp of a circuit from its settings as its sound reads them: its Response, Drive and Character as shares,
     /// each held between none and full.
     pub(crate) fn of(kind: AmpCircuit, response: f64, drive: f64, character: f64) -> CompiledAmp {
-        let share = |value: f64| value.clamp(0.0, 1.0);
+        let share = |value: f64| GlidingValue::new(value.clamp(0.0, 1.0));
         CompiledAmp {
             kind,
             response: share(response),
@@ -235,35 +238,40 @@ impl CompiledAmp {
 impl CompiledAmp {
     /// Whether it passes a sound held open exactly as it came: a Clean amp with no Character.
     pub fn is_transparent(&self) -> bool {
-        self.kind == AmpCircuit::Clean && self.character == 0.0
+        self.kind == AmpCircuit::Clean && self.character.is_zero()
+    }
+
+    /// Glide each setting from where the Amp an edit replaces had it, with as much of that edit's move left.
+    pub fn glide_from(&mut self, old: &CompiledAmp, left: f64) {
+        self.response.glide_from(old.response, left);
+        self.drive.glide_from(old.drive, left);
+        self.character.glide_from(old.character, left);
     }
 
     /// The gain Env 1's level gives, along the Response's curve from linear to exponential.
     #[inline]
-    fn gain(&self, opening: f64) -> f64 {
-        if self.response == 0.0 {
-            return opening;
+    fn gain(&self, opening: AmpLevel) -> f64 {
+        if self.response.is_zero() {
+            return opening.level;
         }
-        let exponential = ((EXPONENTIAL_STEEPNESS * opening.max(0.0)).exp() - 1.0)
+        let response = self.response.value(opening.edit_left);
+        let exponential = ((EXPONENTIAL_STEEPNESS * opening.level.max(0.0)).exp() - 1.0)
             / (EXPONENTIAL_STEEPNESS.exp() - 1.0);
-        opening * (1.0 - self.response) + exponential * self.response
+        opening.level * (1.0 - response) + exponential * response
     }
 
     /// One sample through the Amp. A saturating amp runs its curve at twice the rate, averaged over each sample's span.
     #[inline]
     pub fn process(&self, state: &mut AmpState, signal: f64, opening: AmpLevel) -> f64 {
-        let gained = signal * self.gain(opening.level) * opening.moved;
-        let drive = self.drive * MOST_DRIVE;
+        let gained = signal * self.gain(opening) * opening.moved;
+        let drive = self.drive.value(opening.edit_left) * MOST_DRIVE;
         match self.kind {
-            AmpCircuit::Clean if self.character == 0.0 => gained,
+            AmpCircuit::Clean if self.character.is_zero() => gained,
             // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
             // moments pass untouched and loud ones round off.
             AmpCircuit::Clean => {
-                let shape = AmpCurve {
-                    curve: &SOFT_LIMIT,
-                    push: 1.0 + self.character,
-                    wet: self.character,
-                };
+                let character = self.character.value(opening.edit_left);
+                let shape = AmpCurve { curve: &SOFT_LIMIT, push: 1.0 + character, wet: character };
                 state.shaped(&shape, gained)
             }
             AmpCircuit::Transistor => {

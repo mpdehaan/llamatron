@@ -45,6 +45,7 @@ pub(crate) fn played_keys(pairs: Vec<(&str, Data)>, pitches: &[f64], bend: f64) 
                 moves: OscillatorModulation::default(),
                 rate: RATE,
                 at,
+                edit_left: crate::dsp::smoother::SETTLED,
             };
             samples.push(part.sample(state, note).left);
         }

@@ -4,6 +4,7 @@
 //! A voice of parts: the oscillator, the envelopes, the filter, the amp, the modulators and
 //! the Mod Matrix an instrument's notes play through.
 
+use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::Random;
 use llamatron_synthesis::effects::knobs::KnobModulation;
 use llamatron_synthesis::synth::amp::{AmpLevel, AmpState, CompiledAmp};
@@ -64,8 +65,10 @@ impl PartsVoice {
     /// newest, with how far its pitch
     /// modulation bent a shared source and what its routes last moved the Snails and the effects by; the shared filter,
     /// its movement and the whole sound's Amp where they stood; each envelope's memory of the notes before,
-    /// where its part is of the same kind; and the shared source's clock.
-    pub(super) fn carry(&mut self, from: &PartsVoice) {
+    /// where its part is of the same kind; and the shared source's clock. Each part's settings that move glide from
+    /// where the old part had them, with as much of the old sound's edit glide left.
+    pub(super) fn carry(&mut self, from: &PartsVoice, left: f64) {
+        self.glide_from(from, left);
         self.random = from.random.clone();
         self.newest = from.newest;
         self.newest_bend = from.newest_bend;
@@ -86,8 +89,33 @@ impl PartsVoice {
         self.oscillator.carry_source(&from.oscillator);
     }
 
-    /// Filter a chunk that every note was summed into, where the notes share one filter.
-    pub(super) fn filter_shared(&self, state: &mut FilterState, buffer: &mut [f32]) {
+    /// Glide the settings of each part that move from where the parts an edit replaces had them, with as much of that
+    /// edit's move left: the oscillators', each envelope's, the filter's and the Amp's.
+    fn glide_from(&mut self, from: &PartsVoice, left: f64) {
+        self.oscillator.glide_from(&from.oscillator, left);
+        for (envelope, old) in self.envelopes.iter_mut().zip(&from.envelopes) {
+            envelope.glide_from(old, left);
+        }
+        if let (Some(filter), Some(old)) = (self.filter.as_mut(), from.filter.as_ref()) {
+            filter.glide_from(old, left);
+        }
+        self.amp.glide_from(&from.amp, left);
+        self.reads_env2 = self.env2_sweeps() || self.matrix_reads_env2;
+    }
+
+    /// Whether Env 2 sweeps the cutoff: To Filter on, and an Env amount the filter has or glides from.
+    pub(super) fn env2_sweeps(&self) -> bool {
+        self.env2_to_filter && self.filter.as_ref().is_some_and(CompiledFilter::is_swept)
+    }
+
+    /// Filter a chunk that every note was summed into, where the notes share one filter, its settings as far through
+    /// an edit's glide as each sample stands.
+    pub(super) fn filter_shared(
+        &self,
+        state: &mut FilterState,
+        buffer: &mut [f32],
+        edits: &EditGlide,
+    ) {
         let (Some(filter), false) = (&self.filter, self.own_filter) else {
             return;
         };
@@ -95,6 +123,7 @@ impl PartsVoice {
             let moves = FilterModulation {
                 octaves: self.shared_octaves[place],
                 resonance: self.shared_resonance[place],
+                edit_left: edits.at(place),
             };
             let out = filter.process(state, *sample as f64, moves);
             *sample = out as f32;
@@ -110,13 +139,14 @@ impl PartsVoice {
         self.amp.process(state, wave, opening)
     }
 
-    /// A chunk every note was summed into through the Amp, where the Amp acts on the whole sound, fully open.
-    pub(super) fn amp_whole(&self, state: &mut AmpState, buffer: &mut [f32]) {
+    /// A chunk every note was summed into through the Amp, where the Amp acts on the whole sound, fully open, its
+    /// settings as far through an edit's glide as each sample stands.
+    pub(super) fn amp_whole(&self, state: &mut AmpState, buffer: &mut [f32], edits: &EditGlide) {
         if !self.amp_on_whole {
             return;
         }
-        let open = AmpLevel { level: 1.0, moved: 1.0 };
-        for sample in buffer.iter_mut() {
+        for (place, sample) in buffer.iter_mut().enumerate() {
+            let open = AmpLevel { level: 1.0, moved: 1.0, edit_left: edits.at(place) };
             *sample = self.amp.process(state, f64::from(*sample), open) as f32;
         }
     }

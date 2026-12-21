@@ -7,6 +7,7 @@ use llamatron_core::editing::described::HasSettings;
 
 use super::settings::BasicOscillators;
 use super::{DETUNE, FINE, LEVEL, WAVEFORM};
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{CENTS_AN_OCTAVE, OCTAVE, PERCENT, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{
     blep, detuning, frequency_of, CompiledOscillators, DetunedWave, OscillatorState, SampledNote,
@@ -24,7 +25,7 @@ pub(crate) fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
         };
         let cents = detuning::cents_of(oscillator.get(&DETUNE), oscillator.get(&FINE));
         let level = oscillator.get(&LEVEL) as f64 / PERCENT;
-        partials.push(DetunedWave { waveform, cents, level });
+        partials.push(DetunedWave { waveform, cents, level: GlidingValue::new(level) });
     }
     CompiledOscillators::Basic { partials }
 }
@@ -34,7 +35,7 @@ pub(crate) fn basic_sample(
     state: &mut OscillatorState,
     note: SampledNote,
 ) -> f64 {
-    let SampledNote { pitch, moves, rate, .. } = note;
+    let SampledNote { pitch, moves, rate, edit_left, .. } = note;
     let mut out = 0.0;
     let wanted = pitch + moves.pitch;
     if state.speeds_for != wanted || state.speeds[0] == 0.0 {
@@ -63,7 +64,7 @@ pub(crate) fn basic_sample(
             Waveform::Triangle => blep::triangle(at, step),
         };
         // The Mod Matrix moves the oscillator's Level, from none to full.
-        out += sample * (partial.level + moves.level).clamp(0.0, 1.0);
+        out += sample * (partial.level.value(edit_left) + moves.level).clamp(0.0, 1.0);
     }
     out
 }

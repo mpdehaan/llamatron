@@ -45,6 +45,7 @@ use self::chip_steps::ChipStepsEnvelope;
 use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::{spec, tabs};
+use crate::dsp::smoother::GlidingValue;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::{Photocell, Strike};
 use crate::synth::sound::PartType;
@@ -110,7 +111,8 @@ pub enum CompiledEnvelope {
         attack: f64,
         hold: f64,
         decay: f64,
-        sustain: f64,
+        /// Its Sustain level, gliding where an edit moves it.
+        sustain: GlidingValue,
         release: f64,
         snap: f64,
         target: Option<f64>,
@@ -365,17 +367,30 @@ impl CompiledEnvelope {
         }
     }
 
-    /// The envelope's level at a time into its note. Marks the state done once the note has fallen silent.
+    /// The envelope's level at a time into its note, its settings with an edit's move left as given. Marks the state
+    /// done once the note has fallen silent.
     #[inline]
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
-        let level = self.level_now(state, note);
+    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime, edit_left: f64) -> f64 {
+        let level = self.level_now(state, note, edit_left);
         state.last = level;
         level
     }
 
-    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    /// Glide each setting that moves from where the envelope an edit replaces had it, with as much of that edit's
+    /// move left: the ADSR's Sustain, where both are ADSRs.
+    pub fn glide_from(&mut self, old: &CompiledEnvelope, left: f64) {
+        if let (
+            CompiledEnvelope::Adsr { sustain, .. },
+            CompiledEnvelope::Adsr { sustain: old_sustain, .. },
+        ) = (self, old)
+        {
+            sustain.glide_from(*old_sustain, left);
+        }
+    }
+
+    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, edit_left: f64) -> f64 {
         match self {
-            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note),
+            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note, edit_left),
             CompiledEnvelope::SidAdsr { held, release_step } => {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }

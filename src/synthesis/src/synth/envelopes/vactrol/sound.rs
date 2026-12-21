@@ -39,6 +39,7 @@ mod tests {
     use llamatron_core::units::seconds_from_tenths;
 
     use crate::constants::spec;
+    use crate::dsp::smoother::SETTLED;
     use crate::dsp::PERCENT;
     use crate::synth::envelopes::testing::spec;
     use crate::synth::envelopes::{compiled, EnvelopeMemory, EnvelopeState, NoteTime};
@@ -61,7 +62,7 @@ mod tests {
             let mut memory = EnvelopeMemory::default();
             let mut state = part.start(&mut memory, 1.0, 0.0);
             let level_at = |state: &mut EnvelopeState, age: f64| {
-                part.level(state, NoteTime { age, released: None })
+                part.level(state, NoteTime { age, released: None }, SETTLED)
             };
             let peak = level_at(&mut state, strike);
             (peak, level_at(&mut state, strike + fall) / peak)

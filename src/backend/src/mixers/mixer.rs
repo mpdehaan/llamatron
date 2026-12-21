@@ -2,6 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
+use llamatron_synthesis::dsp::smoother::SETTLED;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::mixers::MixerChannel;
@@ -10,7 +11,7 @@ use llamatron_synthesis::synth::amp::{self, AmpLevel, AmpState, CompiledAmp};
 use crate::constants::audio::STEREO;
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
-const OPEN: AmpLevel = AmpLevel { level: 1.0, moved: 1.0 };
+const OPEN: AmpLevel = AmpLevel { level: 1.0, moved: 1.0, edit_left: SETTLED };
 
 pub(crate) struct Mixer {
     character: CompiledAmp,

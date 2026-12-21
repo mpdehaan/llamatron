@@ -33,6 +33,7 @@ mod tests {
     use llamatron_core::data::Data;
 
     use super::*;
+    use crate::dsp::smoother::SETTLED;
     use crate::synth::amp::testing::{amp, loudest, FULL, LINEAR};
     use crate::synth::amp::{compiled, AmpLevel, AmpState};
 
@@ -53,7 +54,7 @@ mod tests {
     #[test]
     fn a_clean_amp_is_the_signal_times_its_opening() {
         let (signal, half) = (0.8, 0.5);
-        let opening = AmpLevel { level: half, moved: 1.0 };
+        let opening = AmpLevel { level: half, moved: 1.0, edit_left: SETTLED };
         let mut state = AmpState::default();
         let linear = amp(spec::CLEAN, LINEAR, 0);
         assert_eq!(linear.process(&mut state, signal, opening), signal * half);

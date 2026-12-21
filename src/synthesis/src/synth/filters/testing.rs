@@ -5,6 +5,7 @@
 //! and drive, and how loud and how close what they play is.
 
 use super::*;
+use crate::dsp::smoother::SETTLED;
 use crate::dsp::testing::{
     difference_decibels, saw, sine, HALF_SECOND, QUARTER_SECOND, RATE, SECOND,
 };
@@ -120,7 +121,8 @@ const NUDGE: f64 = 1e-12;
 /// coefficients are worked out can be judged by its samples.
 pub(crate) fn is_steady(filter: &CompiledFilter, unheard: f64) -> bool {
     let nudged = |filter: &CompiledFilter, level: f64| {
-        swept_saw(&CompiledFilter { cutoff: filter.cutoff * (1.0 + NUDGE), ..*filter }, level)
+        let nudged = GlidingValue::new(filter.cutoff.value(SETTLED) * (1.0 + NUDGE));
+        swept_saw(&CompiledFilter { cutoff: nudged, ..*filter }, level)
     };
     largest_at(filter, &nudged) < unheard
 }

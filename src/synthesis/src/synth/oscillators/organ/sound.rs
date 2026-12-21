@@ -423,6 +423,7 @@ mod tests {
                         moves: OscillatorModulation::default(),
                         rate: RATE,
                         at,
+                        edit_left: crate::dsp::smoother::SETTLED,
                     };
                     sum += built.sample(state, note).left;
                 }

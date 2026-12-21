@@ -4,6 +4,7 @@
 //! What the Amps' tests share: an Amp of a type at a Response and Drive, and the loudest a sine comes out of one.
 
 use super::*;
+use crate::dsp::smoother::SETTLED;
 use crate::dsp::testing::{sine, EIGHTH_SECOND, QUARTER_SECOND};
 
 /// An Amp of a type as a set holds it, its Response and Drive in whole percent.
@@ -25,7 +26,7 @@ pub(crate) fn loudest(amp: &CompiledAmp, level: f64, opened: f64) -> f64 {
     let mut state = AmpState::default();
     let mut most: f64 = 0.0;
     for place in 0..QUARTER_SECOND {
-        let opening = AmpLevel { level: opened, moved: 1.0 };
+        let opening = AmpLevel { level: opened, moved: 1.0, edit_left: SETTLED };
         let out = amp.process(&mut state, sine(hertz, level, place), opening);
         if place > EIGHTH_SECOND {
             most = most.max(out.abs());

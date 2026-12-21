@@ -7,6 +7,7 @@ use llamatron_core::data::Data;
 
 use super::*;
 use crate::constants::spec;
+use crate::dsp::smoother::SETTLED;
 use crate::synth::constants::part_values;
 use crate::synth::envelopes::testing::{spec, CHIP_TOP_LEVEL, HALF_PERCENT};
 use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
@@ -18,9 +19,9 @@ fn an_envelope_set_off_holds_at_nothing() {
     let off = compiled(&spec(&[(spec::TYPE, Data::text(OFF))]));
     let mut state = EnvelopeState::default();
     let (held, released) = (0.3, 0.5);
-    assert_eq!(off.level(&mut state, NoteTime { age: held, released: None }), 0.0);
+    assert_eq!(off.level(&mut state, NoteTime { age: held, released: None }, SETTLED), 0.0);
     assert_eq!(
-        off.level(&mut state, NoteTime { age: released + held, released: Some(released) }),
+        off.level(&mut state, NoteTime { age: released + held, released: Some(released) }, SETTLED),
         0.0
     );
 }
@@ -60,7 +61,7 @@ fn every_envelope_is_snappy_without_clicking() {
     ]));
     let mut state = EnvelopeState::default();
     let at = |age: f64, state: &mut EnvelopeState| {
-        asr.level(state, NoteTime { age, released: Some(released) })
+        asr.level(state, NoteTime { age, released: Some(released) }, SETTLED)
     };
     let (a_millisecond, three_milliseconds, near_top, near_silent) = (0.001, 0.003, 0.99, 0.01);
     assert!(at(a_millisecond, &mut state) > near_top, "at its top within a millisecond");
@@ -86,7 +87,7 @@ fn every_envelope_restarts_from_where_it_is() {
         let mut reached = 0.0;
         for sample in 0..(restruck_at * rate) as usize {
             let age = sample as f64 / rate;
-            reached = part.level(&mut first, NoteTime { age, released: None });
+            reached = part.level(&mut first, NoteTime { age, released: None }, SETTLED);
         }
         assert!(reached > audible, "{} sounds before the restrike: {reached}", entry.name);
         let mut restruck = part.start(&mut memory, velocity, restruck_at);
@@ -94,7 +95,7 @@ fn every_envelope_restarts_from_where_it_is() {
         let mut last = reached;
         for sample in 0..(heard_after * rate) as usize {
             let age = sample as f64 / rate;
-            let level = part.level(&mut restruck, NoteTime { age, released: None });
+            let level = part.level(&mut restruck, NoteTime { age, released: None }, SETTLED);
             let step = (level - last).abs();
             assert!(step <= most_step, "{} steps {step} at {age} after the restrike", entry.name);
             last = level;
@@ -111,7 +112,7 @@ fn assert_steps_no_more_than(envelope: &Data, most_step: f64, heard: NoteTime, r
     let mut last = 0.0;
     for sample in 0..(heard.age * rate) as usize {
         let age = sample as f64 / rate;
-        let level = part.level(&mut state, NoteTime { age, released: heard.released });
+        let level = part.level(&mut state, NoteTime { age, released: heard.released }, SETTLED);
         assert!(
             (level - last).abs() <= most_step,
             "{envelope:?} steps {} at {age}",

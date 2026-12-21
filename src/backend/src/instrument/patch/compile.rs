@@ -10,6 +10,7 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     AMP, EFFECTS, ENV1, ENV2, ENV3, LFOS, MATRIX, OSCILLATORS,
 };
+use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::{Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, PERCENT};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
@@ -78,13 +79,12 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
     // as a gate patched straight into an amp would, its edges rounded just enough never to click.
     let has_env1 = !matches!(envelopes[ENV1_PLACE], CompiledEnvelope::Off);
     let env1_to_amp = !sound.get(&DISCONNECT_AMP) && has_env1;
-    let env2_sweeps = env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0);
-    PartsVoice {
+    let mut voice = PartsVoice {
         oscillator,
         envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
         own_filter: sound.get(&FILTER_SHARING) == FilterSharing::PerNote,
-        reads_env2: env2_sweeps || matrix_reads_env2,
+        reads_env2: false,
         env2_to_filter,
         env1_to_amp,
         matrix_reads_env2,
@@ -108,7 +108,9 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
         last_pitch: None,
         newest: u64::MAX,
         random: Random::new(NOTES_SEED),
-    }
+    };
+    voice.reads_env2 = voice.env2_sweeps() || voice.matrix_reads_env2;
+    voice
 }
 
 /// What a drum's hits play through, after the hit stands in for the oscillators: a kit's through one filter and Amp
@@ -230,6 +232,7 @@ impl Patch {
             used: false,
             tail_left: 0,
             controls: ControlBank::compiled(&routes, rate),
+            edit_glide: EditGlide::settled(rate),
             tempo_coarse: 0.0,
             tempo: None,
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),

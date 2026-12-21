@@ -19,7 +19,7 @@ pub(crate) mod oversample;
 pub(crate) mod pitch_shifter;
 pub(crate) mod resample;
 pub(crate) mod saturation;
-pub(crate) mod smoother;
+pub mod smoother;
 pub mod stereo_chorus;
 pub(crate) mod svf;
 pub(crate) mod tape_transport;

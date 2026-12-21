@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The right channel of a stereo instrument, whose left channel is the patch's own buffer. A mono instrument has none.
 
+use llamatron_synthesis::dsp::smoother::EditGlide;
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::ChainInput;
@@ -52,11 +53,11 @@ impl RightChannel {
     }
 
     /// The chorus on both channels, then the shared filter on the right.
-    pub(super) fn finish(&mut self, modular: &PartsVoice, left: &mut [f32]) {
+    pub(super) fn finish(&mut self, modular: &PartsVoice, left: &mut [f32], edits: &EditGlide) {
         let right = &mut self.buffer[..left.len()];
         if let Some(chorus) = self.chorus.as_mut() {
             chorus.process(left, right);
         }
-        modular.filter_shared(&mut self.shared, right);
+        modular.filter_shared(&mut self.shared, right, edits);
     }
 }

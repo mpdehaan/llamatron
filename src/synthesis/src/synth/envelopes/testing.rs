@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 
 use super::*;
+use crate::dsp::smoother::SETTLED;
 use crate::dsp::MILLISECONDS_A_SECOND;
 
 pub(crate) const CHIP_TOP_LEVEL: i64 = 15;
@@ -26,7 +27,11 @@ pub(crate) fn play(
     let mut state = EnvelopeState::default();
     let levels: Vec<f64> = (0..(seconds * MILLISECONDS_A_SECOND) as usize)
         .map(|ms| {
-            part.level(&mut state, NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released })
+            part.level(
+                &mut state,
+                NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released },
+                SETTLED,
+            )
         })
         .collect();
     (levels, state.done)

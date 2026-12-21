@@ -57,6 +57,7 @@ mod tests {
 
     use super::*;
     use crate::constants::spec;
+    use crate::dsp::smoother::SETTLED;
     use crate::dsp::{MAX_VELOCITY, MILLISECONDS_A_SECOND};
     use crate::synth::envelopes::testing::spec;
     use crate::synth::envelopes::{compiled, EnvelopeMemory};
@@ -78,6 +79,7 @@ mod tests {
                     part.level(
                         &mut state,
                         NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released: None },
+                        SETTLED,
                     )
                 })
                 .fold(0.0_f64, f64::max)

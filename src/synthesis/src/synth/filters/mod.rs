@@ -40,6 +40,7 @@ use self::multimode::{CompiledMultimode, MultimodeFilter, MultimodeState};
 use crate::constants::{spec, tabs};
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
 use crate::synth::sound::PartType;
@@ -223,9 +224,10 @@ pub(crate) fn filter_layout<O: HasLayout>(
 pub struct CompiledFilter {
     pub(crate) kind: FilterType,
     pub(crate) mode: FilterMode,
-    pub(crate) cutoff: f64,
-    pub(crate) resonance: f64,
-    pub amount: f64,
+    /// Its Cutoff in hertz, its Resonance and its Env amount as shares, each gliding where an edit moves it.
+    pub(crate) cutoff: GlidingValue,
+    pub(crate) resonance: GlidingValue,
+    amount: GlidingValue,
     pub key_track: f64,
     pub(crate) push: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
@@ -248,11 +250,13 @@ pub struct FilterState {
     ladder: LadderState,
 }
 
-/// How far a sample's cutoff is moved, in octaves, and its resonance, as a share.
+/// How far a sample's cutoff is moved, in octaves, and its resonance, as a share; and how much of an edit's move the
+/// filter's settings have still to go.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FilterModulation {
     pub octaves: f64,
     pub resonance: f64,
+    pub edit_left: f64,
 }
 
 /// The cutoff in hertz and the resonance from 0 to 1 that a sample is filtered at.
@@ -344,9 +348,9 @@ impl CompiledFilter {
         CompiledFilter {
             kind,
             mode,
-            cutoff: own.cutoff,
-            resonance: common.resonance.clamp(0.0, 1.0),
-            amount: own.amount,
+            cutoff: GlidingValue::new(own.cutoff),
+            resonance: GlidingValue::new(common.resonance.clamp(0.0, 1.0)),
+            amount: GlidingValue::new(own.amount),
             key_track: common.key_track,
             push: (1.0 + common.drive * MOST_DRIVE) * push,
             ladder: CompiledLadder::new(common.drive, own.bass_compensation, own.poles),
@@ -356,12 +360,32 @@ impl CompiledFilter {
         }
     }
 
+    /// Glide its Cutoff, Resonance and Env amount from where the filter an edit replaces had them, with as much of that
+    /// edit's move left.
+    pub fn glide_from(&mut self, old: &CompiledFilter, left: f64) {
+        self.cutoff.glide_from(old.cutoff, left);
+        self.resonance.glide_from(old.resonance, left);
+        self.amount.glide_from(old.amount, left);
+    }
+
+    /// Its Env amount, with an edit's move left as given.
+    #[inline]
+    pub fn amount(&self, edit_left: f64) -> f64 {
+        self.amount.value(edit_left)
+    }
+
+    /// Whether Env 2 moves it through its Env amount, or glides from moving it.
+    pub fn is_swept(&self) -> bool {
+        !self.amount.is_zero()
+    }
+
     /// One sample through the filter, its coefficients worked out for it.
     #[inline]
     pub fn process(&self, state: &mut FilterState, input: f64, moves: FilterModulation) -> f64 {
+        let left = moves.edit_left;
         let tuned = CutoffAndResonance {
-            cutoff: self.cutoff * octaves_ratio(moves.octaves + self.fm * input),
-            resonance: (self.resonance + moves.resonance).clamp(0.0, 1.0),
+            cutoff: self.cutoff.value(left) * octaves_ratio(moves.octaves + self.fm * input),
+            resonance: (self.resonance.value(left) + moves.resonance).clamp(0.0, 1.0),
         };
         let rate = self.rate;
         let sample = FilterInput { input, rate };
@@ -444,7 +468,10 @@ mod tests {
             for place in 0..swept_for + dies_within + QUARTER_SECOND {
                 let sounds = place < swept_for;
                 let input = if sounds { saw(MEASURED_NOTE, 1.0, place) } else { 0.0 };
-                let moves = FilterModulation { octaves: 0.0, resonance: sine(hertz, half, place) };
+                let moves = FilterModulation {
+                    resonance: sine(hertz, half, place),
+                    ..FilterModulation::default()
+                };
                 let out = filter.process(&mut state, input, moves);
                 if place > swept_for + dies_within {
                     late = late.max(out.abs());

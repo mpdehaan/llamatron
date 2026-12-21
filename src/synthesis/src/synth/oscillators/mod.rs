@@ -49,6 +49,7 @@ use llamatron_strings::utils::pairs::lookup;
 use self::tables::{Tables, Waveform, TABLE_MASK, TABLE_SIZE};
 use crate::constants::{spec, tabs};
 use crate::dsp::one_pole::OnePoleHighpass;
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{
     blep, OCTAVE, SEMITONES_AN_OCTAVE, SHARE_BITS, SHARE_SHIFT, SPLITMIX_LAST,
@@ -159,7 +160,8 @@ pub struct OscillatorState {
 pub struct DetunedWave {
     waveform: Waveform,
     cents: f64,
-    level: f64,
+    /// Its Level, gliding where an edit moves it.
+    level: GlidingValue,
 }
 
 /// An oscillator type as its entry builds it.
@@ -599,6 +601,20 @@ impl CompiledOscillators {
         self.retune(state, pitch, Sweep::Restarts);
     }
 
+    /// Glide each setting that moves from where the oscillators an edit replaces had it, with as much of that edit's
+    /// move left: each of Basic's oscillators' Level, where both are Basic.
+    pub fn glide_from(&mut self, old: &CompiledOscillators, left: f64) {
+        if let (
+            CompiledOscillators::Basic { partials },
+            CompiledOscillators::Basic { partials: old_partials },
+        ) = (self, old)
+        {
+            for (partial, was) in partials.iter_mut().zip(old_partials) {
+                partial.level.glide_from(was.level, left);
+            }
+        }
+    }
+
     /// Ready a voice carried into this sound from another while it sounds: the read speeds it worked out from the old
     /// sound's tuning (Basic's Detune and Fine, Oh3's) are worked out again at its next sample, so that a voice holds
     /// nothing of a setting.
@@ -808,6 +824,8 @@ pub struct SampledNote {
     pub moves: OscillatorModulation,
     pub rate: f64,
     pub at: usize,
+    /// How much of an edit's move the oscillators' settings have still to go.
+    pub edit_left: f64,
 }
 
 impl SampledNote {
@@ -822,6 +840,7 @@ impl SampledNote {
             moves: OscillatorModulation::default(),
             rate: crate::dsp::testing::RATE,
             at: 0,
+            edit_left: crate::dsp::smoother::SETTLED,
         }
     }
     /// The same note, seconds into it.

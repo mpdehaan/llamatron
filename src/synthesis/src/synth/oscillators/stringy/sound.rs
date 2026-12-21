@@ -564,6 +564,7 @@ mod tests {
                     moves: OscillatorModulation::default(),
                     rate: RATE,
                     at: place - first,
+                    edit_left: crate::dsp::smoother::SETTLED,
                 };
                 let sampled = built.sample(&mut self.state, note);
                 self.out[place] = sampled.left;

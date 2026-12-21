@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
 
+use crate::dsp::smoother::GlidingValue;
 use crate::dsp::PERCENT;
 use crate::synth::envelopes::{
     CompiledEnvelope, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME, SILENT,
@@ -42,6 +43,15 @@ impl Stages {
     }
 }
 
+/// A moment of a held ADSR: how far into its note, in seconds, the level its attack rises from, and how much of an edit's
+/// move its Sustain has still to go.
+#[derive(Clone, Copy)]
+struct HeldAt {
+    age: f64,
+    from: f64,
+    edit_left: f64,
+}
+
 /// An envelope of the ADSR's sound from its stages, shaped as its type is.
 pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelope {
     let struck = shape == EnvelopeStages::Struck;
@@ -64,7 +74,7 @@ pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelop
         attack: stages.attack.max(SHORTEST_ATTACK),
         hold: stages.hold,
         decay,
-        sustain,
+        sustain: GlidingValue::new(sustain),
         release,
         snap: stages.snap,
         target,
@@ -74,27 +84,33 @@ pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelop
 }
 
 impl CompiledEnvelope {
-    pub(crate) fn adsr_level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn adsr_level(
+        &self,
+        state: &mut EnvelopeState,
+        note: NoteTime,
+        edit_left: f64,
+    ) -> f64 {
         let CompiledEnvelope::Adsr { release, struck, attack, .. } = self else {
             return 0.0;
         };
+        let from = state.start_level;
+        let held = |age: f64| self.held(HeldAt { age, from, edit_left });
         if *struck {
-            let level = self.held(note.age, state.start_level);
+            let level = held(note.age);
             if note.age > *attack && level < SILENT {
                 state.done = true;
             }
             return level;
         }
         let Some(released) = note.released else {
-            return self.held(note.age, state.start_level);
+            return held(note.age);
         };
-        let from =
-            *state.released_from.get_or_insert_with(|| self.held(released, state.start_level));
-        let since = note.age - released;
-        if since < 0.0 {
-            return self.held(note.age, state.start_level);
+        if note.age < released {
+            return held(note.age);
         }
-        let falling = from * (-since / release).exp();
+        let released_from = *state.released_from.get_or_insert_with(|| held(released));
+        let since = note.age - released;
+        let falling = released_from * (-since / release).exp();
         if falling < SILENT {
             state.done = true;
         }
@@ -103,11 +119,13 @@ impl CompiledEnvelope {
 
     /// The ADSR while its note is held: the attack from where it starts, the hold at the top, then the decay to the
     /// sustain.
-    pub(crate) fn held(&self, age: f64, from: f64) -> f64 {
+    fn held(&self, at: HeldAt) -> f64 {
         let CompiledEnvelope::Adsr { attack, hold, decay, sustain, snap, target, bend, .. } = self
         else {
             return 0.0;
         };
+        let HeldAt { age, from, edit_left } = at;
+        let sustain = sustain.value(edit_left);
         if age < *attack {
             let x = (age / attack).min(1.0);
             let rising = match (target, bend) {
