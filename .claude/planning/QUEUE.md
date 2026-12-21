@@ -11,7 +11,16 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 Then, for the next synth lane free: Grain made audible (SYN-184); Asheville's sub levels and sine waves (SYN-185);
 the Growl filter's defaults (SYN-180.8); the Growl oscillator's character (SYN-180.9), measured before and after;
 levels that follow how loud they sound (SYN-186); Mod Matrix routes dropped
-with the component they name (SYN-188).
+with the component they name (SYN-188). Then the chip oscillators (the user, 3732 A, every one approved): the table
+oscillators' level and bands (SYN-26), then SID closer to its chip (SYN-27), then Pocket closer to its chip (SYN-28),
+SID's Ring and synced triangle (SYN-90) and SID's envelope allocating nothing (SYN-100). Then the oscillators'
+character (SYN-96, the user: "lets put it in the queue"), each engine's values from its own notes and the general
+chapter (QUALITY_RESEARCH.md), never from Growl's; which engines beyond Basic and Oh3 it covers is asked first.
+
+When every synth item in this queue is done: a read-only research agent on Fable on where the synth code could share
+more, by common methods (possibly with parameters), structs and other changes, the different sounds kept (the user:
+"it seems that every synth is possibly very much doing its own thing. The different sounds are important, but this may
+cause maintaince headaches and code sprawl"); its findings come to the user as questions.
 
 Next for the window lane, after its speed items: a tab's top fields above its columns on every page (UX-72).
 
@@ -1323,7 +1332,7 @@ mockup.
 - SYN-31 Drone; SYN-111 Glitch2; SYN-115 Glitch3.
 - SYN-130 A phase distortion synth.
 - SYN-117 Kick; SYN-113 Harmonics; SYN-107 Bucket Brigade Delay.
-- SYN-108 The open low-pass gates and vactrols read.
+- SYN-108 The open vactrols read.
 - SYN-105 A wavefolder and a waveshaper; SYN-120 A wave multiplier; SYN-118 Better drive effects; SYN-119 Better amp models.
 - SYN-52 Bitcrush rebuilt as an 8-bit converter.
 - OTH-29 The declarative widget set: OTH-29.35, .30, .31, .23, .24, .26, .25, .27, .28, .32, .33, .29, .36, .37, .34.
@@ -1346,7 +1355,6 @@ mockup.
 - OTH-40 Checked writes and a lock-free sender; OTH-41 Dead code and comments.
 - OTH-42 Settings pages by field.
 - UX-1 New names without a dash.
-- SYN-26 The table oscillators' level and bands; SYN-27 SID closer to its chip; SYN-28 Pocket closer to its chip.
 - DEM-1 Engines and effects under each synth demo.
 - SYN-6 Figures; SYN-7 MultiLFO; SYN-5 Snail's faster mode; SYN-2 New-instrument choices
    (mockup).
@@ -1385,13 +1393,10 @@ When a question waits on the user, do synth work that needs no mockup.
 - SYN-72 The Mod Matrix names each destination by its block.
 - Each file's More Ideas section, in the order it stands, alongside the work above where an idea fits it.
 - OTH-6 The documents' third concise pass, last of all.
-- SYN-100 The 1982 chip's envelope allocating nothing; SYN-81 The drums at a high rate; SYN-83 The Diode's
-  nonlinear circuit; SYN-84 Asheville's mixer, Ring and Feedback; SYN-89 Bitcrush rounding at the tick; SYN-90 The 1982
-  chip's Ring and synced triangle; SYN-92 Smooth controls; SYN-93 The Ladder at 16x when
-  driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-96 The oscillators'
-  character; SYN-97 The low-pass gate's own filter; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
+- SYN-81 The drums at a high rate; SYN-83 The Diode's nonlinear circuit; SYN-84 Asheville's mixer, Ring and Feedback;
+  SYN-89 Bitcrush rounding at the tick; SYN-92 Smooth controls; SYN-93 The Ladder at 16x when
+  driven; SYN-94 Oversampling from what can be reached; SYN-95 A cleaner band-limited step; SYN-98 The tone control's circuit; SYN-99 The bucket brigade's
   short delays.
-- OTH-31 The development tools in Rust.
 - UX-68 The play head in a preview pattern.
 - SYN-71 New filter characters.
 - SYN-125 A noise synth of two oscillators that write each other's tune.
