@@ -22,21 +22,24 @@ const SILENT_DECIBELS: f64 = -100.0;
 
 /// The steady level, as a share of full scale in percent, at most 0.1 %.
 const MOST_STEADY_PERCENT: f64 = 0.1;
-/// The energy under 10 Hz at least 50 dB under the whole (3651 A).
+/// The energy under 10 Hz at least 50 dB under the whole (3651 A), read in windows a quarter of a window apart, so
+/// that every moment is weighed within 1.4 dB of the most a window weighs it.
 const SUBSONIC_HERTZ: f64 = 10.0;
 const MOST_SUBSONIC_DECIBELS: f64 = -50.0;
+const SUBSONIC_WINDOWS_APART: f64 = 0.25;
 /// The loudest point between the samples, read four times as finely, at most -1 dB of full scale.
 const MOST_TRUE_PEAK_DECIBELS: f64 = -1.0;
-/// Under 100 Hz, no more than 10 s on end over -10 dBFS; over 8 kHz, no more than 10 s on end over -18 dBFS; over 18 kHz,
-/// always under -50 dBFS: each read in windows of 3 s, half a window apart.
+/// Under 100 Hz, no more than 10 s on end over -10 dBFS; over 8 kHz, no more than 10 s on end over -18 dBFS; over 20 kHz,
+/// where nobody hears, always under -50 dBFS: each read in windows of 3 s, half a window apart.
 const BASS_HERTZ: f64 = 100.0;
 const LOUDEST_BASS_DECIBELS: f64 = -10.0;
 const TREBLE_HERTZ: f64 = 8000.0;
 const LOUDEST_TREBLE_DECIBELS: f64 = -18.0;
 const MOST_SUSTAINED_SECONDS: f64 = 10.0;
-const ULTRASONIC_HERTZ: f64 = 18000.0;
+const ULTRASONIC_HERTZ: f64 = 20000.0;
 const MOST_ULTRASONIC_DECIBELS: f64 = -50.0;
 const WINDOW_SECONDS: f64 = 3.0;
+const BAND_WINDOWS_APART: f64 = HALF;
 /// A tail falls at least 60 dB under the sound's loudest (the common measure of a reverb's tail), each level read over
 /// 50 ms.
 const MOST_TAIL_DECIBELS: f64 = -60.0;
@@ -62,7 +65,7 @@ pub enum SpeakerLimit {
     SustainedBass,
     /// The seconds the treble over 8 kHz stays over -18 dBFS.
     SustainedTreble,
-    /// The loudest level over 18 kHz in any window, in dBFS.
+    /// The loudest level over 20 kHz in any window, in dBFS.
     Ultrasonic,
     /// A tail: the level of a side's last 50 ms against its loudest 50 ms, in decibels.
     Tail,
@@ -88,16 +91,18 @@ impl SpeakerLimit {
             SpeakerLimit::Subsonic => subsonic_decibels(side, rate),
             SpeakerLimit::TruePeak => level_decibels(true_peak(side)),
             SpeakerLimit::SustainedBass => seconds_over(
-                &windowed_levels(side, rate, Band::Below(BASS_HERTZ)),
+                &windowed_levels(side, rate, Band::Below(BASS_HERTZ), BAND_WINDOWS_APART),
                 LOUDEST_BASS_DECIBELS,
             ),
             SpeakerLimit::SustainedTreble => seconds_over(
-                &windowed_levels(side, rate, Band::Above(TREBLE_HERTZ)),
+                &windowed_levels(side, rate, Band::Above(TREBLE_HERTZ), BAND_WINDOWS_APART),
                 LOUDEST_TREBLE_DECIBELS,
             ),
-            SpeakerLimit::Ultrasonic => windowed_levels(side, rate, Band::Above(ULTRASONIC_HERTZ))
-                .into_iter()
-                .fold(f64::NEG_INFINITY, f64::max),
+            SpeakerLimit::Ultrasonic => {
+                windowed_levels(side, rate, Band::Above(ULTRASONIC_HERTZ), BAND_WINDOWS_APART)
+                    .into_iter()
+                    .fold(f64::NEG_INFINITY, f64::max)
+            }
             SpeakerLimit::Tail => tail_decibels(side, rate),
         }
     }
@@ -127,19 +132,33 @@ fn steady_percent(side: &[f32]) -> f64 {
     PERCENT * (sum / side.len().max(1) as f64).abs()
 }
 
-/// A side's energy under 10 Hz, its steady level left out, against all of it, in decibels; silence has none.
+/// A side's energy under 10 Hz, its steady level left out, at its loudest against the whole at its loudest, in
+/// decibels; silence has none. Each is read in windows of 3 s, a quarter of a window apart, over the side with half a
+/// window of the silence it starts from before it, so that its first seconds stand at the middle of a window, weighed
+/// as every other moment is: a note's start, where a filter or a high pass settles, is read as the steady sound is.
+/// Its last seconds are left to fall away through the window, as the place where the reading stops and not where the
+/// sound does.
 fn subsonic_decibels(side: &[f32], rate: f64) -> f64 {
     let squares: f64 = side.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum();
     let rms = (squares / side.len().max(1) as f64).sqrt();
     if level_decibels(rms) < SILENT_DECIBELS {
         return f64::NEG_INFINITY;
     }
-    below_decibels(side, rate, SUBSONIC_HERTZ)
+    let silence_before = vec![0.0; (WINDOW_SECONDS * HALF * rate) as usize];
+    let padded: Vec<f32> = [silence_before.as_slice(), side].concat();
+    let loudest = |band: Band| {
+        windowed_levels(&padded, rate, band, SUBSONIC_WINDOWS_APART)
+            .into_iter()
+            .fold(f64::NEG_INFINITY, f64::max)
+    };
+    loudest(Band::Below(SUBSONIC_HERTZ)) - loudest(Band::Above(0.0))
 }
 
 /// The energy of a sound below a frequency, its steady level left out, against all of it, in decibels: the sound read
 /// whole through a raised-cosine window, so that neither its first sample nor its last, where it starts and stops
-/// abruptly, spreads energy over the low bins that the sound does not hold.
+/// abruptly, spreads energy over the low bins that the sound does not hold: for a stretch cut from a settled sound,
+/// whose cut edges are not the sound's, as a filter's tests read it.
+#[cfg(test)]
 pub(crate) fn below_decibels(samples: &[f32], rate: f64, top_hertz: f64) -> f64 {
     let length = samples.len() as f64;
     let mut bins: Vec<Complex<f64>> = samples
@@ -218,12 +237,12 @@ impl Band {
     }
 }
 
-/// The level of a band in each window of a side, in dBFS: windows of 3 s, half a window apart, each read through a
-/// raised-cosine window, a short side read as one window padded with silence.
-fn windowed_levels(side: &[f32], rate: f64, band: Band) -> Vec<f64> {
+/// The level of a band in each window of a side, in dBFS: windows of 3 s, a share of a window apart, each read through
+/// a raised-cosine window, a short side read as one window padded with silence.
+fn windowed_levels(side: &[f32], rate: f64, band: Band, apart: f64) -> Vec<f64> {
     let length = (WINDOW_SECONDS * rate) as usize;
-    let hop = length / 2;
-    let starts = (0..side.len().saturating_sub(length).max(1)).step_by(hop);
+    let hop = ((length as f64 * apart) as usize).max(1);
+    let starts = (0..=side.len().saturating_sub(length)).step_by(hop);
     let shape: Vec<f64> =
         (0..length).map(|place| HALF - HALF * (TAU * place as f64 / length as f64).cos()).collect();
     let shape_power: f64 = shape.iter().map(|weight| weight * weight).sum();
@@ -256,7 +275,7 @@ fn seconds_over(levels: &[f64], loudest: f64) -> f64 {
     });
     match longest {
         0 => 0.0,
-        windows => (windows - 1) as f64 * WINDOW_SECONDS * HALF + WINDOW_SECONDS,
+        windows => (windows - 1) as f64 * WINDOW_SECONDS * BAND_WINDOWS_APART + WINDOW_SECONDS,
     }
 }
 
@@ -331,11 +350,37 @@ mod tests {
         assert_eq!(SpeakerLimit::Subsonic.breach(&silence, RATE), None);
     }
 
+    /// One cycle of 4 Hz in the first quarter second of a 60 Hz tone 10 s long, as a filter settling at a note's start
+    /// gives, is read past the limit, and within 3 dB of the same cycle 5 s in.
+    #[test]
+    fn energy_under_ten_hertz_at_a_sounds_start_is_read_as_in_its_middle() {
+        let (low, tone, level, bump_level) = (4.0, 60.0, 0.25, 0.05);
+        let (seconds, middle_second, near) = (10, 5, 3.0);
+        let middle = middle_second * SECOND;
+        let cycle = (RATE / low) as usize;
+        let with_bump = |from: usize| -> Vec<f32> {
+            (0..seconds * SECOND)
+                .map(|place| {
+                    let bump = if (from..from + cycle).contains(&place) {
+                        sine(low, bump_level, place - from)
+                    } else {
+                        0.0
+                    };
+                    (sine(tone, level, place) + bump) as f32
+                })
+                .collect()
+        };
+        let at_start = SpeakerLimit::Subsonic.measure(&with_bump(0), RATE);
+        let in_middle = SpeakerLimit::Subsonic.measure(&with_bump(middle), RATE);
+        assert!(at_start > SpeakerLimit::Subsonic.most(), "{at_start}");
+        assert!((at_start - in_middle).abs() < near, "{at_start} against {in_middle}");
+    }
+
     /// A 50 Hz sine at half of full scale, -9 dBFS, held for 15 s is bass over -10 dBFS for longer than 10 s, and a
-    /// 20 kHz sine at a tenth of full scale held for 4 s reads -23 dBFS over 18 kHz, under the treble's -18 dBFS.
+    /// 21 kHz sine at a tenth of full scale held for 4 s reads -23 dBFS over 20 kHz, under the treble's -18 dBFS.
     #[test]
     fn bands_are_read_by_their_level_and_how_long_it_lasts() {
-        let (bass, loud, seconds, high, quiet, near) = (50.0, 0.5, 15, 20000.0, 0.1, 0.5);
+        let (bass, loud, seconds, high, quiet, near) = (50.0, 0.5, 15, 21000.0, 0.1, 0.5);
         let bright_seconds = 4;
         let held: Vec<f32> =
             (0..seconds * SECOND).map(|place| sine(bass, loud, place) as f32).collect();
