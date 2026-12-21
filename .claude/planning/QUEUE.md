@@ -11,7 +11,10 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 Now, in lanes: the legend back in the glass (3621 A, 3622 A), then Growl's edge (SYN-180.5); Drone's grit and
 Parameter drift (SYN-31.20, 31.21); a fresh play seed for every play (3630 A). Next: Home by position on the page (the
 user: on an instrument page's Wave, Home goes to Track); live edits heard at once, starting with MIDI keys on the
-instrument page (SYN-182); Global settings with Audition velocity (GLOBAL-1); Growl made cheaper (SYN-180.6); the Growl oscillator type, its research first (SYN-180.1); Drone's
+instrument page (SYN-182); Global settings with Audition velocity (GLOBAL-1); Drone's Growl band at 4 times (SYN-180.6, 3664 A); the Growl oscillator type, its research first (SYN-180.1); the speed of the drawings' and pages' remaining items,
+the port's items N left, and the session audit's leftovers (SA), in that order; the speaker safety work (SAFE-1); the
+duplication review's plan (DUP below); the scene view (SV, the wiring plan's step 28; its code in scene_notes.rs and
+heard_chords.rs is kept for it, 3670 B); Drone's
 feedback, then its machine, each heard first (SYN-31.14); the Chorus's Quick, Shimmer, Dimensional and the Ensemble's
 lines, each heard first (SYN-106.5), then the Ultrasawrus's chorus moved onto them (SYN-106.3). Waiting on the user:
 Tab or PgUp/PgDn for tabs on pages of fields (not to be built until asked); clearing the deleted branches' commits
@@ -862,17 +865,17 @@ anew. Build on the next free lane, in the research's steps: the cell's law in ph
 the dose, the exact hyperbola), one law for every lighting, the resistance curve's series floor, then the gate's own
 circuit (P7); each measured against its source, heard through sound_spec, its cost timed.
 
-### N. The port's items not yet working (a read-only scan of 2026-12-19; the rest of the old list is built), right after the bug fixes (the user)
-Each run checks its item against the code first; "unchecked" ones may be built already.
-1. A test that [ and ] step through the bar lengths a generator's Every offers (Over's is built).
-2. Labels that read as raw text, one test over every registry (Multitap's are fixed; the rest unchecked).
-3. The sound picker heard as its cursor moves (today `L` must be pressed for each sound); the gaps between a sound
-   tab's rows (unchecked).
-4. The window title "llamatron" from a named constant (1501 C; unchecked).
-5. A scale's page with its pickers (step 22; the keyboard is built, the pickers unchecked).
+### N. What the text UI did that the window does not (a read-only scan of 2026-12-19, not the user's requests)
+None of these is built until the user says yes to it; the key audit (3269) and the demos (EX33) are the user's own.
+Checked against main at 3656fd541 (scratch/reviews/landed_check.md): 1 (fe37ec5e7) and 4 (fc5d86e9c) are built.
+2. Labels that read as raw text, one test over every registry: today's test (fa6a84ea0) checks only unfilled
+   templates on tracks' pages; it must walk each registry and catch file keys shown as labels.
+5. A scale's page with its pickers: Root and Kind open as plain pickers; their declared grouped layouts (root_keyboard,
+   kind_pages, the GM sounds' groups) are read only by legacy/; build them and a window test that opens each.
 6. Reconfigure (step 23): the text UI's Reconfiguration picker has no match in the window; bring the user what it
    offered before building, since Details and the S and O keys now cover part of it.
-7. A MIDI file dropped on the window opens it in Import MIDI (step 26; today a drop opens only a set file).
+7. A MIDI file dropped on the window opens it in Import MIDI (step 26; today a drop goes to open_set_file; the
+   session's offer_import can serve it).
 8. Step 31: the zoom and the sidebar's width remembered between runs; the startup and shutdown sounds (silent in every
    test); the audit of keys (a table of every key beside the window's action).
 Built and removed (2026-12-19): modulators, Preview pattern, the generators' editors (21), a groove's cells, the
@@ -884,17 +887,33 @@ Offsets and Arpeggio strips, Help wider and sorted; 29 (visualizers) dropped by 
    examples still use "More Generators", and why.
 
 ### Speed of the drawings (the user: "make them exceptionally fast, this feeling amazing is important")
-From scratch/reviews/drawing_speed.md, one item a run on the lane named "lane", each measured before and after with
-its scratch/perf tools: 1 the play head's glow (building, run 180); 2 the command context built once per input, the
-roll laid out only when its page cache's key changes; 3 hearing a note without copying the whole set twice; 4 a cursor
-move sending only what changed; 5 the pointer's hover without a probe element; 6 a Grid click finding its cell without
-redrawing every step; 7 playing asking a new description only when a lit thing changes. Every other page
-(scratch/reviews/page_speed.md, its tools in scratch/perf/pages/), shared with 2 and 4 above: the command context once
-per input and the menu items set only when changed; the cursor out of the page cache's key where a look does not read
-it, sent as its own part; the tallest tab's height stored per set revision; a Choice field's list of choices not sent;
-the page fitting rows only when their items or cursor change; the Instrument side answering from declared tab names;
-Arrange's place read from the cursor; the sidebar's cursor and foot as their own parts. Shared causes first, then each
-page's own.
+From scratch/reviews/drawing_speed.md and page_speed.md (their tools in scratch/perf/), each measured before and
+after. Built (scratch/reviews/landed_check.md): the play head's glow (b4e9edea7), the command context once per input
+and the menu items set only when changed (b9d193d74), a new description only when a lit thing changes (46dcf5484).
+Left, shared causes first: the roll laid out only when its page cache's key changes (lay_out_roll runs on every
+description); hearing a note without copying the set and writing it to data and back (preview.rs); a cursor move
+sending only what changed, the cursor out of the page cache's key (UiShownVisit) as its own part; the pointer's hover
+without a probe element (room.ts characterSize); a Grid click finding its cell without redrawing every step
+(view_on_cell); the tallest tab's height stored per set revision (details.rs; timed first, since 38077d635's search of
+every combination made each build costlier); a Choice field's choices not sent; the page fitting rows only when their
+items or cursor change (useFittedRow); the Instrument side answering from declared tab names (shows_instrument_side);
+Arrange's place read from the cursor (arrange_place); the sidebar's cursor and foot as their own parts.
+
+### DUP. The duplication review's fixes (scratch/reviews/duplication_review.md, F1 to F38, proposals 1 to 12; 3666 A)
+One refactoring plan in the review's order, the safe ones first: one route builder and one "can it sound" question in
+playback (no behavior change); a test of F31 (two generators of different kinds sharing a name); one table of General
+MIDI sounds and shared genre tables. Each larger fix's design brought to the user first; every fix lands with every
+export unchanged. First of the larger ones, a read-only measurement whether FluidSynth can give each track its own
+player (its library, memory and cost, the crash two songs at once cause, wav.rs:22), before any design for its second
+path (3667 A). One field-input handler in the session serving pages and dialogs alike, every field one object whatever
+holds it, the window deciding nothing of what keys do to a field (3669 A, the user: "They should use the same field
+objects"). Scene View's code is kept (3670 B).
+
+### SA. The session audit's leftovers (scratch/reviews/session_audit.md; its six moves have commits)
+Where the cursor goes after an outcome, worked out today by the window describing the page (prompts.rs focus), into
+the session; CommandHost and the sidebar row read back from the description (list_row_item) gone; the window's
+page_item pass-through removed; the file chooser waiting as one more kind of prompt, not its own `choosing` field
+beside PromptState (5c72d2482 left two waiting mechanisms).
 
 ### LCD. The graphic LCD glass (1542 A): part of the port, right before the song wizard
 Credits (the user, 2026-12-17): once the open non-LCD lanes finish fully (Fades on lane3; the speed item running on
