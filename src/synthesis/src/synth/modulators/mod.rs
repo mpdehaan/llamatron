@@ -32,6 +32,7 @@ use self::lfo::LfoModulator;
 use self::snail::{Snail, SnailModulator, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::constants::{spec, tabs};
 use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
+use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE, UNSEEDED};
 use crate::registry::{self, Registered, RegisteredChoice};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
@@ -121,6 +122,9 @@ pub struct LfoBank {
     /// routes read.
     weight_routes: Vec<WeightRoute>,
     snail_last: [[f64; OUTPUT_COUNT]; LFO_COUNT],
+    /// What the newest note's routes move each Snail's weightings by, gliding a sample at a time to what its last chunk
+    /// left, so that a note's move, worked out once a chunk, never steps a weighting.
+    noted_glides: [[Smoother; WEIGHTED_COUNT]; LFO_COUNT],
     held: Vec<f64>,
     pub now: Vec<Vec<f64>>,
     /// The Mod Matrix's routes that move an LFO's rate by other LFOs, or by itself, and what each LFO gave the sample
@@ -321,6 +325,7 @@ impl LfoBank {
             snail_now,
             weight_routes: Vec::new(),
             snail_last: [[0.0; OUTPUT_COUNT]; LFO_COUNT],
+            noted_glides: [[Smoother::at(0.0, GLIDE_SECONDS, rate); WEIGHTED_COUNT]; LFO_COUNT],
             held,
             now: (0..LFO_COUNT).map(|_| vec![0.0; MOST_FRAMES]).collect(),
             rate_routes: Vec::new(),
@@ -393,6 +398,7 @@ impl LfoBank {
         }
         self.last = from.last;
         self.snail_last = from.snail_last;
+        self.noted_glides = from.noted_glides;
         self.players = from.players;
         self.stopped = from.stopped;
     }
@@ -525,7 +531,7 @@ impl LfoBank {
 
     /// Work out a part of the chunk of the Snails, a sample at a time, every Snail together: each weighting moved by
     /// what its routes read, an LFO's value at the sample or a Snail's output at the sample before, so that the order of
-    /// the slots never matters.
+    /// the slots never matters, and by the newest note's move gliding there.
     fn advance_snails(
         &mut self,
         part: Range<usize>,
@@ -533,7 +539,12 @@ impl LfoBank {
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
         let seconds = 1.0 / self.rate;
-        let LfoBank { snails, snail_now, weight_routes, snail_last, now, .. } = self;
+        let LfoBank { snails, snail_now, weight_routes, snail_last, noted_glides, now, .. } = self;
+        for (glides, moves) in noted_glides.iter_mut().zip(noted) {
+            for (glide, by) in glides.iter_mut().zip(moves) {
+                glide.set_target(*by);
+            }
+        }
         let read = |source: BankSource, sample: usize, last: &[[f64; OUTPUT_COUNT]; LFO_COUNT]| {
             match source {
                 BankSource::Lfo(place) => now[place][sample],
@@ -542,7 +553,12 @@ impl LfoBank {
             }
         };
         for sample in part {
-            let mut moved = *noted;
+            let mut moved = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
+            for (glides, now_moved) in noted_glides.iter_mut().zip(moved.iter_mut()) {
+                for (glide, by) in glides.iter_mut().zip(now_moved.iter_mut()) {
+                    *by = glide.next_value();
+                }
+            }
             for route in weight_routes.iter() {
                 let WeightRoute { route, slot, circuit } = route;
                 let mut value = read(route.source, sample, snail_last) * route.reach + route.offset;

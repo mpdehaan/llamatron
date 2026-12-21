@@ -214,6 +214,31 @@ fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
     assert_ne!(slow_y(&[]), slow_y(&[route]));
 }
 
+/// What the newest note's routes move a Snail's weighting by, worked out once a chunk, glides into the Snail over about
+/// 10 ms rather than stepping at the chunk's start: a sample after the move it has gone under a hundredth of the way,
+/// about two thirds by 10 ms; and the bank an edit makes goes on from where the glide stood.
+#[test]
+fn a_snails_weighting_moved_by_the_newest_note_glides_there() {
+    let specs = [Data::Map(vec![(spec::TYPE.into(), spec::SNAIL.into())])];
+    let mut bank = LfoBank::compiled(&specs, RATE);
+    let (unmoved, moved_by) = ([[0.0; WEIGHTED_COUNT]; LFO_COUNT], 1.0);
+    let mut noted = unmoved;
+    noted[0][0] = moved_by;
+    bank.advance(0..MOST_FRAMES, &no_controls(), &unmoved);
+    bank.advance(0..1, &no_controls(), &noted);
+    let after_a_sample = bank.noted_glides[0][0].value();
+    let (hardly_begun, near) = (0.01, 0.1);
+    assert!(after_a_sample > 0.0 && after_a_sample < hardly_begun * moved_by, "{after_a_sample}");
+    let glide_time = (GLIDE_SECONDS * RATE) as usize;
+    bank.advance(1..glide_time, &no_controls(), &noted);
+    let one_time_constant = 1.0 - (-1.0f64).exp();
+    let by_the_glide = bank.noted_glides[0][0].value();
+    assert!((by_the_glide - one_time_constant * moved_by).abs() < near, "{by_the_glide}");
+    let mut edited = LfoBank::compiled(&specs, RATE);
+    edited.carry(&bank);
+    assert_eq!(edited.noted_glides[0][0].value(), by_the_glide);
+}
+
 #[test]
 fn every_modulator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
     for entry in REGISTRY {
