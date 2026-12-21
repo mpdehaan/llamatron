@@ -17,7 +17,7 @@ use llamatron_core::editing::setting::Setting;
 pub(crate) use self::sound::*;
 use super::{
     built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -102,6 +102,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Chords,
     suggested_range: Some(0..=115),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     gain_decibels: -1.2,

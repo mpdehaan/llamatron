@@ -37,7 +37,7 @@ use self::settings::{
     PitchSource, SpeechGrain, SpeechMode, SpeechOscillators, SpeechVoice, VoiceSource,
 };
 use super::{
-    offers, tuned, type_move, Aliasing, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony,
+    offers, tuned, type_move, Aliasing, CompiledOscillators, Tracking, GlideSupport, OscillatorEntry, Polyphony,
     Suitability, OSCILLATORS_TYPE,
 };
 use crate::constants::spec;
@@ -245,6 +245,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Speech,
     suggested_range: None,
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::PitchGlide,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 16.91,

@@ -26,7 +26,7 @@ use self::settings::{
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -226,8 +226,10 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::DroneOscillators>(),
     plays: Polyphony::OneVoice,
     range: Suitability::Any,
-    suggested_range: Some(29..=127),
-    aliasing: Aliasing::Avoided,
+    suggested_range: Some(29..=107),
+    // The energy its notes carry under them is the instrument's own sound (8010 A).
+    aliasing: Aliasing::OwnSound,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     gain_decibels: 2.3,

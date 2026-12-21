@@ -16,7 +16,7 @@ use self::settings::{Driver, GlitchTone};
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -68,6 +68,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     suggested_range: Some(0..=127),
     // Its aliasing is the instrument's own sound (3863 A).
     aliasing: Aliasing::OwnSound,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: -2.5,

@@ -11,7 +11,9 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::dsp::testing::note_readings::NoteSpectrum;
 use llamatron_synthesis::dsp::testing::{decibels, rms};
-use llamatron_synthesis::synth::oscillators::{self, frequency_of, Aliasing, OscillatorEntry};
+use llamatron_synthesis::synth::oscillators::{
+    self, frequency_of, Aliasing, OscillatorEntry, Tracking,
+};
 use llamatron_tests::sounds::sent_spec;
 
 use crate::synths::testing::{first_note, instrument, map_on_threads, sound, typed, CHUNK, RATE};
@@ -87,12 +89,24 @@ fn failures(entry: &OscillatorEntry) -> Vec<String> {
     let name = entry.name;
     let mut failures: Vec<String> =
         level_jumps(&notes).into_iter().map(|line| format!("{name}: {line}")).collect();
-    failures.extend(middle_tuning(&notes).map(|line| format!("{name}: {line}")));
-    if entry.aliasing == Aliasing::Avoided {
+    if is_tuning_held(entry) {
+        failures.extend(middle_tuning(&notes).map(|line| format!("{name}: {line}")));
+    }
+    if is_folding_held(entry) {
         failures.extend(folded(&notes).into_iter().map(|line| format!("{name}: {line}")));
     }
     failures.extend(outside_pitch_limits(&notes).into_iter().map(|line| format!("{name}: {line}")));
     failures
+}
+
+/// Whether an engine's middle tuning is held: where its tracking is not its own sound.
+fn is_tuning_held(entry: &OscillatorEntry) -> bool {
+    entry.tracking == Tracking::Exact
+}
+
+/// Whether the energy folded under an engine's notes is held: where its aliasing is not its own sound.
+fn is_folding_held(entry: &OscillatorEntry) -> bool {
+    entry.aliasing == Aliasing::Avoided
 }
 
 /// Each pair of neighboring notes whose levels differ by more than 3 dB.
@@ -142,8 +156,8 @@ fn outside_pitch_limits(notes: &[NoteReading]) -> Vec<String> {
 }
 
 /// Every engine, walked from its registry, at its defaults, plays every note of its suggested range a quarter second
-/// each: no two neighboring notes more than 3 dB apart in level, its middle tuning within 5 cents over C2 to C8,
-/// nothing folded back under a note louder than -40 dB of the whole unless its aliasing is its own sound, and every
+/// each: no two neighboring notes more than 3 dB apart in level, its middle tuning within 5 cents over C2 to C8 unless
+/// its tracking is its own sound, nothing folded back under a note louder than -40 dB of the whole unless its aliasing is its own sound, and every
 /// note's strongest frequency within the pitch limits. The engines are shared among threads, a share a core.
 #[test]
 fn every_engine_plays_every_note_of_its_suggested_range_evenly_and_in_tune() {

@@ -19,6 +19,7 @@ use llamatron_strings::{errors, marks, synths};
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability,
+    Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -92,6 +93,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     suggested_range: Some(0..=120),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: -5.5,

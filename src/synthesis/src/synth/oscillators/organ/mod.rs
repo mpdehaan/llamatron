@@ -21,7 +21,7 @@ pub use self::sound::KeysDown;
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
@@ -133,8 +133,9 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     editor: SavedObjectAccess::of::<settings::OrganOscillators>(),
     plays: Polyphony::Keys,
     range: Suitability::Chords,
-    suggested_range: Some(0..=127),
+    suggested_range: Some(0..=119),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),
     gain_decibels: -0.5,

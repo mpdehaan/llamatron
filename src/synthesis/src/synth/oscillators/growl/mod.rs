@@ -24,7 +24,7 @@ pub(crate) use self::sound::*;
 use self::wave::GrowlWave;
 use super::{
     built, offers, text as shared, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry,
-    Polyphony, Suitability, FOOTAGES, NOTE_FOOTAGE,
+    Polyphony, Suitability, Tracking, FOOTAGES, NOTE_FOOTAGE,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -118,6 +118,8 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     suggested_range: Some(0..=119),
     aliasing: Aliasing::Avoided,
+    // Its tracking, sharp at the bottom and flat at the top, is the instrument's own sound (3648 A, 8008).
+    tracking: Tracking::OwnSound,
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: -0.7,

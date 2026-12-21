@@ -17,7 +17,7 @@ use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
 use super::{
     detuning, offers, text as shared, untuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -73,6 +73,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     suggested_range: Some(0..=120),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
     part_config: Some(&part_config::PART_CONFIG),
     gain_decibels: -3.8,

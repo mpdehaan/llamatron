@@ -21,7 +21,7 @@ pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
 use super::{
     built, offers, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::sound::settings::MAX_VOICES;
@@ -84,6 +84,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     suggested_range: Some(0..=118),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 0.3,

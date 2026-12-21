@@ -8,7 +8,7 @@ with nothing else written. Its rough edges are its own: each cycle of each
 oscillator comes out a little different, the dirt tears at the band, and
 every setting strays slightly over time.
 
-Drone's suggested range, the notes it is made for, is F1 to G9. Notes
+Drone's suggested range, the notes it is made for, is F1 to B7. Notes
 outside it also play.
 
 Its Mode is Drone, the only mode so far. Drone plays one note at a time. Its

@@ -18,7 +18,7 @@ use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
 use super::{
     built, offers, tuned, type_move, Aliasing, GlideSupport, OscillatorEntry, Polyphony,
-    Suitability,
+    Suitability, Tracking,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
@@ -97,6 +97,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Chords,
     suggested_range: Some(31..=126),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
     part_config: Some(&PART_CONFIG),
     gain_decibels: -1.7,

@@ -334,11 +334,11 @@ impl Suitability {
 }
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, the notes it is made for and whether its aliasing is its own sound, whether it offers Glide,
-/// its part config: the whole sound an instrument starts with when it plays the type, for the first type of a family,
-/// and for any other what it starts on over its family's, such as its own Voices; and its gain in decibels, which
-/// brings it at its defaults to the loudness of the General MIDI piano playing the same notes (the user's level match,
-/// 1495 B).
+/// where it sounds best, the notes it is made for, whether its aliasing and whether its tracking is its own sound,
+/// whether it offers Glide, its part config: the whole sound an instrument starts with when it plays the type, for the
+/// first type of a family, and for any other what it starts on over its family's, such as its own Voices; and its gain
+/// in decibels, which brings it at its defaults to the loudness of the General MIDI piano playing the same notes (the
+/// user's level match, 1495 B).
 pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
@@ -351,6 +351,7 @@ pub struct OscillatorEntry {
     /// outside it play as well. None for a drum's or a kit's, which play hits.
     pub suggested_range: Option<RangeInclusive<u8>>,
     pub aliasing: Aliasing,
+    pub tracking: Tracking,
     pub(crate) glide: GlideSupport,
     pub(crate) part_config: Option<&'static PartConfig>,
     pub(crate) gain_decibels: f64,
@@ -361,6 +362,14 @@ pub struct OscillatorEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Aliasing {
     Avoided,
+    OwnSound,
+}
+
+/// Whether a type plays each note at its equal-tempered frequency, or its tracking strays from it as the instrument's
+/// own sound, on purpose, as Growl's runs sharp at the bottom and flat at the top.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tracking {
+    Exact,
     OwnSound,
 }
 

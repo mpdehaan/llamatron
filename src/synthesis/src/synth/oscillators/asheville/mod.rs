@@ -20,7 +20,7 @@ use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
 use super::{
     built, text as shared, tuned, Aliasing, GlideSupport, OscillatorEntry, Polyphony, Suitability,
-    FOOTAGES,
+    Tracking, FOOTAGES,
 };
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
@@ -201,6 +201,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     suggested_range: Some(0..=127),
     aliasing: Aliasing::Avoided,
+    tracking: Tracking::Exact,
     glide: GlideSupport::Offered,
     part_config: Some(&super::ONE_VOICE),
     gain_decibels: 4.9,

@@ -4,7 +4,7 @@ Organ is the tonewheel organ, for gospel and rock chords, jazz comping and
 soul pads. Its nine drawbars mix the harmonics of each key, as an organist
 pulls them out and pushes them in while playing.
 
-Organ's suggested range, the notes it is made for, is C-1 to G9. Notes
+Organ's suggested range, the notes it is made for, is C-1 to B8. Notes
 outside it also play.
 
 ![Organ on the Oscillators tab, with its nine drawbars and Percussion](../../screenshots/osc_organ.png)
