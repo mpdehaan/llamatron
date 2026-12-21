@@ -28,7 +28,7 @@ use std::ops::Range;
 
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::{
-    PlaySeed, Random, CENTS_A_SEMITONE, MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
+    PlaySeed, Random, CENTS_A_SEMITONE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE,
 };
 use llamatron_synthesis::effects::chain::EffectChain;
 use llamatron_synthesis::effects::knobs::UNMOVED;
@@ -38,6 +38,7 @@ use llamatron_synthesis::synth::envelopes::{
 };
 use llamatron_synthesis::synth::filters::{FilterModulation, ENVELOPE_OCTAVES};
 use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValues};
+use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
@@ -106,8 +107,8 @@ pub struct Patch {
     pub(crate) used: bool,
     /// How many more samples the effects keep sounding after the last voice ended, so that a delay's echoes ring out.
     pub(crate) tail_left: usize,
-    /// Each MIDI CC's last value, from 0 to 1, which the Mod Matrix's CC sources read.
-    pub(crate) controls: [f64; CONTROL_COUNT],
+    /// Each MIDI CC, gliding to its last message's value, which the Mod Matrix's CC sources read.
+    pub(crate) controls: ControlBank,
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
     pub(crate) tempo_coarse: f64,
     /// The song's tempo as last sent, in quarter notes a minute, none until one is.
@@ -158,9 +159,6 @@ pub(crate) enum BlockOutcome {
 /// note past them is dropped, as a note past the engine's own limit is.
 pub(crate) const MOST_VOICES_AN_INSTRUMENT: usize = 64;
 
-/// How many MIDI CCs there are, and a CC's highest value.
-pub(crate) const CONTROL_COUNT: usize = 128;
-
 impl Patch {
     /// Seed what makes the instrument a unit of its own by its number and the play's seed: its filter's parts' spread,
     /// its oscillators' drift and stray, the paths its Snails wander and its LFOs' random steps, its effects' motion and
@@ -190,7 +188,7 @@ impl Patch {
         if let Some(tempo) = from.tempo {
             self.set_tempo(tempo);
         }
-        self.controls = from.controls;
+        self.controls.carry(&from.controls);
         self.tempo_coarse = from.tempo_coarse;
         self.sound.modular_mut().carry(from.sound.modular());
         if let (Some(channel), Some(old)) = (self.right.as_deref_mut(), from.right.as_deref()) {
@@ -200,9 +198,7 @@ impl Patch {
 
     /// Take a MIDI CC's new value, 0 to 127, for the Mod Matrix's CC sources.
     pub fn set_control(&mut self, number: usize, value: f64) {
-        if let Some(held) = self.controls.get_mut(number) {
-            *held = (value / MAX_CC_VALUE).clamp(0.0, 1.0);
-        }
+        self.controls.set(number, value);
     }
 
     /// Back to rest after a runaway: filters and effects cleared, so that its next note plays clean.
@@ -265,12 +261,13 @@ impl Patch {
         modular.shared_resonance[..frames].fill(modular.last_resonance);
     }
 
-    /// Move the LFOs and Snails on through the chunk up to a place in it, from where they last stood, so that an event
-    /// changing them (a tempo, a CC, a restart) changes them from its own sample on.
+    /// Move the CCs, LFOs and Snails on through the chunk up to a place in it, from where they last stood, so that an
+    /// event changing them (a tempo, a CC, a restart) changes them from its own sample on.
     fn modulate_up_to(&mut self, place: usize) {
         if place <= self.modulated {
             return;
         }
+        self.controls.advance(self.modulated..place);
         if self.lfos.is_on() {
             let noted = self.sound.modular().noted_weights;
             self.lfos.advance(self.modulated..place, &self.controls, &noted);
@@ -540,10 +537,7 @@ impl Patch {
             if modular.envelopes[ENV1_PLACE].takes_velocity() { 1.0 } else { voice.level };
         let mut sources =
             SourceValues { velocity: voice.level, random: voice.random, ..SourceValues::default() };
-        // The CCs the matrix reads, as their last messages left them, for the chunk ahead.
-        for (place, number) in modular.matrix.controls.iter().enumerate() {
-            sources.controls[place] = self.controls[*number as usize];
-        }
+        let controls = &self.controls;
         let gliding = glide.takes_time() && voice.glide_from != voice.pitch;
         modular.oscillator.choose_band(&mut voice.oscillator, voice.pitch, voice.reach);
         let mut reach: f64 = 0.0;
@@ -560,6 +554,9 @@ impl Patch {
             envelope_levels(modular, voice, read, &mut sources.envelopes);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
+            for (value, number) in sources.controls.iter_mut().zip(&modular.matrix.controls) {
+                *value = controls.at(*number, offset + place);
+            }
             for (number, (lfo, values)) in
                 sources.lfos.iter_mut().zip(lfos.iter()).take(LFO_COUNT).enumerate()
             {

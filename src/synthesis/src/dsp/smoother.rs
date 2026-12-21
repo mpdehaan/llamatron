@@ -31,6 +31,11 @@ impl Smoother {
     }
 
     /// Where it glides to.
+    pub(crate) fn target(&self) -> f64 {
+        self.target
+    }
+
+    /// Glide to a new place.
     pub(crate) fn set_target(&mut self, target: f64) {
         self.target = target;
     }

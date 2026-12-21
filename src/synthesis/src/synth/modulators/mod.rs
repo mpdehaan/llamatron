@@ -6,9 +6,11 @@
 //! each note, which each voice applies by its own age, and may follow the song's tempo, its cycle a division of the beat.
 //! A Mod Matrix slot may move an LFO's rate by an LFO, another or itself: those routes are the bank's, read a sample at a
 //! time as the LFOs advance. A slot may hold a Snail in place of an LFO (`snail`), its nine outputs worked out over the
-//! chunk as the LFOs' are, its weightings moved by the bank's own sources.
+//! chunk as the LFOs' are, its weightings moved by the bank's own sources. The instrument's MIDI CCs, which the bank's
+//! routes read too, glide a sample at a time beside them (`controls`).
 
 pub(crate) mod constants;
+pub mod controls;
 pub(crate) mod lfo;
 pub mod snail;
 #[cfg(test)]
@@ -25,6 +27,7 @@ use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::setting::Setting;
 
+use self::controls::ControlBank;
 use self::lfo::LfoModulator;
 use self::snail::{Snail, SnailModulator, OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::constants::{spec, tabs};
@@ -432,7 +435,7 @@ impl LfoBank {
     }
 
     /// What a route of the whole instrument's sources moves its destination by, as the chunk ahead begins.
-    pub fn moved_by(&self, route: &BankRoute, controls: &[f64]) -> f64 {
+    pub fn moved_by(&self, route: &BankRoute, controls: &ControlBank) -> f64 {
         let value = self.value_of(route.source, controls) * route.reach + route.offset;
         match route.via {
             Some(via) => value * self.value_of(via, controls),
@@ -440,11 +443,11 @@ impl LfoBank {
         }
     }
 
-    fn value_of(&self, source: BankSource, controls: &[f64]) -> f64 {
+    fn value_of(&self, source: BankSource, controls: &ControlBank) -> f64 {
         match source {
             BankSource::Lfo(place) => self.now[place][0],
             BankSource::Snail(slot, output) => self.snail_last[slot][output],
-            BankSource::Control(number) => controls.get(number as usize).copied().unwrap_or(0.0),
+            BankSource::Control(number) => controls.at(number, 0),
         }
     }
 
@@ -458,12 +461,12 @@ impl LfoBank {
     }
 
     /// Work out what the LFOs and Snails give a part of the chunk, its places from where the last part ended, the
-    /// Snails' weightings moved by the instrument's CCs, as their last messages left them from 0 to 1, and by what the
-    /// newest note's routes move them by: so that a tempo, a CC or a restart takes effect from its own sample on.
+    /// Snails' weightings moved by the instrument's CCs, as they glide through the part, and by what the newest note's
+    /// routes move them by: so that a tempo, a CC or a restart takes effect from its own sample on.
     pub fn advance(
         &mut self,
         part: Range<usize>,
-        controls: &[f64],
+        controls: &ControlBank,
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
         let part = part.start.min(MOST_FRAMES)..part.end.min(MOST_FRAMES);
@@ -526,7 +529,7 @@ impl LfoBank {
     fn advance_snails(
         &mut self,
         part: Range<usize>,
-        controls: &[f64],
+        controls: &ControlBank,
         noted: &[[f64; WEIGHTED_COUNT]; LFO_COUNT],
     ) {
         let seconds = 1.0 / self.rate;
@@ -535,9 +538,7 @@ impl LfoBank {
             match source {
                 BankSource::Lfo(place) => now[place][sample],
                 BankSource::Snail(slot, output) => last[slot][output],
-                BankSource::Control(number) => {
-                    controls.get(number as usize).copied().unwrap_or(0.0)
-                }
+                BankSource::Control(number) => controls.at(number, sample),
             }
         };
         for sample in part {

@@ -192,6 +192,19 @@ pub(crate) fn energy_of(samples: &[f32]) -> f64 {
     samples.iter().map(|sample| squared(*sample as f64)).sum()
 }
 
+/// The weights of four samples in a row whose sum is their third difference.
+const THIRD_DIFFERENCE: [f32; 4] = [-1.0, 3.0, -3.0, 1.0];
+
+/// The sharpest turn of some samples: their largest third difference, which a slow tone hardly moves and a step or a cut
+/// moves by its whole jump.
+pub(crate) fn sharpest_turn(samples: &[f32]) -> f64 {
+    let turn = |four: &[f32]| {
+        let weighted = four.iter().zip(THIRD_DIFFERENCE).map(|(sample, weight)| sample * weight);
+        f64::from(weighted.sum::<f32>().abs())
+    };
+    samples.windows(THIRD_DIFFERENCE.len()).map(turn).fold(0.0, f64::max)
+}
+
 /// Whether two playings differ by more than LEAST_CHANGE of the louder's energy.
 pub(crate) fn differs(first: &[f32], second: &[f32]) -> bool {
     let difference: f64 =

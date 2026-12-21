@@ -20,6 +20,7 @@ mod random_keys;
 mod rotary;
 mod seeds;
 mod sid;
+mod smoothing;
 mod snail;
 mod stringy;
 mod testing;

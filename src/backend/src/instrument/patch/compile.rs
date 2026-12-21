@@ -22,6 +22,7 @@ use llamatron_synthesis::synth::envelopes::{
 };
 use llamatron_synthesis::synth::filters::{CompiledFilter, FilterState};
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
+use llamatron_synthesis::synth::modulators::controls::ControlBank;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
@@ -41,7 +42,7 @@ use crate::instrument::patch::pressed_keys::PressedKeys;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
-    BlockOutcome, CompiledSound, Patch, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
+    BlockOutcome, CompiledSound, Patch, MOST_VOICES_AN_INSTRUMENT, NOTES_SEED,
 };
 use crate::mixers::MixerSend;
 
@@ -228,7 +229,7 @@ impl Patch {
             set_aside: vec![0.0; MOST_FRAMES],
             used: false,
             tail_left: 0,
-            controls: [0.0; CONTROL_COUNT],
+            controls: ControlBank::compiled(&routes, rate),
             tempo_coarse: 0.0,
             tempo: None,
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),

@@ -411,6 +411,20 @@ fn control_named(name: &str) -> Option<u8> {
     name.strip_prefix(spec::CC)?.parse::<u8>().ok().filter(|number| *number <= HIGHEST_CONTROL)
 }
 
+/// The CC numbers the matrix's routes read, as a source or a via, each once.
+pub fn controls_read(slots: &[Data]) -> Vec<u8> {
+    let mut numbers: Vec<u8> = Vec::new();
+    for route in routes_of(slots) {
+        for name in [route.get(&SOURCE), route.get(&VIA)] {
+            match control_named(&name) {
+                Some(number) if !numbers.contains(&number) => numbers.push(number),
+                _ => {}
+            }
+        }
+    }
+    numbers
+}
+
 /// The source that reads a CC of a number, such as `cc74` for 74.
 fn control_word(number: i64) -> String {
     format!("{}{number}", spec::CC)

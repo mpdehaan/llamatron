@@ -15,7 +15,9 @@ use llamatron_synthesis::effects::{chorus, multitap};
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{list, sent_spec};
 
-use crate::synths::testing::{instrument, sound, text, whole, CHUNK, PITCH, RATE, VELOCITY};
+use crate::synths::testing::{
+    instrument, sharpest_turn, sound, text, whole, CHUNK, PITCH, RATE, VELOCITY,
+};
 
 /// How many chunks are played before the edit, and in all.
 const CHUNKS_BEFORE: usize = 40;
@@ -30,8 +32,6 @@ const CLICK_MARGIN: f64 = 3.0;
 /// at 48 kHz), so that one falls where the two sounds stand apart, whatever phase the note started at.
 const CUTS: usize = 4;
 const CUT_SPACING: usize = 55;
-/// The weights of four samples in a row whose sum is their third difference.
-const THIRD_DIFFERENCE: [f32; 4] = [-1.0, 3.0, -3.0, 1.0];
 
 /// Basic's one sine through effect slots, each a block's data.
 fn sine_through(blocks: Vec<Data>) -> Data {
@@ -68,14 +68,9 @@ fn played_across(before: &Instrument, after: &Instrument) -> Vec<f32> {
 
 /// The sharpest turn of a playing about the edit: its largest third difference there, which a slow tone and its
 /// echoes hardly move and a cut from one sound to another moves by its whole jump.
-fn sharpest_turn(playing: &[f32]) -> f64 {
+fn sharpest_turn_about_the_edit(playing: &[f32]) -> f64 {
     let edit = CHUNKS_BEFORE * CHUNK;
-    let around = &playing[edit - BEFORE_EDIT..edit + AFTER_EDIT];
-    let turn = |samples: &[f32]| {
-        let weighted = samples.iter().zip(THIRD_DIFFERENCE).map(|(sample, weight)| sample * weight);
-        f64::from(weighted.sum::<f32>().abs())
-    };
-    around.windows(THIRD_DIFFERENCE.len()).map(turn).fold(0.0, f64::max)
+    sharpest_turn(&playing[edit - BEFORE_EDIT..edit + AFTER_EDIT])
 }
 
 /// An edit made while a note plays makes no click: across it the sound turns no sharper than either sound alone does
@@ -83,15 +78,15 @@ fn sharpest_turn(playing: &[f32]) -> f64 {
 fn assert_no_click(before: &Instrument, after: &Instrument, passed: Option<&Instrument>) {
     let edited = played_across(before, after);
     let (unedited, edited_alone) = (played_across(before, before), played_across(after, after));
-    let passed = passed.map_or(0.0, |passed| sharpest_turn(&played_across(passed, passed)));
-    let alone = sharpest_turn(&unedited).max(sharpest_turn(&edited_alone)).max(passed);
+    let turn = sharpest_turn_about_the_edit;
+    let passed = passed.map_or(0.0, |passed| turn(&played_across(passed, passed)));
+    let alone = turn(&unedited).max(turn(&edited_alone)).max(passed);
     let edit = CHUNKS_BEFORE * CHUNK;
     let cut_at = |place: usize| -> Vec<f32> {
         unedited[..place].iter().chain(&edited_alone[place..]).copied().collect()
     };
-    let at_a_cut =
-        (0..CUTS).map(|cut| sharpest_turn(&cut_at(edit + cut * CUT_SPACING))).fold(0.0, f64::max);
-    let across = sharpest_turn(&edited);
+    let at_a_cut = (0..CUTS).map(|cut| turn(&cut_at(edit + cut * CUT_SPACING))).fold(0.0, f64::max);
+    let across = turn(&edited);
     assert!(at_a_cut > alone * CLICK_MARGIN, "a cut clicks: {at_a_cut} against {alone}");
     assert!(across <= alone * CLICK_MARGIN, "{across} against {alone} alone");
 }
