@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pop subgenres the song wizard writes, read from the retired sixties pop template, a file each, and the chord
+//! The pop subgenres the song wizard writes, read from the retired sixties template, a file each, and the chord
 //! loops several of them share, each named for the template's progression and the kind of section it serves.
 
-pub(crate) mod big_studio;
-pub(crate) mod sunshine;
+pub(crate) mod orchestral_pop;
+pub(crate) mod sixties_pop;
 
 use llamatron_music_theory::numeral::{FLAT_VII, I, II, III, IV, V, VI};
 

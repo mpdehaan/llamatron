@@ -21,7 +21,7 @@ pub const SLOW_BLUES: &str = "slow blues";
 pub const MINOR_BLUES: &str = "minor blues";
 pub const JUMP_BLUES: &str = "jump blues";
 pub const POP: &str = "Pop";
-pub const BIG_STUDIO: &str = "big studio";
+pub const ORCHESTRAL_POP: &str = "orchestral pop";
 pub const FOLK_POP: &str = "folk pop";
 pub const SOUL_POP: &str = "soul pop";
 /// The soul and funk genre, as the set file writes it; its subgenre funk is FUNK.
@@ -40,6 +40,6 @@ pub(crate) const ELECTRO: &str = "electro";
 pub const FUNK: &str = "funk";
 pub(crate) const HOUSE: &str = "house";
 pub(crate) const ITALO: &str = "italo";
-pub const SUNSHINE: &str = "sunshine";
+pub const SIXTIES_POP: &str = "sixties pop";
 pub(crate) const TECHNO: &str = "techno";
 pub(crate) const TRANCE: &str = "trance";

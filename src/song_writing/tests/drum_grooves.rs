@@ -8,14 +8,14 @@
 //! plays sixteenths, its kick on the "a" of one and of two, ghost notes on the "e" and the "a", and the hat opening
 //! just before the backbeat; the slow blues's riding cymbal plays three to a beat; and New Orleans's second bar adds
 //! the heavy fourth beat. From the drumming styles: disco's fullest state ghosts the odd sixteenths between two-handed
-//! hats; punk's medium state is garage four on the floor; a ballad's kick stays the same from verse to chorus; big
-//! studio doubles its one backbeat with the clap and the tambourine; and sixties soul's four on the snare rings the
+//! hats; punk's medium state is garage four on the floor; a ballad's kick stays the same from verse to chorus; orchestral
+//! pop doubles its one backbeat with the clap and the tambourine; and sixties soul's four on the snare rings the
 //! tambourine on every beat.
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::song::constants::genres::{
-    BIG_STUDIO, BLUES, DISCO, FUNK, FUNK_GENRE, JUMP_BLUES, MINOR_BLUES, NEW_ORLEANS, POP, PUNK,
-    ROCK, ROCK_BALLAD, SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD,
+    BLUES, DISCO, FUNK, FUNK_GENRE, JUMP_BLUES, MINOR_BLUES, NEW_ORLEANS, ORCHESTRAL_POP, POP,
+    PUNK, ROCK, ROCK_BALLAD, SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD,
 };
 use llamatron_song_writing::band::Intensity;
 use llamatron_song_writing::drums::{DrumBar, DrumStyle, KitPieceKind};
@@ -180,9 +180,9 @@ fn a_ballads_kick_stays_the_same_from_verse_to_chorus() {
 }
 
 #[test]
-fn big_studio_doubles_its_one_backbeat_and_four_on_the_snare_rings_the_tambourine_every_beat() {
-    let big_studio = drums_of(POP, BIG_STUDIO).expect(WRITES_THE_STYLE);
-    let strong = &big_studio.bars[Intensity::Strong.index()];
+fn orchestral_pop_doubles_its_one_backbeat_and_four_on_the_snare_rings_the_tambourine_every_beat() {
+    let orchestral_pop = drums_of(POP, ORCHESTRAL_POP).expect(WRITES_THE_STYLE);
+    let strong = &orchestral_pop.bars[Intensity::Strong.index()];
     assert_eq!(struck_on(strong, KitPieceKind::Clap), vec![BEAT_FOUR]);
     assert_eq!(struck_on(strong, KitPieceKind::Tambourine), vec![BEAT_FOUR]);
     let sixties_soul = drums_of(FUNK_GENRE, SIXTIES_SOUL).expect(WRITES_THE_STYLE);

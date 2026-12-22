@@ -14,7 +14,9 @@ use llamatron_model::commands::command::Command;
 use llamatron_model::commands::pending_object::SharedPending;
 use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::constants::genres::{BLUES, POP, PUNK, SLOW_BLUES, SUNSHINE};
+use llamatron_model::objects::song::constants::genres::{
+    BLUES, POP, PUNK, SIXTIES_POP, SLOW_BLUES,
+};
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -477,7 +479,7 @@ fn the_song_applied_is_the_one_written_from_the_same_choices() {
 /// by its picker, at each seed: the song applied is the one written from those choices.
 #[test]
 fn the_song_applied_after_changes_by_keys_and_clicks_is_the_one_written_from_them() {
-    let subgenre = presets_of(POP, SUNSHINE).expect("the wizard writes sunshine");
+    let subgenre = presets_of(POP, SIXTIES_POP).expect("the wizard writes sixties pop");
     let left_out = 0;
     let (player, chorus) =
         (subgenre.players[left_out].track, labels::MSG_WIZARD_CHORUS_NODE.to_uppercase());

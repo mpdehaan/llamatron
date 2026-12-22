@@ -13,7 +13,7 @@ static LOOP_POP_PLANS: [Weighted<PreChorusPlan>; 3] = [
     share(PreChorusPlan::ShortShortLong, 35.0),
     share(PreChorusPlan::ClimbingSteps, 20.0),
 ];
-static SIXTIES_POP_PLANS: [Weighted<PreChorusPlan>; 2] =
+static VERSE_DEPARTURE_PLANS: [Weighted<PreChorusPlan>; 2] =
     [share(PreChorusPlan::ShortShortLong, 60.0), share(PreChorusPlan::LineAndLineRaised, 40.0)];
 static ROCK_ANTHEM_PLANS: [Weighted<PreChorusPlan>; 3] = [
     share(PreChorusPlan::ClimbingSteps, 45.0),
@@ -50,9 +50,9 @@ pub(crate) static LOOP_POP: PreChorusStyle = PreChorusStyle {
     ending: PreChorusEnding::Cut,
 };
 
-/// 1960s pop: the old verse's departure, newly separate, its cell from the verse's tail, its last note held.
-pub(crate) static SIXTIES_POP: PreChorusStyle = PreChorusStyle {
-    plans: WeightedChoices::new(&SIXTIES_POP_PLANS),
+/// The departure of a 1960s pop verse, newly separate: its cell from the verse's tail, its last note held.
+pub(crate) static VERSE_DEPARTURE: PreChorusStyle = PreChorusStyle {
+    plans: WeightedChoices::new(&VERSE_DEPARTURE_PLANS),
     cells: WeightedChoices::new(&VERSES_TAIL_CELLS),
     ending: PreChorusEnding::Held,
 };

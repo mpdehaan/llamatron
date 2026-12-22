@@ -8,21 +8,26 @@ use std::path::Path;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_document::testing::fixtures::wizard_song;
+use llamatron_document::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_document::Document;
 use llamatron_engine::realizer::TEST_SEED;
+use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords};
+use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords, SongWords};
 use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::{self, MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::constants::genres::{ORCHESTRAL_POP, POP, SIXTIES_POP};
 use llamatron_model::objects::song::draw_settings::SLOTS;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{Song, GENRE, SUBGENRE};
 use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_playback::testing::rendered_song;
+use llamatron_song_writing::genres::presets_of;
 use llamatron_strings::messages;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{
@@ -360,6 +365,45 @@ fn a_set_saved_with_a_finer_grain_opens_at_the_finest() {
     };
     assert_eq!(grain_of(finer), Some(grain::FINEST));
     assert_eq!(grain_of(finest), Some(grain::FINEST));
+}
+
+/// The MIDI file of the made song of a set, played with the tests' seed.
+fn made_songs_midi_file(set: &Setlist) -> Vec<u8> {
+    let mut document = Document::new(set.clone(), None);
+    document.select_song(MADE_BY_THE_WIZARD);
+    let grid = rendered_song(&document, Some(TEST_SEED)).expect("the song plays");
+    let (_, bytes) =
+        song_file(&grid, MADE_BY_THE_WIZARD, SongFileKind::GeneralMidi).expect("the file writes");
+    bytes
+}
+
+/// A set an older version wrote with a subgenre's former name opens with its genre and no subgenre, plays the same
+/// notes, and holds everything else it held: given the subgenre's name of today, it writes the same file.
+#[test]
+fn a_set_naming_a_subgenre_by_its_former_name_opens_without_it_and_plays_the_same() {
+    let seed = 1;
+    let (big_studio, sunshine) = ("big studio", "sunshine");
+    for (name, former) in [(ORCHESTRAL_POP, big_studio), (SIXTIES_POP, sunshine)] {
+        let subgenre = presets_of(POP, name).expect("the wizard writes the subgenre");
+        let written = wizard_song(subgenre, seed).file_text();
+        let line = |name: &str| format!("{}: {name}\n", SongWords::SUBGENRE);
+        let older = written.replace(&line(name), &line(former));
+        assert_ne!(older, written, "{former}: the set names its subgenre");
+        let read = |text: &str| {
+            Setlist::read_text(text).unwrap_or_else(|problem| panic!("{}", problem.message))
+        };
+        let mut opened = read(&older);
+        assert_eq!(
+            made_songs_midi_file(&opened),
+            made_songs_midi_file(&read(&written)),
+            "{former}"
+        );
+        let song = opened.song_mut(MADE_BY_THE_WIZARD).expect("the song");
+        assert_eq!(song.own(&GENRE).as_deref(), Some(POP), "{former}");
+        assert_eq!(song.own(&SUBGENRE), None, "{former}");
+        song.set_subgenre(Some(name));
+        assert_eq!(Document::new(opened, None).file_text(), written, "{former}");
+    }
 }
 
 /// Where the test of a set opened and saved writes it, in the top folder's scratch folder, which git ignores.

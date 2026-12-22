@@ -32,7 +32,7 @@ use crate::genres::ways::{
 };
 use crate::grid::RhythmGrid;
 use crate::last_chorus::LiftAllowed;
-use crate::pre_chorus_styles::SIXTIES_POP;
+use crate::pre_chorus_styles::VERSE_DEPARTURE;
 use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
@@ -260,7 +260,7 @@ pub(crate) static BRITISH_INVASION_PRESETS: Subgenre = Subgenre {
     refrain_plans: WeightedChoices::new(&REFRAIN_PLANS),
     verse_plans: WeightedChoices::new(&VERSE_PLANS),
     thread: HookBorrowing::RhythmEcho,
-    pre_chorus_tune: Some(&SIXTIES_POP),
+    pre_chorus_tune: Some(&VERSE_DEPARTURE),
     contrast: ContrastStrengths {
         height: Strength::Slight,
         busyness: Strength::Slight,
